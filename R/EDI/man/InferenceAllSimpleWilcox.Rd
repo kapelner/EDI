@@ -61,6 +61,18 @@ under References.
 \code{bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 replicates per cell. Each entry is the median (and range) over the 264 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceAllSimpleWilcox")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.028 (0.000 to 0.069) \tab 0.021 (0.000 to 0.067) \tab - \tab - \cr
+\code{wald} \tab 0.038 (0.000 to 0.070) \tab 0.037 (0.000 to 0.070) \tab 0.964 (0.936 to 1.000) \tab 0.966 (0.930 to 1.000)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
@@ -120,15 +132,6 @@ Hodges, J. L., and Lehmann, E. L. (1963). "Estimates of Location
   \itemize{
     \item \href{#method-InferenceAllSimpleWilcox-initialize}{\code{InferenceAllSimpleWilcox$new()}}
     \item \href{#method-InferenceAllSimpleWilcox-compute_estimate}{\code{InferenceAllSimpleWilcox$compute_estimate()}}
-    \item \href{#method-InferenceAllSimpleWilcox-compute_asymp_two_sided_pval}{\code{InferenceAllSimpleWilcox$compute_asymp_two_sided_pval()}}
-    \item \href{#method-InferenceAllSimpleWilcox-compute_asymp_confidence_interval}{\code{InferenceAllSimpleWilcox$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceAllSimpleWilcox-compute_wald_two_sided_pval}{\code{InferenceAllSimpleWilcox$compute_wald_two_sided_pval()}}
-    \item \href{#method-InferenceAllSimpleWilcox-compute_wald_confidence_interval}{\code{InferenceAllSimpleWilcox$compute_wald_confidence_interval()}}
-    \item \href{#method-InferenceAllSimpleWilcox-compute_jackknife_estimate}{\code{InferenceAllSimpleWilcox$compute_jackknife_estimate()}}
-    \item \href{#method-InferenceAllSimpleWilcox-compute_jackknife_bias_estimate}{\code{InferenceAllSimpleWilcox$compute_jackknife_bias_estimate()}}
-    \item \href{#method-InferenceAllSimpleWilcox-compute_jackknife_std_error}{\code{InferenceAllSimpleWilcox$compute_jackknife_std_error()}}
-    \item \href{#method-InferenceAllSimpleWilcox-compute_jackknife_wald_two_sided_pval}{\code{InferenceAllSimpleWilcox$compute_jackknife_wald_two_sided_pval()}}
-    \item \href{#method-InferenceAllSimpleWilcox-compute_jackknife_wald_confidence_interval}{\code{InferenceAllSimpleWilcox$compute_jackknife_wald_confidence_interval()}}
     \item \href{#method-InferenceAllSimpleWilcox-clone}{\code{InferenceAllSimpleWilcox$clone()}}
   }
 }
@@ -139,16 +142,12 @@ Hodges, J. L., and Lehmann, E. L. (1963). "Estimates of Location
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimate_type'><code>Inference$get_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -160,10 +159,9 @@ Hodges, J. L., and Lehmann, E. L. (1963). "Estimates of Location
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimate_type'><code>Inference$set_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
@@ -172,56 +170,17 @@ Hodges, J. L., and Lehmann, E. L. (1963). "Estimates of Location
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
 <ul>
   <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_supported_testing_types'><code>InferenceAsymp$get_supported_testing_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-set_testing_type'><code>InferenceAsymp$set_testing_type()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceJackknife</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-approximate_jackknife_distribution_beta_hat_T'><code>InferenceJackknife$approximate_jackknife_distribution_beta_hat_T()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_m_out_of_n_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_subsampling_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_subsampling_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_confidence_interval'><code>InferenceNonParamBootstrap$compute_subsampling_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_sensitivity'><code>InferenceNonParamBootstrap$compute_subsampling_sensitivity()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_two_sided_pval'><code>InferenceNonParamBootstrap$compute_subsampling_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_ci_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_pval_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_pval_types()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceRand</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-approximate_randomization_distribution_beta_hat_T'><code>InferenceRand$approximate_randomization_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-compute_rand_two_sided_pval'><code>InferenceRand$compute_rand_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandBootstrap</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-approximate_rand_bootstrap_distribution_beta_hat_T'><code>InferenceRandBootstrap$approximate_rand_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-compute_rand_bootstrap_two_sided_pval'><code>InferenceRandBootstrap$compute_rand_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-get_supported_rand_bootstrap_pval_types'><code>InferenceRandBootstrap$get_supported_rand_bootstrap_pval_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandBootstrapCI</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-compute_rand_bootstrap_confidence_interval'><code>InferenceRandBootstrapCI$compute_rand_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-get_supported_rand_bootstrap_ci_types'><code>InferenceRandBootstrapCI$get_supported_rand_bootstrap_ci_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandCI</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_confidence_interval'><code>InferenceRandCI$compute_rand_confidence_interval()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
@@ -244,8 +203,7 @@ Hodges, J. L., and Lehmann, E. L. (1963). "Estimates of Location
   model_formula = NULL,
   verbose = FALSE,
   max_resample_attempts = 50L,
-  smart_cold_start_default = NULL,
-  estimate_type = "raw"
+  smart_cold_start_default = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -263,18 +221,6 @@ may be redrawn when the drawn sample fails validity screening. If all attempts
 fail the replicate is recorded as \code{NA}, silently reducing the effective \code{B}.
 Must be a positive integer. Default \code{50L}.}
       \item{\code{smart_cold_start_default}}{Flag for consistent API.}
-      \item{\code{estimate_type}}{The point-estimate type, a critical choice: which
-estimator \code{compute_estimate()} returns and which statistic the
-bootstrap and randomization procedures resample. \code{"raw"} (default)
-is the class's own estimator; see \code{$get_supported_estimate_types()}
-and \code{$set_estimate_type()} for the others and for what each
-procedure does under them. The likelihood-ratio, score and gradient
-tests (every non-Wald \code{testing_type}, Bartlett corrections included)
-come from the likelihood and are independent of it; Wald is refused under
-a type other than \code{"raw"}. A type the class's registry entry does
-not list is an error (class \code{"edi_estimate_type_not_supported"});
-one this particular fit cannot provide is an error when the estimate is
-computed.}
     }
     \if{html}{\out{</div>}}
   }
@@ -309,300 +255,6 @@ computed.}
   treatment-minus-control pairwise differences, as a numeric scalar on the response scale.
   \code{NA_real_} when an arm is empty or the estimate is not finite. The value is cached on the
   object for the other inference methods.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceAllSimpleWilcox$compute_asymp_two_sided_pval()}}{
-  Wilcoxon rank-sum test two-sided p-value testing
-  \eqn{H_0: \beta_T = \code{delta}} (via \code{stats::wilcox.test(yT, yC -
-  delta, exact = FALSE)$p.value}, the normal approximation with
-  continuity correction) — a genuine rank-based test, \strong{not} a
-  Wald test built from the Hodges-Lehmann estimate and its standard
-  error, despite living alongside \code{$compute_asymp_confidence_interval()}
-  in this class's "asymptotic" method family. For \code{delta != 0}, the
-  control arm's values are shifted by \code{delta} before testing, so the
-  test checks whether \eqn{y_T} and \eqn{y_C + \code{delta}} come from
-  the same distribution.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleWilcox$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric scalar two-sided Wilcoxon rank-sum p-value in \eqn{[0, 1]} for
-  \eqn{H_0: \beta_T = \code{delta}}, or \code{NA_real_} when an arm is empty or the test cannot be
-  computed.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceAllSimpleWilcox$compute_asymp_confidence_interval()}}{
-  Returns the Hodges-Lehmann confidence interval directly from
-  \code{stats::wilcox.test(yT, yC, conf.int = TRUE, exact = FALSE,
-  conf.level = 1 - alpha)} — the standard nonparametric interval
-  associated with the Wilcoxon rank-sum test, based on inverting the
-  rank-sum test statistic rather than a Wald normal-approximation
-  interval around \code{$compute_estimate()}'s point estimate (though the
-  two coincide asymptotically). On tied responses (ordinal, count, rounded
-  data) the rank-sum statistic is a step function of the shift with large
-  jumps on the lattice, and \code{stats::wilcox.test()}'s \code{uniroot()}
-  search lands a hair on either side of them; there the class inverts the
-  step function exactly, so the bounds are pairwise differences
-  \eqn{y_{T,i} - y_{C,j}} and always bracket the Hodges-Lehmann estimate
-  (v1.0.7-TODO-218). Untied responses get \code{stats::wilcox.test()}'s
-  interval unchanged.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleWilcox$compute_asymp_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric vector of length 2, the lower and upper bounds of the
-  \eqn{1 - \alpha} Hodges-Lehmann interval, named by percentile (\code{"2.5\%"} and \code{"97.5\%"} at \code{alpha = 0.05}), on the response scale. Both bounds are \code{NA_real_}
-  when an arm is empty, when each arm is constant (a classed warning is signalled), or when
-  \code{stats::wilcox.test()} fails.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_wald_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_wald_two_sided_pval}{}}}
-\subsection{\code{InferenceAllSimpleWilcox$compute_wald_two_sided_pval()}}{
-  Delegates to the genuine rank-based
-  \code{$compute_asymp_two_sided_pval()} rather than the generic
-  Wald-component z/t formula.
-
-  Fixed 2026-09-06: this class did not override
-  \code{compute_wald_two_sided_pval}, so it fell through to the
-  composed \code{Wald} component's generic
-  \code{(estimate - delta) / se} formula built from
-  \code{compute_estimate()} (the Hodges-Lehmann median-of-pairwise-
-  differences) and \code{get_standard_error()}. On heavily tied,
-  small-integer count/ordinal data the Hodges-Lehmann estimate lands
-  on exactly 0 far more often than a continuous estimator would, so
-  the Wald statistic came out exactly \code{0/se = 0} regardless of
-  \code{se}, forcing \code{p = 1} deterministically (observed:
-  pinned at 1 in ~75-98% of runs). The rank-based
-  \code{compute_asymp_two_sided_pval()} does not have this failure
-  mode.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleWilcox$compute_wald_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The same numeric scalar as \code{compute_asymp_two_sided_pval()}: the rank-sum
-  p-value in \eqn{[0, 1]}, or \code{NA_real_} when it cannot be computed.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_wald_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_wald_confidence_interval}{}}}
-\subsection{\code{InferenceAllSimpleWilcox$compute_wald_confidence_interval()}}{
-  Delegates to the genuine rank-based
-  \code{$compute_asymp_confidence_interval()} rather than the
-  generic Wald normal-approximation interval, for the same reason
-  as \code{compute_wald_two_sided_pval} above.
-
-  Fixed 2026-09-06: the generic Wald component's normal-approximation
-  interval is built from \code{get_standard_error()}, which this
-  class derives by back-solving \code{se = (ci[2]-ci[1]) /
-  (2*1.96)} from \code{stats::wilcox.test()}'s own asymptotic CI
-  width. Under heavy ties, that root search can converge to a
-  numerically near-zero-width interval as a search artifact, not a
-  real sampling-uncertainty statement; that spurious near-zero SE
-  then produced a near-\code{[0,0]} Wald interval (observed in
-  over 1,200 rows of comprehensive-results data). The rank-based
-  \code{compute_asymp_confidence_interval()} inverts the rank-sum
-  test directly and does not go through this derived SE at all.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleWilcox$compute_wald_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The same named length-2 numeric vector as \code{compute_asymp_confidence_interval()}:
-  the lower and upper bounds, both \code{NA_real_} when the interval cannot be computed.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_jackknife_estimate"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_jackknife_estimate}{}}}
-\subsection{\code{InferenceAllSimpleWilcox$compute_jackknife_estimate()}}{
-  Reports the jackknife point-estimate as explicitly
-  non-estimable for this Hodges-Lehmann estimator, rather than computing
-  a leave-one-out jackknife: the median-of-pairwise-differences
-  functional is not smooth enough for the delete-1 jackknife's
-  linear-approximation machinery to be reliable. This method exists
-  purely to record that unavailability (via
-  \code{private$cache_nonestimable_estimate()}) rather than silently
-  returning a misleading number; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-  jackknife contract this method participates in.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleWilcox$compute_jackknife_estimate(unit = "auto")}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Does not return: this class never supports the jackknife (declared in the
-  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_jackknife_bias_estimate"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_jackknife_bias_estimate}{}}}
-\subsection{\code{InferenceAllSimpleWilcox$compute_jackknife_bias_estimate()}}{
-  Reports the jackknife bias-correction estimate as
-  non-estimable for this simple Wilcoxon estimator, for the same reason
-  as \code{$compute_jackknife_estimate()} (the Hodges-Lehmann functional
-  is not smooth enough for the delete-1 jackknife); see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-  jackknife contract.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleWilcox$compute_jackknife_bias_estimate(unit = "auto")}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Does not return: this class never supports the jackknife (declared in the
-  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_jackknife_std_error"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_jackknife_std_error}{}}}
-\subsection{\code{InferenceAllSimpleWilcox$compute_jackknife_std_error()}}{
-  Reports the jackknife standard error as non-estimable for
-  this simple Wilcoxon estimator, for the same reason as
-  \code{$compute_jackknife_estimate()}; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-  jackknife contract.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleWilcox$compute_jackknife_std_error(unit = "auto")}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Does not return: this class never supports the jackknife (declared in the
-  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_jackknife_wald_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_jackknife_wald_two_sided_pval}{}}}
-\subsection{\code{InferenceAllSimpleWilcox$compute_jackknife_wald_two_sided_pval()}}{
-  Reports the jackknife-Wald p-value as non-estimable here,
-  for the same reason as \code{$compute_jackknife_estimate()}; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleWilcox$compute_jackknife_wald_two_sided_pval(
-  delta = 0,
-  unit = "auto"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment-effect value. Default 0.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Does not return: this class never supports the jackknife (declared in the
-  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_jackknife_wald_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_jackknife_wald_confidence_interval}{}}}
-\subsection{\code{InferenceAllSimpleWilcox$compute_jackknife_wald_confidence_interval()}}{
-  Reports the jackknife-Wald confidence interval as
-  non-estimable here, for the same reason as
-  \code{$compute_jackknife_estimate()}; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleWilcox$compute_jackknife_wald_confidence_interval(
-  alpha = 0.05,
-  unit = "auto"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Does not return: this class never supports the jackknife (declared in the
-  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 

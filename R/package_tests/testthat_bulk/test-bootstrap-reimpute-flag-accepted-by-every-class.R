@@ -91,9 +91,11 @@ test_that("every class's bootstrap methods accept reimpute_missing_vals_each_res
 test_that("an override with its own resampler refuses TRUE with missing covariates, and runs FALSE", {
 	des = reimpute_flag_design("bernoulli", "proportion", with_missing = TRUE, seed = 5L)
 	inf = InferencePropGCompMeanDiff$new(des)
-	expect_error(inf$compute_ci(procedure = edi_bootstrap(B = 6), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE)),
+	# v1.1.0-TODO-299: through the verbs (the draws are compute_se()'s, the 1.0.x distribution method's replacement).
+	ctl_true = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE)
+	expect_error(inf$compute_ci(procedure = edi_bootstrap(B = 6), control = ctl_true),
 		"reimpute_missing_vals_each_resample = FALSE")
-	expect_error(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 6), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE))),
+	expect_error(inf$compute_se(procedure = edi_bootstrap(B = 6), control = ctl_true),
 		"reimpute_missing_vals_each_resample = FALSE")
 	expect_length(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 6), control = edi_control(show_progress = FALSE))), 6L)
 })

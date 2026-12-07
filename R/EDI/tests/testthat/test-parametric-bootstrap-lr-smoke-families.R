@@ -129,8 +129,11 @@ assert_param_bootstrap_lr_smoke <- function(inf, B = 9L, min_success = 3L, seed 
 
 	inf$set_seed(seed)
 	inf$num_cores <- 1L
-	p_boot <- inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = B, max_attempts_per_replicate = 2L), control = edi_control(show_progress = FALSE, min_number_usable_samples = min_success))
-	diag <- inf$get_last_param_bootstrap_diagnostics()
+	# v1.1.0-TODO-299: through the verb; the run diagnostics are on the result (DECISION-v1.1.0-TODO-299ad (b)).
+	p_res <- inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = B, max_attempts_per_replicate = 2L),
+		control = edi_control(show_progress = FALSE, min_number_usable_samples = min_success))
+	p_boot <- edi_result_strip(p_res)
+	diag <- attr(p_res, "diagnostics")$param_bootstrap
 
 	expect_true(is.finite(p_boot))
 	expect_gte(p_boot, 0)

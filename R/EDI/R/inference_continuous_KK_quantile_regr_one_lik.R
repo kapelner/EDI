@@ -48,6 +48,32 @@
 #' inf$compute_estimate()
 #' }
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged). At \code{delta != 0} it tests the additive sharp null
+#' \eqn{Y_i(1) = Y_i(0) + \delta}: the null fit is refit on the imputed control outcomes
+#' \eqn{Y_i - \delta W_i}, which do not depend on the assignment either. Transformed
+#' responses are refused.
+#' Here the null fit is the stacked quantile regression without the treatment column,
+#' on the observed pairs, and the scores are its regression rank scores (a pair's two
+#' units get \eqn{\pm} its row's score). With matched pairs it needs \code{tau = 0.5}
+#' (only then does the null fit not depend on which unit of a pair was treated) and is
+#' refused otherwise. Fixed-pair designs only, as for \code{InferenceContinKKOLSOneLik}.
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))}
+#' inverts this test: the
+#' \eqn{\delta} whose score p-value is at least \code{alpha}, all computed on one set of
+#' \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at
+#' every \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw).
+#' The rank scores are piecewise constant in \eqn{\delta} (one quantile fit per \eqn{\delta}),
+#' so the p-value is a step function: each bound is searched outward from the estimate by
+#' doubling steps and its step point bisected to \code{pval_epsilon} times a standard-error
+#' guess, reporting the rejected end of the final bracket.
 #' @eval rd_small_sample_section("InferenceContinKKQuantileRegrOneLik")
 #' @export
 # Migrated 2026-08-18 (fix_inference_hierarchy.md "Full-Likelihood
@@ -73,15 +99,15 @@ InferenceContinKKQuantileRegrOneLik = define_inference_class(
 	metadata = list(likelihood_tier = "none"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"approximate_bootstrap_distribution_beta_hat_T"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -97,9 +123,6 @@ InferenceContinKKQuantileRegrOneLik = define_inference_class(
 		)
 	),
 	public = list(
-		# Pinned from InferenceRand -- same flattened-super$ rationale as every
-		# other continuous/survival KK migration this stretch.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize continuous-response KK combined-likelihood quantile-regression
 		#'   inference. The shared stacked matched-pair/reservoir quantile-regression fit and its
 		#'   \code{tau} semantics are documented on
@@ -131,15 +154,13 @@ InferenceContinKKQuantileRegrOneLik = define_inference_class(
 		#'   reused. If a formula is provided, a new design matrix is constructed from the
 		#'   design's imputed covariates.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, tau = 0.5, verbose = FALSE, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, tau = 0.5, verbose = FALSE){
 			# Calls the KKQuantileRegrOneLik component's shared init logic via
 			# the free-function helper, not super$initialize() -- see
 			# .init_kk_quantile_regr_one_lik()'s comment in
 			# inference_all_KK_quantile_regr_one_lik_abstract.R (Lesson 1
 			# corollary for two leaves sharing one component).
-			.init_kk_quantile_regr_one_lik(self, private, super, des_obj, model_formula, tau, identity, verbose, estimate_type = estimate_type)
+			.init_kk_quantile_regr_one_lik(self, private, super, des_obj, model_formula, tau, identity, verbose)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -153,5 +174,31 @@ InferenceContinKKQuantileRegrOneLik = define_inference_class(
 		# is not reachable via super$ in a flat composition, so a leaf override
 		# that only ever forwarded to super was already dead weight even
 		# pre-migration).
+	),
+	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-3): the score randomization hook read by
+		# the shared compute_score_rand_pval(), on this continuous leaf only (InferencePropKKQuantileRegrOneLik shares
+		# the component and joins in the proportion step, plan TODO-7). The class's stacked quantile regression with
+		# the treatment column removed, on the observed pairs (C++ kk_stacked_null_design_cpp(), fixed pair
+		# orientation), fit by quantreg at tau; its regression rank scores (C++ quantile_null_rank_scores_cpp()) go to
+		# the pair's units with +- and to reservoir units as they are. Only at tau = 0.5 is the pair rows' check loss
+		# symmetric, so that the null fit does not depend on the pairs' orientation (that is, on w); with pairs and
+		# tau != 0.5 the score statistic is refused (DECISION-v1.1.0-TODO-300i).
+		# Plan TODO-13: at delta != 0 one stacked rq fit on y - delta w (tau = 0.5 with pairs, as at delta = 0); the
+		# score CI bisects the p-value's step points.
+		rand_score_residuals = function(delta = 0) continuous_rand_score_cached(private, function(y0)
+			kk_continuous_rand_score_residuals(private, function(X, y, d) {
+				if (d$m > 0L && !isTRUE(all.equal(private$tau, 0.5))) {
+					edi_raise_unsupported_procedure(self, "randomization_test", "rand_score_kk_quantile_requires_median",
+						why = paste0("with matched pairs the null fit of the stacked quantile regression depends on the pairs' ",
+							"treated-minus-control orientation unless tau = 0.5 (here tau = ", format(private$tau), ")"),
+						label = "the score randomization statistic (edi_randomization(statistic = \"score\"))",
+						alternative = "Use tau = 0.5 or the default randomization statistic.")
+				}
+				continuous_rand_score_quantile(X, y, private$tau)
+			}, y0), delta),
+		# Pinned from InferenceRand -- same flattened-super$ rationale as every
+		# other continuous/survival KK migration this stretch.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	)
 )

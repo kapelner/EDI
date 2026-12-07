@@ -1,0 +1,33 @@
+#!/usr/bin/env Rscript
+# v1.1.0-TODO-299 Phase 4 (unified_procedure_api.md §9, plan TODO-7 / TODO-10): write the NEWS migration table
+# (old call -> new call) from the migration map R/EDI/inst/extdata/unified_api_migration_map.csv, the same
+# map the defunct stubs are generated from (generate_defunct_procedure_methods.R). The table replaces the
+# text between the markers
+#   <!-- unified-api-migration-table:start --> ... <!-- unified-api-migration-table:end -->
+# in R/EDI/NEWS.md. Pure text; loads nothing.
+#
+# Usage (repo root): Rscript R/package_tests/unified_api_migration/generate_news_migration_table.R
+
+root = normalizePath(file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L])), "..", "..", ".."))
+map = utils::read.csv(file.path(root, "R", "EDI", "inst", "extdata", "unified_api_migration_map.csv"),
+	stringsAsFactors = FALSE, na.strings = character())
+news_file = file.path(root, "R", "EDI", "NEWS.md")
+
+map = map[map$old_method != "compute_estimate", , drop = FALSE]
+code = function(x) paste0("`", gsub("`", "", x), "`")
+old_call = ifelse(map$kind %in% c("method", "setter", "getter", "class_method"),
+	paste0(code(paste0("$", sub("\\s*\\((Inference[^)]*)\\)$", "()", map$old_method), ifelse(grepl("\\(Inference", map$old_method), "", "()"))),
+		ifelse(grepl("\\((Inference[^)]*)\\)$", map$old_method), paste0(" on `", sub("^.*\\((Inference[^)]*)\\)$", "\\1", map$old_method), "`"), "")),
+	ifelse(map$kind == "constructor_arg", paste0("`$new(estimate_type = )`"), code(map$old_method)))
+looks_like_call = grepl("^[A-Za-z_.][A-Za-z0-9_.]*\\(", map$replacement)
+new_call = ifelse(looks_like_call, code(map$replacement), map$replacement)
+esc = function(x) gsub("|", "\\|", x, fixed = TRUE)
+table = c("| 1.0.x call | 1.1.0 call |", "|---|---|", paste0("| ", esc(old_call), " | ", esc(new_call), " |"))
+
+news = readLines(news_file, warn = FALSE)
+start = grep("<!-- unified-api-migration-table:start -->", news, fixed = TRUE)
+end = grep("<!-- unified-api-migration-table:end -->", news, fixed = TRUE)
+if (length(start) != 1L || length(end) != 1L || end <= start) stop("NEWS.md needs exactly one pair of unified-api-migration-table markers")
+news = c(news[seq_len(start)], "", table, "", news[end:length(news)])
+writeLines(news, news_file)
+cat(sprintf("wrote %d migration rows into %s\n", nrow(map), news_file))

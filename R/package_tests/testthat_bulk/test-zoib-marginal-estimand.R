@@ -26,14 +26,6 @@ simulate_zoib_design = function(seed = 1L, n = 250L, beta_T = 0.6){
 	seq_des
 }
 
-test_that("default estimand is conditional and supported estimands include the new value", {
-	seq_des = simulate_zoib_design(1L)
-	inf = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
-	expect_equal(inf$get_estimand(), "conditional")
-	expect_setequal(inf$get_supported_estimands(), c("conditional", "marginal_mean_diff"))
-	expect_true(inf$supports("marginal_estimand"))
-})
-
 test_that("conditional estimate/CI/pval are unchanged from a fresh object regardless of set_estimand call history", {
 	seq_des = simulate_zoib_design(2L)
 	inf_a = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
@@ -78,7 +70,7 @@ test_that("marginal_mean_diff point estimate is bounded and call-order independe
 test_that("marginal_mean_diff delta-method SE matches a hand-recomputed numerical-gradient check", {
 	seq_des = simulate_zoib_design(4L)
 	inf = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
-	inf$set_estimand("marginal_mean_diff")
+	edi_test_set_estimand(inf, "marginal_mean_diff")
 	inf$compute_estimate(estimand = "marginal_mean_diff")
 	se_cached = inf$.__enclos_env__$private$cached_values$s_beta_hat_T
 	mod = inf$.__enclos_env__$private$cached_mod
@@ -95,29 +87,10 @@ test_that("marginal_mean_diff delta-method SE matches a hand-recomputed numerica
 	expect_equal(se_cached, se_manual, tolerance = 1e-8)
 })
 
-test_that("marginal estimand shrinks supported testing types to wald only, and setter order is symmetric", {
-	seq_des = simulate_zoib_design(5L)
-
-	inf1 = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
-	expect_true("lik_ratio" %in% inf1$get_supported_testing_types())
-	inf1$set_estimand("marginal_mean_diff")
-	expect_equal(inf1$get_supported_testing_types(), "wald")
-
-	inf2 = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
-	inf2$set_testing_type("lik_ratio")
-	expect_error(inf2$set_estimand("marginal_mean_diff"), "not supported under this estimand")
-	expect_equal(inf2$get_estimand(), "conditional")
-})
-
-test_that("marginal estimand rejects a non-wald testing type", {
-	seq_des = simulate_zoib_design(6L)
-	inf = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
-	expect_error(inf$set_testing_type("lik_ratio"), "does not support")
-})
-
 test_that("compute_estimate_with_bootstrap_weights under marginal estimand returns a bounded, finite point estimate", {
 	seq_des = simulate_zoib_design(7L)
 	inf = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
+	edi_test_set_estimand(inf, "marginal_mean_diff")
 	inf$set_seed(1L)
 	boot_distr = resampled_draws(inf$compute_se(estimand = "marginal_mean_diff", procedure = edi_bootstrap(B = 12L), control = edi_control(show_progress = FALSE)))
 	expect_length(boot_distr, 12L)
@@ -128,6 +101,7 @@ test_that("compute_estimate_with_bootstrap_weights under marginal estimand retur
 test_that("marginal estimand randomization inference produces finite draws", {
 	seq_des = simulate_zoib_design(8L, n = 120L)
 	inf = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
+	edi_test_set_estimand(inf, "marginal_mean_diff")
 	inf$set_seed(1L)
 	pv = inf$compute_pval(estimand = "marginal_mean_diff", procedure = edi_randomization(r = 25L), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pv))
@@ -145,7 +119,7 @@ test_that("conditional score/gradient/LR/Bartlett testing types give a finite CI
 	skip_if_not_installed("betareg")
 	seq_des = simulate_zoib_design(3L, n = 120L)
 	est = InferencePropZeroOneInflatedBetaRegr$new(seq_des)$compute_estimate()
-	supported = InferencePropZeroOneInflatedBetaRegr$new(seq_des)$get_supported_testing_types()
+	supported = edi_test_removed_method(InferencePropZeroOneInflatedBetaRegr$new(seq_des), "get_supported_testing_types")()
 	expect_true(all(c("score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx") %in% supported))
 	pvals = c()
 	for (tt in c("score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx")) {

@@ -171,7 +171,7 @@ test_that("debug bootstrap diagnostics bypass the OLS batch hook", {
 		hook_called <<- TRUE
 		original_hook(boot_draws, bootstrap_type)
 	}, envir = p)
-	out <- f$inf$approximate_bootstrap_distribution_beta_hat_T(
+	out <- edi_test_removed_method(f$inf, "approximate_bootstrap_distribution_beta_hat_T")(
 		B = length(draws), show_progress = FALSE, debug = TRUE
 	)
 	expect_false(hook_called)

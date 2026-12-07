@@ -16,13 +16,11 @@ InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 		# @param verbose Whether to print progress messages.
 		# @param harden Whether to apply robustness measures.
 		# @param smart_cold_start_default Whether to use smart cold starts.
-		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
 			}
-			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -49,6 +47,12 @@ InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 	),
 	private = list(
 		supports_likelihood_tests = function(){ TRUE },
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-6): the score randomization hook read by
+		# the shared compute_score_rand_pval(). Null fit: the adjacent-category logit on the w-free covariates (the
+		# kernel's fit polished in C++); r_i = y_i - E[Y_i] on the category codes
+		# (ordinal_null_unit_scores_cpp("adjacent_category")).
+		rand_score_residuals = function() ordinal_rand_score_cached(private, "adjacent_category",
+			function() ordinal_rand_score_adjcat_contratio(private, "adjacent_category")),
 		# The weighted hook below is not estimator-preserving. Keep every public
 		# Bayesian-bootstrap entry point disabled until the native weighted
 		# adjacent-category backend plan is complete.
@@ -325,6 +329,18 @@ InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 #' inf = InferenceOrdinalAdjCatLogitRegr$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here the null fit is the adjacent-category logit model on the covariates
+#' (polished to a stationary point), and \eqn{r_i = y_i - \hat E[Y_i]} on the
+#' category codes.
 #' @eval rd_small_sample_section("InferenceOrdinalAdjCatLogitRegr")
 #' @export
 	InferenceOrdinalAdjCatLogitRegr = define_inference_class(
@@ -339,7 +355,9 @@ InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 			"OrdinalAdjacentCategoryLikelihood"
 		),
 		public = list(
-			compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+		),
+		private = list(
+			compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 		),
 		metadata = list(
 			response_types = "ordinal",
@@ -347,14 +365,15 @@ InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 		),
 		overrides = list(
 			public = c(
-				"compute_rand_two_sided_pval",
-				"compute_asymp_confidence_interval",
-				"compute_asymp_two_sided_pval",
 				"compute_estimate",
-				"compute_estimate_with_bootstrap_weights",
-				"get_supported_testing_types", "set_testing_type"
+				"compute_estimate_with_bootstrap_weights"
 			),
 			private = c(
+				"compute_rand_two_sided_pval_private",
+				"compute_asymp_confidence_interval_private",
+				"compute_asymp_two_sided_pval_private",
+				"get_supported_testing_types_private",
+				"set_testing_type_private",
 				"supports_bayesian_bootstrap",
 				"resolve_jackknife_unit",
 				"jackknife_block_size_gt_one_unsupported",
@@ -386,16 +405,8 @@ InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 	)
 
 
-#' @R6method InferenceOrdinalAdjCatLogitRegr$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceOrdinalAdjCatLogitRegr$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceOrdinalAdjCatLogitRegr$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
 NULL
 
 #' @R6method InferenceOrdinalAdjCatLogitRegr$compute_estimate_with_bootstrap_weights

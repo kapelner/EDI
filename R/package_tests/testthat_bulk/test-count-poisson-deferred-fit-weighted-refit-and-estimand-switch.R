@@ -74,7 +74,7 @@ test_that("non-uniform weights give the weighted glm(poisson) treatment coeffici
 test_that("under a marginal estimand the weighted refit still returns the conditional coefficient", {
 	f <- pois_fx()
 	install_bb(f$p)
-	f$inf$set_estimand("marginal_mean_diff")
+	edi_test_set_estimand(f$inf, "marginal_mean_diff")
 	marg <- f$inf$compute_estimate(estimand = "marginal_mean_diff")
 	set.seed(3); wt <- rexp(f$n)
 	est <- f$inf$compute_estimate_with_bootstrap_weights(wt)
@@ -102,9 +102,11 @@ test_that("a weighted fit with a non-finite treatment coefficient returns NA and
 
 test_that("switching estimand reuses the cached fit and leaves the conditional estimate and SE unchanged", {
 	f <- pois_fx()
-	b0 <- edi_result_strip(f$inf$compute_estimate(estimand = "marginal_mean_diff")); se0 <- f$p$get_standard_error()
+	b0 <- f$inf$compute_estimate(); se0 <- f$p$get_standard_error()
 	mod0 <- f$p$cached_mod
-	invisible(f$inf$compute_estimate(estimand = "marginal_mean_diff")); invisible(f$p$get_standard_error())
+	# v1.1.0-TODO-299: the estimand is a per-call verb argument (no setter); a call under another estimand
+	# leaves the object's fit and its conditional estimate and SE as they were.
+	invisible(f$inf$compute_estimate(estimand = "marginal_mean_diff")); invisible(f$inf$compute_se(estimand = "marginal_mean_diff"))
 	expect_identical(f$p$cached_mod, mod0)
 	invisible(f$inf$compute_estimate(estimand = "marginal_ratio"))
 	expect_identical(f$p$cached_mod, mod0)

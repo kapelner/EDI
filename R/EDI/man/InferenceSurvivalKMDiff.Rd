@@ -70,6 +70,18 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+191 to 1,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceSurvivalKMDiff")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.048 (0.037 to 0.059) \tab 0.051 (0.030 to 0.058) \tab - \tab - \cr
+\code{wald} \tab 0.031 (0.000 to 0.128) \tab 0.038 (0.010 to 0.055) \tab 0.978 (0.940 to 1.000) \tab 0.962 (0.945 to 0.990)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
@@ -166,17 +178,9 @@ Kaplan, E. L., and Meier, P. (1958). "Nonparametric Estimation
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-InferenceSurvivalKMDiff-compute_rand_two_sided_pval}{\code{InferenceSurvivalKMDiff$compute_rand_two_sided_pval()}}
     \item \href{#method-InferenceSurvivalKMDiff-initialize}{\code{InferenceSurvivalKMDiff$new()}}
     \item \href{#method-InferenceSurvivalKMDiff-compute_estimate}{\code{InferenceSurvivalKMDiff$compute_estimate()}}
     \item \href{#method-InferenceSurvivalKMDiff-compute_estimate_with_bootstrap_weights}{\code{InferenceSurvivalKMDiff$compute_estimate_with_bootstrap_weights()}}
-    \item \href{#method-InferenceSurvivalKMDiff-compute_bayesian_bootstrap_two_sided_pval}{\code{InferenceSurvivalKMDiff$compute_bayesian_bootstrap_two_sided_pval()}}
-    \item \href{#method-InferenceSurvivalKMDiff-compute_asymp_confidence_interval}{\code{InferenceSurvivalKMDiff$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceSurvivalKMDiff-compute_asymp_two_sided_pval}{\code{InferenceSurvivalKMDiff$compute_asymp_two_sided_pval()}}
-    \item \href{#method-InferenceSurvivalKMDiff-compute_asymp_log_rank_two_sided_pval_for_treatment_effect}{\code{InferenceSurvivalKMDiff$compute_asymp_log_rank_two_sided_pval_for_treatment_effect()}}
-    \item \href{#method-InferenceSurvivalKMDiff-compute_rand_confidence_interval}{\code{InferenceSurvivalKMDiff$compute_rand_confidence_interval()}}
-    \item \href{#method-InferenceSurvivalKMDiff-compute_jackknife_wald_confidence_interval}{\code{InferenceSurvivalKMDiff$compute_jackknife_wald_confidence_interval()}}
-    \item \href{#method-InferenceSurvivalKMDiff-compute_jackknife_wald_two_sided_pval}{\code{InferenceSurvivalKMDiff$compute_jackknife_wald_two_sided_pval()}}
     \item \href{#method-InferenceSurvivalKMDiff-clone}{\code{InferenceSurvivalKMDiff$clone()}}
   }
 }
@@ -187,16 +191,12 @@ Kaplan, E. L., and Meier, P. (1958). "Nonparametric Estimation
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimate_type'><code>Inference$get_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -208,10 +208,9 @@ Kaplan, E. L., and Meier, P. (1958). "Nonparametric Estimation
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimate_type'><code>Inference$set_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
@@ -219,111 +218,20 @@ Kaplan, E. L., and Meier, P. (1958). "Nonparametric Estimation
 </details>
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-compute_wald_confidence_interval'><code>InferenceAsymp$compute_wald_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-compute_wald_two_sided_pval'><code>InferenceAsymp$compute_wald_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_supported_testing_types'><code>InferenceAsymp$get_supported_testing_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-set_testing_type'><code>InferenceAsymp$set_testing_type()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceBayesianBootstrap</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-approximate_bayesian_bootstrap_distribution_beta_hat_T'><code>InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_confidence_interval'><code>InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_ci_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_pval_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_pval_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceJackknife</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-approximate_jackknife_distribution_beta_hat_T'><code>InferenceJackknife$approximate_jackknife_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_bias_estimate'><code>InferenceJackknife$compute_jackknife_bias_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_estimate'><code>InferenceJackknife$compute_jackknife_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_std_error'><code>InferenceJackknife$compute_jackknife_std_error()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_m_out_of_n_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_subsampling_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_subsampling_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_confidence_interval'><code>InferenceNonParamBootstrap$compute_subsampling_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_sensitivity'><code>InferenceNonParamBootstrap$compute_subsampling_sensitivity()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_two_sided_pval'><code>InferenceNonParamBootstrap$compute_subsampling_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_ci_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_pval_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_pval_types()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceRand</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-approximate_randomization_distribution_beta_hat_T'><code>InferenceRand$approximate_randomization_distribution_beta_hat_T()</code></a></li>
   <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandBootstrap</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-approximate_rand_bootstrap_distribution_beta_hat_T'><code>InferenceRandBootstrap$approximate_rand_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-compute_rand_bootstrap_two_sided_pval'><code>InferenceRandBootstrap$compute_rand_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-get_supported_rand_bootstrap_pval_types'><code>InferenceRandBootstrap$get_supported_rand_bootstrap_pval_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandBootstrapCI</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-compute_rand_bootstrap_confidence_interval'><code>InferenceRandBootstrapCI$compute_rand_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-get_supported_rand_bootstrap_ci_types'><code>InferenceRandBootstrapCI$get_supported_rand_bootstrap_ci_types()</code></a></li>
-</ul>
 </details>}}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalKMDiff-compute_rand_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalKMDiff-compute_rand_two_sided_pval}{}}}
-\subsection{\code{InferenceSurvivalKMDiff$compute_rand_two_sided_pval()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-  When a median is not reached the p-value is \code{NA} with an
-  \code{edi_km_median_not_reached_warning} on every call.
-  Every argument is passed to, and documented in,
-  \code{\link[EDI:InferenceRand]{InferenceRand}}\code{$compute_rand_two_sided_pval()}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalKMDiff$compute_rand_two_sided_pval(
-  r = 501,
-  delta = 0,
-  transform_responses = "none",
-  na.rm = TRUE,
-  show_progress = TRUE,
-  permutations = NULL,
-  zero_one_logit_clamp = .Machine$double.eps,
-  alternative = "two.sided"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{r}}{Number of randomization draws.}
-      \item{\code{delta}}{Null shift of the treatment effect (on the log scale for survival).}
-      \item{\code{transform_responses}}{Response transform; see \code{InferenceRand}.}
-      \item{\code{na.rm}}{Whether to drop non-finite reference statistics.}
-      \item{\code{show_progress}}{Show progress.}
-      \item{\code{permutations}}{Pre-computed assignment draws, or \code{NULL} to draw them from the design;
-see \code{InferenceRand}.}
-      \item{\code{zero_one_logit_clamp}}{Clamp used by the \code{"logit"} transform; see \code{InferenceRand}.}
-      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The randomization p-value, or \code{NA} (with the warning above) when the
-  median is not reached.
-  }
-}
-
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceSurvivalKMDiff-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalKMDiff-initialize}{}}}
@@ -337,8 +245,7 @@ see \code{InferenceRand}.}
   des_obj,
   model_formula = NULL,
   verbose = FALSE,
-  smart_cold_start_default = NULL,
-  estimate_type = "raw"
+  smart_cold_start_default = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -352,18 +259,6 @@ reused. If a formula is provided, a new design matrix is constructed from the
 design's imputed covariates.}
       \item{\code{verbose}}{If TRUE, print additional information.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by default.}
-      \item{\code{estimate_type}}{The point-estimate type, a critical choice: which
-estimator \code{compute_estimate()} returns and which statistic the
-bootstrap and randomization procedures resample. \code{"raw"} (default)
-is the class's own estimator; see \code{$get_supported_estimate_types()}
-and \code{$set_estimate_type()} for the others and for what each
-procedure does under them. The likelihood-ratio, score and gradient
-tests (every non-Wald \code{testing_type}, Bartlett corrections included)
-come from the likelihood and are independent of it; Wald is refused under
-a type other than \code{"raw"}. A type the class's registry entry does
-not list is an error (class \code{"edi_estimate_type_not_supported"});
-one this particular fit cannot provide is an error when the estimate is
-computed.}
     }
     \if{html}{\out{</div>}}
   }
@@ -443,276 +338,6 @@ seq_des_inf$compute_estimate()
   \code{compute_estimate()}, or \code{NA_real_} when a weighted curve never reaches 0.5. The
   cached standard error is reset to \code{NA}. Raises an error for left- or interval-censored
   data, which the weighted fit does not support.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalKMDiff-compute_bayesian_bootstrap_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalKMDiff-compute_bayesian_bootstrap_two_sided_pval}{}}}
-\subsection{\code{InferenceSurvivalKMDiff$compute_bayesian_bootstrap_two_sided_pval()}}{
-  Computes a Bayesian-bootstrap two-sided p-value for the
-  difference in Kaplan-Meier medians.
-
-A weighted Kaplan-Meier curve can fail to reach 0.5 even when the
-original sample has finite medians in both arms. Such a draw has no
-finite median-difference estimate. This class therefore drops non-finite
-weighted-median draws by default and requires at least
-\code{min_number_usable_samples} finite draws. If too few remain, the
-result is \code{NA_real_} with nonestimability reason
-\code{"bayesian_bootstrap_too_few_finite_estimates"}. It also requires
-at least \code{min_fraction_usable_samples} (default 95\%) of the \code{B}
-draws to be finite; below that the result is \code{NA_real_}
-with reason \code{"bayesian_bootstrap_too_few_valid_replicates_fraction"}. Set
-\code{na.rm = FALSE} to retain the generic fail-on-any-nonfinite policy.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalKMDiff$compute_bayesian_bootstrap_two_sided_pval(
-  delta = 0,
-  B = 501,
-  type = NULL,
-  na.rm = TRUE,
-  show_progress = TRUE,
-  min_number_usable_samples = 5L,
-  weighting_unit_type = NULL,
-  min_fraction_usable_samples = 0.95,
-  alternative = "two.sided"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null median difference. Default 0.}
-      \item{\code{B}}{Number of Bayesian-bootstrap replicates. Default 501.}
-      \item{\code{type}}{Bayesian-bootstrap p-value type.}
-      \item{\code{na.rm}}{Whether to discard non-finite weighted-median draws. Defaults
-to \code{TRUE} for this estimator.}
-      \item{\code{show_progress}}{Whether to display a progress bar.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite draws required.}
-      \item{\code{weighting_unit_type}}{Optional Bayesian-bootstrap weighting-unit
-scheme.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} draws that
-must be finite when \code{na.rm = TRUE}. Default 0.95. See
-\code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric two-sided p-value, or \code{NA_real_} when too few
-  finite draws remain.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalKMDiff-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalKMDiff-compute_asymp_confidence_interval}{}}}
-      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}: a one-sided
-p-value is the single tail of the signed statistic ((1 + count) / (1 + B) for the percentile
-and studentized types, the normal tail for \code{"wald"}, the BCa-adjusted normal tail for
-\code{"bca"}); \code{"symmetric"} has none (v1.1.0-TODO-299, plan §4b).}
-\subsection{\code{InferenceSurvivalKMDiff$compute_asymp_confidence_interval()}}{
-  Computes a (1 - alpha)-level confidence interval for the difference in Kaplan-Meier
-median survival times (treatment minus control).
-
-The Brookmeyer-Crowley confidence interval \eqn{[l_i, u_i]} at level
-\code{1 - alpha} is obtained for each group's median separately via
-\code{survival::survfit} (log-transformed, survfit's default). The two
-groups are independent by design, and the intervals are combined by MOVER
-(Zou and Donner, 2008), which keeps each side's half-width rather than
-forcing a symmetric interval:
-\eqn{[d - \sqrt{(\hat m_T - l_T)^2 + (u_C - \hat m_C)^2},
-d + \sqrt{(u_T - \hat m_T)^2 + (\hat m_C - l_C)^2}]} with
-\eqn{d = \hat m_T - \hat m_C}.
-
-When either group's median is not reached (its Kaplan-Meier curve does not
-fall to 0.5) the estimate is \code{NA} and so is this interval, with an
-\code{edi_km_median_not_reached_warning} (see the class description). When
-both medians are reached but a Brookmeyer-Crowley bound is \code{NA}, the
-interval is \code{NA} too, with an \code{edi_wald_unavailable_warning} (no
-bootstrap is substituted). On left- or interval-censored
-data, which have no analytic standard error, this is the nonparametric
-bootstrap interval (see the class description).
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalKMDiff$compute_asymp_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{The significance level; the confidence level is 1 - \code{alpha}.
-Default is 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric vector of length 2 giving the (lower, upper) confidence bounds
-			for the difference in median survival times, on the original time scale.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalKMDiff-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalKMDiff-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceSurvivalKMDiff$compute_asymp_two_sided_pval()}}{
-  Computes a Wald-style 2-sided p-value based on the median difference
-and the side-specific standard error of the MOVER interval: the 95\% MOVER
-half-width on the side of the estimate that \code{delta} lies on, divided by
-\eqn{z_{0.975}}. The test therefore agrees exactly with
-\code{$compute_asymp_confidence_interval(alpha = 0.05)} (its p-value is 0.05
-at either bound); at other levels the two are close but not exact inverses,
-because each arm's interval changes shape with its level. \code{NA} (with an
-\code{edi_km_median_not_reached_warning}) when a median is not reached, and
-\code{NA} with an \code{edi_wald_unavailable_warning} under the same
-conditions as the confidence interval; the bootstrap p-value
-on left- or interval-censored data.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalKMDiff$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{The null difference to test against. Default is 0.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The approximate frequentist p-value
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalKMDiff-compute_asymp_log_rank_two_sided_pval_for_treatment_effect"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalKMDiff-compute_asymp_log_rank_two_sided_pval_for_treatment_effect}{}}}
-\subsection{\code{InferenceSurvivalKMDiff$compute_asymp_log_rank_two_sided_pval_for_treatment_effect()}}{
-  Computes a 2-sided p-value via the log rank test
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalKMDiff$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(
-  delta = 0
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{The null difference to test against. For any
-treatment effect at all this is set to zero (the default).}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The approximate frequentist p-value
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalKMDiff-compute_rand_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalKMDiff-compute_rand_confidence_interval}{}}}
-\subsection{\code{InferenceSurvivalKMDiff$compute_rand_confidence_interval()}}{
-  Uses the shared randomization confidence-interval contract; see
-  \code{InferenceRandCI}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalKMDiff$compute_rand_confidence_interval(
-  alpha = 0.05,
-  r = 501,
-  pval_epsilon = 0.005,
-  show_progress = TRUE,
-  ci_search_control = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{The confidence level in the computed confidence
-interval is 1 - \code{alpha}. The default is 0.05.}
-      \item{\code{r}}{The number of randomization vectors. The default is 501.}
-      \item{\code{pval_epsilon}}{The bisection algorithm tolerance. The default is 0.005.}
-      \item{\code{show_progress}}{Show a text progress indicator.}
-      \item{\code{ci_search_control}}{Unused.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A 1 - alpha sized frequentist confidence interval
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalKMDiff-compute_jackknife_wald_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalKMDiff-compute_jackknife_wald_confidence_interval}{}}}
-\subsection{\code{InferenceSurvivalKMDiff$compute_jackknife_wald_confidence_interval()}}{
-  Jackknife-Wald confidence interval; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}. The jackknife is
-  unreliable for a median (leave-one-out medians take only a few distinct
-  values, and the jackknife variance of a sample median is inconsistent), so
-  it often returns \code{NA}; when it does, a warning of class
-  \code{edi_km_jackknife_na_warning} (also an \code{edi_procedure_na_warning})
-  gives the reason: the jackknife bias exceeds twice its standard error, or
-  some leave-one-out estimates are \code{NA} because deleting a unit leaves an
-  arm whose median is not reached. When the full-data median is itself not
-  reached only the \code{edi_km_median_not_reached_warning} is raised.
-  The bootstrap interval is the better choice for this estimator.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalKMDiff$compute_jackknife_wald_confidence_interval(
-  alpha = 0.05,
-  unit = "auto"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level; the confidence level is \code{1 - alpha}.
-Default 0.05.}
-      \item{\code{unit}}{Deletion unit passed to the shared jackknife. Default
-\code{"auto"}, which chooses a design-aware unit automatically; see
-\code{InferenceJackknife}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A length-2 numeric jackknife-Wald confidence interval, or
-  \code{c(NA, NA)} (with the warning above).
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalKMDiff-compute_jackknife_wald_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalKMDiff-compute_jackknife_wald_two_sided_pval}{}}}
-\subsection{\code{InferenceSurvivalKMDiff$compute_jackknife_wald_two_sided_pval()}}{
-  Jackknife-Wald two-sided p-value; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}. Unreliable for a
-  median for the same reasons as the interval; when the result is \code{NA}
-  an \code{edi_km_jackknife_na_warning} gives the reason (see
-  \code{$compute_jackknife_wald_confidence_interval()}). Prefer
-  \code{$compute_bootstrap_two_sided_pval()}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalKMDiff$compute_jackknife_wald_two_sided_pval(
-  delta = 0,
-  unit = "auto"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment-effect value (difference in medians). Default 0.}
-      \item{\code{unit}}{Deletion unit passed to the shared jackknife. Default
-\code{"auto"}, which chooses a design-aware unit automatically; see
-\code{InferenceJackknife}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A two-sided jackknife-Wald p-value, or \code{NA} (with the warning
-  above).
   }
 }
 

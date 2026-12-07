@@ -707,7 +707,7 @@ test_that("bootstrap is rejected (not hung/miscomputed) for sequential count des
 	inf_spbr <- InferenceAllSimpleAverageDiff$new(des_spbr, verbose = FALSE)
 	expect_false(unname(inf_spbr$supports("nonparametric_bootstrap")))
 	expect_error(
-		inf_spbr$approximate_bootstrap_distribution_beta_hat_T(B = 12, show_progress = FALSE, debug = TRUE),
+		edi_test_removed_method(inf_spbr, "approximate_bootstrap_distribution_beta_hat_T")(B = 12, show_progress = FALSE, debug = TRUE),
 		"This method is not supported"
 	)
 
@@ -720,7 +720,7 @@ test_that("bootstrap is rejected (not hung/miscomputed) for sequential count des
 	inf_kk21 <- InferenceCountNegBin$new(des_kk21, verbose = FALSE)
 	expect_false(unname(inf_kk21$supports("nonparametric_bootstrap")))
 	expect_error(
-		inf_kk21$approximate_bootstrap_distribution_beta_hat_T(B = 8, show_progress = FALSE, debug = TRUE),
+		edi_test_removed_method(inf_kk21, "approximate_bootstrap_distribution_beta_hat_T")(B = 8, show_progress = FALSE, debug = TRUE),
 		"This method is not supported"
 	)
 })
@@ -755,7 +755,7 @@ test_that("bootstrap is rejected (not hung/miscomputed) for sequential proportio
 	inf_pocock <- InferencePropGCompMeanDiff$new(des_pocock, verbose = FALSE)
 	expect_false(unname(inf_pocock$supports("nonparametric_bootstrap")))
 	expect_error(
-		inf_pocock$approximate_bootstrap_distribution_beta_hat_T(B = 20, show_progress = FALSE, debug = TRUE),
+		edi_test_removed_method(inf_pocock, "approximate_bootstrap_distribution_beta_hat_T")(B = 20, show_progress = FALSE, debug = TRUE),
 		"This method is not supported"
 	)
 	expect_error(
@@ -775,7 +775,7 @@ test_that("bootstrap is rejected (not hung/miscomputed) for sequential proportio
 	inf_urn <- InferencePropGCompMeanDiff$new(des_urn, verbose = FALSE)
 	expect_false(unname(inf_urn$supports("nonparametric_bootstrap")))
 	expect_error(
-		inf_urn$approximate_bootstrap_distribution_beta_hat_T(B = 12, show_progress = FALSE, debug = TRUE),
+		edi_test_removed_method(inf_urn, "approximate_bootstrap_distribution_beta_hat_T")(B = 12, show_progress = FALSE, debug = TRUE),
 		"This method is not supported"
 	)
 	expect_error(

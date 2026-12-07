@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# InferenceSurvivalRestrictedMeanDiff$compute_rand_confidence_interval() unconditionally stop()s -- randomization
+# edi_test_removed_method(InferenceSurvivalRestrictedMeanDiff, "compute_rand_confidence_interval")() unconditionally stop()s -- randomization
 # confidence intervals are not supported for this class at all (its estimator is a time difference, but the
 # randomization-CI machinery searches on the log-time-ratio scale, an inconsistent unit) -- regardless of alpha,
 # censoring type, or any other argument. No test anywhere called this method; the class's other randomization-

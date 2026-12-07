@@ -162,8 +162,8 @@ edi_unified_jackknife_wald_pval = function(self, private, delta, unit, alternati
 #' @keywords internal
 #' @noRd
 edi_unified_jackknife_wald_is_shared = function(inf) {
-	shared = InferenceJackknife$public_methods$compute_jackknife_wald_two_sided_pval
-	m = inf$compute_jackknife_wald_two_sided_pval
+	shared = InferenceJackknife$private_methods$compute_jackknife_wald_two_sided_pval_private
+	m = inf$.__enclos_env__$private$compute_jackknife_wald_two_sided_pval_private
 	is.function(m) && identical(body(m), body(shared))
 }
 
@@ -201,7 +201,7 @@ edi_register_unified_family("exact",
 			NULL),
 		resolve = function(ctx) {
 			a = ctx$args; is_auto = ctx$is_auto; ci = identical(ctx$verb, "ci")
-			method = if (ci) "compute_exact_confidence_interval" else "compute_exact_two_sided_pval_for_treatment_effect"
+			method = if (ci) "exact:ci" else "exact:pval"
 			if (is_auto(a$type)) a$type = (ctx$support$exact_types %||% "unresolved")[1L]
 			if (ci) {
 				if (is_auto(a$pval_epsilon)) a$pval_epsilon = ctx$method_default(method, "pval_epsilon") %||% 0.005
@@ -275,11 +275,17 @@ edi_register_unified_family("jackknife",
 					tryCatch(private$resolve_jackknife_unit("auto"), error = function(e) "unresolved")
 				} else "unresolved"
 			}
-			list(args = a, seed_needed = FALSE, method = "compute_jackknife_std_error")
+			list(args = a, seed_needed = FALSE, method = "jackknife:se")
 		},
 		old_args = function(ctx) list(unit = ctx$a$unit),
-		dispatch = function(ctx) list(value = ctx$run(function() ctx$self$compute_jackknife_std_error(unit = ctx$a$unit))),
-		draws_plan = function(call) list("approximate_jackknife_distribution_beta_hat_T", list(unit = call$spec$args$unit))
+		dispatch = function(ctx) {
+			value = ctx$run(function() ctx$private$compute_jackknife_std_error_private(unit = ctx$a$unit))
+			# DECISION-v1.1.0-TODO-272d (b′): a missing, zero or non-finite SE is NA with a reason, as for
+			# edi_wald(se = edi_jackknife()).
+			problem = edi_unified_se_problem(value)
+			if (is.null(problem)) list(value = value) else list(value = NA_real_, nonest = edi_unified_se_reason(ctx$private, problem, NULL, value))
+		},
+		draws_plan = function(call) list("jackknife:draws", list(unit = call$spec$args$unit))
 	),
 	shorthands = list(jackknife = list("jackknife"))
 )

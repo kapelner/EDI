@@ -6,16 +6,16 @@ test_that("edi_asymp(variance = 'robust') reproduces set_likelihood_test_varianc
 	skip_on_cran()
 	zip = suppressWarnings(unified_api_fixture_object("InferenceCountZeroInflatedPoisson"))
 	skip_if(is.null(zip), "no ZIP fixture")
-	expect_identical(zip$get_likelihood_test_variance(), "model")
+	expect_identical(edi_test_removed_method(zip, "get_likelihood_test_variance")(), "model")
 	for (tt in c("score", "lik_ratio", "gradient")) {
 		old = zip$duplicate()
-		old$set_likelihood_test_variance("robust")
-		old_p = suppressWarnings(switch(tt, score = old$compute_score_two_sided_pval(), lik_ratio = old$compute_lik_ratio_two_sided_pval(),
-			gradient = old$compute_gradient_two_sided_pval()))
+		edi_test_removed_method(old, "set_likelihood_test_variance")("robust")
+		old_p = suppressWarnings(switch(tt, score = edi_test_removed_method(old, "compute_score_two_sided_pval")(), lik_ratio = edi_test_removed_method(old, "compute_lik_ratio_two_sided_pval")(),
+			gradient = edi_test_removed_method(old, "compute_gradient_two_sided_pval")()))
 		p = suppressWarnings(zip$compute_pval(procedure = edi_asymp(test = tt, variance = "robust")))
 		expect_equal(as.numeric(p), old_p, tolerance = 1e-8, info = tt)
 		expect_identical(procedure_used(p)$args$variance, "robust")
-		expect_identical(zip$get_likelihood_test_variance(), "model", info = tt)
+		expect_identical(edi_test_removed_method(zip, "get_likelihood_test_variance")(), "model", info = tt)
 		model_p = suppressWarnings(zip$compute_pval(procedure = edi_asymp(test = tt, variance = "model")))
 		expect_false(isTRUE(all.equal(as.numeric(model_p), as.numeric(p))), info = tt)
 	}
@@ -31,12 +31,12 @@ test_that("variance = 'auto' resolves to the class default (robust for HurdlePoi
 	skip_if(is.null(hp), "no hurdle fixture")
 	p = suppressWarnings(hp$compute_pval(procedure = edi_asymp(test = "score")))
 	expect_identical(procedure_used(p)$args$variance, "robust")
-	expect_equal(as.numeric(p), suppressWarnings(hp$compute_score_two_sided_pval()), tolerance = 1e-10)
-	hp$set_likelihood_test_variance("model")
+	expect_equal(as.numeric(p), suppressWarnings(edi_test_removed_method(hp, "compute_score_two_sided_pval")()), tolerance = 1e-10)
+	edi_test_removed_method(hp, "set_likelihood_test_variance")("model")
 	p2 = suppressWarnings(hp$compute_pval(procedure = edi_asymp(test = "score")))
 	expect_identical(procedure_used(p2)$args$variance, "robust")
 	expect_equal(as.numeric(p2), as.numeric(p), tolerance = 1e-10)
-	expect_identical(hp$get_likelihood_test_variance(), "model")
+	expect_identical(edi_test_removed_method(hp, "get_likelihood_test_variance")(), "model")
 	logit = unified_api_fixture_object("InferenceIncidLogRegr")
 	expect_identical(procedure_used(logit$compute_pval(procedure = edi_asymp(test = "lik_ratio")))$args$variance, "model")
 	expect_identical(procedure_used(logit$compute_pval(procedure = edi_asymp(test = "lik_ratio_bartlett_approx", B = 19L, seed = 1L)))$args$variance, "not_applicable")
@@ -65,14 +65,14 @@ test_that("the 1.0.x setters of this family validate against the registry vocabu
 	expect_identical(EDI:::EDI_UNIFIED_FAMILY_SCHEMA$wald$args$information$values, EDI:::EDI_UNIFIED_FAMILY_SCHEMA$asymp$args$information$values)
 	skip_on_cran()
 	logit = unified_api_fixture_object("InferenceIncidLogRegr")
-	expect_error(logit$set_likelihood_test_variance("sandwich"), "should be one of")
-	expect_error(logit$set_likelihood_test_variance("robust"), class = "edi_unsupported_procedure")
-	logit$set_likelihood_test_variance()
-	expect_identical(logit$get_likelihood_test_variance(), "model")
-	logit$set_testing_type("lr")
-	expect_identical(logit$get_testing_type(), "lik_ratio")
-	expect_error(logit$set_testing_type("bogus"), "not recognized")
-	expect_true(all(logit$get_supported_information_preferences() %in% EDI:::EDI_LIKELIHOOD_INFORMATION_PREFERENCES))
+	expect_error(edi_test_removed_method(logit, "set_likelihood_test_variance")("sandwich"), "should be one of")
+	expect_error(edi_test_removed_method(logit, "set_likelihood_test_variance")("robust"), class = "edi_unsupported_procedure")
+	edi_test_removed_method(logit, "set_likelihood_test_variance")()
+	expect_identical(edi_test_removed_method(logit, "get_likelihood_test_variance")(), "model")
+	edi_test_removed_method(logit, "set_testing_type")("lr")
+	expect_identical(edi_test_removed_method(logit, "get_testing_type")(), "lik_ratio")
+	expect_error(edi_test_removed_method(logit, "set_testing_type")("bogus"), "not recognized")
+	expect_true(all(edi_test_removed_method(logit, "get_supported_information_preferences")() %in% EDI:::EDI_LIKELIHOOD_INFORMATION_PREFERENCES))
 })
 
 test_that("the family's old-method files carry no literal choice list on a procedure argument (§4c static check)", {
@@ -123,8 +123,8 @@ test_that("registry completeness for the Wald, asymptotic and parametric-bootstr
 			expect_true(all(sub("^auto$", "adaptive", e$information) %in% sch$asymp$args$information$values), info = cl)
 		}
 		if ("parametric_likelihood_bootstrap" %in% e$capabilities) {
-			expect_true(all(c("compute_lik_ratio_bootstrap_two_sided_pval", "compute_lik_ratio_bootstrap_confidence_interval",
-				"compute_param_bootstrap_pval", "compute_param_bootstrap_confidence_interval") %in% names(e$method_defaults)), info = cl)
+			expect_true(all(c("param_bootstrap:lik_ratio:pval", "param_bootstrap:lik_ratio:ci",
+				"param_bootstrap:estimate:pval", "param_bootstrap:estimate:ci") %in% names(e$method_defaults)), info = cl)
 		}
 	}
 })

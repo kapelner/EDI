@@ -299,8 +299,8 @@ CoxPartialLikelihoodSource = list(
 #' closed-form partial-likelihood score/information), fitting instead dispatches
 #' to \code{icenReg::ic_sp(model = "ph")}, a semiparametric NPMLE Cox fit whose
 #' standard errors come from \pkg{icenReg}'s own internal bootstrap (not a
-#' closed-form covariance). On that path \code{get_supported_testing_types()}
-#' returns only \code{"wald"}. Use \code{set_testing_type("wald")} with the
+#' closed-form covariance). On that path \code{get_supported_values("asymp", "test")}
+#' returns only \code{"wald"}. Use \code{procedure = edi_wald()} with the
 #' asymptotic methods. Direct score, gradient, likelihood-ratio, and Bartlett
 #' tests and intervals raise an error for such data. This is a partial-likelihood
 #' class (\code{likelihood_tier = "partial"}) supporting score, gradient, and
@@ -383,23 +383,6 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 		"CoxPartialLikelihood"
 	),
 	public = list(
-		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
-		# @description Uses the shared randomization two-sided p-value contract; see
-		#   \code{\link[EDI:InferenceRand]{InferenceRand}}. Deliberately pulled from
-		#   \code{InferenceRand}, not \code{InferenceRandCI} -- despite
-		#   \code{InferenceRandCI}'s override having a richer signature
-		#   (\code{type}/\code{args_for_type}), its body calls \code{super$...()},
-		#   which resolves against this class's *actual* R6 superclass
-		#   (\code{Inference}, which has no such method) once the method body is
-		#   extracted and merged flatly by the component system -- not against
-		#   \code{InferenceRand} the way it would inside \code{InferenceRandCI}'s
-		#   own real inheritance chain. \code{InferenceRandCI}'s only other content
-		#   is an incidence-response special case (Zhang exact test) that never
-		#   applies to survival data anyway, so the two are behaviorally identical
-		#   for this class -- confirmed by tracing the body, not assumed. Matches
-		#   the pattern already used by the sibling migrated classes (LogRank/
-		#   GehanWilcox/KMDiff/RestrictedMeanDiff).
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 
 		#' @description Initialize a Cox PH inference object for a completed design
 		#'   with a survival response. Unlike most survival inference classes in
@@ -415,35 +398,15 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values by default.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
 				assertFlag(use_rcpp)
 			}
-			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
-			
+			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
+
 			
 			private$use_rcpp = use_rcpp
-		},
-		#' @description Sets the asymptotic testing method used by p-values and CIs.
-		#'   For left- or interval-censored data (fitted by \code{icenReg::ic_sp()})
-		#'   only \code{"wald"} is available; any other type raises an error here.
-		#'
-		#' @param testing_type One of \code{"wald"}, \code{"score"}, \code{"gradient"},
-		#'   \code{"lik_ratio"}, \code{"lik_ratio_bartlett_approx"} or
-		#'   \code{"lik_ratio_bartlett_exact"}; see \code{get_supported_testing_types()}.
-		#'
-		#' @return The inference object, invisibly.
-		set_testing_type = function(testing_type = c("wald", "score", "gradient", "lik_ratio",
-				"lik_ratio_bartlett_approx", "lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx_design_conservative")){
-			if (isTRUE(private$has_general_censoring) && private$normalize_testing_type(testing_type) != "wald") {
-				coxph_assert_partial_likelihood_available(private)
-			}
-			set_type = InferenceAsympLik$public_methods$set_testing_type
-			environment(set_type) = environment()
-			set_type(testing_type)
 		},
 		#' @description Computes the Cox PH treatment coefficient \eqn{\hat\beta_T}
 		#'   (log hazard ratio) — see class documentation for the fitting backend
@@ -459,36 +422,6 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 			private$shared(estimate_only = estimate_only)
 			private$warn_coxph_nuisance_diverged() # DECISION-v1.0.7-TODO-188
 			private$cached_values$beta_hat_T
-		},
-		#' @description Computes an asymptotic confidence interval using the configured likelihood-backed test.
-		#' @param alpha Significance level 1 - \code{alpha}. Default 0.05.
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			if (coxph_nuisance_diverged_wald_na(self, private)) return(edi_wald_unavailable_na(self, private, alpha,
-				reason = private$cached_values$coxph_nuisance_se_reason))
-			if (coxph_use_cached_wald(private)) {
-				return(private$compute_z_or_t_ci_from_s_and_df(alpha))
-			}
-			if (should_run_asserts()) {
-				assert_open_unit_interval(alpha)
-			}
-			edi_likelihood_asymp_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha), unsupported = NULL)
-		},
-		#' @description Computes an asymptotic two-sided p-value using the configured likelihood-backed test.
-		#' @param delta Null treatment effect to test against. Default 0.
-		#' @template return-asymp-two-sided-pval
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (coxph_nuisance_diverged_wald_na(self, private)) return(edi_wald_unavailable_na(self, private,
-				reason = private$cached_values$coxph_nuisance_se_reason))
-			if (coxph_use_cached_wald(private)) {
-				return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
-			}
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			edi_likelihood_asymp_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta), unsupported = NULL)
 		},
 		#' @description Recomputes the Cox PH treatment estimate under subject/block
 		#'   bootstrap weights (via \code{weighted_cox_bootstrap_surrogate_fit()},
@@ -657,6 +590,28 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 			private$record_coxph_nuisance_divergence(coefs, colnames(X_fit))
 			ssq
 		},
+		# v1.1.0-TODO-305: the Wald SE that compute_wald_confidence_interval() / compute_wald_two_sided_pval()
+		# (and so compute_ci(edi_wald())) use. With a diverged nuisance coefficient (DECISION-v1.0.7-TODO-188)
+		# it is the generalized-inverse treatment SE the fit cached, or NA with the fit's reason (e.g.
+		# coxph_treatment_variance_unstable) recorded as the nonestimable SE reason; never the plain inverse
+		# of the near-singular information, which the inherited StandardModelCache version tried first and
+		# which gave a finite interval where compute_asymp_confidence_interval() gave NA.
+		get_standard_error = function(){
+			private$shared(estimate_only = FALSE)
+			if (length(private$cached_values$coxph_diverged_nuisance)) {
+				reason = private$cached_values$coxph_nuisance_se_reason
+				if (!is.null(reason)) {
+					private$cache_nonestimable_se(reason)
+					return(NA_real_)
+				}
+				return(private$cached_values$s_beta_hat_T)
+			}
+			if (isTRUE(private$supports_information_preference())) {
+				se = private$compute_standard_error_from_information_matrix()
+				if (is.finite(se)) return(se)
+			}
+			private$cached_values$s_beta_hat_T
+		},
 		supports_likelihood_tests = function(){
 			isTRUE(private$use_rcpp) && !isTRUE(private$has_general_censoring)
 		},
@@ -813,24 +768,24 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 					),
 					error = function(e) NULL
 				)
-				
+
 				if (is.null(fit) || !isTRUE(fit$converged)) {
 					# Fallback to R if C++ fails
 					fit = .fit_survival_coxph_kernel(X_fit, private$y, private$dead, estimate_only = estimate_only)
 				}
-				
+
 				if (is.null(fit)) {
 					private$cached_values$likelihood_test_context = NULL
 					private$warn_coxph_nonestimable("coxph_fit_failed")
 					return(list(b = rep(NA_real_, ncol(X_fit) + 1L), vcov = matrix(NA_real_, ncol(X_fit) + 1L, ncol(X_fit) + 1L)))
 				}
-				
+
 				private$cached_mod = fit
 				private$cached_values$likelihood_test_context = list(
 					X = X_fit,
 					full_neg_loglik = fit$neg_ll %||% fit$neg_log_lik
 				)
-				
+
 				coefs = as.numeric(fit$coefficients %||% fit$b)
 				if (private$cox_coefficients_extreme(coefs)) {
 					private$cache_nonestimable_estimate("coxph_extreme_coefficients")
@@ -1074,29 +1029,95 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 				as.numeric(y0_full), as.integer(private$dead), Xc, mats$i_mat, mats$w_mat,
 				as.numeric(delta), mats$noise_mat, private$n_cpp_threads(ncol(mats$w_mat))
 			)
+		},
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}. Deliberately pulled from
+		#   \code{InferenceRand}, not \code{InferenceRandCI} -- despite
+		#   \code{InferenceRandCI}'s override having a richer signature
+		#   (\code{type}/\code{args_for_type}), its body calls \code{super$...()},
+		#   which resolves against this class's *actual* R6 superclass
+		#   (\code{Inference}, which has no such method) once the method body is
+		#   extracted and merged flatly by the component system -- not against
+		#   \code{InferenceRand} the way it would inside \code{InferenceRandCI}'s
+		#   own real inheritance chain. \code{InferenceRandCI}'s only other content
+		#   is an incidence-response special case (Zhang exact test) that never
+		#   applies to survival data anyway, so the two are behaviorally identical
+		#   for this class -- confirmed by tracing the body, not assumed. Matches
+		#   the pattern already used by the sibling migrated classes (LogRank/
+		#   GehanWilcox/KMDiff/RestrictedMeanDiff).
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Sets the asymptotic testing method used by p-values and CIs.
+		#   For left- or interval-censored data (fitted by \code{icenReg::ic_sp()})
+		#   only \code{"wald"} is available; any other type raises an error here.
+		#
+		# @param testing_type One of \code{"wald"}, \code{"score"}, \code{"gradient"},
+		#   \code{"lik_ratio"}, \code{"lik_ratio_bartlett_approx"} or
+		#   \code{"lik_ratio_bartlett_exact"}; see \code{get_supported_testing_types()}.
+		#
+		# @return The inference object, invisibly.
+		set_testing_type_private = function(testing_type = c("wald", "score", "gradient", "lik_ratio",
+				"lik_ratio_bartlett_approx", "lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx_design_conservative")){
+			if (isTRUE(private$has_general_censoring) && private$normalize_testing_type(testing_type) != "wald") {
+				coxph_assert_partial_likelihood_available(private)
+			}
+			set_type = InferenceAsympLik$private_methods$set_testing_type_private
+			environment(set_type) = environment()
+			set_type(testing_type)
+		},
+		# @description Computes an asymptotic confidence interval using the configured likelihood-backed test.
+		# @param alpha Significance level 1 - \code{alpha}. Default 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (coxph_nuisance_diverged_wald_na(self, private)) return(edi_wald_unavailable_na(self, private, alpha,
+				reason = private$cached_values$coxph_nuisance_se_reason))
+			if (coxph_use_cached_wald(private)) {
+				return(private$compute_z_or_t_ci_from_s_and_df(alpha))
+			}
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			edi_likelihood_asymp_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha), unsupported = NULL)
+		},
+		# @description Computes an asymptotic two-sided p-value using the configured likelihood-backed test.
+		# @param delta Null treatment effect to test against. Default 0.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (coxph_nuisance_diverged_wald_na(self, private)) return(edi_wald_unavailable_na(self, private,
+				reason = private$cached_values$coxph_nuisance_se_reason))
+			if (coxph_use_cached_wald(private)) {
+				return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
+			}
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			edi_likelihood_asymp_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta), unsupported = NULL)
 		}
 	),
 	metadata = list(likelihood_tier = "partial"),
 	overrides = list(
 		public = c(
 			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type",
 			# Cox's own weighted_cox_bootstrap_surrogate_fit()-backed
 			# implementation (already correctly guards general censoring, see
 			# TODO-6) must win over BayesianBootstrap's generic default.
-			"compute_estimate_with_bootstrap_weights",
+			"compute_estimate_with_bootstrap_weights"
 			# RandomizationCI (in BayesianBootstrap's dependency chain) legitimately
 			# overrides RandomizationTest's plain version of this method with a
-			# richer signature -- a normal subclass override in the old R6 chain,
+			# richer signature -- a normal subclass override in the old R6 chain
 			# but still a name collision the flat component merge must be told is
 			# intentional. RandomizationCI is resolved after RandomizationTest (it
 			# depends on it), so its version wins the merge automatically; no host
 			# entry needed.
-			"compute_rand_two_sided_pval"
 		),
 		private = c(
+			"set_testing_type_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"compute_rand_two_sided_pval_private",
 			"supports_likelihood_tests",
 			"supports_lik_ratio_param_bootstrap",
 			# 2026-09-19, surfaced by adding ParametricLikelihoodBootstrap above:
@@ -1160,7 +1181,7 @@ coxph_assert_partial_likelihood_available = function(private) {
 	if (isTRUE(private$has_general_censoring)) {
 		stop(
 			'Cox partial-likelihood inference is not supported for left-/interval-censored survival data. ',
-			'Use set_testing_type("wald") with the asymptotic p-value and confidence interval methods.',
+			'Use procedure = edi_wald() with compute_pval() / compute_ci().',
 			call. = FALSE
 		)
 	}

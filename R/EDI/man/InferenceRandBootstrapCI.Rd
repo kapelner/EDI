@@ -37,45 +37,17 @@ seq_des_inf$compute_ci(alpha = 0.05, procedure = edi_rand_bootstrap(B = 101))
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-InferenceRandBootstrapCI-get_supported_rand_bootstrap_ci_types}{\code{InferenceRandBootstrapCI$get_supported_rand_bootstrap_ci_types()}}
-    \item \href{#method-InferenceRandBootstrapCI-compute_rand_bootstrap_confidence_interval}{\code{InferenceRandBootstrapCI$compute_rand_bootstrap_confidence_interval()}}
     \item \href{#method-InferenceRandBootstrapCI-clone}{\code{InferenceRandBootstrapCI$clone()}}
   }
 }
-\if{html}{\out{<details><summary>+ inherited public methods from InferenceRandBootstrap</summary>
+\if{html}{\out{<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-approximate_rand_bootstrap_distribution_beta_hat_T'><code>InferenceRandBootstrap$approximate_rand_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-compute_rand_bootstrap_two_sided_pval'><code>InferenceRandBootstrap$compute_rand_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-get_supported_rand_bootstrap_pval_types'><code>InferenceRandBootstrap$get_supported_rand_bootstrap_pval_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_m_out_of_n_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_subsampling_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_subsampling_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_confidence_interval'><code>InferenceNonParamBootstrap$compute_subsampling_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_sensitivity'><code>InferenceNonParamBootstrap$compute_subsampling_sensitivity()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_two_sided_pval'><code>InferenceNonParamBootstrap$compute_subsampling_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_ci_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_pval_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_pval_types()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
 </ul>
 </details>
-<details><summary>+ inherited public methods from InferenceRandCI</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_confidence_interval'><code>InferenceRandCI$compute_rand_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_two_sided_pval'><code>InferenceRandCI$compute_rand_two_sided_pval()</code></a></li>
-</ul>
-</details>
 <details><summary>+ inherited public methods from InferenceRand</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-approximate_randomization_distribution_beta_hat_T'><code>InferenceRand$approximate_randomization_distribution_beta_hat_T()</code></a></li>
   <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>
@@ -85,20 +57,14 @@ seq_des_inf$compute_ci(alpha = 0.05, procedure = edi_rand_bootstrap(B = 101))
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimate_type'><code>Inference$get_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -110,126 +76,15 @@ seq_des_inf$compute_ci(alpha = 0.05, procedure = edi_rand_bootstrap(B = 101))
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-initialize'><code>Inference$initialize()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimate_type'><code>Inference$set_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
 </details>}}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceRandBootstrapCI-get_supported_rand_bootstrap_ci_types"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceRandBootstrapCI-get_supported_rand_bootstrap_ci_types}{}}}
-\subsection{\code{InferenceRandBootstrapCI$get_supported_rand_bootstrap_ci_types()}}{
-  Returns the \code{type} values
-  \code{compute_rand_bootstrap_confidence_interval()} accepts.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceRandBootstrapCI$get_supported_rand_bootstrap_ci_types()}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A character vector of the \code{type} values \code{compute_rand_bootstrap_confidence_interval()} accepts for this object (\code{"smoothed"} is dropped where smoothing is unsupported).
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceRandBootstrapCI-compute_rand_bootstrap_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceRandBootstrapCI-compute_rand_bootstrap_confidence_interval}{}}}
-\subsection{\code{InferenceRandBootstrapCI$compute_rand_bootstrap_confidence_interval()}}{
-  Computes a confidence interval by inverting the bootstrap randomization
-  test over the null effect \code{delta}. For statistics that are affine in the
-  additive sharp-null shift (e.g. the simple mean difference and the OLS treatment
-  coefficient), the inversion is performed in closed form from the breakpoints of the
-  p-value step function — exact given the draws and requiring no bisection. Otherwise,
-  the generic bisection search is used. When the p-value does not drop below
-  \code{alpha} anywhere within the search radius, a conservative bound is returned
-  at the search boundary rather than \code{NA}; each such event emits a
-  \code{message()} and increments the private field
-  \code{rand_bootstrap_ci_conservative_count}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceRandBootstrapCI$compute_rand_bootstrap_confidence_interval(
-  alpha = 0.05,
-  B = 501,
-  pval_epsilon = 0.005,
-  show_progress = TRUE,
-  max_expansions = 7L,
-  bootstrap_type = NULL,
-  zero_one_logit_clamp = .Machine$double.eps,
-  type = "percentile",
-  reimpute_missing_vals_each_resample = FALSE
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{The confidence level 1 - \code{alpha}. Default 0.05.}
-      \item{\code{B}}{Number of bootstrap randomization draws. Default 501.}
-      \item{\code{pval_epsilon}}{Bisection tolerance (on both the \code{delta} bracket width
-and the p-value span). Default 0.005.}
-      \item{\code{show_progress}}{A flag indicating whether progress should be displayed.}
-      \item{\code{max_expansions}}{Maximum number of bound-doubling expansions when the seed
-interval does not bracket the target p-value. Default 7.}
-      \item{\code{bootstrap_type}}{Optional bootstrap-resampling scheme; see
-\code{approximate_bootstrap_distribution_beta_hat_T} for legal values. Default \code{NULL}.}
-      \item{\code{zero_one_logit_clamp}}{Clamping distance from the 0/1 boundaries used by the
-\code{"logit"} response transform: responses are clamped to
-\code{[zero_one_logit_clamp, 1 - zero_one_logit_clamp]} before taking the logit,
-so exact 0 and 1 values stay finite. Default \code{.Machine$double.eps}.}
-      \item{\code{type}}{CI type. \code{"percentile"} (default) inverts the raw BRT
-p-value via bisection (or closed-form for affine statistics).
-\code{"studentized"} inverts the signed-pivot BRT p-value
-\eqn{p(\delta) = 2\min(P(z^0_b \ge z), P(z^0_b \le z))} where
-\eqn{z^0_b = (t^0_b(\delta) - \delta)/\hat{s}^0_b}; yields asymmetric CI.
-\code{"symmetric-percentile-t"} inverts the absolute-pivot version
-\eqn{p(\delta) = P(|t^0_b - \delta|/\hat{s}^0_b \ge |t - \delta|/\hat{s})};
-yields a CI symmetric around the observed estimate.
-Both SE-based types pre-compute \eqn{\hat{s}^0_b} once at \eqn{\delta = 0} and
-reuse it across bisection steps. Yield O(\eqn{n^{-1}}) coverage error versus
-O(\eqn{n^{-1/2}}) for \code{"percentile"} when the pivot is asymptotically normal.
-Require the class to expose a standard error; return \code{NA} bounds in harden
-mode if unavailable.
-\code{"smoothed"} adds per-draw kernel noise \eqn{\varepsilon_b \sim N(0, \hat{\sigma}/\sqrt{n})}
-to the resampled responses before imposing the null shift, reducing discreteness.
-Supported for real-valued statistics on coded responses, and for continuous,
-count, and survival responses. Categorical or bounded model refits and ordinal
-rank-score estimators reject this type because Gaussian noise leaves their response
-support. Count responses are rounded and floored at zero after the noise so
-Poisson-family refits stay on the integer support. See
-\code{\link{InferenceRandBootstrap}}'s \code{compute_rand_bootstrap_two_sided_pval} for
-the theoretical justification (Silverman 1981; Silverman & Young 1987; Hall, DiCiccio &
-Romano 1989), an explicit caveat that the bandwidth used here (\eqn{\hat{\sigma}/\sqrt{n}},
-fixed, unexposed, with no zero-noise escape hatch) is a pragmatic ad hoc choice rather
-than one derived from or validated against those sources, and measured performance (this
-CI, unlike a standalone smoothed p-value, is accelerated by the noise-aware fast kernels:
-about 50x on \code{n = 30}, \code{B = 99}).}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the draws.
-\code{FALSE} (default): every draw analyses its rows of the design's original
-imputation. \code{TRUE}: each draw's resampled rows are imputed again
-(\code{missingness_method}) once, when the draws are made, and that imputation is
-reused at every \code{delta} the inversion evaluates (the fresh assignment is also
-drawn on those rows), so the cost is one imputation per draw, not per draw and
-\code{delta}. The closed-form inversion for affine statistics and class-specific
-batch kernels are bypassed when it is \code{TRUE}. Without missing covariates the
-two are identical. Not available when the inference's covariate matrix differs from
-the design's (a \code{model_formula}, or covariates dropped as perfect predictors).
-See \code{compute_bootstrap_confidence_interval()}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A bootstrap randomization confidence interval. The interval lives on the
-  response-transformation scale used by the test (identity for continuous, logit for
-  proportion, log for count and survival). Bounds may be conservative (wider than
-  necessary) when the p-value inversion cannot be completed within the search radius.
-  }
-}
-
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceRandBootstrapCI-clone"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceRandBootstrapCI-clone}{}}}

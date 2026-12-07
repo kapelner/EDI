@@ -52,20 +52,27 @@ test_that("a custom fit() calling a global helper gives the 1-core p-value with 
 		Sys.sleep(0.005) # makes the warm-up guard choose the parallel path
 		mean(y[w == 1], trim = .2) - mean(y[w == 0], trim = .2)
 	}), envir = gl)
-	assign(".edi_cr_boom", as_global_fn(function(y, w) { Sys.sleep(0.005); stop("edi_cr_boom: helper failed") }), envir = gl)
-	on.exit(rm(list = c(".edi_cr_tm", ".edi_cr_boom"), envir = gl), add = TRUE)
+	# v1.1.0-TODO-299: the verbs fit the observed data first, so the helper fails only on a redrawn
+	# assignment (every randomization draw), not on the observed one.
+	assign(".edi_cr_wobs", as.numeric(des$get_w()), envir = gl)
+	assign(".edi_cr_boom", as_global_fn(function(y, w) {
+		Sys.sleep(0.005)
+		if (!identical(as.numeric(w), .edi_cr_wobs)) stop("edi_cr_boom: helper failed")
+		mean(y[w == 1]) - mean(y[w == 0])
+	}), envir = gl)
+	on.exit(rm(list = c(".edi_cr_tm", ".edi_cr_boom", ".edi_cr_wobs"), envir = gl), add = TRUE)
 	TR = R6::R6Class("TR", inherit = EDI:::InferenceCustomRand, lock_objects = FALSE, parent_env = gl,
 		public = list(fit = function(estimate_only = FALSE) {
 			d = self$get_analysis_data(); list(estimate = .edi_cr_tm(d$y, d$w))
 		}))
 	r = 60
 	ir = TR$new(des); ir$set_seed(1)
-	p2 = edi_result_strip(ir$compute_pval(procedure = edi_randomization(r = r), control = edi_control(show_progress = FALSE)))
+	p2 = edi_result_strip(ir$compute_pval(procedure = edi_randomization(r = r, seed = 1L), control = edi_control(show_progress = FALSE)))
 	expect_true(is.finite(p2))
 
 	set_num_cores(1L)
 	ir1 = TR$new(des); ir1$set_seed(1)
-	p1 = edi_result_strip(ir1$compute_pval(procedure = edi_randomization(r = r), control = edi_control(show_progress = FALSE)))
+	p1 = edi_result_strip(ir1$compute_pval(procedure = edi_randomization(r = r, seed = 1L), control = edi_control(show_progress = FALSE)))
 	expect_equal(p2, p1)
 
 	# A fit() that errors on every draw warns with its message, at 2 cores too.
@@ -77,7 +84,7 @@ test_that("a custom fit() calling a global helper gives the 1-core p-value with 
 	ib = TB$new(des); ib$set_seed(1)
 	expect_warning(
 		suppressWarnings(
-			resampled_draws(ib$compute_pval(procedure = edi_randomization(r = 20), control = edi_control(show_progress = FALSE))),
+			resampled_draws(ib$compute_pval(procedure = edi_randomization(r = 20, seed = 1L), control = edi_control(show_progress = FALSE))),
 			classes = "edi_procedure_na_warning"
 		),
 		"all 20 randomization draws failed.*edi_cr_boom: helper failed"

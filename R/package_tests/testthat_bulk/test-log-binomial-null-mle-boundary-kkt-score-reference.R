@@ -78,9 +78,9 @@ test_that("reps 2 / 4 `~.`: score, gradient and LR CIs invert at genuine roots (
 		expect_equal(unname(ci), cs$ci, tolerance = 1e-5)
 		o2 <- new_logbin(cs$r)
 		pfun <- switch(cs$method,
-			score = o2$compute_score_two_sided_pval,
-			gradient = o2$compute_gradient_two_sided_pval,
-			lik_ratio = o2$compute_lik_ratio_two_sided_pval)
+			score = edi_test_removed_method(o2, "compute_score_two_sided_pval"),
+			gradient = edi_test_removed_method(o2, "compute_gradient_two_sided_pval"),
+			lik_ratio = edi_test_removed_method(o2, "compute_lik_ratio_two_sided_pval"))
 		for (d in ci) expect_equal(quiet(pfun(d)), 0.05, tolerance = 1e-3)
 	}
 })

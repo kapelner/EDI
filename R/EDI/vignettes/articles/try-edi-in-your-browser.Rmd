@@ -70,7 +70,7 @@ seq_des$add_all_subject_responses(rnorm(20))
 
 suite = InferenceSuite$new(seq_des)
 res = suite$run_all_inference(screen = TRUE)
-res$results_table
+suite$get_results(wide = TRUE)
 ```
 
 ## What to expect (honest caveats)

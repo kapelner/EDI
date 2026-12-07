@@ -85,7 +85,7 @@ test_that("KMDiff jackknife-Wald NA on uncensored data warns with the bias-guard
 	w = tryCatch(edi_result_strip(InferenceSurvivalKMDiff$new(des)$compute_pval(procedure = edi_wald(se = edi_jackknife()))), warning = function(w) w)
 	expect_s3_class(w, "edi_km_jackknife_na_warning")
 	expect_match(conditionMessage(w), "more than twice the jackknife standard error", fixed = TRUE)
-	expect_match(conditionMessage(w), "compute_bootstrap_confidence_interval", fixed = TRUE)
+	expect_match(conditionMessage(w), "compute_ci(procedure = edi_bootstrap())", fixed = TRUE)  # v1.1.0-TODO-299: messages name the verb call
 })
 
 test_that("KMDiff stays silent when both medians are reached and the jackknife is finite", {

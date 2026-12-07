@@ -23,10 +23,10 @@ binid_rand_fixture <- function(seed = 1L, n = 20L) {
 binid_rand_pval <- function(des, use_worker, estimand = "conditional") {
 	inf <- InferenceIncidBinomialIdentityRiskDiff$new(des, verbose = FALSE)
 	inf$num_cores <- 1L
-	if (!identical(estimand, "conditional")) inf$set_estimand(estimand)
+	if (!identical(estimand, "conditional")) edi_test_set_estimand(inf, estimand)
 	inf$.__enclos_env__$private$reusable_bootstrap_worker_enabled <- use_worker
 	set.seed(11L)
-	inf$compute_rand_two_sided_pval(r = 201, show_progress = FALSE)
+	edi_test_removed_method(inf, "compute_rand_two_sided_pval")(r = 201, show_progress = FALSE)
 }
 
 test_that("two seeded rand p-values on one object are identical", {

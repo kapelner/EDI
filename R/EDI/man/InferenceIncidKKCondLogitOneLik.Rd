@@ -20,7 +20,8 @@ piece is a conditional likelihood (the pair intercepts are conditioned
 away, not modeled), so the joint objective is not a full model
 likelihood; it still exposes likelihood-ratio, score, and gradient
 inference plus a parametric likelihood bootstrap in addition to Wald.
-
+}
+\details{
 \strong{Estimand.} \eqn{\beta_T}, the treatment coefficient of a
 logistic mean model \eqn{\mathrm{logit}(P(Y=1 \mid w,x)) = \beta_0 +
 \beta_T w + x\beta}; \eqn{\exp(\hat\beta_T)} is the treatment-vs-control
@@ -80,6 +81,20 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab pairs + reservoir \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab pairs + reservoir \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+977 to 4,998 replicates per cell. Each entry is the median (and range) over the 8 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceIncidKKCondLogitOneLik")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{wald} \tab 0.030 (0.006 to 0.037) \tab 0.056 (0.050 to 0.068) \tab 0.970 (0.963 to 0.994) \tab 0.944 (0.932 to 0.950) \cr
+\code{score} \tab 0.066 (0.041 to 0.091) \tab 0.058 (0.051 to 0.069) \tab 0.945 (0.928 to 0.959) \tab 0.942 (0.931 to 0.949) \cr
+\code{lik_ratio} \tab 0.083 (0.046 to 0.114) \tab 0.058 (0.051 to 0.069) \tab 0.933 (0.921 to 0.954) \tab 0.942 (0.931 to 0.949) \cr
+\code{gradient} \tab 0.093 (0.055 to 0.153) \tab 0.058 (0.051 to 0.070) \tab 0.931 (0.907 to 0.945) \tab 0.942 (0.930 to 0.949)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
@@ -94,7 +109,34 @@ need a design with a randomization mechanism (not \code{ObservationalDesign}).
 \code{$supports()} reports what a given object can run.
 
 The procedure list is by declared capability; an object can still report a procedure
-(for example a Bartlett correction) as unavailable through \code{get_supported_testing_types()}.
+(for example a Bartlett correction) as unavailable through \code{get_supported_values("asymp", "test")}.
+}
+
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} (or \code{compute_rand_two_sided_pval(type = "score")}) uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+every term containing \eqn{W} removed). The null fit does not depend on the
+assignment, so it serves every redraw and each redraw is a dot product; the
+test is exact under the sharp null of no effect. Opt-in (the default
+statistic is unchanged); p-values at \code{delta = 0} only, so
+\code{delta != 0} and transformed responses are refused.
+Here the null fit is the class's combined model (conditional logistic
+likelihood of the discordant pairs plus a logistic likelihood of the
+reservoir) with \eqn{\beta_T = 0} on the observed pairs: a discordant pair's
+two units get \eqn{\pm(y_a - \hat p_k)} (\eqn{\hat p_k} the fitted
+conditional probability that unit \eqn{a} has the event), a concordant
+pair's units 0 and a reservoir unit its logistic residual.
+Under separation (the treatment's maximum-likelihood estimate does not
+exist) the null fit still exists, so this p-value stays finite where the
+refit statistic is \code{NA}. Units the null fit separates (fitted mean
+numerically equal to \eqn{y}) score 0; if every unit is separated the
+p-value is 1.
+Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+approximate for KK21stepwise exactly as the default statistic is); refused on
+replay designs that form new pairs per redraw.
 }
 
 \examples{
@@ -158,12 +200,9 @@ Analogous Python API for conditional logistic regression:
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-InferenceIncidKKCondLogitOneLik-compute_rand_two_sided_pval}{\code{InferenceIncidKKCondLogitOneLik$compute_rand_two_sided_pval()}}
     \item \href{#method-InferenceIncidKKCondLogitOneLik-initialize}{\code{InferenceIncidKKCondLogitOneLik$new()}}
     \item \href{#method-InferenceIncidKKCondLogitOneLik-compute_estimate}{\code{InferenceIncidKKCondLogitOneLik$compute_estimate()}}
     \item \href{#method-InferenceIncidKKCondLogitOneLik-compute_estimate_with_bootstrap_weights}{\code{InferenceIncidKKCondLogitOneLik$compute_estimate_with_bootstrap_weights()}}
-    \item \href{#method-InferenceIncidKKCondLogitOneLik-compute_asymp_confidence_interval}{\code{InferenceIncidKKCondLogitOneLik$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceIncidKKCondLogitOneLik-compute_asymp_two_sided_pval}{\code{InferenceIncidKKCondLogitOneLik$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferenceIncidKKCondLogitOneLik-clone}{\code{InferenceIncidKKCondLogitOneLik$clone()}}
   }
 }
@@ -174,16 +213,12 @@ Analogous Python API for conditional logistic regression:
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimate_type'><code>Inference$get_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -195,180 +230,41 @@ Analogous Python API for conditional logistic regression:
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimate_type'><code>Inference$set_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
 </details>
-<details><summary>+ inherited public methods from InferenceAbstractKKCondLogitGLMM</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
-</ul>
-</details>
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-compute_wald_confidence_interval'><code>InferenceAsymp$compute_wald_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-compute_wald_two_sided_pval'><code>InferenceAsymp$compute_wald_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceAsympLik</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_gradient_confidence_interval'><code>InferenceAsympLik$compute_gradient_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_gradient_two_sided_pval'><code>InferenceAsympLik$compute_gradient_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_approx_confidence_interval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_approx_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_approx_two_sided_pval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_approx_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_confidence_interval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_exact_confidence_interval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_exact_two_sided_pval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_exact_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_two_sided_pval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_confidence_interval'><code>InferenceAsympLik$compute_lik_ratio_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_two_sided_pval'><code>InferenceAsympLik$compute_lik_ratio_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_score_confidence_interval'><code>InferenceAsympLik$compute_score_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_score_two_sided_pval'><code>InferenceAsympLik$compute_score_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_preference'><code>InferenceAsympLik$get_information_preference()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_source_used'><code>InferenceAsympLik$get_information_source_used()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_likelihood_test_variance'><code>InferenceAsympLik$get_likelihood_test_variance()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_supported_information_preferences'><code>InferenceAsympLik$get_supported_information_preferences()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_supported_testing_types'><code>InferenceAsympLik$get_supported_testing_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_testing_type'><code>InferenceAsympLik$get_testing_type()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-set_information_preference'><code>InferenceAsympLik$set_information_preference()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-set_likelihood_test_variance'><code>InferenceAsympLik$set_likelihood_test_variance()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-set_testing_type'><code>InferenceAsympLik$set_testing_type()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceBayesianBootstrap</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-approximate_bayesian_bootstrap_distribution_beta_hat_T'><code>InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_confidence_interval'><code>InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_two_sided_pval'><code>InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_ci_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_pval_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_pval_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceJackknife</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-approximate_jackknife_distribution_beta_hat_T'><code>InferenceJackknife$approximate_jackknife_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_bias_estimate'><code>InferenceJackknife$compute_jackknife_bias_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_estimate'><code>InferenceJackknife$compute_jackknife_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_std_error'><code>InferenceJackknife$compute_jackknife_std_error()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_wald_confidence_interval'><code>InferenceJackknife$compute_jackknife_wald_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_wald_two_sided_pval'><code>InferenceJackknife$compute_jackknife_wald_two_sided_pval()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_m_out_of_n_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_subsampling_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_subsampling_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_confidence_interval'><code>InferenceNonParamBootstrap$compute_subsampling_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_sensitivity'><code>InferenceNonParamBootstrap$compute_subsampling_sensitivity()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_two_sided_pval'><code>InferenceNonParamBootstrap$compute_subsampling_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_ci_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_pval_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_pval_types()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceParamBootstrap</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-compute_lik_ratio_bootstrap_confidence_interval'><code>InferenceParamBootstrap$compute_lik_ratio_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-compute_lik_ratio_bootstrap_two_sided_pval'><code>InferenceParamBootstrap$compute_lik_ratio_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-compute_param_bootstrap_confidence_interval'><code>InferenceParamBootstrap$compute_param_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-compute_param_bootstrap_estimate'><code>InferenceParamBootstrap$compute_param_bootstrap_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-compute_param_bootstrap_pval'><code>InferenceParamBootstrap$compute_param_bootstrap_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_diagnostics()</code></a></li>
   <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_estimate_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_estimate_diagnostics()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceRand</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-approximate_randomization_distribution_beta_hat_T'><code>InferenceRand$approximate_randomization_distribution_beta_hat_T()</code></a></li>
   <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandBootstrap</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-approximate_rand_bootstrap_distribution_beta_hat_T'><code>InferenceRandBootstrap$approximate_rand_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-compute_rand_bootstrap_two_sided_pval'><code>InferenceRandBootstrap$compute_rand_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-get_supported_rand_bootstrap_pval_types'><code>InferenceRandBootstrap$get_supported_rand_bootstrap_pval_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandBootstrapCI</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-compute_rand_bootstrap_confidence_interval'><code>InferenceRandBootstrapCI$compute_rand_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-get_supported_rand_bootstrap_ci_types'><code>InferenceRandBootstrapCI$get_supported_rand_bootstrap_ci_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandCI</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_confidence_interval'><code>InferenceRandCI$compute_rand_confidence_interval()</code></a></li>
-</ul>
 </details>}}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidKKCondLogitOneLik-compute_rand_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidKKCondLogitOneLik-compute_rand_two_sided_pval}{}}}
-\subsection{\code{InferenceIncidKKCondLogitOneLik$compute_rand_two_sided_pval()}}{
-  Computes a randomization-based two-sided p-value for the
-  treatment effect, preflighting the observed combined-likelihood
-  treatment statistic (see the class-header note above) before
-  delegating to \code{\link[EDI:InferenceRandCI]{InferenceRandCI}}'s
-  Zhang-dispatch-aware implementation.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidKKCondLogitOneLik$compute_rand_two_sided_pval(
-  r = 501,
-  delta = 0,
-  transform_responses = "none",
-  na.rm = TRUE,
-  show_progress = TRUE,
-  permutations = NULL,
-  type = NULL,
-  args_for_type = NULL,
-  zero_one_logit_clamp = .Machine$double.eps,
-  alternative = "two.sided"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{r}}{Number of randomization (permutation) draws.}
-      \item{\code{delta}}{The null treatment effect. Default 0.}
-      \item{\code{transform_responses}}{Optional response transform applied before
-the randomization statistic is computed. Default \code{"none"}.}
-      \item{\code{na.rm}}{Drop non-finite draws. They are always dropped (\code{na.rm = FALSE} does not keep
-them); at least \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
-required, otherwise \code{NA}. See \code{InferenceRand$compute_rand_two_sided_pval()}.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{permutations}}{Optional pre-generated permutation matrix/list to
-reuse instead of drawing new permutations.}
-      \item{\code{type}}{Optional randomization-statistic type override.}
-      \item{\code{args_for_type}}{Optional list of extra arguments for \code{type}.}
-      \item{\code{zero_one_logit_clamp}}{Clamp applied to responses at the 0/1
-boundary before a logit-scale transform, to avoid infinite values.
-Default \code{.Machine$double.eps}.}
-      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"};
-see \code{InferenceRand$compute_rand_two_sided_pval()}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric scalar randomization p-value in \eqn{[0, 1]} (the exact combined test for
-  eligible incidence designs, otherwise a permutation p-value; one-sided when
-  \code{alternative} is not \code{"two.sided"}), or \code{NA_real_} when the observed
-  combined-likelihood estimate is not estimable or too few randomization draws give a finite
-  statistic.
-  }
-}
-
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidKKCondLogitOneLik-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidKKCondLogitOneLik-initialize}{}}}
@@ -385,8 +281,7 @@ see \code{InferenceRand$compute_rand_two_sided_pval()}.}
   model_formula = NULL,
   max_abs_reasonable_treatment_coef = 10,
   verbose = FALSE,
-  smart_cold_start_default = NULL,
-  estimate_type = "raw"
+  smart_cold_start_default = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -403,18 +298,6 @@ design's imputed covariates.}
 (\code{NA}, with one warning) instead of returning a diverged estimate.}
       \item{\code{verbose}}{Whether to print progress messages.}
       \item{\code{smart_cold_start_default}}{Whether to use smart optimizer start values.}
-      \item{\code{estimate_type}}{The point-estimate type, a critical choice: which
-estimator \code{compute_estimate()} returns and which statistic the
-bootstrap and randomization procedures resample. \code{"raw"} (default)
-is the class's own estimator; see \code{$get_supported_estimate_types()}
-and \code{$set_estimate_type()} for the others and for what each
-procedure does under them. The likelihood-ratio, score and gradient
-tests (every non-Wald \code{testing_type}, Bartlett corrections included)
-come from the likelihood and are independent of it; Wald is refused under
-a type other than \code{"raw"}. A type the class's registry entry does
-not list is an error (class \code{"edi_estimate_type_not_supported"});
-one this particular fit cannot provide is an error when the estimate is
-computed.}
     }
     \if{html}{\out{</div>}}
   }
@@ -474,60 +357,6 @@ computed.}
     The treatment-effect estimate refit under \code{subject_or_block_weights}, a
   numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
   when the weighted fit fails.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidKKCondLogitOneLik-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidKKCondLogitOneLik-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceIncidKKCondLogitOneLik$compute_asymp_confidence_interval()}}{
-  Uses the shared asymptotic confidence-interval contract; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidKKCondLogitOneLik$compute_asymp_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Numeric. Significance level (default 0.05).}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
-  \alpha} confidence interval for the conditional log odds ratio (names are the percentiles,
-  e.g. \code{"2.5\%"} and \code{"97.5\%"}). The interval is a Wald interval when
-  \code{get_testing_type()} is \code{"wald"}, otherwise it is obtained by inverting the
-  configured likelihood-based test. The bounds are \code{NA} when the interval cannot be
-  computed.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidKKCondLogitOneLik-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidKKCondLogitOneLik-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceIncidKKCondLogitOneLik$compute_asymp_two_sided_pval()}}{
-  Uses the shared asymptotic two-sided p-value contract; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidKKCondLogitOneLik$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Numeric. Null treatment effect value (default 0).}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis that the
-  treatment log odds ratio equals \code{delta}, from the Wald test when
-  \code{get_testing_type()} is \code{"wald"} and from the configured likelihood-based test
-  otherwise; \code{NA_real_} when the test cannot be computed.
   }
 }
 

@@ -3,6 +3,7 @@
 #else
 #include "_helper_functions.h"
 #include "result_map_rcpp.h"
+#include "glm_sandwich_parts.h"
 #include <RcppEigen.h>
 #include <Rmath.h>
 #endif
@@ -186,6 +187,36 @@ public:
             for (int r = 0; r < c; ++r)
                 H_data[c + r * total_p] = H_data[r + c * total_p];
         return H;
+    }
+
+    // Per-unit log-likelihood scores in (beta, log theta), n x (p + 1)
+    // (v1.1.0-TODO-294, plan TODO-15): row i is d log f_i / d(beta, log theta), so the column
+    // sums are minus operator()'s gradient. The beta columns are
+    // x_i theta (y_i - mu_i) / (theta + mu_i), which do not depend on whether
+    // theta is held fixed.
+    Eigen::MatrixXd score_contributions(const Eigen::VectorXd& params) {
+        const Eigen::VectorXd beta = params.head(m_p);
+        const double theta = std::exp(params[m_p]);
+        const Eigen::VectorXd eta = m_X * beta;
+        const double digamma_theta = fast_digamma(theta);
+        const double log_theta_val = std::log(theta);
+        const int nd = static_cast<int>(m_distinct_y.size());
+        for (int k = 0; k < nd; ++k) m_digamma_yptheta[k] = fast_digamma(m_distinct_y[k] + theta);
+        Eigen::MatrixXd S(m_n, m_p + 1);
+        Eigen::VectorXd coef(m_n);
+        for (int i = 0; i < m_n; ++i) {
+            const double mu_i = std::exp(eta[i]);
+            const int slot = m_y_slot[i];
+            const double yi = m_distinct_y[slot];
+            const double denom = theta + mu_i;
+            const double w_i = m_weights[i];
+            coef[i] = w_i * (yi - mu_i * (yi + theta) / denom);
+            const double dlogf = m_digamma_yptheta[slot] - digamma_theta
+                               + log_theta_val - std::log(denom) + 1.0 - (yi + theta) / denom;
+            S(i, m_p) = w_i * theta * dlogf;
+        }
+        S.leftCols(m_p) = coef.asDiagonal() * m_X;
+        return S;
     }
 
     Eigen::MatrixXd expected_hessian(const Eigen::VectorXd& params) {
@@ -455,7 +486,13 @@ Eigen::MatrixXd get_negbin_regression_expected_hessian_cpp(const Eigen::Map<Eige
 //'   information block passed the invertibility check),
 //'   \code{hess_fisher_info_matrix} (the working-weights curvature matrix
 //'   \code{vcov} was inverted from), and \code{vcov} (the full
-//'   \code{(p + 1) x (p + 1)} parameter variance-covariance matrix).
+//'   \code{(p + 1) x (p + 1)} parameter variance-covariance matrix). Unless
+//'   \code{estimate_only}, the list ends with \code{sandwich_parts}: per-unit
+//'   \code{scores} in \eqn{(\beta, \log\theta)} and \code{bread} (= the free block of
+//'   \code{vcov}) over \code{param_idx}, for the full M-estimator sandwich, plus the
+//'   \eqn{\theta}-fixed \eqn{\beta}-block pieces \code{Xw}, \code{working_weights}
+//'   (\eqn{\mu/(1 + \mu/\theta)}), \code{resid_whitened}, \code{XtWX_beta} and
+//'   \code{bread_beta}.
 //' @seealso \code{\link{fast_neg_bin_cpp}} for the estimate-only variant and
 //'   full model documentation; \code{\link{fast_neg_bin_weighted_cpp}} for the
 //'   row-weighted estimate-only variant.
@@ -507,7 +544,7 @@ List fast_neg_bin_with_var_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
     bool information_invertible = false;
     Eigen::MatrixXd cov_free = invert_free_information(H_free, information_invertible);
     Eigen::MatrixXd vcov = expand_free_covariance(X.cols() + 1, information_spec, cov_free, true);
-    return edi::to_rcpp_list(edi::ResultMap()
+    List out = edi::to_rcpp_list(edi::ResultMap()
         .set("b", res.b)
         .set("theta_hat", res.dispersion)
         .set("logLik", res.sigma2_hat)
@@ -520,6 +557,45 @@ List fast_neg_bin_with_var_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
         .set("information_invertible", information_invertible)
         .set("hess_fisher_info_matrix", res.XtWX)
         .set("vcov", vcov));
+    if (estimate_only) return out;
+    // v1.1.0-TODO-294, plan TODO-15: sandwich_parts for the full M-estimator sandwich in
+    // (beta, log theta), theta not held fixed: per-unit scores and the inverse
+    // observed information over the parameters vcov covers (information_spec:
+    // the free ones, minus log theta at the Poisson boundary), plus the
+    // theta-fixed beta-block GLM pieces (W = mu / (1 + mu / theta)) for the
+    // weighted hat matrix of HC2-HC5.
+    const int p = X.cols();
+    const Eigen::VectorXd params_hat = (Eigen::VectorXd(p + 1) << res.b, std::log(res.dispersion)).finished();
+    NBLogLik fun(X, y_vec);
+    const Eigen::MatrixXd scores_all = fun.score_contributions(params_hat);
+    const Eigen::MatrixXd scores_free = edi_glm_sandwich::select_columns(scores_all, information_spec.free_idx);
+    std::vector<int> beta_free;
+    for (int k = 0; k < information_spec.free_idx.size(); ++k)
+        if (information_spec.free_idx[k] < p) beta_free.push_back(information_spec.free_idx[k]);
+    const Eigen::VectorXi beta_free_idx = Eigen::Map<const Eigen::VectorXi>(beta_free.data(), (Eigen::Index)beta_free.size());
+    const Eigen::VectorXd y_double = y_vec.cast<double>();
+    const edi_glm_sandwich::GlmUnitTerms terms =
+        edi_glm_sandwich::negbin_unit_terms(X, y_double, res.b, res.dispersion);
+    const edi::ResultMap beta_block = edi_glm_sandwich::glm_sandwich_parts(X, terms, beta_free_idx, "negbin", "log");
+    out.push_back(edi::to_rcpp_list(edi::ResultMap()
+        .set("family", std::string("negbin"))
+        .set("link", std::string("log"))
+        .set("X", Eigen::MatrixXd(X))
+        .set("param_idx", edi_glm_sandwich::one_based_index(information_spec.free_idx))
+        .set("scores", scores_free)
+        .set("information", H_free)
+        .set("bread", cov_free)
+        .set("theta_hat", res.dispersion)
+        .set("beta_param_idx", edi_glm_sandwich::one_based_index(beta_free_idx))
+        .set("mu", terms.mu)
+        .set("variance", terms.variance)
+        .set("working_weights", terms.working_weights)
+        .set("resid_working", *beta_block.get_if<Eigen::VectorXd>("resid_working"))
+        .set("resid_whitened", *beta_block.get_if<Eigen::VectorXd>("resid_whitened"))
+        .set("Xw", *beta_block.get_if<Eigen::MatrixXd>("Xw"))
+        .set("XtWX_beta", *beta_block.get_if<Eigen::MatrixXd>("XtWX"))
+        .set("bread_beta", *beta_block.get_if<Eigen::MatrixXd>("bread"))), "sandwich_parts");
+    return out;
 }
 
 //' @title Fast Negative Binomial Regression (C++)

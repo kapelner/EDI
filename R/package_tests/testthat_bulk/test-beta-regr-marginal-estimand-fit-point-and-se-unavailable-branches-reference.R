@@ -32,7 +32,7 @@ make_fixture <- function(n = 40L, seed = 42L) {
 test_that("compute_marginal_estimand_estimate() is nonestimable ('beta_regr_marginal_fit_unavailable') before any fit exists", {
 	des <- make_fixture()
 	inf <- InferencePropBetaRegr$new(des)
-	inf$set_estimand("marginal_mean_diff")
+	edi_test_set_estimand(inf, "marginal_mean_diff")
 	p <- inf$.__enclos_env__$private
 	expect_null(p$cached_mod)
 
@@ -44,7 +44,7 @@ test_that("compute_marginal_estimand_estimate() is nonestimable ('beta_regr_marg
 test_that("a non-finite marginal functional value is nonestimable ('beta_regr_marginal_point_unavailable')", {
 	des <- make_fixture(seed = 43L)
 	inf <- InferencePropBetaRegr$new(des)
-	inf$set_estimand("marginal_mean_diff")
+	edi_test_set_estimand(inf, "marginal_mean_diff")
 	p <- inf$.__enclos_env__$private
 	inf$compute_estimate(estimand = "marginal_mean_diff")  # populate cached_mod with a real, successful fit
 	expect_true(!is.null(p$cached_mod))
@@ -60,7 +60,7 @@ test_that("a non-finite marginal functional value is nonestimable ('beta_regr_ma
 test_that("an available vcov but a non-finite delta-method SE is nonestimable ('beta_regr_marginal_se_unavailable')", {
 	des <- make_fixture(seed = 44L)
 	inf <- InferencePropBetaRegr$new(des)
-	inf$set_estimand("marginal_mean_diff")
+	edi_test_set_estimand(inf, "marginal_mean_diff")
 	p <- inf$.__enclos_env__$private
 	pt_ref <- edi_result_strip(inf$compute_estimate(estimand = "marginal_mean_diff"))
 	expect_true(!is.null(p$cached_mod$vcov))

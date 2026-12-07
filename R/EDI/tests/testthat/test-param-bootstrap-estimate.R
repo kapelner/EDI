@@ -65,10 +65,11 @@ test_that("continuation-ratio parametric bootstrap exposes full-parameter refits
 	inf$set_seed(42)
 	inf$num_cores <- 1L
 
-	est <- edi_result_strip(inf$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate", B = 7L, max_attempts_per_replicate = 5L), control = edi_control(min_number_usable_samples = 1L, show_progress = FALSE)))
+	est_res <- inf$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate", B = 7L, max_attempts_per_replicate = 5L), control = edi_control(min_number_usable_samples = 1L, show_progress = FALSE))
+	est <- edi_result_strip(est_res)
 	pval <- inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(statistic = "estimate", B = 7L, max_attempts_per_replicate = 5L), control = edi_control(min_number_usable_samples = 1L, show_progress = FALSE))
 	ci <- inf$compute_ci(alpha = 0.2, procedure = edi_param_bootstrap(statistic = "estimate", B = 7L, max_attempts_per_replicate = 5L), control = edi_control(min_number_usable_samples = 1L, show_progress = FALSE))
-	diag <- inf$get_last_param_bootstrap_estimate_diagnostics()
+	diag <- attr(ci, "diagnostics")$param_bootstrap_estimate
 
 	expect_true(is.finite(est))
 	expect_true(is.finite(pval))
@@ -85,8 +86,9 @@ test_that("compute_param_bootstrap_estimate satisfies the bias-correction reconc
 	inf$set_seed(909)
 	inf$num_cores <- 1L
 
-	est <- edi_result_strip(inf$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate", B = 31L), control = edi_control(show_progress = FALSE)))
-	diag <- inf$get_last_param_bootstrap_estimate_diagnostics()
+	est_res <- inf$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate", B = 31L), control = edi_control(show_progress = FALSE))
+	est <- edi_result_strip(est_res)
+	diag <- attr(est_res, "diagnostics")$param_bootstrap_estimate
 
 	expect_true(is.list(diag))
 	expect_equal(diag$B, 31L)
@@ -116,8 +118,9 @@ test_that("parametric bootstrap estimate drops extreme finite refits", {
 	}, envir = priv_env)
 	lockBinding("simulate_under_lik_null", priv_env)
 
-	est <- edi_result_strip(inf$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate", B = length(draws), max_attempts_per_replicate = 1L), control = edi_control(min_number_usable_samples = 2L, show_progress = FALSE)))
-	diag <- inf$get_last_param_bootstrap_estimate_diagnostics()
+	est_res <- inf$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate", B = length(draws), max_attempts_per_replicate = 1L), control = edi_control(min_number_usable_samples = 2L, show_progress = FALSE))
+	est <- edi_result_strip(est_res)
+	diag <- attr(est_res, "diagnostics")$param_bootstrap_estimate
 
 	expect_true(is.finite(est))
 	expect_equal(diag$n_extreme, 1L)
@@ -168,7 +171,7 @@ test_that("compute_param_bootstrap_confidence_interval satisfies the reflected-q
 	inf$num_cores <- 1L
 
 	ci <- inf$compute_ci(alpha = 0.1, procedure = edi_param_bootstrap(statistic = "estimate", B = 51L), control = edi_control(show_progress = FALSE))
-	diag <- inf$get_last_param_bootstrap_estimate_diagnostics()
+	diag <- attr(ci, "diagnostics")$param_bootstrap_estimate
 
 	expect_true(is.list(diag))
 	expect_equal(diag$B, 51L)
@@ -191,7 +194,7 @@ test_that("compute_param_bootstrap_confidence_interval errors when the family do
 
 	expect_error(
 		inf$compute_ci(alpha = 0.05, procedure = edi_param_bootstrap(statistic = "estimate", B = 10L), control = edi_control(show_progress = FALSE)),
-		"does not support parametric-bootstrap"
+		"does not support parametric likelihood bootstrap"  # v1.1.0-TODO-299: the verb's registry refusal
 	)
 })
 
@@ -221,8 +224,9 @@ test_that("compute_param_bootstrap_pval satisfies the reflected-empirical-CDF re
 	inf$num_cores <- 1L
 
 	delta <- 0.1
-	p <- edi_result_strip(inf$compute_pval(delta = delta, procedure = edi_param_bootstrap(statistic = "estimate", B = 51L), control = edi_control(show_progress = FALSE)))
-	diag <- inf$get_last_param_bootstrap_estimate_diagnostics()
+	p_res <- inf$compute_pval(delta = delta, procedure = edi_param_bootstrap(statistic = "estimate", B = 51L), control = edi_control(show_progress = FALSE))
+	p <- edi_result_strip(p_res)
+	diag <- attr(p_res, "diagnostics")$param_bootstrap_estimate
 
 	expect_true(is.list(diag))
 	expect_equal(diag$B, 51L)
@@ -247,7 +251,7 @@ test_that("compute_param_bootstrap_pval errors when the family does not support 
 
 	expect_error(
 		inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(statistic = "estimate", B = 10L), control = edi_control(show_progress = FALSE)),
-		"does not support parametric-bootstrap"
+		"does not support parametric likelihood bootstrap"  # v1.1.0-TODO-299: the verb's registry refusal
 	)
 })
 
@@ -261,8 +265,10 @@ test_that("the logistic parametric bootstrap counts separated finite refits as e
 	des$add_all_subject_responses(rbinom(n, 1, ifelse(w == 1, 0.03, 0.18)))
 	inf = InferenceIncidLogRegr$new(des)
 	inf$set_seed(1)
-	expect_lt(inf$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate")), 0)
-	diag = inf$get_last_param_bootstrap_estimate_diagnostics()
+	est = inf$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate"))
+	expect_lt(est, 0)
+	# v1.1.0-TODO-299: the run diagnostics are on the verb result (DECISION-v1.1.0-TODO-299ad (b)).
+	diag = attr(est, "diagnostics")$param_bootstrap_estimate
 	expect_gt(diag$n_extreme, 0L)
 	expect_gte(sum(is.na(diag$replicate_estimates)), diag$n_extreme)
 })

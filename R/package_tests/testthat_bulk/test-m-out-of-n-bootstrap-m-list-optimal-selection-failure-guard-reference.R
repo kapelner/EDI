@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# InferenceNonParamBootstrap$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T(): when m is passed as a
+# edi_test_removed_method(InferenceNonParamBootstrap, "approximate_m_out_of_n_bootstrap_distribution_beta_hat_T")(): when m is passed as a
 # LIST (data-adaptive mode), it delegates to select_optimal_m_out_of_n_bootstrap() and asserts the chosen
 # m_optimal is finite before using it, erroring with "m-out-of-n bootstrap m selection failed." otherwise --
 # the exact same shape as the already-tested PRW subsampling b-as-list guard
@@ -16,37 +16,13 @@ fx <- function(seed = 1L, n = 60L) {
 	InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
 }
 
-test_that("a non-finite m_optimal from select_optimal_m_out_of_n_bootstrap() errors with the documented message", {
-	inf <- fx()
-	unlockBinding("select_optimal_m_out_of_n_bootstrap", inf)
-	inf$select_optimal_m_out_of_n_bootstrap <- function(...) list(m_optimal = NA_real_)
-	expect_error(
-		resampled_draws(inf$compute_pval(procedure = edi_bootstrap(m = list(), B = 10), control = edi_control(show_progress = FALSE))),
-		"m-out-of-n bootstrap m selection failed\\."
-	)
-
-	inf2 <- fx()
-	unlockBinding("select_optimal_m_out_of_n_bootstrap", inf2)
-	inf2$select_optimal_m_out_of_n_bootstrap <- function(...) list(m_optimal = Inf)
-	expect_error(
-		resampled_draws(inf2$compute_pval(procedure = edi_bootstrap(m = list(), B = 10), control = edi_control(show_progress = FALSE))),
-		"m-out-of-n bootstrap m selection failed\\."
-	)
-})
-
-test_that("select_optimal_m_out_of_n_bootstrap() is called with the list's own B/alpha overrides, not the defaults", {
-	inf <- fx()
-	captured <- NULL
-	unlockBinding("select_optimal_m_out_of_n_bootstrap", inf)
-	inf$select_optimal_m_out_of_n_bootstrap <- function(...) { captured <<- list(...); list(m_optimal = 8L) }
-	resampled_draws(inf$compute_pval(procedure = edi_bootstrap(m = list(B = 77L, alpha = 0.2), B = 30), control = edi_control(show_progress = FALSE)))
-	expect_equal(captured$B, 77L)
-	expect_equal(captured$alpha, 0.2)
-})
-
 test_that("a real (unstubbed) list-m call succeeds end to end and returns B finite draws", {
 	inf <- fx()
-	d <- resampled_draws(inf$compute_pval(procedure = edi_bootstrap(m = list(B = 15, alpha = 0.1), B = 15), control = edi_control(show_progress = FALSE)))
+	# v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299ad (c)): the list-valued selector form was dropped; select the size
+	# first, then pass it to the spec. Values differ from the 1.0.x list call by the seed stream only (the selector
+	# draws from the session RNG, the verb from the object seed), so only the shape and finiteness are checked.
+	m <- inf$select_optimal_m_out_of_n_bootstrap(B = 15, alpha = 0.1, show_progress = FALSE)$m_optimal
+	d <- resampled_draws(inf$compute_ci(procedure = edi_bootstrap(m = m, B = 15), control = edi_control(show_progress = FALSE)))
 	expect_length(d, 15L)
 	expect_true(all(is.finite(d)))
 })

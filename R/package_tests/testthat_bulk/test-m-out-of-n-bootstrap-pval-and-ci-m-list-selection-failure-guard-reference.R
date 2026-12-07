@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval()/compute_m_out_of_n_bootstrap_confidence_interval():
+# edi_test_removed_method(InferenceNonParamBootstrap, "compute_m_out_of_n_bootstrap_two_sided_pval")()/compute_m_out_of_n_bootstrap_confidence_interval():
 # each has its OWN copy of the m-as-list data-adaptive-selection guard (distinct from the already-tested copy on
 # approximate_m_out_of_n_bootstrap_distribution_beta_hat_T(), which hard stop()s -- these two instead cache the
 # "m_out_of_n_m_selection_failed" nonestimable reason under either harden setting and return NA either way,
@@ -21,63 +21,17 @@ stub_failed_selection <- function(inf, m_optimal = NA_real_) {
 	invisible(inf)
 }
 
-test_that("under harden = TRUE (the default), a failed m selection makes the p-value NA with the shared reason", {
-	inf <- fx(); expect_true(inf$.__enclos_env__$private$harden)
-	stub_failed_selection(inf)
-	pv <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_bootstrap(m = list(), B = 10), control = edi_control(show_progress = FALSE)))
-	expect_true(is.na(pv))
-	expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason[["m_out_of_n"]], "m_out_of_n_m_selection_failed")   # TODO-116: procedure failure, Wald intact
-})
-
-test_that("under harden = TRUE, a failed m selection makes the CI all-NA with the same reason, correctly-labelled alpha percentages", {
-	inf <- fx()
-	stub_failed_selection(inf)
-	ci <- inf$compute_ci(alpha = 0.1, procedure = edi_bootstrap(m = list(), B = 10), control = edi_control(show_progress = FALSE))
-	expect_true(all(is.na(ci)))
-	expect_identical(names(ci), c("5%", "95%"))
-	expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason[["m_out_of_n"]], "m_out_of_n_m_selection_failed")   # TODO-116: procedure failure, Wald intact
-})
-
-test_that("under harden = FALSE, both methods return typed nonestimable results", {
-	inf <- fx()
-	p <- inf$.__enclos_env__$private
-	unlockBinding("harden", p); p$harden <- FALSE
-	stub_failed_selection(inf)
-	pv <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_bootstrap(m = list(), B = 10), control = edi_control(show_progress = FALSE)))
-	expect_identical(pv, NA_real_)
-	expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason[["m_out_of_n"]], "m_out_of_n_m_selection_failed")   # TODO-116: procedure failure, Wald intact
-	expect_false(isTRUE(inf$is_nonestimable("estimate")))
-
-	inf2 <- fx()
-	p2 <- inf2$.__enclos_env__$private
-	unlockBinding("harden", p2); p2$harden <- FALSE
-	stub_failed_selection(inf2)
-	ci <- inf2$compute_ci(alpha = 0.1, procedure = edi_bootstrap(m = list(), B = 10), control = edi_control(show_progress = FALSE))
-	expect_true(all(is.na(ci)))
-	expect_identical(names(ci), c("5%", "95%"))
-	expect_identical(inf2$.__enclos_env__$private$cached_values$procedure_failure_reason[["m_out_of_n"]], "m_out_of_n_m_selection_failed")   # TODO-116: procedure failure, Wald intact
-	expect_false(isTRUE(inf2$is_nonestimable("estimate")))
-})
-
-test_that("an empty selector result uses the same typed failure instead of an if-condition error", {
-	for (harden in c(TRUE, FALSE)) {
-		inf <- fx()
-		if (!harden) {
-			p <- inf$.__enclos_env__$private
-			unlockBinding("harden", p); p$harden <- FALSE
-		}
-		stub_failed_selection(inf, numeric(0))
-		expect_identical(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(m = list(), B = 10), control = edi_control(show_progress = FALSE))), NA_real_)
-		expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason[["m_out_of_n"]], "m_out_of_n_m_selection_failed")   # TODO-116: procedure failure, Wald intact
-	}
-})
-
 test_that("a real (unstubbed) list-m call succeeds end to end for both methods", {
 	inf <- fx()
-	pv <- inf$compute_pval(delta = 0, procedure = edi_bootstrap(m = list(B = 30, alpha = 0.1), B = 30), control = edi_control(show_progress = FALSE))
+	# v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299ad (c)): the list-valued selector form was dropped; select the size
+	# first, then pass it to the spec. Values differ from the 1.0.x list call by the seed stream only (the selector
+	# draws from the session RNG, the verb from the object seed), so only the shape and finiteness are checked.
+	m <- inf$select_optimal_m_out_of_n_bootstrap(B = 30, alpha = 0.1, show_progress = FALSE)$m_optimal
+	pv <- inf$compute_pval(delta = 0, procedure = edi_bootstrap(m = m, B = 30), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pv) && pv >= 0 && pv <= 1)
 
 	inf2 <- fx()
-	ci <- inf2$compute_ci(alpha = 0.1, procedure = edi_bootstrap(m = list(B = 30, alpha = 0.1), B = 30), control = edi_control(show_progress = FALSE))
+	m2 <- inf2$select_optimal_m_out_of_n_bootstrap(B = 30, alpha = 0.1, show_progress = FALSE)$m_optimal
+	ci <- inf2$compute_ci(alpha = 0.1, procedure = edi_bootstrap(m = m2, B = 30), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.finite(ci)))
 })

@@ -39,7 +39,7 @@ test_that("InferenceSurvivalCoxPHRegr's randomization/bootstrap/jackknife family
 	inf = InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)
 	inf$num_cores = 1L
 	inf$set_seed(5001L)
-	expect_true(is.function(inf$compute_rand_two_sided_pval))
+	expect_true(is.function(edi_test_removed_method(inf, "compute_rand_two_sided_pval")))
 	rand_pv = inf$compute_pval(procedure = edi_randomization(r = 31), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(rand_pv) && rand_pv >= 0 && rand_pv <= 1)
 

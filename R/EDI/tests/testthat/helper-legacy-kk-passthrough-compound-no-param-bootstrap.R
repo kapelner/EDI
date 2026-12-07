@@ -6,10 +6,9 @@ legacy_kk_passthrough_compound_generator = function(parametric_bootstrap = TRUE)
 	parent = if (parametric_bootstrap) EDI:::InferenceParamBootstrap else EDI:::InferenceAsympLik
 	host_public = list(
 		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL,
-				smart_cold_start_default = NULL, estimate_type = "raw") {
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+				smart_cold_start_default = NULL) {
 			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula,
-				smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+				smart_cold_start_default = smart_cold_start_default)
 			private$init_kk_passthrough(des_obj)
 		},
 		compute_estimate_with_bootstrap_weights =

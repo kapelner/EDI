@@ -29,7 +29,10 @@ A list with components \code{vcov} (the \eqn{p \times p} sandwich
   \code{se_rd} (its delta-method standard error), and \code{log_rr}/\code{rr}/
   \code{se_log_rr} (the log risk ratio, risk ratio, and the log risk ratio's
   delta-method standard error — all \code{NA} if either standardized risk is
-  not strictly positive).
+  not strictly positive), \code{grad_rd}/\code{grad_log_rr} (the delta-method
+  gradients in \eqn{\beta}, so \code{se_rd^2 = t(grad_rd) \%*\% V \%*\% grad_rd}
+  for any coefficient covariance \code{V}) and \code{sandwich_parts} (the
+  working fit's pieces for the robust sandwich engine, with \code{X = X_fit}).
 }
 \description{
 Given an already-fitted logistic regression, computes a Huber-White/Eicker

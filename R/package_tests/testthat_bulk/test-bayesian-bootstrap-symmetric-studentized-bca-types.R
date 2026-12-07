@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval()/
+# edi_test_removed_method(InferenceBayesianBootstrap, "compute_bayesian_bootstrap_two_sided_pval")()/
 # compute_bayesian_bootstrap_confidence_interval() (inference_all_abstract_bayesian_bootstrap.R,
 # ~lines 274-494) support type in {"percentile","symmetric","wald","studentized",
 # "bootstrap-t","bca"} (pval) / {"percentile","basic","wald","studentized",
@@ -115,7 +115,7 @@ test_that("bca dispatch gates cleanly to a documented nonestimable reason on thi
 	pv_bca = obj1$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 61L, type = "bca"), control = edi_control(show_progress = FALSE))
 	expect_true(is.na(pv_bca))
 	expect_false(obj1$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
-	expect_identical(unname(unlist(obj1$.__enclos_env__$private$cached_values$procedure_failure_reason)), "bayesian_bootstrap_bca_adjustment_on_boundary")
+	expect_identical(unname(unlist(attr(pv_bca, "diagnostics")$procedure_failure_reason)), "bayesian_bootstrap_bca_adjustment_on_boundary")
 
 	obj2 = InferenceAllSimpleAverageDiff$new(des)
 	obj2$num_cores = 1L
@@ -123,5 +123,5 @@ test_that("bca dispatch gates cleanly to a documented nonestimable reason on thi
 	ci_bca = suppressWarnings(obj2$compute_ci(alpha = 0.05, procedure = edi_bootstrap(weights = "bayesian", B = 41L, type = "bca"), control = edi_control(show_progress = FALSE)), classes = "edi_bootstrap_bca_boundary_warning")
 	expect_true(all(is.na(ci_bca)))
 	expect_false(obj2$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
-	expect_identical(unname(unlist(obj2$.__enclos_env__$private$cached_values$procedure_failure_reason)), "bayesian_bootstrap_bca_adjustment_on_boundary")  # TODO-101: specific reason survives the generic fallback
+	expect_identical(unname(unlist(attr(ci_bca, "diagnostics")$procedure_failure_reason)), "bayesian_bootstrap_bca_adjustment_on_boundary")  # TODO-101: specific reason survives the generic fallback
 })

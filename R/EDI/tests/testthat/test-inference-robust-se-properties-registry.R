@@ -27,6 +27,11 @@ test_that("robust-SE entries use the vocabularies and are carried into the regis
 		expect_true(all(e$hc_types_supported %in% e$hc_types_applicable), info = nm)
 		expect_true(all(e$hc_types_applicable %in% EDI:::EDI_HC_SE_TYPES), info = nm)
 		expect_true(all(e$cr_types_applicable %in% EDI:::EDI_CR_SE_TYPES), info = nm)
+		# v1.1.0-TODO-294 TODO-2: cr_types_supported is the cluster analogue of hc_types_supported, and a class
+		# offers sandwich values only through a sandwich_fit
+		expect_true(all(e$cr_types_supported %in% e$cr_types_applicable), info = nm)
+		expect_true(length(e$sandwich_fit) == 1L && (is.na(e$sandwich_fit) || e$sandwich_fit %in% c("ols", "glm")), info = nm) # "glm": v1.1.0-TODO-294 TODO-4
+		if (length(e$cr_types_supported)) expect_false(is.na(e$sandwich_fit), info = nm)
 		expect_true(is.character(e$hc_note) && length(e$hc_note) == 1L && nzchar(e$hc_note), info = nm)
 		# HC2-HC5 need a hat matrix: a class offering any of them offers all seven.
 		if (any(c("HC2", "HC3", "HC4", "HC4m", "HC5") %in% e$hc_types_applicable)) {

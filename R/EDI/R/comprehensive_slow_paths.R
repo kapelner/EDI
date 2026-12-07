@@ -17,7 +17,7 @@
 #' Supplying `methods` explicitly opts into the requested paths even when they
 #' appear in this registry. Because of that coupling, an `exact_operations`
 #' entry must never name the base `compute_estimate` operation itself (only a
-#' CI/p-value sub-method, e.g. `compute_rand_two_sided_pval`) -- doing so
+#' CI/p-value procedure label, e.g. `compute_pval:randomization`) -- doing so
 #' doesn't just skip one slow sub-computation, it silently drops the whole
 #' class from `run_all_inference()`'s default output (found 2026-08-26: a
 #' pre-existing `"survival||InferenceSurvivalCoxPHRegr||compute_estimate"`
@@ -27,7 +27,9 @@
 #' removed).
 #'
 #' @format A named list. `exact_operations` contains keys of the form
-#'   `response_type||InferenceClass||operation`, optionally suffixed with
+#'   `response_type||InferenceClass||operation` (`operation` is the harness's
+#'   procedure label, `<verb>[:<family>[:<arg>=<value>,...]]`, e.g.
+#'   `compute_ci:bootstrap:type=studentized`; v1.1.0-TODO-299), optionally suffixed with
 #'   `||model_formula` (e.g. `||~1`) to restrict the entry to that one
 #'   formula -- an operation with no formula suffix is skipped for every
 #'   formula, matching the pre-2026-09-08 behavior. `model_formula` is
@@ -38,24 +40,24 @@
 #' @export
 EDI_COMPREHENSIVE_SLOW_PATHS = list(
 	exact_operations = c(
-		"incidence||InferenceIncidKKCondLogitGLMMOneLik||compute_bayesian_bootstrap_two_sided_pval_bca",
-		"ordinal||InferenceOrdinalKKGEE||compute_bootstrap_confidence_interval",
-		"ordinal||InferenceOrdinalKKGLMM||compute_lik_ratio_bartlett_two_sided_pval",
+		"incidence||InferenceIncidKKCondLogitGLMMOneLik||compute_pval:bootstrap:weights=bayesian,type=bca",
+		"ordinal||InferenceOrdinalKKGEE||compute_ci:bootstrap",
+		"ordinal||InferenceOrdinalKKGLMM||compute_pval:asymp:test=lik_ratio_bartlett",
 		# Observed mean runtime >30 seconds in the 2026-09-02 comprehensive
 		# results. Exact entries intentionally collapse across design and formula.
-		"ordinal||InferenceOrdinalStereotypeLogitRegr||compute_rand_two_sided_pval(delta=0.5)",
-		"ordinal||InferenceOrdinalStereotypeLogitRegr||compute_bootstrap_confidence_interval",
-		"ordinal||InferenceOrdinalStereotypeLogitRegr||compute_bootstrap_confidence_interval_studentized",
-		"ordinal||InferenceOrdinalStereotypeLogitRegr||compute_rand_two_sided_pval",
-		"survival||InferenceSurvivalGLMMWeibullFrailtyNormalOneLik||compute_rand_confidence_interval(custom)",
-		"ordinal||InferenceOrdinalKKGLMM||compute_m_out_of_n_bootstrap_confidence_interval",
-		"proportion||InferencePropKKGLMM||compute_bayesian_bootstrap_confidence_interval_bca||~1",
-		"ordinal||InferenceOrdinalStereotypeLogitRegr||compute_jackknife_estimate",
+		"ordinal||InferenceOrdinalStereotypeLogitRegr||compute_pval:randomization(delta=0.5)",
+		"ordinal||InferenceOrdinalStereotypeLogitRegr||compute_ci:bootstrap",
+		"ordinal||InferenceOrdinalStereotypeLogitRegr||compute_ci:bootstrap:type=studentized",
+		"ordinal||InferenceOrdinalStereotypeLogitRegr||compute_pval:randomization",
+		"survival||InferenceSurvivalGLMMWeibullFrailtyNormalOneLik||compute_ci:randomization(custom)",
+		"ordinal||InferenceOrdinalKKGLMM||compute_ci:bootstrap:m_out_of_n",
+		"proportion||InferencePropKKGLMM||compute_ci:bootstrap:weights=bayesian,type=bca||~1",
+		"ordinal||InferenceOrdinalStereotypeLogitRegr||compute_estimate:estimate_type=jackknife_bc",
 		# Observed mean runtime >30 seconds in the 2026-09-05 comprehensive
 		# results (PropKKGLMM BCa Bayesian-bootstrap p-value: mean 35s, 80th
 		# pct 49s, max 82s over 46 runs). Formula-restricted to ~1 as of
 		# 2026-09-08 -- the ~. formula is fast (<0.15s) and was removed.
-		"proportion||InferencePropKKGLMM||compute_bayesian_bootstrap_two_sided_pval_bca||~1"
+		"proportion||InferencePropKKGLMM||compute_pval:bootstrap:weights=bayesian,type=bca||~1"
 		# 2026-09-08 recheck (COMPREHENSIVE_FORCE_SLOW_PATHS, 10 reps/design,
 		# all designs+formulas): removed 11 entries confirmed fast now --
 		# proportion/InferenceAllSimpleWilcox rand CI (max ~8.0s over 408

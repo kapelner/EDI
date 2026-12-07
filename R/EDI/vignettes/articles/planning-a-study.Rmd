@@ -116,8 +116,8 @@ covariates `X` and the control-arm mean `y_linear_model` for `state$n` subjects.
 a continuous outcome the framework then adds `betaT` to treated subjects and normal
 noise with standard deviation `sd_noise`.
 
-`inference_procedures = list(wald = edi_wald())` with `inference_quantities = "pval"`
-limits each analysis to its Wald p-value, the fast choice for screening sample
+`inference_procedures = list(wald = edi_wald())` with `quantities = c("estimate", "pval")`
+limits each analysis to its estimate and Wald p-value, the fast choice for screening sample
 sizes. `seed` gives every replication its own seed (`seed + i`), so the run is reproducible whatever
 `num_cores` is (see [Reproducibility](reproducibility.html)).
 
@@ -136,13 +136,13 @@ sim1 = SimulationFramework$new(
   inference_classes_and_params = list(InferenceContinOLS = list(), InferenceContinKKOLSOneLik = list()),
   n = ns1, p = 2L, betaT = beta1, sd_noise = 1, alpha = alpha, Nrep_W = R1,
   custom_replication_data_generator = generator,
-  inference_procedures = list(wald = edi_wald()), inference_quantities = "pval",
+  inference_procedures = list(wald = edi_wald()), quantities = c("estimate", "pval"),
   results_filename = tempfile(fileext = ".csv"), continue_from_last_result_row = FALSE,
   seed = 2026L, num_cores = 2L, verbose = FALSE
 )
 sim1$run()
 pow1 = as.data.frame(SimulationFrameworkReport$new(sim1)$summarize())
-pow1$analysis = paste(sub("^Design", "", pow1$design), "+", sub("^Inference", "", pow1$inference))
+pow1$analysis = paste(sub("^Design", "", pow1$design), "+", sub("^Inference", "", pow1$inference_class))
 pow1 = cbind(pow1, mc_bounds(pow1$power, pow1$n_pow))
 pow1[, c("n", "analysis", "power", "lower", "upper", "n_pow")]
 ```
@@ -334,13 +334,13 @@ sim1_null = SimulationFramework$new(
   n = unique(as.integer(c(n_pick1["crd"], n_pick1["m_kk"]))), p = 2L, betaT = 0, sd_noise = 1,
   alpha = alpha, Nrep_W = R_size,
   custom_replication_data_generator = generator,
-  inference_procedures = list(wald = edi_wald()), inference_quantities = "pval",
+  inference_procedures = list(wald = edi_wald()), quantities = c("estimate", "pval"),
   results_filename = tempfile(fileext = ".csv"), continue_from_last_result_row = FALSE,
   seed = 7001L, num_cores = 2L, verbose = FALSE
 )
 sim1_null$run()
 size1 = as.data.frame(SimulationFrameworkReport$new(sim1_null)$summarize())
-size1$analysis = paste(sub("^Design", "", size1$design), "+", sub("^Inference", "", size1$inference))
+size1$analysis = paste(sub("^Design", "", size1$design), "+", sub("^Inference", "", size1$inference_class))
 size1 = cbind(size1, mc_bounds(size1$size, size1$n_size))
 size1 = size1[(size1$analysis == analyses1["crd"]  & size1$n == n_pick1["crd"]) |
               (size1$analysis != analyses1["crd"]  & size1$n == n_pick1["m_kk"]), ]
@@ -450,7 +450,7 @@ sim_final = SimulationFramework$new(
   n = as.integer(n_pick1["m_kk"]), p = 2L, betaT = c(0, beta1), Nrep_W = 2000L,
   custom_replication_data_generator = generator,
   inference_procedures = list(wald = edi_wald(), rand = edi_randomization(r = 499L)),
-  inference_quantities = "pval",
+  quantities = c("estimate", "pval"),
   results_filename = "final_check.csv.bz2", seed = 2026L, num_cores = 8L
 )
 sim_final$run()

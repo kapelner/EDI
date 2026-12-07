@@ -29,6 +29,18 @@
 #' inf$compute_estimate()
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here \eqn{r_i = y_i - \hat\mu_i} from the Poisson mean model fit on the
+#' intercept and covariates (the sandwich variance does not enter \eqn{T}), the
+#' same statistic as \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}}.
 #' @eval rd_small_sample_section("InferenceCountRobustPoisson")
 #' @export
 InferenceCountRobustPoisson = define_inference_class(
@@ -44,11 +56,7 @@ InferenceCountRobustPoisson = define_inference_class(
 		"Wald"
 	),
 	public = list(
-		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
-		# @description Uses the shared randomization two-sided p-value contract; see
-		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
-				
+
 		#' @description Initialize a robust (sandwich-variance) Poisson regression
 		#'   inference object for a completed design with a count, uncensored
 		#'   response.
@@ -60,10 +68,8 @@ InferenceCountRobustPoisson = define_inference_class(
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart starting values for the optimizer.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -159,35 +165,13 @@ InferenceCountRobustPoisson = define_inference_class(
 			private$cached_values$df = NA_real_
 			private$set_fit_warm_start(as.numeric(attempt$fit$b), "beta", fisher = attempt$fit$XtWX)
 			private$cached_values$beta_hat_T
-		},
-		#' @description Computes a \eqn{1-\alpha} level confidence interval for the
-		#'   robust Poisson treatment coefficient \eqn{\hat\beta_T}, using the
-		#'   Huber-White sandwich standard error (see class documentation). See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#'   asymptotic confidence-interval contract this delegates to.
-		#' @param alpha Significance level. Default 0.05.
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			private$shared(estimate_only = FALSE)
-			robust_poisson_warn_point_fit_drop(self, private)
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Computes a two-sided Wald p-value testing \eqn{H_0:
-		#'   \beta_T = \code{delta}}, from the same Huber-White sandwich standard
-		#'   error used by \code{$compute_asymp_confidence_interval()}. See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#'   asymptotic two-sided p-value contract this delegates to.
-		#' @param delta Null treatment effect value.
-		#' @template return-asymp-two-sided-pval
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			private$shared(estimate_only = FALSE)
-			robust_poisson_warn_point_fit_drop(self, private)
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-5): the score randomization hook read by
+		# the shared compute_score_rand_pval(). The Poisson mean model's score: null fit Poisson of y on [1 | X], r_i =
+		# y_i - mu_i (C++ count_null_unit_scores_cpp()); the dispersion / sandwich only rescales T.
+		rand_score_residuals = function() count_rand_score_cached(private, "poisson", function() count_rand_score_poisson(private)),
 		# v1.0.6-TODO-216: never warm-start from a separated fit (see
 		# edi_poisson_warm_start_on_boundary()).
 		warm_start_on_separation_boundary = function(start) edi_poisson_warm_start_on_boundary(start),
@@ -207,7 +191,7 @@ InferenceCountRobustPoisson = define_inference_class(
 			}
 			X_cols = private$best_X_colnames
 			X_data = private$get_X()
-			
+
 			if (length(X_cols) == 0L){
 				X = cbind(1, private$w)
 			} else {
@@ -279,14 +263,14 @@ InferenceCountRobustPoisson = define_inference_class(
 				private$cached_values$estimate_na_reason = "robust_poisson_fit_not_converged"
 				return(list(b = rep(NA_real_, ncol(X)), ssq_b_2 = NA_real_, X_fit = X_fit, j_treat = j_treat))
 			}
-			
+
 			b_full = rep(NA_real_, ncol(X))
 			b_full[reduced$keep] = coef_hat
 			names(b_full) = colnames(X)
 			if (estimate_only){
 				return(list(b = b_full, ssq_b_2 = NA_real_, X_fit = X_fit, j_treat = j_treat, mod = mod, XtWX = mod$XtWX))
 			}
-			
+
 			mu_hat = as.numeric(mod$mu)
 			resid = as.numeric(private$y) - mu_hat
 			ssq_b_j = robust_sandwich_variance_from_xtwx_cpp(
@@ -296,6 +280,24 @@ InferenceCountRobustPoisson = define_inference_class(
 				j = j_treat
 			)
 			list(b = b_full, ssq_b_2 = ssq_b_j, mod = mod, XtWX = mod$XtWX, X_fit = X_fit, j_treat = j_treat)
+		},
+		# v1.1.0-TODO-294 TODO-4: the fit behind edi_wald(se = <"classical", HC, CR>), for the C++ sandwich engine
+		# (edi_unified_wald_glm_sandwich_fit(), helper_robust_sandwich.R). The class fits with fast_poisson_regression_cpp(),
+		# which returns no sandwich_parts, so the Poisson _with_var fitter is rerun on the same design from the converged
+		# coefficients (it stops at once) to get them; the engine checks its estimate is the class's. "classical" is the
+		# Poisson model-based SE (the parts' bread); the class-default SE is HC0.
+		wald_glm_parts = function(){
+			private$shared(estimate_only = FALSE)
+			mod = private$cached_mod
+			ctx = private$cached_values$likelihood_test_context
+			X_fit = mod$X_fit %||% ctx$X
+			b = as.numeric((mod$mod %||% mod)$b)
+			if (is.null(mod) || is.null(X_fit) || length(b) != ncol(X_fit) || !all(is.finite(b))) return(NULL)
+			j = as.integer(mod$j_treat %||% ctx$j_treat %||% 2L)
+			refit = tryCatch(fast_poisson_regression_with_var_cpp(X = X_fit, y = as.numeric(private$y), j = j,
+				warm_start_beta = b), error = function(e) NULL)
+			if (is.null(refit)) return(list(na_reason = "sandwich_fit_unavailable"))
+			edi_wald_glm_parts_from_mod(private, refit, j = j)
 		},
 		generate_mod = function(estimate_only = FALSE){
 			X_full = private$build_design_matrix()
@@ -323,16 +325,47 @@ InferenceCountRobustPoisson = define_inference_class(
 				private$cached_values$likelihood_test_context = NULL
 			}
 			model_output
+		},
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Computes a \eqn{1-\alpha} level confidence interval for the
+		#   robust Poisson treatment coefficient \eqn{\hat\beta_T}, using the
+		#   Huber-White sandwich standard error (see class documentation). See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   asymptotic confidence-interval contract this delegates to.
+		# @param alpha Significance level. Default 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			private$shared(estimate_only = FALSE)
+			robust_poisson_warn_point_fit_drop(self, private)
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Computes a two-sided Wald p-value testing \eqn{H_0:
+		#   \beta_T = \code{delta}}, from the same Huber-White sandwich standard
+		#   error used by \code{$compute_asymp_confidence_interval()}. See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   asymptotic two-sided p-value contract this delegates to.
+		# @param delta Null treatment effect value.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			private$shared(estimate_only = FALSE)
+			robust_poisson_warn_point_fit_drop(self, private)
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 		),
 		metadata = list(likelihood_tier = "quasi"),
 		overrides = list(
 			public = c(
-				"compute_estimate", "compute_estimate_with_bootstrap_weights",
-				"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-				"compute_rand_two_sided_pval"
+				"compute_estimate", "compute_estimate_with_bootstrap_weights"
 			),
 			private = c(
+				"compute_asymp_two_sided_pval_private",
+				"compute_asymp_confidence_interval_private",
+				"compute_rand_two_sided_pval_private",
 				"best_X_colnames",
 				"compute_treatment_estimate_during_randomization_inference",
 				"supports_reusable_bootstrap_worker", "build_design_matrix",

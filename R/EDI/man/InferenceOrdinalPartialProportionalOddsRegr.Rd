@@ -43,6 +43,23 @@ on to \code{ordinal::clm} for the estimate and its (observed-information)
 standard error; the expected information is never used as a substitute.
 Bootstrap-weighted refits report no standard error on any backend.
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+every term containing \eqn{W} removed). The null fit does not depend on the
+assignment, so it serves every redraw and each redraw is a dot product; the
+test is exact under the sharp null of no effect. Opt-in (the default
+statistic is unchanged); p-values at \code{delta = 0} only, so
+\code{delta != 0} and transformed responses are refused.
+Here the null fit is the partial proportional-odds model without the
+treatment (a parallel term), the \code{nonparallel} covariates keeping one
+coefficient per threshold, fitted in C++ (also when the class's own fit uses
+\code{VGAM} or \code{ordinal}); \eqn{r_i} is the derivative of unit \eqn{i}'s
+log-likelihood in its linear predictor at that fit.
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the
@@ -60,6 +77,18 @@ under References.
 \code{bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992] \cr
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
+
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 to 5,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceOrdinalPartialProportionalOddsRegr")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.053 (0.038 to 0.066) \tab 0.051 (0.035 to 0.067) \tab - \tab - \cr
+\code{wald} \tab 0.049 (0.017 to 0.076) \tab 0.049 (0.020 to 0.063) \tab 0.952 (0.924 to 0.983) \tab 0.952 (0.937 to 0.980)}
 
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
@@ -160,10 +189,6 @@ Efron, B., and Hinkley, D. V. (1978). "Assessing the Accuracy
     \item \href{#method-InferenceOrdinalPartialProportionalOddsRegr-initialize}{\code{InferenceOrdinalPartialProportionalOddsRegr$new()}}
     \item \href{#method-InferenceOrdinalPartialProportionalOddsRegr-compute_estimate}{\code{InferenceOrdinalPartialProportionalOddsRegr$compute_estimate()}}
     \item \href{#method-InferenceOrdinalPartialProportionalOddsRegr-compute_estimate_with_bootstrap_weights}{\code{InferenceOrdinalPartialProportionalOddsRegr$compute_estimate_with_bootstrap_weights()}}
-    \item \href{#method-InferenceOrdinalPartialProportionalOddsRegr-compute_asymp_confidence_interval}{\code{InferenceOrdinalPartialProportionalOddsRegr$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceOrdinalPartialProportionalOddsRegr-compute_asymp_two_sided_pval}{\code{InferenceOrdinalPartialProportionalOddsRegr$compute_asymp_two_sided_pval()}}
-    \item \href{#method-InferenceOrdinalPartialProportionalOddsRegr-compute_wald_confidence_interval}{\code{InferenceOrdinalPartialProportionalOddsRegr$compute_wald_confidence_interval()}}
-    \item \href{#method-InferenceOrdinalPartialProportionalOddsRegr-compute_wald_two_sided_pval}{\code{InferenceOrdinalPartialProportionalOddsRegr$compute_wald_two_sided_pval()}}
     \item \href{#method-InferenceOrdinalPartialProportionalOddsRegr-benchmark_asymp_two_sided_pval_breakdown}{\code{InferenceOrdinalPartialProportionalOddsRegr$benchmark_asymp_two_sided_pval_breakdown()}}
     \item \href{#method-InferenceOrdinalPartialProportionalOddsRegr-clone}{\code{InferenceOrdinalPartialProportionalOddsRegr$clone()}}
   }
@@ -175,16 +200,12 @@ Efron, B., and Hinkley, D. V. (1978). "Assessing the Accuracy
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimate_type'><code>Inference$get_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -196,10 +217,9 @@ Efron, B., and Hinkley, D. V. (1978). "Assessing the Accuracy
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimate_type'><code>Inference$set_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
@@ -208,70 +228,17 @@ Efron, B., and Hinkley, D. V. (1978). "Assessing the Accuracy
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
 <ul>
   <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_supported_testing_types'><code>InferenceAsymp$get_supported_testing_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-set_testing_type'><code>InferenceAsymp$set_testing_type()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceBayesianBootstrap</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-approximate_bayesian_bootstrap_distribution_beta_hat_T'><code>InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_confidence_interval'><code>InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_two_sided_pval'><code>InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_ci_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_pval_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_pval_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceJackknife</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-approximate_jackknife_distribution_beta_hat_T'><code>InferenceJackknife$approximate_jackknife_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_bias_estimate'><code>InferenceJackknife$compute_jackknife_bias_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_estimate'><code>InferenceJackknife$compute_jackknife_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_std_error'><code>InferenceJackknife$compute_jackknife_std_error()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_wald_confidence_interval'><code>InferenceJackknife$compute_jackknife_wald_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_wald_two_sided_pval'><code>InferenceJackknife$compute_jackknife_wald_two_sided_pval()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_m_out_of_n_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_subsampling_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_subsampling_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_confidence_interval'><code>InferenceNonParamBootstrap$compute_subsampling_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_sensitivity'><code>InferenceNonParamBootstrap$compute_subsampling_sensitivity()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_two_sided_pval'><code>InferenceNonParamBootstrap$compute_subsampling_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_ci_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_pval_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_pval_types()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceRand</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-approximate_randomization_distribution_beta_hat_T'><code>InferenceRand$approximate_randomization_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-compute_rand_two_sided_pval'><code>InferenceRand$compute_rand_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandBootstrap</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-approximate_rand_bootstrap_distribution_beta_hat_T'><code>InferenceRandBootstrap$approximate_rand_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-compute_rand_bootstrap_two_sided_pval'><code>InferenceRandBootstrap$compute_rand_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-get_supported_rand_bootstrap_pval_types'><code>InferenceRandBootstrap$get_supported_rand_bootstrap_pval_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandBootstrapCI</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-compute_rand_bootstrap_confidence_interval'><code>InferenceRandBootstrapCI$compute_rand_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-get_supported_rand_bootstrap_ci_types'><code>InferenceRandBootstrapCI$get_supported_rand_bootstrap_ci_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandCI</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_confidence_interval'><code>InferenceRandCI$compute_rand_confidence_interval()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
@@ -288,8 +255,7 @@ Efron, B., and Hinkley, D. V. (1978). "Assessing the Accuracy
   harden = TRUE,
   model_formula = NULL,
   nonparallel = character(0),
-  smart_cold_start_default = NULL,
-  estimate_type = "raw"
+  smart_cold_start_default = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -310,18 +276,6 @@ coefficient at each cumulative threshold, relaxing the proportional-odds
 assumption for those covariates specifically. Unknown covariate names
 raise an error.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by default.}
-      \item{\code{estimate_type}}{The point-estimate type, a critical choice: which
-estimator \code{compute_estimate()} returns and which statistic the
-bootstrap and randomization procedures resample. \code{"raw"} (default)
-is the class's own estimator; see \code{$get_supported_estimate_types()}
-and \code{$set_estimate_type()} for the others and for what each
-procedure does under them. The likelihood-ratio, score and gradient
-tests (every non-Wald \code{testing_type}, Bartlett corrections included)
-come from the likelihood and are independent of it; Wald is refused under
-a type other than \code{"raw"}. A type the class's registry entry does
-not list is an error (class \code{"edi_estimate_type_not_supported"});
-one this particular fit cannot provide is an error when the estimate is
-computed.}
     }
     \if{html}{\out{</div>}}
   }
@@ -394,123 +348,6 @@ computes variance components regardless of its value.}
     The treatment-effect estimate refit under \code{subject_or_block_weights}, a
   numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
   when the weighted fit fails.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceOrdinalPartialProportionalOddsRegr-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceOrdinalPartialProportionalOddsRegr-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceOrdinalPartialProportionalOddsRegr$compute_asymp_confidence_interval()}}{
-  Computes a Wald-style confidence interval for the
-  treatment log-odds shift, using the model-based standard error
-  from whichever backend (fast Rcpp solver, \code{VGAM},
-  \code{ordinal}, or \code{MASS::polr}) successfully fit the
-  unweighted model (see class documentation). If that standard
-  error is unavailable (\code{NA}, non-finite, or 0) — e.g. because
-  the fit succeeded via a fallback path that doesn't report one —
-  the interval is explicitly marked non-estimable
-  (\code{c(NA, NA)}) when \code{private$harden} is \code{TRUE}, or
-  raises an error otherwise, rather than silently returning a
-  misleading result. Identical to \code{$compute_wald_confidence_interval()}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceOrdinalPartialProportionalOddsRegr$compute_asymp_confidence_interval(
-  alpha = 0.05
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level for the interval.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A confidence interval for the treatment effect.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceOrdinalPartialProportionalOddsRegr-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceOrdinalPartialProportionalOddsRegr-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceOrdinalPartialProportionalOddsRegr$compute_asymp_two_sided_pval()}}{
-  Computes a Wald-style two-sided p-value testing
-  \eqn{H_0: \beta_T = \code{delta}}, using the same model-based
-  standard error as \code{$compute_asymp_confidence_interval()}; if
-  unavailable, marked non-estimable (\code{NA}) or an error is
-  raised, per \code{private$harden} — see that method's
-  documentation. Identical to \code{$compute_wald_two_sided_pval()}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceOrdinalPartialProportionalOddsRegr$compute_asymp_two_sided_pval(
-  delta = 0
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect to test.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A two-sided p-value.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceOrdinalPartialProportionalOddsRegr-compute_wald_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceOrdinalPartialProportionalOddsRegr-compute_wald_confidence_interval}{}}}
-\subsection{\code{InferenceOrdinalPartialProportionalOddsRegr$compute_wald_confidence_interval()}}{
-  Identical to \code{$compute_asymp_confidence_interval()};
-  provided as an explicit alias for callers that want to name the
-  Wald method directly rather than via the generic "asymptotic"
-  dispatch.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceOrdinalPartialProportionalOddsRegr$compute_wald_confidence_interval(
-  alpha = 0.05
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level for the interval.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A confidence interval for the treatment effect.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceOrdinalPartialProportionalOddsRegr-compute_wald_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceOrdinalPartialProportionalOddsRegr-compute_wald_two_sided_pval}{}}}
-\subsection{\code{InferenceOrdinalPartialProportionalOddsRegr$compute_wald_two_sided_pval()}}{
-  Identical to \code{$compute_asymp_two_sided_pval()};
-  provided as an explicit alias for callers that want to name the
-  Wald method directly rather than via the generic "asymptotic"
-  dispatch.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceOrdinalPartialProportionalOddsRegr$compute_wald_two_sided_pval(
-  delta = 0
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect to test.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A two-sided p-value.
   }
 }
 

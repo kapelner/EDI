@@ -55,6 +55,30 @@
 #' inf = InferenceContinLin$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged). At \code{delta != 0} it tests the additive sharp null
+#' \eqn{Y_i(1) = Y_i(0) + \delta}: the null fit is refit on the imputed control outcomes
+#' \eqn{Y_i - \delta W_i}, which do not depend on the assignment either. Transformed
+#' responses are refused.
+#' Here the null fit drops the treatment column and its treatment-by-centered-covariate
+#' interactions, so \eqn{r_i} are the residuals of \eqn{Y_i} on \eqn{[1, X_i^c]}
+#' (the same scores as \code{InferenceContinOLS}).
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))}
+#' inverts this test: the
+#' \eqn{\delta} whose score p-value is at least \code{alpha}, all computed on one set of
+#' \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at
+#' every \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw).
+#' The scores are linear in \eqn{\delta}, \eqn{r(\delta) = r(0) - \delta M W} with \eqn{M}
+#' the null fit's residual projection, so the interval is solved exactly with no search: the
+#' hull of the accepted \eqn{\delta}, with infinite ends when the test cannot reject
+#' (\eqn{2/(r + 1) \ge \alpha}).
 #' @eval rd_small_sample_section("InferenceContinLin")
 #' @export
 InferenceContinLin = define_inference_class(
@@ -70,11 +94,14 @@ InferenceContinLin = define_inference_class(
 	metadata = list(likelihood_tier = "full", response_types = "continuous", supports_additive_delta_shift = TRUE),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval", "get_supported_testing_types", "set_testing_type"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
+			"set_testing_type_private",
 			"cached_mod", "supports_lik_ratio_param_bootstrap", "supports_likelihood_tests",
 			"simulate_under_lik_null", "get_likelihood_test_spec", "shared",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
@@ -103,13 +130,11 @@ InferenceContinLin = define_inference_class(
 		#' @param harden Flag for consistent API.
 		#' @param smart_cold_start_default Flag for consistent API.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, harden = TRUE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, harden = TRUE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
 			}
-			super$initialize(des_obj = des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj = des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -140,7 +165,7 @@ InferenceContinLin = define_inference_class(
 		#'   returns the reweighted estimate \eqn{\hat\beta_T^{(w)}}. When
 		#'   \code{estimate_only = FALSE}, also computes a weighted-residual variance
 		#'   estimate (not the HC2 estimator used by
-		#'   \code{compute_asymp_confidence_interval()}) for internal bootstrap
+		#'   \code{compute_ci(procedure = edi_wald())}) for internal bootstrap
 		#'   diagnostics. Rows with non-finite or non-positive weight, or non-finite
 		#'   response, are dropped from the weighted fit; if no rows remain, or the
 		#'   fit fails, the estimate is \code{NA}.
@@ -153,57 +178,30 @@ InferenceContinLin = define_inference_class(
 			reduced = private$reduce_design_matrix_preserving_treatment(X_full)
 			weighted_linear_bootstrap_estimate(private, reduced$X, reduced$j_treat, row_weights,
 				estimate_only, as.vector, validate_design = TRUE)
-		},
-		#' @description Wald confidence interval for \eqn{\beta_T} using the HC2
-		#'   heteroskedasticity-robust standard error
-		#'   (\code{\link{ols_hc2_post_fit_cpp}}); see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#'   \eqn{t}/\eqn{z} interval contract. Fits the model first if not already
-		#'   cached.
-		#' @param alpha The confidence level in the computed confidence interval is
-		#'   1 - \code{alpha}. The default is 0.05.
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			if (should_run_asserts()) {
-				assert_open_unit_interval(alpha)
-			}
-			private$shared()
-			# v1.0.7-TODO-181: an unavailable estimate or HC2 standard error is NA with a warning
-			# (checked first, so the warning names this fit's reason; v1.0.7-TODO-183).
-			ci = if (edi_wald_inputs_usable(private$cached_values$beta_hat_T, private$cached_values$s_beta_hat_T)) {
-				private$compute_z_or_t_ci_from_s_and_df(alpha)
-			} else NA_real_
-			if (any(!is.finite(ci))) {
-				return(edi_wald_unavailable_na(self, private, alpha = alpha, reason = edi_wald_se_na_reason(private)))
-			}
-			ci
-		},
-		#' @description Two-sided Wald test of \eqn{H_0: \beta_T = \code{delta}}
-		#'   using the HC2 heteroskedasticity-robust standard error; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#'   \eqn{t}/\eqn{z} test contract. Fits the model first if not already
-		#'   cached.
-		#' @param delta The null treatment effect. Defaults to 0.
-		#' @template return-asymp-two-sided-pval
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			pval = if (edi_wald_inputs_usable(private$cached_values$beta_hat_T, private$cached_values$s_beta_hat_T)) {
-				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-			} else NA_real_
-			if (!is.finite(pval)) {
-				return(edi_wald_unavailable_na(self, private, reason = edi_wald_se_na_reason(private)))
-			}
-			pval
 		}
 	),
 	private = list(
 		cached_mod = NULL,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-3): the score randomization hook read by
+		# the shared compute_score_rand_pval(). The null fit drops every term containing w (rule-3 corollary): the
+		# treatment column AND its w x Xc interactions, leaving y ~ 1 + Xc; at that null the score of beta_T is
+		# sum_i w_i e_i / sigma^2, so r_i = the null least-squares residuals (C++ ols_null_unit_scores_cpp()). The
+		# interactions' coefficients are 0 at the null too, so nothing fitted depends on the realized w.
+		# Plan TODO-13: at delta != 0 the same null fit on y - delta w, linear in delta (slope M w), closed-form CI.
+		rand_score_residuals = function(delta = 0) continuous_rand_score_cached(private, function(y)
+			continuous_rand_score_ols(continuous_rand_score_null_design(private$build_lin_design_matrix()), y), delta),
+		rand_score_delta_slope = function() continuous_rand_score_slope(private, function(y)
+			continuous_rand_score_ols(continuous_rand_score_null_design(private$build_lin_design_matrix()), y)),
 		get_standard_error = function() edi_cached_value_after_shared_fit(private, "s_beta_hat_T"),
+		# v1.1.0-TODO-294 TODO-2 / TODO-3: the least-squares fit behind edi_wald(se = <"classical", HC, CR>):
+		# Lin's design as fitted (centered covariates and their treatment interactions, after column dropping),
+		# y and the treatment column, for the C++ sandwich engine (edi_unified_wald_sandwich_fit()).
+		wald_linear_parts = function(){
+			private$shared(estimate_only = FALSE)
+			ctx = private$cached_values$likelihood_test_context
+			if (is.null(ctx) || is.null(ctx$X)) return(NULL)
+			list(X = ctx$X, y = as.numeric(private$y), j = as.integer(ctx$j_treat))
+		},
 		get_degrees_of_freedom = function() edi_cached_value_after_shared_fit(private, "df"),
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
 			private$shared(estimate_only = estimate_only)
@@ -426,6 +424,52 @@ InferenceContinLin = define_inference_class(
 			sig2 = rss_full / (length(y) - ncol(X_fit))
 			linear_likelihood_test_spec(X_fit, y, j_treat, private$cached_mod, sig2,
 				linear_lm_coefficients)
+		},
+		# @description Wald confidence interval for \eqn{\beta_T} using the HC2
+		#   heteroskedasticity-robust standard error
+		#   (\code{\link{ols_hc2_post_fit_cpp}}); see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   \eqn{t}/\eqn{z} interval contract. Fits the model first if not already
+		#   cached.
+		# @param alpha The confidence level in the computed confidence interval is
+		#   1 - \code{alpha}. The default is 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$shared()
+			# v1.0.7-TODO-181: an unavailable estimate or HC2 standard error is NA with a warning
+			# (checked first, so the warning names this fit's reason; v1.0.7-TODO-183).
+			ci = if (edi_wald_inputs_usable(private$cached_values$beta_hat_T, private$cached_values$s_beta_hat_T)) {
+				private$compute_z_or_t_ci_from_s_and_df(alpha)
+			} else NA_real_
+			if (any(!is.finite(ci))) {
+				return(edi_wald_unavailable_na(self, private, alpha = alpha, reason = edi_wald_se_na_reason(private)))
+			}
+			ci
+		},
+		# @description Two-sided Wald test of \eqn{H_0: \beta_T = \code{delta}}
+		#   using the HC2 heteroskedasticity-robust standard error; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   \eqn{t}/\eqn{z} test contract. Fits the model first if not already
+		#   cached.
+		# @param delta The null treatment effect. Defaults to 0.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared()
+			pval = if (edi_wald_inputs_usable(private$cached_values$beta_hat_T, private$cached_values$s_beta_hat_T)) {
+				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			} else NA_real_
+			if (!is.finite(pval)) {
+				return(edi_wald_unavailable_na(self, private, reason = edi_wald_se_na_reason(private)))
+			}
+			pval
 		}
 	)
 )

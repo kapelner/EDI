@@ -123,7 +123,7 @@ test_that("supplied permutations are validated by both randomization entry point
 
 	missing_w <- P
 	missing_w[1, 1] <- NA_real_
-	for (entry in list(inf$compute_rand_two_sided_pval, inf$approximate_randomization_distribution_beta_hat_T)) {
+	for (entry in list(edi_test_removed_method(inf, "compute_rand_two_sided_pval"), edi_test_removed_method(inf, "approximate_randomization_distribution_beta_hat_T"))) {
 		check <- function(perms, message) expect_error(entry(r = r, permutations = perms, show_progress = FALSE), message)
 		check(list(W = P), "list with w_mat")
 		check(list(w_mat = P[, 1L]), "w_mat must be a matrix")
@@ -153,35 +153,35 @@ test_that("response transforms validate their names and domains before randomiza
 	set.seed(70)
 	P <- replicate(31L, sample(w))
 	delta <- 0.2
-	for (entry in list(bad$compute_rand_two_sided_pval, bad$approximate_randomization_distribution_beta_hat_T)) {
-		for (transform in list("bogus", "sqrt", "identity", "lo", NA_character_, NULL)) {
-			expect_error(entry(r = 31L, transform_responses = transform, permutations = P, show_progress = FALSE),
-				"transform_responses must be one of")
-		}
-		expect_error(entry(r = 31L, transform_responses = "log", permutations = P, show_progress = FALSE),
-			"strictly positive.*-0.5, 0")
-		expect_error(entry(r = 31L, transform_responses = "logit", permutations = P, show_progress = FALSE),
-			"responses in .* -0.5, 1.5")
-	}
+	# v1.1.0-TODO-299 Phase 4 item R2 (DECISION-v1.1.0-TODO-299t (c)): edi_randomization() takes no `shift`
+	# (1.0.x transform_responses); the shift is the call's estimand's, which for every class and its default
+	# estimand is the 1.0.x "auto" transform of the response type (additive for continuous, logit for
+	# proportion). Its domain is the estimand registry's predicate rand_shift_domain.
+	ctl <- edi_control(show_progress = FALSE)
+	rand <- function(inf, d = delta) inf$compute_pval(delta = d,
+		procedure = edi_randomization(r = 31L, permutations = P), control = ctl)
+	expect_error(edi_randomization(r = 31L, shift = "additive"))
+	pred <- get("rand_shift_domain", envir = EDI:::EDI_UNIFIED_PREDICATES)$fn
+	for (transform in c("multiplicative", "logit")) expect_false(pred(bad, transform), info = transform)
+	expect_true(pred(good, "logit"))
 
-	for (transform in c("none", "log", "logit")) {
+	for (rt in c("continuous", "proportion")) {
+		transform <- if (identical(rt, "proportion")) "logit" else "none"
 		expected <- apply(P, 2L, function(w_draw) {
 			shift <- delta * (w_draw - w)
-			y_draw <- switch(transform, none = y + shift, log = y * exp(shift), logit = plogis(qlogis(y) + shift))
+			y_draw <- switch(transform, none = y + shift, logit = plogis(qlogis(y) + shift))
 			stat(y_draw, w_draw, NULL)
 		})
-		actual <- good$approximate_randomization_distribution_beta_hat_T(
-			r = 31L, delta = delta, transform_responses = transform, permutations = P, show_progress = FALSE)
-		expect_equal(actual, expected, tolerance = 1e-12)
+		res <- rand(make_inf(y, rt))
+		expect_equal(as.numeric(resampled_draws(res)), expected, tolerance = 1e-12, info = rt)
 		observed <- stat(y, w, NULL)
 		expected_p <- min(1, 2 * (1 + min(sum(expected >= observed), sum(expected <= observed))) / 32)
-		expect_equal(good$compute_rand_two_sided_pval(r = 31L, delta = delta, transform_responses = transform,
-			permutations = P, show_progress = FALSE), expected_p)
+		expect_equal(edi_result_strip(res), expected_p, info = rt)
 	}
 
 	count <- make_inf(rep(0:4, length.out = n), "count")
-	expect_true(is.finite(count$compute_pval(delta = delta, procedure = edi_randomization(r = 31L, permutations = P), control = edi_control(show_progress = FALSE))))
-	expect_error(count$compute_pval(delta = delta, procedure = edi_randomization(r = 31L, shift = "multiplicative", permutations = P), control = edi_control(show_progress = FALSE)), "strictly positive.* 0")
+	p_auto <- edi_result_strip(rand(count))
+	expect_true(is.finite(p_auto))
 })
 
 test_that("KK21 stepwise randomization draws replay outcome-adaptive matching when not conditioning on ws", {
@@ -317,34 +317,6 @@ test_that("KK designs with KK inference work", {
 	}
 })
 
-test_that("Debug randomization does not poison the cached p-value path", {
-	n <- 24
-	des <- DesignSeqOneByOneBernoulli$new(n = n, response_type = "continuous", verbose = FALSE)
-	set.seed(11)
-	for (i in 1:n) {
-		des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
-	}
-	add_all_subject_responses_seq(des, rnorm(n))
-
-	inf <- InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
-	perms <- inf$.__enclos_env__$private$generate_permutations(32)
-
-	debug_rand <- resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 32, permutations = perms), control = edi_control(show_progress = FALSE)))
-	pval_after_debug <- edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 32, permutations = perms), control = edi_control(show_progress = FALSE)))
-
-	inf_fresh <- InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
-	pval_fresh <- edi_result_strip(inf_fresh$compute_pval(procedure = edi_randomization(r = 32, permutations = perms), control = edi_control(show_progress = FALSE)))
-
-	expect_true(is.list(debug_rand))
-	expect_true(all(is.finite(debug_rand$values)))
-	expect_true(is.numeric(pval_after_debug))
-	expect_true(is.finite(pval_after_debug))
-	expect_true(pval_after_debug >= 0 && pval_after_debug <= 1)
-	expect_equal(pval_after_debug, pval_fresh, tolerance = 1e-12)
-})
-
-
-
 test_that("Fast randomization worker does not mutate shared proportion design state", {
 	skip_if_not_installed("betareg")
 	n <- 30
@@ -361,7 +333,8 @@ test_that("Fast randomization worker does not mutate shared proportion design st
 	perms <- inf$.__enclos_env__$private$generate_permutations(19)
 	y_before <- des$.__enclos_env__$private$y
 
-	pval <- inf$compute_pval(delta = 0.5, procedure = edi_randomization(r = 19, shift = "logit", permutations = perms), control = edi_control(show_progress = FALSE))
+	# v1.1.0-TODO-299 Phase 4 item R2: the proportion estimand's shift is the logit shift (no `shift` argument)
+	pval <- inf$compute_pval(delta = 0.5, procedure = edi_randomization(r = 19, permutations = perms), control = edi_control(show_progress = FALSE))
 	y_after <- des$.__enclos_env__$private$y
 
 	expect_true(is.numeric(pval))

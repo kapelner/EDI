@@ -22,7 +22,7 @@
 #'
 #' \strong{Marginal estimand.} This class composes
 #' \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}}
-#' (\code{set_estimand()}/\code{get_estimand()}/\code{get_supported_estimands()});
+#' (the verbs' \code{estimand} argument, \code{attr(result, "estimand")} and \code{get_supported_estimands()});
 #' in addition to the default \code{"conditional"} estimand described above, it
 #' supports \code{"marginal_mean_diff"}: the model-implied unconditional mean
 #' recombines all three mixture components,
@@ -39,8 +39,7 @@
 #' numerical (central-difference) gradient of \eqn{\hat\tau}. This is a pure post-fit transform of the same
 #' cached maximum-likelihood fit (no refit), so only Wald-via-delta-method
 #' inference is available under a marginal estimand (no likelihood-ratio/
-#' score/gradient test — see \code{set_estimand()}'s testing-type
-#' interaction).
+#' score/gradient test via \code{edi_asymp()}).
 #'
 #' @references Ospina, R., and Ferrari, S. L. P. (2010). "Inflated beta
 #'   distributions." \emph{Statistical Papers}, 51(1), 111-126,
@@ -88,7 +87,6 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		private = c(prop_beta_family_overrides$private, "get_bootstrap_worker_spec")
 	),
 	public = list(
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize inference for the three-component zero/one-inflated
 		#'   beta mixture model; see
 		#'   \code{\link[EDI:InferencePropZeroOneInflatedBetaRegr]{InferencePropZeroOneInflatedBetaRegr}}
@@ -107,10 +105,8 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, model_formula_zero_one = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, model_formula_zero_one = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 				assertFormulaContext(model_formula_zero_one, as.data.frame(des_obj$get_X_imp()),
@@ -128,8 +124,8 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		#'   treatment log-odds-ratio from the beta mean submodel \strong{conditional
 		#'   on the interior \eqn{(0,1)} component} — see
 		#'   \code{\link[EDI:InferencePropZeroOneInflatedBetaRegr]{InferencePropZeroOneInflatedBetaRegr}}'s
-		#'   estimand caveat. Under \code{estimand = "marginal_mean_diff"} (set via
-		#'   \code{set_estimand()}), returns the g-computation marginal mean
+		#'   estimand caveat. Under \code{estimand = "marginal_mean_diff"} (given by
+		#'   the call's \code{estimand} argument), returns the g-computation marginal mean
 		#'   difference instead — see the class-level \code{@details} for the
 		#'   formula. The underlying model fit is identical either way (a pure
 		#'   post-fit transform of the same cached fit, no refit).
@@ -141,7 +137,7 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
-			if (identical(self$get_estimand(), "marginal_mean_diff")) {
+			if (identical(edi_effective_estimand(private), "marginal_mean_diff")) {
 				return(private$compute_marginal_mean_diff_estimate(estimate_only = estimate_only))
 			}
 			# 2026-08-23 (marginal_estimand_report.md TODO-4): re-derive the
@@ -192,45 +188,6 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 				}
 			}
 			private$cached_values$beta_hat_T
-		},
-		#' @description Wald confidence interval, dispatched by
-		#'   \code{testing_type} for the conditional estimand (score/gradient/
-		#'   likelihood-ratio/Bartlett available; see
-		#'   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}); under a
-		#'   marginal estimand \code{testing_type} is always \code{"wald"} (the
-		#'   only value \code{set_estimand()} permits there), so this always
-		#'   resolves to the delta-method interval. Calls
-		#'   \code{self$compute_estimate()} first (not
-		#'   \code{private$shared()} directly) so the estimand-aware cache is
-		#'   always current regardless of call order.
-		#' @param alpha Two-sided miscoverage rate; the returned interval
-		#'   targets \code{1 - alpha} coverage.
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			self$compute_estimate(estimate_only = FALSE)
-			if (private$testing_type == "wald") {
-				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
-					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
-				}
-			}
-			edi_likelihood_asymp_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha))
-		},
-		#' @description Wald two-sided p-value, dispatched by \code{testing_type}
-		#'   exactly as \code{compute_asymp_confidence_interval()}; see that
-		#'   method's description for the marginal-estimand always-Wald note.
-		#' @param delta Null treatment-effect value under the current estimand
-		#'   (conditional log-odds-ratio, or marginal mean difference).
-		#' @template return-asymp-two-sided-pval
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			self$compute_estimate(estimate_only = FALSE)
-			if (private$testing_type == "wald") {
-				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
-					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
-				}
-			}
-			edi_likelihood_asymp_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta))
 		},
 		#' @description Weighted refit for the bootstrap contract. The
 		#'   subject/block-level weights (Bayesian-bootstrap or
@@ -347,7 +304,7 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 			# one_fit) -- point estimate only, no SE (bootstrap/randomization
 			# never read s_beta_hat_T from a weighted-fit call; the outer
 			# resampling loop supplies its own variability).
-			if (identical(self$get_estimand(), "marginal_mean_diff") &&
+			if (identical(edi_effective_estimand(private), "marginal_mean_diff") &&
 			    !is.null(zero_fit) && !is.null(one_fit)) {
 				marginal_point = tryCatch(
 					private$zoib_marginal_mean_diff_from_coefs(
@@ -362,7 +319,7 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
 		# migration ladders): dropped the pure-passthrough
 		# approximate_bootstrap_distribution_beta_hat_T override (was just
-		# `super$approximate_bootstrap_distribution_beta_hat_T(...)`, no added
+		# `super$approximate_bootstrap_distribution_beta_hat_T_private(...)`, no added
 		# logic) -- composed classes have no `super$` chain, and since it
 		# added no behavior, the composed NonparametricBootstrap component's
 		# own version is used directly with no change in behavior.
@@ -388,6 +345,29 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		# add "marginal_mean_diff" -- the g-computation mean difference on the
 		# response's natural (proportion) scale.
 		get_supported_estimands_impl = prop_beta_family_get_supported_estimands_impl,
+		# v1.1.0-TODO-305: estimand-aware SE, as InferencePropBetaRegr / InferenceCountPoisson. Under
+		# "marginal_mean_diff" the information-matrix SE is the conditional treatment coefficient's, not
+		# the g-computation functional's, so the delta-method SE that compute_estimate() cached is
+		# returned (NA with its reason when unavailable). Without this the inherited StandardModelCache
+		# version handed compute_wald_confidence_interval() / compute_wald_two_sided_pval() (and so
+		# compute_ci(edi_wald())) the conditional SE under the marginal estimand, while
+		# compute_asymp_confidence_interval() and compute_se() used the delta-method one.
+		get_standard_error = function(){
+			self$compute_estimate(estimate_only = FALSE)
+			if (!identical(edi_effective_estimand(private), "conditional")) {
+				return(private$cached_values$s_beta_hat_T)
+			}
+			private$shared(estimate_only = FALSE)
+			if (isTRUE(private$supports_information_preference())) {
+				se = tryCatch(private$compute_standard_error_from_information_matrix(), error = function(e) NA_real_)
+				if (is.finite(se)) return(se)
+			}
+			private$cached_values$s_beta_hat_T
+		},
+		# The reference distribution of the current estimand (Inf for the delta-method marginal SE).
+		get_degrees_of_freedom = function(){
+			edi_estimand_degrees_of_freedom(self, private)
+		},
 		# The zero/one submodel has the likelihood's reference-category softmax:
 		# alpha0/alpha1 are logits against the interior beta component, not two
 		# independent Bernoulli logits. Center first so large linear predictors
@@ -643,7 +623,7 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 			# permutations, so the marginal path refits every parameter (as
 			# compute_estimate() and the bootstrap worker do). The conditional path
 			# keeps its fixed log(phi) / zero/one values, unchanged.
-			is_marginal = identical(self$get_estimand(), "marginal_mean_diff")
+			is_marginal = identical(edi_effective_estimand(private), "marginal_mean_diff")
 			has_vc = !is_marginal && !is.null(private$cached_vc_params) && length(private$cached_vc_params) == n_vc && all(is.finite(private$cached_vc_params))
 			res = tryCatch(
 				fast_zero_one_inflated_beta_cpp(
@@ -785,7 +765,7 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 			)
 			if (is.null(res)|| length(res$b) < j_treat) return(fallback())
 			if (!is.finite(res$b[j_treat])) return(fallback(known_failed_full_fit = TRUE))
-			if (!identical(worker_state$worker$get_estimand(), "marginal_mean_diff")) {
+			if (!identical(edi_effective_estimand(worker_state$worker$.__enclos_env__$private), "marginal_mean_diff")) {
 				return(as.numeric(res$b[j_treat]))
 			}
 			p = ncol(X)
@@ -998,6 +978,46 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 				},
 				neg_loglik = function(fit){ as.numeric(fit$neg_loglik) }
 			)
+		},
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Wald confidence interval, dispatched by
+		#   \code{testing_type} for the conditional estimand (score/gradient/
+		#   likelihood-ratio/Bartlett available; see
+		#   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}); under a
+		#   marginal estimand \code{testing_type} is always \code{"wald"} (the
+		#   only value \code{set_estimand()} permits there), so this always
+		#   resolves to the delta-method interval. Calls
+		#   \code{self$compute_estimate()} first (not
+		#   \code{private$shared()} directly) so the estimand-aware cache is
+		#   always current regardless of call order.
+		# @param alpha Two-sided miscoverage rate; the returned interval
+		#   targets \code{1 - alpha} coverage.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			self$compute_estimate(estimate_only = FALSE)
+			if (private$testing_type == "wald") {
+				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
+					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
+				}
+			}
+			edi_likelihood_asymp_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha))
+		},
+		# @description Wald two-sided p-value, dispatched by \code{testing_type}
+		#   exactly as \code{compute_asymp_confidence_interval()}; see that
+		#   method's description for the marginal-estimand always-Wald note.
+		# @param delta Null treatment-effect value under the current estimand
+		#   (conditional log-odds-ratio, or marginal mean difference).
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			self$compute_estimate(estimate_only = FALSE)
+			if (private$testing_type == "wald") {
+				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
+					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
+				}
+			}
+			edi_likelihood_asymp_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta))
 		}
 	)
 )

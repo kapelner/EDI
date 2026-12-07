@@ -94,11 +94,15 @@ InferencePropFractionalLogit = define_inference_class(
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_rand_two_sided_pval",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type", "compute_estimate_with_bootstrap_weights"
+			"compute_estimate", 
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"get_supported_testing_types_private",
+			"set_testing_type_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
 			"generate_mod",
@@ -113,14 +117,6 @@ InferencePropFractionalLogit = define_inference_class(
 		)
 	),
 	public = list(
-		# Uses the randomization-CI layer's two-sided p-value contract
-		# (InferenceRandCI's version, not InferenceRand's): same reasoning as
-		# InferenceAllSimpleAverageDiff's identical pin (inference_all_average_diff.R)
-		# -- RandCI's version is documented safe to splice in outside the old
-		# inheritance chain and is now the default choice across migrated
-		# classes composing this bootstrap chain, not an incidence-only special
-		# case.
-		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize inference for the fractional logit model
 		#'   \eqn{E[Y_i \mid w_i, x_i] = \mathrm{logit}^{-1}(\beta_0 + \beta_T w_i +
 		#'   x_i^\top \gamma)}; see
@@ -136,13 +132,11 @@ InferencePropFractionalLogit = define_inference_class(
 		#' @param harden  		Whether to apply robustness measures.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, harden = TRUE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, harden = TRUE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
 			}
-			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -267,9 +261,16 @@ InferencePropFractionalLogit = define_inference_class(
 		supports_reusable_bootstrap_worker = function(){
 			TRUE
 		},
+		# v1.1.0-TODO-294 TODO-4: the fit behind edi_wald(se = <"classical", HC, CR>): its C++ sandwich_parts and the
+		# treatment column, for the C++ sandwich engine (edi_unified_wald_glm_sandwich_fit(), helper_robust_sandwich.R).
+		# "classical" is the class's own model-based SE.
+		wald_glm_parts = function(){
+			private$shared(estimate_only = FALSE)
+			edi_wald_glm_parts_from_mod(private, private$cached_mod, classical_variance = edi_wald_glm_class_variance(private))
+		},
 		generate_mod = function(estimate_only = FALSE){
 			X_full = private$build_design_matrix()
-			
+
 			attempt = if (private$harden) {
 				private$fit_with_hardened_qr_column_dropping(
 					X_full = X_full,
@@ -374,6 +375,14 @@ InferencePropFractionalLogit = define_inference_class(
 		},
 		build_design_matrix = function(){
 			private$create_design_matrix()
-		}
+		},
+		# Uses the randomization-CI layer's two-sided p-value contract
+		# (InferenceRandCI's version, not InferenceRand's): same reasoning as
+		# InferenceAllSimpleAverageDiff's identical pin (inference_all_average_diff.R)
+		# -- RandCI's version is documented safe to splice in outside the old
+		# inheritance chain and is now the default choice across migrated
+		# classes composing this bootstrap chain, not an incidence-only special
+		# case.
+		compute_rand_two_sided_pval_private = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private
 	)
 )

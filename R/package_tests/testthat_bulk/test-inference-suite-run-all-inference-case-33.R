@@ -27,7 +27,7 @@ test_that("run_all_inference: the removed methods argument errors naming the pro
 	# An inference_params estimate_type is the per-call estimate_type now.
 	expect_error(InferenceSuite$new(des, inference_params = list(InferenceAllSimpleAverageDiff = list(estimate_type = "jackknife_bc"))),
 		class = "edi_defunct_argument")
-	# estimate_type / estimand: one string, or a vector named by class being fit.
+	# estimate_type / estimand: values each run for every class (DECISION-v1.1.0-TODO-299aa (a)); a vector named by class errors.
 	expect_error(suite$run_all_inference(screen = TRUE, plots = FALSE, classes = "InferenceAllSimpleAverageDiff",
 		procedures = list(edi_wald()), estimate_type = c(NotAClass = "raw")), class = "edi_invalid_argument")
 })

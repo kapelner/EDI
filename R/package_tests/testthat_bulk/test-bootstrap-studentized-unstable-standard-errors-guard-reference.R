@@ -39,7 +39,7 @@ test_that("'bootstrap_unstable_studentized_standard_errors' fires when studentiz
 	pval <- f$inf$compute_pval(procedure = edi_bootstrap(type = "studentized"), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_false(f$inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
-	expect_identical(unname(unlist(f$inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "bootstrap_unstable_studentized_standard_errors")
+	expect_identical(unname(unlist(attr(pval, "diagnostics")$procedure_failure_reason)), "bootstrap_unstable_studentized_standard_errors")
 })
 
 test_that("'bootstrap_unstable_studentized_standard_errors' fires when studentized_interval_scale_unstable() flags the interval", {
@@ -54,5 +54,5 @@ test_that("'bootstrap_unstable_studentized_standard_errors' fires when studentiz
 	pval <- f$inf$compute_pval(procedure = edi_bootstrap(type = "studentized"), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_false(f$inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
-	expect_identical(unname(unlist(f$inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "bootstrap_unstable_studentized_standard_errors")
+	expect_identical(unname(unlist(attr(pval, "diagnostics")$procedure_failure_reason)), "bootstrap_unstable_studentized_standard_errors")
 })

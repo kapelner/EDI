@@ -67,6 +67,6 @@ test_that("supported families still expose parametric LR bootstrap methods", {
 
 	expect_true("compute_lik_ratio_bootstrap_two_sided_pval" %in% names(obj))
 	expect_true("compute_lik_ratio_bootstrap_confidence_interval" %in% names(obj))
-	expect_true(is.function(obj$compute_lik_ratio_bootstrap_two_sided_pval))
-	expect_true(is.function(obj$compute_lik_ratio_bootstrap_confidence_interval))
+	expect_true(is.function(edi_test_removed_method(obj, "compute_lik_ratio_bootstrap_two_sided_pval")))
+	expect_true(is.function(edi_test_removed_method(obj, "compute_lik_ratio_bootstrap_confidence_interval")))
 })

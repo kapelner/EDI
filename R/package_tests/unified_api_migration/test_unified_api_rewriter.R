@@ -35,12 +35,13 @@ test_that("multi-line calls, nested objects and pipes are rewritten", {
 })
 
 test_that("value maps, numerics and the ci_search_control expansion", {
+	# transform_responses is dropped: the shift is set by the estimand (DECISION-v1.1.0-TODO-299t (c), v1.1.0-TODO-299 Phase 4 item R2)
 	expect_equal(rwt("p = inf$compute_rand_two_sided_pval(r = 9, transform_responses = \"log\")"),
-		"p = inf$compute_pval(procedure = edi_randomization(r = 9, shift = \"multiplicative\"))")
+		"p = inf$compute_pval(procedure = edi_randomization(r = 9))")
 	expect_equal(rwt("p = inf$compute_rand_two_sided_pval(r = 9, transform_responses = \"none\")"),
-		"p = inf$compute_pval(procedure = edi_randomization(r = 9, shift = \"auto\"))")
+		"p = inf$compute_pval(procedure = edi_randomization(r = 9))")
 	expect_equal(rwt("d = inf$approximate_randomization_distribution_beta_hat_T(r = 9, transform_responses = \"none\")"),
-		"d = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 9, shift = \"additive\")))")
+		"d = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 9)))")
 	expect_equal(rwt("p = inf$compute_rand_two_sided_pval(r = 9, type = \"score\")"),
 		"p = inf$compute_pval(procedure = edi_randomization(r = 9, statistic = \"score\"))")
 	expect_equal(rwt("p = inf$compute_rand_two_sided_pval(r = 9, type = NULL)"),

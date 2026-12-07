@@ -119,158 +119,6 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 	lock_objects = FALSE,
 	inherit = InferenceBayesianBootstrap,
 	public = list(
-		#' @description Returns the leave-one-out jackknife estimate distribution.
-		#'
-		#' @param unit Deletion unit: \code{"auto"} (default, design-aware), \code{"observation"},
-		#'   \code{"block"}, \code{"cluster"}, \code{"pair"}, \code{"matched_set"},
-		#'   \code{"permuted_block"} or \code{"observation_within_block"}; see
-		#'   \strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-		#'
-		#' @return A numeric vector of jackknife replicate estimates.
-		approximate_jackknife_distribution_beta_hat_T = function(unit = "auto"){
-			unit = private$normalize_jackknife_unit(unit)
-			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) return(numeric(0))
-			private$assert_jackknife_supported(unit = unit)
-			as.numeric(private$approximate_jackknife_distribution_beta_hat_T_private(unit = unit))
-		},
-		#' @description Computes the delete-1 jackknife bias-corrected treatment estimate.
-		#'
-		#' The automatic deletion unit (\code{unit = "auto"}) follows the design: see
-		#' \strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-		#' The estimate is the full-data estimate minus
-		#' \code{$compute_jackknife_bias_estimate()}; see that method for a caveat on the
-		#' stratified units (\code{"permuted_block"}, \code{"observation_within_block"}).
-		#'
-		#' @param unit Deletion unit: \code{"auto"} (default, design-aware), \code{"observation"},
-		#'   \code{"block"}, \code{"cluster"}, \code{"pair"}, \code{"matched_set"},
-		#'   \code{"permuted_block"} or \code{"observation_within_block"}; see
-		#'   \strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-		#'
-		#' @return A numeric jackknife bias-corrected treatment estimate.
-		compute_jackknife_estimate = function(unit = "auto"){
-			unit = private$normalize_jackknife_unit(unit)
-			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) return(NA_real_)
-			private$assert_jackknife_supported(unit = unit)
-			val = private$compute_jackknife_summary(unit = unit)$estimate
-			if (!is.finite(val)) edi_warn_jackknife_na(self, private, "compute_jackknife_estimate()")
-			val
-		},
-		#' @description Computes the jackknife bias estimate.
-		#'
-		#' Unstratified units: \eqn{(G - 1)(\bar\theta - \hat\theta)}. Stratified units
-		#' (\code{"permuted_block"}, \code{"observation_within_block"}): the stratified
-		#' jackknife bias \eqn{\sum_h (n_h - 1)(\bar\theta^*_h - \hat\theta)} (Jones 1974;
-		#' Wolter 2007, Sec. 4.5) applied to EDI's leave-unit-out refits rescaled to their
-		#' first-order reweighted equivalents. That rescaling is exact enough for the variance
-		#' but not for this second-order quantity: the result equals the ordinary
-		#' \eqn{(N - 1)(\bar\theta - \hat\theta)}, which also counts the spread of the outcome
-		#' between strata. It is 0 for a difference in means; for a nonlinear estimator
-		#' (log odds ratio, log hazard ratio, ...) with strongly different strata it can be
-		#' too large (in simulations up to about 0.4 standard errors), and so can the shift of
-		#' \code{$compute_jackknife_estimate()} and of the jackknife-Wald interval centre.
-		#' See \strong{Formulas} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-		#'
-		#' @param unit Deletion unit. Default `\"auto\"`.
-		#'
-		#' @return A numeric jackknife bias estimate.
-		compute_jackknife_bias_estimate = function(unit = "auto"){
-			unit = private$normalize_jackknife_unit(unit)
-			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) return(NA_real_)
-			private$assert_jackknife_supported(unit = unit)
-			val = private$compute_jackknife_summary(unit = unit)$bias
-			if (!is.finite(val)) edi_warn_jackknife_na(self, private, "compute_jackknife_bias_estimate()")
-			val
-		},
-		#' @description Computes the delete-1 jackknife standard error.
-		#'
-		#' The automatic deletion unit (\code{unit = "auto"}) follows the design: see
-		#' \strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-		#'
-		#' @param unit Deletion unit: \code{"auto"} (default, design-aware), \code{"observation"},
-		#'   \code{"block"}, \code{"cluster"}, \code{"pair"}, \code{"matched_set"},
-		#'   \code{"permuted_block"} or \code{"observation_within_block"}; see
-		#'   \strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-		#'
-		#' @return A numeric jackknife standard error.
-		compute_jackknife_std_error = function(unit = "auto"){
-			edi_estimate_type_gate(self, private, "other", "compute_jackknife_std_error")
-			unit = private$normalize_jackknife_unit(unit)
-			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) return(NA_real_)
-			private$assert_jackknife_supported(unit = unit)
-			val = private$compute_jackknife_summary(unit = unit)$std_error
-			if (!is.finite(val)) edi_warn_jackknife_na(self, private, "compute_jackknife_std_error()")
-			val
-		},
-		#' @description Computes a two-sided Wald p-value using the jackknife estimate
-		#'   and jackknife standard error.
-		#'
-		#' The automatic deletion unit (\code{unit = "auto"}) follows the design: see
-		#' \strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-		#' The reference distribution is the normal, except for the stratified units
-		#' (\code{"permuted_block"}, \code{"observation_within_block"}), which use t with
-		#' \eqn{\sum_h (n_h - 1)} degrees of freedom (EDI 1.0.6). The statistic is centred at
-		#' the bias-corrected estimate; see \code{$compute_jackknife_bias_estimate()}.
-		#'
-		#' @param delta Null treatment-effect value. Default 0.
-		#' @param unit Deletion unit: \code{"auto"} (default, design-aware), \code{"observation"},
-		#'   \code{"block"}, \code{"cluster"}, \code{"pair"}, \code{"matched_set"},
-		#'   \code{"permuted_block"} or \code{"observation_within_block"}; see
-		#'   \strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-		#'
-		#' @return A two-sided jackknife-Wald p-value.
-		compute_jackknife_wald_two_sided_pval = function(delta = 0, unit = "auto"){
-			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
-			as.numeric(private$jackknife_wald_pval_core(delta = delta, unit = unit, alternative = "two.sided"))
-		},
-		#' @description Computes a Wald confidence interval using the jackknife estimate
-		#'   and jackknife standard error.
-		#'
-		#' The automatic deletion unit (\code{unit = "auto"}) follows the design: see
-		#' \strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-		#' The interval is estimate \eqn{\pm} quantile \eqn{\times} SE with the normal
-		#' quantile, except for the stratified units (\code{"permuted_block"},
-		#' \code{"observation_within_block"}), which use the t quantile with
-		#' \eqn{\sum_h (n_h - 1)} degrees of freedom (EDI 1.0.6). It is centred at the
-		#' bias-corrected estimate; see \code{$compute_jackknife_bias_estimate()}.
-		#'
-		#' @param alpha Significance level. Default 0.05.
-		#' @param unit Deletion unit: \code{"auto"} (default, design-aware), \code{"observation"},
-		#'   \code{"block"}, \code{"cluster"}, \code{"pair"}, \code{"matched_set"},
-		#'   \code{"permuted_block"} or \code{"observation_within_block"}; see
-		#'   \strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-		#'
-		#' @return A jackknife-Wald confidence interval.
-		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
-			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
-			unit = private$normalize_jackknife_unit(unit)
-			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) {
-				ci = edi_na_ci(alpha)
-				names(ci) = edi_ci_names(alpha)
-				return(ci)
-			}
-			private$assert_jackknife_supported(unit = unit)
-			if (should_run_asserts()) {
-				assert_open_unit_interval(alpha)
-			}
-			jack_summary = private$compute_jackknife_summary(unit = unit)
-			se_j = jack_summary$std_error
-			ci = edi_na_ci(alpha)
-			names(ci) = edi_ci_names(alpha)
-			if (!is.finite(jack_summary$estimate)) {
-				edi_warn_jackknife_na(self, private, "compute_jackknife_wald_confidence_interval()", fallback_reason = "jackknife_estimate_unavailable")
-				if (isTRUE(private$harden)) private$cache_procedure_failure("jackknife", "jackknife_estimate_unavailable")
-				return(ci)
-			}
-			if (!is.finite(se_j) || se_j <= 0) {
-				edi_warn_jackknife_na(self, private, "compute_jackknife_wald_confidence_interval()", fallback_reason = "jackknife_standard_error_unavailable")
-				if (isTRUE(private$harden)) private$cache_procedure_failure("jackknife", "jackknife_standard_error_unavailable")
-				return(ci)
-			}
-			theta_j = as.numeric(jack_summary$estimate)[1L]
-			z = edi_jackknife_wald_quantile(alpha, jack_summary$df)
-			ci[] = c(theta_j - z * se_j, theta_j + z * se_j)
-			ci
-		}
 	),
 	private = list(
 		# v1.1.0-TODO-299 (unified_procedure_api.md §4b): the jackknife-Wald p-value for any `alternative`.
@@ -289,12 +137,12 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 			jack_summary = private$compute_jackknife_summary(unit = unit)
 			se_j = jack_summary$std_error
 			if (!is.finite(jack_summary$estimate)) {
-				edi_warn_jackknife_na(self, private, "compute_jackknife_wald_two_sided_pval()", fallback_reason = "jackknife_estimate_unavailable")
+				edi_warn_jackknife_na(self, private, "compute_pval(procedure = edi_wald(se = edi_jackknife()))", fallback_reason = "jackknife_estimate_unavailable")
 				if (isTRUE(private$harden)) private$cache_procedure_failure("jackknife", "jackknife_estimate_unavailable")
 				return(NA_real_)
 			}
 			if (!is.finite(se_j) || se_j <= 0) {
-				edi_warn_jackknife_na(self, private, "compute_jackknife_wald_two_sided_pval()", fallback_reason = "jackknife_standard_error_unavailable")
+				edi_warn_jackknife_na(self, private, "compute_pval(procedure = edi_wald(se = edi_jackknife()))", fallback_reason = "jackknife_standard_error_unavailable")
 				if (isTRUE(private$harden)) private$cache_procedure_failure("jackknife", "jackknife_standard_error_unavailable")
 				return(NA_real_)
 			}
@@ -365,7 +213,13 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 				theta_hat = NA_real_
 			}
 			if (!is.finite(theta_hat)) {
-				private$cache_nonestimable_estimate("jackknife_original_estimate_unavailable")
+				# v1.1.0-TODO-302: a separated full-data fit can now be NA itself (KK GEE without the geepack
+				# fallback); name the separation rather than the generic missing estimate.
+				if (isTRUE(private$jackknife_full_fit_is_separated())) {
+					private$cache_procedure_failure("jackknife", "jackknife_full_data_separation")
+				} else {
+					private$cache_nonestimable_estimate("jackknife_original_estimate_unavailable")
+				}
 				summary = list(estimate = NA_real_, bias = NA_real_, std_error = NA_real_, distribution = numeric(0))
 				private$cached_values$jackknife_summary[[cache_key]] = summary
 				return(summary)
@@ -434,6 +288,158 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 			summary = list(estimate = theta_j, bias = bias_j, std_error = se_j, distribution = jack, df = df_j)
 			private$cached_values$jackknife_summary[[cache_key]] = summary
 			summary
+		},
+		# @description Computes the delete-1 jackknife bias-corrected treatment estimate.
+		#
+		# The automatic deletion unit (\code{unit = "auto"}) follows the design: see
+		# \strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
+		# The estimate is the full-data estimate minus
+		# \code{$compute_jackknife_bias_estimate()}; see that method for a caveat on the
+		# stratified units (\code{"permuted_block"}, \code{"observation_within_block"}).
+		#
+		# @param unit Deletion unit: \code{"auto"} (default, design-aware), \code{"observation"},
+		#   \code{"block"}, \code{"cluster"}, \code{"pair"}, \code{"matched_set"},
+		#   \code{"permuted_block"} or \code{"observation_within_block"}; see
+		#   \strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
+		#
+		# @return A numeric jackknife bias-corrected treatment estimate.
+		estimate_type_jackknife_bc = function(unit = "auto"){
+			unit = private$normalize_jackknife_unit(unit)
+			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) return(NA_real_)
+			private$assert_jackknife_supported(unit = unit)
+			val = private$compute_jackknife_summary(unit = unit)$estimate
+			if (!is.finite(val)) edi_warn_jackknife_na(self, private, "compute_estimate(estimate_type = \"jackknife_bc\")")
+			val
+		},
+		# @description Computes the jackknife bias estimate.
+		#
+		# Unstratified units: \eqn{(G - 1)(\bar\theta - \hat\theta)}. Stratified units
+		# (\code{"permuted_block"}, \code{"observation_within_block"}): the stratified
+		# jackknife bias \eqn{\sum_h (n_h - 1)(\bar\theta^*_h - \hat\theta)} (Jones 1974;
+		# Wolter 2007, Sec. 4.5) applied to EDI's leave-unit-out refits rescaled to their
+		# first-order reweighted equivalents. That rescaling is exact enough for the variance
+		# but not for this second-order quantity: the result equals the ordinary
+		# \eqn{(N - 1)(\bar\theta - \hat\theta)}, which also counts the spread of the outcome
+		# between strata. It is 0 for a difference in means; for a nonlinear estimator
+		# (log odds ratio, log hazard ratio, ...) with strongly different strata it can be
+		# too large (in simulations up to about 0.4 standard errors), and so can the shift of
+		# \code{$compute_jackknife_estimate()} and of the jackknife-Wald interval centre.
+		# See \strong{Formulas} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
+		#
+		# @param unit Deletion unit. Default `\"auto\"`.
+		#
+		# @return A numeric jackknife bias estimate.
+		estimate_type_jackknife_bias = function(unit = "auto"){
+			unit = private$normalize_jackknife_unit(unit)
+			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) return(NA_real_)
+			private$assert_jackknife_supported(unit = unit)
+			val = private$compute_jackknife_summary(unit = unit)$bias
+			if (!is.finite(val)) edi_warn_jackknife_na(self, private, "estimated_bias(compute_estimate(estimate_type = \"jackknife_bc\"))")
+			val
+		},
+		# @description Computes the delete-1 jackknife standard error.
+		#
+		# The automatic deletion unit (\code{unit = "auto"}) follows the design: see
+		# \strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
+		#
+		# @param unit Deletion unit: \code{"auto"} (default, design-aware), \code{"observation"},
+		#   \code{"block"}, \code{"cluster"}, \code{"pair"}, \code{"matched_set"},
+		#   \code{"permuted_block"} or \code{"observation_within_block"}; see
+		#   \strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
+		#
+		# @return A numeric jackknife standard error.
+		compute_jackknife_std_error_private = function(unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_std_error")
+			unit = private$normalize_jackknife_unit(unit)
+			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) return(NA_real_)
+			private$assert_jackknife_supported(unit = unit)
+			val = private$compute_jackknife_summary(unit = unit)$std_error
+			if (!is.finite(val)) edi_warn_jackknife_na(self, private, "compute_se(procedure = edi_jackknife())")
+			val
+		},
+		# @description Computes a two-sided Wald p-value using the jackknife estimate
+		#   and jackknife standard error.
+		#
+		# The automatic deletion unit (\code{unit = "auto"}) follows the design: see
+		# \strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
+		# The reference distribution is the normal, except for the stratified units
+		# (\code{"permuted_block"}, \code{"observation_within_block"}), which use t with
+		# \eqn{\sum_h (n_h - 1)} degrees of freedom (EDI 1.0.6). The statistic is centred at
+		# the bias-corrected estimate; see \code{$compute_jackknife_bias_estimate()}.
+		#
+		# @param delta Null treatment-effect value. Default 0.
+		# @param unit Deletion unit: \code{"auto"} (default, design-aware), \code{"observation"},
+		#   \code{"block"}, \code{"cluster"}, \code{"pair"}, \code{"matched_set"},
+		#   \code{"permuted_block"} or \code{"observation_within_block"}; see
+		#   \strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
+		#
+		# @return A two-sided jackknife-Wald p-value.
+		compute_jackknife_wald_two_sided_pval_private = function(delta = 0, unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
+			as.numeric(private$jackknife_wald_pval_core(delta = delta, unit = unit, alternative = "two.sided"))
+		},
+		# @description Computes a Wald confidence interval using the jackknife estimate
+		#   and jackknife standard error.
+		#
+		# The automatic deletion unit (\code{unit = "auto"}) follows the design: see
+		# \strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
+		# The interval is estimate \eqn{\pm} quantile \eqn{\times} SE with the normal
+		# quantile, except for the stratified units (\code{"permuted_block"},
+		# \code{"observation_within_block"}), which use the t quantile with
+		# \eqn{\sum_h (n_h - 1)} degrees of freedom (EDI 1.0.6). It is centred at the
+		# bias-corrected estimate; see \code{$compute_jackknife_bias_estimate()}.
+		#
+		# @param alpha Significance level. Default 0.05.
+		# @param unit Deletion unit: \code{"auto"} (default, design-aware), \code{"observation"},
+		#   \code{"block"}, \code{"cluster"}, \code{"pair"}, \code{"matched_set"},
+		#   \code{"permuted_block"} or \code{"observation_within_block"}; see
+		#   \strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
+		#
+		# @return A jackknife-Wald confidence interval.
+		compute_jackknife_wald_confidence_interval_private = function(alpha = 0.05, unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
+			unit = private$normalize_jackknife_unit(unit)
+			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) {
+				ci = edi_na_ci(alpha)
+				names(ci) = edi_ci_names(alpha)
+				return(ci)
+			}
+			private$assert_jackknife_supported(unit = unit)
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			jack_summary = private$compute_jackknife_summary(unit = unit)
+			se_j = jack_summary$std_error
+			ci = edi_na_ci(alpha)
+			names(ci) = edi_ci_names(alpha)
+			if (!is.finite(jack_summary$estimate)) {
+				edi_warn_jackknife_na(self, private, "compute_ci(procedure = edi_wald(se = edi_jackknife()))", fallback_reason = "jackknife_estimate_unavailable")
+				if (isTRUE(private$harden)) private$cache_procedure_failure("jackknife", "jackknife_estimate_unavailable")
+				return(ci)
+			}
+			if (!is.finite(se_j) || se_j <= 0) {
+				edi_warn_jackknife_na(self, private, "compute_ci(procedure = edi_wald(se = edi_jackknife()))", fallback_reason = "jackknife_standard_error_unavailable")
+				if (isTRUE(private$harden)) private$cache_procedure_failure("jackknife", "jackknife_standard_error_unavailable")
+				return(ci)
+			}
+			theta_j = as.numeric(jack_summary$estimate)[1L]
+			z = edi_jackknife_wald_quantile(alpha, jack_summary$df)
+			ci[] = c(theta_j - z * se_j, theta_j + z * se_j)
+			ci
+		},
+		# @description Returns the leave-one-out jackknife estimate distribution.
+		#
+		# @param unit Deletion unit: \code{"auto"} (default, design-aware), \code{"observation"},
+		#   \code{"block"}, \code{"cluster"}, \code{"pair"}, \code{"matched_set"},
+		#   \code{"permuted_block"} or \code{"observation_within_block"}; see
+		#   \strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
+		#
+		# @return A numeric vector of jackknife replicate estimates.
+		jackknife_replicates_private = function(unit = "auto"){
+			unit = private$normalize_jackknife_unit(unit)
+			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) return(numeric(0))
+			private$assert_jackknife_supported(unit = unit)
+			as.numeric(private$approximate_jackknife_distribution_beta_hat_T_private(unit = unit))
 		}
 	)
 )
@@ -625,7 +631,7 @@ edi_warn_jackknife_na = function(self, private, method, fallback_reason = "jackk
 		jackknife_full_data_separation = paste0("The full-data fit is (quasi-)completely separated (fitted ",
 			"probabilities numerically 0 or 1), so the estimate and every leave-one-unit-out estimate are where the ",
 			"fitter stopped, and the jackknife bias and standard error are not meaningful. Use a randomization test ",
-			"(compute_rand_two_sided_pval())."),
+			"(compute_pval(procedure = edi_randomization()))."),
 		jackknife_nonfinite_replicate_estimates = "Some leave-one-unit-out fits failed.",
 		jackknife_too_few_replicate_estimates = "There are too few deletion units for a jackknife.",
 		jackknife_too_few_deletion_units = if (!is.null(private$cached_values$jackknife_n_deletion_units$df)) paste0(
@@ -633,13 +639,13 @@ edi_warn_jackknife_na = function(self, private, method, fallback_reason = "jackk
 			private$cached_values$jackknife_n_deletion_units$unit, "\") but only sum_h (n_h - 1) = ",
 			as.integer(private$cached_values$jackknife_n_deletion_units$df), " degrees of freedom within strata; at least ",
 			EDI_JACKKNIFE_MIN_DELETION_UNITS - 1L, " are needed, so the standard error is too unstable for a normal-reference ",
-			"Wald test or interval. Use a randomization test (compute_rand_two_sided_pval()) or the model-based standard error.")
+			"Wald test or interval. Use a randomization test (compute_pval(procedure = edi_randomization())) or the model-based standard error.")
 		else paste0("The jackknife has only ",
 			as.integer(private$cached_values$jackknife_n_deletion_units$n %||% NA_integer_), " deletion units (unit = \"",
 			private$cached_values$jackknife_n_deletion_units$unit %||% "auto", "\"); at least ",
 			EDI_JACKKNIFE_MIN_DELETION_UNITS, " are needed. With G units the jackknife variance has only G - 1 degrees ",
 			"of freedom, so the standard error is too unstable for a normal-reference Wald test or interval. ",
-			"Use a randomization test (compute_rand_two_sided_pval()) or the model-based standard error."),
+			"Use a randomization test (compute_pval(procedure = edi_randomization())) or the model-based standard error."),
 		jackknife_original_estimate_unavailable = "The full-data estimate is not available.",
 		jackknife_original_risk_ratio_unavailable = paste0("The full-data risk-ratio estimate is not finite and ",
 			"positive, so its log (the scale of the jackknife-Wald test and interval) is undefined."),
@@ -721,7 +727,7 @@ edi_rr_jackknife_warn = function(self, private, method, summary){
 }
 
 edi_rr_jackknife_wald_two_sided_pval = function(self, private, delta = 1, unit = "auto"){
-	method = "compute_jackknife_wald_two_sided_pval()"
+	method = "compute_pval(procedure = edi_wald(se = edi_jackknife()))"
 	if (length(delta) != 1L || !is.finite(delta) || delta <= 0) {
 		edi_record_procedure_failure(self, private, "jackknife_log_risk_ratio_null_unavailable", "se")
 		edi_warn_jackknife_na(self, private, method, reason = "jackknife_log_risk_ratio_null_unavailable")
@@ -740,7 +746,7 @@ edi_rr_jackknife_wald_confidence_interval = function(self, private, alpha = 0.05
 	names(ci) = edi_ci_names(alpha)
 	s = edi_rr_jackknife_log_summary(self, private, unit = unit)
 	if (!is.null(s$reason)) {
-		edi_rr_jackknife_warn(self, private, "compute_jackknife_wald_confidence_interval()", s)
+		edi_rr_jackknife_warn(self, private, "compute_ci(procedure = edi_wald(se = edi_jackknife()))", s)
 		return(ci)
 	}
 	z = edi_jackknife_wald_quantile(alpha, s$df)

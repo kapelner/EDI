@@ -112,8 +112,9 @@ test_that("KK RankRegr IVWC: Bayesian-bootstrap replicates are weighted aftsrr r
 	# weights included, so a near-uniform replicate moves the IVW weights slightly.
 	expect_near_uniform_replicate_is_estimate(inf, tolerance = 0.05)
 	est = quiet_bb(inf$compute_estimate())
-	set.seed(5)
-	bb = quiet_bb(resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 8), control = edi_control(show_progress = FALSE))))
+	# v1.1.0-TODO-299: explicit seed; equals the 1.0.x method with set_seed(5L) exactly.
+	bb = quiet_bb(resampled_draws(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 8, seed = 5L),
+		control = edi_control(show_progress = FALSE))))
 	expect_true(all(is.finite(bb)))
 	# The old fallback averaged raw survival-time differences (around 2.3 on this fixture).
 	expect_lt(abs(mean(bb) - est), 0.6)

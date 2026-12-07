@@ -1,8 +1,8 @@
 library(testthat)
 library(EDI)
 
-# InferenceSurvivalDepCensTransformRegr$compute_bootstrap_confidence_interval_basic()/_bca(): public wrappers around
-# the generic type-parameterized self$compute_bootstrap_confidence_interval(type = "basic"/"bca", ...), each piped
+# edi_test_removed_method(InferenceSurvivalDepCensTransformRegr, "compute_bootstrap_confidence_interval_basic")()/_bca(): public wrappers around
+# the generic type-parameterized edi_test_removed_method(self, "compute_bootstrap_confidence_interval")(type = "basic"/"bca", ...), each piped
 # through the class's own private$dep_cens_validate_bootstrap_ci() (finite-output validation, already independently
 # tested in test-dep-cens-transform-bootstrap-ci-fallback.R) and, for the
 # "basic" wrapper only, a further fallback to private$dep_cens_percentile_bootstrap_ci() (also already tested) when

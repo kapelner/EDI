@@ -324,11 +324,11 @@ test_that("continuous blocked-cluster bootstrap keeps multivariate workers finit
 	inf_robust = InferenceContinRobustRegr$new(des, method = "M", verbose = FALSE)
 
 	set.seed(215)
-	dbg_ols = inf_ols$approximate_bootstrap_distribution_beta_hat_T(B = 25L, show_progress = FALSE, debug = TRUE)
+	dbg_ols = edi_test_removed_method(inf_ols, "approximate_bootstrap_distribution_beta_hat_T")(B = 25L, show_progress = FALSE, debug = TRUE)
 	set.seed(216)
-	dbg_lin = inf_lin$approximate_bootstrap_distribution_beta_hat_T(B = 25L, show_progress = FALSE, debug = TRUE)
+	dbg_lin = edi_test_removed_method(inf_lin, "approximate_bootstrap_distribution_beta_hat_T")(B = 25L, show_progress = FALSE, debug = TRUE)
 	set.seed(217)
-	dbg_robust = inf_robust$approximate_bootstrap_distribution_beta_hat_T(B = 25L, show_progress = FALSE, debug = TRUE)
+	dbg_robust = edi_test_removed_method(inf_robust, "approximate_bootstrap_distribution_beta_hat_T")(B = 25L, show_progress = FALSE, debug = TRUE)
 
 	expect_equal(sum(is.finite(dbg_ols$values)), 25L)
 	expect_equal(sum(is.finite(dbg_lin$values)), 25L)

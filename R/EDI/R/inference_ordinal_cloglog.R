@@ -89,13 +89,11 @@ InferenceOrdinalCloglogRegr = R6::R6Class("InferenceOrdinalCloglogRegr",
 		#   design's imputed covariates.
 		# @param verbose Whether to print progress messages.
 		# @param smart_cold_start_default Whether to use smart cold start values by default.
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -119,6 +117,12 @@ InferenceOrdinalCloglogRegr = R6::R6Class("InferenceOrdinalCloglogRegr",
 	),
 	private = list(
 		best_X_colnames = NULL,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-6): the score randomization hook read by
+		# the shared compute_score_rand_pval(). Null fit: the cumulative-cloglog model on the w-free covariates (the
+		# kernel's fit polished in C++); r_i = d log P(Y_i = y_i) / d eta_i in the reported direction
+		# (ordinal_null_unit_scores_cpp("cumulative")).
+		rand_score_residuals = function() ordinal_rand_score_cached(private, "cumulative|cloglog",
+			function() ordinal_rand_score_cumulative(private, "cloglog")),
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
 			if (is.null(private$best_X_colnames)){
 				private$shared(estimate_only = TRUE)
@@ -362,7 +366,7 @@ OrdinalCloglogLikelihoodSource = inference_component_source_parts(InferenceOrdin
 #' anti-conservative (direct likelihood ratio 12.0\%, Bartlett-corrected 10.8\%,
 #' likelihood-ratio bootstrap 8.2\%); without covariates (\code{~ 1}) they are
 #' calibrated (5.4\%, 5.6\%, 5.2\%).
-#' \code{compute_param_bootstrap_pval()} is conservative (2.8\% at \code{~ 1},
+#' \code{compute_pval(procedure = edi_param_bootstrap(statistic = "estimate"))} is conservative (2.8\% at \code{~ 1},
 #' 0.6\% at \code{~ .}), so it controls false positives but loses power.
 #'
 #' @references Agresti, A. (2010). \emph{Analysis of Ordinal Categorical Data}
@@ -380,6 +384,21 @@ OrdinalCloglogLikelihoodSource = inference_component_source_parts(InferenceOrdin
 #' inf = InferenceOrdinalCloglogRegr$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here the null fit is the cumulative-cloglog model on the covariates (the kernel's fit,
+#' polished by Newton steps to a stationary point), and \eqn{r_i = (f(z_{i,y_i-1}) -
+#' f(z_{i,y_i})) / \hat P(Y_i = y_i)} with \eqn{z_{ik} = \hat\alpha_k - x_i^\top\hat\gamma}
+#' and \eqn{f} the link density (the derivative of unit \eqn{i}'s log-likelihood in
+#' its linear predictor).
+#' The sign follows the reported coefficient.
 #' @eval rd_small_sample_section("InferenceOrdinalCloglogRegr")
 #' @export
 InferenceOrdinalCloglogRegr = define_inference_class(
@@ -394,7 +413,9 @@ InferenceOrdinalCloglogRegr = define_inference_class(
 		"OrdinalCloglogLikelihood"
 	),
 	public = list(
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+	),
+	private = list(
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(
 		response_types = "ordinal",
@@ -402,14 +423,15 @@ InferenceOrdinalCloglogRegr = define_inference_class(
 	),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
 			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"get_supported_testing_types", "set_testing_type"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"set_testing_type_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -440,16 +462,8 @@ InferenceOrdinalCloglogRegr = define_inference_class(
 )
 
 
-#' @R6method InferenceOrdinalCloglogRegr$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceOrdinalCloglogRegr$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceOrdinalCloglogRegr$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
 NULL
 
 #' @R6method InferenceOrdinalCloglogRegr$compute_estimate_with_bootstrap_weights

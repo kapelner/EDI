@@ -101,12 +101,12 @@ test_that("ZIP bootstrap-randomization reusable worker equals the slow path when
 		inf = InferenceCountZeroInflatedPoisson$new(des, verbose = FALSE)
 		inf$num_cores = 1L
 		inf$set_seed(1L)
-		if (estimand != "conditional") inf$set_estimand(estimand)
+		if (estimand != "conditional") edi_test_set_estimand(inf, estimand)
 		suppressWarnings(inf$compute_estimate())
 		pv = inf$.__enclos_env__$private
 		set.seed(5)
 		draws = pv$generate_rand_bootstrap_draws(10L, materialize_w = TRUE)
-		worker = suppressWarnings(inf$approximate_rand_bootstrap_distribution_beta_hat_T(
+		worker = suppressWarnings(edi_test_removed_method(inf, "approximate_rand_bootstrap_distribution_beta_hat_T")(
 			B = 10L, delta = 0, transform_responses = "log", rand_bootstrap_draws = draws, show_progress = FALSE))
 		slow = vapply(draws, function(d) {
 			sub_inf = pv$bootstrap_subset_inference(list(i_b = d$i_b, m_vec_b = d$m_vec_b), smooth = FALSE)
@@ -237,10 +237,14 @@ test_that("no excess zeros gives the no-zero-inflation message, not the separati
 	expect_identical(pv$cached_values$zero_part_nonestimable_reason, "no_zero_inflation")
 	st = pv$cached_values$summary_table
 	expect_true(all(is.na(st[startsWith(rownames(st), "zero:"), ])))
-	# once per object, silent inside resampling
+	# once per object for the estimate; DECISION-v1.1.0-TODO-299af (a): a randomization verb call runs on an
+	# isolated work object and emits it once for that call, never once per draw (r = 5 here)
 	expect_no_message(inf$compute_estimate(), class = "edi_no_zero_inflation_message")
-	expect_no_message(suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 5L), control = edi_control(show_progress = FALSE)))),
-		class = "edi_no_zero_inflation_message")
+	n_rand = 0L
+	withCallingHandlers(suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 5L),
+			control = edi_control(show_progress = FALSE)))),
+		edi_no_zero_inflation_message = function(m) { n_rand <<- n_rand + 1L; invokeRestart("muffleMessage") })
+	expect_identical(n_rand, 1L)
 
 	# ZINB on plain negative-binomial data, zero part ~ 1: one arm driven to 0,
 	# the other at 3.7%.

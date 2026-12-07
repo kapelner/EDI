@@ -90,7 +90,7 @@ test_that("the parametric bootstrap: single tails of the signed LR root and of t
 	# the two-sided call is the 1.0.x method's result (the replicate draws are unchanged)
 	logit$set_seed(7L)
 	expect_equal(as.numeric(logit$compute_pval(procedure = edi_param_bootstrap(statistic = "lik_ratio", B = B, seed = 7L))),
-		logit$compute_lik_ratio_bootstrap_two_sided_pval(B = B), tolerance = 1e-12)
+		edi_test_removed_method(logit, "compute_lik_ratio_bootstrap_two_sided_pval")(B = B), tolerance = 1e-12)
 })
 
 test_that("Bartlett tests and native tests without a signed statistic refuse one-sided p-values; two-sided is unchanged", {

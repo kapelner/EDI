@@ -46,6 +46,17 @@ under References.
 
 \tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
 \code{exact} \tab finite sample \tab exact \tab events \tab regular \tab theory \tab [LehmannRomano2005]}
+
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 replicates per cell. Each entry is the median (and range) over the 28 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceIncidExactFisher")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{exact} \tab 0.034 (0.018 to 0.044) \tab 0.049 (0.040 to 0.053) \tab 0.978 (0.961 to 0.987) \tab 0.954 (0.951 to 0.963)}
 }
 
 \examples{
@@ -75,8 +86,6 @@ Fisher, R. A. (1935). "The Logic of Inductive Inference."
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-InferenceIncidExactFisher-compute_exact_confidence_interval}{\code{InferenceIncidExactFisher$compute_exact_confidence_interval()}}
-    \item \href{#method-InferenceIncidExactFisher-compute_exact_two_sided_pval_for_treatment_effect}{\code{InferenceIncidExactFisher$compute_exact_two_sided_pval_for_treatment_effect()}}
     \item \href{#method-InferenceIncidExactFisher-initialize}{\code{InferenceIncidExactFisher$new()}}
     \item \href{#method-InferenceIncidExactFisher-compute_estimate}{\code{InferenceIncidExactFisher$compute_estimate()}}
     \item \href{#method-InferenceIncidExactFisher-clone}{\code{InferenceIncidExactFisher$clone()}}
@@ -88,8 +97,6 @@ Fisher, R. A. (1935). "The Logic of Inductive Inference."
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
@@ -97,8 +104,6 @@ Fisher, R. A. (1935). "The Logic of Inductive Inference."
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimate_type'><code>Inference$get_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -110,10 +115,9 @@ Fisher, R. A. (1935). "The Logic of Inductive Inference."
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimate_type'><code>Inference$set_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
@@ -124,74 +128,6 @@ Fisher, R. A. (1935). "The Logic of Inductive Inference."
   <li><a href='../../EDI/html/InferenceIncidExactBinomial.html#method-InferenceIncidExactBinomial-compute_estimate_with_bootstrap_weights'><code>InferenceIncidExactBinomial$compute_estimate_with_bootstrap_weights()</code></a></li>
 </ul>
 </details>}}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidExactFisher-compute_exact_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidExactFisher-compute_exact_confidence_interval}{}}}
-\subsection{\code{InferenceIncidExactFisher$compute_exact_confidence_interval()}}{
-  Exact confidence interval for the log odds ratio: the log of the
-  exact conditional interval from \code{\link[stats]{fisher.test}} (one table) or
-  \code{\link[stats]{mantelhaen.test}} with \code{exact = TRUE} (several strata).
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidExactFisher$compute_exact_confidence_interval(
-  alpha = 0.05,
-  pval_epsilon = 0.005,
-  type = NULL,
-  args_for_type = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level; the interval has level \code{1 - alpha}.}
-      \item{\code{pval_epsilon}}{Accepted for interface compatibility and ignored: the
-interval is taken from \code{stats} directly, with no test inversion by
-bisection, so any value gives the same interval.}
-      \item{\code{type}}{Exact inference type; only \code{"Fisher"} (the default) is accepted.}
-      \item{\code{args_for_type}}{Optional list keyed by type; \code{list(Fisher = list())} is
-the only valid form and has no settings.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A length-2 numeric vector of lower and upper bounds (one bound can be
-  infinite when the table is separated).
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidExactFisher-compute_exact_two_sided_pval_for_treatment_effect"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidExactFisher-compute_exact_two_sided_pval_for_treatment_effect}{}}}
-\subsection{\code{InferenceIncidExactFisher$compute_exact_two_sided_pval_for_treatment_effect()}}{
-  Exact two-sided Fisher (one table) or exact conditional
-  Mantel-Haenszel (several strata) p-value for \eqn{H_0:} log odds ratio
-  \eqn{= \delta}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidExactFisher$compute_exact_two_sided_pval_for_treatment_effect(
-  delta = 0,
-  type = NULL,
-  args_for_type = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null log odds ratio. Default \code{0}. A stratified design (blocks
-or matched pairs) supports only \code{delta = 0}; another value is an error.}
-      \item{\code{type}}{Exact inference type; only \code{"Fisher"} (the default) is accepted.}
-      \item{\code{args_for_type}}{Optional list keyed by type; \code{list(Fisher = list())} is
-the only valid form and has no settings.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A two-sided p-value.
-  }
-}
-
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidExactFisher-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidExactFisher-initialize}{}}}
@@ -207,8 +143,7 @@ the only valid form and has no settings.}
   des_obj,
   model_formula = NULL,
   verbose = FALSE,
-  smart_cold_start_default = NULL,
-  estimate_type = "raw"
+  smart_cold_start_default = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -222,18 +157,6 @@ reused. If a formula is provided, a new design matrix is constructed from the
 design's imputed covariates.}
       \item{\code{verbose}}{Whether to print progress messages.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by default.}
-      \item{\code{estimate_type}}{The point-estimate type, a critical choice: which
-estimator \code{compute_estimate()} returns and which statistic the
-bootstrap and randomization procedures resample. \code{"raw"} (default)
-is the class's own estimator; see \code{$get_supported_estimate_types()}
-and \code{$set_estimate_type()} for the others and for what each
-procedure does under them. The likelihood-ratio, score and gradient
-tests (every non-Wald \code{testing_type}, Bartlett corrections included)
-come from the likelihood and are independent of it; Wald is refused under
-a type other than \code{"raw"}. A type the class's registry entry does
-not list is an error (class \code{"edi_estimate_type_not_supported"});
-one this particular fit cannot provide is an error when the estimate is
-computed.}
     }
     \if{html}{\out{</div>}}
   }

@@ -48,10 +48,10 @@ test_that("KK hurdle-Poisson combined-likelihood Wald gives NA, never a bootstra
 	priv = inf$.__enclos_env__$private
 	suppressWarnings(inf$compute_estimate())
 	priv$cached_values$s_beta_hat_T = NA_real_
-	unlockBinding("compute_bootstrap_confidence_interval", inf)
-	inf$compute_bootstrap_confidence_interval = function(...) stop("bootstrap must not be called")
-	unlockBinding("compute_bootstrap_two_sided_pval", inf)
-	inf$compute_bootstrap_two_sided_pval = function(...) stop("bootstrap must not be called")
+	unlockBinding("compute_bootstrap_confidence_interval_private", inf$.__enclos_env__$private)
+	inf$.__enclos_env__$private$compute_bootstrap_confidence_interval_private = function(...) stop("bootstrap must not be called")
+	unlockBinding("compute_bootstrap_two_sided_pval_private", inf$.__enclos_env__$private)
+	inf$.__enclos_env__$private$compute_bootstrap_two_sided_pval_private = function(...) stop("bootstrap must not be called")
 
 	expect_warning(ci <- inf$compute_ci(procedure = edi_wald()), class = "edi_wald_unavailable_warning")
 	expect_true(all(is.na(ci)))
@@ -76,6 +76,6 @@ test_that("KK count one-likelihood paths produce finite estimates", {
 
 	expect_true(is.finite(beta_hurdle))
 	expect_true(is.finite(beta_cpois))
-	expect_true("lik_ratio" %in% inf_hurdle$get_supported_testing_types())
-	expect_true("lik_ratio" %in% inf_cpois$get_supported_testing_types())
+	expect_true("lik_ratio" %in% edi_test_removed_method(inf_hurdle, "get_supported_testing_types")())
+	expect_true("lik_ratio" %in% edi_test_removed_method(inf_cpois, "get_supported_testing_types")())
 })

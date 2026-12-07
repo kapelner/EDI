@@ -42,7 +42,7 @@ expect_one_rb_ci_warning = function(res, reason){
 	expect_true(all(is.na(res$value)))
 }
 
-rb_ci = function(inf, ...) inf$compute_rand_bootstrap_confidence_interval(B = 51, show_progress = FALSE, ...)
+rb_ci = function(inf, ...) edi_test_removed_method(inf, "compute_rand_bootstrap_confidence_interval")(B = 51, show_progress = FALSE, ...)
 
 test_that("rand-bootstrap CI with too few finite null draws warns once", {
 	des = make_cont_design()

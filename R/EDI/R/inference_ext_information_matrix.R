@@ -5,7 +5,7 @@
 #' (\code{InferenceAsympLik}) -- not a reusable mixin. Provides
 #' information-source selection and treatment-coefficient standard errors for
 #' likelihood-backed inference. The information preference
-#' (\code{set_information_preference()}) drives the score (Rao) test and score
+#' (the \code{information} argument of \code{edi_asymp()}) drives the score (Rao) test and score
 #' CI only; Wald standard errors always use the observed information
 #' (owner decision 2026-11-19, Efron and Hinkley 1978). Requires code{get_likelihood_test_spec()} and
 #' code{get_default_information_source()} private methods, as well as

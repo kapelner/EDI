@@ -12,17 +12,17 @@ test_that("run_all_inference: classes/exclude_classes filter and validate", {
 	suite = InferenceSuite$new(des)
 
 	capture.output({
-		res_allow <- suite$run_all_inference(screen = TRUE, plots = FALSE,
+		res_allow <- suite$run_all_inference(quantities = c("estimate", "se", "pval"), screen = TRUE, plots = FALSE,
 			classes = c("InferenceContinOLS", "InferenceContinLin"))
 	})
-	expect_identical(sort(unique(res_allow$results_table$inference_class)), c("InferenceContinLin", "InferenceContinOLS"))
+	expect_identical(sort(unique(res_allow$results$inference_class)), c("InferenceContinLin", "InferenceContinOLS"))
 
 	capture.output({
-		res_deny <- suite$run_all_inference(screen = TRUE, plots = FALSE,
+		res_deny <- suite$run_all_inference(quantities = c("estimate", "se", "pval"), screen = TRUE, plots = FALSE,
 			exclude_classes = "InferenceContinOLS")
 	})
-	expect_false("InferenceContinOLS" %in% res_deny$results_table$inference_class)
-	expect_identical(length(unique(res_deny$results_table$inference_class)), length(suite$applicable_design_classes) - 1L)
+	expect_false("InferenceContinOLS" %in% res_deny$results$inference_class)
+	expect_identical(length(unique(res_deny$results$inference_class)), length(suite$applicable_design_classes) - 1L)
 
 	expect_error(
 		suite$run_all_inference(screen = TRUE, classes = "NotARealInferenceClass"),

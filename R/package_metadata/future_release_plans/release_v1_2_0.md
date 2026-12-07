@@ -1876,3 +1876,22 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
     pages are the standard citations but were not matched to a journal record.)
   - Done when: the linear and score forms ship behind `edi_bootstrap(weights = "wild")` with parity and the size
     study recorded, and the default question is ruled.
+- [ ] TODO-278 (added 2026-12-06, Claude, owner request; see DECISION-v1.1.0-TODO-299u): **One-sided p-values for
+  `InferenceCountPoisson`'s combined (model vs design) test.**
+  - What: the class reports the larger of its model-based and design-based (jackknife-Wald) two-sided p-values, as a
+    guard against misspecification. v1.1.0 refuses `compute_pval(alternative = "less" / "greater")` on it
+    (`one_sided_not_supported`), because the two estimates have no single signed statistic. Add the one-sided
+    version as the larger of the two one-sided p-values, each computed with its own estimate's sign (option (c) of
+    the decision), in the class's private implementation, and register `one_sided` for it in the registry.
+  - Check: direction consistency and the §4b duality rules of `new_feature_plans/v1_1_0/unified_procedure_api.md`;
+    a size check at n = 50 and 200 under the null, including data where the two estimates disagree in sign.
+  - Done when: the one-sided combined p-value ships with the checks recorded and the refusal is removed.
+- [ ] TODO-279 (added 2026-12-06, Claude, owner request; see DECISION-v1.1.0-TODO-299v): **Block resampling for
+  `InferencePropGCompMeanDiff`'s screened bootstrap.**
+  - What: every bootstrap class supports `edi_bootstrap(resample = ...)` (within- or across-block resampling on
+    block designs) except this one: its screened sampler resamples subjects only, so v1.1.0 refuses `resample` here
+    with a classed error. Add the block schemes to the screened sampler, keeping its screening rule per resample.
+  - Check: parity with the generic bootstrap's block resampling on a design where screening never fires; coverage at
+    n = 50 and 200 on blocked designs with heterogeneous blocks.
+  - Done when: the class declares the `resample` values its sampler supports in the registry, the refusal is removed,
+    and the coverage check is recorded.

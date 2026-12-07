@@ -201,9 +201,11 @@ test_that("ZOIB jackknife extreme-summary NA decision is identical for equal fin
 	jack <- rep(0.25, 5L)
 	for (route in names(instances)) {
 		inf <- instances[[route]]
-		unlockBinding("compute_estimate", inf)
-		inf$compute_estimate <- function(estimate_only = FALSE) 0.2
+		# v1.1.0-TODO-299: stub the private raw estimate (what the jackknife reads); a stub of the public
+		# compute_estimate() would also replace the verb compute_estimate(estimate_type = "jackknife_bc").
 		priv <- inf$.__enclos_env__$private
+		unlockBinding("compute_raw_estimate", priv)
+		priv$compute_raw_estimate <- function(estimate_only = FALSE) 0.2
 		unlockBinding("approximate_jackknife_distribution_beta_hat_T_private", priv)
 		priv$approximate_jackknife_distribution_beta_hat_T_private <- function(unit = "auto") jack
 	}
@@ -213,11 +215,11 @@ test_that("ZOIB jackknife extreme-summary NA decision is identical for equal fin
 	na_warnings <- list()
 	results <- withCallingHandlers(
 		lapply(instances, function(inf) {
-			list(
-				summary = inf$.__enclos_env__$private$compute_jackknife_summary(unit = "auto"),
-				estimate = edi_result_strip(inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())),
-				reason = inf$.__enclos_env__$private$cached_values$procedure_failure_reason$jackknife
-			)
+			summary <- inf$.__enclos_env__$private$compute_jackknife_summary(unit = "auto")
+			est <- inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())
+			# the verbs run on a work object: the failure reason travels on the result
+			list(summary = summary, estimate = as.numeric(est),
+				reason = attr(est, "diagnostics")$procedure_failure_reason$jackknife)
 		}),
 		edi_procedure_na_warning = function(cnd) {
 			na_warnings[[length(na_warnings) + 1L]] <<- cnd
@@ -226,7 +228,7 @@ test_that("ZOIB jackknife extreme-summary NA decision is identical for equal fin
 	)
 	expect_length(na_warnings, length(instances))
 	for (cnd in na_warnings) {
-		expect_match(conditionMessage(cnd), "compute_jackknife_estimate() returned NA (reason: jackknife_extreme_summary)", fixed = TRUE)
+		expect_match(conditionMessage(cnd), 'compute_estimate(estimate_type = "jackknife_bc") returned NA (reason: jackknife_extreme_summary)', fixed = TRUE)  # v1.1.0-TODO-299: messages name the verb call
 	}
 	expect_true(all(is.finite(jack)))
 	expect_identical(instances$reusable$.__enclos_env__$private$supports_reusable_bootstrap_worker(), TRUE)

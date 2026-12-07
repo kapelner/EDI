@@ -58,12 +58,16 @@ test_that("reimpute_missing_vals_each_resample = TRUE imputes every resample", {
 
 test_that("the two settings give different draws with missing covariates, cached apart", {
 	inf = make_reimpute_case()
-	d_false = resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 15), control = edi_control(show_progress = FALSE)))
-	d_true = resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 15), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE)))
+	# v1.1.0-TODO-299: draws through the verbs with an explicit seed (the same seed for both settings, so only
+	# the flag differs); these equal the 1.0.x approximate_bootstrap_distribution_beta_hat_T() draws at that seed.
+	boot = edi_bootstrap(B = 15, type = "percentile", seed = 3L)
+	d_false = resampled_draws(inf$compute_pval(procedure = boot, control = edi_control(show_progress = FALSE)))
+	d_true = resampled_draws(inf$compute_pval(procedure = boot,
+		control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE)))
 	expect_length(d_true, 15L)
 	expect_false(identical(d_false, d_true))
-	# The FALSE distribution is still the cached one for a default call.
-	expect_identical(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 15), control = edi_control(show_progress = FALSE))), d_false)
+	# The FALSE distribution is still the one a default call gets.
+	expect_identical(resampled_draws(inf$compute_pval(procedure = boot, control = edi_control(show_progress = FALSE))), d_false)
 })
 
 test_that("without missing covariates both settings are identical", {

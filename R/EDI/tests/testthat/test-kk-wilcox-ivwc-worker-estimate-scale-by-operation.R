@@ -45,11 +45,16 @@ test_that("KK Wilcox IVWC on a fixed matched design: m-out-of-n, subsampling and
 	skip_if_not_installed("nbpMatching")
 	inf = kk_wilcox_fixed_match_inference()
 	est = inf$compute_estimate()
-	set.seed(2)
-	mn = suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 50), control = edi_control(show_progress = FALSE))))
-	set.seed(2)
-	ss = suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_subsampling(B = 50), control = edi_control(show_progress = FALSE))))
-	jk = suppressWarnings(resampled_draws(inf$compute_se(procedure = edi_jackknife())))
+	# v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299ac (1), (3)): the m-out-of-n and subsampling replicates are the
+	# draws of their verb results (the multinomial schemes run on this fixed matched design). Jackknife
+	# inference stays refused on this class (kk_wilcox_hl_jackknife_not_supported), as in 1.0.x, so the
+	# jackknife replicates come from the private worker path the 1.0.x distribution method ran.
+	ctl = edi_control(show_progress = FALSE)
+	mn = as.numeric(resampled_draws(suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(m = "auto", B = 50, seed = 2L), control = ctl))))
+	ss = as.numeric(resampled_draws(suppressWarnings(inf$compute_ci(procedure = edi_subsampling(B = 50, seed = 2L), control = ctl))))
+	expect_error(inf$compute_se(procedure = edi_jackknife()), class = "edi_unsupported_procedure_error")
+	p = inf$.__enclos_env__$private
+	jk = suppressWarnings(as.numeric(p$approximate_jackknife_distribution_beta_hat_T_private(unit = p$normalize_jackknife_unit("auto"))))
 	# W-scale replicates averaged 1.47, 1.52 and 2.44 here.
 	expect_lt(abs(mean(mn, na.rm = TRUE) - est), 0.3)
 	expect_lt(abs(mean(ss, na.rm = TRUE) - est), 0.3)

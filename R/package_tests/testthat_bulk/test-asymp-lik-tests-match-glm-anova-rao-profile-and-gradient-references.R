@@ -28,7 +28,7 @@ pval <- function(f, type, delta = 0) { edi_result_strip(f$inf$compute_pval(delta
 
 test_that("the four testing types are advertised", {
 	f <- fx()
-	expect_true(all(c("wald", "score", "gradient", "lik_ratio") %in% f$inf$get_supported_testing_types()))
+	expect_true(all(c("wald", "score", "gradient", "lik_ratio") %in% edi_test_removed_method(f$inf, "get_supported_testing_types")()))
 })
 
 test_that("null (delta = 0) p-values match the glm Wald, Rao score and LR references", {

@@ -377,6 +377,7 @@ Added 2026-08-14, derived from this report's own recommendation sections
 (restated for the completed shallow-hierarchy/component architecture).
 
 - [ ] TODO-1: **Make a decision about whether to implement this at all — ask the user.** Do not start the items below until that decision is recorded here.
+  - Note 2026-12-06 (Claude): DECISION-v1.1.0-TODO-5i (owner) fixes the API if pursued: `fit = edi_median_br()` on the unified verbs' per-call `fit` argument (default `edi_ml()`), declaring per class / procedure support in the registry; this replaces the named `compute_*_estimate()` / `_wald_*()` methods proposed below. TODO-1 is still open.
 - [ ] TODO-2: (The report's own Phase 1 *is* the decision gate above — it explicitly recommends Firth first if the goal is mean-bias reduction / separation resistance.)
 - [ ] TODO-3: If pursued: Phase 2 — explicit `compute_median_bias_corrected_estimate()` / `_wald_*()` API, same never-redefine-the-default rule as the other correction reports.
 - [ ] TODO-4: Phase 3 — start with Gaussian OLS one-likelihood, then perhaps logit/probit/Poisson; nothing harder without a fresh decision.

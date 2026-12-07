@@ -31,7 +31,8 @@ collect_warnings = function(expr){
 		warns[[length(warns) + 1L]] <<- w
 		invokeRestart("muffleWarning")
 	})
-	list(value = val, na = Filter(function(w) inherits(w, "edi_procedure_na_warning"), warns), all = warns)
+	# v1.1.0-TODO-299: a verb result carries its procedure diagnostics (the object's caches are left as they were).
+	list(value = edi_result_strip(val), na = Filter(function(w) inherits(w, "edi_procedure_na_warning"), warns), all = warns, diagnostics = attr(val, "diagnostics", exact = TRUE))
 }
 
 # B draws, n_finite of them finite (deterministic, centred near the estimate), the rest NA.
@@ -57,12 +58,12 @@ np_inf = function(n_finite){
 
 test_that("bootstrap p-value: just below 95% valid is NA with a recorded reason and one warning", {
 	inf = np_inf(94L)
-	res = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = B, type = "percentile"), control = edi_control(na.rm = TRUE, show_progress = FALSE))))
+	res = collect_warnings((inf$compute_pval(procedure = edi_bootstrap(B = B, type = "percentile"), control = edi_control(na.rm = TRUE, show_progress = FALSE))))
 	expect_true(is.na(res$value))
 	expect_length(res$na, 1L)
 	expect_identical(res$na[[1L]]$procedure, "bootstrap p-value")
 	expect_identical(res$na[[1L]]$reason, "bootstrap_too_few_valid_replicates_fraction")
-	expect_identical(failure_reason(inf, "bootstrap"), "bootstrap_too_few_valid_replicates_fraction")
+	expect_identical(res$diagnostics$procedure_failure_reason[["bootstrap"]], "bootstrap_too_few_valid_replicates_fraction")
 	expect_false(inf$is_nonestimable("any"))  # a procedure failure keeps the Wald state
 })
 
@@ -139,11 +140,11 @@ test_that("bootstrap p-value: silent inside an outer resampling operation (reaso
 	inf = np_inf(94L)
 	priv = inf$.__enclos_env__$private
 	priv$active_resampling_operation = "jackknife"
-	res = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = B, type = "percentile"), control = edi_control(na.rm = TRUE, show_progress = FALSE))))
+	res = collect_warnings((inf$compute_pval(procedure = edi_bootstrap(B = B, type = "percentile"), control = edi_control(na.rm = TRUE, show_progress = FALSE))))
 	priv$active_resampling_operation = NULL
 	expect_true(is.na(res$value))
 	expect_length(res$all, 0L)
-	expect_identical(failure_reason(inf, "bootstrap"), "bootstrap_too_few_valid_replicates_fraction")
+	expect_identical(res$diagnostics$procedure_failure_reason[["bootstrap"]], "bootstrap_too_few_valid_replicates_fraction")
 })
 
 test_that("min_fraction_usable_samples is validated", {
@@ -166,15 +167,15 @@ bb_inf = function(n_finite){
 
 test_that("Bayesian-bootstrap p-value: boundary fractions, reason, warning once, identical above", {
 	inf = bb_inf(94L)
-	res = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = B), control = edi_control(na.rm = TRUE, show_progress = FALSE))))
+	res = collect_warnings((inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = B), control = edi_control(na.rm = TRUE, show_progress = FALSE))))
 	expect_true(is.na(res$value))
 	expect_length(res$na, 1L)
 	expect_identical(res$na[[1L]]$procedure, "Bayesian bootstrap p-value")
 	expect_identical(res$na[[1L]]$reason, "bayesian_bootstrap_too_few_valid_replicates_fraction")
-	expect_identical(failure_reason(inf, "bayesian_bootstrap"), "bayesian_bootstrap_too_few_valid_replicates_fraction")
+	expect_identical(res$diagnostics$procedure_failure_reason[["bayesian_bootstrap"]], "bayesian_bootstrap_too_few_valid_replicates_fraction")
 	for (k in c(95L, 96L)) for (type in c("percentile", "symmetric", "wald")) {
 		inf = bb_inf(k)
-		res = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = B, type = type), control = edi_control(na.rm = TRUE, show_progress = FALSE))))
+		res = collect_warnings((inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = B, type = type), control = edi_control(na.rm = TRUE, show_progress = FALSE))))
 		expect_length(res$all, 0L)
 		expect_true(is.finite(res$value))
 		expect_identical(res$value, edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = B, type = type), control = edi_control(na.rm = TRUE, show_progress = FALSE, min_fraction_usable_samples = 0))))
@@ -185,15 +186,15 @@ test_that("Bayesian-bootstrap p-value: boundary fractions, reason, warning once,
 	expect_true(is.na(suppressWarnings(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = B), control = edi_control(na.rm = TRUE, show_progress = FALSE, min_fraction_usable_samples = 1)))))
 	# na.rm = FALSE unchanged
 	inf = bb_inf(94L)
-	res = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = B), control = edi_control(na.rm = FALSE, show_progress = FALSE))))
+	res = collect_warnings((inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = B), control = edi_control(na.rm = FALSE, show_progress = FALSE))))
 	expect_true(is.na(res$value))
 	expect_length(res$na, 0L)
-	expect_identical(failure_reason(inf, "bayesian_bootstrap"), "bayesian_bootstrap_nonfinite_estimates")
+	expect_identical(res$diagnostics$procedure_failure_reason[["bayesian_bootstrap"]], "bayesian_bootstrap_nonfinite_estimates")
 	# silent inside an outer resampling operation
 	inf = bb_inf(94L)
 	priv = inf$.__enclos_env__$private
 	priv$active_resampling_operation = "non_param_boot"
-	res = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = B), control = edi_control(na.rm = TRUE, show_progress = FALSE))))
+	res = collect_warnings((inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = B), control = edi_control(na.rm = TRUE, show_progress = FALSE))))
 	priv$active_resampling_operation = NULL
 	expect_true(is.na(res$value))
 	expect_length(res$all, 0L)
@@ -210,15 +211,15 @@ rb_inf = function(n_finite){
 
 test_that("randomization-bootstrap p-value: boundary fractions, reason, warning once, identical above", {
 	inf = rb_inf(94L)
-	res = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B), control = edi_control(show_progress = FALSE))))  # na.rm = TRUE is its default
+	res = collect_warnings((inf$compute_pval(procedure = edi_rand_bootstrap(B = B), control = edi_control(show_progress = FALSE))))  # na.rm = TRUE is its default
 	expect_true(is.na(res$value))
 	expect_length(res$na, 1L)
 	expect_identical(res$na[[1L]]$procedure, "randomization-bootstrap p-value")
 	expect_identical(res$na[[1L]]$reason, "rand_bootstrap_too_few_valid_replicates_fraction")
-	expect_identical(failure_reason(inf, "rand_bootstrap"), "rand_bootstrap_too_few_valid_replicates_fraction")
+	expect_identical(res$diagnostics$procedure_failure_reason[["rand_bootstrap"]], "rand_bootstrap_too_few_valid_replicates_fraction")
 	for (k in c(95L, 96L, 100L)) {
 		inf = rb_inf(k)
-		res = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B), control = edi_control(show_progress = FALSE))))
+		res = collect_warnings((inf$compute_pval(procedure = edi_rand_bootstrap(B = B), control = edi_control(show_progress = FALSE))))
 		expect_length(res$all, 0L)
 		expect_true(is.finite(res$value))
 		expect_identical(res$value, edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B), control = edi_control(show_progress = FALSE, min_fraction_usable_samples = 0))))
@@ -229,20 +230,20 @@ test_that("randomization-bootstrap p-value: boundary fractions, reason, warning 
 	expect_true(is.na(suppressWarnings(inf$compute_pval(procedure = edi_rand_bootstrap(B = B), control = edi_control(show_progress = FALSE, min_fraction_usable_samples = 1)))))
 	# below the randomization floor (max(10, 10%)) the existing reason is kept
 	inf = rb_inf(5L)
-	res = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B), control = edi_control(show_progress = FALSE))))
+	res = collect_warnings((inf$compute_pval(procedure = edi_rand_bootstrap(B = B), control = edi_control(show_progress = FALSE))))
 	expect_length(res$na, 1L)
 	expect_identical(res$na[[1L]]$reason, "randomization_too_few_finite_estimates")
 	# na.rm = FALSE unchanged: NA, no fraction reason
 	inf = rb_inf(94L)
-	res = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B), control = edi_control(na.rm = FALSE, show_progress = FALSE))))
+	res = collect_warnings((inf$compute_pval(procedure = edi_rand_bootstrap(B = B), control = edi_control(na.rm = FALSE, show_progress = FALSE))))
 	expect_true(is.na(res$value))
 	expect_length(res$na, 0L)
-	expect_null(failure_reason(inf, "rand_bootstrap"))
+	expect_null(res$diagnostics$procedure_failure_reason[["rand_bootstrap"]])
 	# silent inside an outer resampling operation
 	inf = rb_inf(94L)
 	priv = inf$.__enclos_env__$private
 	priv$active_resampling_operation = "non_param_boot"
-	res = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B), control = edi_control(show_progress = FALSE))))
+	res = collect_warnings((inf$compute_pval(procedure = edi_rand_bootstrap(B = B), control = edi_control(show_progress = FALSE))))
 	priv$active_resampling_operation = NULL
 	expect_true(is.na(res$value))
 	expect_length(res$all, 0L)

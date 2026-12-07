@@ -98,10 +98,6 @@ InferenceOrdinalRidit = define_inference_class(
 		"Wald"
 	),
 	public = list(
-		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
-		# @description Uses the shared randomization two-sided p-value contract; see
-		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize a Ridit analysis inference object for a
 		#'   completed design with an ordinal, uncensored response.
 		#' @param des_obj A DesignSeqOneByOne object whose entire n subjects are assigned and
@@ -121,14 +117,12 @@ InferenceOrdinalRidit = define_inference_class(
 		#'   fail the replicate is recorded as \code{NA}, silently reducing the effective \code{B}.
 		#'   Must be a positive integer. Default \code{50L}.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, reference = "control", verbose = FALSE, max_resample_attempts = 50L, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, reference = "control", verbose = FALSE, max_resample_attempts = 50L){
 			if (should_run_asserts()) {
 				assertChoice(reference, c("control", "treatment", "pooled"))
 				assertCount(max_resample_attempts, positive = TRUE)
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, estimate_type = estimate_type)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
 			private$reference = reference
 			private$max_resample_attempts = max_resample_attempts
 			if (should_run_asserts()) {
@@ -235,26 +229,6 @@ InferenceOrdinalRidit = define_inference_class(
 		get_ridit_scores = function(){
 			private$shared()
 			private$cached_values$scores
-		},
-		#' @description Computes the asymptotic confidence interval for the
-		#'   oriented ridit treatment effect, using
-		#'   the DeLong asymptotic standard error.
-		#' @param alpha Significance level.
-		#' @return A numeric vector of length 2.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			if (should_run_asserts()) assert_open_unit_interval(alpha)
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Computes a two-sided Wald p-value for the oriented ridit
-		#'   contrast (i.e. \code{delta = 0} tests the null of no group difference), using
-		#'   the DeLong asymptotic standard error.
-		#' @param delta The null value (centered at 0, so delta=0 means Ridit=0.5).
-		#' @return The p-value.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}
 	),
 	private = list(
@@ -352,15 +326,40 @@ InferenceOrdinalRidit = define_inference_class(
 				if (identical(private$reference, "treatment")) "control" else private$reference,
 				private$n_cpp_threads(B)
 			)
+		},
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Computes the asymptotic confidence interval for the
+		#   oriented ridit treatment effect, using
+		#   the DeLong asymptotic standard error.
+		# @param alpha Significance level.
+		# @return A numeric vector of length 2.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) assert_open_unit_interval(alpha)
+			private$shared()
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Computes a two-sided Wald p-value for the oriented ridit
+		#   contrast (i.e. \code{delta = 0} tests the null of no group difference), using
+		#   the DeLong asymptotic standard error.
+		# @param delta The null value (centered at 0, so delta=0 means Ridit=0.5).
+		# @return The p-value.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}
 	),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
 			"bootstrap_sample_indices",

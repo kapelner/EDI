@@ -57,16 +57,37 @@ test_that("pval / ci default procedures follow the registry's default_procedure"
 	expect_identical(sup$InferenceRandCustom$default_procedure, "randomization")
 })
 
-test_that("seed = \"auto\" is the object's seed, else one drawn once per object", {
+# DECISION-v1.1.0-TODO-299ag (a): "auto" is the Inference seed, else the design's seed, else one
+# session-RNG draw stored per object (before the ruling the design seed was skipped).
+test_that("seed = \"auto\" is the object's seed, else the design's seed, else one drawn once per object", {
 	ols = unified_api_fixture_object("InferenceContinOLS")
 	ols$set_seed(123L)
 	expect_identical(EDI:::edi_validate_call("ci", ols, list(procedure = edi_bootstrap()))$spec$args$seed, 123L)
+	# no Inference seed: the fixture design's seed (20261205), without a draw from the session RNG
 	ols2 = unified_api_fixture_object("InferenceContinOLS")$duplicate()
 	ols2$.__enclos_env__$private$seed = NULL
+	des_seed = as.integer(ols2$.__enclos_env__$private$des_obj_priv_int$seed)
+	expect_identical(des_seed, 20261205L)
+	set.seed(1); rng_before = .Random.seed
 	s1 = EDI:::edi_validate_call("ci", ols2, list(procedure = edi_bootstrap()))$spec$args$seed
 	s2 = EDI:::edi_validate_call("pval", ols2, list(procedure = edi_randomization()))$spec$args$seed
-	expect_true(is.integer(s1))
+	expect_identical(.Random.seed, rng_before)
+	expect_identical(s1, des_seed)
 	expect_identical(s1, s2)
+	# neither seed: one draw from the session RNG, kept for the object's later calls
+	set.seed(42)
+	n = 30L
+	X = data.frame(x1 = rnorm(n))
+	d = DesignFixediBCRD$new(response_type = "continuous", n = n, verbose = FALSE)
+	d$add_all_subjects_to_experiment(X)
+	d$assign_w_to_all_subjects()
+	d$add_all_subject_responses(rnorm(n) + 0.5 * d$get_w())
+	expect_null(d$.__enclos_env__$private$seed)
+	ols3 = InferenceContinOLS$new(d)
+	s3 = EDI:::edi_validate_call("ci", ols3, list(procedure = edi_bootstrap()))$spec$args$seed
+	s4 = EDI:::edi_validate_call("pval", ols3, list(procedure = edi_randomization()))$spec$args$seed
+	expect_true(is.integer(s3))
+	expect_identical(s3, s4)
 })
 
 test_that("auto values resolve to today's 1.0.x defaults (before the DECISION-v1.1.0-TODO-299g changes)", {

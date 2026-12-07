@@ -20,6 +20,9 @@
 #          --response-type count --design DesignSeqOneByOneKK21 --n 200 --effect null \
 #          --reps 1:40,77:90 --out-dir DIR [--cores 4] [--deadline-minutes 25] \
 #          [--only CLS,...] [--exclude CLS,...] [--secs-per-rep 60]
+# A real-data null unit (v1.1.0-TODO-271, calibration_real_null.R) is --effect real_null with its design label, e.g.
+#   --response-type survival --design real:cgd:DesignFixedBlocking --n 128 --effect real_null
+# (its data come from the catalog's pinned CRAN releases, cached in EDI_REAL_DATA_CACHE).
 # Uses the INSTALLED EDI.
 
 suppressPackageStartupMessages(library(EDI))
@@ -52,19 +55,30 @@ deadline <- start + 60 * as.numeric(arg_value("--deadline-minutes", "25"))
 secs_per_rep <- as.numeric(arg_value("--secs-per-rep", "0"))
 only <- split_csv(arg_value("--only"))
 exclude <- split_csv(arg_value("--exclude"))
+# Real-data null wave (v1.1.0-TODO-271, calibration_real_null.R): --effect real_null with a real-data design label
+# ("real:<id>:<RedrawDesign>") runs that unit; its n is the unit's own.
+real <- identical(effect_label, "real_null")
 if (!response_type %in% CAL_RESPONSE_TYPES) stop("--response-type must be one of ", paste(CAL_RESPONSE_TYPES, collapse = ", "))
-if (!design_label %in% cal_study_designs()) stop("--design must be one of the discovered designs: ", paste(cal_study_designs(), collapse = ", "))
-if (!effect_label %in% names(CAL_STUDY_EFFECT_NCP)) stop("--effect must be one of ", paste(names(CAL_STUDY_EFFECT_NCP), collapse = ", "))
+if (real) {
+	source(file.path(script_dir, "calibration_real_null.R"))
+	if (!cal_real_is_label(design_label)) stop("--effect real_null needs a real-data design label (real:<id>:<Design>)")
+	real_unit <- cal_real_load(design_label)
+	if (!is.null(real_unit[["skip"]])) stop("real-data unit ", design_label, " cannot be loaded: ", real_unit[["skip"]])
+	if (real_unit$response_type != response_type) stop("--response-type ", response_type, " is not the unit's (", real_unit$response_type, ")")
+} else {
+	if (!design_label %in% cal_study_designs()) stop("--design must be one of the discovered designs: ", paste(cal_study_designs(), collapse = ", "))
+	if (!effect_label %in% names(CAL_STUDY_EFFECT_NCP)) stop("--effect must be one of real_null, ", paste(names(CAL_STUDY_EFFECT_NCP), collapse = ", "))
+}
 if (is.null(out_dir)) stop("--out-dir is required")
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
-all_classes <- cal_study_classes(response_type, design_label, n_nominal)
+all_classes <- if (real) cal_real_classes(real_unit) else cal_study_classes(response_type, design_label, n_nominal)
 classes <- setdiff(all_classes, exclude)
 if (length(only)) classes <- intersect(classes, only)
 # Covariate balance (calibration_study_balance.R) is a property of the replicate, not the class: the shards of a
 # unit run the same seeds for different class packs, so only the shard holding the unit's first class records it,
 # and only for screening replicates. Every replicate is then counted once.
-record_balance <- length(all_classes) > 0L && all_classes[[1L]] %in% classes
+record_balance <- !real && length(all_classes) > 0L && all_classes[[1L]] %in% classes
 effects <- cal_study_effects_table()
 truths <- cal_study_truths_table()
 cat(sprintf("calibration study: %s %s n=%d %s, %d rep(s), %d class(es), %d core(s)\n", response_type, design_label,
@@ -75,7 +89,7 @@ run_one <- function(r) {
 	now <- Sys.time()
 	first_round <- as.numeric(difftime(now, loop_start, units = "secs")) < 30
 	if (!first_round && now + secs_per_rep > deadline) return("skipped")
-	tryCatch(cal_study_run_rep(response_type, design_label, n_nominal, effect_label, r, classes,
+	tryCatch(if (real) cal_real_run_rep(design_label, r, classes) else cal_study_run_rep(response_type, design_label, n_nominal, effect_label, r, classes,
 		effects = effects, truths = truths, balance = record_balance && r <= CAL_STUDY_CONFIRM_REP0),
 		error = function(e) {
 			message(sprintf("rep %d failed: %s", r, conditionMessage(e)))

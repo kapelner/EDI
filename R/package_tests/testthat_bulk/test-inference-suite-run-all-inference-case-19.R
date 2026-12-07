@@ -41,9 +41,9 @@ test_that("run_all_inference: per-class failure isolation is a real regression t
 	suite = InferenceSuite$new(des)
 	expect_true("InferenceTemporaryAlwaysThrowsRunAll" %in% suite$applicable_design_classes)
 	capture.output({
-		res <- suite$run_all_inference(screen = TRUE, plots = FALSE)
+		res <- suite$run_all_inference(quantities = c("estimate", "se", "pval"), screen = TRUE, plots = FALSE)
 	})
-	tbl = res$results_table
+	tbl = suite$get_results(wide = TRUE)
 	broken_row = tbl[tbl$inference_class == "InferenceTemporaryAlwaysThrowsRunAll", , drop = FALSE]
 	expect_identical(nrow(broken_row), 1L)
 	expect_identical(broken_row$status, "error")

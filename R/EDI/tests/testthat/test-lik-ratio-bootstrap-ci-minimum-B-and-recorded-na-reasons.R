@@ -19,8 +19,8 @@ lin_fixture_210 = function(seed = 1L, n = 40L){
 }
 
 stub_lr_boot_pval_210 = function(inf, f){
-	if (bindingIsLocked("compute_lik_ratio_bootstrap_two_sided_pval", inf)) unlockBinding("compute_lik_ratio_bootstrap_two_sided_pval", inf)
-	inf$compute_lik_ratio_bootstrap_two_sided_pval = f
+	if (bindingIsLocked("compute_lik_ratio_bootstrap_two_sided_pval_private", inf$.__enclos_env__$private)) unlockBinding("compute_lik_ratio_bootstrap_two_sided_pval_private", inf$.__enclos_env__$private)
+	inf$.__enclos_env__$private$compute_lik_ratio_bootstrap_two_sided_pval_private = f
 	invisible(inf)
 }
 
@@ -61,9 +61,10 @@ test_that("B below the minimum errors up front, naming the minimum; B at the min
 	expect_lte(res$value[[1L]], res$value[[2L]])
 
 	inf = lin_fixture_210()
-	res = collect_na_warnings_210(edi_result_strip(inf$compute_ci(procedure = edi_param_bootstrap(B = 39L), control = edi_control(numerics = edi_numerics(max_root_iterations = 0L)))))
+	res = collect_na_warnings_210(inf$compute_ci(procedure = edi_param_bootstrap(B = 39L), control = edi_control(numerics = edi_numerics(max_root_iterations = 0L))))
 	expect_length(res$value, 2L)
-	expect_false(is.null(inf$get_last_param_bootstrap_diagnostics()))
+	# v1.1.0-TODO-299: the run diagnostics are on the verb result (DECISION-v1.1.0-TODO-299ad (b)).
+	expect_false(is.null(attr(res$value, "diagnostics")$param_bootstrap))
 })
 
 test_that("the p-value has no alpha and keeps accepting small B", {
@@ -106,26 +107,26 @@ test_that("the three LR-bootstrap CI NA reasons are recorded and warned once", {
 	inf = lin_fixture_210()
 	suppressWarnings(inf$compute_estimate())
 	stub_lr_boot_pval_210(inf, function(...) NA_real_)
-	res = collect_na_warnings_210(edi_result_strip(inf$compute_ci(procedure = edi_param_bootstrap(B = 39L))))
+	res = collect_na_warnings_210(edi_test_removed_method(inf, "compute_lik_ratio_bootstrap_confidence_interval")(B = 39L))
 	expect_recorded_ci_reason_210(inf, res, "lik_ratio_bootstrap_ci_pval_at_estimate_unavailable")
 
 	inf = lin_fixture_210()
 	suppressWarnings(inf$compute_estimate())
 	stub_lr_boot_pval_210(inf, function(...) 0.001)
-	res = collect_na_warnings_210(edi_result_strip(inf$compute_ci(procedure = edi_param_bootstrap(B = 39L))))
+	res = collect_na_warnings_210(edi_test_removed_method(inf, "compute_lik_ratio_bootstrap_confidence_interval")(B = 39L))
 	expect_recorded_ci_reason_210(inf, res, "lik_ratio_bootstrap_ci_rejects_at_estimate")
 
 	# Never rejects anywhere: no outer bracket, so no bound.
 	inf = lin_fixture_210()
 	suppressWarnings(inf$compute_estimate())
 	stub_lr_boot_pval_210(inf, function(...) 1)
-	res = collect_na_warnings_210(edi_result_strip(inf$compute_ci(procedure = edi_param_bootstrap(B = 39L))))
+	res = collect_na_warnings_210(edi_test_removed_method(inf, "compute_lik_ratio_bootstrap_confidence_interval")(B = 39L))
 	expect_recorded_ci_reason_210(inf, res, "lik_ratio_bootstrap_ci_bound_not_found")
 
 	# A later successful run clears the stale reason.
 	est = inf$compute_estimate()
 	stub_lr_boot_pval_210(inf, function(delta, ...) if (abs(delta - est) < 1e-12) 1 else 0.01)
-	ci = suppressWarnings(inf$compute_ci(procedure = edi_param_bootstrap(B = 39L), control = edi_control(numerics = edi_numerics(max_root_iterations = 0L))))
+	ci = suppressWarnings(edi_test_removed_method(inf, "compute_lik_ratio_bootstrap_confidence_interval")(B = 39L, max_root_iterations = 0L))
 	expect_true(all(is.finite(ci)))
 	pf = inf$.__enclos_env__$private$cached_values$procedure_failure_reason
 	expect_null(pf[["lik_ratio_bootstrap_ci"]])

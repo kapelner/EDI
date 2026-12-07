@@ -40,9 +40,9 @@ test_that("each NA call explains a median that is not reached, once per call, in
 	)
 	calls = list(
 		estimate = function(inf) inf$compute_estimate(),
-		asymp_ci = function(inf) inf$compute_asymp_confidence_interval(),
-		asymp_p = function(inf) inf$compute_asymp_two_sided_pval(),
-		rand_p = function(inf) inf$compute_rand_two_sided_pval(r = 19, show_progress = FALSE)
+		asymp_ci = function(inf) edi_result_strip(inf$compute_ci(procedure = "auto")),
+		asymp_p = function(inf) edi_result_strip(inf$compute_pval(procedure = "auto")),
+		rand_p = function(inf) edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 19), control = edi_control(show_progress = FALSE)))
 	)
 	for (first in names(calls)) {
 		inf = InferenceSurvivalKMDiff$new(des)

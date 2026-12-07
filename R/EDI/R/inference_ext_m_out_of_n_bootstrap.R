@@ -24,7 +24,7 @@ InferenceExtMOutOfNBootstrap = list(
 		#' @param debug If \code{TRUE}, return distribution diagnostics in addition
 		#'   to the resampled estimates.
 		#' @param bootstrap_type Optional empirical-resampling scheme. See
-		#'   \code{approximate_bootstrap_distribution_beta_hat_T()}.
+		#'   \code{edi_bootstrap()}.
 		#' @param scaling Scaling sequence for centered m-out-of-n pivots. The
 		#'   default \code{"sqrt_n"} uses \code{sqrt(m)} for the m-sample
 		#'   distribution and converts back to the full-sample scale using
@@ -58,17 +58,8 @@ InferenceExtMOutOfNBootstrap = list(
 				assertFlag(debug)
 			}
 			unit_info = private$get_exchangeable_units(unit = "auto", resampling_type = bootstrap_type)
-			if (is.list(m)) {
-				selection = do.call(self$select_optimal_m_out_of_n_bootstrap, c(list(
-					B = as.integer(m$B %||% min(as.integer(B), 251L)),
-					alpha = as.numeric(m$alpha %||% 0.05),
-					bootstrap_type = bootstrap_type,
-					scaling = scaling,
-					show_progress = show_progress
-				), m[setdiff(names(m), c("method", "B", "alpha"))]))
-				m = selection$m_optimal
-				if (!is.finite(m)) stop("m-out-of-n bootstrap m selection failed.", call. = FALSE)
-			}
+			# DECISION-v1.1.0-TODO-299ad (c): the list-valued `m` selector form was dropped (v1.1.0-TODO-299 Phase 4);
+			# select_optimal_m_out_of_n_bootstrap() is the two-step replacement.
 			m = private$resolve_resampling_size(m, unit_info$n_units, "m")
 			cache_key = private$m_out_of_n_bootstrap_cache_key(B = B, m = m, bootstrap_type = bootstrap_type, scaling = scaling, center = center)
 			if (!isTRUE(debug)) {
@@ -87,7 +78,7 @@ InferenceExtMOutOfNBootstrap = list(
 		#' @param m Number of exchangeable units drawn with replacement. If
 		#'   \code{NULL} (default), use \code{floor(n_units^0.7)} subject to the
 		#'   validation bounds documented for
-		#'   \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()}.
+		#'   \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T_impl()}.
 		#' @param type P-value type. Currently only \code{"centered"} is supported.
 		#' @param show_progress A flag indicating whether a progress bar should be
 		#'   displayed.
@@ -131,7 +122,7 @@ InferenceExtMOutOfNBootstrap = list(
 		#' @param m Number of exchangeable units drawn with replacement. If
 		#'   \code{NULL} (default), use \code{floor(n_units^0.7)} subject to the
 		#'   validation bounds documented for
-		#'   \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()}.
+		#'   \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T_impl()}.
 		#' @param type Confidence-interval type. Currently only \code{"basic"} is
 		#'   supported.
 		#' @param show_progress A flag indicating whether a progress bar should be
@@ -237,7 +228,7 @@ InferenceExtMOutOfNBootstrap = list(
 					if (!is.finite(est)) {
 						return(list(ok = FALSE, reason = "m_out_of_n_original_estimate_unavailable"))
 					}
-					boot = self$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T(
+					boot = private$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T_private(
 						B = B,
 						m = m,
 						show_progress = show_progress,
@@ -324,7 +315,7 @@ InferenceExtMOutOfNBootstrap = list(
 			if (!is.finite(est)) {
 				return(list(status = "nonestimable", dominant_failure_reason = "m_out_of_n_original_estimate_unavailable", finite_fraction = 0, n_finite = 0L))
 			}
-			boot = self$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T(B = B, m = m, show_progress = show_progress, bootstrap_type = bootstrap_type, scaling = scaling)
+			boot = private$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T_private(B = B, m = m, show_progress = show_progress, bootstrap_type = bootstrap_type, scaling = scaling)
 			finite = boot[is.finite(boot)]
 			centered_scaled = private$resampling_scaling_factor(m, scaling) * (finite - est)
 			ci = private$resampling_ci_from_centered_distribution(centered_scaled, alpha = alpha, est = est, n_units = unit_info$n_units, scaling = scaling)

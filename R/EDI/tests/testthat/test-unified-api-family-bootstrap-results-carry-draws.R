@@ -26,10 +26,10 @@ test_that("resampled_draws() returns exactly the draws the procedure used, for e
 	skip_if_not(bs3_core_keeps_family_draws(), "needs the coordinator's verbs change keeping a family's returned draws")
 	inf = bs3_object()
 	cases = list(
-		list(edi_bootstrap(type = "percentile", B = 49L), function(o) o$approximate_bootstrap_distribution_beta_hat_T(B = 49L, show_progress = FALSE)),
-		list(edi_bootstrap(weights = "bayesian", type = "percentile", B = 49L), function(o) o$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 49L, show_progress = FALSE)),
-		list(edi_bootstrap(m = "auto", B = 49L), function(o) o$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T(B = 49L, show_progress = FALSE)),
-		list(edi_subsampling(B = 49L), function(o) o$approximate_subsampling_distribution_beta_hat_T(B = 49L, show_progress = FALSE)))
+		list(edi_bootstrap(type = "percentile", B = 49L), function(o) edi_test_removed_method(o, "approximate_bootstrap_distribution_beta_hat_T")(B = 49L, show_progress = FALSE)),
+		list(edi_bootstrap(weights = "bayesian", type = "percentile", B = 49L), function(o) edi_test_removed_method(o, "approximate_bayesian_bootstrap_distribution_beta_hat_T")(B = 49L, show_progress = FALSE)),
+		list(edi_bootstrap(m = "auto", B = 49L), function(o) edi_test_removed_method(o, "approximate_m_out_of_n_bootstrap_distribution_beta_hat_T")(B = 49L, show_progress = FALSE)),
+		list(edi_subsampling(B = 49L), function(o) edi_test_removed_method(o, "approximate_subsampling_distribution_beta_hat_T")(B = 49L, show_progress = FALSE)))
 	for (cs in cases) {
 		ref_obj = inf$duplicate()
 		ref_obj$set_seed(20261204L)

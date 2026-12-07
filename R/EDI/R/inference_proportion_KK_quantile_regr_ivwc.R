@@ -80,16 +80,16 @@ InferencePropKKQuantileRegrIVWC = define_inference_class(
 	metadata = list(likelihood_tier = "none"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_rand_confidence_interval",
-			"approximate_bootstrap_distribution_beta_hat_T",
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"compute_rand_confidence_interval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -104,9 +104,6 @@ InferencePropKKQuantileRegrIVWC = define_inference_class(
 		)
 	),
 	public = list(
-		# Pinned from InferenceRand -- same flattened-super$ rationale as every
-		# other continuous/survival KK migration this stretch.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize proportion-response KK IVWC quantile-regression
 		#'   inference on the logit response scale; see
 		#'   \code{\link[EDI:InferencePropKKQuantileRegrIVWC]{InferencePropKKQuantileRegrIVWC}}.
@@ -125,12 +122,10 @@ InferencePropKKQuantileRegrIVWC = define_inference_class(
 		#'   displayed to the user. Default is \code{FALSE}.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE, smart_cold_start_default = NULL){
 			# See InferenceContinKKQuantileRegrIVWC's initialize for why this
 			# calls the free-function helper rather than super$initialize().
-			.init_kk_quantile_regr_ivwc(self, private, super, des_obj, model_formula, tau, qlogis, verbose, smart_cold_start_default, estimate_type = estimate_type)
+			.init_kk_quantile_regr_ivwc(self, private, super, des_obj, model_formula, tau, qlogis, verbose, smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -144,5 +139,10 @@ InferencePropKKQuantileRegrIVWC = define_inference_class(
 			private$cached_values$KKstats = NULL
 			private$compute_basic_match_data()
 		}
+	),
+	private = list(
+		# Pinned from InferenceRand -- same flattened-super$ rationale as every
+		# other continuous/survival KK migration this stretch.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	)
 )

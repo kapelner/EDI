@@ -273,23 +273,29 @@ EDI_TUNING_UNAVAILABLE_OPERATION_ERROR_PATTERN =
 #' @keywords internal
 #' @noRd
 EDI_TUNING_WARM_START_OPERATION_CALLS = list(
-	jackknife = list(method = "compute_jackknife_estimate", args = list()),
+	# v1.1.0-TODO-299 Phase 4: each operation runs through the unified verbs (the 1.0.x public methods were
+	# removed); `key` is the procedure key whose private implementation a class must have
+	# (EDI_PROCEDURE_KEYS, edi_tuning_class_has_procedure()).
+	jackknife = list(key = "jackknife:estimate",
+	                 run = function(inf) inf$compute_estimate(estimate_type = "jackknife_bc")),
 	# min_number_usable_samples is pinned explicitly (not left at each
 	# class's own default) because InferenceSurvivalDepCensTransform's
-	# compute_bootstrap_confidence_interval defaults it to 10 -- above this
-	# benchmark's B = 9L, which trips assertBootstrapArgs()'s
-	# min_number_usable_samples <= B check (confirmed as the cause of
-	# tune_EDI_for_this_machine()'s example failing on CI, 2026-08-24).
-	# Every other class's default is 5L, so 5L is safe everywhere.
-	non_param_boot = list(method = "compute_bootstrap_confidence_interval",
-	                       args = list(alpha = 0.2, B = 9L, show_progress = FALSE,
-	                                   min_number_usable_samples = 5L)),
-	bayesian_boot = list(method = "compute_bayesian_bootstrap_confidence_interval",
-	                      args = list(alpha = 0.2, B = 9L, show_progress = FALSE)),
-	param_boot = list(method = "compute_param_bootstrap_confidence_interval",
-	                   args = list(alpha = 0.2, B = 9L, show_progress = FALSE)),
-	rand = list(method = "compute_rand_confidence_interval",
-	            args = list(alpha = 0.2, r = 9L, show_progress = FALSE))
+	# bootstrap CI defaults it to 10 -- above this benchmark's B = 9L, which
+	# trips assertBootstrapArgs()'s min_number_usable_samples <= B check
+	# (confirmed as the cause of tune_EDI_for_this_machine()'s example failing
+	# on CI, 2026-08-24). Every other class's default is 5L, so 5L is safe everywhere.
+	non_param_boot = list(key = "bootstrap:ci",
+	                      run = function(inf) inf$compute_ci(alpha = 0.2, procedure = edi_bootstrap(B = 9L),
+	                          control = edi_control(show_progress = FALSE, min_number_usable_samples = 5L))),
+	bayesian_boot = list(key = "bootstrap:bayesian:ci",
+	                     run = function(inf) inf$compute_ci(alpha = 0.2, procedure = edi_bootstrap(B = 9L, weights = "bayesian"),
+	                         control = edi_control(show_progress = FALSE))),
+	param_boot = list(key = "param_bootstrap:estimate:ci",
+	                  run = function(inf) inf$compute_ci(alpha = 0.2, procedure = edi_param_bootstrap(statistic = "estimate", B = 9L),
+	                      control = edi_control(show_progress = FALSE))),
+	rand = list(key = "randomization:ci",
+	            run = function(inf) inf$compute_ci(alpha = 0.2, procedure = edi_randomization(r = 9L),
+	                control = edi_control(show_progress = FALSE)))
 )
 
 #' Classes excluded from specific warm-start operations for cost reasons
@@ -317,15 +323,17 @@ EDI_TUNING_WARM_START_OPERATION_EXCLUSIONS = list(
 	# noise, x and z are no longer exact predictors, and the jackknife is finite.)
 )
 
-#' Does a class (its own generator or an ancestor) define this public method?
+#' Does a class (its own generator or an ancestor) implement this procedure key (its private method,
+#' EDI_PROCEDURE_KEYS)?
 #'
 #' @keywords internal
 #' @noRd
-edi_tuning_class_has_public_method = function(class, method_name) {
+edi_tuning_class_has_procedure = function(class, key) {
+	method_name = edi_procedure_private_name(key)
 	generator = get(class, envir = asNamespace("EDI"), inherits = FALSE)
 	current = generator
 	while (!is.null(current)) {
-		if (method_name %in% names(current$public_methods)) return(TRUE)
+		if (method_name %in% c(names(current$private_methods), names(current$public_methods))) return(TRUE)
 		current = current$get_inherit()
 	}
 	FALSE
@@ -350,8 +358,8 @@ edi_tuning_warm_start_families = function(operation) {
 		stop(sprintf("Unknown warm-start operation `%s`.", operation), call. = FALSE)
 	}
 	families = edi_tuning_live_families()
-	keep = vapply(families$class, edi_tuning_class_has_public_method,
-	              logical(1), method_name = spec$method)
+	keep = vapply(families$class, edi_tuning_class_has_procedure,
+	              logical(1), key = spec$key)
 	families = families[keep, , drop = FALSE]
 	excluded = EDI_TUNING_WARM_START_OPERATION_EXCLUSIONS[[operation]]
 	if (!is.null(excluded)) {
@@ -393,7 +401,7 @@ edi_tuning_warm_start_run_setting = function(class, response_type, n, setting, s
 	# return value (results_a/results_b), and TODO-8's correctness gate needs a
 	# real fitted operation's output to compare across settings.
 	tryCatch(
-		do.call(inf[[spec$method]], spec$args),
+		spec$run(inf),
 		error = function(e) {
 			if (!grepl(EDI_TUNING_UNAVAILABLE_OPERATION_ERROR_PATTERN,
 			           conditionMessage(e))) {
@@ -740,7 +748,7 @@ edi_tuning_parallel_run_setting = function(class, response_type, n, seed, operat
 	# (confirmed via a real run: InferenceOrdinal*'s compute_rand_
 	# confidence_interval() at the rand_ci parallel cell, cell 876/1056).
 	tryCatch(
-		do.call(inf[[spec$method]], spec$args),
+		spec$run(inf),
 		error = function(e) {
 			if (!grepl(EDI_TUNING_UNAVAILABLE_OPERATION_ERROR_PATTERN,
 			           conditionMessage(e))) {

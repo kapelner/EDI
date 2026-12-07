@@ -43,14 +43,14 @@ test_that("KK quantile OneLik classes use generic stacked-estimator randomizatio
 		InferencePropKKQuantileRegrOneLik
 	)) {
 		expect_identical(
-			cls$public_methods$compute_rand_confidence_interval,
-			EDI:::InferenceRandCI$public_methods$compute_rand_confidence_interval
+			cls$private_methods$compute_rand_confidence_interval_private,
+			EDI:::InferenceRandCI$private_methods$compute_rand_confidence_interval_private
 		)
 	}
 	# The split-and-combine IVWC estimand still owns the Zhang implementation.
 	expect_identical(
-		body(InferenceContinKKQuantileRegrIVWC$public_methods$compute_rand_confidence_interval),
-		body(EDI:::InferenceExtQuantileRandCI$public$compute_rand_confidence_interval)
+		body(InferenceContinKKQuantileRegrIVWC$private_methods$compute_rand_confidence_interval_private),
+		body(EDI:::InferenceExtQuantileRandCI$private[[edi_test_private_name("compute_rand_confidence_interval")]])
 	)
 })
 

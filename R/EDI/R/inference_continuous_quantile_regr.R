@@ -235,6 +235,32 @@ QuantileRegrSharedPrivate = list(
 #' @concept quantile regression
 #' @concept median regression
 #' @inheritSection InferenceContinOLS Blocking designs
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged). At \code{delta != 0} it tests the additive sharp null
+#' \eqn{Y_i(1) = Y_i(0) + \delta}: the null fit is refit on the imputed control outcomes
+#' \eqn{Y_i - \delta W_i}, which do not depend on the assignment either. Transformed
+#' responses are refused.
+#' Here \eqn{r_i} are the regression rank scores of the null quantile fit at
+#' \code{tau} (Koenker's rank-score test): \eqn{\tau - 1\{Y_i < \hat q_0(x_i)\}} for
+#' units off the fitted quantile and, for the units the fit passes through, the values
+#' that make the scores orthogonal to the null design (the minimum-norm such values
+#' when ties leave them undetermined).
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))}
+#' inverts this test: the
+#' \eqn{\delta} whose score p-value is at least \code{alpha}, all computed on one set of
+#' \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at
+#' every \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw).
+#' The rank scores are piecewise constant in \eqn{\delta} (one quantile fit per \eqn{\delta}),
+#' so the p-value is a step function: each bound is searched outward from the estimate by
+#' doubling steps and its step point bisected to \code{pval_epsilon} times a standard-error
+#' guess, reporting the rejected end of the final bracket.
 #' @eval rd_small_sample_section("InferenceContinQuantileRegr")
 #' @export
 InferenceContinQuantileRegr = define_inference_class(
@@ -250,11 +276,7 @@ InferenceContinQuantileRegr = define_inference_class(
 		"Wald"
 	),
 	public = list(
-		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
-		# @description Uses the shared randomization two-sided p-value contract; see
-		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
-				
+
 		#' @description Initialize a quantile-regression inference object for a
 		#'   completed design with a continuous, uncensored response. Requires the
 		#'   \pkg{quantreg} package to be installed.
@@ -266,9 +288,7 @@ InferenceContinQuantileRegr = define_inference_class(
 		#' @param tau The quantile \eqn{\tau \in (0, 1)} to estimate (default 0.5, i.e. median regression).
 		#' @param verbose Whether to print progress messages. Default \code{FALSE}.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE){
 			if (should_run_asserts()) {
 				assert_open_unit_interval(tau, lower = .Machine$double.eps)
 				assertFormula(model_formula, null.ok = TRUE)
@@ -278,11 +298,11 @@ InferenceContinQuantileRegr = define_inference_class(
 					stop("Package 'quantreg' is required. Please install it with install.packages(\"quantreg\").")
 				}
 			}
-			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, estimate_type = estimate_type)
+			super$initialize(des_obj, model_formula = model_formula, verbose = verbose)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
-			
+
 			
 			private$tau = tau
 		},
@@ -315,48 +335,64 @@ InferenceContinQuantileRegr = define_inference_class(
 		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			private$compute_quantile_estimate_with_bootstrap_weights(subject_or_block_weights, estimate_only = estimate_only)
-		},
-		#' @description Computes a \eqn{1-\alpha} level confidence interval for the
-		#'   quantile-regression treatment coefficient \eqn{\hat\beta_{T,\tau}},
-		#'   using \pkg{quantreg}'s Powell-style \code{"nid"} asymptotic standard
-		#'   error (falling back to \code{"iid"} if unavailable — see class
-		#'   documentation) and residual degrees of freedom \eqn{n - p}. See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#'   asymptotic confidence-interval contract this delegates to.
-		#' @param alpha The confidence level in the computed confidence
-		#'   interval is 1 - \code{alpha}. The default is 0.05.
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			quantile_regr_wald_ci(private, alpha, self = self)
-		},
-		#' @description Computes a two-sided Wald p-value testing \eqn{H_0:
-		#'   \beta_{T,\tau} = \code{delta}}, from the same \pkg{quantreg} sandwich
-		#'   standard error and degrees of freedom used by
-		#'   \code{$compute_asymp_confidence_interval()}. See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#'   asymptotic two-sided p-value contract this delegates to.
-		#' @param delta The null difference to test against. Default is zero.
-		#' @template return-asymp-two-sided-pval
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			quantile_regr_wald_pval(private, delta, self = self)
 		}
 	),
 	# Shared with the other quantile class (QuantileRegrSharedPrivate,
 	# v1.0.7-TODO-54); only the response scale and the quantreg solvers differ.
 	private = c(QuantileRegrSharedPrivate, list(
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Computes a \eqn{1-\alpha} level confidence interval for the
+		#   quantile-regression treatment coefficient \eqn{\hat\beta_{T,\tau}},
+		#   using \pkg{quantreg}'s Powell-style \code{"nid"} asymptotic standard
+		#   error (falling back to \code{"iid"} if unavailable — see class
+		#   documentation) and residual degrees of freedom \eqn{n - p}. See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   asymptotic confidence-interval contract this delegates to.
+		# @param alpha The confidence level in the computed confidence
+		#   interval is 1 - \code{alpha}. The default is 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			quantile_regr_wald_ci(private, alpha, self = self)
+		},
+		# @description Computes a two-sided Wald p-value testing \eqn{H_0:
+		#   \beta_{T,\tau} = \code{delta}}, from the same \pkg{quantreg} sandwich
+		#   standard error and degrees of freedom used by
+		#   \code{$compute_asymp_confidence_interval()}. See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   asymptotic two-sided p-value contract this delegates to.
+		# @param delta The null difference to test against. Default is zero.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			quantile_regr_wald_pval(private, delta, self = self)
+		},
 		quantile_logit_response = FALSE,
 		quantile_estimate_method = "br",
-		quantile_full_method = NA_character_
+		quantile_full_method = NA_character_,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-3): the score randomization hook read by
+		# the shared compute_score_rand_pval(), on this class only (InferencePropQuantileRegr shares the private list
+		# above and joins in the proportion step, plan TODO-7). Koenker's rank-score statistic: the null fit is the
+		# quantile regression of y on 1 + X at the class's tau (treatment column dropped; quantreg, as the class's own
+		# fit), r_i its regression rank scores tau - 1{y_i < q_null(x_i)}, with the units the fit interpolates
+		# scored so that X_null' r = 0 (C++ quantile_null_rank_scores_cpp(); ties: DECISION-v1.1.0-TODO-300h).
+		# Plan TODO-13: at delta != 0 one rq fit on y - delta w (DECISION-v1.1.0-TODO-300h); the rank scores are
+		# piecewise constant in delta, so the score CI bisects the p-value's step points.
+		rand_score_residuals = function(delta = 0) continuous_rand_score_cached(private, function(y)
+			continuous_rand_score_quantile(continuous_rand_score_null_design(private$build_design_matrix()),
+				y, private$tau), delta, response = private$quantile_fit_response())
 	)),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
 			"get_standard_error", "get_degrees_of_freedom",
 			"supports_reusable_bootstrap_worker", "create_bootstrap_worker_state",
 			"load_bootstrap_sample_into_worker", "compute_bootstrap_worker_estimate",

@@ -76,7 +76,10 @@ test_that("the count-likelihood block guard makes asymptotic outputs NA without 
 	des$add_all_subject_responses(rpois(n, exp(0.4 + 0.3 * des$get_w())))
 	inf = InferenceCountPoisson$new(des, verbose = FALSE)
 	p = inf$.__enclos_env__$private
-	ci0 = edi_result_strip(inf$compute_ci(procedure = edi_wald()))
+	# v1.1.0-TODO-299: the verbs memoize per object on the resolved call and the data; a stubbed private guard
+	# is not part of that key, so these calls opt out of the memo (cache_limit = 0).
+	nomemo = edi_control(cache_limit = 0L)
+	ci0 = edi_result_strip(inf$compute_ci(procedure = edi_wald(), control = nomemo))
 	se0 = p$cached_values$s_beta_hat_T
 	est0 = p$cached_values$beta_hat_T
 	expect_true(is.finite(se0))
@@ -90,12 +93,12 @@ test_that("the count-likelihood block guard makes asymptotic outputs NA without 
 	expect_identical(p$cached_values$s_beta_hat_T, se0)
 	expect_identical(p$cached_values$beta_hat_T, est0)
 	expect_true(is.na(p$get_standard_error()))
-	expect_true(all(is.na(inf$compute_ci(procedure = edi_wald()))))
-	expect_true(is.na(inf$compute_pval(procedure = edi_wald())))
+	expect_true(all(is.na(inf$compute_ci(procedure = edi_wald(), control = nomemo))))
+	expect_true(is.na(inf$compute_pval(procedure = edi_wald(), control = nomemo)))
 	expect_false(inf$is_nonestimable("any"))
 	expect_identical(p$cached_values$s_beta_hat_T, se0)
 
 	# lifting the guard restores the original Wald interval
 	p$count_likelihood_block_asymp_unsupported = function() FALSE
-	expect_equal(edi_result_strip(inf$compute_ci(procedure = edi_wald())), ci0)
+	expect_equal(edi_result_strip(inf$compute_ci(procedure = edi_wald(), control = nomemo)), ci0)
 })

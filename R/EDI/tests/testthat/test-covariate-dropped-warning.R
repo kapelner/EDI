@@ -117,19 +117,22 @@ test_that("non-separated data and collinear-only drops stay silent", {
 })
 
 test_that("resampling on a dropped-covariate fit never repeats the warning", {
+	# DECISION-v1.1.0-TODO-299af (a): the estimate warns once per object; a resampling verb call runs on an
+	# isolated work object and warns once per call, never once per draw (B = 51 draws here).
 	des = fx_blocking_incidence(TRUE)
 	inf = InferenceIncidProbitRegr$new(des, verbose = FALSE)
 	inf$num_cores = 1L
+	boot_p = function(o) o$compute_pval(procedure = edi_bootstrap(B = 51L), control = edi_control(show_progress = FALSE))
 	res = catch_drop_warnings({
 		inf$compute_estimate()
-		edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 51L)))
+		boot_p(inf)
 	})
-	expect_length(res$warnings, 1L)
-	# a resampling call first on a fresh object warns at most once (the full fit), never per draw
+	expect_length(res$warnings, 2L)
+	# a resampling call first on a fresh object warns once for that call (the full fit), never per draw
 	inf2 = InferenceIncidProbitRegr$new(des, verbose = FALSE)
 	inf2$num_cores = 1L
-	res2 = catch_drop_warnings(edi_result_strip(inf2$compute_pval(procedure = edi_bootstrap(B = 51L))))
-	expect_lte(length(res2$warnings), 1L)
+	res2 = catch_drop_warnings(boot_p(inf2))
+	expect_length(res2$warnings, 1L)
 	# the helper itself is silent while a resampling operation is active
 	priv = InferenceIncidProbitRegr$new(des, verbose = FALSE)$.__enclos_env__$private
 	priv$active_resampling_operation = "non_param_boot"

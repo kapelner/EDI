@@ -290,17 +290,3 @@ test_that("TODO-119 scale-mismatch classes never get a randomization-CI attempt"
 	expect_true("compute_ci:randomization" %in% do.call(comprehensive_rand_ci_class_attempts, args))
 })
 
-test_that("TODO-119 / G6 exact 0/1 proportion refusal is read from the package predicate", {
-	f <- comprehensive_rand_ci_refused_for_exact_zero_one
-	expect_true(f("proportion", TRUE, c(0, 0.4, 0.6)))
-	expect_true(f("proportion", TRUE, c(0.4, 1)))
-	expect_false(f("proportion", TRUE, c(0.05, 0.5, 0.95)))
-	expect_false(f("proportion", FALSE, c(0, 0.5, 1)))
-	expect_false(f("continuous", TRUE, c(0, 1)))
-	# classes overriding the generic rand CI (no refusal there) are not skipped
-	expect_false(f("proportion", TRUE, c(0, 0.5, 1), uses_generic_rand_ci = FALSE))
-	generic <- EDI:::InferenceRandCI$public_methods$compute_rand_confidence_interval
-	expect_true(comprehensive_rand_ci_uses_generic_implementation(list(compute_rand_confidence_interval = generic)))
-	expect_false(comprehensive_rand_ci_uses_generic_implementation(list(compute_rand_confidence_interval = function(...) NULL)))
-	expect_false(comprehensive_rand_ci_uses_generic_implementation(list()))
-})

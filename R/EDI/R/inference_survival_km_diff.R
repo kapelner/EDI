@@ -20,14 +20,14 @@
 #' raised once by every call that returns that \code{NA} (silent inside
 #' resampling, where a draw that loses its median just counts as unusable). When both medians are reached but a Brookmeyer-Crowley bound is
 #' non-finite, the Wald-style confidence interval and p-value methods
-#' (\code{$compute_asymp_confidence_interval()}, \code{$compute_asymp_two_sided_pval()})
+#' (\code{$compute_ci()}, \code{$compute_pval()} with \code{procedure = edi_wald()})
 #' return \code{NA}, with the reason recorded and an
 #' \code{edi_wald_unavailable_warning} on each call; before EDI 1.0.6 they fell back to a
 #' nonparametric bootstrap. The
 #' jackknife-Wald methods are unreliable for a median and are often \code{NA},
 #' with an \code{edi_km_jackknife_na_warning} giving the reason; prefer the
-#' bootstrap. A convenience method,
-#' \code{$compute_asymp_log_rank_two_sided_pval_for_treatment_effect()}, is also
+#' bootstrap. A convenience procedure,
+#' \code{$compute_pval(procedure = edi_asymp(test = "log_rank"))}, is also
 #' provided for the log-rank p-value on the same fitted survival curves. For
 #' \strong{left- or interval-censored} data, the point estimate instead comes
 #' from a Turnbull NPMLE median contrast (\code{interval::icfit()}, via
@@ -35,12 +35,12 @@
 #' intervals \eqn{[y, y]} rather than dropped, and unusable rows are excluded
 #' with a warning), which has no closed-form standard error —
 #' inference on that path relies entirely on the nonparametric bootstrap:
-#' \code{$compute_asymp_confidence_interval()} and
-#' \code{$compute_asymp_two_sided_pval()} return the bootstrap interval and
+#' \code{$compute_ci(procedure = edi_wald())} and
+#' \code{$compute_pval(procedure = edi_wald())} return the bootstrap interval and
 #' p-value there. The Bayesian bootstrap
-#' (\code{$compute_bayesian_bootstrap_confidence_interval()},
-#' \code{$compute_bayesian_bootstrap_two_sided_pval()} and
-#' \code{$approximate_bayesian_bootstrap_distribution_beta_hat_T()}) stops
+#' (\code{procedure = edi_bootstrap(weights = "bayesian")} in
+#' \code{$compute_ci()}, \code{$compute_pval()} and
+#' \code{$compute_se()}) stops
 #' with an error on left- or interval-censored data, because \code{interval::icfit()} has no weights argument; use the
 #' nonparametric bootstrap there instead. On right-censored data it is
 #' unaffected.
@@ -91,34 +91,6 @@ InferenceSurvivalKMDiff = define_inference_class(
 		"Wald"
 	),
 	public = list(
-		#' @description Uses the shared randomization two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		#'   When a median is not reached the p-value is \code{NA} with an
-		#'   \code{edi_km_median_not_reached_warning} on every call.
-		#'   Every argument is passed to, and documented in,
-		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}\code{$compute_rand_two_sided_pval()}.
-		#' @param r Number of randomization draws.
-		#' @param delta Null shift of the treatment effect (on the log scale for survival).
-		#' @param transform_responses Response transform; see \code{InferenceRand}.
-		#' @param na.rm Whether to drop non-finite reference statistics.
-		#' @param show_progress Show progress.
-		#' @param permutations Pre-computed assignment draws, or \code{NULL} to draw them from the design;
-		#'   see \code{InferenceRand}.
-		#' @param zero_one_logit_clamp Clamp used by the \code{"logit"} transform; see \code{InferenceRand}.
-		#' @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"}.
-		#' @return The randomization p-value, or \code{NA} (with the warning above) when the
-		#'   median is not reached.
-		compute_rand_two_sided_pval = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
-			edi_estimate_type_gate(self, private, "other", "compute_rand_two_sided_pval")
-			# Same arguments as InferenceRand$compute_rand_two_sided_pval (written out, not copied with
-			# formals<-, which drops the srcref roxygen needs).
-			n0 = private$km_median_warn_count()
-			out = private$rand_pval_impl(r = r, delta = delta, transform_responses = transform_responses, na.rm = na.rm,
-				show_progress = show_progress, permutations = permutations, zero_one_logit_clamp = zero_one_logit_clamp,
-				alternative = alternative)
-			if (!any(is.finite(out))) private$explain_median_na(n0)
-			out
-		},
 		#' @description Initialize Kaplan-Meier median-difference survival inference
 		#'   and prepare treatment-group survival curves used by
 		#'   \code{\link[EDI:InferenceSurvivalKMDiff]{InferenceSurvivalKMDiff}}.
@@ -131,10 +103,8 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#' @param verbose If TRUE, print additional information.
 		#' @param smart_cold_start_default Whether to use smart cold start values by default.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw") {
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL) {
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 		},
 		#' @description Computes the class-specific mean or survival contrast; see
 		#'   \code{\link[EDI:InferenceMLEorKMSummaryTable]{InferenceMLEorKMSummaryTable}}.
@@ -189,249 +159,6 @@ InferenceSurvivalKMDiff = define_inference_class(
 			private$cached_values$beta_hat_T = private$weighted_survival_stat_diff(row_weights, requested_stat = "median")
 			private$cached_values$s_beta_hat_T = NA_real_
 			private$cached_values$beta_hat_T
-		},
-		#' @description Computes a Bayesian-bootstrap two-sided p-value for the
-		#'   difference in Kaplan-Meier medians.
-		#'
-		#' A weighted Kaplan-Meier curve can fail to reach 0.5 even when the
-		#' original sample has finite medians in both arms. Such a draw has no
-		#' finite median-difference estimate. This class therefore drops non-finite
-		#' weighted-median draws by default and requires at least
-		#' \code{min_number_usable_samples} finite draws. If too few remain, the
-		#' result is \code{NA_real_} with nonestimability reason
-		#' \code{"bayesian_bootstrap_too_few_finite_estimates"}. It also requires
-		#' at least \code{min_fraction_usable_samples} (default 95\%) of the \code{B}
-		#' draws to be finite; below that the result is \code{NA_real_}
-		#' with reason \code{"bayesian_bootstrap_too_few_valid_replicates_fraction"}. Set
-		#' \code{na.rm = FALSE} to retain the generic fail-on-any-nonfinite policy.
-		#'
-		#' @param delta Null median difference. Default 0.
-		#' @param B Number of Bayesian-bootstrap replicates. Default 501.
-		#' @param type Bayesian-bootstrap p-value type.
-		#' @param na.rm Whether to discard non-finite weighted-median draws. Defaults
-		#'   to \code{TRUE} for this estimator.
-		#' @param show_progress Whether to display a progress bar.
-		#' @param min_number_usable_samples Minimum number of finite draws required.
-		#' @param weighting_unit_type Optional Bayesian-bootstrap weighting-unit
-		#'   scheme.
-		#' @param min_fraction_usable_samples Minimum fraction of the \code{B} draws that
-		#'   must be finite when \code{na.rm = TRUE}. Default 0.95. See
-		#'   \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.
-		#' @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"}: a one-sided
-		#'   p-value is the single tail of the signed statistic ((1 + count) / (1 + B) for the percentile
-		#'   and studentized types, the normal tail for \code{"wald"}, the BCa-adjusted normal tail for
-		#'   \code{"bca"}); \code{"symmetric"} has none (v1.1.0-TODO-299, plan §4b).
-		#' @return A numeric two-sided p-value, or \code{NA_real_} when too few
-		#'   finite draws remain.
-		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"){
-			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
-			# v1.0.6-TODO-49: under left-/interval-censoring every weighted draw stops (see
-			# compute_estimate_with_bootstrap_weights()), the draw loop turns those errors into NA
-			# draws, and with na.rm = TRUE the p-value came back NA with no warning. Stop up front.
-			if (isTRUE(private$has_general_censoring)) {
-				stop(
-					class(self)[1L], ": the Bayesian bootstrap is not supported for left-/interval-censored survival data ",
-					"(interval::icfit() has no weights argument). Use compute_bootstrap_two_sided_pval() instead."
-				)
-			}
-			private$bayesian_boot_compute_two_sided_pval(
-				delta = delta,
-				B = B,
-				type = type,
-				na.rm = na.rm,
-				show_progress = show_progress,
-				min_number_usable_samples = min_number_usable_samples,
-				weighting_unit_type = weighting_unit_type,
-				min_fraction_usable_samples = min_fraction_usable_samples,
-				alternative = alternative
-			)
-		},
-		#' @description Computes a (1 - alpha)-level confidence interval for the difference in Kaplan-Meier
-		#' median survival times (treatment minus control).
-		#'
-		#' The Brookmeyer-Crowley confidence interval \eqn{[l_i, u_i]} at level
-		#' \code{1 - alpha} is obtained for each group's median separately via
-		#' \code{survival::survfit} (log-transformed, survfit's default). The two
-		#' groups are independent by design, and the intervals are combined by MOVER
-		#' (Zou and Donner, 2008), which keeps each side's half-width rather than
-		#' forcing a symmetric interval:
-		#' \eqn{[d - \sqrt{(\hat m_T - l_T)^2 + (u_C - \hat m_C)^2},
-		#' d + \sqrt{(u_T - \hat m_T)^2 + (\hat m_C - l_C)^2}]} with
-		#' \eqn{d = \hat m_T - \hat m_C}.
-		#'
-		#' When either group's median is not reached (its Kaplan-Meier curve does not
-		#' fall to 0.5) the estimate is \code{NA} and so is this interval, with an
-		#' \code{edi_km_median_not_reached_warning} (see the class description). When
-		#' both medians are reached but a Brookmeyer-Crowley bound is \code{NA}, the
-		#' interval is \code{NA} too, with an \code{edi_wald_unavailable_warning} (no
-		#' bootstrap is substituted). On left- or interval-censored
-		#' data, which have no analytic standard error, this is the nonparametric
-		#' bootstrap interval (see the class description).
-		#'
-		#' @param alpha           The significance level; the confidence level is 1 - \code{alpha}.
-		#'   Default is 0.05.
-		#'
-		#' @return  A numeric vector of length 2 giving the (lower, upper) confidence bounds
-		#' 			for the difference in median survival times, on the original time scale.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			if (should_run_asserts()) {
-				assert_open_unit_interval(alpha)
-			}
-			n0 = private$km_median_warn_count()
-			private$shared()
-			# The Turnbull median contrast has no analytic SE; its documented variance
-			# strategy is the bootstrap (TODO-8, interval_censored_survival_response.md).
-			if (isTRUE(private$has_general_censoring)) {
-				return(self$compute_bootstrap_confidence_interval(alpha = alpha))
-			}
-			# v1.0.6-TODO-225: right-censored data used to fall back to the bootstrap here;
-			# a Wald request gets Wald or NA. A median that is not reached keeps its own
-			# edi_km_median_not_reached_warning, so it gets no second warning.
-			# v1.0.7-TODO-182: every call that returns NA says why. The median warning fires once
-			# per fit inside shared(), so a second call (or an estimate computed first) returned a
-			# silent NA; explain_median_na() re-raises it. The Wald-unavailable warning has no
-			# per-object flag (DECISION-v1.0.7-TODO-182 (a)).
-			if (!is.finite(private$cached_values$beta_hat_T)) {
-				private$explain_median_na(n0)
-				ci = edi_na_ci(alpha)
-				names(ci) = edi_ci_names(alpha)
-				return(ci)
-			}
-			if (is.na(private$cached_values$s_beta_hat_T)) {
-				return(edi_wald_unavailable_na(self, private, alpha = alpha, reason = "km_brookmeyer_crowley_bound_unavailable"))
-			}
-			arms = private$km_median_arm_bounds(alpha)
-			if (is.null(arms)) {
-				return(edi_wald_unavailable_na(self, private, alpha = alpha, reason = "km_brookmeyer_crowley_bound_unavailable"))
-			}
-			hw = private$mover_half_widths(arms)
-			d = private$cached_values$beta_hat_T
-			ci = c(d - hw[["lower"]], d + hw[["upper"]])
-			names(ci) = edi_ci_names(alpha)
-			ci
-		},
-		#' @description Computes a Wald-style 2-sided p-value based on the median difference
-		#' and the side-specific standard error of the MOVER interval: the 95\% MOVER
-		#' half-width on the side of the estimate that \code{delta} lies on, divided by
-		#' \eqn{z_{0.975}}. The test therefore agrees exactly with
-		#' \code{$compute_asymp_confidence_interval(alpha = 0.05)} (its p-value is 0.05
-		#' at either bound); at other levels the two are close but not exact inverses,
-		#' because each arm's interval changes shape with its level. \code{NA} (with an
-		#' \code{edi_km_median_not_reached_warning}) when a median is not reached, and
-		#' \code{NA} with an \code{edi_wald_unavailable_warning} under the same
-		#' conditions as the confidence interval; the bootstrap p-value
-		#' on left- or interval-censored data.
-		#'
-		#' @param delta The null difference to test against. Default is 0.
-		#'
-		#' @return  The approximate frequentist p-value
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			n0 = private$km_median_warn_count()
-			private$shared()
-			if (isTRUE(private$has_general_censoring)) {
-				# No analytic SE on this path (see compute_asymp_confidence_interval()). Drop
-				# non-finite replicates like the CI does (subject to the bootstrap's
-				# usable-fraction guard), since this method takes no na.rm (v1.0.6-TODO-193).
-				return(self$compute_bootstrap_two_sided_pval(delta = delta, na.rm = TRUE))
-			}
-			# v1.0.7-TODO-182: explain the NA on every call (see compute_asymp_confidence_interval()).
-			if (!is.finite(private$cached_values$beta_hat_T)) {
-				private$explain_median_na(n0)
-				return(NA_real_)
-			}
-			if (is.na(private$cached_values$s_beta_hat_T)) {
-				# v1.0.6-TODO-225: was a bootstrap fallback.
-				return(edi_wald_unavailable_na(self, private, reason = "km_brookmeyer_crowley_bound_unavailable"))
-			}
-			edi_warn_cluster_independence_once(self, private, "wald")
-			d = private$cached_values$beta_hat_T
-			# Side-specific SE from the 95% MOVER half-widths: the side of the
-			# estimate that delta lies on is the side whose bound it is tested against.
-			hw = private$mover_half_widths(private$cached_values$km_median_arms_95)
-			se = (if (delta <= d) hw[["lower"]] else hw[["upper"]]) / stats::qnorm(0.975)
-			if (!is.finite(d) || !is.finite(se) || se <= 0) return(NA_real_)
-			2 * stats::pnorm(-abs(d - delta) / se)
-		},
-		#' @description Computes a 2-sided p-value via the log rank test
-		#'
-		#' @param delta The null difference to test against. For any
-		#'   treatment effect at all this is set to zero (the default).
-		#'
-		#' @return  The approximate frequentist p-value
-		compute_asymp_log_rank_two_sided_pval_for_treatment_effect = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			# Owner ruling 2026-12-03: refused through the registry, whether or not assertions are on.
-			edi_stop_nonzero_delta_unsupported(self, "log_rank", delta)
-			if (isTRUE(private$has_general_censoring)) {
-				stop(
-					"The log-rank p-value convenience method is not supported for left-/interval-censored ",
-					"survival data on InferenceSurvivalKMDiff (survival::survdiff() assumes ordinary ",
-					"right-censoring); use InferenceSurvivalLogRank instead, which dispatches through ",
-					"interval::ictest() for this case."
-				)
-			}
-			survival_obj = survival::Surv(private$y, private$dead)
-			surv_diff = survival::survdiff(survival_obj ~ private$w)
-			surv_diff$pvalue
-		},
-		#' @description Uses the shared randomization confidence-interval contract; see
-		#'   \code{InferenceRandCI}.
-		#'
-		#' @param alpha The confidence level in the computed confidence
-		#'   interval is 1 - \code{alpha}. The default is 0.05.
-		#' @param  r  	The number of randomization vectors. The default is 501.
-		#' @param  pval_epsilon  		The bisection algorithm tolerance. The default is 0.005.
-		#' @param  show_progress  	Show a text progress indicator.
-		#' @param ci_search_control Unused.
-		#' @return  A 1 - alpha sized frequentist confidence interval
-		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
-			edi_estimate_type_gate(self, private, "other", "compute_rand_confidence_interval")
-			edi_stop_unsupported_procedure(self, "randomization_ci")
-		},
-		#' @description Jackknife-Wald confidence interval; see
-		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}. The jackknife is
-		#'   unreliable for a median (leave-one-out medians take only a few distinct
-		#'   values, and the jackknife variance of a sample median is inconsistent), so
-		#'   it often returns \code{NA}; when it does, a warning of class
-		#'   \code{edi_km_jackknife_na_warning} (also an \code{edi_procedure_na_warning})
-		#'   gives the reason: the jackknife bias exceeds twice its standard error, or
-		#'   some leave-one-out estimates are \code{NA} because deleting a unit leaves an
-		#'   arm whose median is not reached. When the full-data median is itself not
-		#'   reached only the \code{edi_km_median_not_reached_warning} is raised.
-		#'   The bootstrap interval is the better choice for this estimator.
-		#' @param alpha Significance level; the confidence level is \code{1 - alpha}.
-		#'   Default 0.05.
-		#' @param unit Deletion unit passed to the shared jackknife. Default
-		#'   \code{"auto"}, which chooses a design-aware unit automatically; see
-		#'   \code{InferenceJackknife}.
-		#' @return A length-2 numeric jackknife-Wald confidence interval, or
-		#'   \code{c(NA, NA)} (with the warning above).
-		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
-			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
-			private$jackknife_wald_with_reason(function() private$jackknife_wald_ci_impl(alpha = alpha, unit = unit), unit)
-		},
-		#' @description Jackknife-Wald two-sided p-value; see
-		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}. Unreliable for a
-		#'   median for the same reasons as the interval; when the result is \code{NA}
-		#'   an \code{edi_km_jackknife_na_warning} gives the reason (see
-		#'   \code{$compute_jackknife_wald_confidence_interval()}). Prefer
-		#'   \code{$compute_bootstrap_two_sided_pval()}.
-		#' @param delta Null treatment-effect value (difference in medians). Default 0.
-		#' @param unit Deletion unit passed to the shared jackknife. Default
-		#'   \code{"auto"}, which chooses a design-aware unit automatically; see
-		#'   \code{InferenceJackknife}.
-		#' @return A two-sided jackknife-Wald p-value, or \code{NA} (with the warning
-		#'   above).
-		compute_jackknife_wald_two_sided_pval = function(delta = 0, unit = "auto"){
-			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
-			private$jackknife_wald_with_reason(function() private$jackknife_wald_pval_impl(delta = delta, unit = unit), unit)
 		}
 	),
 	private = list(
@@ -478,7 +205,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 		jackknife_wald_one_sided = function(delta, unit, alternative){
 			private$jackknife_wald_with_reason(function() private$jackknife_wald_pval_core(delta = delta, unit = unit, alternative = alternative), unit)
 		},
-		rand_pval_impl = InferenceRand$public_methods$compute_rand_two_sided_pval,
+		rand_pval_impl = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
 		# v1.0.7-TODO-182: how many edi_km_median_not_reached_warnings this fit has raised, so a
 		# public method can tell whether shared() just explained the NA it is about to return.
 		km_median_warn_count = function() private$cached_values$km_median_warn_count %||% 0L,
@@ -489,8 +216,8 @@ InferenceSurvivalKMDiff = define_inference_class(
 			if (private$km_median_warn_count() > n0) return(invisible(FALSE))
 			private$warn_km_median_not_reached_once()
 		},
-		jackknife_wald_ci_impl = InferenceJackknife$public_methods$compute_jackknife_wald_confidence_interval,
-		jackknife_wald_pval_impl = InferenceJackknife$public_methods$compute_jackknife_wald_two_sided_pval,
+		jackknife_wald_ci_impl = InferenceJackknife$private_methods$compute_jackknife_wald_confidence_interval_private,
+		jackknife_wald_pval_impl = InferenceJackknife$private_methods$compute_jackknife_wald_two_sided_pval_private,
 		# v1.0.6-TODO-66: the jackknife-Wald result was NA with no warning on plain uncensored
 		# data. Cause: leave-one-out KM medians take only three values per arm (the deleted
 		# subject is below, at or above the median), with uneven gaps, so the (n - 1)-scaled
@@ -517,7 +244,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 			msg = paste0(
 				class(self)[1L], ": the jackknife-Wald result is NA because ", why, ". ",
 				if (is.finite(private$cached_values$beta_hat_T %||% NA_real_))
-					"Use compute_bootstrap_confidence_interval() / compute_bootstrap_two_sided_pval() instead. "
+					"Use compute_ci(procedure = edi_bootstrap()) / compute_pval(procedure = edi_bootstrap()) instead. "
 				else "Use InferenceSurvivalRestrictedMeanDiff (difference in restricted mean survival time) instead. ",
 				"Suppress with suppressWarnings(expr, classes = \"edi_km_jackknife_na_warning\")."
 			)
@@ -581,7 +308,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 				"values, so the jackknife bias and variance of a median are unreliable (the jackknife variance of a sample median is inconsistent)"
 			)
 		},
-		bayesian_boot_compute_two_sided_pval = InferenceBayesianBootstrap$public_methods$compute_bayesian_bootstrap_two_sided_pval,
+		bayesian_boot_compute_two_sided_pval = InferenceBayesianBootstrap$private_methods$compute_bayesian_bootstrap_two_sided_pval_private,
 		supports_interval_or_left_censored_data = function() TRUE,
 		compute_fast_rand_bootstrap_distr = function(y0_full, rand_bootstrap_draws, delta, transform_responses, zero_one_logit_clamp = .Machine$double.eps){
 			# compute_survival_stat_diff_rand_bootstrap_parallel_cpp() assumes
@@ -635,37 +362,37 @@ InferenceSurvivalKMDiff = define_inference_class(
 			dead = private$dead
 			w    = private$w
 			alpha = 0.05 # standard anchor for SE back-calculation
-			
+
 			# Use a single grouped survfit call to match canonical R performance path
 			fit = tryCatch(survival::survfit(survival::Surv(y, dead) ~ w, conf.int = 1 - alpha), error = function(e) NULL)
-			
+
 			if (is.null(fit)){
 				private$cached_values$s_beta_hat_T = NA_real_
 				return(invisible(NULL))
 			}
-			
+
 			q = stats::quantile(fit, 0.5)
 			strata_names = rownames(q$lower)
-			
+
 			# Extract bounds for treatment (w=1) and control (w=0)
 			idx_T = which(strata_names == "w=1")
 			idx_C = which(strata_names == "w=0")
-			
+
 			if (length(idx_T) != 1L || length(idx_C) != 1L) {
 				private$cached_values$s_beta_hat_T = NA_real_
 				return(invisible(NULL))
 			}
-			
+
 			lo_T = as.numeric(q$lower[idx_T, 1])
 			hi_T = as.numeric(q$upper[idx_T, 1])
 			lo_C = as.numeric(q$lower[idx_C, 1])
 			hi_C = as.numeric(q$upper[idx_C, 1])
-			
+
 			if (!is.finite(lo_T) || !is.finite(hi_T) || !is.finite(lo_C) || !is.finite(hi_C)){
 				private$cached_values$s_beta_hat_T = NA_real_
 				return(invisible(NULL))
 			}
-			
+
 			z = stats::qnorm(1 - alpha / 2)
 			arms_95 = c(
 				m_T = as.numeric(q$quantile[idx_T, 1]), l_T = lo_T, u_T = hi_T,
@@ -857,17 +584,291 @@ InferenceSurvivalKMDiff = define_inference_class(
 				}
 			}
 			NA_real_
+		},
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		#   When a median is not reached the p-value is \code{NA} with an
+		#   \code{edi_km_median_not_reached_warning} on every call.
+		#   Every argument is passed to, and documented in,
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}\code{$compute_rand_two_sided_pval()}.
+		# @param r Number of randomization draws.
+		# @param delta Null shift of the treatment effect (on the log scale for survival).
+		# @param transform_responses Response transform; see \code{InferenceRand}.
+		# @param na.rm Whether to drop non-finite reference statistics.
+		# @param show_progress Show progress.
+		# @param permutations Pre-computed assignment draws, or \code{NULL} to draw them from the design;
+		#   see \code{InferenceRand}.
+		# @param zero_one_logit_clamp Clamp used by the \code{"logit"} transform; see \code{InferenceRand}.
+		# @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"}.
+		# @return The randomization p-value, or \code{NA} (with the warning above) when the
+		#   median is not reached.
+		compute_rand_two_sided_pval_private = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_two_sided_pval")
+			# Same arguments as InferenceRand$compute_rand_two_sided_pval (written out, not copied with
+			# formals<-, which drops the srcref roxygen needs).
+			n0 = private$km_median_warn_count()
+			out = private$rand_pval_impl(r = r, delta = delta, transform_responses = transform_responses, na.rm = na.rm,
+				show_progress = show_progress, permutations = permutations, zero_one_logit_clamp = zero_one_logit_clamp,
+				alternative = alternative)
+			if (!any(is.finite(out))) private$explain_median_na(n0)
+			out
+		},
+		# @description Computes a Bayesian-bootstrap two-sided p-value for the
+		#   difference in Kaplan-Meier medians.
+		#
+		# A weighted Kaplan-Meier curve can fail to reach 0.5 even when the
+		# original sample has finite medians in both arms. Such a draw has no
+		# finite median-difference estimate. This class therefore drops non-finite
+		# weighted-median draws by default and requires at least
+		# \code{min_number_usable_samples} finite draws. If too few remain, the
+		# result is \code{NA_real_} with nonestimability reason
+		# \code{"bayesian_bootstrap_too_few_finite_estimates"}. It also requires
+		# at least \code{min_fraction_usable_samples} (default 95\%) of the \code{B}
+		# draws to be finite; below that the result is \code{NA_real_}
+		# with reason \code{"bayesian_bootstrap_too_few_valid_replicates_fraction"}. Set
+		# \code{na.rm = FALSE} to retain the generic fail-on-any-nonfinite policy.
+		#
+		# @param delta Null median difference. Default 0.
+		# @param B Number of Bayesian-bootstrap replicates. Default 501.
+		# @param type Bayesian-bootstrap p-value type.
+		# @param na.rm Whether to discard non-finite weighted-median draws. Defaults
+		#   to \code{TRUE} for this estimator.
+		# @param show_progress Whether to display a progress bar.
+		# @param min_number_usable_samples Minimum number of finite draws required.
+		# @param weighting_unit_type Optional Bayesian-bootstrap weighting-unit
+		#   scheme.
+		# @param min_fraction_usable_samples Minimum fraction of the \code{B} draws that
+		#   must be finite when \code{na.rm = TRUE}. Default 0.95. See
+		#   \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.
+		# @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"}: a one-sided
+		#   p-value is the single tail of the signed statistic ((1 + count) / (1 + B) for the percentile
+		#   and studentized types, the normal tail for \code{"wald"}, the BCa-adjusted normal tail for
+		#   \code{"bca"}); \code{"symmetric"} has none (v1.1.0-TODO-299, plan §4b).
+		# @return A numeric two-sided p-value, or \code{NA_real_} when too few
+		#   finite draws remain.
+		compute_bayesian_bootstrap_two_sided_pval_private = function(delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"){
+			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
+			# v1.0.6-TODO-49: under left-/interval-censoring every weighted draw stops (see
+			# compute_estimate_with_bootstrap_weights()), the draw loop turns those errors into NA
+			# draws, and with na.rm = TRUE the p-value came back NA with no warning. Stop up front.
+			if (isTRUE(private$has_general_censoring)) {
+				stop(
+					class(self)[1L], ": the Bayesian bootstrap is not supported for left-/interval-censored survival data ",
+					"(interval::icfit() has no weights argument). Use compute_pval(procedure = edi_bootstrap()) instead."
+				)
+			}
+			private$bayesian_boot_compute_two_sided_pval(
+				delta = delta,
+				B = B,
+				type = type,
+				na.rm = na.rm,
+				show_progress = show_progress,
+				min_number_usable_samples = min_number_usable_samples,
+				weighting_unit_type = weighting_unit_type,
+				min_fraction_usable_samples = min_fraction_usable_samples,
+				alternative = alternative
+			)
+		},
+		# @description Computes a (1 - alpha)-level confidence interval for the difference in Kaplan-Meier
+		# median survival times (treatment minus control).
+		#
+		# The Brookmeyer-Crowley confidence interval \eqn{[l_i, u_i]} at level
+		# \code{1 - alpha} is obtained for each group's median separately via
+		# \code{survival::survfit} (log-transformed, survfit's default). The two
+		# groups are independent by design, and the intervals are combined by MOVER
+		# (Zou and Donner, 2008), which keeps each side's half-width rather than
+		# forcing a symmetric interval:
+		# \eqn{[d - \sqrt{(\hat m_T - l_T)^2 + (u_C - \hat m_C)^2},
+		# d + \sqrt{(u_T - \hat m_T)^2 + (\hat m_C - l_C)^2}]} with
+		# \eqn{d = \hat m_T - \hat m_C}.
+		#
+		# When either group's median is not reached (its Kaplan-Meier curve does not
+		# fall to 0.5) the estimate is \code{NA} and so is this interval, with an
+		# \code{edi_km_median_not_reached_warning} (see the class description). When
+		# both medians are reached but a Brookmeyer-Crowley bound is \code{NA}, the
+		# interval is \code{NA} too, with an \code{edi_wald_unavailable_warning} (no
+		# bootstrap is substituted). On left- or interval-censored
+		# data, which have no analytic standard error, this is the nonparametric
+		# bootstrap interval (see the class description).
+		#
+		# @param alpha           The significance level; the confidence level is 1 - \code{alpha}.
+		#   Default is 0.05.
+		#
+		# @return  A numeric vector of length 2 giving the (lower, upper) confidence bounds
+		# 			for the difference in median survival times, on the original time scale.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			n0 = private$km_median_warn_count()
+			private$shared()
+			# The Turnbull median contrast has no analytic SE; its documented variance
+			# strategy is the bootstrap (TODO-8, interval_censored_survival_response.md).
+			if (isTRUE(private$has_general_censoring)) {
+				return(private$compute_bootstrap_confidence_interval_private(alpha = alpha))
+			}
+			# v1.0.6-TODO-225: right-censored data used to fall back to the bootstrap here;
+			# a Wald request gets Wald or NA. A median that is not reached keeps its own
+			# edi_km_median_not_reached_warning, so it gets no second warning.
+			# v1.0.7-TODO-182: every call that returns NA says why. The median warning fires once
+			# per fit inside shared(), so a second call (or an estimate computed first) returned a
+			# silent NA; explain_median_na() re-raises it. The Wald-unavailable warning has no
+			# per-object flag (DECISION-v1.0.7-TODO-182 (a)).
+			if (!is.finite(private$cached_values$beta_hat_T)) {
+				private$explain_median_na(n0)
+				ci = edi_na_ci(alpha)
+				names(ci) = edi_ci_names(alpha)
+				return(ci)
+			}
+			if (is.na(private$cached_values$s_beta_hat_T)) {
+				return(edi_wald_unavailable_na(self, private, alpha = alpha, reason = "km_brookmeyer_crowley_bound_unavailable"))
+			}
+			arms = private$km_median_arm_bounds(alpha)
+			if (is.null(arms)) {
+				return(edi_wald_unavailable_na(self, private, alpha = alpha, reason = "km_brookmeyer_crowley_bound_unavailable"))
+			}
+			hw = private$mover_half_widths(arms)
+			d = private$cached_values$beta_hat_T
+			ci = c(d - hw[["lower"]], d + hw[["upper"]])
+			names(ci) = edi_ci_names(alpha)
+			ci
+		},
+		# @description Computes a Wald-style 2-sided p-value based on the median difference
+		# and the side-specific standard error of the MOVER interval: the 95\% MOVER
+		# half-width on the side of the estimate that \code{delta} lies on, divided by
+		# \eqn{z_{0.975}}. The test therefore agrees exactly with
+		# \code{$compute_asymp_confidence_interval(alpha = 0.05)} (its p-value is 0.05
+		# at either bound); at other levels the two are close but not exact inverses,
+		# because each arm's interval changes shape with its level. \code{NA} (with an
+		# \code{edi_km_median_not_reached_warning}) when a median is not reached, and
+		# \code{NA} with an \code{edi_wald_unavailable_warning} under the same
+		# conditions as the confidence interval; the bootstrap p-value
+		# on left- or interval-censored data.
+		#
+		# @param delta The null difference to test against. Default is 0.
+		#
+		# @return  The approximate frequentist p-value
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			n0 = private$km_median_warn_count()
+			private$shared()
+			if (isTRUE(private$has_general_censoring)) {
+				# No analytic SE on this path (see compute_asymp_confidence_interval()). Drop
+				# non-finite replicates like the CI does (subject to the bootstrap's
+				# usable-fraction guard), since this method takes no na.rm (v1.0.6-TODO-193).
+				return(private$compute_bootstrap_two_sided_pval_private(delta = delta, na.rm = TRUE))
+			}
+			# v1.0.7-TODO-182: explain the NA on every call (see compute_asymp_confidence_interval()).
+			if (!is.finite(private$cached_values$beta_hat_T)) {
+				private$explain_median_na(n0)
+				return(NA_real_)
+			}
+			if (is.na(private$cached_values$s_beta_hat_T)) {
+				# v1.0.6-TODO-225: was a bootstrap fallback.
+				return(edi_wald_unavailable_na(self, private, reason = "km_brookmeyer_crowley_bound_unavailable"))
+			}
+			edi_warn_cluster_independence_once(self, private, "wald")
+			d = private$cached_values$beta_hat_T
+			# Side-specific SE from the 95% MOVER half-widths: the side of the
+			# estimate that delta lies on is the side whose bound it is tested against.
+			hw = private$mover_half_widths(private$cached_values$km_median_arms_95)
+			se = (if (delta <= d) hw[["lower"]] else hw[["upper"]]) / stats::qnorm(0.975)
+			if (!is.finite(d) || !is.finite(se) || se <= 0) return(NA_real_)
+			2 * stats::pnorm(-abs(d - delta) / se)
+		},
+		# @description Computes a 2-sided p-value via the log rank test
+		#
+		# @param delta The null difference to test against. For any
+		#   treatment effect at all this is set to zero (the default).
+		#
+		# @return  The approximate frequentist p-value
+		compute_asymp_log_rank_two_sided_pval_for_treatment_effect_private = function(delta = 0){
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			# Owner ruling 2026-12-03: refused through the registry, whether or not assertions are on.
+			edi_stop_nonzero_delta_unsupported(self, "log_rank", delta)
+			if (isTRUE(private$has_general_censoring)) {
+				stop(
+					"The log-rank p-value convenience method is not supported for left-/interval-censored ",
+					"survival data on InferenceSurvivalKMDiff (survival::survdiff() assumes ordinary ",
+					"right-censoring); use InferenceSurvivalLogRank instead, which dispatches through ",
+					"interval::ictest() for this case."
+				)
+			}
+			survival_obj = survival::Surv(private$y, private$dead)
+			surv_diff = survival::survdiff(survival_obj ~ private$w)
+			surv_diff$pvalue
+		},
+		# @description Uses the shared randomization confidence-interval contract; see
+		#   \code{InferenceRandCI}.
+		#
+		# @param alpha The confidence level in the computed confidence
+		#   interval is 1 - \code{alpha}. The default is 0.05.
+		# @param  r  	The number of randomization vectors. The default is 501.
+		# @param  pval_epsilon  		The bisection algorithm tolerance. The default is 0.005.
+		# @param  show_progress  	Show a text progress indicator.
+		# @param ci_search_control Unused.
+		# @return  A 1 - alpha sized frequentist confidence interval
+		compute_rand_confidence_interval_private = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_confidence_interval")
+			edi_stop_unsupported_procedure(self, "randomization_ci")
+		},
+		# @description Jackknife-Wald confidence interval; see
+		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}. The jackknife is
+		#   unreliable for a median (leave-one-out medians take only a few distinct
+		#   values, and the jackknife variance of a sample median is inconsistent), so
+		#   it often returns \code{NA}; when it does, a warning of class
+		#   \code{edi_km_jackknife_na_warning} (also an \code{edi_procedure_na_warning})
+		#   gives the reason: the jackknife bias exceeds twice its standard error, or
+		#   some leave-one-out estimates are \code{NA} because deleting a unit leaves an
+		#   arm whose median is not reached. When the full-data median is itself not
+		#   reached only the \code{edi_km_median_not_reached_warning} is raised.
+		#   The bootstrap interval is the better choice for this estimator.
+		# @param alpha Significance level; the confidence level is \code{1 - alpha}.
+		#   Default 0.05.
+		# @param unit Deletion unit passed to the shared jackknife. Default
+		#   \code{"auto"}, which chooses a design-aware unit automatically; see
+		#   \code{InferenceJackknife}.
+		# @return A length-2 numeric jackknife-Wald confidence interval, or
+		#   \code{c(NA, NA)} (with the warning above).
+		compute_jackknife_wald_confidence_interval_private = function(alpha = 0.05, unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
+			private$jackknife_wald_with_reason(function() private$jackknife_wald_ci_impl(alpha = alpha, unit = unit), unit)
+		},
+		# @description Jackknife-Wald two-sided p-value; see
+		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}. Unreliable for a
+		#   median for the same reasons as the interval; when the result is \code{NA}
+		#   an \code{edi_km_jackknife_na_warning} gives the reason (see
+		#   \code{$compute_jackknife_wald_confidence_interval()}). Prefer
+		#   \code{$compute_bootstrap_two_sided_pval()}.
+		# @param delta Null treatment-effect value (difference in medians). Default 0.
+		# @param unit Deletion unit passed to the shared jackknife. Default
+		#   \code{"auto"}, which chooses a design-aware unit automatically; see
+		#   \code{InferenceJackknife}.
+		# @return A two-sided jackknife-Wald p-value, or \code{NA} (with the warning
+		#   above).
+		compute_jackknife_wald_two_sided_pval_private = function(delta = 0, unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
+			private$jackknife_wald_with_reason(function() private$jackknife_wald_pval_impl(delta = delta, unit = unit), unit)
 		}
 	),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_bayesian_bootstrap_two_sided_pval",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_rand_confidence_interval", "compute_rand_two_sided_pval",
-			"compute_jackknife_wald_confidence_interval", "compute_jackknife_wald_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_rand_two_sided_pval_private",
+			"compute_bayesian_bootstrap_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_rand_confidence_interval_private",
+			"compute_jackknife_wald_confidence_interval_private",
+			"compute_jackknife_wald_two_sided_pval_private",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
 			"supports_reusable_bootstrap_worker", "create_bootstrap_worker_state",

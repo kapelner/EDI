@@ -66,7 +66,8 @@ test_that("a p-value and a CI from the same resampling spec and seed share their
 	bp = ols$compute_pval(procedure = b)
 	bc = ols$compute_ci(procedure = b)
 	expect_equal(resampled_draws(bp), resampled_draws(bc))
-	# bare calls use the object's seed, so repeated bare resampling calls agree
+	# bare calls use the object's seed (here none, so the design's seed, DECISION-v1.1.0-TODO-299ag), so
+	# repeated bare resampling calls agree
 	o2 = unified_api_fixture_object("InferenceContinOLS")$duplicate()
 	o2$.__enclos_env__$private$seed = NULL
 	r1 = o2$compute_pval(procedure = edi_randomization(r = 49))

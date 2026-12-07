@@ -44,7 +44,7 @@ test_that("Weibull Frailty Inference works for KK designs", {
 	expect_true(is.finite(est_multi_onelik))
 
 	# 5. Likelihood tests are now enabled for OneLik
-	expect_true("lik_ratio" %in% inf_univ_onelik$get_supported_testing_types())
+	expect_true("lik_ratio" %in% edi_test_removed_method(inf_univ_onelik, "get_supported_testing_types")())
 	pv_lr  <- inf_univ_onelik$compute_pval(procedure = edi_asymp(test = "lik_ratio"))
 	pv_sc  <- inf_univ_onelik$compute_pval(procedure = edi_asymp(test = "score"))
 	pv_gr  <- inf_univ_onelik$compute_pval(procedure = edi_asymp(test = "gradient"))

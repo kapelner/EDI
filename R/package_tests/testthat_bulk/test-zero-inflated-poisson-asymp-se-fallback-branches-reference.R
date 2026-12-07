@@ -101,7 +101,7 @@ test_that("a finite get_standard_error() repopulates a missing cached SE before 
 		f$priv$cached_values$s_beta_hat_T <- NA_real_
 		est
 	})
-	ci <- f$inf$compute_ci(procedure = edi_wald())
+	ci <- edi_test_removed_method(f$inf, "compute_asymp_confidence_interval")()
 	expect_equal(f$priv$cached_values$s_beta_hat_T, 0.5)
 	expect_equal(as.numeric(ci), ref_z_or_t(f$priv, est), tolerance = 1e-10)
 })
@@ -117,21 +117,22 @@ test_that("the count-likelihood guard makes both asymptotic outputs unavailable"
 
 test_that("marginal estimands use the cached SE when finite and are unavailable (no fallback) when not", {
 	f <- zip_fixture()
-	est <- edi_result_strip(f$inf$compute_estimate(estimand = "marginal_mean_diff"))
+	edi_test_set_estimand(f$inf, "marginal_mean_diff")
+	est <- f$inf$compute_estimate()
 	s <- f$priv$cached_values$s_beta_hat_T
 	expect_true(is.finite(s) && s > 0)
-	ci <- f$inf$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald())
+	ci <- edi_test_removed_method(f$inf, "compute_asymp_confidence_interval")()
 	expect_equal(as.numeric(ci), ref_z_or_t(f$priv, est), tolerance = 1e-10)
 	z <- est / s
 	df <- f$priv$cached_values$df
 	ref_p <- if (is.null(df) || !is.finite(df)) 2 * pnorm(-abs(z)) else 2 * pt(-abs(z), df)
-	expect_equal(edi_result_strip(f$inf$compute_pval(estimand = "marginal_mean_diff", procedure = edi_wald())), ref_p, tolerance = 1e-10)
+	expect_equal(edi_test_removed_method(f$inf, "compute_asymp_two_sided_pval")(), ref_p, tolerance = 1e-10)
 
 	stub_public(f$inf, "compute_estimate", function(estimate_only = FALSE) {
 		f$priv$cached_values$s_beta_hat_T <- NA_real_
 		est
 	})
 	stub_public(f$inf, "compute_bootstrap_confidence_interval", function(...) stop("bootstrap must not be called"))
-	expect_true(all(is.na(f$inf$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald()))))
-	expect_true(is.na(f$inf$compute_pval(estimand = "marginal_mean_diff", procedure = edi_wald())))
+	expect_true(all(is.na(edi_test_removed_method(f$inf, "compute_asymp_confidence_interval")())))
+	expect_true(is.na(edi_test_removed_method(f$inf, "compute_asymp_two_sided_pval")()))
 })

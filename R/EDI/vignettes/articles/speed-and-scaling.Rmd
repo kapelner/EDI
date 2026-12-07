@@ -431,7 +431,7 @@ ones for the reported analysis.
 `InferenceSuite$run_all_inference()` runs every applicable class and method by
 default, including the resampling methods at full replicate counts, which can
 take minutes. (Paths known to be very slow, listed in
-`EDI_COMPREHENSIVE_SLOW_PATHS`, are left out unless you request them.) Three
+`EDI_COMPREHENSIVE_SLOW_PATHS`, are left out unless you request them.) Four
 arguments keep it manageable:
 
 - `procedures = list(edi_wald(), edi_asymp(test = "score"), edi_asymp(test = "lik_ratio"))`
@@ -440,6 +440,8 @@ arguments keep it manageable:
   and marks its row `"timeout"`. R checks the limit only between R-level
   operations, so one long call into compiled code can overrun it.
 - `classes =` and `exclude_classes =` choose which classes to fit.
+- `quantities = c("estimate", "se", "pval")` skips the confidence intervals, whose
+  search re-runs a test many times per bound and is often most of the cost.
 
 ```{r suite, eval = FALSE}
 suite = InferenceSuite$new(des)

@@ -94,7 +94,7 @@ test_that("bootstrap randomization null draws that drop the rare covariate are f
 	inf = rare_covariate_beta_fixture()
 	expect_true(is.finite(inf$compute_estimate()))
 	set.seed(2)
-	dbg = suppressWarnings(inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 100, debug = TRUE, show_progress = FALSE))
+	dbg = suppressWarnings(edi_test_removed_method(inf, "approximate_rand_bootstrap_distribution_beta_hat_T")(B = 100, debug = TRUE, show_progress = FALSE))
 	expect_length(dbg$values, 100L)
 	expect_identical(sum(!is.finite(dbg$values)), 0L)
 })

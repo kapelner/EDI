@@ -7,7 +7,7 @@
 # applies to. The spec constructors and edi_validate_call() check arguments against this table and
 # nothing else (§4c), and the checkmate assertions are generated from it (edi_schema_check()), so the
 # constructor gate and the verb gate cannot drift. What a CLASS supports (a subset of these values)
-# lives in the class-support table (unified_api_class_support_generated.R); values that are legal
+# lives in the class-support table (declared per class in unified_api_class_support.R); values that are legal
 # here but not supported by a class are refused when the verb runs, with the classed
 # edi_unsupported_procedure error. The vocabulary beyond the plan's first draft is the owner's
 # DECISION-v1.1.0-TODO-299j / -299k (plan §4a).
@@ -51,7 +51,8 @@ EDI_UNIFIED_PREDICATES = new.env(parent = emptyenv())
 #'   capability(verb, mode, spec)                 registry capability the call needs
 #'   supported_values(arg, ctx)                   class-supported subset of a choice argument (NULL = no restriction)
 #'   pre_validate(inf, spec, verb, support)       refusals before resolution
-#'   resolve(ctx)                                 list(args, seed_needed, method): every "auto" made concrete
+#'   resolve(ctx)                                 list(args, seed_needed, method, attrs): every "auto" made concrete;
+#'                                                `attrs` are resolved values set as attributes of the spec
 #'   post_validate(inf, spec, verb, support)      refusals after resolution
 #'   value_predicates                             list(list(arg, values, requires)) evaluated by the validator
 #'   one_sided(spec, support, inf)                TRUE when alternative = "less" / "greater" is wired
@@ -100,7 +101,7 @@ edi_unified_family_hook = function(family, hook) {
 #' @keywords internal
 #' @noRd
 EDI_UNIFIED_VERB_SCHEMA = list(
-	alpha = edi_schema_arg("number", lower = 0, upper = 1, default = 0.05, verbs = "ci"),
+	alpha = edi_schema_arg("number", lower = .Machine$double.xmin, upper = 1, default = 0.05, verbs = "ci"),  # 1.0.x: (double.xmin, 1)
 	delta = edi_schema_arg("number", default = 0, verbs = "pval"),
 	alternative = edi_schema_arg("choice", c("two.sided", "less", "greater"), default = "two.sided", verbs = "pval")
 )
@@ -219,6 +220,9 @@ edi_schema_check_arg = function(arg, value, where, name) {
 		legal = c(if (identical(arg$default, "auto") || arg$kind == "seed") "auto", arg$values, names(arg$aliases))
 		if (arg$kind == "count") legal = c(legal, sprintf("an integer >= %s", format(arg$lower %||% 0)))
 		if (arg$kind == "number") legal = c(legal, sprintf("a number in [%s, %s]", format(arg$lower %||% -Inf), format(arg$upper %||% Inf)))
+		# A schema argument may name the replacement for a value form the 1.0.x methods took (`list_hint`:
+		# the list-valued m / b selector, DECISION-v1.1.0-TODO-299ad (c)).
+		if (is.list(value) && !is.null(arg$list_hint)) res = paste0(res, ". ", arg$list_hint)
 		edi_stop_invalid_argument(where, name, value, legal, detail = res)
 	}
 	if (is.character(value) && length(value) == 1L && !is.null(arg$aliases) && value %in% names(arg$aliases)) {
@@ -338,6 +342,15 @@ edi_as_spec = function(procedure, where = "procedure") {
 #' @export
 format.edi_spec = function(x, ...) {
 	a = x$args
+	# An argument whose schema entry lists `print_omit` values is left out of the printed spec while it holds one
+	# of them (DECISION-v1.1.0-TODO-294f: edi_wald()'s nuisance = "held_fixed", the value every 1.0.x Wald SE
+	# means), so the spec text of every existing call is unchanged; the value stays in the spec and its memo key.
+	sch = EDI_UNIFIED_FAMILY_SCHEMA[[x$family]]$args
+	omit = vapply(names(a), function(nm) {
+		po = sch[[nm]]$print_omit
+		!is.null(po) && is.character(a[[nm]]) && length(a[[nm]]) == 1L && a[[nm]] %in% po
+	}, logical(1))
+	a = a[!omit]
 	shown = vapply(names(a), function(nm) {
 		v = a[[nm]]
 		txt = if (is.null(v)) "NULL" else if (inherits(v, "edi_spec")) format(v) else if (is.function(v)) "<function>" else if (is.list(v)) "<list>" else if (is.character(v)) paste0("\"", v, "\"") else paste(format(v), collapse = ",")
@@ -349,6 +362,9 @@ format.edi_spec = function(x, ...) {
 #' @export
 print.edi_spec = function(x, ...) {
 	cat(format(x), "\n", sep = "")
+	# procedure_used(result) carries the call's resolved estimand spec (Phase 4 item R2)
+	es = attr(x, "estimand", exact = TRUE)
+	if (inherits(es, "edi_estimand")) cat("estimand: ", format(es), "\n", sep = "")
 	invisible(x)
 }
 
@@ -363,4 +379,192 @@ print.edi_numerics = function(x, ...) {
 	set = unclass(x)[!vapply(unclass(x), function(v) is.character(v) && identical(v, "auto"), logical(1))]
 	cat("edi_numerics(", paste(vapply(names(set), function(nm) paste0(nm, " = ", paste(format(set[[nm]]), collapse = ",")), character(1)), collapse = ", "), ")\n", sep = "")
 	invisible(x)
+}
+
+# ---- fit specs (DECISION-v1.1.0-TODO-5i (c)) --------------------------------------------------------
+# The `fit` argument of every verb names how the model is fitted, as a spec object. v1.1.0 has exactly
+# one fit, edi_ml() (plain maximum likelihood, every class's fit today), the default; it changes no
+# result. edi_firth(), edi_median_br() and edi_ridge(lambda = ) / L1 / elastic net follow in v1.4.0
+# (release_v1_4_0.md TODO-14), each declaring in the registry which classes and procedures support it.
+# The fit is part of the memo key, so a later fit gets its own cache entries.
+
+EDI_UNIFIED_FIT_CONSTRUCTORS = c(ml = "edi_ml")
+
+#' Model-fit specification for the unified inference verbs
+#'
+#' \code{edi_ml()} is plain maximum likelihood (for the non-likelihood classes, the class's own
+#' estimating equation): the fit every class uses, and the default \code{fit} of
+#' \code{compute_estimate()}, \code{compute_se()}, \code{compute_pval()}, \code{compute_ci()} and
+#' \code{get_summary()}. It is the only fit in this release and changes no result; penalized and
+#' adjusted-score fits (Firth, median bias reduction, ridge / lasso / elastic net) are planned
+#' (DECISION-v1.1.0-TODO-5i).
+#'
+#' @return An object of class \code{edi_fit}.
+#' @export
+edi_ml = function() {
+	structure(list(fit = "ml", args = list()), class = c("edi_fit_ml", "edi_fit"))
+}
+
+#' Validate a verb's `fit` argument: a supported fit spec, else an edi_invalid_argument error naming edi_ml().
+#' @keywords internal
+#' @noRd
+edi_as_fit = function(fit, where = "fit") {
+	if (inherits(fit, "edi_fit") && is.list(fit) && is.character(fit$fit) && length(fit$fit) == 1L &&
+			fit$fit %in% names(EDI_UNIFIED_FIT_CONSTRUCTORS)) {
+		return(fit)
+	}
+	edi_stop_invalid_argument(where, "fit", fit, "edi_ml()",
+		"`fit` takes a fit spec; the only fit available is edi_ml() (plain maximum likelihood).")
+}
+
+#' The memo-key material of a fit spec.
+#' @keywords internal
+#' @noRd
+edi_unified_fit_key = function(fit) {
+	if (is.null(fit)) fit = edi_ml()
+	list(fit$fit, fit$args)
+}
+
+#' @export
+format.edi_fit = function(x, ...) {
+	a = x$args
+	shown = vapply(names(a), function(nm) paste0(nm, " = ", paste(format(a[[nm]]), collapse = ",")), character(1))
+	paste0(EDI_UNIFIED_FIT_CONSTRUCTORS[[x$fit]] %||% paste0("edi_", x$fit), "(", paste(shown, collapse = ", "), ")")
+}
+
+#' @export
+print.edi_fit = function(x, ...) {
+	cat(format(x), "\n", sep = "")
+	invisible(x)
+}
+
+# ---- procedure keys (v1.1.0-TODO-299 Phase 4) -------------------------------------------------------------
+# Each procedure implementation the verbs dispatch to, keyed by family and verb ("<family>[:<mode>]:<verb>"),
+# with the private method that implements it and the 1.0.x public method it replaced (kept for the
+# migration map, the golden corpus and messages only). The class-support table's `method_defaults` are keyed
+# by these keys; edi_procedure_private_name() turns a key into the private method the dispatch calls.
+
+#' @keywords internal
+#' @noRd
+EDI_PROCEDURE_KEYS = list(
+	"wald:ci" = c(private = "compute_wald_confidence_interval_private", legacy = "compute_wald_confidence_interval"),
+	"wald:pval" = c(private = "compute_wald_two_sided_pval_private", legacy = "compute_wald_two_sided_pval"),
+	"wald:jackknife:ci" = c(private = "compute_jackknife_wald_confidence_interval_private", legacy = "compute_jackknife_wald_confidence_interval"),
+	"wald:jackknife:pval" = c(private = "compute_jackknife_wald_two_sided_pval_private", legacy = "compute_jackknife_wald_two_sided_pval"),
+	"asymp:dispatch:ci" = c(private = "compute_asymp_confidence_interval_private", legacy = "compute_asymp_confidence_interval"),
+	"asymp:dispatch:pval" = c(private = "compute_asymp_two_sided_pval_private", legacy = "compute_asymp_two_sided_pval"),
+	"asymp:score:ci" = c(private = "compute_score_confidence_interval_private", legacy = "compute_score_confidence_interval"),
+	"asymp:score:pval" = c(private = "compute_score_two_sided_pval_private", legacy = "compute_score_two_sided_pval"),
+	"asymp:gradient:ci" = c(private = "compute_gradient_confidence_interval_private", legacy = "compute_gradient_confidence_interval"),
+	"asymp:gradient:pval" = c(private = "compute_gradient_two_sided_pval_private", legacy = "compute_gradient_two_sided_pval"),
+	"asymp:lik_ratio:ci" = c(private = "compute_lik_ratio_confidence_interval_private", legacy = "compute_lik_ratio_confidence_interval"),
+	"asymp:lik_ratio:pval" = c(private = "compute_lik_ratio_two_sided_pval_private", legacy = "compute_lik_ratio_two_sided_pval"),
+	"asymp:lik_ratio_bartlett:ci" = c(private = "compute_lik_ratio_bartlett_confidence_interval_private", legacy = "compute_lik_ratio_bartlett_confidence_interval"),
+	"asymp:lik_ratio_bartlett:pval" = c(private = "compute_lik_ratio_bartlett_two_sided_pval_private", legacy = "compute_lik_ratio_bartlett_two_sided_pval"),
+	"asymp:lik_ratio_bartlett_approx:ci" = c(private = "compute_lik_ratio_bartlett_approx_confidence_interval_private", legacy = "compute_lik_ratio_bartlett_approx_confidence_interval"),
+	"asymp:lik_ratio_bartlett_approx:pval" = c(private = "compute_lik_ratio_bartlett_approx_two_sided_pval_private", legacy = "compute_lik_ratio_bartlett_approx_two_sided_pval"),
+	"asymp:lik_ratio_bartlett_exact:ci" = c(private = "compute_lik_ratio_bartlett_exact_confidence_interval_private", legacy = "compute_lik_ratio_bartlett_exact_confidence_interval"),
+	"asymp:lik_ratio_bartlett_exact:pval" = c(private = "compute_lik_ratio_bartlett_exact_two_sided_pval_private", legacy = "compute_lik_ratio_bartlett_exact_two_sided_pval"),
+	"asymp:log_rank:pval" = c(private = "compute_asymp_log_rank_two_sided_pval_for_treatment_effect_private", legacy = "compute_asymp_log_rank_two_sided_pval_for_treatment_effect"),
+	"param_bootstrap:lik_ratio:ci" = c(private = "compute_lik_ratio_bootstrap_confidence_interval_private", legacy = "compute_lik_ratio_bootstrap_confidence_interval"),
+	"param_bootstrap:lik_ratio:pval" = c(private = "compute_lik_ratio_bootstrap_two_sided_pval_private", legacy = "compute_lik_ratio_bootstrap_two_sided_pval"),
+	"param_bootstrap:estimate:ci" = c(private = "compute_param_bootstrap_confidence_interval_private", legacy = "compute_param_bootstrap_confidence_interval"),
+	"param_bootstrap:estimate:pval" = c(private = "compute_param_bootstrap_pval_private", legacy = "compute_param_bootstrap_pval"),
+	"param_bootstrap:estimate:estimate" = c(private = "estimate_type_param_bootstrap", legacy = "compute_param_bootstrap_estimate"),
+	"bootstrap:ci" = c(private = "compute_bootstrap_confidence_interval_private", legacy = "compute_bootstrap_confidence_interval"),
+	"bootstrap:pval" = c(private = "compute_bootstrap_two_sided_pval_private", legacy = "compute_bootstrap_two_sided_pval"),
+	"bootstrap:draws" = c(private = "approximate_bootstrap_distribution_beta_hat_T_private", legacy = "approximate_bootstrap_distribution_beta_hat_T"),
+	"bootstrap:bayesian:ci" = c(private = "compute_bayesian_bootstrap_confidence_interval_private", legacy = "compute_bayesian_bootstrap_confidence_interval"),
+	"bootstrap:bayesian:pval" = c(private = "compute_bayesian_bootstrap_two_sided_pval_private", legacy = "compute_bayesian_bootstrap_two_sided_pval"),
+	"bootstrap:bayesian:draws" = c(private = "approximate_bayesian_bootstrap_distribution_beta_hat_T_private", legacy = "approximate_bayesian_bootstrap_distribution_beta_hat_T"),
+	"bootstrap:m_out_of_n:ci" = c(private = "compute_m_out_of_n_bootstrap_confidence_interval_private", legacy = "compute_m_out_of_n_bootstrap_confidence_interval"),
+	"bootstrap:m_out_of_n:pval" = c(private = "compute_m_out_of_n_bootstrap_two_sided_pval_private", legacy = "compute_m_out_of_n_bootstrap_two_sided_pval"),
+	"bootstrap:m_out_of_n:draws" = c(private = "approximate_m_out_of_n_bootstrap_distribution_beta_hat_T_private", legacy = "approximate_m_out_of_n_bootstrap_distribution_beta_hat_T"),
+	"subsampling:ci" = c(private = "compute_subsampling_confidence_interval_private", legacy = "compute_subsampling_confidence_interval"),
+	"subsampling:pval" = c(private = "compute_subsampling_two_sided_pval_private", legacy = "compute_subsampling_two_sided_pval"),
+	"subsampling:draws" = c(private = "approximate_subsampling_distribution_beta_hat_T_private", legacy = "approximate_subsampling_distribution_beta_hat_T"),
+	"subsampling:sensitivity" = c(private = "compute_subsampling_sensitivity_private", legacy = "compute_subsampling_sensitivity"),
+	"randomization:ci" = c(private = "compute_rand_confidence_interval_private", legacy = "compute_rand_confidence_interval"),
+	"randomization:pval" = c(private = "compute_rand_two_sided_pval_private", legacy = "compute_rand_two_sided_pval"),
+	"randomization:draws" = c(private = "approximate_randomization_distribution_beta_hat_T_private", legacy = "approximate_randomization_distribution_beta_hat_T"),
+	"rand_bootstrap:ci" = c(private = "compute_rand_bootstrap_confidence_interval_private", legacy = "compute_rand_bootstrap_confidence_interval"),
+	"rand_bootstrap:pval" = c(private = "compute_rand_bootstrap_two_sided_pval_private", legacy = "compute_rand_bootstrap_two_sided_pval"),
+	"rand_bootstrap:draws" = c(private = "approximate_rand_bootstrap_distribution_beta_hat_T_private", legacy = "approximate_rand_bootstrap_distribution_beta_hat_T"),
+	"exact:ci" = c(private = "compute_exact_confidence_interval_private", legacy = "compute_exact_confidence_interval"),
+	"exact:pval" = c(private = "compute_exact_two_sided_pval_for_treatment_effect_private", legacy = "compute_exact_two_sided_pval_for_treatment_effect"),
+	"jackknife:se" = c(private = "compute_jackknife_std_error_private", legacy = "compute_jackknife_std_error"),
+	"jackknife:draws" = c(private = "jackknife_replicates_private", legacy = "approximate_jackknife_distribution_beta_hat_T"),
+	"jackknife:estimate" = c(private = "estimate_type_jackknife_bc", legacy = "compute_jackknife_estimate"),
+	"jackknife:bias" = c(private = "estimate_type_jackknife_bias", legacy = "compute_jackknife_bias_estimate")
+)
+
+#' The private method implementing a procedure key.
+#' @keywords internal
+#' @noRd
+edi_procedure_private_name = function(key) {
+	k = EDI_PROCEDURE_KEYS[[key]]
+	if (is.null(k)) stop("unknown procedure key \"", key, "\"", call. = FALSE)
+	k[["private"]]
+}
+
+#' The 1.0.x public method a procedure key replaced (for messages, the migration map and the golden corpus).
+#' @keywords internal
+#' @noRd
+edi_procedure_legacy_name = function(key) EDI_PROCEDURE_KEYS[[key]][["legacy"]] %||% key
+
+#' The procedure key of a 1.0.x method name (the golden corpus and the migration map are keyed by those).
+#' @keywords internal
+#' @noRd
+edi_procedure_key_of_legacy = function(legacy) {
+	keys = names(EDI_PROCEDURE_KEYS)
+	leg = vapply(EDI_PROCEDURE_KEYS, `[[`, character(1), "legacy")
+	keys[match(legacy, leg)]
+}
+
+#' How a message names a procedure that internal code still labels by its 1.0.x method name (estimate-type
+#' gates, NA warnings, failure caches): the verb call that runs it, e.g.
+#' "compute_bootstrap_confidence_interval" -> "compute_ci(procedure = edi_bootstrap())". A name that is not a
+#' 1.0.x procedure method is returned as "name()".
+#' @keywords internal
+#' @noRd
+edi_procedure_call_label = function(name) {
+	nm = sub("\\(\\)$", "", as.character(name)[1L])
+	key = edi_procedure_key_of_legacy(nm)
+	if (is.na(key)) return(paste0(nm, "()"))
+	edi_procedure_label(key)
+}
+
+#' Like edi_procedure_call_label(), but any other label (a family name such as "wald", a context such as
+#' "bootstrap") is returned unchanged.
+#' @keywords internal
+#' @noRd
+edi_procedure_display = function(name) {
+	nm = sub("\\(\\)$", "", as.character(name)[1L])
+	if (is.na(edi_procedure_key_of_legacy(nm))) return(as.character(name)[1L])
+	edi_procedure_call_label(nm)
+}
+
+#' How a message names a procedure key: the verb call that runs it (e.g. "compute_ci(procedure =
+#' edi_bootstrap(weights = \"bayesian\"))"); the draws and diagnostics keys by their accessor.
+#' @keywords internal
+#' @noRd
+edi_procedure_label = function(key) {
+	parts = strsplit(key, ":", fixed = TRUE)[[1L]]
+	if (length(parts) < 2L) return(key)
+	family = parts[1L]; verb = parts[length(parts)]; mode = if (length(parts) == 3L) parts[2L] else NULL
+	args = if (is.null(mode)) "" else switch(family,
+		asymp = if (identical(mode, "dispatch")) "" else sprintf("test = \"%s\"", mode),
+		bootstrap = if (identical(mode, "bayesian")) "weights = \"bayesian\"" else if (identical(mode, "m_out_of_n")) "m = \"auto\"" else "",
+		param_bootstrap = sprintf("statistic = \"%s\"", mode),
+		wald = if (identical(mode, "jackknife")) "se = edi_jackknife()" else "",
+		"")
+	spec = sprintf("edi_%s(%s)", family, args)
+	switch(verb,
+		ci = sprintf("compute_ci(procedure = %s)", spec),
+		pval = sprintf("compute_pval(procedure = %s)", spec),
+		se = sprintf("compute_se(procedure = %s)", spec),
+		estimate = sprintf("compute_estimate(procedure = %s)", spec),
+		draws = sprintf("resampled_draws() of %s", spec),
+		sensitivity = sprintf("get_subsampling_sensitivity(procedure = %s)", spec),
+		key)
 }

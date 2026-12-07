@@ -2,14 +2,13 @@
 # randomization family agent (R/package_tests/unified_api_golden/PHASE2_FILE_OWNERSHIP.md). Registers
 # schema entries, constructors and hooks with edi_register_unified_family().
 
-# DECISION-v1.1.0-TODO-299k: `shift` replaces 1.0.x transform_responses. "auto" resolves by response
-# type (EDI_RAND_AUTO_SHIFT_BY_RESPONSE in inference_all_abstract_rand.R: logit for proportion,
-# multiplicative for count and survival, additive otherwise), exactly as compute_rand_two_sided_pval()
-# resolves 1.0.x "none"; an explicit value always means that model (EDI_RAND_SHIFT_TRANSFORM). The
-# verb's delta is a real-line shift on that scale, null 0 (DECISION-v1.1.0-TODO-299l): a difference,
-# a log ratio or a log odds ratio. Domain checks are the named predicate rand_shift_domain.
-EDI_UNIFIED_SHIFT_ARG = edi_schema_arg("choice", names(EDI_RAND_SHIFT_TRANSFORM), verbs = c("pval", "ci"),
-	doc = "scale of the sharp-null shift (1.0.x transform_responses); delta is on this scale")
+# DECISION-v1.1.0-TODO-299t (c) (Phase 4 item R2): neither spec takes a `shift` (1.0.x transform_responses).
+# The sharp-null shift is the response type's, as released 1.0.x (edi_estimand_rand_shift(), unified_api_estimand.R;
+# DECISION-v1.1.0-TODO-299ah revised ruling): count and survival additively after the log transform, proportion after
+# the logit transform, continuous additively; refused (delta != 0 and the intervals) on ordinal responses. The
+# resolved shift rides on the resolved spec as its "rand_shift" attribute. The verb's delta is a real-line
+# shift on that scale, null 0 (DECISION-v1.1.0-TODO-299l): a difference, a log ratio or a log odds ratio.
+# The shift's domain is the estimand registry's named predicate rand_shift_domain.
 
 # edi_randomization(type = ): "standard" is 1.0.x type = NULL (DECISION-v1.1.0-TODO-299j).
 EDI_UNIFIED_RANDOMIZATION_TYPES = c("standard", "Zhang")
@@ -85,41 +84,102 @@ edi_rand_ci_fallback_note = function(source, alpha, reason) {
 
 # ---- shared hooks -------------------------------------------------------------------------------------
 
-#' The shift "auto" resolves to on this object.
+#' The 1.0.x "auto" shift of this object's response type (what the old methods' transform_responses = "none" means).
 #' @keywords internal
 #' @noRd
 edi_unified_auto_shift_for = function(inf) {
 	edi_rand_auto_shift(inf$.__enclos_env__$private$des_obj_priv_int$response_type)
 }
 
-#' Shifts the class supports for a call: every shift for a p-value whose old method takes
-#' transform_responses; for an interval only the response type's own scale, because the interval is on
-#' the estimand's scale only there (the CI code fixes the shift per response type, TODO-119 scale checks).
+#' The sharp-null shift of a resolved randomization-family spec (its "rand_shift" attribute, set from the
+#' call's estimand when the spec was resolved).
 #' @keywords internal
 #' @noRd
-edi_unified_supported_shifts = function(ctx, pval_method) {
-	auto = edi_unified_auto_shift_for(ctx$inf)
-	if (identical(ctx$verb, "ci")) return(auto)
-	f = ctx$inf[[pval_method]]
-	if (is.function(f) && "transform_responses" %in% names(formals(f))) names(EDI_RAND_SHIFT_TRANSFORM) else auto
+edi_unified_spec_shift = function(spec) attr(spec, "rand_shift", exact = TRUE)
+
+#' DECISION-v1.1.0-TODO-299ah: the call's resolved shift reaches the private implementations as the object's
+#' call-scoped `rand_call_shift` (edi_unified_with_state(), read by edi_rand_call_auto_transform() wherever they
+#' resolved 1.0.x transform_responses = "none"). A shift the ruling refuses (NA: ordinal)
+#' refuses a nonzero delta here; at delta = 0 every shift is the identity, so delta = 0 p-values run unchanged.
+#' @keywords internal
+#' @noRd
+edi_unified_check_rand_shift_delta = function(ctx) {
+	sh = edi_unified_spec_shift(ctx$spec)
+	delta = ctx$call$old_delta %||% ctx$call$delta %||% 0
+	# incidence keeps its 1.0.x refusals (v1.0.6-TODO-81 / -110: the implementations' own nonzero-delta reason)
+	if (identical(ctx$private$des_obj_priv_int$response_type, "incidence")) return(invisible(NULL))
+	if (is.character(sh) && is.na(sh) && (identical(ctx$verb, "ci") || !isTRUE(all.equal(as.numeric(delta), 0)))) {
+		edi_unified_refuse_rand_shift(ctx$self, ctx$spec$family, ctx$verb, ctx$call$estimand)
+	}
+	invisible(NULL)
 }
 
-#' The 1.0.x transform_responses argument for a resolved shift: passed only when it differs from what
-#' the old method's "none" resolves to, so auto calls reproduce 1.0.x exactly.
+#' The call state of the randomization families: the resolved shift (NULL when it is refused or absent).
 #' @keywords internal
 #' @noRd
-edi_unified_shift_old_arg = function(ctx) {
-	sh = ctx$a$shift
-	if (!is.character(sh) || !(sh %in% names(EDI_RAND_SHIFT_TRANSFORM))) return(NULL)
-	if (identical(sh, edi_unified_auto_shift_for(ctx$self))) return(NULL)
-	unname(EDI_RAND_SHIFT_TRANSFORM[[sh]])
+edi_unified_rand_call_state = function(self, call, st) {
+	sh = edi_unified_spec_shift(call$spec)
+	if (is.character(sh) && !is.na(sh)) st$rand_shift = sh
+	st
+}
+
+#' DECISION-v1.1.0-TODO-299ah: the refusal of a randomization interval, or a delta != 0 randomization p-value,
+#' whose sharp null has no shift on the estimand's scale.
+#' @keywords internal
+#' @noRd
+edi_unified_refuse_rand_shift = function(inf, family, verb, estimand = "conditional") {
+	rt = inf$.__enclos_env__$private$des_obj_priv_int$response_type
+	edi_unified_raise(inf, family, "rand_shift_undefined_for_response_type",
+		why = sprintf("an %s response has no sharp-null shift (its levels cannot be shifted; DECISION-v1.1.0-TODO-299ah); %s",
+			rt,
+			if (identical(verb, "ci")) "its randomization intervals are not offered" else "only delta = 0 is tested"),
+		label = if (identical(verb, "ci")) "a randomization interval" else "a nonzero delta")
+}
+
+#' The arguments the randomization specs no longer take (DECISION-v1.1.0-TODO-299t (c)): `shift` (Phase 2) and
+#' 1.0.x `transform_responses` raise edi_defunct_argument naming the replacement; anything else is an unknown
+#' argument (edi_invalid_argument), as for every spec.
+#' @keywords internal
+#' @noRd
+edi_stop_removed_spec_arguments = function(where, dots) {
+	if (!length(dots)) return(invisible(NULL))
+	nm = names(dots) %||% rep("", length(dots))
+	removed = intersect(nm, c("shift", "transform_responses"))
+	if (length(removed)) {
+		edi_stop_defunct_argument(where, removed[1L], paste0("the call's `estimand` instead (compute_pval(estimand = ) / compute_ci(estimand = )): ",
+			"the sharp-null shift is the estimand's scale (DECISION-v1.1.0-TODO-299t (c))"))
+	}
+	bad = if (any(!nzchar(nm))) "an unnamed argument" else nm[1L]
+	stop(edi_invalid_argument_condition(where, bad, dots[[1L]], character(), sprintf("%s has no argument %s.", where, bad)))
+}
+
+#' Resolve the call's sharp-null shift from its estimand (DECISION-v1.1.0-TODO-299t (c)): the resolve hooks
+#' return it as the spec's "rand_shift" attribute.
+#' @keywords internal
+#' @noRd
+edi_unified_resolve_rand_shift = function(ctx) {
+	edi_estimand_rand_shift(ctx$inf, ctx$estimand %||% "conditional")$shift
+}
+
+#' The estimand's shift must suit the response (the estimand registry's named predicate rand_shift_domain):
+#' refused before any draw otherwise.
+#' @keywords internal
+#' @noRd
+edi_unified_check_rand_shift_domain = function(inf, spec, verb) {
+	sh = edi_unified_spec_shift(spec)
+	if (!is.character(sh) || is.na(sh) || identical(sh, "additive")) return(invisible(NULL))
+	pred = get("rand_shift_domain", envir = EDI_UNIFIED_PREDICATES, inherits = FALSE)
+	if (isTRUE(pred$fn(inf, sh))) return(invisible(NULL))
+	edi_unified_raise(inf, spec$family, "rand_shift_domain_not_met",
+		why = sprintf("%s for compute_%s(): the estimand's sharp-null shift is %s, and %s", format(spec), verb, sh, pred$doc),
+		label = paste0("this ", EDI_UNIFIED_FAMILY_SCHEMA[[spec$family]]$label %||% spec$family, " procedure"))
 }
 
 #' The transform for an approximate_*_distribution draw plan (lazy draws only): "none" is additive there.
 #' @keywords internal
 #' @noRd
 edi_unified_shift_draws_arg = function(shift, delta) {
-	if (!is.character(shift) || isTRUE(all.equal(as.numeric(delta %||% 0), 0)) || identical(shift, "additive")) return(NULL)
+	if (!is.character(shift) || is.na(shift) || isTRUE(all.equal(as.numeric(delta %||% 0), 0)) || identical(shift, "additive")) return(NULL)
 	unname(EDI_RAND_SHIFT_TRANSFORM[[shift]])
 }
 
@@ -130,7 +190,7 @@ edi_unified_shift_draws_arg = function(shift, delta) {
 edi_unified_rand_ci_fallback_spec = function(ctx, note) {
 	inf = ctx$self
 	spec = if (identical(note$source, "asymptotic")) {
-		tt = tryCatch(inf$get_testing_type(), error = function(e) NULL)
+		tt = tryCatch(inf$.__enclos_env__$private$get_testing_type_private(), error = function(e) NULL)
 		if (is.character(tt) && tt %in% EDI_UNIFIED_FAMILY_SCHEMA$asymp$args$test$values) edi_asymp(test = tt) else edi_asymp()
 	} else edi_wald()
 	resolved = tryCatch(edi_resolve_spec(inf, spec, "ci", ctx$support, ctx$call$estimand %||% "conditional"), error = function(e) spec)
@@ -165,27 +225,11 @@ edi_unified_rand_family_dispatch = function(ctx, draws_after = NULL) {
 		if (!is.null(note)) {
 			out$procedure_used = edi_unified_rand_ci_fallback_spec(ctx, note)
 			out$diagnostics$ci_search_fallback = sprintf(paste0("the randomization CI search failed (%s), so on_search_failure = \"fallback\" ",
-				"returned the %s interval at level %g (computed with alpha = %g, the search's seed interval) instead of a randomization interval"),
-				note$reason, if (identical(note$source, "asymptotic")) "asymptotic" else "Wald", 1 - 2 * note$alpha, 2 * note$alpha)
+				"returned the %s interval at level %g instead of a randomization interval"),
+				note$reason, if (identical(note$source, "asymptotic")) "asymptotic" else "Wald", 1 - note$alpha)
 		}
 	}
 	out
-}
-
-#' One-sided bootstrap-randomization p-values need the old method to take `alternative` (a class
-#' override without it would silently return the two-sided p-value).
-#' @keywords internal
-#' @noRd
-edi_unified_assert_rand_bootstrap_one_sided = function(ctx) {
-	alt = ctx$call$alternative %||% "two.sided"
-	if (identical(alt, "two.sided")) return(invisible(NULL))
-	f = ctx$self$compute_rand_bootstrap_two_sided_pval
-	if (!(is.function(f) && "alternative" %in% names(formals(f)))) {
-		edi_unified_raise(ctx$self, "rand_bootstrap", "one_sided_not_supported",
-			why = sprintf("alternative = \"%s\": this class's bootstrap-randomization p-value has no one-sided form", alt),
-			label = "a one-sided p-value")
-	}
-	invisible(NULL)
 }
 
 edi_unified_randomization_statistic = function(inf) {
@@ -194,7 +238,7 @@ edi_unified_randomization_statistic = function(inf) {
 	if (is_est) "estimate" else "class_statistic"
 }
 
-#' The ci_search_control list for compute_rand_confidence_interval() from edi_numerics() (NULL when
+#' The ci_search_control list for compute_ci(procedure = edi_randomization()) from edi_numerics() (NULL when
 #' every entry is "auto": today's default control).
 #' @keywords internal
 #' @noRd
@@ -216,6 +260,8 @@ edi_unified_estimate_type_rule_randomization = function(inf, spec, verb, et, inf
 			sprintf("%s: %s is refused under estimate_type = \"%s\": that estimate is itself a resampling estimate (DECISION-v1.1.0-TODO-5e).",
 				class(inf)[1L], format(spec), et), et, procedure = format(spec)))
 	}
+	# Phase 4 item R3: the families whose statistic reads the type (vocabulary `families`)
+	if (!("randomization" %in% info$families)) return("other")
 	if (!identical(spec$args$statistic, "estimate")) {
 		return(edi_estimate_type_condition(inf, parent, sprintf("%s: %s is refused under estimate_type = \"%s\": the randomization statistic is not the estimate.",
 			class(inf)[1L], format(spec), et), et, procedure = format(spec)))
@@ -235,7 +281,6 @@ edi_register_unified_family("randomization",
 			permutations = edi_schema_arg("object", default = NULL, null_ok = TRUE, verbs = c("pval", "ci")),
 			seed = edi_schema_arg("seed", verbs = c("pval", "ci")),
 			pval_epsilon = edi_schema_arg("number", lower = .Machine$double.xmin, upper = 1, verbs = "ci"),  # 1.0.x: (double.xmin, 1)
-			shift = EDI_UNIFIED_SHIFT_ARG,
 			on_search_failure = edi_schema_arg("choice", EDI_UNIFIED_RANDOMIZATION_ON_SEARCH_FAILURE, default = "fallback", verbs = "ci",
 				doc = "what a randomization CI returns when its search cannot bracket the interval (DECISION-v1.1.0-TODO-299o)"),
 			se = edi_schema_arg("choice", EDI_UNIFIED_SE_VALUES, aliases = EDI_UNIFIED_SE_ALIASES, verbs = c("pval", "ci"))
@@ -243,27 +288,33 @@ edi_register_unified_family("randomization",
 	),
 	hooks = list(
 		capability = function(verb, mode, spec) if (identical(verb, "ci")) "randomization_ci" else "randomization_test",
+		call_state = edi_unified_rand_call_state,
 		post_validate = function(inf, spec, verb, support) {
+			edi_unified_check_rand_shift_domain(inf, spec, verb)
 			if (!identical(verb, "ci")) return(invisible(NULL))
 			response_type = inf$get_response_type()
 			if (!(response_type %in% c("count", "proportion"))) return(invisible(NULL))
 			if (!("randomization_ci" %in% get_effective_capabilities(class(inf)[1L]))) return(invisible(NULL))
 			reason = inference_randomization_ci_scale_mismatch(class(inf), response_type,
 				inference_uses_model_scale_randomization_transform(inf))
-			if (!is.null(reason)) inference_stop_rand_ci_scale_mismatch(inf, response_type, reason)
+			if (!is.null(reason)) {
+				inference_stop_rand_ci_scale_mismatch(inf, response_type, reason, "compute_pval(procedure = edi_randomization())")
+			}
 		},
 		supported_values = function(arg, ctx) switch(arg,
 			type = if (identical(ctx$verb, "ci")) ctx$support$rand_ci_types else ctx$support$rand_pval_types,
 			statistic = c(edi_unified_randomization_statistic(ctx$inf),
-				# v1.1.0-TODO-267 (DECISION-v1.1.0-TODO-267 (a)): the KK CLMM classes' opt-in score statistic
-				# (1.0.x compute_rand_two_sided_pval(type = "score")), p-values only.
-				if (identical(ctx$verb, "pval") && is.function(ctx$inf$.__enclos_env__$private$compute_clmm_score_rand_pval)) "score"),
-			shift = edi_unified_supported_shifts(ctx, "compute_rand_two_sided_pval"),
+				# v1.1.0-TODO-300 (DECISION-v1.1.0-TODO-267 (a), generalized): the opt-in score statistic of every
+				# class with the score hook (1.0.x compute_rand_two_sided_pval(type = "score"), dispatched to the
+				# shared private compute_score_rand_pval()); and the score CI (plan TODO-13) where the hook takes delta
+				# (the additive-shift classes).
+				if (is.function(ctx$inf$.__enclos_env__$private$rand_score_residuals) && (identical(ctx$verb, "pval") ||
+					rand_score_hook_takes_delta(ctx$inf$.__enclos_env__$private))) "score"),
 			se = "not_applicable",
 			NULL),
 		resolve = function(ctx) {
 			a = ctx$args; is_auto = ctx$is_auto; ci = identical(ctx$verb, "ci")
-			method = if (ci) "compute_rand_confidence_interval" else "compute_rand_two_sided_pval"
+			method = if (ci) "randomization:ci" else "randomization:pval"
 			if (is_auto(a$r)) a$r = as.integer(ctx$method_default(method, "r") %||% 501L)
 			if (is_auto(a$type)) a$type = "standard"
 			if (is_auto(a$statistic)) a$statistic = edi_unified_randomization_statistic(ctx$inf)
@@ -273,17 +324,16 @@ edi_register_unified_family("randomization",
 				a$pval_epsilon = "not_applicable"
 				a$on_search_failure = "not_applicable"
 			}
-			if (is_auto(a$shift)) a$shift = edi_unified_auto_shift_for(ctx$inf)
 			if (is_auto(a$se)) a$se = "not_applicable"
-			list(args = a, seed_needed = TRUE, method = method)
+			list(args = a, seed_needed = TRUE, method = method, attrs = list(rand_shift = edi_unified_resolve_rand_shift(ctx)))
 		},
-		value_predicates = list(list(arg = "type", values = "Zhang", requires = "zhang_incidence_randomization"),
-			list(arg = "shift", values = c("multiplicative", "logit"), requires = "rand_shift_domain")),
+		value_predicates = list(list(arg = "type", values = "Zhang", requires = "zhang_incidence_randomization")),
 		# One-sided p-values (§4b): wired today for the standard randomization test.
-		one_sided = function(spec, support) isTRUE(support$rand_pval_has_alternative) && identical(spec$args$type, "standard"),
+		one_sided = function(spec, support) isTRUE(support$randomization_one_sided) && identical(spec$args$type, "standard"),
 		estimate_type_rule = edi_unified_estimate_type_rule_randomization,
 		old_args = function(ctx) {
 			a = ctx$a; add = ctx$add; ex = ctx$ex; call = ctx$call
+			edi_unified_check_rand_shift_delta(ctx)
 			x = c(ctx$scalar, ctx$ctrl[intersect(names(ctx$ctrl), c("show_progress", "na.rm"))])
 			x = add(x, "r", a$r, ex("r"))
 			if (identical(ctx$verb, "pval")) {
@@ -292,8 +342,6 @@ edi_register_unified_family("randomization",
 				x = add(x, "alternative", call$alternative, !identical(call$alternative, "two.sided"))
 				x = add(x, "permutations", a$permutations, !is.null(a$permutations))
 				x = add(x, "zero_one_logit_clamp", ctx$numerics$zero_one_logit_clamp, !is.null(ctx$numerics$zero_one_logit_clamp))
-				tr = edi_unified_shift_old_arg(ctx)
-				x = add(x, "transform_responses", tr, !is.null(tr))
 			} else {
 				x$na.rm = NULL
 				x = add(x, "pval_epsilon", a$pval_epsilon, ex("pval_epsilon"))
@@ -306,32 +354,44 @@ edi_register_unified_family("randomization",
 			a = ctx$a
 			# A CI search records no delta = 0 draws of its own: they are drawn after it, on the same object
 			# and seed (the same assignment draws), and do not affect the interval.
-			after = function() ctx$run(function() ctx$self$approximate_randomization_distribution_beta_hat_T(r = a$r, delta = 0,
+			after = function() ctx$run(function() ctx$private$approximate_randomization_distribution_beta_hat_T_private(r = a$r, delta = 0,
 				show_progress = FALSE, permutations = a$permutations))
+			# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-3): a class whose old
+			# compute_rand_two_sided_pval() has no `type` argument (DECISION-v1.1.0-TODO-300c: none is added) gets the
+			# score statistic straight from the shared private compute_score_rand_pval(), with the arguments it takes;
+			# edi_unified_call_old() would otherwise drop type = "score" and silently run the default statistic.
+			if (identical(ctx$verb, "pval") && identical(a$statistic, "score") &&
+					!edi_unified_procedure_takes(ctx$support, "randomization:pval", "type")) {
+				ctx$old = function() {
+					oc = edi_unified_old_call(ctx$self, ctx$private, ctx$call, ctx$support)
+					f = ctx$private$compute_score_rand_pval
+					ctx$run(function() do.call(f, oc$args[intersect(names(oc$args), names(formals(f)))]))
+				}
+			}
+			# Plan TODO-13: the score CI always goes straight to the shared private method (the old CI method's
+			# `type = "score"` does the same), with the verb's permutations; it records its own delta = 0 draws.
+			if (identical(ctx$verb, "ci") && identical(a$statistic, "score")) {
+				ctx$old = function() {
+					oc = edi_unified_old_call(ctx$self, ctx$private, ctx$call, ctx$support)
+					f = ctx$private$compute_score_rand_confidence_interval
+					args = oc$args[intersect(names(oc$args), names(formals(f)))]
+					if (!is.null(a$permutations)) args$permutations = a$permutations
+					ctx$run(function() do.call(f, args))
+				}
+			}
 			edi_unified_rand_family_dispatch(ctx, draws_after = after)
 		},
 		# Used only when a result carries no captured draws (verbs without the family-draws hand-off).
 		draws_plan = function(call) {
 			a = call$spec$args
 			delta = if (identical(call$verb, "pval")) (call$old_delta %||% call$delta) else 0
-			list("approximate_randomization_distribution_beta_hat_T", c(list(r = a$r, delta = delta, permutations = a$permutations,
-				transform_responses = edi_unified_shift_draws_arg(a$shift, delta)), list(show_progress = FALSE)))
+			list("randomization:draws", c(list(r = a$r, delta = delta, permutations = a$permutations,
+				transform_responses = edi_unified_shift_draws_arg(edi_unified_spec_shift(call$spec), delta)), list(show_progress = FALSE)))
 		}
 	),
 	shorthands = list(randomization = list("randomization")),
-	predicates = list(rand_shift_domain = list(
-		doc = "shift = \"multiplicative\" needs positive responses (zeros allowed for counts); \"logit\" needs responses in [0, 1]; neither on an incidence design that uses the Zhang test (additive only)",
-		fn = function(inf, value) {
-			priv = inf$.__enclos_env__$private
-			if (is.function(priv$should_use_zhang_incidence_randomization) &&
-					isTRUE(tryCatch(priv$should_use_zhang_incidence_randomization(), error = function(e) FALSE))) return(FALSE)
-			y = as.numeric(priv$y)
-			y = y[!is.na(y)]
-			if (identical(value, "multiplicative")) {
-				if (identical(priv$des_obj_priv_int$response_type, "count")) all(y >= 0) else all(y > 0)
-			} else all(y >= 0 & y <= 1)
-		}),
-		zhang_incidence_randomization = list(
+	# rand_shift_domain is the estimand registry's (unified_api_estimand.R, DECISION-v1.1.0-TODO-299t (c))
+	predicates = list(zhang_incidence_randomization = list(
 		doc = "randomization type = \"Zhang\" needs an incidence response on a Bernoulli or matched design (should_use_zhang_incidence_randomization())",
 		fn = function(inf, value) {
 			priv = inf$.__enclos_env__$private
@@ -344,14 +404,20 @@ edi_register_unified_family("randomization",
 #' @param r Number of randomization draws (\code{"auto"}: today's default).
 #' @param permutations Optional pre-drawn assignment matrix.
 #' @param pval_epsilon Tolerance of the CI inversion (\code{"auto"}: the class's default).
-#' @param shift Scale of the sharp-null shift (1.0.x \code{transform_responses}): \code{"additive"}
-#'   (\eqn{y + \delta w}), \code{"multiplicative"} (\eqn{y e^{\delta w}}{y exp(delta w)}; counts rounded;
-#'   needs positive responses, zeros allowed for counts) or \code{"logit"} (\eqn{\delta} added on the
-#'   logit scale; responses in \eqn{[0, 1]}). \code{"auto"}: logit for proportion, multiplicative for
-#'   count and survival, additive otherwise. The verb's \code{delta} is on this scale (a difference, log
-#'   ratio or log odds ratio; null 0). Confidence intervals support only the response type's own scale
-#'   (the \code{"auto"} value), the scale their bounds are reported on. The CI search's tuning (1.0.x
+#' @details \code{edi_randomization()} and \code{edi_rand_bootstrap()} take no shift argument
+#'   (DECISION-v1.1.0-TODO-299t (c); 1.0.x \code{transform_responses} is removed). Since
+#'   DECISION-v1.1.0-TODO-299ah the sharp-null shift follows the
+#'   response type, as released 1.0.x and whatever the estimand: count and survival responses shift additively
+#'   after the log transform (\eqn{y e^{\delta w}}{y exp(delta w)}, counts rounded), proportions after the logit
+#'   transform, continuous responses additively. On an ordinal response no shift is defined, so a nonzero
+#'   \code{delta} and the randomization and bootstrap-randomization intervals are refused (class
+#'   \code{edi_unsupported_procedure}, reason \code{rand_shift_undefined_for_response_type}); incidence keeps its
+#'   1.0.x refusals; \code{delta = 0} p-values run everywhere. The verb's
+#'   \code{delta} is on the shift's scale (a
+#'   difference, log ratio or log odds ratio; null 0). The CI search's tuning (1.0.x
 #'   \code{ci_search_control}) is in \code{edi_control(numerics = edi_numerics())}.
+#' @param ... Not used: a removed argument given here (\code{shift}, 1.0.x \code{transform_responses}) is an
+#'   error of class \code{edi_defunct_argument} naming its replacement; any other is an \code{edi_invalid_argument}.
 #' @param on_search_failure What a randomization confidence interval returns when its search cannot
 #'   bracket the interval (\code{compute_ci()} only): \code{"fallback"} (default, as 1.0.x) the Wald or
 #'   asymptotic interval the search was seeded with, and the result's \code{procedure_used()} then names
@@ -359,8 +425,9 @@ edi_register_unified_family("randomization",
 #'   \code{edi_rand_ci_search_failed}.
 #' @export
 edi_randomization = function(r = "auto", type = "auto", statistic = "auto", permutations = NULL, seed = "auto",
-                             pval_epsilon = "auto", shift = "auto", on_search_failure = "fallback", se = "auto") {
-	edi_new_spec("randomization", edi_spec_args_from_frame(formals(sys.function()), environment()))
+                             pval_epsilon = "auto", on_search_failure = "fallback", se = "auto", ...) {
+	edi_stop_removed_spec_arguments("edi_randomization()", list(...))
+	edi_new_spec("randomization", edi_spec_args_from_frame(formals(sys.function())[setdiff(names(formals(sys.function())), "...")], environment()))
 }
 
 # ---- edi_rand_bootstrap() -----------------------------------------------------------------------------
@@ -374,45 +441,48 @@ edi_register_unified_family("rand_bootstrap",
 			resample = edi_schema_arg("choice", c("design_default", "within_blocks", "resample_blocks"), verbs = c("pval", "ci")),
 			seed = edi_schema_arg("seed", verbs = c("pval", "ci")),
 			pval_epsilon = edi_schema_arg("number", lower = .Machine$double.xmin, upper = 1, verbs = "ci"),  # 1.0.x: (double.xmin, 1)
-			shift = EDI_UNIFIED_SHIFT_ARG,
 			se = edi_schema_arg("choice", EDI_UNIFIED_SE_VALUES, aliases = EDI_UNIFIED_SE_ALIASES, verbs = c("pval", "ci"))
 		)
 	),
 	hooks = list(
 		capability = function(verb, mode, spec) if (identical(verb, "ci")) "randomization_bootstrap_ci" else "randomization_bootstrap",
+		call_state = edi_unified_rand_call_state,
+		post_validate = function(inf, spec, verb, support) {
+			edi_unified_check_rand_shift_domain(inf, spec, verb)
+		},
 		supported_values = function(arg, ctx) switch(arg,
 			type = if (identical(ctx$verb, "ci")) ctx$support$rand_bootstrap_ci_types else ctx$support$rand_bootstrap_pval_types,
 			resample = ctx$sch$resample$values,
-			shift = edi_unified_supported_shifts(ctx, "compute_rand_bootstrap_two_sided_pval"),
-			se = ctx$support$wald_se_types,
+			# v1.1.0-TODO-294: not the sandwich types until that plan's TODO-7 wires them into the worker hooks
+			se = edi_unified_studentized_se_types(ctx$support),
 			NULL),
 		resolve = function(ctx) {
 			a = ctx$args; is_auto = ctx$is_auto; ci = identical(ctx$verb, "ci")
-			method = if (ci) "compute_rand_bootstrap_confidence_interval" else "compute_rand_bootstrap_two_sided_pval"
+			method = if (ci) "rand_bootstrap:ci" else "rand_bootstrap:pval"
 			if (is_auto(a$B)) a$B = as.integer(ctx$method_default(method, "B") %||% 501L)
 			if (is_auto(a$type)) a$type = ctx$method_default(method, "type") %||% ctx$sch$type$values[1L]
 			if (is_auto(a$resample)) a$resample = "design_default"
 			if (ci) {
 				if (is_auto(a$pval_epsilon)) a$pval_epsilon = ctx$method_default(method, "pval_epsilon") %||% 0.005
 			} else a$pval_epsilon = "not_applicable"
-			if (is_auto(a$shift)) a$shift = edi_unified_auto_shift_for(ctx$inf)
 			if (is_auto(a$se)) a$se = if (a$type %in% EDI_UNIFIED_STUDENTIZED_TYPES) "class_default" else "not_applicable"
-			list(args = a, seed_needed = TRUE, method = method)
+			list(args = a, seed_needed = TRUE, method = method, attrs = list(rand_shift = edi_unified_resolve_rand_shift(ctx)))
 		},
-		value_predicates = list(list(arg = "resample", values = c("within_blocks", "resample_blocks"), requires = "blocking_design_resample"),
-			list(arg = "shift", values = c("multiplicative", "logit"), requires = "rand_shift_domain")),
+		value_predicates = list(list(arg = "resample", values = c("within_blocks", "resample_blocks"), requires = "blocking_design_resample")),
 		# One-sided p-values (§4b): the signed null statistics / pivots; the symmetric pivot is refused.
-		one_sided = function(spec, support) !(spec$args$type %in% EDI_RAND_BOOTSTRAP_SYMMETRIC_TYPES),
+		# One-sided needs a signed type and an implementation that takes `alternative` (a class override without it
+		# would return the two-sided p-value); the class-support table says which do (method_defaults).
+		one_sided = function(spec, support) !(spec$args$type %in% EDI_RAND_BOOTSTRAP_SYMMETRIC_TYPES) &&
+			edi_unified_procedure_takes(support, "rand_bootstrap:pval", "alternative"),
 		old_args = function(ctx) {
 			a = ctx$a; add = ctx$add; ex = ctx$ex
+			edi_unified_check_rand_shift_delta(ctx)
 			x = c(ctx$scalar, ctx$ctrl)
 			x = add(x, "B", a$B, ex("B")); x = add(x, "type", a$type, ex("type"))
 			x = add(x, "bootstrap_type", ctx$resample_arg(a$resample), ex("resample") && !identical(a$resample, "design_default"))
 			x = add(x, "zero_one_logit_clamp", ctx$numerics$zero_one_logit_clamp, !is.null(ctx$numerics$zero_one_logit_clamp))
 			if (identical(ctx$verb, "pval")) {
 				x = add(x, "alternative", ctx$call$alternative, !identical(ctx$call$alternative %||% "two.sided", "two.sided"))
-				tr = edi_unified_shift_old_arg(ctx)
-				x = add(x, "transform_responses", tr, !is.null(tr))
 			}
 			if (identical(ctx$verb, "ci")) {
 				x = add(x, "pval_epsilon", a$pval_epsilon, ex("pval_epsilon"))
@@ -421,17 +491,14 @@ edi_register_unified_family("rand_bootstrap",
 			}
 			x
 		},
-		dispatch = function(ctx) {
-			edi_unified_assert_rand_bootstrap_one_sided(ctx)
-			edi_unified_rand_family_dispatch(ctx)
-		},
+		dispatch = function(ctx) edi_unified_rand_family_dispatch(ctx),
 		# Used only when a result carries no captured draws (verbs without the family-draws hand-off).
 		draws_plan = function(call) {
 			a = call$spec$args
 			delta = if (identical(call$verb, "pval")) (call$old_delta %||% call$delta) else 0
-			list("approximate_rand_bootstrap_distribution_beta_hat_T", c(list(B = a$B, delta = delta,
+			list("rand_bootstrap:draws", c(list(B = a$B, delta = delta,
 				bootstrap_type = if (identical(a$resample, "design_default")) NULL else a$resample,
-				transform_responses = edi_unified_shift_draws_arg(a$shift, delta)), list(show_progress = FALSE)))
+				transform_responses = edi_unified_shift_draws_arg(edi_unified_spec_shift(call$spec), delta)), list(show_progress = FALSE)))
 		}
 	),
 	shorthands = list(rand_bootstrap = list("rand_bootstrap"))
@@ -444,6 +511,7 @@ edi_register_unified_family("rand_bootstrap",
 #'   two-sided only.
 #' @export
 edi_rand_bootstrap = function(type = "auto", B = "auto", resample = "auto", seed = "auto", pval_epsilon = "auto",
-                              shift = "auto", se = "auto") {
-	edi_new_spec("rand_bootstrap", edi_spec_args_from_frame(formals(sys.function()), environment()))
+                              se = "auto", ...) {
+	edi_stop_removed_spec_arguments("edi_rand_bootstrap()", list(...))
+	edi_new_spec("rand_bootstrap", edi_spec_args_from_frame(formals(sys.function())[setdiff(names(formals(sys.function())), "...")], environment()))
 }

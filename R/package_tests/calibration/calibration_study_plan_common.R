@@ -33,7 +33,36 @@ if (!exists("read_csv_fast", mode = "function")) local({
 })
 
 CAL_PLAN_RESPONSE_TYPES <- c("continuous", "incidence", "proportion", "count", "ordinal", "survival")
-CAL_PLAN_EFFECTS <- c("null", "power20", "power50", "power80")
+# `real_null` (v1.1.0-TODO-271) is the real-data null wave: real covariates and outcomes from CRAN-hosted trials, the
+# assignment redrawn from a design independently of them (calibration_real_null.R, README_real_null.md). It comes
+# first, so a campaign's first waves are the real-data null.
+CAL_PLAN_EFFECTS <- c("real_null", "null", "power20", "power50", "power80")
+# Effects under which the sharp null holds: size and coverage of the null value are gated (analyze_calibration_study.R).
+CAL_PLAN_NULL_EFFECTS <- c("real_null", "null")
+
+# ---- Real-data null wave (v1.1.0-TODO-271) --------------------------------------------------------------------------
+# A real-data unit's design label is "real:<id>:<RedrawDesign>": <id> is a row of calibration_real_null_units.csv (one
+# outcome of one catalog trial), <RedrawDesign> the EDI design the assignment is redrawn from. It stands where a
+# simulated unit has its design label (keys, ledger, plan.csv, the stats' `design` column), and its n is the outcome's
+# own n (roster column n_fixed). The choices below are owner decisions to confirm (PENDING_DECISIONS.md); each is one
+# constant here, the dataset list is calibration_real_null_units.csv.
+# DECISION-v1.1.0-TODO-271b: outcomes with fewer complete cases are left out of the roster.
+CAL_REAL_NULL_MIN_N <- 30L
+# DECISION-v1.1.0-TODO-271c: screening replicates per real-data unit (the planner's --real-null-reps default).
+CAL_REAL_NULL_REPS <- 500L
+# DECISION-v1.1.0-TODO-271d: the exactness check of the randomization tests (redrawn from the wave's own design, so
+# exact by construction). "anticonservative": only a size above the binomial band fails (a harness bug); a conservative
+# one (e.g. a test of a heavily tied outcome whose randomization distribution is discrete) is reported and passes.
+# "two_sided": both sides fail.
+CAL_REAL_NULL_EXACT_RULE <- "anticonservative"
+CAL_REAL_NULL_EXACT_PROCEDURES <- c("rand", "rand_score")
+cal_real_is_label <- function(x) startsWith(as.character(x), "real:")
+cal_real_label <- function(id, redraw_design) paste0("real:", id, ":", redraw_design)
+# The unit id of a real-data label (NA for any other label).
+cal_real_id <- function(x) ifelse(cal_real_is_label(x), sub("^real:([^:]*):.*$", "\\1", x), NA_character_)
+# The design the assignment is redrawn from; any other label is returned unchanged (so it can stand in for the design
+# wherever a design class is needed, e.g. the registry's convergence expectation).
+cal_real_redraw_design <- function(x) ifelse(cal_real_is_label(x), sub("^real:[^:]*:", "", x), x)
 CAL_PLAN_CONFIRM_REP0 <- 10000L   # = CAL_STUDY_CONFIRM_REP0
 # Which designs are "matched" (the package's KK-matching-capable designs, whose applicable class set is the
 # matched-pair one: more, slower classes) is not hand-kept: the roster job records it per design from the installed
@@ -80,23 +109,32 @@ cal_plan_read_roster <- function(path) {
 # on tests: size + coverage under the null, coverage away from it), secs_n50, key, block, rank.
 cal_plan_units <- function(roster, rts = CAL_PLAN_RESPONSE_TYPES, designs = unique(roster$design), ns = c(50L, 200L, 1000L),
 		effects = CAL_PLAN_EFFECTS, power_ns = c(50L, 200L), null_reps = 1000L, power_reps = 500L, slow_null_reps = 500L,
-		slow_reduced_n = 1000L, slow_power_ns = 50L) {
+		slow_reduced_n = 1000L, slow_power_ns = 50L, real_null_reps = CAL_REAL_NULL_REPS) {
 	if (!"matched" %in% names(roster) || anyNA(as.logical(roster$matched))) stop("the roster needs a logical `matched` column")
 	cal_plan_set_matched(roster$design[as.logical(roster$matched)])
-	r <- roster[roster$response_type %in% rts & roster$design %in% designs, , drop = FALSE]
-	if (!nrow(r)) return(NULL)
+	# Real-data rows (v1.1.0-TODO-271): only effect real_null, at the outcome's own n (n_fixed), whatever --designs / --ns
+	# say; simulated rows never get real_null.
+	is_real <- cal_real_is_label(roster$design)
+	if (!"n_fixed" %in% names(roster)) roster$n_fixed <- NA_integer_
+	r <- roster[!is_real & roster$response_type %in% rts & roster$design %in% designs, , drop = FALSE]
+	rr <- if ("real_null" %in% effects) roster[is_real & roster$response_type %in% rts & !is.na(roster$n_fixed), , drop = FALSE] else roster[0, , drop = FALSE]
+	effects <- setdiff(effects, "real_null")
+	if (!nrow(r) && !nrow(rr)) return(NULL)
 	g <- expand.grid(i = seq_len(nrow(r)), n = as.integer(ns), effect = effects, stringsAsFactors = FALSE)
 	u <- data.frame(response_type = r$response_type[g$i], design = r$design[g$i], design_rank = r$design_rank[g$i], n = g$n, effect = g$effect, inf_class = r$inf_class[g$i],
 		n_size = r$n_size[g$i], n_cov = r$n_cov[g$i], secs_n50 = r$secs_n50[g$i], stringsAsFactors = FALSE)
+	if (nrow(rr)) u <- rbind(data.frame(response_type = rr$response_type, design = rr$design, design_rank = rr$design_rank,
+		n = as.integer(rr$n_fixed), effect = "real_null", inf_class = rr$inf_class, n_size = rr$n_size, n_cov = rr$n_cov,
+		secs_n50 = rr$secs_n50, stringsAsFactors = FALSE), u)
 	slow <- cal_plan_is_slow(u$design, u$inf_class)
-	keep <- u$effect == "null" | (!slow & u$n %in% power_ns) | (slow & u$n %in% slow_power_ns)
+	keep <- u$effect %in% CAL_PLAN_NULL_EFFECTS | (!slow & u$n %in% power_ns) | (slow & u$n %in% slow_power_ns)
 	u <- u[keep, , drop = FALSE]
 	slow <- slow[keep]
 	u$family <- cal_plan_family(u$design)
-	u$reps <- ifelse(u$effect == "null", as.integer(null_reps), as.integer(power_reps))
+	u$reps <- ifelse(u$effect == "null", as.integer(null_reps), ifelse(u$effect == "real_null", as.integer(real_null_reps), as.integer(power_reps)))
 	u$reps[slow & u$effect == "null" & u$n >= slow_reduced_n] <- as.integer(min(null_reps, slow_null_reps))
 	u$rep_from <- 1L
-	u$n_tests <- ifelse(u$effect == "null", u$n_size + u$n_cov, u$n_cov)
+	u$n_tests <- ifelse(u$effect %in% CAL_PLAN_NULL_EFFECTS, u$n_size + u$n_cov, u$n_cov)
 	u$key <- cal_plan_key(u$response_type, u$design, u$n, u$effect, u$inf_class)
 	u$block <- cal_plan_block(u$effect, u$response_type, u$inf_class)
 	o <- order(match(u$effect, CAL_PLAN_EFFECTS), cal_rt_rank(u$response_type), u$inf_class, u$design_rank,
@@ -154,7 +192,7 @@ cal_unit_progress <- function(units, tests, stage = "screen") {
 # phase has all its replicates). One row per (response type, class) with null_status, nonnull_status and the overall
 # status (complete when both are; not started when both are).
 cal_class_progress <- function(units_progress) {
-	phase <- ifelse(units_progress$effect == "null", "null", "nonnull")
+	phase <- ifelse(units_progress$effect %in% CAL_PLAN_NULL_EFFECTS, "null", "nonnull")   # the real-data null counts as null
 	g <- paste(units_progress$response_type, units_progress$inf_class, sep = "|")
 	first <- !duplicated(g)
 	out <- units_progress[first, c("response_type", "inf_class")]

@@ -92,7 +92,7 @@ test_that("InferenceSurvivalKKWeibullMarginal reports wald as its only supported
 	add_all_subject_responses_seq(des, y, deads = rep(1L, n))
 
 	inf <- InferenceSurvivalKKWeibullMarginal$new(des, verbose = FALSE)
-	expect_equal(inf$get_supported_testing_types(), "wald")
+	expect_equal(edi_test_removed_method(inf, "get_supported_testing_types")(), "wald")
 	# working-independence AFT + post hoc sandwich SE is not a true likelihood to test against
 	expect_false(inf$.__enclos_env__$private$supports_likelihood_tests())
 })

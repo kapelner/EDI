@@ -173,7 +173,10 @@ test_that("static cleanup guardrail bans R6 generator private member reads", {
 		list.files(".", pattern = "\\.R$", full.names = TRUE)
 	)
 	matches = static_cleanup_matches(
-		"\\bInference[A-Za-z0-9_]+\\$(private_methods|private_fields)\\b",
+		# v1.1.0-TODO-299 Phase 4: the procedure implementations became private (`<name>_private`, EDI_PROCEDURE_KEYS)
+		# when the public methods were removed, so the pinned-alias reads that used `$public_methods$<name>` now read
+		# `$private_methods$<name>_private`; those (and only those) stay allowed.
+		"\\bInference[A-Za-z0-9_]+\\$(private_methods|private_fields)\\b(?!\\$[A-Za-z0-9_]+_private\\b)",
 		files = files
 	)
 

@@ -6,12 +6,12 @@
 #' under the null: \eqn{\hat\beta_T = \widehat{\Pr}(Y_T > Y_C) +
 #' \tfrac{1}{2}\widehat{\Pr}(Y_T = Y_C) - \tfrac{1}{2}}, computed from category
 #' counts as \eqn{U/(n_T n_C) - 1/2}. Asymptotic inference
-#' (\code{$compute_asymp_confidence_interval()}, \code{$compute_asymp_two_sided_pval()})
+#' (\code{$compute_ci()}, \code{$compute_pval()} with \code{procedure = edi_wald()})
 #' uses the classical null variance of the Mann-Whitney \eqn{U} statistic,
 #' \eqn{\mathrm{Var}(U) = n_T n_C (n_T+n_C+1)/12} (no tie correction), matching
 #' \code{clinfun::jonckheere.test()}'s normal approximation. This class also
 #' provides an \strong{exact}, permutation-distribution-based two-sided p-value
-#' via \code{$compute_exact_two_sided_pval_for_treatment_effect()}
+#' via \code{$compute_pval(procedure = edi_exact())}
 #' (\code{exact_jonckheere_terpstra_pval_cpp}). The exact null distribution is
 #' the permutation distribution of the statistic given the observed category
 #' totals \eqn{n_1, \dots, n_K} and \eqn{n_T}. It is computed without listing the
@@ -69,10 +69,6 @@ InferenceOrdinalJonckheereTerpstraTest = define_inference_class(
 		"Wald"
 	),
 	public = list(
-		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
-		# @description Uses the shared randomization two-sided p-value contract; see
-		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize the JT test object for a completed design with
 		#'   an ordinal, uncensored response.
 		#' @param des_obj A completed \code{DesignSeqOneByOne} object.
@@ -82,10 +78,8 @@ InferenceOrdinalJonckheereTerpstraTest = define_inference_class(
 		#'   design's imputed covariates.
 		#' @param verbose Whether to print progress.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE){
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -122,49 +116,6 @@ InferenceOrdinalJonckheereTerpstraTest = define_inference_class(
 			private$cached_values$beta_hat_T = private$weighted_superiority(private$y, private$w, row_weights) - 0.5
 			private$cached_values$s_beta_hat_T = NA_real_
 			private$cached_values$beta_hat_T
-		},
-		#' @description Returns the \strong{exact}, permutation-distribution-based
-		#'   two-sided p-value (\code{exact_jonckheere_terpstra_pval_cpp}), twice the
-		#'   smaller exact one-sided tail probability, capped at 1. The enumeration is over
-		#'   the per-category treated counts, not the individual allocations (see the class
-		#'   description); when there are more than one million such count vectors, this
-		#'   method warns and returns the asymptotic normal p-value instead.
-		#' @return A numeric scalar exact two-sided p-value in \eqn{[0, 1]}. When the enumeration is
-		#'   too large it warns and returns the asymptotic normal p-value instead.
-		compute_exact_two_sided_pval_for_treatment_effect = function(){
-			edi_estimate_type_gate(self, private, "other", "compute_exact_two_sided_pval_for_treatment_effect")
-			private$compute_exact_jt_components()
-			private$cached_values$p_exact
-		},
-		#' @description Computes the asymptotic normal confidence interval, using the
-		#'   same Mann-Whitney \eqn{U} null-variance approximation
-		#'   (\eqn{n_T n_C(n_T+n_C+1)/12}, no tie correction) as
-		#'   \code{clinfun::jonckheere.test()}; see class documentation.
-		#' @param alpha The significance level (default 0.05).
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			if (should_run_asserts()) {
-				assert_open_unit_interval(alpha)
-			}
-			private$compute_asymptotic_jt_components()
-			if (!is.finite(private$cached_values$s_beta_hat_T)) return(edi_na_ci(alpha))
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Computes the asymptotic normal two-sided p-value, using the
-		#'   same \eqn{Z}-approximation as \code{clinfun::jonckheere.test()}; see
-		#'   class documentation and \code{$compute_exact_two_sided_pval_for_treatment_effect()}
-		#'   for the exact (non-approximate) alternative.
-		#' @param delta The null treatment effect (default 0).
-		#' @template return-asymp-two-sided-pval
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$compute_asymptotic_jt_components()
-			if (!is.finite(private$cached_values$s_beta_hat_T)) return(NA_real_)
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	private = list(
@@ -297,15 +248,63 @@ InferenceOrdinalJonckheereTerpstraTest = define_inference_class(
 			private$cached_values$p_upper = res$p_upper
 			private$cached_values$jt_stat2 = res$stat2
 			invisible(NULL)
+		},
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Returns the \strong{exact}, permutation-distribution-based
+		#   two-sided p-value (\code{exact_jonckheere_terpstra_pval_cpp}), twice the
+		#   smaller exact one-sided tail probability, capped at 1. The enumeration is over
+		#   the per-category treated counts, not the individual allocations (see the class
+		#   description); when there are more than one million such count vectors, this
+		#   method warns and returns the asymptotic normal p-value instead.
+		# @return A numeric scalar exact two-sided p-value in \eqn{[0, 1]}. When the enumeration is
+		#   too large it warns and returns the asymptotic normal p-value instead.
+		compute_exact_two_sided_pval_for_treatment_effect_private = function(){
+			edi_estimate_type_gate(self, private, "other", "compute_exact_two_sided_pval_for_treatment_effect")
+			private$compute_exact_jt_components()
+			private$cached_values$p_exact
+		},
+		# @description Computes the asymptotic normal confidence interval, using the
+		#   same Mann-Whitney \eqn{U} null-variance approximation
+		#   (\eqn{n_T n_C(n_T+n_C+1)/12}, no tie correction) as
+		#   \code{clinfun::jonckheere.test()}; see class documentation.
+		# @param alpha The significance level (default 0.05).
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$compute_asymptotic_jt_components()
+			if (!is.finite(private$cached_values$s_beta_hat_T)) return(edi_na_ci(alpha))
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Computes the asymptotic normal two-sided p-value, using the
+		#   same \eqn{Z}-approximation as \code{clinfun::jonckheere.test()}; see
+		#   class documentation and \code{$compute_exact_two_sided_pval_for_treatment_effect()}
+		#   for the exact (non-approximate) alternative.
+		# @param delta The null treatment effect (default 0).
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$compute_asymptotic_jt_components()
+			if (!is.finite(private$cached_values$s_beta_hat_T)) return(NA_real_)
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
 			"supports_reusable_bootstrap_worker", "create_bootstrap_worker_state",

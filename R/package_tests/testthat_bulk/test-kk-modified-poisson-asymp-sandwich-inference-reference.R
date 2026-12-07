@@ -121,33 +121,3 @@ test_that("get_degrees_of_freedom() reports n - ncol(X) after a full fit", {
 	expect_equal(priv$get_degrees_of_freedom(), nrow(X) - ncol(X))
 })
 
-test_that("KK modified Poisson exposes robust Wald inference only", {
-	des <- make_kk_modpois_fixture(seed = 20261009L)
-	inf <- InferenceIncidKKModifiedPoisson$new(des, model_formula = ~ x1 + x2, verbose = FALSE)
-	priv <- inf$.__enclos_env__$private
-	expect_false(priv$supports_likelihood_tests())
-	expect_false(priv$supports_lik_ratio_param_bootstrap())
-	# Pin the same Wald-only contract through the public capability API and the
-	# registry metadata used by suite/dispatch consumers.
-	capabilities <- inf$capabilities()
-	expect_true("wald" %in% capabilities)
-	expect_false(any(c("likelihood_tests", "parametric_likelihood_bootstrap") %in% capabilities))
-	expect_false(any(inf$supports(c("likelihood_tests", "parametric_likelihood_bootstrap"))))
-	metadata <- EDI:::get_inference_class_metadata("InferenceIncidKKModifiedPoisson")
-	expect_identical(metadata$likelihood_tier, "none")
-	# Bartlett is a separate suite-dispatch route, so pin its public methods
-	# absent as well as checking the general likelihood capability flags.
-	bartlett_methods <- c(
-		"compute_lik_ratio_bartlett_exact_two_sided_pval",
-		"compute_lik_ratio_bartlett_exact_confidence_interval",
-		"compute_lik_ratio_bartlett_approx_two_sided_pval",
-		"compute_lik_ratio_bartlett_approx_confidence_interval"
-	)
-	expect_false(any(vapply(bartlett_methods, function(method) is.function(inf[[method]]), logical(1))))
-	expect_false(EDI:::inference_class_supports_bartlett_exact(
-		"InferenceIncidKKModifiedPoisson", des
-	))
-	expect_identical(inf$get_supported_testing_types(), "wald")
-	expect_error(inf$set_testing_type("score"), "does not support", ignore.case = TRUE)
-	expect_false(is.function(inf$compute_lik_ratio_bootstrap_two_sided_pval))
-})

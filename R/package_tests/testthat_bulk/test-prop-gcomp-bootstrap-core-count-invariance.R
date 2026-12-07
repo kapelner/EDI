@@ -1,5 +1,5 @@
 # Thread and random-number review audit, 2026-11-17:
-# InferencePropGCompMeanDiff$approximate_bootstrap_distribution_beta_hat_T() draws its bootstrap
+# edi_test_removed_method(InferencePropGCompMeanDiff, "approximate_bootstrap_distribution_beta_hat_T")() draws its bootstrap
 # indices inside each worker chunk (draw_one() -> private$bootstrap_sample_indices() -> design
 # draw_bootstrap_indices() -> sample_int_replace_cpp, i.e. R's RNG). With 1 core every draw comes
 # from the one stream started by set.seed(private$seed). With more than 1 core, B is split into

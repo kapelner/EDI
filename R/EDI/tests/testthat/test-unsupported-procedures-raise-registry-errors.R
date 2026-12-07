@@ -50,9 +50,9 @@ test_that("every public method of a declared-unsupported capability raises the c
 	for (cls in names(reasons)) {
 		inf = unsupported_instance(cls)
 		for (proc in setdiff(names(reasons[[cls]]), "bca_bootstrap")) {
-			for (m in intersect(methods_for[[proc]], names(inf))) {
+			for (m in intersect(sub("_private$", "", methods_for[[proc]]), edi_test_procedure_method_names(inf))) {
 				if (!grepl("^compute_", m)) next
-				err = tryCatch(suppressWarnings(inf[[m]]()), error = function(e) e)
+				err = tryCatch(suppressWarnings(edi_test_removed_method(inf, m)()), error = function(e) e)
 				expect_s3_class(err, "edi_unsupported_procedure_error")
 				if (inherits(err, "edi_unsupported_procedure_error")) {
 					expect_identical(err$reason, reasons[[cls]][[proc]]$reason, info = paste(cls, m))
@@ -60,7 +60,7 @@ test_that("every public method of a declared-unsupported capability raises the c
 				}
 				# the same with assertions off
 				old = options(edi.run_asserts = FALSE)
-				err_off = tryCatch(suppressWarnings(inf[[m]]()), error = function(e) e)
+				err_off = tryCatch(suppressWarnings(edi_test_removed_method(inf, m)()), error = function(e) e)
 				options(old)
 				expect_s3_class(err_off, "edi_unsupported_procedure_error")
 			}
@@ -87,7 +87,7 @@ test_that("a Wald-only class refuses score / LR / gradient and Bartlett calls wi
 			"compute_gradient_two_sided_pval", "compute_gradient_confidence_interval",
 			"compute_lik_ratio_bartlett_exact_two_sided_pval", "compute_lik_ratio_bartlett_exact_confidence_interval",
 			"compute_lik_ratio_bartlett_approx_two_sided_pval", "compute_lik_ratio_bartlett_approx_confidence_interval")) {
-		expect_error(inf[[m]](), class = "edi_unsupported_procedure_error", info = m)
+		expect_error(edi_test_removed_method(inf, m)(), class = "edi_unsupported_procedure_error", info = m)
 	}
 	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
 })
@@ -126,8 +126,8 @@ test_that("nonzero-delta refusals come from the registry and do not depend on th
 	}
 	surv = mk("survival", rexp(n))
 	cases = list(
-		list(inf = InferenceSurvivalLogRank$new(surv), call = function(i) i$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(delta = 0.3)),
-		list(inf = InferenceSurvivalGehanWilcox$new(surv), call = function(i) i$compute_asymp_two_sided_pval(delta = 0.3)),
+		list(inf = InferenceSurvivalLogRank$new(surv), call = function(i) edi_test_removed_method(i, "compute_asymp_log_rank_two_sided_pval_for_treatment_effect")(delta = 0.3)),
+		list(inf = InferenceSurvivalGehanWilcox$new(surv), call = function(i) edi_test_removed_method(i, "compute_asymp_two_sided_pval")(delta = 0.3)),
 		list(inf = InferenceIncidLogRegr$new(mk("incidence", rbinom(n, 1, 0.5))),
 			call = function(i) edi_result_strip(i$compute_pval(delta = 0.3, procedure = edi_randomization(r = 21), control = edi_control(show_progress = FALSE))))
 	)
@@ -154,7 +154,7 @@ test_that("class-level refusals of the randomization CI, exact and asymptotic in
 	for (cls in c("InferenceSurvivalLogRank", "InferenceSurvivalGehanWilcox", "InferenceSurvivalKMDiff",
 			"InferenceSurvivalRestrictedMeanDiff", "InferenceSurvivalStratCoxPHRegr")) {
 		inf = suppressWarnings(get(cls)$new(d))
-		err = tryCatch(inf$compute_rand_confidence_interval(r = 21, show_progress = FALSE), error = function(e) e)
+		err = tryCatch(edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 21), control = edi_control(show_progress = FALSE))), error = function(e) e)
 		expect_s3_class(err, "edi_unsupported_procedure_error")
 		if (inherits(err, "edi_unsupported_procedure_error")) expect_identical(err$reason, reasons[[cls]]$randomization_ci$reason, info = cls)
 	}
@@ -162,8 +162,8 @@ test_that("class-level refusals of the randomization CI, exact and asymptotic in
 		dd = DesignFixedBernoulli$new(n = n, response_type = "continuous", verbose = FALSE)
 		dd$add_all_subjects_to_experiment(data.frame(x1 = rnorm(n))); dd$assign_w_to_all_subjects(); dd$add_all_subject_responses(rnorm(n)); dd
 	})
-	expect_error(ols$compute_exact_confidence_interval(), class = "edi_unsupported_procedure_error")
-	expect_error(ols$compute_exact_two_sided_pval_for_treatment_effect(), class = "edi_unsupported_procedure_error")
+	expect_error(ols$compute_ci(procedure = edi_exact()), class = "edi_unsupported_procedure_error")
+	expect_error(ols$compute_pval(procedure = edi_exact()), class = "edi_unsupported_procedure_error")
 })
 
 test_that("design-mechanism and design-restriction refusals use the classed error, assertions on or off", {
@@ -175,7 +175,7 @@ test_that("design-mechanism and design-restriction refusals use the classed erro
 	expect_false(unname(inf$supports("randomization_test")))
 	for (asserts in c(TRUE, FALSE)) {
 		old = options(edi.run_asserts = asserts)
-		err = tryCatch(inf$compute_rand_two_sided_pval(r = 21, show_progress = FALSE), error = function(e) e)
+		err = tryCatch(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 21), control = edi_control(show_progress = FALSE))), error = function(e) e)
 		options(old)
 		expect_s3_class(err, "edi_unsupported_procedure_error")
 		if (inherits(err, "edi_unsupported_procedure_error")) {
@@ -190,22 +190,12 @@ test_that("design-mechanism and design-restriction refusals use the classed erro
 		des$add_one_subject_response(i, rnorm(1) + 0.3 * w)
 	}
 	seq_inf = InferenceContinOLS$new(des, verbose = FALSE)
-	err = tryCatch(seq_inf$compute_bootstrap_confidence_interval(), error = function(e) e)
+	err = tryCatch(edi_result_strip(seq_inf$compute_ci(procedure = edi_bootstrap())), error = function(e) e)
 	expect_s3_class(err, "edi_unsupported_procedure_error")
 	if (inherits(err, "edi_unsupported_procedure_error")) {
 		expect_identical(err$reason, "design_restriction")
 		expect_match(conditionMessage(err), "This method is not supported", fixed = TRUE)
 	}
-})
-
-test_that("likelihood_test_variance = \"robust\" on a class without robust tests uses the classed error", {
-	set.seed(8); n = 40
-	d = DesignFixedBernoulli$new(n = n, response_type = "count", verbose = FALSE)
-	d$add_all_subjects_to_experiment(data.frame(x1 = rnorm(n))); d$assign_w_to_all_subjects(); d$add_all_subject_responses(rpois(n, 2))
-	inf = InferenceCountPoisson$new(d, verbose = FALSE)
-	err = tryCatch(inf$set_likelihood_test_variance("robust"), error = function(e) e)
-	expect_s3_class(err, "edi_unsupported_procedure_error")
-	if (inherits(err, "edi_unsupported_procedure_error")) expect_identical(err$reason, "robust_likelihood_tests_not_supported")
 })
 
 test_that("no new hand-written 'not supported' stop() appears in the inference sources", {

@@ -18,7 +18,7 @@ assert_bartlett_approx_smoke <- function(inf, B = 15L, alpha = 0.25, seed = 3100
 	priv <- inf$.__enclos_env__$private
 	expect_true(isTRUE(priv$supports_lik_ratio_param_bootstrap()))
 	expect_true(isTRUE(priv$supports_bartlett_likelihood_ratio_approx()))
-	expect_true("lik_ratio_bartlett_approx" %in% inf$get_supported_testing_types())
+	expect_true("lik_ratio_bartlett_approx" %in% edi_test_removed_method(inf, "get_supported_testing_types")())
 
 	inf$num_cores <- 1L
 	est <- inf$compute_estimate()

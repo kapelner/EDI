@@ -80,8 +80,8 @@ test_that("the public p-value records and warns like the one-shot path", {
 	expect_true(is.finite(p_08))
 	# Without sequential MC the one-shot path gives the same NA for the same draws.
 	fx$priv$brt_mc_control = NULL
-	unlockBinding("approximate_rand_bootstrap_distribution_beta_hat_T", fx$o)
-	fx$o$approximate_rand_bootstrap_distribution_beta_hat_T = function(...) fx$null_vals
+	unlockBinding("approximate_rand_bootstrap_distribution_beta_hat_T_private", fx$o$.__enclos_env__$private)
+	fx$o$.__enclos_env__$private$approximate_rand_bootstrap_distribution_beta_hat_T_private = function(...) fx$null_vals
 	expect_warning(p_one <- edi_result_strip(fx$o$compute_pval(procedure = edi_rand_bootstrap(B = fx$B), control = edi_control(show_progress = FALSE))),
 		"rand_bootstrap_too_few_valid_replicates_fraction", class = "edi_procedure_na_warning")
 	expect_identical(p_one, NA_real_)

@@ -46,8 +46,11 @@ EDI_INFERENCE_ALLOWED_LIKELIHOOD_TIERS = c("none", "quasi", "partial", "full")
 # the 1.0.x compute_asymp_confidence_interval() / compute_asymp_two_sided_pval() returned another
 # procedure's result; `otherwise` names that procedure (a registered shorthand) and `control` the
 # edi_control() values the 1.0.x call passed (compute_asymp_two_sided_pval() called the bootstrap
-# p-value with na.rm = TRUE). The verbs' procedure = "auto" resolves to `otherwise` there, and an
-# explicit edi_wald() / edi_asymp(test = "native") is refused with edi_unsupported_procedure
+# p-value with na.rm = TRUE). DECISION-v1.1.0-TODO-299x (owner 2026-12-06, option (d)): there is no
+# default procedure there. procedure = "auto" resolves to the class default as usual, and it and an
+# explicit edi_wald() / edi_asymp(test = "native") are refused with edi_unsupported_procedure naming
+# `otherwise` (the 1.0.x silent result) and the jackknife-Wald. `auto_falls_back = TRUE` would instead make
+# "auto" resolve to `otherwise` with `control` (the first Phase 3 build); no class uses it.
 # (edi_unified_data_default_procedure() and the families' post_validate hooks read this table).
 # Both entries: a left- or interval-censored response is fitted by the Turnbull NPMLE, whose
 # contrasts have no analytic standard error; the documented variance strategy is the nonparametric
@@ -173,38 +176,15 @@ inference_stop_rand_bootstrap_ci_scale_mismatch = function(class_name) {
 			"Randomization-bootstrap confidence intervals are not supported for ", class_name,
 			": the interval inverts a multiplicative (log-time) shift of the survival response, so its ",
 			"bounds are for a log-time ratio, not the restricted-mean-survival-time difference this class ",
-			"estimates. Use compute_asymp_confidence_interval() or compute_bootstrap_confidence_interval(). ",
+			"estimates. Use compute_ci() or compute_ci(procedure = edi_bootstrap()). ",
 			"The randomization and randomization-bootstrap p-values at delta = 0 remain available."
 		))
 	))
 }
 
-# v1.0.6-TODO-130: under a marginal estimand (set_estimand(), e.g.
-# "marginal_mean_diff" on the response's natural scale) the randomization CI
-# and the randomization-bootstrap CI still impose the sharp null as a shift on
-# the transform scale (logit for proportion, log for count), so the inverted
-# delta bounds are not bounds on the marginal estimand. Measured on ZOIB
-# (n = 80, interior y): marginal estimate 0.17, Wald CI [0.11, 0.23], but the
-# randomization p-value is >= 0.05 only for logit shifts near 0.6-1.0, and the
-# search returned [0.12, 0.22], which is neither. Refuse under any
-# non-conditional estimand; the p-values at delta = 0 stay valid (their
-# statistic follows the estimand).
-inference_stop_rand_ci_non_conditional_estimand = function(inf, ci_name) {
-	if (!is.function(inf$get_estimand)) return(invisible(NULL))
-	estimand = inf$get_estimand()
-	if (is.null(estimand) || identical(estimand, "conditional")) return(invisible(NULL))
-	stop(structure(
-		class = c("edi_rand_ci_estimand_scale_mismatch_refused", "edi_unsupported_procedure_error", "edi_unsupported_procedure", "error", "condition"),
-		list(call = NULL, message = paste0(
-			ci_name, " are not supported for ", class(inf)[1L], " under estimand = \"", estimand,
-			"\": the interval inverts a sharp-null shift on the response-transformation scale ",
-			"(logit for proportion, log for count), so its bounds are not on the scale of the ",
-			"marginal estimand. Use compute_asymp_confidence_interval() or ",
-			"compute_bootstrap_confidence_interval(), or set_estimand(\"conditional\"). The ",
-			"randomization and randomization-bootstrap p-values at delta = 0 remain available."
-		))
-	))
-}
+# v1.0.6-TODO-130: under a non-conditional estimand the randomization and randomization-bootstrap CIs are
+# refused. Since v1.1.0-TODO-299 (Phase 4) the refusal is the estimand registry's (edi_estimand_supports_family(),
+# unified_api_estimand.R) at the verb gate; the old per-method stop is gone with the old methods.
 
 # TODO-119 capability audit (2026-10-22): survival-only classes whose own
 # compute_rand_confidence_interval() override always refuses (LogRank /
@@ -292,6 +272,12 @@ inference_registered_class_lineage = function(name) {
 inference_response_type_excluded_capabilities = function(name, response_type, classes = NULL, capabilities = NULL) {
 	if (!is.character(response_type) || length(response_type) != 1L || is.na(response_type)) return(character())
 	if (is.null(capabilities)) capabilities = get_effective_capabilities(name)
+	# DECISION-v1.1.0-TODO-299ah (revised ruling 2026-12-07): a response type whose randomization sharp null has no
+	# shift (ordinal) refuses the randomization and bootstrap-randomization intervals (rand_shift_undefined_for_response_type,
+	# edi_unified_check_rand_shift_delta()), so it does not advertise them (v1.1.0-TODO-299).
+	if (response_type %in% EDI_ESTIMAND_SHIFT_REFUSED_RESPONSE_TYPES) {
+		return(intersect(c("randomization_ci", "randomization_bootstrap_ci"), capabilities))
+	}
 	if (!("randomization_ci" %in% capabilities)) return(character())
 	if (identical(response_type, "incidence")) return("randomization_ci")
 	if (is.null(classes)) classes = inference_registered_class_lineage(name)
@@ -336,10 +322,10 @@ inference_stop_rand_ci_exact_zero_one = function(class_name) {
 			"the sharp null as a shift on the logit scale, and exact 0/1 responses cannot be shifted ",
 			"there (they are clamped to about +-36 on the logit scale), so the p-value is flat in delta ",
 			"for those units and the inverted bounds would be wrong. Use a likelihood-based CI ",
-			"(compute_score_confidence_interval(), compute_gradient_confidence_interval(), ",
-			"compute_lik_ratio_bartlett_confidence_interval()) where the class provides them, the ",
-			"asymptotic/Wald CI (compute_asymp_confidence_interval()), or a bootstrap CI ",
-			"(compute_bootstrap_confidence_interval(), compute_rand_bootstrap_confidence_interval()). ",
+			"(compute_ci(procedure = edi_asymp(test = \"score\")), compute_ci(procedure = edi_asymp(test = \"gradient\")), ",
+			"compute_ci(procedure = edi_asymp(test = \"lik_ratio_bartlett\"))) where the class provides them, the ",
+			"asymptotic/Wald CI (compute_ci()), or a bootstrap CI ",
+			"(compute_ci(procedure = edi_bootstrap()), compute_ci(procedure = edi_rand_bootstrap())). ",
 			"The randomization p-value at delta = 0 remains available."
 		))
 	))
@@ -379,7 +365,12 @@ EDI_INFERENCE_EXCLUDED_CAPABILITIES = local({
 		InferenceCountZeroInflatedNegBin = "jackknife",
 		InferenceAllSimpleWilcox = "jackknife",
 		InferenceAllKKWilcoxIVWC = "jackknife",
-		InferenceSurvivalDepCensTransformRegr = c("jackknife", "randomization_test", "bayesian_bootstrap")
+		InferenceSurvivalDepCensTransformRegr = c("jackknife", "randomization_test", "bayesian_bootstrap"),
+		# v1.1.0-TODO-299 (Phase 4 gate): quasi-likelihood fits (a working Poisson / fractional-logit
+		# likelihood with a sandwich SE); the verbs offer them no score, likelihood-ratio or gradient test
+		# (declared testing types: Wald only), so they do not advertise likelihood_tests.
+		InferenceIncidModifiedPoisson = "likelihood_tests",
+		InferencePropFractionalLogit = "likelihood_tests"
 	)
 	for (class_name in EDI_ORDINAL_MODEL_COEFFICIENT_INFERENCE_CLASSES) {
 		exclusions[[class_name]] = unique(c(
@@ -452,10 +443,10 @@ EDI_INFERENCE_UNSUPPORTED_PROCEDURE_REASONS = local({
 })
 
 EDI_UNSUPPORTED_PROCEDURE_ALTERNATIVES = c(
-	jackknife = "Use the nonparametric bootstrap (compute_bootstrap_confidence_interval()) or asymptotic inference instead.",
+	jackknife = "Use the nonparametric bootstrap (compute_ci(procedure = edi_bootstrap())) or asymptotic inference instead.",
 	randomization_test = "Use the nonparametric bootstrap or asymptotic inference instead.",
 	randomization_ci = "Use the nonparametric bootstrap or asymptotic inference instead.",
-	bayesian_bootstrap = "Use the nonparametric bootstrap (compute_bootstrap_confidence_interval()) instead.",
+	bayesian_bootstrap = "Use the nonparametric bootstrap (compute_ci(procedure = edi_bootstrap())) instead.",
 	bca_bootstrap = "Use type = \"percentile\", \"basic\" or \"studentized\" instead.",
 	exact_test = "Use an exact-inference class (e.g. InferenceIncidExactZhang) or asymptotic inference instead.",
 	wald = "Use the class's resampling methods instead."
@@ -478,8 +469,13 @@ EDI_UNSUPPORTED_PROCEDURE_LABELS = c(
 # "Jonckheere_Terpstra"); it does not take the ExactTest component, whose public methods would clash
 # with the class's own compute_exact_two_sided_pval_for_treatment_effect() (it has no exact CI; the
 # root's compute_exact_confidence_interval() refuses).
+# DECISION-v1.1.0-TODO-299ac (2): InferencePropGCompMeanDiff offers Wald inference with its own HC0
+# delta-method sandwich (compute_asymp_confidence_interval() / compute_asymp_two_sided_pval(), the same
+# values as its compute_wald_*()); it does not take the Wald component, whose private get_standard_error
+# would clash in R6 with the class's public get_standard_error().
 EDI_INFERENCE_CLASS_CAPABILITIES = list(
-	InferenceOrdinalJonckheereTerpstraTest = "exact_test"
+	InferenceOrdinalJonckheereTerpstraTest = "exact_test",
+	InferencePropGCompMeanDiff = "wald"
 )
 
 EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED = list(
@@ -1396,7 +1392,7 @@ EDI_INFERENCE_OPTIONAL_PATH_PACKAGES = list(
 		"zero-augmented Poisson classes; weighted (bootstrap) refits of the hurdle and",
 		"zero-augmented count models"
 	),
-	geepack = "use_rcpp = FALSE, or the fallback after an Rcpp GEE failure, in the KK GEE classes other than InferenceOrdinalKKGEE",
+	geepack = "use_rcpp = FALSE in the KK GEE classes other than InferenceOrdinalKKGEE (no fallback after an Rcpp GEE failure since v1.1.0-TODO-302)",
 	ordinal = paste(
 		"use_rcpp = FALSE in the KK CLMM classes; weighted ordinal mixed-model refits;",
 		"alternative fits in InferenceOrdinalPartialProportionalOdds"
@@ -1681,9 +1677,9 @@ infer_inference_likelihood_properties = function(name) {
 #   placement-value or null-variance SEs), "design_based" (variance over the design's
 #   own assignment distribution), "combined" (an IVWC combination of per-part SEs),
 #   "none" (no SE) and "user" (the user supplies the statistic).
-# hc_types_supported: the HC types (EDI_HC_SE_TYPES) the class can report today. No class
-#   lets the user choose (there is no se_type argument yet), so this is at most the one
-#   hard-wired type.
+# hc_types_supported: the HC types (EDI_HC_SE_TYPES) the class can report today: the one
+#   hard-wired type, or (classes with a sandwich_fit, v1.1.0-TODO-294 TODO-2) every type
+#   edi_wald(se = ) computes for it.
 # hc_types_applicable: the HC types v1.1.0-TODO-294 will offer. All seven need a
 #   hat-matrix diagonal for HC2-HC5, so: linear models (exact hat matrix) and GLMs
 #   (weighted hat matrix) get all seven; likelihood or M-estimators without a hat matrix
@@ -1705,14 +1701,33 @@ EDI_ROBUST_SE_CURRENT_KINDS = c(
 	"rank_based", "design_based", "combined", "none", "user"
 )
 
+# cr_types_supported (v1.1.0-TODO-294 TODO-2): the CR types (EDI_CR_SE_TYPES) the class can report
+#   through edi_wald(se = ) today, the cluster analogue of hc_types_supported; offered on cluster
+#   designs only (the Wald family's cluster_design predicate). Empty until the tier TODO ships them.
+# sandwich_fit (v1.1.0-TODO-294 TODO-2): which Wald sandwich implementation reads the resolved
+#   edi_wald(se = , df = ) for this class: "ols" (tier 1, an unweighted least-squares fit whose
+#   private$wald_linear_parts() hands X, y and the treatment column to the C++ engine hc_meat_cpp());
+#   "glm" (tier 2, TODO-4: private$wald_glm_parts() hands the fit's C++ sandwich_parts and the contrast,
+#   the treatment coefficient or a G-computation delta-method gradient, to hc_meat_cpp());
+#   NA while the class offers only its own SE ("class_default"). The class-support generator lists
+#   "classical", hc_types_supported and cr_types_supported in wald_se_types only when this is set,
+#   and derives wald_df_types from it (edi_unified_wald_registry_support()).
+# wald_nuisance_supported (DECISION-v1.1.0-TODO-294f): TRUE when the class's fit estimates a nuisance
+#   parameter separately from the coefficients and its sandwich_parts carry the full M-estimator pieces
+#   (per-unit scores and bread over the coefficients and the nuisance), so edi_wald(nuisance = "estimated")
+#   (HC0 / HC1 only) is offered; read live by the Wald family (edi_unified_wald_nuisance_values()).
+#   InferenceCountNegBin (log theta) only, today.
 robust_se_props = function(current, supported = character(), applicable = character(),
-		cr = character(), note) {
+		cr = character(), note, cr_supported = character(), sandwich_fit = NA_character_, nuisance_supported = FALSE) {
 	list(
 		robust_se_current = current,
 		hc_types_supported = supported,
 		hc_types_applicable = applicable,
 		cr_types_applicable = cr,
-		hc_note = note
+		hc_note = note,
+		cr_types_supported = cr_supported,
+		sandwich_fit = sandwich_fit,
+		wald_nuisance_supported = nuisance_supported
 	)
 }
 
@@ -1743,42 +1758,54 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 	quant_why = "quantile regression has its own SE family (quantreg 'nid' sandwich, 'ker', 'iid'); HC types are defined for least-squares-type residuals and do not apply."
 	props = list(
 		# ---- Tier 1 ----
-		InferenceAllSimpleAverageDiff = robust_se_props("unpooled", character(), all_hc, all_cr,
-			paste(lin_note, "OLS on the treatment indicator alone: the class's unpooled (Neyman) variance s_T^2/n_T + s_C^2/n_C is what HC2 gives there; HC0 is the same with n_k instead of n_k - 1.")),
-		InferenceAllSimpleMeanDiffPooledVar = robust_se_props("pooled", character(), all_hc, all_cr,
-			paste(lin_note, "Its pooled variance is the classical OLS SE on the treatment indicator; HC2 would give the unpooled (Neyman) variance.")),
-		InferenceContinOLS = robust_se_props("classical", character(), all_hc, all_cr,
-			paste(lin_note, "Reports the homoskedastic sigma^2 (X'X)^-1 SE today (CR2 only on cluster designs).")),
-		InferenceContinLin = robust_se_props("HC2", "HC2", all_hc, all_cr,
-			paste(lin_note, "HC2 is hard-wired today (CR2 on cluster designs).")),
-		InferenceIncidRiskDiff = robust_se_props("HC0", "HC0", all_hc, all_cr,
-			paste(lin_note, "Linear probability model; HC0 is hard-wired today.")),
+		# v1.1.0-TODO-294 TODO-2 / TODO-3 (2026-12-06): the five tier-1 classes below take every HC and CR type
+		# through edi_wald(se = , df = ) (sandwich_fit = "ols"); InferenceContinKKOLSOneLik does not yet.
+		InferenceAllSimpleAverageDiff = robust_se_props("unpooled", all_hc, all_hc, all_cr,
+			paste(lin_note, "OLS on the treatment indicator alone: the class's unpooled (Neyman) variance s_T^2/n_T + s_C^2/n_C is what HC2 gives there; HC0 is the same with n_k instead of n_k - 1."),
+			cr_supported = all_cr, sandwich_fit = "ols"),
+		InferenceAllSimpleMeanDiffPooledVar = robust_se_props("pooled", all_hc, all_hc, all_cr,
+			paste(lin_note, "Its pooled variance is the classical OLS SE on the treatment indicator; HC2 would give the unpooled (Neyman) variance."),
+			cr_supported = all_cr, sandwich_fit = "ols"),
+		InferenceContinOLS = robust_se_props("classical", all_hc, all_hc, all_cr,
+			paste(lin_note, "Reports the homoskedastic sigma^2 (X'X)^-1 SE today (CR2 only on cluster designs)."),
+			cr_supported = all_cr, sandwich_fit = "ols"),
+		InferenceContinLin = robust_se_props("HC2", all_hc, all_hc, all_cr,
+			paste(lin_note, "HC2 is hard-wired today (CR2 on cluster designs)."),
+			cr_supported = all_cr, sandwich_fit = "ols"),
+		InferenceIncidRiskDiff = robust_se_props("HC0", all_hc, all_hc, all_cr,
+			paste(lin_note, "Linear probability model; HC0 is hard-wired today."),
+			cr_supported = all_cr, sandwich_fit = "ols"),
 		InferenceContinKKOLSOneLik = robust_se_props("HC2", "HC2", all_hc, all_cr,
 			paste(lin_note, "HC2 is hard-wired on its OLS parts today; on KK designs the pair parts are correlated, so the cluster types are the right ones there.")),
 		# ---- Tier 2 ----
-		InferenceIncidLogRegr = robust_se_props("classical", character(), all_hc, all_cr, glm_note),
-		InferenceIncidProbitRegr = robust_se_props("classical", character(), all_hc, all_cr, glm_note),
-		InferenceIncidLogBinomial = robust_se_props("classical", character(), all_hc, all_cr,
-			paste(glm_note, "Fits at the boundary of the feasible region (fitted p = 1) have h_ii undefined or near 1: HC2-HC5 return NA there.")),
-		InferenceIncidModifiedPoisson = robust_se_props("HC0", "HC0", all_hc, all_cr,
-			paste(glm_note, "Zou's HC0 sandwich is hard-wired today.")),
-		InferenceIncidBinomialIdentityRiskDiff = robust_se_props("classical", character(), all_hc, all_cr,
-			paste(glm_note, "Identity-link binomial; its inverse-information SE equals the unpooled SE only without covariates.")),
-		InferenceCountPoisson = robust_se_props("classical", character(), all_hc, all_cr, glm_note),
-		InferenceCountQuasiPoisson = robust_se_props("classical", character(), all_hc, all_cr,
-			paste(glm_note, "Reports phi (X'WX)^-1 today, which corrects overdispersion but not heteroskedasticity of unknown form.")),
-		InferenceCountRobustPoisson = robust_se_props("HC0", "HC0", all_hc, all_cr,
-			paste(glm_note, "HC0 is hard-wired today; at small n with heavy tails HC0 runs slightly liberal (studentized plan, section 2c), where HC2/HC3 help.")),
-		InferenceCountNegBin = robust_se_props("classical", character(), all_hc, all_cr,
-			paste(glm_note, "theta is held at its estimate (the sandwich-package convention).")),
-		InferencePropFractionalLogit = robust_se_props("classical", character(), all_hc, all_cr,
-			paste(glm_note, "Quasi-binomial GLM; reports the Bernoulli inverse information x phi today, not the usual QMLE sandwich.")),
-		InferenceIncidGCompRiskDiff = robust_se_props("delta_HC0", "HC0", all_hc, all_cr,
-			paste(glm_note, "Delta method on the logistic working fit's HC0 covariance today; every HC type propagates through the same delta method.")),
-		InferenceIncidGCompRiskRatio = robust_se_props("delta_HC0", "HC0", all_hc, all_cr,
-			paste(glm_note, "Delta method on the logistic working fit's HC0 covariance today.")),
-		InferencePropGCompMeanDiff = robust_se_props("delta_HC0", "HC0", all_hc, all_cr,
-			paste(glm_note, "Delta method on the working fit's HC0 covariance today, with model-based fallbacks (variance_fallback_methods).")),
+		# v1.1.0-TODO-294 TODO-4 (2026-12-06): the GLM and G-computation classes below take every HC and CR type through
+		# edi_wald(se = , df = ) (sandwich_fit = "glm", private$wald_glm_parts()); InferenceCountNegBin with theta
+		# held at its estimate by default (DECISION-v1.1.0-TODO-294f; edi_wald(nuisance = "estimated") gives the full
+		# M-estimator form with HC0 / HC1, wald_nuisance_supported).
+		InferenceIncidLogRegr = robust_se_props("classical", all_hc, all_hc, all_cr, glm_note, cr_supported = all_cr, sandwich_fit = "glm"),
+		InferenceIncidProbitRegr = robust_se_props("classical", all_hc, all_hc, all_cr, glm_note, cr_supported = all_cr, sandwich_fit = "glm"),
+		InferenceIncidLogBinomial = robust_se_props("classical", all_hc, all_hc, all_cr,
+			paste(glm_note, "At a boundary MLE (some fitted p = 1) every Wald SE type is NA, as the class's own Wald (TODO-179)."), cr_supported = all_cr, sandwich_fit = "glm"),
+		InferenceIncidModifiedPoisson = robust_se_props("HC0", all_hc, all_hc, all_cr,
+			paste(glm_note, "Zou's HC0 sandwich is its class-default SE; \"classical\" is the Poisson model-based SE."), cr_supported = all_cr, sandwich_fit = "glm"),
+		InferenceIncidBinomialIdentityRiskDiff = robust_se_props("classical", all_hc, all_hc, all_cr,
+			paste(glm_note, "Identity-link binomial; its inverse-information SE equals the unpooled SE only without covariates. At a boundary MLE (some fitted p within 1e-6 of 0 or 1) every edi_wald(se = <\"classical\", HC, CR>) value is NA (DECISION-v1.1.0-TODO-294l); its own Wald (\"class_default\") keeps its boundary warning."), cr_supported = all_cr, sandwich_fit = "glm"),
+		InferenceCountPoisson = robust_se_props("classical", all_hc, all_hc, all_cr, glm_note, cr_supported = all_cr, sandwich_fit = "glm"),
+		InferenceCountQuasiPoisson = robust_se_props("classical", all_hc, all_hc, all_cr,
+			paste(glm_note, "Reports phi (X'WX)^-1 by default (\"classical\"), which corrects overdispersion but not heteroskedasticity of unknown form; the dispersion cancels in the HC / CR types."), cr_supported = all_cr, sandwich_fit = "glm"),
+		InferenceCountRobustPoisson = robust_se_props("HC0", all_hc, all_hc, all_cr,
+			paste(glm_note, "HC0 is its class-default SE; at small n with heavy tails HC0 runs slightly liberal (studentized plan, section 2c), where HC2/HC3 help. \"classical\" is the Poisson model-based SE."), cr_supported = all_cr, sandwich_fit = "glm"),
+		InferenceCountNegBin = robust_se_props("classical", all_hc, all_hc, all_cr,
+			paste(glm_note, "theta is held at its estimate (the sandwich-package convention, DECISION-v1.1.0-TODO-294f); \"classical\" is the class's own SE from the inverse observed information in (beta, log theta). edi_wald(nuisance = \"estimated\") gives the full M-estimator sandwich in (beta, log theta) with HC0 / HC1 (HC1 counts log theta in k)."),
+			cr_supported = all_cr, sandwich_fit = "glm", nuisance_supported = TRUE),
+		InferencePropFractionalLogit = robust_se_props("classical", all_hc, all_hc, all_cr,
+			paste(glm_note, "Quasi-binomial GLM; reports the Bernoulli inverse information x phi by default (\"classical\"); the HC / CR types are the usual QMLE sandwich."), cr_supported = all_cr, sandwich_fit = "glm"),
+		InferenceIncidGCompRiskDiff = robust_se_props("delta_HC0", all_hc, all_hc, all_cr,
+			paste(glm_note, "Delta method on the logistic working fit's HC0 covariance by default; every HC / CR type (and \"classical\", the model-based covariance) propagates through the same delta method."), cr_supported = all_cr, sandwich_fit = "glm"),
+		InferenceIncidGCompRiskRatio = robust_se_props("delta_HC0", all_hc, all_hc, all_cr,
+			paste(glm_note, "Delta method on the logistic working fit's HC0 covariance by default, on the log scale; every HC / CR type (and \"classical\") propagates the same way."), cr_supported = all_cr, sandwich_fit = "glm"),
+		InferencePropGCompMeanDiff = robust_se_props("delta_HC0", all_hc, all_hc, all_cr,
+			paste(glm_note, "Delta method on the working fit's HC0 covariance by default, with model-based fallbacks (variance_fallback_methods); every HC / CR type (and \"classical\", the dispersion-1 model-based covariance) propagates through the same delta method, without the fallbacks."), cr_supported = all_cr, sandwich_fit = "glm"),
 		# ---- Tier 3 ----
 		InferencePropBetaRegr = robust_se_props("classical", character(), hc01, cr01,
 			paste(lik_note, "Beta regression with a precision parameter: no standard hat matrix for the sandwich ladder.")),
@@ -1926,7 +1953,10 @@ infer_inference_robust_se_properties = function(name) {
 		hc_types_supported = NA_character_,
 		hc_types_applicable = NA_character_,
 		cr_types_applicable = NA_character_,
-		hc_note = NA_character_
+		hc_note = NA_character_,
+		cr_types_supported = NA_character_,
+		sandwich_fit = NA_character_,
+		wald_nuisance_supported = FALSE
 	)
 }
 
@@ -2091,14 +2121,16 @@ infer_inference_design_compatibility_reason_fn = function(generator) {
 # families; NOT linear mean-difference families, which are collapsible). Classes
 # not listed here are left NA_character_ (the existing default) because their
 # target quantity is genuinely undetermined, not because they were skipped:
-# zero-inflated/hurdle count models and ZOIB proportion regression (structural-
-# zero component vs. count/mean-rate component -- no single agreed-upon scalar
-# target), quantile regression across all three families that offer it (target
+# quantile regression across all three families that offer it (target
 # is tau-indexed, not a fixed per-class scalar; get_estimand_type() is called
 # argument-less on the bare generator so it cannot depend on a per-call tau),
 # and InferenceSurvivalDepCensTransformRegr (bivariate transformation model
 # whose treatment-coefficient scale was not confidently identified without a
 # deeper model derivation than this audit's time budget covered).
+# The zero-inflated / hurdle count classes are tagged by their default estimand, the count part's conditional
+# treatment coefficient (`log_rate_ratio_conditional`); the marginal estimands are chosen per call (the
+# `estimand` argument), not per class. ZOIB proportion regression is tagged `log_odds_ratio_marginal`. HurdlePoisson and
+# ZeroInflatedPoisson were tagged `log_rate_ratio_marginal` until DECISION-v1.1.0-TODO-300l (owner 2026-12-06).
 # History: split from a single "RR" tag into "RR" (raw risk ratio) vs.
 # "log_risk_ratio" per user decision, 2026-08-23. Both groups below previously
 # shared one "RR" tag.
@@ -2146,7 +2178,7 @@ EDI_INFERENCE_ESTIMAND_TAGS = list(
 	InferenceContinQuantileRegr = "quantile_regression_effect",
 	InferenceContinRobustRegr = "mean_difference",
 	InferenceCountHurdleNegBin = "log_rate_ratio_conditional",
-	InferenceCountHurdlePoisson = "log_rate_ratio_marginal",
+	InferenceCountHurdlePoisson = "log_rate_ratio_conditional",
 	InferenceCountKKCondPoissonOneLik = "log_rate_ratio_conditional",
 	InferenceCountKKGLMM = "log_rate_ratio_conditional",
 	InferenceCountKKHurdlePoissonIVWC = "log_rate_ratio_conditional",
@@ -2157,7 +2189,7 @@ EDI_INFERENCE_ESTIMAND_TAGS = list(
 	InferenceCountQuasiPoisson = "log_rate_ratio_marginal",
 	InferenceCountRobustPoisson = "log_rate_ratio_marginal",
 	InferenceCountZeroInflatedNegBin = "log_rate_ratio_conditional",
-	InferenceCountZeroInflatedPoisson = "log_rate_ratio_marginal",
+	InferenceCountZeroInflatedPoisson = "log_rate_ratio_conditional",
 	InferenceIncidBinomialIdentityRiskDiff = "mean_difference",
 	InferenceIncidCMH = "mean_difference",
 	InferenceIncidExactBinomial = "log_odds_ratio_conditional",
@@ -3209,6 +3241,19 @@ validate_inference_class_metadata = function(metadata) {
 	check_vocab("hc_types_supported", EDI_HC_SE_TYPES)
 	check_vocab("hc_types_applicable", EDI_HC_SE_TYPES)
 	check_vocab("cr_types_applicable", EDI_CR_SE_TYPES)
+	check_vocab("cr_types_supported", EDI_CR_SE_TYPES)
+	# DECISION-v1.1.0-TODO-294f: the full M-estimator form needs a sandwich implementation (and HC0 / HC1)
+	if (!is.null(metadata$wald_nuisance_supported) && (!is.logical(metadata$wald_nuisance_supported) ||
+			length(metadata$wald_nuisance_supported) != 1L || is.na(metadata$wald_nuisance_supported) ||
+			(isTRUE(metadata$wald_nuisance_supported) && (is.na(metadata$sandwich_fit %||% NA_character_) ||
+				!all(c("HC0", "HC1") %in% metadata$hc_types_supported))))) {
+		stop(sprintf("Inference metadata for %s has invalid `wald_nuisance_supported`.", metadata$name), call. = FALSE)
+	}
+	if (is.character(metadata$cr_types_supported) && is.character(metadata$cr_types_applicable) &&
+			!identical(metadata$cr_types_applicable, NA_character_) &&
+			!all(metadata$cr_types_supported %in% metadata$cr_types_applicable)) {
+		stop(sprintf("Inference metadata for %s lists a CR type as supported that is not applicable.", metadata$name), call. = FALSE)
+	}
 	if (is.character(metadata$hc_types_supported) && is.character(metadata$hc_types_applicable) &&
 			!identical(metadata$hc_types_applicable, NA_character_) &&
 			!all(metadata$hc_types_supported %in% metadata$hc_types_applicable)) {
@@ -3358,7 +3403,7 @@ inference_class_literal_private_flag = function(name, flag) {
 #'
 #' The registry is the single source of truth for which estimate types a class
 #' supports (owner ruling 2026-12-03, addendum to DECISION-v1.1.0-TODO-5a): the
-#' constructor's checkmate gate, \code{set_estimate_type()} and
+#' constructor's checkmate gate, the verbs' \code{estimate_type} check and
 #' \code{get_supported_estimate_types()} all read this. A class may declare
 #' \code{estimate_types} in its \code{define_inference_class()} metadata;
 #' otherwise they are derived from what the class already declares:
@@ -3492,7 +3537,7 @@ get_design_excluded_inference_capabilities = function(des_obj) {
 # is not supported for DesignSeqOneByOne designs.").
 inference_design_restriction_message = function(method_name, des_obj) {
 	sprintf(paste0(
-		"This method is not supported: %s() cannot run on a %s design. The nonparametric ",
+		"This method is not supported: %s cannot run on a %s design. The nonparametric ",
 		"bootstrap and the randomization bootstrap resample subjects, which does not reproduce a ",
 		"sequential (DesignSeqOneByOne) design whose assignments depend on earlier subjects; ",
 		"DesignSeqOneByOneBernoulli is the only exception. Use asymptotic or randomization ",
@@ -3507,17 +3552,25 @@ apply_inference_design_restrictions = function(self, des_obj) {
 	if ("nonparametric_bootstrap" %in% excluded) {
 		# Additional public entry points and aliases of the same capability.
 		methods = c(methods,
-			"approximate_m_out_of_n_bootstrap_distribution_beta_hat_T",
+			"approximate_m_out_of_n_bootstrap_distribution_beta_hat_T_private",
 			"select_optimal_m_out_of_n_bootstrap",
-			"approximate_subsampling_distribution_beta_hat_T",
-			"select_optimal_b_subsampling", "compute_subsampling_sensitivity",
-			"compute_bootstrap_confidence_interval_basic",
-			"compute_bootstrap_confidence_interval_bca")
+			"approximate_subsampling_distribution_beta_hat_T_private",
+			"select_optimal_b_subsampling", "compute_subsampling_sensitivity_private",
+			"compute_bootstrap_confidence_interval_basic_private",
+			"compute_bootstrap_confidence_interval_bca_private")
 	}
-	for (method_name in intersect(methods, names(self))) {
-		original = self[[method_name]]
+	# v1.1.0-TODO-299 Phase 4: the procedure methods are private (`<name>_private`); the public accessors stay.
+	priv_env = self$.__enclos_env__$private
+	# a public method under a removed name is a subclass's own (the defunct stubs are active bindings, left alone)
+	public_names = Filter(function(m) !bindingIsActive(m, self), intersect(unique(c(methods, sub("_private$", "", methods))), names(self)))
+	targets = c(lapply(public_names, function(m) list(name = m, env = self)),
+		lapply(intersect(methods, names(priv_env)), function(m) list(name = m, env = priv_env)))
+	for (target in targets) {
+		method_name = target$name; target_env = target$env
+		original = target_env[[method_name]]
 		if (!is.function(original)) next
-		unsupported = eval(bquote(function(...) edi_raise_unsupported_procedure_message(self, .(method_name), "design_restriction", .(inference_design_restriction_message(method_name, des_obj)))))
+		shown_name = sub("_private$", "", method_name)
+		unsupported = eval(bquote(function(...) edi_raise_unsupported_procedure_message(self, .(shown_name), "design_restriction", .(inference_design_restriction_message(paste0(shown_name, "()"), des_obj)))))
 		formals(unsupported) = formals(original)
 		# R6's clone() only re-locks a copied method binding when the function's
 		# OWN environment (pre-copy) is (somewhere in the class chain of) the
@@ -3542,10 +3595,10 @@ apply_inference_design_restrictions = function(self, des_obj) {
 		# which is a syntactic name match against parsed R source and never
 		# looks inside compiled code. See contracts_mixins.R's
 		# edi_rebind_lazy_components_after_clone() for the fuller comment.
-		was_locked = bindingIsLocked(method_name, self)
-		if (was_locked) edi_unlock_binding_cpp(method_name, self)
-		self[[method_name]] = unsupported
-		if (was_locked) lockBinding(method_name, self)
+		was_locked = bindingIsLocked(method_name, target_env)
+		if (was_locked) edi_unlock_binding_cpp(method_name, target_env)
+		target_env[[method_name]] = unsupported
+		if (was_locked) lockBinding(method_name, target_env)
 	}
 	invisible(NULL)
 }
@@ -3641,10 +3694,10 @@ get_effective_capabilities = function(name, des_obj = NULL, live_obj = NULL) {
 	}
 	# v1.0.6-TODO-135: under a non-conditional estimand the randomization and
 	# randomization-bootstrap CIs are refused
-	# (inference_stop_rand_ci_non_conditional_estimand()), so a live object no
-	# longer advertises them; set_estimand("conditional") restores them.
+	# (estimand registry, unified_api_estimand.R), so a live object running a call
+	# under one does not advertise them.
 	estimand = tryCatch(
-		if (is.function(live_obj$get_estimand)) live_obj$get_estimand() else NULL,
+		edi_effective_estimand(live_obj$.__enclos_env__$private),
 		error = function(e) NULL
 	)
 	if (!is.null(estimand) && !identical(estimand, "conditional")) {
@@ -3804,12 +3857,14 @@ inference_class_generator = function(name, generator) {
 	generator
 }
 
+# v1.1.0-TODO-299 Phase 4: the procedure methods a capability names are private since the old public methods
+# were removed, so this lists the private methods as well (the capability tables mix both).
 inference_public_method_names = function(name, generator = NULL) {
 	generator = inference_class_generator(name, generator)
 	public_names = character()
 	current = generator
 	while (!is.null(current)) {
-		public_names = c(public_names, names(current$public_methods) %||% character())
+		public_names = c(public_names, names(current$public_methods) %||% character(), names(current$private_methods) %||% character())
 		current = current$get_inherit()
 	}
 	unique(public_names)
@@ -4669,7 +4724,8 @@ populate_inference_class_registry = function(ns = environment(populate_inference
 				# nonregular_points (see EDI_INFERENCE_LIKELIHOOD_PROPERTIES).
 				infer_inference_likelihood_properties(name),
 				# robust_se_current, hc_types_supported, hc_types_applicable,
-				# cr_types_applicable, hc_note (see EDI_INFERENCE_ROBUST_SE_PROPERTIES).
+				# cr_types_applicable, hc_note, cr_types_supported, sandwich_fit, wald_nuisance_supported
+				# (see EDI_INFERENCE_ROBUST_SE_PROPERTIES).
 				infer_inference_robust_se_properties(name)
 			),
 			direct_components = if (is.null(declaration)) infer_inference_direct_components(name) else declaration$components

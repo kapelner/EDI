@@ -33,9 +33,9 @@ test_that("run_all_inference rand p-values after set.seed() do not depend on num
 			set.seed(99L)
 			capture.output({
 				res <- suite$run_all_inference(screen = TRUE, plots = FALSE, classes = "InferenceContinOLS",
-					methods = "rand", formulas = list(~ 1, ~ x1), num_cores = k, max_secs_per_class = 90)
+					procedures = "rand", quantities = c("estimate", "se", "pval"), formulas = list(~ 1, ~ x1), num_cores = k, max_secs_per_class = 90)
 			})
-			tbl = res$results_table
+			tbl = suite$get_results(wide = TRUE)
 			tbl$pval[order(tbl$cov_model)]
 		}
 		# forked runs first, so the parent has not started any OpenMP pool before fork()

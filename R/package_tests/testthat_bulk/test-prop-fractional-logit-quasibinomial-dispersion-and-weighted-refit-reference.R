@@ -80,7 +80,7 @@ test_that("all-zero, negative or non-finite weights give NA and clear the cached
 test_that("likelihood tests are off for this quasi-likelihood class, and a class-level proportion response is required", {
 	f <- fx()
 	expect_false(f$priv$supports_likelihood_tests())
-	expect_equal(f$inf$get_supported_testing_types(), "wald")
+	expect_equal(edi_test_removed_method(f$inf, "get_supported_testing_types")(), "wald")
 	set.seed(1)
 	des <- DesignFixediBCRD$new(n = 10L, response_type = "continuous", verbose = FALSE)
 	des$add_all_subjects_to_experiment(data.frame(x = rnorm(10)))

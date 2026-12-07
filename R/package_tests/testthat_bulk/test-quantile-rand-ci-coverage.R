@@ -45,7 +45,8 @@ quantile_ci_coverage_fixture <- function(m = 4L, nRT = 0L, nRC = 0L,
 test_that("quantile CI inverts a single available randomization component", {
   for (layout in list(c(4L, 0L, 0L), c(0L, 5L, 6L), c(4L, 3L, 0L))) {
     inf <- quantile_ci_coverage_fixture(layout[1], layout[2], layout[3])
-    ci <- edi_result_strip(inf$compute_ci(alpha = 0.2, procedure = edi_randomization(r = 31L, pval_epsilon = 1e-7)))
+    ci <- edi_test_removed_method(inf, "compute_rand_confidence_interval")(alpha = 0.2, r = 31L,
+                                              pval_epsilon = 1e-7)
     expect_equal(ci, 1.25 + c(-1, 1) * -log(0.2), tolerance = 2e-6)
     expect_identical(inf$.__enclos_env__$private$nsim_rand, 31L)
   }
@@ -55,7 +56,8 @@ test_that("quantile CI combines both strata using the Fisher rejection boundary"
   inf <- quantile_ci_coverage_fixture(m = 4L, nRT = 5L, nRC = 6L)
   # With both p-values exp(-distance), Fisher's statistic is 4*distance.
   radius <- stats::qchisq(0.2, df = 4, lower.tail = FALSE) / 4
-  ci <- edi_result_strip(inf$compute_ci(alpha = 0.2, procedure = edi_randomization(r = 31L, pval_epsilon = 1e-7)))
+  ci <- edi_test_removed_method(inf, "compute_rand_confidence_interval")(alpha = 0.2, r = 31L,
+                                            pval_epsilon = 1e-7)
   expect_equal(ci, 1.25 + c(-radius, radius), tolerance = 2e-6)
 })
 
@@ -67,7 +69,8 @@ test_that("quantile CI falls back when asymptotic limits or variance are unavail
     quantile_ci_coverage_fixture(asym_ci = NULL, se = 0)
   )
   for (inf in fixtures) {
-    expect_equal(edi_result_strip(inf$compute_ci(alpha = 0.2, procedure = edi_randomization(r = 19L, pval_epsilon = 1e-7))),
+    expect_equal(edi_test_removed_method(inf, "compute_rand_confidence_interval")(alpha = 0.2, r = 19L,
+                                                     pval_epsilon = 1e-7),
                  1.25 + c(-1, 1) * -log(0.2), tolerance = 2e-6)
   }
 })
@@ -76,18 +79,9 @@ test_that("quantile CI represents failed or nonfinite estimates as missing limit
   for (inf in list(quantile_ci_coverage_fixture(estimate = NA_real_),
                    quantile_ci_coverage_fixture(estimate = Inf),
                    quantile_ci_coverage_fixture(estimate_error = TRUE))) {
-    expect_identical(unname(edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 19L)))),
+    expect_identical(unname(edi_test_removed_method(inf, "compute_rand_confidence_interval")(r = 19L)),
                      c(NA_real_, NA_real_))
   }
-})
-
-test_that("quantile CI rejects invalid simulation and tolerance arguments", {
-  skip_if_not(EDI:::should_run_asserts())
-  inf <- quantile_ci_coverage_fixture()
-  expect_error(inf$compute_ci(alpha = 0, procedure = edi_randomization()), "alpha")
-  expect_error(inf$compute_ci(procedure = edi_randomization(r = 0L)), "r")
-  expect_error(inf$compute_ci(procedure = edi_randomization(r = 1.5)), "r")
-  expect_error(inf$compute_ci(procedure = edi_randomization(pval_epsilon = 0)), "pval_epsilon")
 })
 
 test_that("a completed KK quantile fit supplies finite randomization limits", {

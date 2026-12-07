@@ -91,11 +91,11 @@ test_that("the bootstrap refusal on KK sequential designs names the method, the 
 			expect_false(unname(inf$supports("randomization_bootstrap")), info = name)
 			err = tryCatch(inf$compute_ci(procedure = edi_bootstrap(B = 51), control = edi_control(show_progress = FALSE)),
 				error = function(e) conditionMessage(e))
-			expect_match(err, "compute_bootstrap_confidence_interval()", fixed = TRUE, info = name)
+			expect_match(err, "compute_ci(procedure = edi_bootstrap())", fixed = TRUE, info = name)
 			expect_match(err, name, fixed = TRUE, info = name)
 			expect_match(err, "DesignSeqOneByOneBernoulli", fixed = TRUE, info = name)
 			expect_error(inf$compute_pval(procedure = edi_bootstrap(B = 51), control = edi_control(show_progress = FALSE)),
-				"compute_bootstrap_two_sided_pval\\(\\) cannot run on a ")
+				"compute_pval\\(procedure = edi_bootstrap\\(\\)\\) cannot run on a ")
 		}
 	}
 	des = supports_refusal_seq_design("DesignSeqOneByOneBernoulli")

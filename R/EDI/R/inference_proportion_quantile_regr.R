@@ -18,7 +18,7 @@
 #' i.i.d.-errors \code{"iid"} estimator if \code{"nid"} extraction fails. The asymptotic
 #' CI/p-value paths are Wald-type (estimate divided by this standard error, not a
 #' resampling-based reference distribution):
-#' \code{compute_asymp_confidence_interval}/\code{compute_asymp_two_sided_pval} use the
+#' \code{compute_ci(procedure = edi_wald())}/\code{compute_pval(procedure = edi_wald())} use the
 #' fit's residual degrees of freedom \eqn{n - p} in a \eqn{t}-reference (via
 #' \code{compute_z_or_t_ci_from_s_and_df}) rather than a plain normal reference, so the
 #' interval/test remain slightly conservative in small samples relative to a bare Wald z.
@@ -64,10 +64,6 @@ InferencePropQuantileRegr = define_inference_class(
 		"Wald"
 	),
 	public = list(
-		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
-		# @description Uses the shared randomization two-sided p-value contract; see
-		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 
 		#' @description Initialize a quantile-regression inference object for a completed design
 		#' with a proportion response.
@@ -79,9 +75,7 @@ InferencePropQuantileRegr = define_inference_class(
 		#' @param tau The quantile to estimate. Default 0.5.
 		#' @param verbose Whether to print progress messages. Default FALSE.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE){
 			if (should_run_asserts()) {
 				assert_open_unit_interval(tau, lower = .Machine$double.eps)
 				assertFormula(model_formula, null.ok = TRUE)
@@ -91,7 +85,7 @@ InferencePropQuantileRegr = define_inference_class(
 					stop("Package 'quantreg' is required. Please install it with install.packages(\"quantreg\").")
 				}
 			}
-			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, estimate_type = estimate_type)
+			super$initialize(des_obj, model_formula = model_formula, verbose = verbose)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -130,39 +124,44 @@ InferencePropQuantileRegr = define_inference_class(
 		#' @return The reweighted treatment log-odds-ratio shift, a numeric scalar, or \code{NA_real_} under the same conditions as \code{compute_estimate()}.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			private$compute_quantile_estimate_with_bootstrap_weights(subject_or_block_weights, estimate_only = estimate_only)
-		},
-		#' @description Uses the shared asymptotic confidence-interval contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param alpha The confidence level in the computed confidence
-		#'   interval is 1 - \code{alpha}. The default is 0.05.
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			quantile_regr_wald_ci(private, alpha, self)
-		},
-		#' @description Uses the shared asymptotic two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param delta The null difference to test against. Default is zero.
-		#' @template return-asymp-two-sided-pval
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			quantile_regr_wald_pval(private, delta, self)
 		}
 	),
 	# Shared with the other quantile class (QuantileRegrSharedPrivate,
 	# v1.0.7-TODO-54); only the response scale and the quantreg solvers differ.
 	private = c(QuantileRegrSharedPrivate, list(
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Uses the shared asymptotic confidence-interval contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param alpha The confidence level in the computed confidence
+		#   interval is 1 - \code{alpha}. The default is 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			quantile_regr_wald_ci(private, alpha, self)
+		},
+		# @description Uses the shared asymptotic two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param delta The null difference to test against. Default is zero.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			quantile_regr_wald_pval(private, delta, self)
+		},
 		quantile_logit_response = TRUE,
 		quantile_estimate_method = "fn",
 		quantile_full_method = "fn"
 	)),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
 			"get_standard_error", "get_degrees_of_freedom",
 			"supports_reusable_bootstrap_worker", "create_bootstrap_worker_state",
 			"load_bootstrap_sample_into_worker", "compute_bootstrap_worker_estimate",

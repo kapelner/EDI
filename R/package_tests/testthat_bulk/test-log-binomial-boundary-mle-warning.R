@@ -52,27 +52,28 @@ test_that("log-binomial warns once when the full-data MLE is on the boundary (TO
 	direct = fast_log_binomial_regression_cpp(X, as.numeric(priv$y))
 	expect_identical(est, as.numeric(direct$b[2]))
 
-	# Once per object: SE/CI, jackknife, bootstrap and randomization refits
-	# (resampling workers) add no further boundary warnings.
+	# DECISION-v1.1.0-TODO-299af (a): the Wald CI shares the object's fit and adds no warning; each
+	# resampling verb call (jackknife_bc, bootstrap, randomization) runs on an isolated work object and
+	# warns once for that call, never once per draw (21 draws / n jackknife refits here).
+	ctl = edi_control(show_progress = FALSE)
 	n_more = count_boundary_warnings({
 		inf$compute_ci(procedure = edi_wald())
 		inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())
-		set.seed(1)
-		suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 21), control = edi_control(show_progress = FALSE)),
+		suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 21, seed = 1L), control = ctl),
 			classes = "edi_bootstrap_bca_boundary_warning")
-		edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 21), control = edi_control(show_progress = FALSE)))
+		inf$compute_pval(procedure = edi_randomization(r = 21), control = ctl)
 	})
-	expect_identical(n_more, 0L)
+	expect_identical(n_more, 3L)
 
-	# A fresh object warns exactly once over the same sequence of calls.
+	# A fresh object: once for the estimate / Wald CI (shared fit), once for the jackknife_bc call.
 	fresh = InferenceIncidLogBinomial$new(des, model_formula = ~ ., verbose = FALSE)
 	fresh$num_cores = 1L
 	n_fresh = count_boundary_warnings({
 		fresh$compute_estimate()
 		fresh$compute_ci(procedure = edi_wald())
-		edi_result_strip(fresh$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife()))
+		fresh$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())
 	})
-	expect_identical(n_fresh, 1L)
+	expect_identical(n_fresh, 2L)
 
 	# The condition carries the link and the number of subjects on the bound.
 	cond = tryCatch(
@@ -141,19 +142,20 @@ test_that("binomial identity: a boundary MLE (fitted probability 0) warns exactl
 	inf$num_cores <- 1L
 	expect_warning(est <- inf$compute_estimate(), class = "edi_binomial_mle_boundary_warning")
 	expect_equal(est, mean(y[w == 1]) - mean(y[w == 0]), tolerance = 1e-5)
+	# DECISION-v1.1.0-TODO-299af (a): estimate and Wald CI share the fit (no further warning); the
+	# jackknife_bc and bootstrap verb calls each warn once per call, never once per draw.
 	n_more <- count_boundary_warnings({
 		inf$compute_estimate()
 		inf$compute_ci(procedure = edi_wald())
 		inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())
-		set.seed(1)
-		edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 21), control = edi_control(show_progress = FALSE)))
+		inf$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 21, seed = 1L), control = edi_control(show_progress = FALSE))
 	})
-	expect_identical(n_more, 0L)
+	expect_identical(n_more, 2L)
 	fresh <- InferenceIncidBinomialIdentityRiskDiff$new(des, model_formula = ~ 1, verbose = FALSE)
 	fresh$num_cores <- 1L
 	expect_identical(count_boundary_warnings({
 		fresh$compute_estimate()
 		fresh$compute_ci(procedure = edi_wald())
-		edi_result_strip(fresh$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife()))
-	}), 1L)
+		fresh$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())
+	}), 2L)
 })

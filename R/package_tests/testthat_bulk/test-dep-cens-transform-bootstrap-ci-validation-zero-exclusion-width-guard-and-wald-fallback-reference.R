@@ -36,5 +36,5 @@ test_that("studentized wrapper preserves a finite basic interval regardless of s
 	f <- mk()
 	unlockBinding("compute_bootstrap_confidence_interval_basic", f$inf)
 	f$inf$compute_bootstrap_confidence_interval_basic <- function(...) c(`2.5%` = 0.1, `97.5%` = 1e10)
-	expect_identical(edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(type = "studentized"))), c(`2.5%` = 0.1, `97.5%` = 1e10))
+	expect_identical(edi_test_removed_method(f$inf, "compute_bootstrap_confidence_interval_studentized")(alpha = 0.05), c(`2.5%` = 0.1, `97.5%` = 1e10))
 })

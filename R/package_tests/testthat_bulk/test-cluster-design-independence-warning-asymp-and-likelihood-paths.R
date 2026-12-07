@@ -73,29 +73,31 @@ test_that("OLS and Lin Wald inference stay silent on a cluster design", {
 })
 
 test_that("a likelihood-based path warns once, including for OLS and Lin (CR2 covers Wald only)", {
+	# DECISION-v1.1.0-TODO-299af (a): edi_asymp() runs on the shared fit and warns once per object; each
+	# parametric-bootstrap verb call runs on an isolated work object and warns once per call (a memo hit
+	# replays the call's warnings), never once per draw.
 	inf = InferenceIncidLogRegr$new(make_cluster_des_rt("incidence"))
 	expect_equal(count_cluster_warnings({
 		inf$compute_pval(procedure = edi_asymp(test = "lik_ratio"))
-		edi_result_strip(inf$compute_pval(delta = 0.1, procedure = edi_asymp(test = "lik_ratio")))
+		inf$compute_pval(delta = 0.1, procedure = edi_asymp(test = "lik_ratio"))
 	}), 1L)
 	for (gen in list(InferenceContinOLS, InferenceContinLin)) {
 		inf = gen$new(make_cluster_des_rt("continuous"))
-		expect_equal(count_cluster_warnings({
-			try(suppressWarnings(inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = 5), control = edi_control(show_progress = FALSE)), classes = "simpleWarning"), silent = TRUE)
-			try(suppressWarnings(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = 5), control = edi_control(show_progress = FALSE))), classes = "simpleWarning"), silent = TRUE)
-		}), 1L, info = class(inf)[1])
+		lr_boot = function() try(suppressWarnings(inf$compute_pval(procedure = edi_param_bootstrap(statistic = "lik_ratio", B = 5),
+			control = edi_control(show_progress = FALSE)), classes = "simpleWarning"), silent = TRUE)
+		expect_equal(count_cluster_warnings({ lr_boot(); lr_boot() }), 2L, info = class(inf)[1])
 		# Wald after the likelihood-family warning: still silent (CR2 SE)
-		expect_equal(count_cluster_warnings(edi_result_strip(inf$compute_pval(procedure = edi_wald()))), 0L, info = class(inf)[1])
+		expect_equal(count_cluster_warnings(inf$compute_pval(procedure = edi_wald())), 0L, info = class(inf)[1])
 	}
 })
 
 test_that("parametric bootstrap warns once on a cluster design", {
 	inf = InferenceIncidLogRegr$new(make_cluster_des_rt("incidence"))
 	skip_if_not(isTRUE(inf$.__enclos_env__$private$is_a_param_bootstrap()), "class has no param bootstrap")
-	expect_equal(count_cluster_warnings({
-		suppressWarnings(inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(statistic = "estimate", B = 10), control = edi_control(show_progress = FALSE)), classes = "simpleWarning")
-		suppressWarnings(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(statistic = "estimate", B = 10), control = edi_control(show_progress = FALSE))), classes = "simpleWarning")
-	}), 1L)
+	# DECISION-v1.1.0-TODO-299af (a): once per parametric-bootstrap verb call (B = 10 draws, one warning each call)
+	pb = function() suppressWarnings(inf$compute_pval(procedure = edi_param_bootstrap(statistic = "estimate", B = 10),
+		control = edi_control(show_progress = FALSE)), classes = "simpleWarning")
+	expect_equal(count_cluster_warnings({ pb(); pb() }), 2L)
 })
 
 test_that("no warning on a non-cluster design", {
@@ -133,10 +135,12 @@ test_that("custom-Wald classes (pooled t, Wilcox, Newcombe, Miettinen-Nurminen, 
 		skip_if(is.null(gen), paste("class not found:", spec[2]))
 		des = make_cluster_des_rt(spec[1])
 		inf = gen$new(des)
+		# v1.1.0-TODO-299: procedure = "auto" is each class's 1.0.x compute_asymp_*() (its own test where the
+		# registry marks it asymp_native: Newcombe, Miettinen-Nurminen; the Wald otherwise).
 		n1 = count_cluster_warnings({
-			inf$compute_ci(procedure = edi_wald())
-			inf$compute_pval(procedure = edi_wald())
-			edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald()))
+			inf$compute_ci(procedure = "auto")
+			inf$compute_pval(procedure = "auto")
+			edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = "auto"))
 		})
 		expect_equal(n1, 1L, info = spec[2])
 	}

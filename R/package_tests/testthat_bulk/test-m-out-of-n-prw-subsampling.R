@@ -18,9 +18,9 @@ build_resampling_smoke_inference = function(n = 20L, seed = 123L){
 
 test_that("m-out-of-n bootstrap methods are available and return scalar inference", {
 	inf = build_resampling_smoke_inference()
-	expect_true(is.function(inf$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T))
-	expect_true(is.function(inf$compute_m_out_of_n_bootstrap_two_sided_pval))
-	expect_true(is.function(inf$compute_m_out_of_n_bootstrap_confidence_interval))
+	expect_true(is.function(edi_test_removed_method(inf, "approximate_m_out_of_n_bootstrap_distribution_beta_hat_T")))
+	expect_true(is.function(edi_test_removed_method(inf, "compute_m_out_of_n_bootstrap_two_sided_pval")))
+	expect_true(is.function(edi_test_removed_method(inf, "compute_m_out_of_n_bootstrap_confidence_interval")))
 	expect_true(is.function(inf$select_optimal_m_out_of_n_bootstrap))
 
 	d = resampled_draws(inf$compute_pval(procedure = edi_bootstrap(m = 8, B = 11), control = edi_control(show_progress = FALSE)))
@@ -38,42 +38,13 @@ test_that("m-out-of-n bootstrap methods are available and return scalar inferenc
 	expect_lte(p, 1)
 })
 
-test_that("NULL is the only automatic m/b size sentinel", {
-	inf = build_resampling_smoke_inference()
-	expected_size = as.integer(floor(20 ^ 0.7))
-
-	expect_null(formals(inf$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T)$m)
-	expect_null(formals(inf$compute_m_out_of_n_bootstrap_two_sided_pval)$m)
-	expect_null(formals(inf$compute_m_out_of_n_bootstrap_confidence_interval)$m)
-	expect_null(formals(inf$approximate_subsampling_distribution_beta_hat_T)$b)
-	expect_null(formals(inf$compute_subsampling_two_sided_pval)$b)
-	expect_null(formals(inf$compute_subsampling_confidence_interval)$b)
-
-	m_dbg = inf$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T(B = 7, show_progress = FALSE, debug = TRUE)
-	expect_equal(m_dbg$m, expected_size)
-
-	b_dbg = inf$approximate_subsampling_distribution_beta_hat_T(B = 7, show_progress = FALSE, debug = TRUE)
-	expect_equal(b_dbg$b, expected_size)
-
-	expect_error(
-		suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 7), control = edi_control(show_progress = FALSE)))),
-		"m must satisfy",
-		fixed = TRUE
-	)
-	expect_error(
-		suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_subsampling(B = 7, b = "auto"), control = edi_control(show_progress = FALSE)))),
-		"b must satisfy",
-		fixed = TRUE
-	)
-})
-
 test_that("PRW subsampling methods are available and return scalar inference", {
 	inf = build_resampling_smoke_inference()
-	expect_true(is.function(inf$approximate_subsampling_distribution_beta_hat_T))
-	expect_true(is.function(inf$compute_subsampling_two_sided_pval))
-	expect_true(is.function(inf$compute_subsampling_confidence_interval))
+	expect_true(is.function(edi_test_removed_method(inf, "approximate_subsampling_distribution_beta_hat_T")))
+	expect_true(is.function(edi_test_removed_method(inf, "compute_subsampling_two_sided_pval")))
+	expect_true(is.function(edi_test_removed_method(inf, "compute_subsampling_confidence_interval")))
 	expect_true(is.function(inf$select_optimal_b_subsampling))
-	expect_true(is.function(inf$compute_subsampling_sensitivity))
+	expect_true(is.function(edi_test_removed_method(inf, "compute_subsampling_sensitivity")))
 
 	d = resampled_draws(inf$compute_pval(procedure = edi_subsampling(B = 11, b = 8), control = edi_control(show_progress = FALSE)))
 	expect_length(d, 11)
@@ -104,7 +75,7 @@ test_that("m-out-of-n and PRW CIs reject extreme finite intervals under hardenin
 	expect_true(all(is.na(m_ci)))
 	# TODO-116: a resampling-procedure failure keeps the Wald state (not nonestimable).
 	expect_false(isTRUE(inf$is_nonestimable("estimate")))
-	expect_match(inf$.__enclos_env__$private$cached_values$procedure_failure_reason[["m_out_of_n"]], "m_out_of_n_extreme_confidence_interval", fixed = TRUE)
+	expect_match(attr(m_ci, "diagnostics")$procedure_failure_reason[["m_out_of_n"]], "m_out_of_n_extreme_confidence_interval", fixed = TRUE)
 
 	inf_sub = build_resampling_smoke_inference()
 	priv_sub = inf_sub$.__enclos_env__$private
@@ -117,7 +88,7 @@ test_that("m-out-of-n and PRW CIs reject extreme finite intervals under hardenin
 	sub_ci = inf_sub$compute_ci(procedure = edi_subsampling(B = 21, b = 8), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.na(sub_ci)))
 	expect_false(isTRUE(inf_sub$is_nonestimable("estimate")))
-	expect_match(inf_sub$.__enclos_env__$private$cached_values$procedure_failure_reason[["subsampling"]], "subsampling_extreme_confidence_interval", fixed = TRUE)
+	expect_match(attr(sub_ci, "diagnostics")$procedure_failure_reason[["subsampling"]], "subsampling_extreme_confidence_interval", fixed = TRUE)
 })
 
 test_that("minimum-volatility selector is shared by m and b methods", {
@@ -153,12 +124,12 @@ test_that("minimum-volatility selector is shared by m and b methods", {
 test_that("debug distributions include centered scaled diagnostics", {
 	inf = build_resampling_smoke_inference()
 
-	m_dbg = inf$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T(B = 7, m = 8, show_progress = FALSE, debug = TRUE)
+	m_dbg = edi_test_removed_method(inf, "approximate_m_out_of_n_bootstrap_distribution_beta_hat_T")(B = 7, m = 8, show_progress = FALSE, debug = TRUE)
 	expect_true(all(c("values", "centered_scaled_values", "finite_fraction", "m", "n_units") %in% names(m_dbg)))
 	expect_length(m_dbg$values, 7)
 	expect_length(m_dbg$centered_scaled_values, 7)
 
-	b_dbg = inf$approximate_subsampling_distribution_beta_hat_T(B = 7, b = 8, show_progress = FALSE, debug = TRUE)
+	b_dbg = edi_test_removed_method(inf, "approximate_subsampling_distribution_beta_hat_T")(B = 7, b = 8, show_progress = FALSE, debug = TRUE)
 	expect_true(all(c("values", "centered_scaled_values", "finite_fraction", "b", "n_units") %in% names(b_dbg)))
 	expect_length(b_dbg$values, 7)
 	expect_length(b_dbg$centered_scaled_values, 7)
@@ -238,13 +209,13 @@ test_that("m-out-of-n bootstrap and PRW subsampling gate on replicate failure fr
 	p_mn <- inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 300), control = edi_control(show_progress = FALSE))
 	expect_true(is.na(p_mn))
 	expect_false(isTRUE(inf$is_nonestimable()))
-	expect_equal(inf$.__enclos_env__$private$cached_values$procedure_failure_reason[["m_out_of_n"]], "m_out_of_n_high_replicate_failure_rate")
+	expect_equal(attr(p_mn, "diagnostics")$procedure_failure_reason[["m_out_of_n"]], "m_out_of_n_high_replicate_failure_rate")
 
 	inf2 <- ext_env$HighFailureResamplingProbe$new(des, verbose = FALSE)
 	p_sub <- inf2$compute_pval(procedure = edi_subsampling(B = 300), control = edi_control(show_progress = FALSE))
 	expect_true(is.na(p_sub))
 	expect_false(isTRUE(inf2$is_nonestimable()))
-	expect_equal(inf2$.__enclos_env__$private$cached_values$procedure_failure_reason[["subsampling"]], "subsampling_high_replicate_failure_rate")
+	expect_equal(attr(p_sub, "diagnostics")$procedure_failure_reason[["subsampling"]], "subsampling_high_replicate_failure_rate")
 })
 
 test_that("PRW subsampling applies a finite-population correction so Type-I error is not inflated", {

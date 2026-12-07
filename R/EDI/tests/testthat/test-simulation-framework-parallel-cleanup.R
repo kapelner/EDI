@@ -69,7 +69,7 @@ test_that("SimulationFramework restores num_cores_override", {
 		# port-contention flakiness (fork clusters bind to a port) under
 		# already-slow sanitizer/valgrind CI. This test only cares about the
 		# override's persistence, not about exercising parallel bootstrap.
-		inference_procedures = "wald", inference_quantities = "pval",
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		n = 10,
 		Nrep_W = 1, Nrep_Y_w = 1L,
 		num_cores = 1,
@@ -141,7 +141,7 @@ test_that("a simulation no larger than the mirai pool reuses it instead of rebui
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_procedures = "wald", inference_quantities = "pval",
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		n = 20L,
 		Nrep_W = 6L, Nrep_Y_w = 1L,
 		num_cores = 2L,
@@ -151,7 +151,7 @@ test_that("a simulation no larger than the mirai pool reuses it instead of rebui
 	)
 	sim$run()
 
-	expect_equal(nrow(SimulationFrameworkReport$new(sim)$get_results()), 6L)
+	expect_equal(nrow(SimulationFrameworkReport$new(sim)$get_results()), 12L)  # estimate + p-value per rep
 	expect_identical(daemon_pids(), pids_before)
 	expect_identical(get_num_cores(), 3L)
 })
@@ -177,7 +177,7 @@ test_that("a simulation larger than the mirai pool grows it and restores the ori
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_procedures = "wald", inference_quantities = "pval",
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		n = 20L,
 		Nrep_W = 6L, Nrep_Y_w = 1L,
 		num_cores = 3L,
@@ -187,7 +187,7 @@ test_that("a simulation larger than the mirai pool grows it and restores the ori
 	)
 	sim$run()
 
-	expect_equal(nrow(SimulationFrameworkReport$new(sim)$get_results()), 6L)
+	expect_equal(nrow(SimulationFrameworkReport$new(sim)$get_results()), 12L)  # estimate + p-value per rep
 	expect_identical(get_num_cores(), 2L)
 	expect_identical(mirai::status()$connections, 2L)
 })
@@ -217,7 +217,7 @@ expect_stall_stops_simulation = function(design, wedged_method) {
 		response_type = "continuous",
 		design_classes_and_params = list(design),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_procedures = "wald", inference_quantities = "pval",
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		n = 20L,
 		Nrep_W = 6L, Nrep_Y_w = 1L,
 		num_cores = 2L,

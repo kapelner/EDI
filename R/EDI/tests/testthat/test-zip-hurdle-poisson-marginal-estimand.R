@@ -40,22 +40,6 @@ simulate_hurdle_design = function(seed = 1L, n = 300L){
 	seq_des
 }
 
-test_that("ZIP: default estimand is conditional and supported estimands include the new values", {
-	seq_des = simulate_zip_design(1L)
-	inf = InferenceCountZeroInflatedPoisson$new(seq_des)
-	expect_equal(inf$get_estimand(), "conditional")
-	expect_setequal(inf$get_supported_estimands(), c("conditional", "marginal_mean_diff", "marginal_ratio"))
-	expect_true(inf$supports("marginal_estimand"))
-})
-
-test_that("Hurdle: default estimand is conditional and supported estimands include the new values", {
-	seq_des = simulate_hurdle_design(1L)
-	inf = InferenceCountHurdlePoisson$new(seq_des)
-	expect_equal(inf$get_estimand(), "conditional")
-	expect_setequal(inf$get_supported_estimands(), c("conditional", "marginal_mean_diff", "marginal_ratio"))
-	expect_true(inf$supports("marginal_estimand"))
-})
-
 test_that("ZIP: conditional estimate/CI are unchanged across set_estimand() round-trips", {
 	seq_des = simulate_zip_design(2L)
 	inf_a = InferenceCountZeroInflatedPoisson$new(seq_des)
@@ -172,21 +156,6 @@ test_that("Hurdle: marginal delta-method SEs are positive and finite", {
 	inf = InferenceCountHurdlePoisson$new(seq_des)
 	ci = inf$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald())
 	expect_true(all(is.finite(ci)))
-})
-
-test_that("ZIP: marginal estimand shrinks supported testing types to wald only, and setter order is symmetric", {
-	seq_des = simulate_zip_design(5L)
-
-	inf1 = InferenceCountZeroInflatedPoisson$new(seq_des)
-	full_types = inf1$get_supported_testing_types()
-	expect_true(length(full_types) > 1L)
-	inf1$set_estimand("marginal_mean_diff")
-	expect_equal(inf1$get_supported_testing_types(), "wald")
-
-	inf2 = InferenceCountZeroInflatedPoisson$new(seq_des)
-	inf2$set_testing_type("lik_ratio")
-	expect_error(inf2$set_estimand("marginal_ratio"), "not supported under this estimand")
-	expect_equal(inf2$get_estimand(), "conditional")
 })
 
 test_that("NegBin siblings do not support a marginal estimand", {

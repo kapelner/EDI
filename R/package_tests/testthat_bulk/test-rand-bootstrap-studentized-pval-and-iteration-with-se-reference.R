@@ -81,11 +81,21 @@ test_that("unstudentized OLS warns for a large fitted model, but studentized OLS
 	des$add_all_subject_responses(rnorm(n) + X[[1L]])
 	full <- InferenceContinOLS$new(des, model_formula = ~ ., verbose = FALSE)
 	reduced <- InferenceContinOLS$new(des, model_formula = ~ 1, verbose = FALSE)
-	draws <- full$.__enclos_env__$private$generate_rand_bootstrap_draws(29L, materialize_w = TRUE)
-	pval <- function(inf, type) edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = 29L, type = type), control = edi_control(show_progress = FALSE)))
-	expect_warning(first <- pval(full, "percentile"), class = "edi_rand_bootstrap_high_dimension_warning")
-	expect_warning(second <- pval(full, "percentile"), NA)
-	expect_identical(first, second)
+	# DECISION-v1.1.0-TODO-299af (a): the warning fires once per verb call (a repeated identical call is a
+	# memo hit that replays it), never once per draw. The injected draws of 1.0.x are replaced by a fixed
+	# spec seed (DECISION-v1.1.0-TODO-299k dropped `rand_bootstrap_draws`).
+	pval <- function(inf, type) inf$compute_pval(procedure = edi_rand_bootstrap(B = 29L, type = type, seed = 3L),
+		control = edi_control(show_progress = FALSE))
+	count_hd <- function(expr) {
+		n <- 0L
+		val <- withCallingHandlers(expr, edi_rand_bootstrap_high_dimension_warning = function(w) { n <<- n + 1L; invokeRestart("muffleWarning") })
+		list(value = val, n = n)
+	}
+	first <- count_hd(pval(full, "percentile"))
+	second <- count_hd(pval(full, "percentile"))
+	expect_identical(first$n, 1L)
+	expect_identical(second$n, 1L)
+	expect_identical(edi_result_strip(first$value), edi_result_strip(second$value))
 	expect_warning(pval(reduced, "percentile"), NA)
 	expect_warning(pval(InferenceContinOLS$new(des, model_formula = ~ ., verbose = FALSE), "studentized"), NA)
 })

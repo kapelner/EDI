@@ -115,7 +115,7 @@ test_that("the two-sided p-value is unchanged and equals the old method", {
 	for (type in c("percentile", "symmetric", "studentized", "bca")) {
 		B = if (type == "bca") 399L else 99L
 		v = as.numeric(suppressWarnings(inf$compute_pval(procedure = edi_bootstrap(type = type, B = B), delta = 0.1)))
-		o = suppressWarnings(old$compute_bootstrap_two_sided_pval(delta = 0.1, B = B, type = type, show_progress = FALSE))
+		o = suppressWarnings(edi_test_removed_method(old, "compute_bootstrap_two_sided_pval")(delta = 0.1, B = B, type = type, show_progress = FALSE))
 		expect_equal(v, o, tolerance = 1e-12, info = type)
 	}
 })
@@ -127,8 +127,8 @@ test_that("symmetric types are refused one-sided, through the registry and in th
 		bs1_expect_refused_one_sided(inf$compute_pval(procedure = proc, alternative = "less"))
 		expect_true(is.finite(as.numeric(inf$compute_pval(procedure = proc))))
 	}
-	bs1_expect_refused_one_sided(inf$compute_bootstrap_two_sided_pval(B = 49L, type = "symmetric", alternative = "greater", show_progress = FALSE))
-	bs1_expect_refused_one_sided(inf$compute_bayesian_bootstrap_two_sided_pval(B = 49L, type = "symmetric", alternative = "less", show_progress = FALSE))
+	bs1_expect_refused_one_sided(edi_test_removed_method(inf, "compute_bootstrap_two_sided_pval")(B = 49L, type = "symmetric", alternative = "greater", show_progress = FALSE))
+	bs1_expect_refused_one_sided(edi_test_removed_method(inf, "compute_bayesian_bootstrap_two_sided_pval")(B = 49L, type = "symmetric", alternative = "less", show_progress = FALSE))
 })
 
 test_that("a ratio estimand's symmetric centred p-value is refused one-sided", {
@@ -140,7 +140,7 @@ test_that("a ratio estimand's symmetric centred p-value is refused one-sided", {
 
 test_that("a class whose own p-value method has no `alternative` is refused instead of answering two-sided", {
 	inf = bs1_object("InferenceIncidGCompRiskDiff")
-	priv_formals = names(formals(inf$compute_bootstrap_two_sided_pval))
+	priv_formals = names(formals(edi_test_removed_method(inf, "compute_bootstrap_two_sided_pval")))
 	skip_if("alternative" %in% priv_formals, "the class's own bootstrap p-value now takes `alternative`")
 	bs1_expect_refused_one_sided(inf$compute_pval(procedure = edi_bootstrap(type = "percentile", B = 49L), alternative = "greater"))
 	expect_true(is.finite(as.numeric(suppressWarnings(inf$compute_pval(procedure = edi_bootstrap(type = "percentile", B = 49L))))))

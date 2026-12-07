@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T()'s
+# edi_test_removed_method(InferenceBayesianBootstrap, "approximate_bayesian_bootstrap_distribution_beta_hat_T")()'s
 # debug = TRUE branch (run_debug_iter, the reusable-worker chunk dispatch, and
 # the errors/warnings/num_errors/num_warnings/prop_* summary assembly --
 # inference_all_abstract_bayesian_bootstrap.R lines ~113-189) had no test
@@ -24,7 +24,7 @@ test_that("debug = TRUE reproduces the non-debug distribution and its full summa
 	obj2 = InferenceAllSimpleAverageDiff$new(des)
 	obj2$num_cores = 1L
 	obj2$set_seed(999L)
-	dbg = obj2$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 9L, show_progress = FALSE, debug = TRUE)
+	dbg = edi_test_removed_method(obj2, "approximate_bayesian_bootstrap_distribution_beta_hat_T")(B = 9L, show_progress = FALSE, debug = TRUE)
 
 	expect_type(dbg, "list")
 	expect_named(dbg, c(
@@ -91,7 +91,7 @@ test_that("non-debug public distribution uses the reusable worker and preserves 
 	expect_gt(production$trace$created, 0L)
 
 	debug_serial = make_traced()
-	debug_values = debug_serial$obj$approximate_bayesian_bootstrap_distribution_beta_hat_T(
+	debug_values = edi_test_removed_method(debug_serial$obj, "approximate_bayesian_bootstrap_distribution_beta_hat_T")(
 		B = 9L, show_progress = FALSE, debug = TRUE
 	)
 	expect_identical(values, debug_values$values)
@@ -124,12 +124,12 @@ test_that("debug = TRUE under multi-core dispatch reproduces the single-core dis
 	obj_serial = InferenceAllSimpleAverageDiff$new(des)
 	obj_serial$num_cores = 1L
 	obj_serial$set_seed(4242L)
-	serial = obj_serial$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 9L, show_progress = FALSE, debug = TRUE)
+	serial = edi_test_removed_method(obj_serial, "approximate_bayesian_bootstrap_distribution_beta_hat_T")(B = 9L, show_progress = FALSE, debug = TRUE)
 
 	obj_parallel = InferenceAllSimpleAverageDiff$new(des)
 	obj_parallel$num_cores = 2L
 	obj_parallel$set_seed(4242L)
-	parallel = obj_parallel$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 9L, show_progress = FALSE, debug = TRUE)
+	parallel = edi_test_removed_method(obj_parallel, "approximate_bayesian_bootstrap_distribution_beta_hat_T")(B = 9L, show_progress = FALSE, debug = TRUE)
 
 	# Draws are pre-generated from the object's own seed before dispatch, so the
 	# chunked/multi-core code path (chunk_id split + unlist combine) must
@@ -148,20 +148,23 @@ test_that("supports_bayesian_bootstrap() = FALSE stops before any draw is genera
 		class = "edi_unsupported_procedure_error"
 	)
 	expect_error(
-		obj$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 3L, show_progress = FALSE, debug = TRUE),
+		edi_test_removed_method(obj, "approximate_bayesian_bootstrap_distribution_beta_hat_T")(B = 3L, show_progress = FALSE, debug = TRUE),
 		class = "edi_unsupported_procedure_error"
 	)
 })
 
 test_that("a non-blocking design rejects an explicit weighting_unit_type with the documented message", {
+	# v1.1.0-TODO-299: under the verbs the 1.0.x weighting_unit_type is edi_bootstrap(resample = ); the registry
+	# refuses a blocking resample scheme on a non-blocking design before any draw, with a classed reason
+	# (the debug distribution is not exposed by the verbs, DECISION-v1.1.0-TODO-299ad (b)).
 	des = bbdebug_design()
 	obj = InferenceAllSimpleAverageDiff$new(des)
-	expect_error(
-		resampled_draws(obj$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 3L, resample = "within_blocks"), control = edi_control(show_progress = FALSE))),
-		"bootstrap_type can only be set for blocking designs"
-	)
-	expect_error(
-		obj$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 3L, show_progress = FALSE, debug = TRUE, weighting_unit_type = "resample_blocks"),
-		"bootstrap_type can only be set for blocking designs"
-	)
+	for (rs in c("within_blocks", "resample_blocks")) {
+		err = expect_error(
+			obj$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 3L, resample = rs), control = edi_control(show_progress = FALSE)),
+			class = "edi_unsupported_procedure_error"
+		)
+		expect_identical(err$reason, "blocking_design_resample_not_met", info = rs)
+	}
 })
+

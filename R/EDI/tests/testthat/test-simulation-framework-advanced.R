@@ -12,7 +12,7 @@ test_that("SimulationFramework handles multiple cells and summarizes correctly",
 		p = c(1, 2),
 		betaT = c(0, 0.5),
 		Nrep_W = 2, Nrep_Y_w = 1L,
-		inference_procedures = "wald", inference_quantities = "pval",
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		results_filename = results_file,
 		verbose = FALSE,
 		continue_from_last_result_row = FALSE
@@ -32,7 +32,7 @@ test_that("SimulationFramework continue logic works for both csv and csv.bz2", {
 	for (ext in c(".csv", ".csv.bz2")) {
 		results_file <- tempfile(fileext = ext)
 		
-		# Specify ONE inference type to get exactly 1 row per rep
+		# One request (the Wald p-value): 2 rows per rep, the estimate and the p-value (one row per call)
 		inf_procs <- "wald"
 
 		# First run: 1 rep
@@ -40,21 +40,21 @@ test_that("SimulationFramework continue logic works for both csv and csv.bz2", {
 			response_type = "continuous",
 			design_classes_and_params = list(DesignFixedBernoulli),
 			inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-			inference_procedures = inf_procs, inference_quantities = "pval",
+			inference_procedures = inf_procs, quantities = c("estimate", "pval"),
 			n = 10L, Nrep_W = 1L, Nrep_Y_w = 1L,
 			results_filename = results_file,
 			verbose = FALSE,
 			continue_from_last_result_row = FALSE
 		)
 		sim1$run()
-		expect_equal(nrow(SimulationFrameworkReport$new(sim1)$get_results()), 1)
+		expect_equal(nrow(SimulationFrameworkReport$new(sim1)$get_results()), 2)
 		
 		# Second run: continue, total Nrep_W = 3, Nrep_Y_w = 1L
 		sim2 <- SimulationFramework$new(
 			response_type = "continuous",
 			design_classes_and_params = list(DesignFixedBernoulli),
 			inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-			inference_procedures = inf_procs, inference_quantities = "pval",
+			inference_procedures = inf_procs, quantities = c("estimate", "pval"),
 			n = 10L, Nrep_W = 3L, Nrep_Y_w = 1L,
 			results_filename = results_file,
 			verbose = FALSE,
@@ -62,8 +62,8 @@ test_that("SimulationFramework continue logic works for both csv and csv.bz2", {
 		)
 		sim2$run()
 		res <- SimulationFrameworkReport$new(sim2)$get_results()
-		expect_equal(nrow(res), 3)
-		expect_equal(sort(res$rep), 1:3)
+		expect_equal(nrow(res), 6)
+		expect_equal(sort(res$rep), rep(1:3, each = 2L))
 	}
 })
 
@@ -73,7 +73,7 @@ test_that("SimulationFramework handles seed for reproducibility", {
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_procedures = "wald", inference_quantities = "pval",
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		n = 10L, Nrep_W = 2L, Nrep_Y_w = 1L,
 		seed = 12345,
 		results_filename = results_file1,
@@ -88,7 +88,7 @@ test_that("SimulationFramework handles seed for reproducibility", {
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_procedures = "wald", inference_quantities = "pval",
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		n = 10L, Nrep_W = 2L, Nrep_Y_w = 1L,
 		seed = 12345,
 		results_filename = results_file2,
@@ -121,7 +121,7 @@ test_that("SimulationFramework handles factor covariate in design initialization
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_procedures = "wald", inference_quantities = "pval",
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		n = n,
 		p = ncol(X_mat),
 		X_mat = X_mat,
@@ -132,7 +132,7 @@ test_that("SimulationFramework handles factor covariate in design initialization
 	)
 	
 	sim$run()
-	expect_equal(nrow(SimulationFrameworkReport$new(sim)$get_results()), 1)
+	expect_equal(nrow(SimulationFrameworkReport$new(sim)$get_results()), 2)
 })
 
 test_that("SimulationFramework summarize handles all-NA results", {
@@ -140,7 +140,7 @@ test_that("SimulationFramework summarize handles all-NA results", {
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_procedures = "wald", inference_quantities = "pval",
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		Nrep_W = 1, Nrep_Y_w = 1L,
 		verbose = FALSE,
 		continue_from_last_result_row = FALSE
@@ -156,11 +156,11 @@ test_that("SimulationFramework summarize handles all-NA results", {
 		cond_exp_func_model = "linear",
 		n = 100L, p = 5L, betaT = 1, rep = 1L,
 		design = "DesignFixedBernoulli",
-		inference = "InferenceAllSimpleAverageDiff",
-		inference_type = "wald_pval",
-		estimate = NA_real_,
-		pval = NA_real_,
-		true_estimand = 1.0
+		inference_class = "InferenceAllSimpleAverageDiff",
+		request = c(NA, "wald"),
+		quantity = c("estimate", "pval"),
+		value = NA_real_,
+		truth = 1.0
 	))
 	priv$results_idx = 1L
 	
@@ -188,5 +188,5 @@ test_that("SimulationFramework respects clamping parameters", {
 	res <- SimulationFrameworkReport$new(sim)$get_results()
 	
 	# true_estimand should be mean(clamped_p_t - clamped_p_c) <= 0.99 - 0.01 = 0.98
-	expect_true(all(res$true_estimand <= 0.99))
+	expect_true(all(res$truth <= 0.99))
 })

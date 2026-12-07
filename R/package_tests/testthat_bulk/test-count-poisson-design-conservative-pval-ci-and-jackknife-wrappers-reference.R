@@ -19,7 +19,7 @@ fx <- function() {
 	des$add_all_subject_responses(y)
 	inf <- InferenceCountPoisson$new(des, verbose = FALSE)
 	inf$num_cores <- 1L
-	inf$set_estimand("conditional")
+	edi_test_set_estimand(inf, "conditional")
 	list(inf = inf, p = inf$.__enclos_env__$private, y = y, w = w, x = X$x)
 }
 stub <- function(p, name, fn) { unlockBinding(name, p); p[[name]] <- fn }

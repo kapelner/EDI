@@ -209,7 +209,7 @@ test_that("lazy-component classes: bootstrap workers (clones) run the weighted r
 	des$add_all_subjects_to_experiment(data.frame(x = x)); des$assign_w_to_all_subjects()
 	des$add_all_subject_responses(rbinom(n, 1, pmin(plogis(-1 + 0.5 * x), 0.9)))
 	inf <- InferenceIncidLogBinomial$new(des, model_formula = ~x, verbose = FALSE)
-	d <- inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 4, show_progress = FALSE, debug = TRUE)
+	d <- edi_test_removed_method(inf, "approximate_bayesian_bootstrap_distribution_beta_hat_T")(B = 4, show_progress = FALSE, debug = TRUE)
 	expect_true(all(is.finite(d$values)))
 	expect_equal(lengths(d$errors), rep(0L, 4L))
 	dup <- inf$duplicate()

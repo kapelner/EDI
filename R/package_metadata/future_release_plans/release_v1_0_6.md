@@ -321,7 +321,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     KK21stepwise at n = 1000 and BinaryMatch coverage is about 1 - size.
 
   - Retained at the 2026-11-25 split: Zhang inversion fix implemented; campaign confirmation remains.
-
+  - Verified 2026-12-06: Started targeted confirmation on the 08:12 user rebuild using fresh campaign confirmation seeds, 1,000 replicates each for KK21 and KK21stepwise at n = 1,000 and BinaryMatch at n = 50, 200, and 1,000. The local run is still in progress.
 
 <a id="todo-6"></a>
 <!-- pre-split-id: 1.0.6/30; 2026-11-25 -->
@@ -980,7 +980,10 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   - Decided 2026-11-23 (owner): (c) leave the findings listed; the full 1.0.5 regeneration clears them; see [DECISION-v1.0.6-TODO-67](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-67).
 
   - Retained at the 2026-11-25 split: Results regeneration/freshness confirmation only.
-
+  - Verified 2026-12-06: The standing freshness report still lists 72 class/response slices. The
+    comprehensive-study run on 2026-12-01 failed. The local path-audit comparison against HEAD reported
+    1,462 unallowlisted worsenings, including 1,414 estimability drops across a counting-rule change.
+    The full tracked results refresh and audit reconciliation are still open.
 
 <a id="todo-32"></a>
 <!-- pre-split-id: 1.0.6/69; 2026-11-25 -->
@@ -1306,7 +1309,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-42"></a>
 <!-- pre-split-id: 1.0.6/81; 2026-11-25 -->
 
-- [ ] TODO-42 (added 2026-11-17, agent, owner request; found by the custom-randomization-statistic article agent):
+- [x] TODO-42 (added 2026-11-17, agent, owner request; found by the custom-randomization-statistic article agent):
   **Incidence responses with an R-function custom statistic get past the documented ban on nonzero `delta`.**
   The roxygen says "A nonzero delta is not supported for incidence responses", but the guards in
   `R/inference_all_abstract_rand.R` (~L308, ~L347, ~L537) only fire when
@@ -1322,6 +1325,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 
   - Retained at the 2026-11-25 split: Incidence guard implemented; harness/result cleanup remains.
   - Verified 2026-12-06: The R-statistic regression passed all three runnable assertions. The comprehensive runner and path audit already include incidence. Updated the manifest guard and fixtures for the unified API, and all 19 reconciliation assertions pass. The C++ source-string fixture still needs a compile-enabled run.
+  - Verified 2026-12-06: The rebuilt EDI accepts delta = 0 for both the R statistic and the native statistic supplied through custom_randomization_statistic_cpp, with identical p-values. Both throw the typed refusal at nonzero delta. The current manifest passes all 19 assertions. The source-string compilation smoke test remains a separate check.
 
 <a id="todo-43"></a>
 <!-- pre-split-id: 1.0.6/82; 2026-11-25 -->
@@ -1408,7 +1412,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-47"></a>
 <!-- pre-split-id: 1.0.6/86; 2026-11-25 -->
 
-- [ ] TODO-47 (added 2026-11-17, agent, owner request; found by the edi-from-python article agent): **Python
+- [x] TODO-47 (added 2026-11-17, agent, owner request; found by the edi-from-python article agent): **Python
   kernels don't check that `w` is 0/1.** With `y = [1, 2, 3.5, 4, 2.2, 3.1]`, `dead` all 1 and
   `w = [1, 2, 1, 2, 1, 2]` (and likewise with -1/1 coding), `wilcox_hl_point_estimate`, `get_survival_stat_diff`
   and `fast_ridit_analysis` silently return `nan`, and `fast_logrank_stats(...)["beta_hat"]` silently flips sign
@@ -1421,6 +1425,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 
   - Retained at the 2026-11-25 split: Treatment-vector validation implemented; closes with old 101.
   - Verified 2026-12-06: Treatment-coding checks passed with checks enabled and disabled in the 598-assertion Python input suite, using the current wrappers and the existing November 26 wheel extension. The current wheel run is still pending with TODO-59.
+  - Verified 2026-12-06: The current portable wheel build and its Python coverage job passed on [83bc422f](https://github.com/kapelner/EDI/actions/runs/47618609427). The focused input suite verified both enabled and disabled checks.
 
 <a id="todo-48"></a>
 <!-- pre-split-id: 1.0.6/87; 2026-11-25 -->
@@ -1591,7 +1596,10 @@ TODOs add the missing dimensions.
   KKCondLogitGLMMOneLik, ZIP ~1 parametric bootstrap, ExactFisher estimate/CI on FixedBlocking (pima).
 
   - Retained at the 2026-11-25 split: NA audit implemented; result refresh and policy verification remain.
-
+  - Verified 2026-12-06: The NA gate smoke test passed after extending the estimand matcher to the unified
+    `compute_ci` labels. The committed digest has 591,100 rows with unknown warning status and 199,045
+    declared NAs. The canonical data refresh and policy review for declared unwarned NAs remain open.
+  - Owner decision pending: [DECISION-v1.0.6-TODO-95](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-95) (should declared non-estimable results without a warning remain report-only?).
 
 <a id="todo-55"></a>
 <!-- pre-split-id: 1.0.6/96; 2026-11-25 -->
@@ -1616,7 +1624,7 @@ TODOs add the missing dimensions.
 <a id="todo-56"></a>
 <!-- pre-split-id: 1.0.6/98; 2026-11-25 -->
 
-- [ ] TODO-56 (added 2026-11-18, agent, owner request): **Scenario tests written from the docs alone, per feature
+- [x] TODO-56 (added 2026-11-18, agent, owner request): **Scenario tests written from the docs alone, per feature
   area.** The six article agents were in effect six runs of the agent harness (the owner's gitignored harness-audit notes)
   on new territory, and found 22 bugs. Make this routine: when a feature area lands or changes (a new design, an
   inference family, the Python kernels, the custom-statistic API), run one docs-only agent that must complete a
@@ -1644,6 +1652,7 @@ TODOs add the missing dimensions.
 
   - Retained at the 2026-11-25 split: Docs-scenario workflow implemented; dispatch/rollout verification remains.
   - Verified 2026-12-06: The wheel portability checker passed its four unit tests. Local commit be8d5bd8 adds the baseline x86-64 flag. The docs-scenario workflow still needs a successful build and publish on a ref containing that change.
+  - Verified 2026-12-06: Verified the portable x86-64 flags in 83bc422f. The [subsequent workflow](https://github.com/kapelner/EDI/actions/runs/47619556342) passed both builds, the proportion and Python scenarios, and publication.
 
 <a id="todo-57"></a>
 <!-- pre-split-id: 1.0.6/99; 2026-11-25 -->
@@ -1696,7 +1705,7 @@ TODOs add the missing dimensions.
 <a id="todo-59"></a>
 <!-- pre-split-id: 1.0.6/101; 2026-11-25 -->
 
-- [ ] TODO-59 (added 2026-11-18, agent, owner request): **Input-validation gate for the Python kernels.** The
+- [x] TODO-59 (added 2026-11-18, agent, owner request): **Input-validation gate for the Python kernels.** The
   Python package does almost no input checking: `python/src/edi_kernels/__init__.py` re-exports the pybind11
   functions from `_core` directly, and the 64 bindings in `python/cpp/bindings_*.cpp` have one explicit check (the
   category count in `bindings_ordinal.cpp`). pybind11 converts types but checks nothing else, so a non-0/1 `w`, a
@@ -1728,6 +1737,7 @@ TODOs add the missing dimensions.
 
   - Retained at the 2026-11-25 split: Python validation implemented; wheel/parity/stub verification remains.
   - Verified 2026-12-06: All 598 input-check tests, including stub signatures and R contract comparisons, passed with current Python wrappers and the existing wheel extension. OLS with checks on/off took 41/11 us at n=100 and 151/95 us at n=10000. A current portable wheel and typed/parity verification remain.
+  - Verified 2026-12-06: Portable wheels and Python coverage passed on [83bc422f](https://github.com/kapelner/EDI/actions/runs/47618609427). The corresponding [R/Python parity audit](https://github.com/kapelner/EDI/actions/runs/47618621665) passed all stages. Stub signatures were checked by the input tests. A standalone mypy or pyright run was not performed.
 
 ### Argument-check gaps beyond assertNumeric
 
@@ -3129,7 +3139,11 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
   reproduces, with or without a seed.
 
   - Retained at the 2026-11-25 split: Sequential RNG implemented; generated docs/results refresh remains.
-
+  - Verified 2026-12-06: The regenerated Rd covers per-subject seeds and all 62 RNG assertions passed.
+    Attaching EDI in the workflow runner fixed unresolved procedure constructors. The CI-tier scratch
+    refresh generated 295 rows with no errors, including all 11 successful sequential-design workflows.
+    The focused argument refresh still has six errors involving obsolete or inappropriate sequential-method
+    fixtures. The canonical argument coverage refresh remains open.
 
 <a id="todo-124"></a>
 <!-- pre-split-id: 1.0.6/178; 2026-11-25 -->
@@ -3897,7 +3911,11 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
   and `comprehensive_results_audit_baseline.csv`. Point-estimate and asymptotic rows do not change.
 
   - Retained at the 2026-11-25 split: Required binomial fixes patched; build and result regeneration remain.
-
+  - Verified 2026-12-06: The rebuilt native kernel passed all 248 cold-restart assertions. The log-binomial
+    worker and slow paths passed all eight parity assertions. The scratch pima run completed 40 replicates per
+    effect with 1,280 finite randomization p-values and no unexpected errors. Stopped the run when it expanded
+    into new, slow cancer cases outside the stored baseline. The complete resampling and baseline refresh
+    remains open.
 
 <a id="todo-151"></a>
 <!-- pre-split-id: 1.0.6/210; 2026-11-25 -->
@@ -4138,7 +4156,7 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
 <a id="todo-157"></a>
 <!-- pre-split-id: 1.0.6/216; 2026-11-25 -->
 
-- [ ] TODO-157 (added 2026-11-19, coordinator; found by the v1.0.6-TODO-147 agent): **Near-zero-width Zhang exact CIs
+- [x] TODO-157 (added 2026-11-19, coordinator; found by the v1.0.6-TODO-147 agent): **Near-zero-width Zhang exact CIs
   on KK21stepwise.** Two fresh comprehensive rows (`InferenceIncidExactZhang`, KK21stepwise `~.`, pima, beta 0.5): rep 6
   [0.1933261, 0.1933269] with p = 0.002, rep 14 [-0.2623787, -0.2623780]. Unverified guess: the combined (matched +
   reservoir) p-value never reaches alpha, so the bisection in `zhang_bisect_ci_boundary()` collapses to a point.
@@ -4167,7 +4185,7 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
   the bisection returns only the piece around the start point; not changed here (proposed as a new TODO).
 
   - Retained at the 2026-11-25 split: Zhang empty-set fix implemented; baseline cleanup remains.
-
+  - Verified 2026-12-06: The exact empty-set regression passed all 32 assertions. The receipt-backed KK21stepwise pima slice refreshed eight exact results, including the two affected CIs, which now record warned NA in the canonical incidence file. The preview audit reported no new Zhang finding.
 
 <a id="todo-158"></a>
 <!-- pre-split-id: 1.0.6/217; 2026-11-25 -->
@@ -4431,7 +4449,7 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
     `verify218_222/` (`v222.R`, `v222_*.rds`, `tables.md`).
 
   - Retained at the 2026-11-25 split: Owner-selected ZINB R guard implemented; campaign confirmation remains.
-
+  - Verified 2026-12-06: The completed historical report now lists 94 ZINB randomization flags across 84 design/sample-size units. A four-unit local confirmation is queued after Zhang. A clean screening run would cover only those four units.
 
 ### Code bugs found by the source-comment-rot fixes, 2026-11-19
 The source-comment-rot decisions fixed in 21e0679a rewrote these comments to describe the current code. The code

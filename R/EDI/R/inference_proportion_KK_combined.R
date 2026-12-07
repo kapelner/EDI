@@ -21,7 +21,7 @@
 #' (not a spurious \eqn{p \approx 0}), with one warning of class
 #' \code{edi_logistic_separation_warning} per object (silent inside resampling).
 #' The point estimate is returned unchanged. Use a randomization test
-#' (\code{$compute_rand_two_sided_pval()}) or fewer
+#' (\code{$compute_pval(procedure = edi_randomization())}) or fewer
 #' covariates instead.
 #'
 #' @references Liang, K.-Y., and Zeger, S. L. (1986). "Longitudinal Data
@@ -59,20 +59,19 @@ InferencePropKKGEE = define_inference_class(
 		#' @param model_formula   Optional formula for covariate adjustment.
 		#' @param verbose Whether to print progress messages.
 		#' @param use_rcpp Whether to use the internal Rcpp GEE solver (\code{TRUE},
-		#'   default) with automatic fallback to \code{geepack::geeglm} on failure,
-		#'   or always use \code{geepack::geeglm} directly (\code{FALSE}, requires
-		#'   \pkg{geepack} to be installed).
+		#'   default) or \code{geepack::geeglm} (\code{FALSE}, requires
+		#'   \pkg{geepack} to be installed). When the Rcpp solver does not
+		#'   converge the estimate is \code{NA} (reason \code{"kk_gee_fit_failed"});
+		#'   there is no \pkg{geepack} fallback.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts() && !use_rcpp) {
 				if (!check_package_installed("geepack")){
 					stop("Package 'geepack' is required for ", class(self)[1], ". Please install it.")
 				}
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			private$init_kk_gee_shared(des_obj, use_rcpp = use_rcpp, model_formula = model_formula)
 		}
 	),
@@ -145,10 +144,8 @@ InferencePropKKGLMM = R6::R6Class("InferencePropKKGLMM",
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @param optimization_alg Character. Optimization algorithm (default "lbfgs").
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, max_abs_reasonable_coef = 1e4, max_abs_reasonable_treatment_coef = 10, max_abs_log_sigma = 8, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, model_formula = model_formula, max_abs_reasonable_coef = max_abs_reasonable_coef, max_abs_reasonable_treatment_coef = max_abs_reasonable_treatment_coef, max_abs_log_sigma = max_abs_log_sigma, verbose = verbose, smart_cold_start_default = smart_cold_start_default, optimization_alg = optimization_alg, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, max_abs_reasonable_coef = 1e4, max_abs_reasonable_treatment_coef = 10, max_abs_log_sigma = 8, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
+			super$initialize(des_obj, model_formula = model_formula, max_abs_reasonable_coef = max_abs_reasonable_coef, max_abs_reasonable_treatment_coef = max_abs_reasonable_treatment_coef, max_abs_log_sigma = max_abs_log_sigma, verbose = verbose, smart_cold_start_default = smart_cold_start_default, optimization_alg = optimization_alg)
 		}
 	),
 	private = list(

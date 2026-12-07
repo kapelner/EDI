@@ -58,24 +58,6 @@ InferencePropGCompMeanDiff = define_inference_class(
 		"Jackknife"
 	),
 	public = list(
-		# Pinned methods below are not function literals, so roxygen would attach a `#'` block on them to
-		# the next method (it put set_testing_type's @param on $new()); their text stays as plain comments.
-		# @description Uses the shared randomization two-sided p-value contract; see
-		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
-		# `Wald` is deliberately not composed: the public `get_standard_error`
-		# below would collide with `Wald`'s private `get_standard_error`, and
-		# R6 forbids the same name in both slots. Only the specific
-		# `InferenceAsymp`-sourced piece this class actually needs
-		# (`get_supported_testing_types`) is aliased directly instead.
-		get_supported_testing_types = InferenceAsymp$public_methods$get_supported_testing_types,
-		# @description Sets the asymptotic testing type; only \code{"wald"} is
-		#   supported (v1.0.7-TODO-138: listed by \code{get_supported_testing_types()}
-		#   but used to fail with "attempt to apply non-function"). See
-		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		# @param testing_type \code{"wald"}.
-		# @return The inference object, invisibly.
-		set_testing_type = InferenceAsymp$public_methods$set_testing_type,
 		#' @description Initialize the g-computation inference object.
 		#' @param des_obj A completed \code{DesignSeqOneByOne} object with a proportion response.
 		#' @param model_formula   Optional formula for covariate adjustment. If \code{NULL} (default),
@@ -124,7 +106,7 @@ InferencePropGCompMeanDiff = define_inference_class(
 		#'   may be redrawn when the drawn sample fails validity screening (e.g. near-perfect
 		#'   separation, too few observations per arm, excessive boundary mass). If all attempts
 		#'   fail the replicate is recorded as \code{NA}, silently reducing the effective \code{B}.
-		#'   Can be overridden per-call in \code{approximate_bootstrap_distribution_beta_hat_T}.
+		#'   Can be overridden per-call in the bootstrap procedure (\code{edi_bootstrap()}).
 		#'   Must be a positive integer. Default \code{50L}.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @param harden  		Whether to apply robustness measures.
@@ -136,9 +118,7 @@ InferencePropGCompMeanDiff = define_inference_class(
 				"stabilized_robust_fd", "model_based_fd",
 				"stabilized_robust_strong_clip", "model_based_strong_clip",
 				"model_based_fd_strong_clip"
-			), estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+			)){
 			if (should_run_asserts()) {
 				assertNumber(prob_clip_eps, lower = 0, upper = 0.5)
 				if (prob_clip_eps >= 0.5) stop("prob_clip_eps must be in [0, 0.5): at 0.5 every fitted probability is clipped to 0.5.", call. = FALSE)
@@ -154,7 +134,7 @@ InferencePropGCompMeanDiff = define_inference_class(
 				))
 				assertCount(max_resample_attempts, positive = TRUE)
 			}
-			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -214,324 +194,6 @@ InferencePropGCompMeanDiff = define_inference_class(
 			private$cached_values$s_beta_hat_T = if (isTRUE(estimate_only)) NA_real_ else
 				private$weighted_gcomp_se_md(effects$fit, row_weights)
 			private$cached_values$beta_hat_T
-		},
-		#' @description Computes a 1 - \code{alpha} confidence interval.
-		#' @param alpha The confidence level in the computed confidence interval is 1 - \code{alpha}.
-		#' @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
-		#'   Wald interval for the mean difference (names are the percentiles, e.g. \code{"2.5\%"} and
-		#'   \code{"97.5\%"}). Both bounds are \code{NA_real_} when the standard error is unavailable or the
-		#'   computation fails (a warning gives the reason).
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			edi_warn_cluster_independence_once(self, private, "wald")
-			if (should_run_asserts()) {
-				assert_open_unit_interval(alpha)
-			}
-			tryCatch({
-				private$shared(estimate_only = FALSE)
-				private$compute_effect_confidence_interval(alpha)
-			}, error = function(e){
-				warning("G-computation mean difference: ", conditionMessage(e))
-				c(NA_real_, NA_real_)
-			})
-		},
-		#' @description Uses the shared asymptotic two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param delta The null mean difference. Defaults to 0.
-		#' @return A numeric scalar two-sided Wald p-value in \eqn{[0, 1]} for the null that the mean
-		#'   difference equals \code{delta}, or \code{NA_real_} when the standard error is unavailable or the
-		#'   computation fails (a warning gives the reason).
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			edi_warn_cluster_independence_once(self, private, "wald")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			tryCatch({
-				private$shared(estimate_only = FALSE)
-				private$compute_effect_pvalue(delta)
-			}, error = function(e){
-				warning("G-computation mean difference: ", conditionMessage(e))
-				NA_real_
-			})
-		},
-		#' @description Computes a Wald two-sided p-value for the treatment effect.
-		#' @param delta The null mean difference. Defaults to 0.
-		#' @return A numeric scalar two-sided Wald p-value in \eqn{[0, 1]} for the null that the mean
-		#'   difference equals \code{delta}, or \code{NA_real_} when the standard error is unavailable.
-		compute_wald_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
-			edi_warn_cluster_independence_once(self, private, "wald")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared(estimate_only = FALSE)
-			private$compute_effect_pvalue(delta)
-		},
-		#' @description Computes a Wald confidence interval for the treatment effect.
-		#' @param alpha The significance level. Default 0.05.
-		#' @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
-		#'   Wald interval for the mean difference (names are the percentiles, e.g. \code{"2.5\%"} and
-		#'   \code{"97.5\%"}). Both bounds are \code{NA_real_} when the standard error is unavailable.
-		compute_wald_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
-			edi_warn_cluster_independence_once(self, private, "wald")
-			if (should_run_asserts()) {
-				assert_open_unit_interval(alpha)
-			}
-			private$shared(estimate_only = FALSE)
-			private$compute_effect_confidence_interval(alpha)
-		},
-		#' @description Computes a bootstrap two-sided p-value for the treatment effect.
-		#' @param delta The null mean difference. Defaults to 0.
-		#' @param B Number of bootstrap samples.
-		#' @param na.rm Whether to remove non-finite bootstrap replicates. Default
-		#'   \code{FALSE}: any non-finite replicate makes the p-value \code{NA}, with a
-		#'   once-per-object warning of class \code{edi_bootstrap_nonfinite_na_warning}.
-		#' @param boundary_tol Resample screening threshold for boundary mass near 0/1.
-		#' @param max_boundary_mass Reject a resample when at least this fraction is near the boundary.
-		#' @param sep_tol Separation tolerance used to reject nearly perfectly separated resamples.
-		#' @param min_group_n Minimum number of observations required in each treatment arm.
-		#' @param type Bootstrap p-value type. See \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.
-		#' @param show_progress Whether to show a progress bar.
-		#' @param min_number_usable_samples Minimum number of finite bootstrap samples required.
-		#' @param min_fraction_usable_samples Minimum fraction of the \code{B} replicates that must be
-		#'   finite (and pass the screening above) when \code{na.rm = TRUE}. Default 0.95. See
-		#'   \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.
-		#' @param reimpute_missing_vals_each_resample Missing covariate values in the resamples. Only
-		#'   \code{FALSE} (default, the design's original imputation in every resample) is available:
-		#'   this class's screened resampler cannot re-impute, so \code{TRUE} is refused when covariates
-		#'   are missing. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
-		#' @param alternative \code{"two.sided"} (default), \code{"greater"} (H1: effect > \code{delta}) or
-		#'   \code{"less"}. A one-sided p-value is the single tail of the signed statistic,
-		#'   (1 + count) / (1 + B) for the percentile and studentized types and the BCa-adjusted normal
-		#'   tail for \code{"bca"}; \code{"symmetric"} has none (v1.1.0-TODO-299, plan §4b).
-		#' @return A numeric scalar bootstrap two-sided p-value in \eqn{[0, 1]} for the null that the mean
-		#'   difference equals \code{delta}, or \code{NA_real_} when too few bootstrap replicates are usable.
-		compute_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = "symmetric", na.rm = FALSE,
-			boundary_tol = 0.02, max_boundary_mass = 0.95, sep_tol = 0.02, min_group_n = 5L,
-			show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95,
-			reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"){
-			edi_assert_bootstrap_reimpute_not_requested(private, reimpute_missing_vals_each_resample,
-				missing(reimpute_missing_vals_each_resample), "InferencePropGCompMeanDiff")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			old_bootstrap_screening = private$bootstrap_screening_control
-			private$bootstrap_screening_control = list(
-				boundary_tol = boundary_tol,
-				max_boundary_mass = max_boundary_mass,
-				sep_tol = sep_tol,
-				min_group_n = as.integer(min_group_n)
-			)
-			on.exit({private$bootstrap_screening_control = old_bootstrap_screening}, add = TRUE)
-			# v1.1.0-TODO-299: no `bootstrap_type` here: this class's screened resampler
-			# (approximate_bootstrap_distribution_beta_hat_T()) resamples subjects only.
-			private$compute_bootstrap_two_sided_pval_generic(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, min_fraction_usable_samples = min_fraction_usable_samples,
-				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)),
-				alternative = alternative)
-		},
-		#' @description Computes a bootstrap confidence interval.
-		#' @param alpha The confidence level 1 - \code{alpha}.
-		#' @param B Number of bootstrap samples.
-		#' @param type Bootstrap CI type.
-		#' @param na.rm Whether to remove non-finite bootstrap replicates.
-		#' @param show_progress Whether to show bootstrap progress.
-		#' @param boundary_tol Resample screening threshold for boundary mass near 0/1.
-		#' @param max_boundary_mass Reject a resample when at least this fraction is near the boundary.
-		#' @param sep_tol Separation tolerance used to reject nearly perfectly separated resamples.
-		#' @param min_group_n Minimum number of observations required in each treatment arm.
-		#' @param min_number_usable_samples Minimum number of finite bootstrap samples required.
-		#' @param reimpute_missing_vals_each_resample Missing covariate values in the resamples. Only
-		#'   \code{FALSE} (default, the design's original imputation in every resample) is available:
-		#'   this class's screened resampler cannot re-impute, so \code{TRUE} is refused when covariates
-		#'   are missing. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
-		#' @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} bootstrap
-		#'   confidence interval for the mean difference, or \code{NA} bounds when too few bootstrap replicates
-		#'   are usable.
-		compute_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL,
-			na.rm = TRUE, show_progress = TRUE, boundary_tol = 0.02, max_boundary_mass = 0.95,
-			sep_tol = 0.02, min_group_n = 5L, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE){
-			edi_assert_bootstrap_reimpute_not_requested(private, reimpute_missing_vals_each_resample,
-				missing(reimpute_missing_vals_each_resample), "InferencePropGCompMeanDiff")
-			old_bootstrap_screening = private$bootstrap_screening_control
-			private$bootstrap_screening_control = list(
-				boundary_tol = boundary_tol,
-				max_boundary_mass = max_boundary_mass,
-				sep_tol = sep_tol,
-				min_group_n = as.integer(min_group_n)
-			)
-			on.exit({private$bootstrap_screening_control = old_bootstrap_screening}, add = TRUE)
-			private$compute_bootstrap_confidence_interval_generic(
-				alpha = alpha, B = B, type = type, na.rm = na.rm, show_progress = show_progress,
-				min_number_usable_samples = min_number_usable_samples,
-				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
-			)
-		},
-		#' @description Abbreviated bootstrap sampler that reuses a bootstrap worker.
-		#' @param B The number of bootstrap samples (default 501).
-		#' @param show_progress Whether to show a progress bar.
-		#' @param max_resample_attempts Maximum redraw attempts per bootstrap replicate before
-		#'   the replicate is recorded as \code{NA}. \code{NULL} (default) uses the value set
-		#'   at construction time.
-		#' @param boundary_tol Resample screening threshold for boundary mass near 0/1.
-		#' @param max_boundary_mass Reject a resample when at least this fraction is near the boundary.
-		#' @param sep_tol Separation tolerance used to reject nearly perfectly separated resamples.
-		#' @param min_group_n Minimum number of observations required in each treatment arm.
-		#' @param debug If TRUE, return per-replicate diagnostics (values, errors,
-		#'   warnings) instead of just the bootstrap values.
-		#' @param reimpute_missing_vals_each_resample Missing covariate values in the resamples. Only
-		#'   \code{FALSE} (default, the design's original imputation in every resample) is available:
-		#'   this class's screened resampler cannot re-impute, so \code{TRUE} is refused when covariates
-		#'   are missing. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
-		#' @return When \code{debug = FALSE} (default), a numeric vector of length \code{B} with one
-		#'   bootstrap mean-difference estimate per replicate (\code{NA} for a replicate whose resample was
-		#'   still rejected by the screening after \code{max_resample_attempts} redraws). When
-		#'   \code{debug = TRUE}, a list with \code{values}, \code{errors}, \code{warnings}, \code{num_errors},
-		#'   \code{num_warnings}, \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings} and
-		#'   \code{prop_illegal_values}.
-		approximate_bootstrap_distribution_beta_hat_T = function(B = 501, show_progress = TRUE, max_resample_attempts = NULL,
-			boundary_tol = 0.02, max_boundary_mass = 0.95, sep_tol = 0.02, min_group_n = 5L, debug = FALSE,
-			reimpute_missing_vals_each_resample = FALSE){
-			if (should_run_asserts()) {
-				assertCount(B, positive = TRUE)
-			}
-			edi_assert_bootstrap_reimpute_not_requested(private, reimpute_missing_vals_each_resample,
-				missing(reimpute_missing_vals_each_resample), "InferencePropGCompMeanDiff")
-			# The generic CI and p-value methods call this sampler without screening arguments.
-			old_bootstrap_screening = private$bootstrap_screening_control
-			if (!is.null(old_bootstrap_screening)) {
-				if (missing(boundary_tol)) boundary_tol = old_bootstrap_screening$boundary_tol
-				if (missing(max_boundary_mass)) max_boundary_mass = old_bootstrap_screening$max_boundary_mass
-				if (missing(sep_tol)) sep_tol = old_bootstrap_screening$sep_tol
-				if (missing(min_group_n)) min_group_n = old_bootstrap_screening$min_group_n
-			}
-			if (is.null(max_resample_attempts)) max_resample_attempts = private$max_resample_attempts
-			if (should_run_asserts()) {
-				assertCount(max_resample_attempts, positive = TRUE)
-			}
-			if (should_run_asserts()) {
-				assertNumber(boundary_tol, lower = 0, upper = 0.5)
-				assertNumber(max_boundary_mass, lower = 0, upper = 1)
-				assertNumber(sep_tol, lower = 0, finite = TRUE)
-			}
-			if (should_run_asserts()) {
-				assertCount(min_group_n, positive = TRUE)
-			}
-			private$shared(estimate_only = TRUE)
-			private$bootstrap_screening_control = list(
-				boundary_tol = boundary_tol,
-				max_boundary_mass = max_boundary_mass,
-				sep_tol = sep_tol,
-				min_group_n = as.integer(min_group_n)
-			)
-			on.exit({private$bootstrap_screening_control = old_bootstrap_screening}, add = TRUE)
-			# v1.0.5 TODO-129 sweep: honour set_seed() like the base class's
-			# approximate_bootstrap_distribution_beta_hat_T() (same
-			# save/set.seed/restore block). Before, the serial and debug paths
-			# drew from the caller's global RNG stream.
-			if (!is.null(private$seed)) {
-				had_seed = exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-				if (had_seed) old_seed = get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-				on.exit(
-					if (had_seed) assign(".Random.seed", old_seed, envir = .GlobalEnv) else rm(".Random.seed", envir = .GlobalEnv),
-					add = TRUE
-				)
-				set.seed(private$seed)
-			}
-			# v1.0.6-TODO-4: every replicate's random numbers are fixed here,
-			# serially, before any work is split across workers, so replicate b
-			# sees the same resamples at any core count and chunking. Its first
-			# resample is drawn up front (as the base class does for all of
-			# them); a resample rejected by the screening is redrawn from b's own
-			# seed, drawn up front too. Before, each worker chunk drew from its
-			# own RNG stream, so the seeded distribution changed with
-			# set_num_cores(). With no redraws the draws equal the old serial ones.
-			first_draws = lapply(seq_len(B), function(b) private$bootstrap_sample_indices(private$n))
-			redraw_seeds = sample.int(.Machine$integer.max, B)
-			draw_one = function(worker_state, b){
-				boot_draw = first_draws[[b]]
-				attempt = 1L
-				repeat {
-					load_res = private$load_bootstrap_sample_into_worker(worker_state, boot_draw$i_b)
-					if (isTRUE(load_res$sample_usable)) {
-						return(worker_state$worker_priv$bootstrap_effect_from_sample(
-							load_res$X_full,
-							load_res$y
-						))
-					}
-					attempt = attempt + 1L
-					if (attempt > max_resample_attempts) return(NA_real_)
-					if (attempt == 2L) {
-						# Switch to replicate b's own stream for its redraws,
-						# leaving the caller's (or worker's) stream as it was.
-						had_rng = exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-						if (had_rng) saved_rng = get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-						on.exit(
-							if (had_rng) assign(".Random.seed", saved_rng, envir = .GlobalEnv) else rm(".Random.seed", envir = .GlobalEnv),
-							add = TRUE
-						)
-						set.seed(redraw_seeds[[b]])
-					}
-					boot_draw = private$bootstrap_sample_indices(private$n)
-				}
-			}
-			if (isTRUE(debug)) {
-				worker_state = private$create_bootstrap_worker_state()
-				debug_results = vector("list", B)
-				for (b in seq_len(B)) {
-					iter_warns = character(0)
-					iter_val = withCallingHandlers(
-						tryCatch(draw_one(worker_state, b), error = function(e) list(val = NA_real_, error = conditionMessage(e))),
-						warning = function(wrn) { iter_warns <<- c(iter_warns, conditionMessage(wrn)); invokeRestart("muffleWarning") }
-					)
-					debug_results[[b]] = list(
-						val = if (is.list(iter_val) && !is.null(iter_val$val)) as.numeric(iter_val$val)[1L] else as.numeric(iter_val)[1L],
-						errors = if (is.list(iter_val) && !is.null(iter_val$error)) iter_val$error else character(0),
-						warnings = iter_warns
-					)
-				}
-				debug_results = debug_results[!vapply(debug_results, is.null, logical(1))]
-				if (length(debug_results) == 0L) {
-					if (should_run_asserts()) {
-						stop("All bootstrap iterations failed or returned invalid results. Check for worker crashes or out-of-memory issues.")
-					}
-				}
-				values = sapply(debug_results, `[[`, "val")
-				errors_list = lapply(debug_results, `[[`, "errors")
-				warnings_list = lapply(debug_results, `[[`, "warnings")
-				num_errors_vec = lengths(errors_list)
-				num_warnings_vec = lengths(warnings_list)
-				return(list(
-					values = values,
-					errors = errors_list,
-					warnings = warnings_list,
-					num_errors = num_errors_vec,
-					num_warnings = num_warnings_vec,
-					prop_iterations_with_errors = mean(num_errors_vec > 0),
-					prop_iterations_with_warnings = mean(num_warnings_vec > 0),
-					prop_illegal_values = mean(!is.finite(values))
-				))
-			}
-			actual_cores = private$effective_parallel_cores("bootstrap", self$num_cores)
-			chunk_n = max(1L, min(as.integer(actual_cores), as.integer(B)))
-			chunk_id = ceiling(seq_len(B) / ceiling(B / chunk_n))
-			chunks = split(seq_len(B), chunk_id)
-			run_chunk = function(idxs){
-				worker_state = private$create_bootstrap_worker_state()
-				out = numeric(length(idxs))
-				for (k in seq_along(idxs)) out[k] = draw_one(worker_state, idxs[[k]])
-				out
-			}
-			if (actual_cores <= 1L) {
-				return(as.numeric(run_chunk(seq_len(B))))
-			}
-			as.numeric(unlist(private$par_lapply(
-				chunks,
-				run_chunk,
-				n_cores = actual_cores,
-				show_progress = show_progress
-			)))
 		}
 	),
 	private = list(
@@ -541,11 +203,11 @@ InferencePropGCompMeanDiff = define_inference_class(
 		#   `compute_bootstrap_two_sided_pval()` can dispatch to it without
 		#   relying on `super$`, which does not resolve under flat component
 		#   composition.
-		compute_bootstrap_two_sided_pval_generic = InferenceNonParamBootstrap$public_methods$compute_bootstrap_two_sided_pval,
+		compute_bootstrap_two_sided_pval_generic = InferenceNonParamBootstrap$private_methods$compute_bootstrap_two_sided_pval_private,
 		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
 		# @description Generic (non-screening-modified) bootstrap confidence
 		#   interval; see `compute_bootstrap_two_sided_pval_generic`.
-		compute_bootstrap_confidence_interval_generic = InferenceNonParamBootstrap$public_methods$compute_bootstrap_confidence_interval,
+		compute_bootstrap_confidence_interval_generic = InferenceNonParamBootstrap$private_methods$compute_bootstrap_confidence_interval_private,
 		is_a_prop_gcomp = function() TRUE,
 		get_supported_testing_types_impl = function() "wald",
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
@@ -730,7 +392,7 @@ InferencePropGCompMeanDiff = define_inference_class(
 			}
 			coef_hat = as.numeric(mod$b)
 			private$set_fit_warm_start(coef_hat, "beta", fisher = mod$fisher_information)
-			
+
 			if (estimate_only){
 				return(list(
 					X = X_fit,
@@ -905,7 +567,7 @@ InferencePropGCompMeanDiff = define_inference_class(
 			vcov_robust = fit$vcov
 			j_treat = fit$j_treat
 			estimate_only = isTRUE(fit$estimate_only)
-			
+
 			if (estimate_only){
 				pe = gcomp_fractional_logit_point_estimate_cpp(X_fit, coef_hat, j_treat)
 				return(list(
@@ -1116,6 +778,11 @@ InferencePropGCompMeanDiff = define_inference_class(
 			z_stat = (est - delta) / se
 			2 * stats::pnorm(-abs(z_stat))
 		},
+		# v1.1.0-TODO-294 TODO-4: edi_wald(se = <"classical", HC, CR>) by the delta method on the working fit
+		wald_glm_parts = function(){
+			private$shared(estimate_only = FALSE)
+			edi_wald_gcomp_parts(private, "md")
+		},
 		shared = function(estimate_only = FALSE){
 			if (!is.null(private$cached_values$md) && (estimate_only || !is.null(private$cached_values$summary_table))) return(invisible(NULL))
 			if (estimate_only && isFALSE(private$harden)) {
@@ -1179,6 +846,9 @@ InferencePropGCompMeanDiff = define_inference_class(
 			if (!estimate_only) {
 				private$cached_values$beta_hat_T = effects$md
 				private$cached_values$s_beta_hat_T = effects$se_md
+				# v1.1.0-TODO-294 TODO-4: the working fit's post-fit (sandwich_parts, grad_md) that
+				# edi_wald(se = <"classical", HC, CR>) propagates (edi_wald_gcomp_parts(), helper_robust_sandwich.R)
+				private$cached_values$gcomp_wald_fit = list(post_fit = fit$post_fit, j_treat = fit$j_treat)
 				if (!private$effects_are_usable(effects)) {
 					reason = "variance_cascade_exhausted"
 					private$cache_nonestimable_se(reason)
@@ -1186,16 +856,353 @@ InferencePropGCompMeanDiff = define_inference_class(
 						reason = reason, detail = "No configured variance method produced a positive finite variance.")
 				}
 			}
+		},
+		# Pinned methods below are not function literals, so roxygen would attach a `#'` block on them to
+		# the next method (it put set_testing_type's @param on $new()); their text stays as plain comments.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# `Wald` is deliberately not composed: the public `get_standard_error`
+		# below would collide with `Wald`'s private `get_standard_error`, and
+		# R6 forbids the same name in both slots. Only the specific
+		# `InferenceAsymp`-sourced piece this class actually needs
+		# (`get_supported_testing_types`) is aliased directly instead.
+		get_supported_testing_types_private = InferenceAsymp$private_methods$get_supported_testing_types_private,
+		# @description Sets the asymptotic testing type; only \code{"wald"} is
+		#   supported (v1.0.7-TODO-138: listed by \code{get_supported_testing_types()}
+		#   but used to fail with "attempt to apply non-function"). See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param testing_type \code{"wald"}.
+		# @return The inference object, invisibly.
+		set_testing_type_private = InferenceAsymp$private_methods$set_testing_type_private,
+		# @description Computes a 1 - \code{alpha} confidence interval.
+		# @param alpha The confidence level in the computed confidence interval is 1 - \code{alpha}.
+		# @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
+		#   Wald interval for the mean difference (names are the percentiles, e.g. \code{"2.5\%"} and
+		#   \code{"97.5\%"}). Both bounds are \code{NA_real_} when the standard error is unavailable or the
+		#   computation fails (a warning gives the reason).
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_warn_cluster_independence_once(self, private, "wald")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			tryCatch({
+				private$shared(estimate_only = FALSE)
+				private$compute_effect_confidence_interval(alpha)
+			}, error = function(e){
+				warning("G-computation mean difference: ", conditionMessage(e))
+				c(NA_real_, NA_real_)
+			})
+		},
+		# @description Uses the shared asymptotic two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param delta The null mean difference. Defaults to 0.
+		# @return A numeric scalar two-sided Wald p-value in \eqn{[0, 1]} for the null that the mean
+		#   difference equals \code{delta}, or \code{NA_real_} when the standard error is unavailable or the
+		#   computation fails (a warning gives the reason).
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			edi_warn_cluster_independence_once(self, private, "wald")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			tryCatch({
+				private$shared(estimate_only = FALSE)
+				private$compute_effect_pvalue(delta)
+			}, error = function(e){
+				warning("G-computation mean difference: ", conditionMessage(e))
+				NA_real_
+			})
+		},
+		# @description Computes a Wald two-sided p-value for the treatment effect.
+		# @param delta The null mean difference. Defaults to 0.
+		# @return A numeric scalar two-sided Wald p-value in \eqn{[0, 1]} for the null that the mean
+		#   difference equals \code{delta}, or \code{NA_real_} when the standard error is unavailable.
+		compute_wald_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
+			edi_warn_cluster_independence_once(self, private, "wald")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared(estimate_only = FALSE)
+			private$compute_effect_pvalue(delta)
+		},
+		# @description Computes a Wald confidence interval for the treatment effect.
+		# @param alpha The significance level. Default 0.05.
+		# @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
+		#   Wald interval for the mean difference (names are the percentiles, e.g. \code{"2.5\%"} and
+		#   \code{"97.5\%"}). Both bounds are \code{NA_real_} when the standard error is unavailable.
+		compute_wald_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
+			edi_warn_cluster_independence_once(self, private, "wald")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$shared(estimate_only = FALSE)
+			private$compute_effect_confidence_interval(alpha)
+		},
+		# @description Computes a bootstrap two-sided p-value for the treatment effect.
+		# @param delta The null mean difference. Defaults to 0.
+		# @param B Number of bootstrap samples.
+		# @param na.rm Whether to remove non-finite bootstrap replicates. Default
+		#   \code{FALSE}: any non-finite replicate makes the p-value \code{NA}, with a
+		#   once-per-object warning of class \code{edi_bootstrap_nonfinite_na_warning}.
+		# @param boundary_tol Resample screening threshold for boundary mass near 0/1.
+		# @param max_boundary_mass Reject a resample when at least this fraction is near the boundary.
+		# @param sep_tol Separation tolerance used to reject nearly perfectly separated resamples.
+		# @param min_group_n Minimum number of observations required in each treatment arm.
+		# @param type Bootstrap p-value type. See \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.
+		# @param show_progress Whether to show a progress bar.
+		# @param min_number_usable_samples Minimum number of finite bootstrap samples required.
+		# @param min_fraction_usable_samples Minimum fraction of the \code{B} replicates that must be
+		#   finite (and pass the screening above) when \code{na.rm = TRUE}. Default 0.95. See
+		#   \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples. Only
+		#   \code{FALSE} (default, the design's original imputation in every resample) is available:
+		#   this class's screened resampler cannot re-impute, so \code{TRUE} is refused when covariates
+		#   are missing. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
+		# @param alternative \code{"two.sided"} (default), \code{"greater"} (H1: effect > \code{delta}) or
+		#   \code{"less"}. A one-sided p-value is the single tail of the signed statistic,
+		#   (1 + count) / (1 + B) for the percentile and studentized types and the BCa-adjusted normal
+		#   tail for \code{"bca"}; \code{"symmetric"} has none (v1.1.0-TODO-299, plan §4b).
+		# @return A numeric scalar bootstrap two-sided p-value in \eqn{[0, 1]} for the null that the mean
+		#   difference equals \code{delta}, or \code{NA_real_} when too few bootstrap replicates are usable.
+		compute_bootstrap_two_sided_pval_private = function(delta = 0, B = 501, type = "symmetric", na.rm = FALSE,
+			boundary_tol = 0.02, max_boundary_mass = 0.95, sep_tol = 0.02, min_group_n = 5L,
+			show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95,
+			reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"){
+			edi_assert_bootstrap_reimpute_not_requested(private, reimpute_missing_vals_each_resample,
+				missing(reimpute_missing_vals_each_resample), "InferencePropGCompMeanDiff")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			old_bootstrap_screening = private$bootstrap_screening_control
+			private$bootstrap_screening_control = list(
+				boundary_tol = boundary_tol,
+				max_boundary_mass = max_boundary_mass,
+				sep_tol = sep_tol,
+				min_group_n = as.integer(min_group_n)
+			)
+			on.exit({private$bootstrap_screening_control = old_bootstrap_screening}, add = TRUE)
+			# v1.1.0-TODO-299: no `bootstrap_type` here: this class's screened resampler
+			# (approximate_bootstrap_distribution_beta_hat_T()) resamples subjects only.
+			private$compute_bootstrap_two_sided_pval_generic(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, min_fraction_usable_samples = min_fraction_usable_samples,
+				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)),
+				alternative = alternative)
+		},
+		# @description Computes a bootstrap confidence interval.
+		# @param alpha The confidence level 1 - \code{alpha}.
+		# @param B Number of bootstrap samples.
+		# @param type Bootstrap CI type.
+		# @param na.rm Whether to remove non-finite bootstrap replicates.
+		# @param show_progress Whether to show bootstrap progress.
+		# @param boundary_tol Resample screening threshold for boundary mass near 0/1.
+		# @param max_boundary_mass Reject a resample when at least this fraction is near the boundary.
+		# @param sep_tol Separation tolerance used to reject nearly perfectly separated resamples.
+		# @param min_group_n Minimum number of observations required in each treatment arm.
+		# @param min_number_usable_samples Minimum number of finite bootstrap samples required.
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples. Only
+		#   \code{FALSE} (default, the design's original imputation in every resample) is available:
+		#   this class's screened resampler cannot re-impute, so \code{TRUE} is refused when covariates
+		#   are missing. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
+		# @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} bootstrap
+		#   confidence interval for the mean difference, or \code{NA} bounds when too few bootstrap replicates
+		#   are usable.
+		compute_bootstrap_confidence_interval_private = function(alpha = 0.05, B = 501, type = NULL,
+			na.rm = TRUE, show_progress = TRUE, boundary_tol = 0.02, max_boundary_mass = 0.95,
+			sep_tol = 0.02, min_group_n = 5L, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE){
+			edi_assert_bootstrap_reimpute_not_requested(private, reimpute_missing_vals_each_resample,
+				missing(reimpute_missing_vals_each_resample), "InferencePropGCompMeanDiff")
+			old_bootstrap_screening = private$bootstrap_screening_control
+			private$bootstrap_screening_control = list(
+				boundary_tol = boundary_tol,
+				max_boundary_mass = max_boundary_mass,
+				sep_tol = sep_tol,
+				min_group_n = as.integer(min_group_n)
+			)
+			on.exit({private$bootstrap_screening_control = old_bootstrap_screening}, add = TRUE)
+			private$compute_bootstrap_confidence_interval_generic(
+				alpha = alpha, B = B, type = type, na.rm = na.rm, show_progress = show_progress,
+				min_number_usable_samples = min_number_usable_samples,
+				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
+			)
+		},
+		# @description Abbreviated bootstrap sampler that reuses a bootstrap worker.
+		# @param B The number of bootstrap samples (default 501).
+		# @param show_progress Whether to show a progress bar.
+		# @param max_resample_attempts Maximum redraw attempts per bootstrap replicate before
+		#   the replicate is recorded as \code{NA}. \code{NULL} (default) uses the value set
+		#   at construction time.
+		# @param boundary_tol Resample screening threshold for boundary mass near 0/1.
+		# @param max_boundary_mass Reject a resample when at least this fraction is near the boundary.
+		# @param sep_tol Separation tolerance used to reject nearly perfectly separated resamples.
+		# @param min_group_n Minimum number of observations required in each treatment arm.
+		# @param debug If TRUE, return per-replicate diagnostics (values, errors,
+		#   warnings) instead of just the bootstrap values.
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples. Only
+		#   \code{FALSE} (default, the design's original imputation in every resample) is available:
+		#   this class's screened resampler cannot re-impute, so \code{TRUE} is refused when covariates
+		#   are missing. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
+		# @return When \code{debug = FALSE} (default), a numeric vector of length \code{B} with one
+		#   bootstrap mean-difference estimate per replicate (\code{NA} for a replicate whose resample was
+		#   still rejected by the screening after \code{max_resample_attempts} redraws). When
+		#   \code{debug = TRUE}, a list with \code{values}, \code{errors}, \code{warnings}, \code{num_errors},
+		#   \code{num_warnings}, \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings} and
+		#   \code{prop_illegal_values}.
+		approximate_bootstrap_distribution_beta_hat_T_private = function(B = 501, show_progress = TRUE, max_resample_attempts = NULL,
+			boundary_tol = 0.02, max_boundary_mass = 0.95, sep_tol = 0.02, min_group_n = 5L, debug = FALSE,
+			reimpute_missing_vals_each_resample = FALSE){
+			if (should_run_asserts()) {
+				assertCount(B, positive = TRUE)
+			}
+			edi_assert_bootstrap_reimpute_not_requested(private, reimpute_missing_vals_each_resample,
+				missing(reimpute_missing_vals_each_resample), "InferencePropGCompMeanDiff")
+			# The generic CI and p-value methods call this sampler without screening arguments.
+			old_bootstrap_screening = private$bootstrap_screening_control
+			if (!is.null(old_bootstrap_screening)) {
+				if (missing(boundary_tol)) boundary_tol = old_bootstrap_screening$boundary_tol
+				if (missing(max_boundary_mass)) max_boundary_mass = old_bootstrap_screening$max_boundary_mass
+				if (missing(sep_tol)) sep_tol = old_bootstrap_screening$sep_tol
+				if (missing(min_group_n)) min_group_n = old_bootstrap_screening$min_group_n
+			}
+			if (is.null(max_resample_attempts)) max_resample_attempts = private$max_resample_attempts
+			if (should_run_asserts()) {
+				assertCount(max_resample_attempts, positive = TRUE)
+			}
+			if (should_run_asserts()) {
+				assertNumber(boundary_tol, lower = 0, upper = 0.5)
+				assertNumber(max_boundary_mass, lower = 0, upper = 1)
+				assertNumber(sep_tol, lower = 0, finite = TRUE)
+			}
+			if (should_run_asserts()) {
+				assertCount(min_group_n, positive = TRUE)
+			}
+			private$shared(estimate_only = TRUE)
+			private$bootstrap_screening_control = list(
+				boundary_tol = boundary_tol,
+				max_boundary_mass = max_boundary_mass,
+				sep_tol = sep_tol,
+				min_group_n = as.integer(min_group_n)
+			)
+			on.exit({private$bootstrap_screening_control = old_bootstrap_screening}, add = TRUE)
+			# v1.0.5 TODO-129 sweep: honour set_seed() like the base class's
+			# approximate_bootstrap_distribution_beta_hat_T() (same
+			# save/set.seed/restore block). Before, the serial and debug paths
+			# drew from the caller's global RNG stream.
+			if (!is.null(private$seed)) {
+				had_seed = exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+				if (had_seed) old_seed = get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+				on.exit(
+					if (had_seed) assign(".Random.seed", old_seed, envir = .GlobalEnv) else rm(".Random.seed", envir = .GlobalEnv),
+					add = TRUE
+				)
+				set.seed(private$seed)
+			}
+			# v1.0.6-TODO-4: every replicate's random numbers are fixed here,
+			# serially, before any work is split across workers, so replicate b
+			# sees the same resamples at any core count and chunking. Its first
+			# resample is drawn up front (as the base class does for all of
+			# them); a resample rejected by the screening is redrawn from b's own
+			# seed, drawn up front too. Before, each worker chunk drew from its
+			# own RNG stream, so the seeded distribution changed with
+			# set_num_cores(). With no redraws the draws equal the old serial ones.
+			first_draws = lapply(seq_len(B), function(b) private$bootstrap_sample_indices(private$n))
+			redraw_seeds = sample.int(.Machine$integer.max, B)
+			draw_one = function(worker_state, b){
+				boot_draw = first_draws[[b]]
+				attempt = 1L
+				repeat {
+					load_res = private$load_bootstrap_sample_into_worker(worker_state, boot_draw$i_b)
+					if (isTRUE(load_res$sample_usable)) {
+						return(worker_state$worker_priv$bootstrap_effect_from_sample(
+							load_res$X_full,
+							load_res$y
+						))
+					}
+					attempt = attempt + 1L
+					if (attempt > max_resample_attempts) return(NA_real_)
+					if (attempt == 2L) {
+						# Switch to replicate b's own stream for its redraws,
+						# leaving the caller's (or worker's) stream as it was.
+						had_rng = exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+						if (had_rng) saved_rng = get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+						on.exit(
+							if (had_rng) assign(".Random.seed", saved_rng, envir = .GlobalEnv) else rm(".Random.seed", envir = .GlobalEnv),
+							add = TRUE
+						)
+						set.seed(redraw_seeds[[b]])
+					}
+					boot_draw = private$bootstrap_sample_indices(private$n)
+				}
+			}
+			if (isTRUE(debug)) {
+				worker_state = private$create_bootstrap_worker_state()
+				debug_results = vector("list", B)
+				for (b in seq_len(B)) {
+					iter_warns = character(0)
+					iter_val = withCallingHandlers(
+						tryCatch(draw_one(worker_state, b), error = function(e) list(val = NA_real_, error = conditionMessage(e))),
+						warning = function(wrn) { iter_warns <<- c(iter_warns, conditionMessage(wrn)); invokeRestart("muffleWarning") }
+					)
+					debug_results[[b]] = list(
+						val = if (is.list(iter_val) && !is.null(iter_val$val)) as.numeric(iter_val$val)[1L] else as.numeric(iter_val)[1L],
+						errors = if (is.list(iter_val) && !is.null(iter_val$error)) iter_val$error else character(0),
+						warnings = iter_warns
+					)
+				}
+				debug_results = debug_results[!vapply(debug_results, is.null, logical(1))]
+				if (length(debug_results) == 0L) {
+					if (should_run_asserts()) {
+						stop("All bootstrap iterations failed or returned invalid results. Check for worker crashes or out-of-memory issues.")
+					}
+				}
+				values = sapply(debug_results, `[[`, "val")
+				errors_list = lapply(debug_results, `[[`, "errors")
+				warnings_list = lapply(debug_results, `[[`, "warnings")
+				num_errors_vec = lengths(errors_list)
+				num_warnings_vec = lengths(warnings_list)
+				return(list(
+					values = values,
+					errors = errors_list,
+					warnings = warnings_list,
+					num_errors = num_errors_vec,
+					num_warnings = num_warnings_vec,
+					prop_iterations_with_errors = mean(num_errors_vec > 0),
+					prop_iterations_with_warnings = mean(num_warnings_vec > 0),
+					prop_illegal_values = mean(!is.finite(values))
+				))
+			}
+			actual_cores = private$effective_parallel_cores("bootstrap", self$num_cores)
+			chunk_n = max(1L, min(as.integer(actual_cores), as.integer(B)))
+			chunk_id = ceiling(seq_len(B) / ceiling(B / chunk_n))
+			chunks = split(seq_len(B), chunk_id)
+			run_chunk = function(idxs){
+				worker_state = private$create_bootstrap_worker_state()
+				out = numeric(length(idxs))
+				for (k in seq_along(idxs)) out[k] = draw_one(worker_state, idxs[[k]])
+				out
+			}
+			if (actual_cores <= 1L) {
+				return(as.numeric(run_chunk(seq_len(B))))
+			}
+			as.numeric(unlist(private$par_lapply(
+				chunks,
+				run_chunk,
+				n_cores = actual_cores,
+				show_progress = show_progress
+			)))
 		}
 	),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
-			"compute_estimate_with_bootstrap_weights",
-			"compute_bootstrap_two_sided_pval", "compute_bootstrap_confidence_interval",
-			"approximate_bootstrap_distribution_beta_hat_T"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_bootstrap_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
+			"compute_bootstrap_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"supports_reusable_bootstrap_worker", "create_bootstrap_worker_state",
 			"load_bootstrap_sample_into_worker", "compute_bootstrap_worker_estimate",

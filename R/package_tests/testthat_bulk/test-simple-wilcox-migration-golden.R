@@ -65,7 +65,7 @@ expect_simple_wilcox_golden = function(label, method, args, expected, tolerance 
 	des = simple_wilcox_golden_design()
 	obj = InferenceAllSimpleWilcox$new(des)
 	obj$set_seed(20260811L)
-	actual = inference_migration_with_seed(20260811L, do.call(obj[[method]], args))
+	actual = inference_migration_with_seed(20260811L, do.call(edi_test_removed_method(obj, method), args))
 	expect_equal(actual, expected, tolerance = tolerance, info = label)
 }
 
@@ -75,7 +75,7 @@ expect_simple_wilcox_golden = function(label, method, args, expected, tolerance 
 # `edi_unsupported_procedure_error` carrying the documented reason (it used to
 # warn and return NA). `expected_length` is kept for the callers; it is unused.
 expect_wilcox_jackknife_unsupported = function(label, obj, method, args, reason, expected_length = 1L) {
-	err = tryCatch(do.call(obj[[method]], args), error = function(e) e)
+	err = tryCatch(do.call(edi_test_removed_method(obj, method), args), error = function(e) e)
 	expect_s3_class(err, "edi_unsupported_procedure_error")
 	expect_identical(err$reason, reason, info = label)
 	expect_identical(obj$.__enclos_env__$private$cached_values$unsupported_procedure_reason, reason, info = label)
@@ -86,7 +86,7 @@ expect_kk_wilcox_golden = function(label, method, args, expected, tolerance = 1e
 	des = kk_wilcox_golden_design()
 	obj = InferenceAllKKWilcoxIVWC$new(des)
 	obj$set_seed(20260811L)
-	actual = suppressWarnings(inference_migration_with_seed(20260811L, do.call(obj[[method]], args)))
+	actual = suppressWarnings(inference_migration_with_seed(20260811L, do.call(edi_test_removed_method(obj, method), args)))
 	expect_equal(actual, expected, tolerance = tolerance, info = label)
 }
 
@@ -401,6 +401,6 @@ test_that("KK Wilcoxon randomization bootstrap golden on a binary-match design",
 	expect_equal(actual, expected, tolerance = 1e-8)
 	obj = new_obj()
 	dbg = suppressWarnings(inference_migration_with_seed(20260811L,
-		obj$approximate_rand_bootstrap_distribution_beta_hat_T(B = 9L, show_progress = FALSE, debug = TRUE)))
+		edi_test_removed_method(obj, "approximate_rand_bootstrap_distribution_beta_hat_T")(B = 9L, show_progress = FALSE, debug = TRUE)))
 	expect_equal(dbg$values, expected, tolerance = 1e-8)
 })

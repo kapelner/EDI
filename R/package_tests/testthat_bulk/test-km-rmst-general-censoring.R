@@ -100,7 +100,11 @@ test_that("InferenceSurvivalRestrictedMeanDiff estimate is finite and sensible u
 	expect_true(is.finite(est))
 	expect_gt(est, 0)
 
-	ci = inf$compute_ci(procedure = edi_wald())
+	# v1.1.0-TODO-299 / DECISION-v1.1.0-TODO-299x (d): no analytic SE on interval-censored data, so the Wald CI is
+	# refused; the bootstrap the 1.0.x asymp CI fell back to is requested explicitly.
+	err = expect_error(inf$compute_ci(procedure = edi_wald()), class = "edi_unsupported_procedure_error")
+	expect_identical(err$reason, "no_interval_censoring_not_met")
+	ci = inf$compute_ci(procedure = edi_bootstrap(), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.finite(ci)))
 })
 

@@ -19,12 +19,12 @@
 #' \code{FALSE}): only Wald inference on the proportion scale is exposed.
 #' Bootstrap and jackknife are supported and respect the matched-pair
 #' structure: the nonparametric bootstrap
-#' (\code{approximate_bootstrap_distribution_beta_hat_T()}) resamples matched
+#' (\code{edi_bootstrap()}) resamples matched
 #' pairs and reservoir subjects rather than individual subjects, the Bayesian
 #' bootstrap reweights each pair's vote
 #' (\code{compute_estimate_with_bootstrap_weights()}), and the jackknife deletes
 #' whole matched sets by default. Randomization inference
-#' (\code{compute_rand_two_sided_pval()}) is also available. Requires a KK
+#' (\code{procedure = edi_randomization()}) is also available. Requires a KK
 #' matching-on-the-fly design (\code{DesignSeqOneByOneKK14}/\code{KK21}) or
 #' \code{DesignFixedBinaryMatch}; a design with no discordant (untied) pairs is
 #' cached as nonestimable for the standard error (point estimate \code{0}) or
@@ -79,23 +79,6 @@ InferenceOrdinalPairedSignTest = define_inference_class("InferenceOrdinalPairedS
 		"KKPassThrough"
 	),
 	public = list(
-		# Pinned from InferenceRand: not a function literal, so roxygen would attach any `#'` block here to
-		# the next method (it put these @param lines on $new()); the page links InferenceRand's section instead.
-		# @description Uses the shared randomization-test two-sided p-value
-		#   contract; see \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		#   Pinned from plain \code{InferenceRand} (not \code{InferenceRandCI})
-		#   per the established ordinal-class precedent -- Zhang dispatch is
-		#   incidence-only.
-		# @param r Number of randomization draws.
-		# @param delta Null treatment effect.
-		# @param transform_responses Optional response transformation.
-		# @param na.rm Drop non-finite draws. They are always dropped (\code{na.rm = FALSE} does not keep
-		#   them); at least \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
-		#   required, otherwise \code{NA}. See \code{InferenceRand$compute_rand_two_sided_pval()}.
-		# @param show_progress Whether to show a progress bar.
-		# @param permutations Optional pre-computed permutations.
-		# @param zero_one_logit_clamp Clamp for logit transforms.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize inference for the paired sign test on within-pair
 		#'   response differences \eqn{Y_{i,T} - Y_{i,C}}; see
 		#'   \code{\link[EDI:InferenceOrdinalPairedSignTest]{InferenceOrdinalPairedSignTest}}
@@ -112,9 +95,7 @@ InferenceOrdinalPairedSignTest = define_inference_class("InferenceOrdinalPairedS
 		#'   design's imputed covariates.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				stop_if_design_incompatible(private$design_compatibility_reason, des_obj, list(
 					paired_sign_test_requires_matching_design = paste0(
@@ -122,7 +103,7 @@ InferenceOrdinalPairedSignTest = define_inference_class("InferenceOrdinalPairedS
 					)
 				))
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			private$init_kk_passthrough(des_obj)
 		},
 		#' @description Computes the pair-sign counts (\code{pos}/\code{neg}, ties
@@ -204,40 +185,6 @@ InferenceOrdinalPairedSignTest = define_inference_class("InferenceOrdinalPairedS
 			private$cached_values$s_beta_hat_T = NA_real_
 			private$cached_values$df = NA_real_
 			private$cached_values$beta_hat_T
-		},
-		#' @description Wald confidence interval for \eqn{\beta_T = \theta - 0.5}
-		#'   (equivalently, for \eqn{\theta = P(Y_T > Y_C \mid \text{pair
-		#'   untied})}), using the binomial-proportion standard error; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald
-		#'   contract. Fits (computes the pair-sign counts) first if not already
-		#'   cached.
-		#' @param  alpha  				Two-sided miscoverage rate; the returned interval
-		#'   targets \code{1 - alpha} coverage.
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Two-sided Wald test of \eqn{H_0: \theta = 0.5} (equal
-		#'   chance of favoring treatment vs. control among untied pairs) against
-		#'   \eqn{H_1: \theta \ne 0.5}, using the binomial-proportion standard
-		#'   error; see \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the
-		#'   shared Wald contract. Only \code{delta = 0} is supported (the sign
-		#'   test's null is fixed at no directional preference; a non-zero
-		#'   \code{delta} throws).
-		#' @param  delta  				The null value for \eqn{\beta_T}; must be \code{0}.
-		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for \eqn{H_0: \theta = 0.5}, or \code{NA_real_} when the test cannot be computed.
-		#'   A non-zero \code{delta} raises an error of class \code{edi_unsupported_procedure_error}.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			# Owner ruling 2026-12-03: refused through the registry, whether or not assertions are on.
-			edi_stop_nonzero_delta_unsupported(self, "wald", delta)
-			private$shared()
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	private = list(
@@ -311,18 +258,70 @@ InferenceOrdinalPairedSignTest = define_inference_class("InferenceOrdinalPairedS
 			se = sqrt(p_hat * (1 - p_hat) / n_eff)
 			
 			private$cached_values$s_beta_hat_T = if (is.finite(se) && se > 0) se else NA_real_
+		},
+		# Pinned from InferenceRand: not a function literal, so roxygen would attach any `#'` block here to
+		# the next method (it put these @param lines on $new()); the page links InferenceRand's section instead.
+		# @description Uses the shared randomization-test two-sided p-value
+		#   contract; see \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		#   Pinned from plain \code{InferenceRand} (not \code{InferenceRandCI})
+		#   per the established ordinal-class precedent -- Zhang dispatch is
+		#   incidence-only.
+		# @param r Number of randomization draws.
+		# @param delta Null treatment effect.
+		# @param transform_responses Optional response transformation.
+		# @param na.rm Drop non-finite draws. They are always dropped (\code{na.rm = FALSE} does not keep
+		#   them); at least \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
+		#   required, otherwise \code{NA}. See \code{InferenceRand$compute_rand_two_sided_pval()}.
+		# @param show_progress Whether to show a progress bar.
+		# @param permutations Optional pre-computed permutations.
+		# @param zero_one_logit_clamp Clamp for logit transforms.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Wald confidence interval for \eqn{\beta_T = \theta - 0.5}
+		#   (equivalently, for \eqn{\theta = P(Y_T > Y_C \mid \text{pair
+		#   untied})}), using the binomial-proportion standard error; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald
+		#   contract. Fits (computes the pair-sign counts) first if not already
+		#   cached.
+		# @param  alpha  				Two-sided miscoverage rate; the returned interval
+		#   targets \code{1 - alpha} coverage.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			private$shared()
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Two-sided Wald test of \eqn{H_0: \theta = 0.5} (equal
+		#   chance of favoring treatment vs. control among untied pairs) against
+		#   \eqn{H_1: \theta \ne 0.5}, using the binomial-proportion standard
+		#   error; see \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the
+		#   shared Wald contract. Only \code{delta = 0} is supported (the sign
+		#   test's null is fixed at no directional preference; a non-zero
+		#   \code{delta} throws).
+		# @param  delta  				The null value for \eqn{\beta_T}; must be \code{0}.
+		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for \eqn{H_0: \theta = 0.5}, or \code{NA_real_} when the test cannot be computed.
+		#   A non-zero \code{delta} raises an error of class \code{edi_unsupported_procedure_error}.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			# Owner ruling 2026-12-03: refused through the registry, whether or not assertions are on.
+			edi_stop_nonzero_delta_unsupported(self, "wald", delta)
+			private$shared()
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	overrides = list(
 		public = c(
-			"approximate_bootstrap_distribution_beta_hat_T",
 			"compute_estimate_with_bootstrap_weights",
-			"compute_rand_two_sided_pval",
-			"approximate_jackknife_distribution_beta_hat_T",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
 			"compute_estimate"
 		),
 		private = c(
+			"jackknife_replicates_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
 			"compute_basic_match_data",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",

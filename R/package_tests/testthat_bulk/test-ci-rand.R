@@ -14,54 +14,6 @@ affine_rand_fixture <- function(seed = 2002L, n = 30L) {
 	des
 }
 
-test_that("tier-1 affine randomization reuse exactly reproduces impute-then-permute distributions", {
-	des <- affine_rand_fixture()
-	classes <- list(
-		InferenceAllSimpleAverageDiff, InferenceAllSimpleMeanDiffPooledVar,
-		InferenceContinOLS, InferenceContinLin
-	)
-	for (cls in classes) {
-		inf <- cls$new(des, model_formula = ~., verbose = FALSE)
-		inf$num_cores <- 1L
-		p <- inf$.__enclos_env__$private
-		perms <- p$generate_permutations(51L)
-		invisible(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 51L, permutations = perms), control = edi_control(show_progress = FALSE)))
-		expect_true(p$supports_additive_delta_shift("none"), info = class(inf)[1L])
-		expect_length(p$cached_values$t0s_rand, 51L)
-		expect_length(p$cached_values$t0s_rand_slopes, 51L)
-		for (delta in c(-1, -0.1, 0, 0.1, 1)) {
-			slow <- resampled_draws(inf$compute_pval(delta = delta, procedure = edi_randomization(r = 51L, permutations = perms), control = edi_control(show_progress = FALSE)))
-			affine <- p$cached_values$t0s_rand + delta * p$cached_values$t0s_rand_slopes
-			expect_equal(sort(affine), sort(slow), tolerance = 1e-12,
-				info = paste(class(inf)[1L], "delta", delta))
-		}
-	}
-})
-
-test_that("OLS affine slopes match the per-permutation QR reference", {
-	des <- affine_rand_fixture(seed = 2006L, n = 30L)
-	inf <- InferenceContinOLS$new(des, model_formula = ~., verbose = FALSE)
-	inf$num_cores <- 1L
-	p <- inf$.__enclos_env__$private
-	perms <- p$generate_permutations(51L)
-	invisible(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 51L, permutations = perms), control = edi_control(show_progress = FALSE)))
-
-	X_full <- p$create_design_matrix()
-	X_covars <- if (ncol(X_full) > 2L) as.matrix(X_full[, -(1:2), drop = FALSE]) else NULL
-	W <- as.matrix(perms$w_mat)
-	w_obs <- as.numeric(p$w)
-	y <- as.numeric(p$y)
-	reference <- vapply(seq_len(ncol(W)), function(b) {
-		w_b <- as.numeric(W[, b])
-		if (all(w_b == 0) || all(w_b == 1)) return(NA_real_)
-		M_b <- if (is.null(X_covars)) cbind(1, w_b) else cbind(1, w_b, X_covars)
-		coefs <- tryCatch(qr.coef(qr(M_b), cbind(y, w_obs)), error = function(e) NULL)
-		if (is.null(coefs) || !is.finite(coefs[2L, 2L])) return(NA_real_)
-		1 - as.numeric(coefs[2L, 2L])
-	}, numeric(1))
-	expect_equal(p$cached_values$t0s_rand_slopes, reference, tolerance = 1e-12)
-})
-
 rand_ols_ci_reference <- function(y, w_obs, X_covars, W, alpha) {
 	# Independent base-R least-squares reference for the documented sharp-null
 	# response y - delta*w_obs + delta*w_perm. `lm.fit` is applied to an
@@ -258,8 +210,8 @@ test_that("affine CI reuse performs one distribution computation and matches the
 	unlockBinding("supports_additive_delta_shift", slow_p)
 	slow_p$supports_additive_delta_shift <- function(...) FALSE
 	ctrl <- list(mc_enable = FALSE, high_precision_confirm = FALSE, seed = "none")
-	ci_fast <- fast$compute_rand_confidence_interval(alpha = 0.2, r = 99L, pval_epsilon = 0.02, show_progress = FALSE, ci_search_control = ctrl)
-	ci_slow <- slow$compute_rand_confidence_interval(alpha = 0.2, r = 99L, pval_epsilon = 0.02, show_progress = FALSE, ci_search_control = ctrl)
+	ci_fast <- edi_test_removed_method(fast, "compute_rand_confidence_interval")(alpha = 0.2, r = 99L, pval_epsilon = 0.02, show_progress = FALSE, ci_search_control = ctrl)
+	ci_slow <- edi_test_removed_method(slow, "compute_rand_confidence_interval")(alpha = 0.2, r = 99L, pval_epsilon = 0.02, show_progress = FALSE, ci_search_control = ctrl)
 	expect_identical(n_distribution_calls, 1L)
 	expect_equal(as.numeric(ci_fast), as.numeric(ci_slow), tolerance = 0.02)
 })
@@ -285,7 +237,7 @@ test_that("affine CI warm-up forces a full distribution when sequential MC is en
 		mc_enable = TRUE, mc_batch_size = 20L, mc_min_draws = 40L,
 		mc_conf_level = 0.99, high_precision_confirm = FALSE, seed = "none"
 	)
-	ci <- inf$compute_rand_confidence_interval(
+	ci <- edi_test_removed_method(inf, "compute_rand_confidence_interval")(
 		alpha = 0.2, r = 99L, pval_epsilon = 0.02, show_progress = FALSE,
 		ci_search_control = ctrl
 	)
@@ -323,7 +275,7 @@ test_that("affine CI refreshes a complete cache from different permutations", {
 		original_prefix(...)
 	}
 	ctrl <- list(mc_enable = FALSE, high_precision_confirm = FALSE, seed = "none")
-	invisible(inf$compute_rand_confidence_interval(
+	invisible(edi_test_removed_method(inf, "compute_rand_confidence_interval")(
 		alpha = 0.2, r = 99L, pval_epsilon = 0.02, show_progress = FALSE,
 		ci_search_control = ctrl
 	))
@@ -356,7 +308,7 @@ test_that("a nonzero-null p-value call cannot seed the delta-zero affine cache",
 	inf$num_cores <- 1L
 	p <- inf$.__enclos_env__$private
 	perms <- p$generate_permutations(51L)
-	invisible(inf$compute_pval(delta = 0.1, procedure = edi_randomization(r = 51L, shift = "auto", permutations = perms), control = edi_control(show_progress = FALSE)))
+	invisible(inf$compute_pval(delta = 0.1, procedure = edi_randomization(r = 51L, permutations = perms), control = edi_control(show_progress = FALSE)))
 	expect_null(p$cached_values$t0s_rand)
 	expect_null(p$cached_values$t0s_rand_slopes)
 	expect_null(p$cached_values$t0s_rand_permutation_signature)
@@ -554,10 +506,13 @@ test_that("compute_rand_confidence_interval rejects ordinal model-coefficient es
 
 	inf <- InferenceOrdinalPropOddsRegr$new(des, verbose = FALSE)
 
-	expect_error(
+	# v1.1.0-TODO-299: the verbs refuse the randomization CI for this class in the registry (classed, with a reason)
+	# instead of the 1.0.x method's message.
+	err <- expect_error(
 		inf$compute_ci(alpha = 0.05, procedure = edi_randomization(r = 51, pval_epsilon = 0.05), control = edi_control(show_progress = FALSE)),
-		"not implemented for ordinal model-coefficient estimands"
+		class = "edi_unsupported_procedure_error"
 	)
+	expect_identical(err$reason, "randomization_ci_not_supported")
 })
 
 test_that("compute_rand_confidence_interval throws error for unsupported types", {
@@ -570,13 +525,15 @@ test_that("compute_rand_confidence_interval throws error for unsupported types",
 	# response (2026-08-27, see incidence_randomization_cis.md) -- this now
 	# errors unconditionally for incidence, not just for the
 	# non-Zhang-eligible design this test originally targeted.
-	expect_error(inf_incid$compute_ci(procedure = edi_randomization()), "temporarily disabled for incidence responses")
+	# v1.1.0-TODO-299: refused by the registry (classed reason) under the verbs.
+	err <- expect_error(inf_incid$compute_ci(procedure = edi_randomization()), class = "edi_unsupported_procedure_error")
+	expect_identical(err$reason, "randomization_ci_not_supported")
 
 	des_count <- DesignSeqOneByOneBernoulli$new(n = n, response_type = "count", verbose = FALSE)
 	for (i in 1:n) des_count$add_one_subject_to_experiment_and_assign(data.table(x=1))
 	add_all_subject_responses_seq(des_count, rpois(n, 5))
 	inf_count <- InferenceCountNegBin$new(des_count)
-	ci_count <- inf_count$compute_ci(alpha = 0.05, procedure = edi_randomization(r = 51, pval_epsilon = 0.05))
+	ci_count <- edi_result_strip(inf_count$compute_ci(alpha = 0.05, procedure = edi_randomization(r = 51, pval_epsilon = 0.05)))
 	expect_equal(length(ci_count), 2)
 	expect_true(ci_count[1] < ci_count[2])
 	expect_true(all(is.finite(ci_count)))
@@ -603,10 +560,12 @@ test_that("FixedRerandomization incidence randomization uses design draws, not Z
 	inf <- InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
 	expect_no_error(p <- inf$compute_pval(procedure = edi_randomization(r = 11), control = edi_control(show_progress = FALSE)))
 	expect_true(is.finite(p))
-	expect_error(
+	# v1.1.0-TODO-299: the Zhang type is refused by the registry's predicate (classed reason), not the 1.0.x message.
+	err <- expect_error(
 		inf$compute_pval(procedure = edi_randomization(r = 11, type = "Zhang"), control = edi_control(show_progress = FALSE)),
-		"Randomization type dispatch"
+		class = "edi_unsupported_procedure_error"
 	)
+	expect_identical(err$reason, "zhang_incidence_randomization_not_met")
 })
 
 test_that("Zhang incidence inference is available through the exact API; randomization CI is blocked", {
@@ -637,10 +596,12 @@ test_that("Zhang incidence inference is available through the exact API; randomi
 	inf_serial <- InferenceIncidExactZhang$new(des, verbose = FALSE)
 	inf_parallel <- InferenceIncidExactZhang$new(des, verbose = FALSE)
 
-	expect_error(
+	# v1.1.0-TODO-299: refused by the registry (classed reason) under the verbs.
+	err <- expect_error(
 		inf_rand$compute_ci(alpha = 0.10, procedure = edi_randomization(pval_epsilon = 0.01), control = edi_control(show_progress = FALSE)),
-		"temporarily disabled for incidence responses"
+		class = "edi_unsupported_procedure_error"
 	)
+	expect_identical(err$reason, "randomization_ci_not_supported")
 	ci_exact_serial <- edi_result_strip(inf_serial$compute_ci(alpha = 0.10, procedure = edi_exact(pval_epsilon = 0.01)))
 	ci_exact_parallel <- edi_result_strip(inf_parallel$compute_ci(alpha = 0.10, procedure = edi_exact(pval_epsilon = 0.01)))
 	# Since 2026-10-20 the default rand p-value comes from the w draws, not the

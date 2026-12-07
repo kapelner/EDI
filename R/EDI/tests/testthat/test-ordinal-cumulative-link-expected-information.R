@@ -82,36 +82,3 @@ ordinal_ei_design <- function(link, n = 80L, seed = 7L) {
 	des
 }
 
-test_that("cumulative-link classes use expected information as their Fisher source", {
-	for (link in names(ordinal_ei_links)) {
-		L <- ordinal_ei_links[[link]]
-		des <- ordinal_ei_design(link)
-		inf <- get(L$cls)$new(des)
-		expect_identical(inf$get_supported_information_preferences(), c("auto", "fisher", "observed"), info = link)
-		inf$compute_estimate()
-		priv <- inf$.__enclos_env__$private
-		spec <- priv$get_likelihood_test_spec()
-		expected <- EDI:::ordinal_cumlink_expected_information(spec$X, spec$y, spec$full_fit$params, link, eta_sign = L$sgn)
-		expect_equal(spec$fisher_information(spec$full_fit), expected, tolerance = 1e-12, info = link)
-		observed <- spec$observed_information(spec$full_fit)
-		# expected and observed information agree to O(n^-1/2), but are not identical
-		expect_false(isTRUE(all.equal(expected, observed, tolerance = 1e-8)), info = link)
-		expect_lt(max(abs(expected - observed)) / max(abs(observed)), 0.25)
-		# v1.0.6-TODO-156: the score-test information follows the "fisher" default,
-		# but the Wald SE (get_standard_error()) always uses the observed information.
-		expect_equal(priv$get_score_test_information_matrix(spec, spec$full_fit), expected, tolerance = 1e-12, info = link)
-		expect_identical(inf$get_information_source_used(), "fisher", info = link)
-		se_wald <- priv$get_standard_error()
-		expect_equal(se_wald, sqrt(solve(observed)[spec$j, spec$j]), tolerance = 1e-10, info = link)
-		expect_identical(inf$get_information_source_used(), "fisher", info = link)
-		# score p-values under both sources are valid and close at this n
-		p <- vapply(c("fisher", "observed"), function(src) {
-			obj <- get(L$cls)$new(des)
-			obj$set_information_preference(src)
-			obj$set_testing_type("score")
-			obj$compute_asymp_two_sided_pval()
-		}, numeric(1))
-		expect_true(all(is.finite(p) & p > 0 & p <= 1), info = link)
-		expect_lt(abs(p[["fisher"]] - p[["observed"]]), 0.05)
-	}
-})

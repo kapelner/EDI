@@ -30,7 +30,8 @@ collect_warnings = function(expr){
 		warns[[length(warns) + 1L]] <<- w
 		invokeRestart("muffleWarning")
 	})
-	list(value = val, na = Filter(function(w) inherits(w, "edi_procedure_na_warning"), warns))
+	# v1.1.0-TODO-299: a verb result carries its procedure diagnostics (the object's caches are left as they were).
+	list(value = edi_result_strip(val), na = Filter(function(w) inherits(w, "edi_procedure_na_warning"), warns), diagnostics = attr(val, "diagnostics", exact = TRUE))
 }
 
 failure_reason = function(inf, procedure){
@@ -88,25 +89,25 @@ test_that("more than 20% unusable draws: NA with a recorded reason and one warni
 	inf = InferenceIncidGCompRiskRatio$new(des, verbose = FALSE)
 	inf$num_cores = 1L
 	set.seed(1)
-	res = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_subsampling(B = 100), control = edi_control(show_progress = FALSE))))
+	res = collect_warnings((inf$compute_pval(procedure = edi_subsampling(B = 100), control = edi_control(show_progress = FALSE))))
 	expect_true(is.na(res$value))
 	expect_length(res$na, 1L)
 	expect_identical(res$na[[1L]]$reason, "subsampling_too_few_usable_draws_fraction")
 	expect_match(conditionMessage(res$na[[1L]]), "degenerate")
-	expect_identical(failure_reason(inf, "subsampling"), "subsampling_too_few_usable_draws_fraction")
+	expect_identical(res$diagnostics$procedure_failure_reason[["subsampling"]], "subsampling_too_few_usable_draws_fraction")
 	# The Wald estimate survives a procedure failure.
 	expect_true(is.finite(inf$compute_estimate()))
-	res_ci = collect_warnings(edi_result_strip(inf$compute_ci(procedure = edi_subsampling(B = 100), control = edi_control(show_progress = FALSE))))
+	res_ci = collect_warnings((inf$compute_ci(procedure = edi_subsampling(B = 100), control = edi_control(show_progress = FALSE))))
 	expect_true(all(is.na(res_ci$value)))
 	expect_length(res_ci$na, 1L)
 	# User-settable: min_fraction_usable_samples = 0 keeps the usable draws.
 	expect_true(is.finite(suppressWarnings(inf$compute_pval(procedure = edi_subsampling(B = 100), control = edi_control(show_progress = FALSE, min_fraction_usable_samples = 0)))))
 	set.seed(1)
-	res_mn = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 100), control = edi_control(show_progress = FALSE))))
+	res_mn = collect_warnings((inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 100), control = edi_control(show_progress = FALSE))))
 	expect_true(is.na(res_mn$value))
 	expect_length(res_mn$na, 1L)
-	expect_identical(failure_reason(inf, "m_out_of_n"), "m_out_of_n_too_few_usable_draws_fraction")
-	res_mn_ci = collect_warnings(edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(m = "auto", B = 100), control = edi_control(show_progress = FALSE))))
+	expect_identical(res_mn$diagnostics$procedure_failure_reason[["m_out_of_n"]], "m_out_of_n_too_few_usable_draws_fraction")
+	res_mn_ci = collect_warnings((inf$compute_ci(procedure = edi_bootstrap(m = "auto", B = 100), control = edi_control(show_progress = FALSE))))
 	expect_true(all(is.na(res_mn_ci$value)))
 	expect_length(res_mn_ci$na, 1L)
 })
@@ -115,18 +116,22 @@ test_that("KK risk ratio applies the same rule", {
 	des = suppressWarnings(make_incid_design(1, 40, p = 0.2, kk = TRUE))
 	inf = InferenceIncidKKGCompRiskRatio$new(des, verbose = FALSE)
 	inf$num_cores = 1L
+	# v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299ac): through the verbs; the multinomial m-out-of-n bootstrap
+	# runs on this fixed matched design. seed = "auto" draws the object's seed once from set.seed(1), so
+	# every call below resamples the same draws.
 	set.seed(1)
-	draws = resampled_draws(inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 100), control = edi_control(show_progress = FALSE)))
+	mn = edi_bootstrap(m = "auto", B = 100)
+	draws = resampled_draws(suppressWarnings(inf$compute_pval(procedure = mn, control = edi_control(show_progress = FALSE))))
 	expect_gt(sum(is.nan(draws)), 5L)
 	# Between 5% and 20% of the draws are degenerate here: the 0.8 default (v1.0.6-TODO-164)
 	# uses the usable ones, a stricter user cap returns NA.
 	expect_lt(sum(!is.finite(draws)), 20L)
-	res_default = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 100), control = edi_control(show_progress = FALSE))))
+	res_default = collect_warnings(inf$compute_pval(procedure = mn, control = edi_control(show_progress = FALSE)))
 	expect_true(is.finite(res_default$value))
 	expect_length(res_default$na, 0L)
-	res = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 100), control = edi_control(show_progress = FALSE, min_fraction_usable_samples = 0.95))))
+	res = collect_warnings(inf$compute_pval(procedure = mn, control = edi_control(show_progress = FALSE, min_fraction_usable_samples = 0.95)))
 	expect_true(is.na(res$value))
-	expect_identical(failure_reason(inf, "m_out_of_n"), "m_out_of_n_too_few_usable_draws_fraction")
+	expect_identical(res$diagnostics$procedure_failure_reason[["m_out_of_n"]], "m_out_of_n_too_few_usable_draws_fraction")
 })
 
 test_that("risk difference and the ordinary bootstrap never mark draws degenerate", {

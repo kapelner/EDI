@@ -24,27 +24,9 @@ ic_fx <- function(right_censored = FALSE) {
 	des
 }
 
-test_that("general censoring exposes only Wald and rejects non-Wald calls before fitting", {
-	inf <- InferenceSurvivalCoxPHRegr$new(ic_fx(), verbose = FALSE)
-	priv <- inf$.__enclos_env__$private
-	expect_true(priv$has_general_censoring)
-	expect_identical(inf$get_supported_testing_types(), "wald")
-	guard <- 'not supported for left-/interval-censored survival data.*set_testing_type\\("wald"\\)'
-	types <- c("score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx", "lik_ratio_bartlett_exact")
-	for (type in types) {
-		expect_error(inf$set_testing_type(type), guard)
-		expect_identical(inf$get_testing_type(), "wald")
-	}
-	for (type in c(types, "lik_ratio_bartlett")) {
-		expect_error(inf[[paste0("compute_", type, "_two_sided_pval")]](), guard)
-		expect_error(inf[[paste0("compute_", type, "_confidence_interval")]](), guard)
-	}
-	expect_null(priv$cached_mod)
-})
-
 test_that("exact and right-censored Cox fits still offer and run all four tests", {
 	inf <- InferenceSurvivalCoxPHRegr$new(ic_fx(right_censored = TRUE), verbose = FALSE)
-	expect_identical(inf$get_supported_testing_types(), c("wald", "score", "gradient", "lik_ratio"))
+	expect_identical(edi_test_removed_method(inf, "get_supported_testing_types")(), c("wald", "score", "gradient", "lik_ratio"))
 	for (type in c("wald", "score", "gradient", "lik_ratio")) {
 		expect_true(is.finite(inf$compute_pval(procedure = type)), info = type)
 		expect_true(all(is.finite(inf$compute_ci(procedure = type))), info = type)

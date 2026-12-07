@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# TODO-190 (v1.0.5): InferenceIncidLogBinomial$compute_gradient_confidence_interval() returns the
+# TODO-190 (v1.0.5): edi_test_removed_method(InferenceIncidLogBinomial, "compute_gradient_confidence_interval")() returns the
 # likelihood-ratio interval when gradient inversion gives no usable interval. That substitution used
 # to be silent (LR bounds under the gradient label, and an "NA is returned unchanged" warning that
 # was wrong). It now warns once with class edi_lik_ci_lik_ratio_fallback and records the reason in

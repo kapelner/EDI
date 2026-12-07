@@ -26,8 +26,8 @@ make_clayton_ivwc_legacy_generator = function() {
 		public = c(
 			src$public,
 			list(
-				approximate_bootstrap_distribution_beta_hat_T = function(B = 501, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL){
-					eval(body(EDI:::InferenceMixinKKPassThrough$public$approximate_bootstrap_distribution_beta_hat_T))
+				approximate_bootstrap_distribution_beta_hat_T = function(B = 501, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE){
+					eval(body(EDI:::InferenceMixinKKPassThrough$private[[edi_test_private_name("approximate_bootstrap_distribution_beta_hat_T")]]))
 				},
 				duplicate = function(verbose = FALSE, make_fork_cluster = FALSE){
 					inf_obj = super$duplicate(verbose = verbose, make_fork_cluster = make_fork_cluster)

@@ -310,7 +310,7 @@ test_that("public CI reaches strict refinement on the fixed-permutation p-value 
 	# 26/451 - 2/451 = 0.0532 (was 24/450 - 2/450 = 0.0489), so the tolerance must stay above it
 	# for the cheap pass to stop at the same bracket.
 	tol <- 0.055
-	ci <- inf$compute_rand_confidence_interval(
+	ci <- edi_test_removed_method(inf, "compute_rand_confidence_interval")(
 		alpha = alpha, r = 501L, pval_epsilon = tol, show_progress = FALSE,
 		ci_search_control = list(
 			mc_enable = TRUE, mc_batch_size = 50L, mc_min_draws = 450L,

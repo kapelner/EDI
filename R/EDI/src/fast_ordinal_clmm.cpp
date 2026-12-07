@@ -13,6 +13,8 @@
 #include <optional>
 #include <stdexcept>
 #include <memory>
+#include <map>
+#include <vector>
 
 #ifndef EDI_CORE_ONLY
 using namespace Rcpp;
@@ -476,7 +478,140 @@ edi::ResultMap fast_ordinal_clmm_internal(
         maxit, eps_g, warm_start_params, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, true);
 }
 
+namespace {
+
+// v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-1, rule 5): per-unit scores for
+// the treatment coefficient at a (null) CLMM fit. r_i is the posterior mean, over unit i's group random
+// intercept (the n_gh-node Gauss-Hermite rule of GLMMData), of d log p(y_i | eta_i) / d eta_i. The
+// score for column j of X is sum_i X_ij r_i, so with j = j_T (the treatment column, w) it is
+// sum_i w_i r_i, the randomization score statistic. Returned in the input row order. "total_score" is
+// minus the kernel objective's gradient in b[j_T] at the same parameters, for the sum check.
+template <typename Link>
+edi::ResultMap run_ordinal_clmm_unit_scores(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                                            const Eigen::VectorXd& y_v, const std::vector<int>& gid_v,
+                                            int K, int j_T, const Eigen::VectorXd& par, int n_gh,
+                                            double max_abs_log_sigma) {
+    const int n = static_cast<int>(X.rows());
+    const int p = static_cast<int>(X.cols());
+    const int na = K - 1;
+    OrdinalLikelihood<Link> model(K);
+    std::vector<double> alpha(std::max(na, 1));
+    model.fill_alpha(par, alpha.data());
+    const Eigen::VectorXd beta = par.segment(na, p);
+    const double sigma = std::exp(par[na + p]);
+    const GHRule gh = gauss_hermite_rule(n_gh);
+    const Eigen::VectorXd b_vals = std::sqrt(2.0) * sigma * gh.nodes;
+    const Eigen::VectorXd eta0 = X * beta;
+
+    // Rows of each group, in first-appearance order (the per-unit result does not depend on it).
+    std::map<int, int> group_index;
+    std::vector<std::vector<int>> groups;
+    for (int i = 0; i < n; ++i) {
+        auto it = group_index.find(gid_v[i]);
+        if (it == group_index.end()) {
+            group_index.emplace(gid_v[i], static_cast<int>(groups.size()));
+            groups.emplace_back(1, i);
+        } else {
+            groups[it->second].push_back(i);
+        }
+    }
+
+    Eigen::VectorXd r = Eigen::VectorXd::Constant(n, std::numeric_limits<double>::quiet_NaN());
+    Eigen::VectorXd dp(na);
+    Eigen::VectorXd log_terms(n_gh), post(n_gh);
+    for (const std::vector<int>& rows : groups) {
+        const int sz = static_cast<int>(rows.size());
+        Eigen::MatrixXd d_eta(sz, n_gh);
+        for (int k = 0; k < n_gh; ++k) {
+            double lt = gh.log_norm_weights[k];
+            for (int a = 0; a < sz; ++a) {
+                double de = 0.0;
+                lt += model.log_prob_derivs(y_v[rows[a]], eta0[rows[a]] + b_vals[k], alpha.data(), de, dp);
+                d_eta(a, k) = de;
+            }
+            log_terms[k] = lt;
+        }
+        log_sum_exp_and_weights(log_terms, post);
+        const Eigen::VectorXd r_g = d_eta * post;
+        for (int a = 0; a < sz; ++a) r[rows[a]] = r_g[a];
+    }
+
+    // The kernel objective's own gradient at par (the negative log-likelihood), for the check.
+    GLMMData dat(Eigen::MatrixXd(X), y_v, gid_v, n_gh, max_abs_log_sigma);
+    GLMMObjective<OrdinalLikelihood<Link>> obj(dat, model);
+    Eigen::VectorXd grad(par.size());
+    obj(par, grad);
+    const double total_score = (j_T >= 0 && j_T < p) ? -grad[na + j_T] : std::numeric_limits<double>::quiet_NaN();
+    return edi::ResultMap()
+        .set("unit_scores", r)
+        .set("total_score", total_score);
+}
+
+} // namespace
+
+edi::ResultMap fast_ordinal_clmm_unit_scores_internal(
+    const Eigen::Ref<const Eigen::MatrixXd>& X,
+    const Eigen::Ref<const Eigen::VectorXi>& y,
+    const Eigen::Ref<const Eigen::VectorXi>& group_id,
+    int K,
+    int j_T,
+    const Eigen::Ref<const Eigen::VectorXd>& params,
+    std::string link = "logit",
+    int n_gh = 20,
+    double max_abs_log_sigma = 8.0
+) {
+    const int n = static_cast<int>(X.rows());
+    const int p = static_cast<int>(X.cols());
+    if (y.size() != n || group_id.size() != n)
+        throw std::invalid_argument("fast_ordinal_clmm_unit_scores: X, y and group_id must have the same number of rows");
+    if (K < 2) throw std::invalid_argument("fast_ordinal_clmm_unit_scores: K must be at least 2");
+    if (n_gh < 1) throw std::invalid_argument("fast_ordinal_clmm_unit_scores: n_gh must be positive");
+    if (params.size() != (K - 1) + p + 1)
+        throw std::invalid_argument("fast_ordinal_clmm_unit_scores: params must have length (K - 1) + ncol(X) + 1");
+    Eigen::VectorXd y_v(n);
+    std::vector<int> gid_v(n);
+    for (int i = 0; i < n; ++i) {
+        if (y[i] < 1 || y[i] > K) throw std::invalid_argument("fast_ordinal_clmm_unit_scores: y must be in 1..K");
+        y_v[i] = static_cast<double>(y[i]);
+        gid_v[i] = group_id[i];
+    }
+    const Eigen::VectorXd par = params;
+    if (link == "logit")   return run_ordinal_clmm_unit_scores<LogitLink>(X, y_v, gid_v, K, j_T, par, n_gh, max_abs_log_sigma);
+    if (link == "probit")  return run_ordinal_clmm_unit_scores<ProbitLink>(X, y_v, gid_v, K, j_T, par, n_gh, max_abs_log_sigma);
+    if (link == "cauchit") return run_ordinal_clmm_unit_scores<CauchitLink>(X, y_v, gid_v, K, j_T, par, n_gh, max_abs_log_sigma);
+    if (link == "cloglog") return run_ordinal_clmm_unit_scores<CloglogLink>(X, y_v, gid_v, K, j_T, par, n_gh, max_abs_log_sigma);
+    throw std::invalid_argument("Unknown link: " + link);
+}
+
 #ifndef EDI_CORE_ONLY
+// v1.1.0-TODO-300: thin wrapper of fast_ordinal_clmm_unit_scores_internal(); `params` is a fit's
+// `params` (raw thresholds, b, log sigma) and `j_T` the 0-based treatment column of X.
+// [[Rcpp::export]]
+List fast_ordinal_clmm_unit_scores_cpp(
+    const Rcpp::NumericMatrix& X,
+    const Rcpp::IntegerVector& y,
+    const Rcpp::IntegerVector& group_id,
+    int K,
+    int j_T,
+    const Rcpp::NumericVector& params,
+    std::string link = "logit",
+    int n_gh = 20,
+    double max_abs_log_sigma = 8.0
+) {
+    Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
+    Eigen::Map<const Eigen::VectorXi> map_y(y.begin(), y.size());
+    Eigen::Map<const Eigen::VectorXi> map_group_id(group_id.begin(), group_id.size());
+    Eigen::Map<const Eigen::VectorXd> map_params(params.begin(), params.size());
+    edi::ResultMap res;
+    try {
+        res = fast_ordinal_clmm_unit_scores_internal(map_X, map_y, map_group_id, K, j_T, map_params, link, n_gh,
+            max_abs_log_sigma);
+    } catch (const std::exception& e) {
+        Rcpp::stop(e.what());
+    }
+    return edi::to_rcpp_list(res);
+}
+
 // [[Rcpp::export]]
 List fast_ordinal_clmm_cpp(
     const Rcpp::NumericMatrix& X,

@@ -14,13 +14,13 @@ make_logit_inference <- function(seed = 1, n = 120){
 
 test_that("InferenceIncidLogRegr auto-inherits approx Bartlett support (via InferenceParamBootstrap) and advertises the testing type", {
 	inf <- make_logit_inference(seed = 201)
-	expect_true("lik_ratio_bartlett_approx" %in% inf$get_supported_testing_types())
+	expect_true("lik_ratio_bartlett_approx" %in% edi_test_removed_method(inf, "get_supported_testing_types")())
 })
 
 test_that("B defaults to 99 on the public wrapper methods", {
 	inf <- make_logit_inference(seed = 208)
-	expect_equal(formals(inf$compute_lik_ratio_bartlett_approx_two_sided_pval)$B, 99)
-	expect_equal(formals(inf$compute_lik_ratio_bartlett_approx_confidence_interval)$B, 99)
+	expect_equal(formals(edi_test_removed_method(inf, "compute_lik_ratio_bartlett_approx_two_sided_pval"))$B, 99)
+	expect_equal(formals(edi_test_removed_method(inf, "compute_lik_ratio_bartlett_approx_confidence_interval"))$B, 99)
 })
 
 test_that("Bartlett factor: is finite, positive, and reproducible given a fixed seed and B", {
@@ -153,8 +153,8 @@ test_that("Bartlett confidence interval via configured testing_type dispatch mat
 
 test_that("The seed is inherited from the inference object's own set_seed(), with no separate seed argument", {
 	inf <- make_logit_inference(seed = 212)
-	expect_false("seed" %in% names(formals(inf$compute_lik_ratio_bartlett_approx_two_sided_pval)))
-	expect_false("seed" %in% names(formals(inf$compute_lik_ratio_bartlett_approx_confidence_interval)))
+	expect_false("seed" %in% names(formals(edi_test_removed_method(inf, "compute_lik_ratio_bartlett_approx_two_sided_pval"))))
+	expect_false("seed" %in% names(formals(edi_test_removed_method(inf, "compute_lik_ratio_bartlett_approx_confidence_interval"))))
 
 	inf$set_seed(2468)
 	pval_a <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_approx", B = 15)))

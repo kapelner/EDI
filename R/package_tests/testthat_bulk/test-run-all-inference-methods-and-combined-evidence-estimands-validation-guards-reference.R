@@ -1,19 +1,15 @@
 library(testthat)
 library(EDI)
 
-# InferenceSuite$run_all_inference()'s `methods` and `combined_evidence_estimands` arguments each
-# carry more validation guards beyond the ones already closed (screen/html, formulas,
-# combined_evidence_weights). All four below had zero test references anywhere:
+# InferenceSuite$run_all_inference()'s argument guards that fire before any model fitting
+# (rewritten for v1.1.0-TODO-299 / DECISION-v1.1.0-TODO-299y / -299aa):
 #
-# 1. A list-valued `methods` with no elements (or an element with an empty-string name) errors
-#    "a list-valued `methods` must have every element named by the sentinel it requests."
-# 2. A `type` value requested for a sentinel that has no `type` axis (only bootstrap/bayes_boot/
-#    rand_bootstrap do) errors "which has no `type` axis".
-# 3. A `methods` value that isn't one of the recognized sentinels errors "unknown `methods` value(s)".
+# 1. The 1.0.x `methods` argument is defunct in every shape (edi_defunct_argument naming the
+#    `procedures = list(...)` replacement); so is `compute_conf_intervals` (replaced by `quantities`).
+# 2. A bare string in `procedures` must name a procedure kind; repeated request names error.
+# 3. `quantities` values must be quantities; a `quantities` list must name requests of the run.
 # 4. A `combined_evidence_estimands` value not among the declared estimands of the classes being fit
 #    errors "unknown `combined_evidence_estimands` value(s)".
-#
-# All four fire before any model fitting.
 
 fx <- function(seed = 1L, n = 10L) {
 	set.seed(seed)
@@ -24,28 +20,30 @@ fx <- function(seed = 1L, n = 10L) {
 	InferenceSuite$new(des)
 }
 
-test_that("run_all_inference(): an empty list-valued methods errors with the documented message", {
+test_that("run_all_inference(): methods (any shape) and compute_conf_intervals are defunct", {
 	suite <- fx(seed = 1L)
-	expect_error(
-		suite$run_all_inference(methods = list()),
-		"a list-valued `methods` must have every element named by the sentinel it requests"
-	)
+	for (m in list(list(), list(wald = "percentile"), c("not_a_real_sentinel"), "wald")) {
+		expect_error(suite$run_all_inference(methods = m), class = "edi_defunct_argument")
+	}
+	err <- expect_error(suite$run_all_inference(compute_conf_intervals = FALSE), class = "edi_defunct_argument")
+	expect_match(conditionMessage(err), "quantities = c(\"estimate\", \"se\", \"pval\")", fixed = TRUE)
+	expect_error(suite$run_all_inference(compute_conf_intervals = TRUE), class = "edi_defunct_argument")
 })
 
-test_that("run_all_inference(): a type value for a non-typed sentinel errors with the documented message", {
-	suite <- fx(seed = 2L)
-	expect_error(
-		suite$run_all_inference(methods = list(wald = "percentile")),
-		"which has no `type` axis"
-	)
-})
-
-test_that("run_all_inference(): an unrecognized methods sentinel errors with the documented message", {
+test_that("run_all_inference(): a bare string must name a procedure kind; request names must be distinct", {
 	suite <- fx(seed = 3L)
-	expect_error(
-		suite$run_all_inference(methods = c("not_a_real_sentinel")),
-		"unknown `methods` value\\(s\\): not_a_real_sentinel"
-	)
+	expect_error(suite$run_all_inference(procedures = c("not_a_real_sentinel")), class = "edi_invalid_argument")
+	expect_error(suite$run_all_inference(procedures = list(a = edi_wald(), a = edi_exact())), class = "edi_invalid_argument")
+	expect_error(suite$run_all_inference(procedures = list(edi_wald(), wald = "wald")), class = "edi_invalid_argument")
+})
+
+test_that("run_all_inference(): quantities must be quantities, and a quantities list must name requests of the run", {
+	suite <- fx(seed = 2L)
+	expect_error(suite$run_all_inference(procedures = list(wald = edi_wald()), quantities = "pvalue"), class = "edi_invalid_argument")
+	expect_error(suite$run_all_inference(procedures = list(wald = edi_wald()), quantities = list("pval")), class = "edi_invalid_argument")
+	expect_error(suite$run_all_inference(classes = "InferenceAllSimpleAverageDiff", procedures = list(wald = edi_wald()),
+		quantities = list(rand = "pval")), class = "edi_invalid_argument")
+	expect_error(suite$run_all_inference(procedures = list(wald = edi_wald()), quantities = list(wald = character())), class = "edi_invalid_argument")
 })
 
 test_that("run_all_inference(): an undeclared combined_evidence_estimands value errors with the documented message", {

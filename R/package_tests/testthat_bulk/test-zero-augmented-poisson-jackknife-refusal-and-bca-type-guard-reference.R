@@ -61,11 +61,12 @@ test_that("every jackknife method raises the registry's classed error (zero_augm
 test_that("type = 'bca' is refused with the registry's classed error on all four (Bayesian-)bootstrap entry points", {
 	inf <- fx()
 	reason <- "zero_augmented_poisson_bca_not_supported"
-	expect_unsupported_error(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_bootstrap(type = "bca", B = 20), control = edi_control(show_progress = FALSE))), reason)
-	expect_unsupported_error(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(type = "bca", B = 20), control = edi_control(show_progress = FALSE))), reason)
-	expect_unsupported_error(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_bootstrap(weights = "bayesian", type = "bca", B = 20), control = edi_control(show_progress = FALSE))), reason)
-	expect_unsupported_error(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(weights = "bayesian", type = "bca", B = 20), control = edi_control(show_progress = FALSE))), reason)
-	# case-insensitive
-	expect_unsupported_error(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_bootstrap(type = "BCA", B = 20), control = edi_control(show_progress = FALSE))), reason)
+	ctl <- edi_control(show_progress = FALSE)
+	for (wt in c("multinomial", "bayesian")) {
+		expect_unsupported_error(inf$compute_pval(delta = 0, procedure = edi_bootstrap(type = "bca", weights = wt, B = 20), control = ctl), reason)
+		expect_unsupported_error(inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(type = "bca", weights = wt, B = 20), control = ctl), reason)
+	}
+	# v1.1.0-TODO-299: the verbs' type vocabulary is lower case; "BCA" is a schema error, not the class refusal
+	expect_error(inf$compute_pval(delta = 0, procedure = edi_bootstrap(type = "BCA", B = 20), control = ctl), class = "edi_invalid_argument")
 	expect_false(inf$is_nonestimable("any"))
 })

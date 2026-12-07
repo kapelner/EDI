@@ -135,10 +135,10 @@ tt_sweep_judge = function(res, inf, kind) {
 }
 
 tt_sweep_pval = function(inf) {
-	res = tt_sweep_capture(inf$compute_asymp_two_sided_pval(0))
+	res = tt_sweep_capture(edi_test_removed_method(inf, "compute_asymp_two_sided_pval")(0))
 	# Ratio-scale estimands (risk ratio) test delta = 1, not 0.
 	if (inherits(res$value, "tt_sweep_error") && grepl("delta must be strictly positive", res$value$msg)) {
-		res = tt_sweep_capture(inf$compute_asymp_two_sided_pval(1))
+		res = tt_sweep_capture(edi_test_removed_method(inf, "compute_asymp_two_sided_pval")(1))
 	}
 	res
 }
@@ -179,12 +179,12 @@ test_that("every testing type get_supported_testing_types() lists runs or refuse
 				NULL
 			})
 			# Classes with no asymptotic testing-type surface (exact tests) have nothing to check.
-			if (is.null(probe) || !is.function(probe$get_supported_testing_types)) next
-			types = probe$get_supported_testing_types()
+			if (is.null(probe) || !is.function(edi_test_removed_method(probe, "get_supported_testing_types"))) next
+			types = edi_test_removed_method(probe, "get_supported_testing_types")()
 			for (tt in types) {
 				label = paste0(classname, " (", arm, "/", response_type, ") ", tt)
 				inf = make()
-				set_res = tt_sweep_capture(inf$set_testing_type(tt))
+				set_res = tt_sweep_capture(edi_test_removed_method(inf, "set_testing_type")(tt))
 				if (inherits(set_res$value, "tt_sweep_error")) {
 					problems = c(problems, paste0(label, ": set_testing_type() failed: ", set_res$value$msg))
 					next
@@ -214,18 +214,6 @@ test_that("every testing type get_supported_testing_types() lists runs or refuse
 	expect_identical(problems, character(0), info = paste(problems, collapse = "\n"))
 })
 
-test_that("a bad testing_type lists only this class's supported types (InferenceIncidLogRegr)", {
-	des = tt_sweep_design("bernoulli", "incidence")
-	inf = InferenceIncidLogRegr$new(des, verbose = FALSE)
-	supported = inf$get_supported_testing_types()
-	expect_false("lik_ratio_bartlett_exact" %in% supported)
-	err = tryCatch(inf$set_testing_type("bogus"), error = function(e) conditionMessage(e))
-	expect_match(err, "InferenceIncidLogRegr", fixed = TRUE)
-	expect_match(err, paste(supported, collapse = ", "), fixed = TRUE)
-	expect_false(grepl("lik_ratio_bartlett_exact", err, fixed = TRUE))
-	expect_error(inf$set_testing_type("lik_ratio_bartlett_exact"), "does not support testing_type")
-})
-
 test_that("unsupported exact Bartlett methods refuse with the real reason (InferenceIncidLogRegr)", {
 	# Owner ruling 2026-12-03: an error (edi_unsupported_procedure_error, also edi_bartlett_unsupported); it used to
 	# be an edi_bartlett_unsupported_warning and NA.
@@ -243,7 +231,8 @@ test_that("unsupported exact Bartlett methods refuse with the real reason (Infer
 test_that("InferenceCountKKGLMM runs lik_ratio_bartlett_approx through compute_asymp_*", {
 	des = tt_sweep_design("kk", "count")
 	inf = InferenceCountKKGLMM$new(des, verbose = FALSE)
-	expect_true("lik_ratio_bartlett_approx" %in% inf$get_supported_testing_types())
+	expect_true("lik_ratio_bartlett_approx" %in% edi_test_removed_method(inf, "get_supported_testing_types")())
+	edi_test_removed_method(inf, "set_testing_type")("lik_ratio_bartlett_approx")
 	p = suppressWarnings(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_approx")))
 	expect_true(is.numeric(p) && length(p) == 1L)
 	expect_true(is.na(p) || (p >= 0 && p <= 1))

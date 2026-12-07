@@ -74,7 +74,7 @@ sim = SimulationFramework$new(
   num_cores = 5L,
   # v1.1.0-TODO-299: procedure specs (1.0.x asymp_pval).
   inference_procedures = list(wald = edi_wald()),
-  inference_quantities = "pval",
+  quantities = c("estimate", "pval"),
   verbose = TRUE,
   turn_off_asserts_for_speed = FALSE,
   results_filename = "benchmark_ivwc_vs_onelik.csv.bz2",
@@ -84,15 +84,15 @@ sim = SimulationFramework$new(
 sim$run()
 summary_res = sim$summarize()
 benchmark_table = as.data.table(summary_res)[
-  inference_type == "wald_pval" & (n_pow > 0L | n_est > 0L)
+  request == "wald" & (n_pow > 0L | n_est > 0L)
 ][
   , `:=`(
-    Path = unname(inference_path_labels[inference]),
-    type = fifelse(grepl("IVWC", inference), "IVWC", "OneLik")
+    Path = unname(inference_path_labels[inference_class]),
+    type = fifelse(grepl("IVWC", inference_class), "IVWC", "OneLik")
   )
 ][
   order(response_type, Path, type),
-  .(Path, response_type, inference, type, power, size, MSE, n_est, n_pow, n_size)
+  .(Path, response_type, inference_class, type, power, size, MSE, n_est, n_pow, n_size)
 ]
 
 cat("\n\nFINAL BENCHMARK RESULTS (Power and MSE):\n")

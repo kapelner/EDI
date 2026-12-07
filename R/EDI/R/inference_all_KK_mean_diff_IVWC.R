@@ -9,15 +9,13 @@ KKMeanDifferenceIVWCSource = list(
 		# @param harden Whether to use hardened model-matrix fitting.
 		# @param model_formula Optional formula for covariate adjustment.
 		# @param smart_cold_start_default Whether to use smart cold start values.
-		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL, smart_cold_start_default = NULL){
 			super$initialize(
 				des_obj = des_obj,
 				verbose = verbose,
 				harden = harden,
 				model_formula = model_formula,
-				smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type
+				smart_cold_start_default = smart_cold_start_default
 			)
 			private$init_kk_passthrough(des_obj)
 		},
@@ -42,69 +40,6 @@ KKMeanDifferenceIVWCSource = list(
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
-		},
-		# @description Computes a \eqn{1-\alpha} level frequentist confidence interval
-		# for the compound IVWC (inverse-variance-weighted compound) mean-difference
-		# estimator \eqn{\hat\beta_T}.
-		#
-		# @details
-		# The point estimate combines two sub-estimates depending on which are
-		# usable: the mean within-pair difference among matched subjects,
-		# \eqn{\bar d}, with estimated variance \eqn{\widehat{\mathrm{Var}}(\bar
-		# d)}, and the treated-minus-control difference in means among reservoir
-		# (unmatched) subjects, \eqn{\bar r}, with estimated variance
-		# \eqn{\widehat{\mathrm{Var}}(\bar r)}. When both are usable (at least 2
-		# matched pairs and at least 2 treated/2 control reservoir subjects, with
-		# finite positive variance estimates), they are combined by classical
-		# inverse-variance weighting,
-		# \deqn{\hat\beta_T = w^* \bar d + (1 - w^*)\, \bar r, \qquad w^* =
-		#   \frac{\widehat{\mathrm{Var}}(\bar r)}{\widehat{\mathrm{Var}}(\bar r) +
-		#   \widehat{\mathrm{Var}}(\bar d)},}
-		# with combined variance the standard inverse-variance-pooled form
-		# \eqn{\widehat{\mathrm{Var}}(\hat\beta_T) = \left(\widehat{\mathrm{Var}}(\bar
-		# r)^{-1} + \widehat{\mathrm{Var}}(\bar d)^{-1}\right)^{-1} =
-		# \widehat{\mathrm{Var}}(\bar r)\,\widehat{\mathrm{Var}}(\bar d) \big/
-		# \left(\widehat{\mathrm{Var}}(\bar r) + \widehat{\mathrm{Var}}(\bar
-		# d)\right)}. If only one of the two sub-estimates is usable (e.g. the
-		# reservoir is empty or degenerate, or no pairs matched), \eqn{\hat\beta_T}
-		# and its variance fall back to that sub-estimate alone. The compound
-		# estimator is treated as asymptotically normal, so the interval is
-		# \eqn{\hat\beta_T \pm z_{1-\alpha/2}\sqrt{\widehat{\mathrm{Var}}(\hat\beta_T)}}
-		# (or a \eqn{t}-based critical value, depending on
-		# \code{private$compute_z_or_t_ci_from_s_and_df}'s degrees-of-freedom
-		# resolution).
-		#
-		# @param alpha The confidence level in the computed confidence
-		#   interval is 1 - \code{alpha}. The default is 0.05.
-		#
-		# @return  A (1 - alpha)-sized frequentist confidence interval for the treatment effect
-		#
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			# shared() returns at once when s_beta_hat_T is cached, so the old
-			# is.null(s_beta_hat_T) guard here was redundant (v1.1.0-TODO-272).
-			edi_asymp_ci_from_shared_s_and_df(private, alpha)
-		},
-		# @description Computes a two-sided \strong{Wald} p-value for the compound
-		# IVWC mean-difference estimator \eqn{\hat\beta_T} testing
-		# \eqn{H_0: \beta_T = \code{delta}}, using the same asymptotically-normal
-		# point estimate and standard error (\eqn{z = (\hat\beta_T -
-		# \code{delta})/\widehat{\mathrm{SE}}(\hat\beta_T)}) that
-		# \code{$compute_asymp_confidence_interval()} inverts to form its interval
-		# — see that method's documentation for the full inverse-variance-weighted
-		# combination formula. This class has no likelihood tier
-		# (\code{likelihood_tier = "none"}), so no score, likelihood-ratio, or
-		# gradient test is available here; this is a plain Wald test, not a
-		# likelihood-backed one.
-		#
-		# @param delta   The null difference to test against. For any treatment effect at all this is
-		#   set to zero (the default).
-		#
-		# @return  The approximate frequentist p-value
-		#
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		},
 		# Randomization CI is provided by RandomizationCI.
 		NULL
@@ -301,6 +236,69 @@ KKMeanDifferenceIVWCSource = list(
 						sqrt(ssqR * ssqD / (ssqR + ssqD))
 					}
 				}
+		},
+		# @description Computes a \eqn{1-\alpha} level frequentist confidence interval
+		# for the compound IVWC (inverse-variance-weighted compound) mean-difference
+		# estimator \eqn{\hat\beta_T}.
+		#
+		# @details
+		# The point estimate combines two sub-estimates depending on which are
+		# usable: the mean within-pair difference among matched subjects,
+		# \eqn{\bar d}, with estimated variance \eqn{\widehat{\mathrm{Var}}(\bar
+		# d)}, and the treated-minus-control difference in means among reservoir
+		# (unmatched) subjects, \eqn{\bar r}, with estimated variance
+		# \eqn{\widehat{\mathrm{Var}}(\bar r)}. When both are usable (at least 2
+		# matched pairs and at least 2 treated/2 control reservoir subjects, with
+		# finite positive variance estimates), they are combined by classical
+		# inverse-variance weighting,
+		# \deqn{\hat\beta_T = w^* \bar d + (1 - w^*)\, \bar r, \qquad w^* =
+		#   \frac{\widehat{\mathrm{Var}}(\bar r)}{\widehat{\mathrm{Var}}(\bar r) +
+		#   \widehat{\mathrm{Var}}(\bar d)},}
+		# with combined variance the standard inverse-variance-pooled form
+		# \eqn{\widehat{\mathrm{Var}}(\hat\beta_T) = \left(\widehat{\mathrm{Var}}(\bar
+		# r)^{-1} + \widehat{\mathrm{Var}}(\bar d)^{-1}\right)^{-1} =
+		# \widehat{\mathrm{Var}}(\bar r)\,\widehat{\mathrm{Var}}(\bar d) \big/
+		# \left(\widehat{\mathrm{Var}}(\bar r) + \widehat{\mathrm{Var}}(\bar
+		# d)\right)}. If only one of the two sub-estimates is usable (e.g. the
+		# reservoir is empty or degenerate, or no pairs matched), \eqn{\hat\beta_T}
+		# and its variance fall back to that sub-estimate alone. The compound
+		# estimator is treated as asymptotically normal, so the interval is
+		# \eqn{\hat\beta_T \pm z_{1-\alpha/2}\sqrt{\widehat{\mathrm{Var}}(\hat\beta_T)}}
+		# (or a \eqn{t}-based critical value, depending on
+		# \code{private$compute_z_or_t_ci_from_s_and_df}'s degrees-of-freedom
+		# resolution).
+		#
+		# @param alpha The confidence level in the computed confidence
+		#   interval is 1 - \code{alpha}. The default is 0.05.
+		#
+		# @return  A (1 - alpha)-sized frequentist confidence interval for the treatment effect
+		#
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			# shared() returns at once when s_beta_hat_T is cached, so the old
+			# is.null(s_beta_hat_T) guard here was redundant (v1.1.0-TODO-272).
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
+		},
+		# @description Computes a two-sided \strong{Wald} p-value for the compound
+		# IVWC mean-difference estimator \eqn{\hat\beta_T} testing
+		# \eqn{H_0: \beta_T = \code{delta}}, using the same asymptotically-normal
+		# point estimate and standard error (\eqn{z = (\hat\beta_T -
+		# \code{delta})/\widehat{\mathrm{SE}}(\hat\beta_T)}) that
+		# \code{$compute_asymp_confidence_interval()} inverts to form its interval
+		# — see that method's documentation for the full inverse-variance-weighted
+		# combination formula. This class has no likelihood tier
+		# (\code{likelihood_tier = "none"}), so no score, likelihood-ratio, or
+		# gradient test is available here; this is a plain Wald test, not a
+		# likelihood-backed one.
+		#
+		# @param delta   The null difference to test against. For any treatment effect at all this is
+		#   set to zero (the default).
+		#
+		# @return  The approximate frequentist p-value
+		#
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}
 	)
 )
@@ -323,7 +321,7 @@ KKMeanDifferenceIVWCSource$public = Filter(Negate(is.null), KKMeanDifferenceIVWC
 #' where \eqn{\bar d} is the mean within-pair (treated minus control) difference
 #' among matched subjects and \eqn{\bar r} is the treated-minus-control difference
 #' in means among reservoir subjects, weighted inversely by their estimated
-#' variances (see \code{$compute_asymp_confidence_interval()} for the full
+#' variances (see \code{$compute_ci(procedure = edi_wald())} for the full
 #' variance formula and the fallback behavior when only one of the two
 #' sub-estimates is usable). Inference is Wald-only: this class has no
 #' likelihood tier (\code{likelihood_tier = "none"}) and provides asymptotic
@@ -376,20 +374,22 @@ InferenceAllKKMeanDiffIVWC = define_inference_class(
 		"KKMeanDifferenceIVWC"
 	),
 	public = list(
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+	),
+	private = list(
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "none"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
-			"approximate_bootstrap_distribution_beta_hat_T",
 			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -416,18 +416,4 @@ NULL
 #' @template kk-mean-diff-ivwc-compute-estimate
 #' @return The compound mean-difference estimate of the treatment effect, a numeric scalar on
 #'   the response scale, or \code{NA_real_} when it cannot be estimated.
-NULL
-
-#' @R6method InferenceAllKKMeanDiffIVWC$compute_asymp_confidence_interval
-#' @template kk-mean-diff-ivwc-asymp-confidence-interval
-#' @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
-#'   \alpha} confidence interval for the treatment effect (names are the percentiles, e.g.
-#'   \code{"2.5\%"} and \code{"97.5\%"}). The bounds are \code{NA} when the standard error
-#'   cannot be computed.
-NULL
-
-#' @R6method InferenceAllKKMeanDiffIVWC$compute_asymp_two_sided_pval
-#' @template kk-mean-diff-ivwc-asymp-two-sided-pval
-#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis that the
-#'   treatment effect equals \code{delta}, or \code{NA_real_} when it cannot be computed.
 NULL

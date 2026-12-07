@@ -98,13 +98,17 @@ test_that("a direct top-level parametric-bootstrap NA warns while its replicates
 		EDI:::edi_warn_procedure_na(self, private, procedure = "replicate", reason = "replicate_reason")
 		private$todo207_orig_sim(spec, delta, null_fit)
 	})
-	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_param_bootstrap(B = 9))))
+	# v1.1.0-TODO-299: the verb with the memo off (cache_limit = 0): the private stubs below are not part of the
+	# memo key, so a memoized call would replay the result from before the stub.
+	lrb = function() inf$compute_pval(procedure = edi_param_bootstrap(statistic = "lik_ratio", B = 9),
+		control = edi_control(show_progress = FALSE, cache_limit = 0L))
+	res = collect_na_warnings(lrb())
 	expect_true(is.finite(res$value))
 	expect_length(res$na, 0L)
 
 	# Top-level failure: every LR flagged extreme, so the observed LR is rejected before any replicate.
 	stub_private(inf, "param_bootstrap_lr_extreme", function(lr, max_abs = NULL) rep(TRUE, length(lr)))
-	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_param_bootstrap(B = 9))))
+	res = collect_na_warnings(lrb())
 	expect_true(is.na(res$value))
 	expect_length(res$na, 1L)
 	expect_identical(res$na[[1L]]$procedure, "parametric-bootstrap likelihood-ratio p-value")
@@ -112,7 +116,7 @@ test_that("a direct top-level parametric-bootstrap NA warns while its replicates
 
 	# Same call inside an outer resampling operation: silent, and the flag is kept.
 	priv$active_resampling_operation = "outer_operation"
-	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_param_bootstrap(B = 9))))
+	res = collect_na_warnings(lrb())
 	expect_true(is.na(res$value))
 	expect_length(res$na, 0L)
 	expect_identical(priv$active_resampling_operation, "outer_operation")

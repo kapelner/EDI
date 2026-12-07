@@ -1656,6 +1656,11 @@ fast_log_binomial_regression_cpp <- function(X, y_r, maxit = 100L, tol = 1e-6, f
 #'   \code{z_vals} placeholders; see
 #'   \code{\link{fast_identity_binomial_regression_with_var_cpp}} for the exact
 #'   field semantics (shared verbatim here).
+#'   On success the list ends with \code{sandwich_parts}, the pieces the robust
+#'   sandwich engine (\code{hc_meat_cpp}) takes at \eqn{\hat\beta}: \code{X} (as
+#'   fitted), \code{param_idx}, \code{mu}, \code{variance}, \code{working_weights},
+#'   \code{resid_working}, \code{resid_whitened}, \code{Xw}, \code{scores}
+#'   (per-unit \eqn{x_i (y_i - \mu_i) \mu'_i / V(\mu_i)}), \code{XtWX} and \code{bread}.
 #' @seealso \code{\link{fast_log_binomial_regression_cpp}} for the
 #'   estimate-only variant; \code{\link{fast_identity_binomial_regression_with_var_cpp}}
 #'   for the identity-link analog with the same targeted-variance mechanism.
@@ -1844,6 +1849,11 @@ fast_identity_binomial_regression_cpp <- function(X, y_r, maxit = 100L, tol = 1e
 #'   log-likelihood at \eqn{\hat\beta}, present only on the success path), and
 #'   the always-empty \code{vcov}/\code{std_err}/\code{z_vals} placeholders
 #'   described in Details.
+#'   On success the list ends with \code{sandwich_parts}, the pieces the robust
+#'   sandwich engine (\code{hc_meat_cpp}) takes at \eqn{\hat\beta}: \code{X} (as
+#'   fitted), \code{param_idx}, \code{mu}, \code{variance}, \code{working_weights},
+#'   \code{resid_working}, \code{resid_whitened}, \code{Xw}, \code{scores}
+#'   (per-unit \eqn{x_i (y_i - \mu_i) \mu'_i / V(\mu_i)}), \code{XtWX} and \code{bread}.
 #' @seealso \code{\link{fast_identity_binomial_regression_cpp}} for the
 #'   estimate-only variant and the full model documentation.
 #' @export
@@ -2317,7 +2327,13 @@ get_negbin_regression_expected_hessian_cpp <- function(X, y, params) {
 #'   information block passed the invertibility check),
 #'   \code{hess_fisher_info_matrix} (the working-weights curvature matrix
 #'   \code{vcov} was inverted from), and \code{vcov} (the full
-#'   \code{(p + 1) x (p + 1)} parameter variance-covariance matrix).
+#'   \code{(p + 1) x (p + 1)} parameter variance-covariance matrix). Unless
+#'   \code{estimate_only}, the list ends with \code{sandwich_parts}: per-unit
+#'   \code{scores} in \eqn{(\beta, \log\theta)} and \code{bread} (= the free block of
+#'   \code{vcov}) over \code{param_idx}, for the full M-estimator sandwich, plus the
+#'   \eqn{\theta}-fixed \eqn{\beta}-block pieces \code{Xw}, \code{working_weights}
+#'   (\eqn{\mu/(1 + \mu/\theta)}), \code{resid_whitened}, \code{XtWX_beta} and
+#'   \code{bread_beta}.
 #' @seealso \code{\link{fast_neg_bin_cpp}} for the estimate-only variant and
 #'   full model documentation; \code{\link{fast_neg_bin_weighted_cpp}} for the
 #'   row-weighted estimate-only variant.
@@ -2421,6 +2437,10 @@ fast_ols_cpp <- function(X, y, fixed_idx = NULL, fixed_values = NULL) {
 
 fast_ols_with_var_cpp <- function(X, y, j = 2L, fixed_idx = NULL, fixed_values = NULL) {
     .Call(`_EDI_fast_ols_with_var_cpp`, X, y, j, fixed_idx, fixed_values)
+}
+
+ols_null_unit_scores_cpp <- function(X_null, y) {
+    .Call(`_EDI_ols_null_unit_scores_cpp`, X_null, y)
 }
 
 fast_atan_cauchit_cpp <- function(x) {
@@ -2559,6 +2579,10 @@ fast_ordinal_cauchit_regression_cpp <- function(X, y, warm_start_params = NULL, 
 #' @keywords internal
 fast_ordinal_cauchit_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL) {
     .Call(`_EDI_fast_ordinal_cauchit_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info)
+}
+
+fast_ordinal_clmm_unit_scores_cpp <- function(X, y, group_id, K, j_T, params, link = "logit", n_gh = 20L, max_abs_log_sigma = 8.0) {
+    .Call(`_EDI_fast_ordinal_clmm_unit_scores_cpp`, X, y, group_id, K, j_T, params, link, n_gh, max_abs_log_sigma)
 }
 
 fast_ordinal_clmm_cpp <- function(X, y, group_id, K, j_T, link = "logit", estimate_only = FALSE, n_gh = 20L, max_abs_log_sigma = 8.0, maxit = 300L, eps_g = 1e-6, warm_start_params = NULL, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, variance_multistart = TRUE) {
@@ -3526,6 +3550,11 @@ fast_probit_regression_weighted_cpp <- function(X, y, weights, warm_start_beta =
 #'   \code{hessian} (the negative of that same matrix), \code{neg_loglik}/\code{neg_ll}
 #'   (two aliases for the negative log-likelihood), \code{loglik} (\code{-neg_ll}, or
 #'   \code{NA} if non-finite), \code{converged}, and \code{num_iter}.
+#'   The list ends with \code{sandwich_parts}, the pieces the robust
+#'   sandwich engine (\code{hc_meat_cpp}) takes at \eqn{\hat\beta}: \code{X} (as
+#'   fitted), \code{param_idx}, \code{mu}, \code{variance}, \code{working_weights},
+#'   \code{resid_working}, \code{resid_whitened}, \code{Xw}, \code{scores}
+#'   (per-unit \eqn{x_i (y_i - \mu_i) \mu'_i / V(\mu_i)}), \code{XtWX} and \code{bread}.
 #' @seealso \code{\link{fast_probit_regression_cpp}} for the estimate-only-capable variant
 #'   and full model documentation.
 #' @export
@@ -3618,6 +3647,10 @@ fast_robust_regression_cpp <- function(X, y, warm_start_beta = NULL, smart_cold_
 
 compute_robust_rand_bootstrap_parallel_cpp <- function(y0, Xc, i_mat, w_mat, delta, method, noise_mat, num_cores) {
     .Call(`_EDI_compute_robust_rand_bootstrap_parallel_cpp`, y0, Xc, i_mat, w_mat, delta, method, noise_mat, num_cores)
+}
+
+robust_null_unit_scores_cpp <- function(X_null, y, method = "MM", maxit = 50L, tol = 1e-7) {
+    .Call(`_EDI_robust_null_unit_scores_cpp`, X_null, y, method, maxit, tol)
 }
 
 #' @note Seeded from one R::unif_rand() draw into edi_rng::RRng (RNG.h), a
@@ -4451,7 +4484,10 @@ gcomp_logistic_point_estimate_cpp <- function(X_fit, coef_hat, j_treat) {
 #'   \code{se_rd} (its delta-method standard error), and \code{log_rr}/\code{rr}/
 #'   \code{se_log_rr} (the log risk ratio, risk ratio, and the log risk ratio's
 #'   delta-method standard error — all \code{NA} if either standardized risk is
-#'   not strictly positive).
+#'   not strictly positive), \code{grad_rd}/\code{grad_log_rr} (the delta-method
+#'   gradients in \eqn{\beta}, so \code{se_rd^2 = t(grad_rd) \%*\% V \%*\% grad_rd}
+#'   for any coefficient covariance \code{V}) and \code{sandwich_parts} (the
+#'   working fit's pieces for the robust sandwich engine, with \code{X = X_fit}).
 #' @seealso \code{\link{gcomp_logistic_point_estimate_cpp}} for the point-estimate
 #'   computation this function's variances are built around;
 #'   \code{gcomp_fractional_logit_post_fit_cpp()} for the analogous
@@ -5254,6 +5290,50 @@ compute_rand_bootstrap_mean_diff_se_parallel_cpp <- function(y0, i_mat, w_mat, d
 
 compute_rand_bootstrap_ols_parallel_cpp <- function(y0, Xc, i_mat, w_mat, delta, noise_mat, num_cores) {
     .Call(`_EDI_compute_rand_bootstrap_ols_parallel_cpp`, y0, Xc, i_mat, w_mat, delta, noise_mat, num_cores)
+}
+
+quantile_null_rank_scores_cpp <- function(X_null, residuals, tau, tol = 1e-10) {
+    .Call(`_EDI_quantile_null_rank_scores_cpp`, X_null, residuals, tau, tol)
+}
+
+kk_stacked_null_design_cpp <- function(y, X, pair_id) {
+    .Call(`_EDI_kk_stacked_null_design_cpp`, y, X, pair_id)
+}
+
+kk_stacked_row_scores_to_units_cpp <- function(row_scores, unit_a, unit_b, n) {
+    .Call(`_EDI_kk_stacked_row_scores_to_units_cpp`, row_scores, unit_a, unit_b, n)
+}
+
+rand_score_linear_ci_cpp <- function(r0, m, w, W, alpha, tie_rel_tol = 1.4901161193847656e-08) {
+    .Call(`_EDI_rand_score_linear_ci_cpp`, r0, m, w, W, alpha, tie_rel_tol)
+}
+
+count_null_unit_scores_cpp <- function(model, y, X_count, beta_count, X_zero = NULL, beta_zero = NULL, theta = NA_real_, direction = "conditional") {
+    .Call(`_EDI_count_null_unit_scores_cpp`, model, y, X_count, beta_count, X_zero, beta_zero, theta, direction)
+}
+
+kk_cpoisson_null_unit_scores_cpp <- function(X_stack, y, unit_a, unit_b, beta) {
+    .Call(`_EDI_kk_cpoisson_null_unit_scores_cpp`, X_stack, y, unit_a, unit_b, beta)
+}
+
+incidence_null_unit_scores_cpp <- function(link, y, X_null, beta, zero_tol = 1e-6) {
+    .Call(`_EDI_incidence_null_unit_scores_cpp`, link, y, X_null, beta, zero_tol)
+}
+
+kk_clogit_null_unit_scores_cpp <- function(X_stack, y, unit_a, unit_b, beta, zero_tol = 1e-6) {
+    .Call(`_EDI_kk_clogit_null_unit_scores_cpp`, X_stack, y, unit_a, unit_b, beta, zero_tol)
+}
+
+ordinal_null_unit_scores_cpp <- function(model, y, X, starts = NULL, link = "logit", X_nonparallel = NULL, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_ordinal_null_unit_scores_cpp`, model, y, X, starts, link, X_nonparallel, maxit, zero_tol)
+}
+
+stereotype_null_rand_scores_cpp <- function(y, X, starts = NULL, phi_se_bound = 0.5, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_stereotype_null_rand_scores_cpp`, y, X, starts, phi_se_bound, maxit, zero_tol)
+}
+
+kk_cond_adjcat_null_unit_scores_cpp <- function(y, pair_ids, X, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_kk_cond_adjcat_null_unit_scores_cpp`, y, pair_ids, X, maxit, zero_tol)
 }
 
 random_block_size_redraw_w_cpp <- function(strata_keys_sexp, block_sizes_sexp, prob_T_sexp) {

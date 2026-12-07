@@ -18,13 +18,15 @@ library(EDI)
 # estimate/SE are kept, is_nonestimable() stays FALSE, get_nonestimable_reason() stays NULL, and
 # the reason is recorded under cached_values$procedure_failure_reason$rand_ci instead.
 
-expect_rand_ci_procedure_failure <- function(f, reason) {
+# v1.1.0-TODO-299: a verb call runs on an isolated work object and leaves the caller's caches as they were,
+# so the failure reason is read from the result (attr(ci, "diagnostics")), not from the object.
+expect_rand_ci_procedure_failure <- function(f, ci, reason) {
 	expect_false(f$inf$is_nonestimable())
 	expect_null(f$inf$get_nonestimable_reason())
 	expect_true(is.finite(f$inf$compute_estimate()))
 	se <- f$priv$cached_values$s_beta_hat_T
 	expect_true(is.null(se) || is.finite(se))
-	expect_identical(f$priv$cached_values$procedure_failure_reason$rand_ci, reason)
+	expect_identical(attr(ci, "diagnostics")$procedure_failure_reason$rand_ci, reason)
 }
 
 smd_fixture <- function(n = 20L, seed = 1L) {
@@ -48,7 +50,7 @@ test_that("'rand_ci_search_bounds_failed' fires when the search fails to bracket
 
 	ci <- f$inf$compute_ci(procedure = edi_randomization(r = 21L, on_search_failure = "na"), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.na(ci)))
-	expect_rand_ci_procedure_failure(f, "rand_ci_search_bounds_failed")
+	expect_rand_ci_procedure_failure(f, ci, "rand_ci_search_bounds_failed")
 })
 
 test_that("'rand_ci_bisection_failed' fires when both bounds are finite but both bisection calls fail with no fallback", {
@@ -62,5 +64,5 @@ test_that("'rand_ci_bisection_failed' fires when both bounds are finite but both
 
 	ci <- f$inf$compute_ci(procedure = edi_randomization(r = 21L), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.na(ci)))
-	expect_rand_ci_procedure_failure(f, "rand_ci_bisection_failed")
+	expect_rand_ci_procedure_failure(f, ci, "rand_ci_bisection_failed")
 })

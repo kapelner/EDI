@@ -508,7 +508,13 @@ List fast_poisson_regression_with_var_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
     const ModelResult res = edi_glm::fit_unweighted(
         fast_poisson_internal, X, y, warm_start_beta, smart_cold_start, maxit, tol, fixed_idx, fixed_values,
         optimization_alg, warm_start_weights, warm_start_fisher_info, false);
-    return edi_glm::variance_result(res, X.cols(), j, make_fixed_param_spec(X.cols(), fixed_idx, fixed_values), true);
+    const FixedParamSpec fixed_spec = make_fixed_param_spec(X.cols(), fixed_idx, fixed_values);
+    // v1.1.0-TODO-294, plan TODO-14: sandwich_parts at the returned b.
+    Rcpp::NumericVector y_numeric(y);
+    Eigen::Map<const Eigen::VectorXd> response(y_numeric.begin(), y_numeric.size());
+    const edi::ResultMap parts = edi_glm_sandwich::glm_sandwich_parts(
+        X, edi_glm_sandwich::poisson_unit_terms(X, response, res.b), fixed_spec.free_idx, "poisson", "log");
+    return edi_glm::variance_result(res, X.cols(), j, fixed_spec, true, parts);
 }
 
 // [[Rcpp::export]]
@@ -569,7 +575,13 @@ List fast_quasipoisson_regression_with_var_cpp(const Eigen::Map<Eigen::MatrixXd>
 		}
 	}
 
-	return edi::to_rcpp_list(edi::ResultMap()
+	// v1.1.0-TODO-294, plan TODO-14: sandwich_parts at the returned b. Its XtWX / bread are the
+	// Poisson ones (dispersion 1); the dispersion cancels between bread and meat
+	// in every sandwich type, and the model-based quasi-Poisson variance is
+	// `dispersion` * bread.
+	const edi::ResultMap parts = edi_glm_sandwich::glm_sandwich_parts(
+		X, edi_glm_sandwich::poisson_unit_terms(X, y_vec_coerced, res.b), fixed_spec.free_idx, "quasipoisson", "log");
+	return edi_glm::with_sandwich_parts(edi::to_rcpp_list(edi::ResultMap()
 		.set("b", res.b)
 		.set("ssq_b_j", res.ssq_b_j)
 		.set("ssq_b_2", res.ssq_b_2)
@@ -579,6 +591,6 @@ List fast_quasipoisson_regression_with_var_cpp(const Eigen::Map<Eigen::MatrixXd>
 		.set("num_iter", res.num_iter)
 		.set("hit_iteration_cap", res.hit_iteration_cap)
 		.set("gradient_norm", res.gradient_norm)
-		.set("min_eigenvalue_information", res.min_eigenvalue_information));
+		.set("min_eigenvalue_information", res.min_eigenvalue_information)), parts);
 }
 #endif // EDI_CORE_ONLY

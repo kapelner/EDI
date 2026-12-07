@@ -286,7 +286,8 @@ test_that("mixin composition rejects undeclared collisions and overrides", {
 		EDI:::assert_valid_mixin_composition(
 			target_name = "BadCompound",
 			mixin_names = "InferenceMixinKKPassThrough",
-			public_overrides = "approximate_bootstrap_distribution_beta_hat_T"
+			# private since v1.1.0-TODO-299 Phase 4
+			private_overrides = "approximate_bootstrap_distribution_beta_hat_T_private"
 		),
 		"without declaration"
 	)
@@ -427,14 +428,14 @@ test_that("parametric likelihood bootstrap metadata is lazy until a stub or load
 
 	expect_identical(component$component_loader$load_policy, "lazy")
 	expect_equal(length(component$public), 0L)
-	expect_true("compute_lik_ratio_bootstrap_two_sided_pval" %in% EDI:::component_public_names(component))
+	expect_true("compute_lik_ratio_bootstrap_two_sided_pval_private" %in% EDI:::component_private_names(component))
 	expect_true("parametric_likelihood_bootstrap" %in% EDI:::get_effective_capabilities("InferenceParamBootstrap"))
 	expect_identical(EDI:::inference_component_load_trace("InferenceParamBootstrap"), character())
 	# v1.0.5 TODO-97 (2026-10-22): Wald's dependency is NonparametricBootstrap
 	# (was the packaging-only Jackknife), so the loaded chain follows it.
 
 	loaded = EDI:::load_inference_component("ParametricLikelihoodBootstrap", class_name = "InferenceParamBootstrap")
-	expect_true("compute_lik_ratio_bootstrap_two_sided_pval" %in% names(loaded$public))
+	expect_true("compute_lik_ratio_bootstrap_two_sided_pval_private" %in% names(loaded$private))
 	expect_identical(
 		EDI:::inference_component_load_trace("InferenceParamBootstrap"),
 		c("ResamplingCore", "NonparametricBootstrap", "Wald", "LikelihoodTests", "ParametricLikelihoodBootstrap")
@@ -681,7 +682,7 @@ test_that("factory validation enforces likelihood tiers and capabilities", {
 				temporary_needed_capability = "capability_public_method"
 			)
 		),
-		"without public method"
+		"without method"
 	)
 	expect_silent(EDI:::define_inference_class(
 		classname = "InferenceTemporaryCapabilityHasMethod",

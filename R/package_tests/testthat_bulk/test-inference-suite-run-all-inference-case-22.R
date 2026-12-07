@@ -17,13 +17,15 @@ test_that("run_all_inference: save_results_as_JSON writes a file that round-trip
 	setwd(tmp_dir)
 	on.exit({ setwd(old_wd); unlink(tmp_dir, recursive = TRUE) }, add = TRUE)
 	capture.output({
-		res <- suite$run_all_inference(screen = TRUE, save_results_as_JSON = TRUE, plots = FALSE, output_dir = tmp_dir)
+		res <- suite$run_all_inference(quantities = c("estimate", "se", "pval"), screen = TRUE, save_results_as_JSON = TRUE, plots = FALSE, output_dir = tmp_dir)
 	})
 
 	expect_true(!is.null(res$files$json))
 	expect_true(file.exists(res$files$json))
 	parsed = jsonlite::fromJSON(res$files$json)
-	expect_identical(nrow(parsed$results_table), nrow(res$results_table))
-	expect_identical(sort(names(parsed$results)), sort(names(res$results)))
+	# DECISION-v1.1.0-TODO-299y: the long results round-trip without their `result` list column.
+	expect_identical(nrow(parsed$results), nrow(res$results))
+	expect_identical(sort(names(parsed$results)), sort(setdiff(names(res$results), "result")))
+	expect_identical(parsed$results$quantity, res$results$quantity)
 })
 

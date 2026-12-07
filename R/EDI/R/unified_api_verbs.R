@@ -19,26 +19,34 @@
 #' @noRd
 edi_unified_with_state = function(self, private, state, fn) {
 	# Fast path (the common case on the caller's own context): nothing to apply, so no restore closures.
-	if (is.null(state$num_cores) && !is.numeric(state$seed) && edi_unified_state_matches(self, private, state)) return(fn())
+	if (is.null(state$num_cores) && !is.numeric(state$seed) && is.null(state$rand_shift) && edi_unified_state_matches(self, private, state)) return(fn())
 	restore = list()
 	on.exit({
 		for (r in rev(restore)) try(r(), silent = TRUE)
 	}, add = TRUE)
+	# v1.1.0-TODO-299 Phase 4: the setters / getters are private (`<name>_private`); the public ones were removed.
 	set_scoped = function(getter, setter, target) {
-		if (is.null(target) || !is.function(self[[setter]]) || !is.function(self[[getter]])) return(invisible(NULL))
-		prev = tryCatch(self[[getter]](), error = function(e) NULL)
+		get_fn = private[[paste0(getter, "_private")]]; set_fn = private[[paste0(setter, "_private")]]
+		if (is.null(target) || !is.function(set_fn) || !is.function(get_fn)) return(invisible(NULL))
+		prev = tryCatch(get_fn(), error = function(e) NULL)
 		if (identical(prev, target)) return(invisible(NULL))
-		self[[setter]](target)
-		if (!is.null(prev)) restore[[length(restore) + 1L]] <<- function() self[[setter]](prev)
+		set_fn(target)
+		if (!is.null(prev)) restore[[length(restore) + 1L]] <<- function() set_fn(prev)
 		invisible(NULL)
 	}
 	# TODO-6: the call's estimate type and estimand are its estimate context, not the stored switches;
 	# a call in another context is isolated from the object (its fit and caches are restored after).
 	ctx_restore = edi_estimate_context_enter(private, state$estimate_type,
-		if (is.function(self$set_estimand)) state$estimand, self = self)
+		if (is.function(private$get_supported_estimands_impl)) state$estimand, self = self)
 	if (is.function(ctx_restore)) restore[[length(restore) + 1L]] = ctx_restore
 	if (!is.null(state$information_preference)) set_scoped("get_information_preference", "set_information_preference", state$information_preference)
 	if (!is.null(state$testing_type)) set_scoped("get_testing_type", "set_testing_type", state$testing_type)
+	# DECISION-v1.1.0-TODO-299ah: the randomization sharp-null shift of the call (the response type's)
+	if (!is.null(state$rand_shift)) {
+		prev_shift = private$rand_call_shift
+		private$rand_call_shift = state$rand_shift
+		restore[[length(restore) + 1L]] = function() private$rand_call_shift <- prev_shift
+	}
 	if (!is.null(state$num_cores)) {
 		prev_cores = private$num_cores_override
 		self$num_cores = state$num_cores
@@ -63,7 +71,7 @@ edi_unified_with_state = function(self, private, state, fn) {
 #' @noRd
 edi_unified_state_matches = function(self, private, state) {
 	if (!is.null(state$estimate_type) && !identical(edi_effective_estimate_type(private), state$estimate_type)) return(FALSE)
-	if (!is.null(state$estimand) && is.function(self$set_estimand) && !identical(edi_effective_estimand(private), state$estimand)) return(FALSE)
+	if (!is.null(state$estimand) && is.function(private$get_supported_estimands_impl) && !identical(edi_effective_estimand(private), state$estimand)) return(FALSE)
 	for (nm in names(EDI_UNIFIED_CONTEXT_SWITCHES)) {
 		target = state[[nm]]
 		if (is.null(target)) next
@@ -74,12 +82,21 @@ edi_unified_state_matches = function(self, private, state) {
 	TRUE
 }
 
-#' Call an old public method with the arguments it accepts (its formals as harvested in the
-#' class-support table; all of them when the method takes `...`).
+#' The private implementation of a procedure key on an object (NULL when the object has none).
+#' @keywords internal
+#' @noRd
+edi_procedure_impl = function(self, method) {
+	priv = self$.__enclos_env__$private
+	f = priv[[edi_procedure_private_name(method)]]
+	if (is.function(f)) f else NULL
+}
+
+#' Call a procedure's private implementation with the arguments it accepts (its formals as harvested in
+#' the class-support table; all of them when the method takes `...`).
 #' @keywords internal
 #' @noRd
 edi_unified_call_old = function(self, method, args, support) {
-	f = self[[method]]
+	f = edi_procedure_impl(self, method)
 	if (!is.function(f)) {
 		edi_unified_raise(self, method, paste0(method, "_not_available"),
 			why = sprintf("the object has no %s() method", method))
@@ -97,7 +114,9 @@ edi_unified_control_args = function(control, verb_is_pval = TRUE) {
 		v = control[[nm]]
 		if (!identical(v, "auto")) out[nm] = list(v)
 	}
-	if (!verb_is_pval) out$min_fraction_usable_samples = NULL
+	# v1.1.0-TODO-299 (Phase 3 residue): min_fraction_usable_samples is kept for intervals too: the 1.0.x
+	# subsampling / m-out-of-n CIs take it (v1.0.6-TODO-204); edi_unified_call_old() drops it for a method
+	# without that formal. (It was dropped for every CI, so the CI ignored an explicit cap.)
 	out$show_progress = if (identical(control$show_progress, "auto")) interactive() else isTRUE(control$show_progress)
 	out
 }
@@ -111,7 +130,7 @@ edi_unified_explicit = function(spec, nm) nm %in% (attr(spec, "explicit", exact 
 edi_unified_old_call = function(self, private, call, support) {
 	spec = call$spec; verb = call$verb
 	ctx = list(self = self, private = private, call = call, support = support, spec = spec, a = spec$args, verb = verb,
-		mode = edi_unified_spec_mode(spec), method = attr(spec, "old_method", exact = TRUE),
+		mode = edi_unified_spec_mode(spec), method = attr(spec, "procedure_key", exact = TRUE),
 		ex = function(nm) edi_unified_explicit(spec, nm),
 		add = function(lst, nm, val, when = TRUE) { if (isTRUE(when)) lst[nm] = list(val); lst },
 		scalar = if (identical(verb, "ci")) list(alpha = call$alpha) else if (identical(verb, "pval")) list(delta = call$old_delta %||% call$delta) else list(),
@@ -201,8 +220,8 @@ edi_unified_draws_ref = function(self, private, call, plan, state, support) {
 	ref = new.env(parent = emptyenv())
 	ref$obj = self
 	ref$data_signature = edi_unified_data_signature(private)
-	ref$key = paste0("draws:", digest::digest(list(class(self)[1L], plan, state$seed, call$estimate_type, call$estimand,
-		ref$data_signature, private$optimization_alg, private$likelihood_test_variance, private$harden), algo = "xxhash64"))
+	ref$key = paste0("draws:", digest::digest(list(class(self)[1L], plan, state$seed, call$estimate_type, edi_estimand_key(call$estimand_spec) %||% call$estimand,
+		ref$data_signature, edi_unified_state_key(private)), algo = "xxhash64"))
 	ref$plan = plan; ref$state = state
 	ref$support = list(method_defaults = support$method_defaults[plan[[1L]]])
 	ref$limit = call$control$cache_limit %||% 100L
@@ -252,7 +271,7 @@ edi_unified_work_object = function(self) {
 EDI_UNIFIED_CONTEXT_SWITCHES = c(information_preference = "information_preference", testing_type = "testing_type")
 
 edi_unified_current_switch = function(self, private, nm) {
-	getter = self[[paste0("get_", nm)]]
+	getter = private[[paste0("get_", nm, "_private")]]
 	if (!is.function(getter)) return(NULL)
 	tryCatch(getter(), error = function(e) NULL)
 }
@@ -287,9 +306,9 @@ edi_unified_exec_object = function(self, private, state) {
 		if (is.null(edi_unified_current_switch(self, private, nm)) && is.null(state[[nm]])) next
 		ctx[[nm]] = state[[nm]] %||% EDI_UNIFIED_CONTEXT_DEFAULTS[[nm]]
 	}
-	call_estimand = if (is.function(self$set_estimand)) state$estimand
-	key = digest::digest(list(ctx, call_estimand, edi_unified_data_signature(private), edi_unified_state_key(private),
-		private$optimization_alg, private$likelihood_test_variance, private$harden), algo = "xxhash64")
+	call_estimand = if (is.function(private$get_supported_estimands_impl)) state$estimand
+	key = digest::digest(list(ctx, call_estimand, edi_unified_data_signature(private), edi_unified_state_key(private)),
+		algo = "xxhash64")
 	pool = private$unified_pool %||% list(objects = list(), order = character())
 	work = pool$objects[[key]]
 	if (is.null(work)) {
@@ -303,7 +322,7 @@ edi_unified_exec_object = function(self, private, state) {
 		edi_with_estimate_context(wp, NULL, call_estimand, function() for (st in steps) {
 			nm = st[1L]; target = if (length(st) > 1L) st[2L] else NULL
 			if (is.null(target) || is.null(ctx[[nm]]) || identical(edi_unified_current_switch(work, wp, nm), target)) next
-			setter = work[[paste0("set_", nm)]]
+			setter = wp[[paste0("set_", nm, "_private")]]
 			tryCatch(setter(target), error = function(e) {
 				if (inherits(e, c("edi_unsupported_procedure", "edi_estimand_not_supported", "edi_estimate_type_not_supported", "edi_invalid_argument"))) stop(e)
 				edi_unified_raise(self, nm, paste0(nm, "_context_not_supported"),
@@ -384,12 +403,58 @@ edi_unified_install_lazy_components = function(obj) {
 	invisible(NULL)
 }
 
-#' Data signature of y, w, X and censoring, cached against the vectors it was computed from
-#' (identical() is a pointer comparison when they are unchanged, so a repeat call does not re-hash).
+# ---- per-subject data roles (Phase 4 item R4) ------------------------------------------------------------
+# The data signature in every memo, pool, draws and resolution key hashes the registered per-subject data
+# roles, in registration order. A new role (exposure, event_type, treatment_received, a mediator, an
+# observed-outcome indicator) is one edi_register_data_role() call here; nothing else changes.
+
+EDI_UNIFIED_DATA_ROLES = new.env(parent = emptyenv())
+
+#' Register a per-subject data role for the data signature: `getter(private)` returns the role's data for
+#' an inference object (NULL where the object has none). Re-registering a name replaces its getter and
+#' keeps its position.
+#' @keywords internal
+#' @noRd
+edi_register_data_role = function(name, getter) {
+	if (!is.character(name) || length(name) != 1L || !nzchar(name) || startsWith(name, ".")) stop("a data role needs a name", call. = FALSE)
+	if (!is.function(getter) || length(formals(getter)) < 1L) stop("a data role's getter is function(private)", call. = FALSE)
+	ord = get0(".order", envir = EDI_UNIFIED_DATA_ROLES, inherits = FALSE) %||% character()
+	assign(name, getter, envir = EDI_UNIFIED_DATA_ROLES)
+	assign(".order", union(ord, name), envir = EDI_UNIFIED_DATA_ROLES)
+	invisible(NULL)
+}
+
+#' The registered data roles' names, in registration order.
+#' @keywords internal
+#' @noRd
+edi_data_role_names = function() get0(".order", envir = EDI_UNIFIED_DATA_ROLES, inherits = FALSE) %||% character()
+
+edi_register_data_role("y", function(private) private$y)
+edi_register_data_role("w", function(private) private$w)
+edi_register_data_role("X", function(private) private$X)
+edi_register_data_role("dead", function(private) private$dead)
+edi_register_data_role("y_L", function(private) private$y_L)
+edi_register_data_role("y_R", function(private) private$y_R)
+# Cluster ids of a cluster-randomized design (the design's cluster column, which is kept out of X).
+edi_register_data_role("cluster_ids", function(private) {
+	dp = private$des_obj_priv_int
+	col = if (is.environment(dp)) dp$cluster_col
+	if (length(col) != 1L || is.null(dp$Xraw)) return(NULL)
+	dp$Xraw[[col]]
+})
+# Per-subject analysis weights: no design or inference class stores them yet (DesignSeqOneByOnePocockSimon's
+# `weights` weigh stratification factors, KK21's covariate_weights weigh covariates); the role is
+# registered here when a weighted analysis is added.
+
+#' Data signature of the registered per-subject data roles (edi_register_data_role()), cached against the
+#' values it was computed from (identical() is a pointer comparison when they are unchanged, so a repeat
+#' call does not re-hash).
 #' @keywords internal
 #' @noRd
 edi_unified_data_signature = function(private) {
-	cur = list(private$y, private$w, private$X, private$dead, private$y_L, private$y_R)
+	roles = edi_data_role_names()
+	cur = lapply(roles, function(r) get(r, envir = EDI_UNIFIED_DATA_ROLES, inherits = FALSE)(private))
+	names(cur) = roles
 	sc = private$unified_sig_cache
 	if (!is.null(sc) && identical(sc$ref, cur)) return(sc$sig)
 	sig = private$stable_signature(cur)
@@ -397,12 +462,114 @@ edi_unified_data_signature = function(private) {
 	sig
 }
 
-#' Extra memo / pool key material from a subclass's private$unified_state_key() hook (NULL by default).
+# ---- model-defining object state (Phase 4 item R5) --------------------------------------------------------
+# Every constructor argument or object-level option that changes fitted values, declared once: the name
+# (the constructor argument / option) maps to the private field(s) that hold it, or to a getter
+# function(private, self). edi_unified_model_state() reads them (a field only where the object has it), the
+# default private$unified_state_key() returns that state, and edi_unified_state_key() puts it in the memo
+# key, the work-object pool key, the per-object and cross-object resolution caches and the draws key.
+# A new constructor argument of any exported inference class must appear either here or in
+# EDI_UNIFIED_NON_MODEL_CTOR_ARGS (test-unified-api-model-state-and-data-roles-in-memo-key.R checks it).
+
+#' A key-stable form of a state value: formulas by their text (their environment is not hashed), R
+#' functions by their text and their environment's identity, external pointers by their address.
+#' @keywords internal
+#' @noRd
+edi_unified_state_value = function(x) {
+	if (inherits(x, "formula")) return(paste(deparse(x, width.cutoff = 500L), collapse = " "))
+	if (is.function(x)) return(list(paste(deparse(x), collapse = "\n"), format(environment(x))))
+	if (typeof(x) == "externalptr") return(paste(utils::capture.output(print(x)), collapse = " "))
+	x
+}
+
+# Classes whose fit itself reads the object's seed (the log-gamma frailty fit jitters its start with
+# effective_draw_seed()), so set_seed() changes their estimate.
+EDI_UNIFIED_SEEDED_FIT_CLASSES = c("InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC", "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik")
+
+#' The declared model-defining state: name = private field name(s), or function(private, self).
+#' @keywords internal
+#' @noRd
+EDI_UNIFIED_MODEL_STATE = list(
+	# root constructor arguments and options (Inference)
+	harden = "harden",
+	optimization_alg = "optimization_alg", # constructor argument and set_optimization_alg()
+	smart_cold_start_default = "smart_cold_start_default",
+	model_formula = "model_formula",
+	# class constructor arguments
+	tau = c("tau", "rmst_tau"),
+	use_rcpp = "use_rcpp",
+	max_resample_attempts = "max_resample_attempts",
+	max_abs_log_sigma = "max_abs_log_sigma",
+	max_abs_reasonable_coef = "max_abs_reasonable_coef",
+	max_abs_reasonable_treatment_coef = "max_abs_reasonable_treatment_coef",
+	max_abs_reasonable_se = "max_abs_reasonable_se",
+	model_formula_hurdle = "model_formula_hurdle",
+	model_formula_zero = "model_formula_zero",
+	model_formula_zero_one = "model_formula_zero_one",
+	method = "rlm_method",
+	nonparallel = "nonparallel",
+	prob_clip_eps = "prob_clip_eps",
+	prob_clip_strong_eps = "prob_clip_strong_eps",
+	reference = "reference",
+	se_est_num_vectors = "se_est_num_vectors",
+	use_gls_fast_path = "use_gls_fast_path",
+	use_gls_fast_path_bootstrap = "use_gls_fast_path_bootstrap",
+	variance_fallback_methods = "variance_fallback_methods",
+	custom_randomization_statistic_function = "custom_randomization_statistic_function",
+	custom_randomization_statistic_cpp = function(private, self) private$compiled_cpp_stat_src %||% private$compiled_cpp_stat_fn,
+	# object options that are not constructor arguments
+	fit_seed = function(private, self) if (inherits(self, EDI_UNIFIED_SEEDED_FIT_CLASSES)) private$effective_draw_seed()
+)
+
+#' Constructor arguments of exported inference classes that do not change fitted values, with why; with
+#' EDI_UNIFIED_MODEL_STATE this is the complete list the registry test checks constructors against.
+#' @keywords internal
+#' @noRd
+EDI_UNIFIED_NON_MODEL_CTOR_ARGS = c(
+	des_obj = "the data: hashed through the registered data roles (edi_register_data_role())",
+	verbose = "messages only",
+	seed = "resampling seed: enters the key as the resolved spec's seed (fit_seed for classes whose fit reads it)",
+	estimate_type = "the per-call estimate context (TODO-6); the argument is removed in Phase 4",
+	`...` = "forwarded to the parent constructor, whose arguments are checked in turn",
+	inference_params = "InferenceSuite only (not an inference class)"
+)
+
+#' The object's model-defining state (EDI_UNIFIED_MODEL_STATE): a named list of the declared values the
+#' object has, in declaration order.
+#' @keywords internal
+#' @noRd
+edi_unified_model_state = function(private) {
+	self = NULL
+	out = list()
+	for (nm in names(EDI_UNIFIED_MODEL_STATE)) {
+		src = EDI_UNIFIED_MODEL_STATE[[nm]]
+		if (is.function(src)) {
+			if (is.null(self)) self = tryCatch(environment(private$unified_state_key)$self, error = function(e) NULL)
+			v = tryCatch(src(private, self), error = function(e) NULL)
+			if (!is.null(v)) out[[nm]] = edi_unified_state_value(v)
+			next
+		}
+		for (f in src) {
+			if (!exists(f, envir = private, inherits = FALSE)) next
+			v = get(f, envir = private, inherits = FALSE)
+			if (is.function(v) && !identical(nm, "custom_randomization_statistic_function")) next
+			out[[f]] = if (is.null(v)) list(NULL) else edi_unified_state_value(v)
+		}
+	}
+	out
+}
+
+#' Memo / pool / resolution key material for the object's state: its declared model-defining state
+#' (returned by the default private$unified_state_key()), plus whatever a subclass's own
+#' unified_state_key() override returns.
 #' @keywords internal
 #' @noRd
 edi_unified_state_key = function(private) {
 	f = private$unified_state_key
-	if (is.function(f)) f() else NULL
+	if (!is.function(f)) return(edi_unified_model_state(private))
+	extra = f()
+	if (isTRUE(attr(extra, "edi_model_state"))) return(extra)
+	list(edi_unified_model_state(private), extra)
 }
 
 #' edi_validate_call() with its result cached per object on the raw call (verb, arguments) and
@@ -429,7 +596,19 @@ edi_unified_validate_cached = function(verb, self, private, args) {
 		verb, lapply(keyed, function(v) if (inherits(v, "edi_spec")) unclass(v) else v), sw, edi_unified_state_key(private)), algo = "xxhash64")
 	if (is.null(hit)) hit = EDI_UNIFIED_RESOLUTION_CACHE[[xkey]]
 	if (is.null(hit)) {
-		hit = edi_validate_call(verb, self, args)
+		# v1.1.0-TODO-299 (Phase 3 residue): a refused or invalid call leaves the caller's RNG stream and the
+		# object untouched, as the 1.0.x validation did: resolving seed = "auto" may draw the object's seed from
+		# the session RNG (edi_unified_object_seed()), so undo that draw when validation then fails.
+		rng_had = exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+		rng_old = if (rng_had) get(".Random.seed", envir = globalenv(), inherits = FALSE)
+		useed_old = private$unified_seed
+		hit = withCallingHandlers(edi_validate_call(verb, self, args), error = function(e) {
+			if (is.null(useed_old) && !is.null(private$unified_seed)) {
+				private$unified_seed = NULL
+				if (rng_had) assign(".Random.seed", rng_old, envir = globalenv())
+				else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) rm(".Random.seed", envir = globalenv())
+			}
+		})
 		if (length(cache) >= 64L) cache = cache[-1L]
 		cache[[key]] = hit
 		private$unified_call_cache = cache
@@ -463,9 +642,11 @@ edi_unified_resolution_is_design_free = function(call) {
 
 # ---- memoization (§8) ------------------------------------------------------------------------------------
 
-#' The memo key: a hash of the resolved request (verb, resolved spec, estimand, estimate type, seed,
-#' alpha / delta / alternative, the result-changing controls), the data signature (y, w, X, censoring)
-#' and the object state that can still change a result in Phase 1 (optimizer, likelihood-test variance).
+#' The memo key: a hash of the resolved request (verb, resolved spec, the resolved estimand spec with its
+#' arguments (Phase 4 item R2), estimate type, seed,
+#' alpha / delta / alternative, the result-changing controls, the fit spec: DECISION-v1.1.0-TODO-5i), the data signature (the registered data roles, R4)
+#' and the object state that changes a result (the declared model-defining state, edi_unified_state_key(), Phase 4 item R5;
+#' the likelihood-test variance until its setter goes in Phase 4, R7).
 #' @keywords internal
 #' @noRd
 edi_unified_memo_key = function(self, private, call) {
@@ -475,9 +656,11 @@ edi_unified_memo_key = function(self, private, call) {
 	ctrl = call$control[EDI_UNIFIED_RESULT_CHANGING_CONTROLS]
 	# A worker intentionally suppresses procedure-NA warnings. Its memo
 	# entries must not replace (or replay) a public call's warnings.
-	digest::digest(list(class(self)[1L], call$verb, spec_part, call$estimand, call$estimate_type,
-		call$alpha, call$delta, call$alternative, ctrl, data_sig,
-		private$optimization_alg, private$likelihood_test_variance, private$harden, edi_unified_state_key(private),
+	digest::digest(list(class(self)[1L], call$verb, spec_part, edi_estimand_key(call$estimand_spec) %||% call$estimand, call$estimate_type,
+		# v1.1.0-TODO-299 R7: the likelihood-test variance is a per-call spec argument (edi_asymp(variance = ),
+		# in spec_part) since set_likelihood_test_variance() was removed, so the stored slot is not in the key.
+		call$alpha, call$delta, call$alternative, ctrl, data_sig, edi_unified_fit_key(call$fit),
+		edi_unified_state_key(private),
 		private$active_resampling_operation), algo = "xxhash64")
 }
 
@@ -527,12 +710,15 @@ edi_unified_record_warnings = function(fn) {
 #' @keywords internal
 #' @noRd
 edi_unified_verb = function(self, private, verb, procedure, estimate_type, estimand, alpha = NULL, delta = NULL,
-                            alternative = NULL, control = NULL) {
+                            alternative = NULL, control = NULL, fit = NULL) {
+	# DECISION-v1.1.0-TODO-5i (c): the per-call fit spec (edi_ml() only in v1.1.0), validated here and keyed in the memo.
+	fit = edi_as_fit(fit %||% edi_ml(), paste0(class(self)[1L], "$compute_", verb, "()"))
 	args = list(procedure = procedure, estimate_type = estimate_type, estimand = estimand, control = control %||% edi_control())
 	if (!is.null(alpha)) args$alpha = alpha
 	if (!is.null(delta)) args$delta = delta
 	if (!is.null(alternative)) args$alternative = alternative
 	call = edi_unified_validate_cached(verb, self, private, args)
+	call$fit = fit
 	support = edi_unified_class_support(self) %||% edi_unified_live_support(self)
 	key = edi_unified_memo_key(self, private, call)
 	hit = edi_unified_memo_get(private, key)
@@ -550,13 +736,14 @@ edi_unified_verb = function(self, private, verb, procedure, estimate_type, estim
 	# (DECISION-v1.1.0-TODO-299o fallback), and may hand over its own draws and bias. Exact matching
 	# throughout: `out$draws` would partially match `draws_note`.
 	res = new_edi_result(out$value, quantity = verb, spec = out[["procedure_used", exact = TRUE]] %||% spec, estimand = call$estimand,
+		estimand_spec = call$estimand_spec,
 		estimate_type = if (lik_test) paste0(call$estimate_type, " (ignored by this test)") else call$estimate_type,
 		seed = spec$args$seed, alpha = call$alpha, delta = call$delta, alternative = call$alternative,
 		control = call$control[EDI_UNIFIED_RESULT_CHANGING_CONTROLS],
 		nonestimable_reason = out[["nonest", exact = TRUE]],
 		diagnostics = out[["diagnostics", exact = TRUE]], draws = out[["draws", exact = TRUE]],
 		statistic = out[["statistic", exact = TRUE]], bias = out[["bias", exact = TRUE]],
-		inference_class = class(self)[1L])
+		inference_class = class(self)[1L], fit = fit)
 	edi_unified_memo_put(private, key, res, call$control$cache_limit, rec$warnings)
 	res
 }
@@ -576,7 +763,13 @@ edi_unified_verb_compute = function(self, private, work, wp, call, state, suppor
 		draws = if (is.list(d) && !is.null(d$distribution)) d$distribution else d
 	}
 	out = edi_unified_dispatch(work, wp, call, support, draws)
-	out$nonest = if (isTRUE(wp$cached_values$nonestimable)) wp$cached_values$nonestimable_reason else NULL
+	# DECISION-v1.1.0-TODO-272d (b′): a family's own reason (a Wald-type NA from an unusable SE) first,
+	# else the fit's recorded one.
+	out$nonest = out[["nonest", exact = TRUE]] %||% (if (isTRUE(wp$cached_values$nonestimable)) wp$cached_values$nonestimable_reason else NULL)
+	# A procedure failure recorded during the call (edi_record_procedure_failure(), e.g. "rand_ci_search_bounds_failed")
+	# lives on the work object, which an isolated call restores afterwards; carry it on the result instead.
+	fr = wp$cached_values$procedure_failure_reason
+	if (length(fr)) out$diagnostics$procedure_failure_reason = fr
 	if ("draws" %in% names(out)) {
 		# Phase 2 (families (b), (c)): the family's dispatch returned the draws its own computation
 		# used, so the result needs no reference to the inference object. NULL: it recorded none and
@@ -598,9 +791,11 @@ edi_unified_verb_compute = function(self, private, work, wp, call, state, suppor
 #' isolated work object like the other verbs.
 #' @keywords internal
 #' @noRd
-edi_unified_verb_estimate = function(self, private, estimate_type = "auto", estimand = "auto", procedure = "auto", control = NULL) {
+edi_unified_verb_estimate = function(self, private, estimate_type = "auto", estimand = "auto", procedure = "auto", control = NULL, fit = NULL) {
+	fit = edi_as_fit(fit %||% edi_ml(), paste0(class(self)[1L], "$compute_estimate()"))
 	call = edi_unified_validate_cached("estimate", self, private, list(procedure = procedure, estimate_type = estimate_type,
 		estimand = estimand, control = control %||% edi_control()))
+	call$fit = fit
 	key = edi_unified_memo_key(self, private, call)
 	hit = edi_unified_memo_get(private, key)
 	if (!is.null(hit)) return(edi_unified_memo_replay(hit))
@@ -618,37 +813,46 @@ edi_unified_verb_estimate = function(self, private, estimate_type = "auto", esti
 		# the object as a whole, including its raw-context pieces (the jackknife bias and the
 		# explicit-procedure path below refit the object), so no later call on it moves.
 		iso = if (edi_unified_state_matches(work, wp, state)) NULL else
-			edi_estimate_context_enter(wp, et, if (is.function(work$set_estimand)) call$estimand, self = work)
+			edi_estimate_context_enter(wp, et, if (is.function(work$.__enclos_env__$private$get_supported_estimands_impl)) call$estimand, self = work)
 		if (is.function(iso)) on.exit(iso(), add = TRUE)
+		if (identical(et, "param_bootstrap")) {
+			wp$cached_values$last_param_bootstrap_diagnostics = NULL
+			wp$cached_values$last_param_bootstrap_estimate_diagnostics = NULL
+		}
 		value = if (identical(et, "raw") || !explicit) {
 			edi_unified_with_state(work, wp, state, raw_fn)
 		} else {
+			# Phase 4 item R3: the type's private method with its tuning spec's arguments (vocabulary entry)
+			info = edi_estimate_type_info(wp, et)
 			edi_unified_with_state(work, wp, utils::modifyList(state, list(estimate_type = "raw")), function() {
-				if (identical(et, "param_bootstrap")) {
-					args = list(B = spec$args$B, show_progress = FALSE, max_attempts_per_replicate = spec$args$max_attempts_per_replicate)
-					if (!identical(call$control$min_number_usable_samples, "auto")) args$min_number_usable_samples = call$control$min_number_usable_samples
-					do.call(work$compute_param_bootstrap_estimate, args)
-				} else {
-					work$compute_jackknife_estimate(unit = spec$args$unit)
-				}
+				do.call(wp[[info$private_method]], info$tuning_args(spec, call$control))
 			})
 		}
 		nonest = if (isTRUE(wp$cached_values$nonestimable)) wp$cached_values$nonestimable_reason else NULL
 		bias = NULL
 		if (identical(et, "jackknife_bc")) {
-			bias = tryCatch(edi_unified_with_state(work, wp, utils::modifyList(state, list(estimate_type = "raw")),
-				function() work$compute_jackknife_bias_estimate(unit = spec$args$unit)), error = function(e) NA_real_)
+			# v1.1.0-TODO-299 (Phase 3 residue): the bias reads the same jackknife summary as the estimate, whose
+			# NA (e.g. jackknife_extreme_summary) the estimate call already announced; one warning per call, as in 1.0.x.
+			bias = tryCatch(suppressWarnings(edi_unified_with_state(work, wp, utils::modifyList(state, list(estimate_type = "raw")),
+				function() work$.__enclos_env__$private$estimate_type_jackknife_bias(unit = spec$args$unit)), classes = "edi_procedure_na_warning"),
+				error = function(e) NA_real_)
 		} else if (identical(et, "param_bootstrap")) {
 			raw = tryCatch(edi_unified_with_state(work, wp, list(estimand = call$estimand, estimate_type = "raw"), raw_fn),
 				error = function(e) NA_real_)
 			bias = as.numeric(raw)[1L] - as.numeric(value)[1L]
 		}
-		list(value = value, bias = bias, nonest = nonest)
+		# A procedure failure recorded during the call (e.g. param_bootstrap_estimate_too_few_usable_replicates) is
+		# carried on the result, as for the other verbs (the isolated call restores the object afterwards).
+		fr = wp$cached_values$procedure_failure_reason
+		diagnostics = if (length(fr)) list(procedure_failure_reason = fr) else list()
+		# DECISION-v1.1.0-TODO-299ad (b): the parametric-bootstrap run diagnostics (param_bootstrap_estimate).
+		if (identical(et, "param_bootstrap")) diagnostics = c(diagnostics, edi_unified_param_bootstrap_run_diagnostics(wp))
+		list(value = value, bias = bias, nonest = nonest, diagnostics = diagnostics)
 	}))
 	out = rec$value
-	res = new_edi_result(out$value, quantity = "estimate", spec = spec, estimand = call$estimand, estimate_type = et,
+	res = new_edi_result(out$value, quantity = "estimate", spec = spec, estimand = call$estimand, estimand_spec = call$estimand_spec, estimate_type = et,
 		seed = seed, control = call$control[EDI_UNIFIED_RESULT_CHANGING_CONTROLS],
-		nonestimable_reason = out$nonest, bias = out$bias, inference_class = class(self)[1L])
+		nonestimable_reason = out$nonest, bias = out$bias, diagnostics = out$diagnostics, inference_class = class(self)[1L], fit = fit)
 	edi_unified_memo_put(private, key, res, call$control$cache_limit, rec$warnings)
 	res
 }
@@ -670,21 +874,21 @@ edi_unified_install_estimate_verb = function(self, private) {
 	# The wrapper is closed over the method's own R6 enclosing environment (so clone() re-binds it), whose
 	# parent is the EDI namespace for package classes but the global environment for a user's subclass
 	# that overrides compute_estimate(): so the package internals are reached through the namespace.
-	wrapper = function(estimate_type = "auto", estimand = "auto", procedure = "auto", control = NULL, ...) {
-		if (missing(estimate_type) && missing(estimand) && missing(procedure) && missing(control)) {
+	wrapper = function(estimate_type = "auto", estimand = "auto", procedure = "auto", control = NULL, fit = NULL, ...) {
+		if (missing(estimate_type) && missing(estimand) && missing(procedure) && missing(control) && missing(fit)) {
 			return(private$compute_estimate_impl(...))
 		}
 		# 1.0.x positional form compute_estimate(TRUE) / compute_estimate(FALSE): estimate_only.
 		if (!missing(estimate_type) && is.logical(estimate_type) && length(estimate_type) == 1L && !is.na(estimate_type) &&
-				missing(estimand) && missing(procedure) && missing(control) && !...length()) {
+				missing(estimand) && missing(procedure) && missing(control) && missing(fit) && !...length()) {
 			return(private$compute_estimate_impl(estimate_only = estimate_type))
 		}
 		ns = asNamespace("EDI")
 		if (...length()) {
 			stop(ns$edi_invalid_argument_condition(paste0(class(self)[1L], "$compute_estimate()"), "...", list(...),
-				c("estimate_type", "estimand", "procedure", "control"), "estimate_only cannot be combined with the verb arguments."))
+				c("estimate_type", "estimand", "procedure", "control", "fit"), "estimate_only cannot be combined with the verb arguments."))
 		}
-		ns$edi_unified_verb_estimate(self, private, estimate_type, estimand, procedure, control)
+		ns$edi_unified_verb_estimate(self, private, estimate_type, estimand, procedure, control, fit)
 	}
 	environment(wrapper) = environment(orig)
 	if (bindingIsLocked("compute_estimate", self)) edi_unlock_binding_cpp("compute_estimate", self)
@@ -697,14 +901,15 @@ edi_unified_install_estimate_verb = function(self, private) {
 #' The full §7 table (β_j rows) is v1.1.0-TODO-299 plan TODO-8.
 #' @keywords internal
 #' @noRd
-edi_unified_summary = function(self, private, alpha, procedure, estimate_type, estimand, control) {
-	est = self$compute_estimate(estimate_type = estimate_type, estimand = estimand, control = control)
+edi_unified_summary = function(self, private, alpha, procedure, estimate_type, estimand, control, fit = NULL) {
+	fit = fit %||% edi_ml()
+	est = self$compute_estimate(estimate_type = estimate_type, estimand = estimand, control = control, fit = fit)
 	safe = function(expr) tryCatch(expr, error = function(e) e)
-	ci = safe(self$compute_ci(alpha = alpha, procedure = procedure, estimate_type = estimate_type, estimand = estimand, control = control))
-	pv = safe(self$compute_pval(procedure = procedure, estimate_type = estimate_type, estimand = estimand, control = control))
+	ci = safe(self$compute_ci(alpha = alpha, procedure = procedure, estimate_type = estimate_type, estimand = estimand, control = control, fit = fit))
+	pv = safe(self$compute_pval(procedure = procedure, estimate_type = estimate_type, estimand = estimand, control = control, fit = fit))
 	sp = if (inherits(ci, "edi_result")) procedure_used(ci) else if (inherits(pv, "edi_result")) procedure_used(pv) else NULL
 	se_proc = if (!is.null(sp) && sp$family %in% c("wald", "bootstrap", "jackknife") && !identical(edi_unified_spec_mode(sp), "m_out_of_n")) sp else "auto"
-	se = safe(self$compute_se(procedure = se_proc, estimate_type = estimate_type, estimand = estimand, control = control))
+	se = safe(self$compute_se(procedure = se_proc, estimate_type = estimate_type, estimand = estimand, control = control, fit = fit))
 	num = function(x, i = 1L) if (inherits(x, "edi_result")) as.numeric(x)[i] else NA_real_
 	tab = data.frame(Estimate = num(est), `Std. Error` = num(se), `p-value` = num(pv), lower = num(ci, 1L), upper = num(ci, 2L),
 		procedure = if (is.null(sp)) NA_character_ else format(sp), check.names = FALSE, row.names = "treatment", stringsAsFactors = FALSE)

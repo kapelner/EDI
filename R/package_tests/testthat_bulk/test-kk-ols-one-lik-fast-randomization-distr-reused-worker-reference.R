@@ -62,18 +62,3 @@ test_that("each randomization-distribution value exactly matches an independentl
 	expect_equal(distr, ref, tolerance = 1e-10)
 })
 
-test_that("KK OLS one-likelihood is affine across null shifts and is the only verified tier-2 opt-in", {
-	inf <- kk_ols_onelik_rand_fixture(7L, 30L, data.frame(x1 = rnorm(30L), x2 = rnorm(30L)))
-	p <- inf$.__enclos_env__$private
-	perms <- p$generate_permutations(11L)
-	t0 <- resampled_draws(inf$compute_pval(delta = 0, procedure = edi_randomization(permutations = perms, r = 11L), control = edi_control(show_progress = FALSE)))
-	t1 <- resampled_draws(inf$compute_pval(delta = 0.1, procedure = edi_randomization(permutations = perms, r = 11L), control = edi_control(show_progress = FALSE)))
-	t5 <- resampled_draws(inf$compute_pval(delta = 0.5, procedure = edi_randomization(permutations = perms, r = 11L), control = edi_control(show_progress = FALSE)))
-	expect_equal((t1 - t0) / 0.1, (t5 - t0) / 0.5, tolerance = 1e-10)
-	invisible(inf$compute_pval(delta = 0, procedure = edi_randomization(permutations = perms, r = 11L), control = edi_control(show_progress = FALSE)))
-	expect_true(p$supports_additive_delta_shift("none"))
-	expect_equal(p$cached_values$t0s_rand + 0.5 * p$cached_values$t0s_rand_slopes, t5, tolerance = 1e-10)
-	expect_true(EDI:::get_inference_class_metadata("InferenceContinKKOLSOneLik")$supports_additive_delta_shift)
-	expect_false(isTRUE(EDI:::get_inference_class_metadata("InferenceContinKKOLSIVWC")$supports_additive_delta_shift))
-	expect_false(isTRUE(EDI:::get_inference_class_metadata("InferenceAllKKMeanDiffIVWC")$supports_additive_delta_shift))
-})

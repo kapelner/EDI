@@ -33,6 +33,11 @@ inference_migration_public_methods = function(generator) {
 	current = generator
 	while (!is.null(current)) {
 		public_names = c(public_names, names(current$public_methods) %||% character())
+		# v1.1.0-TODO-299 Phase 4: the procedure methods a capability names are private (`_private`)
+		# (listed under their 1.0.x public names, so a legacy fixture's public surface compares with them)
+		public_names = c(public_names, sub("_private$", "", grep("_private$", names(current$private_methods) %||% character(), value = TRUE)))
+		public_names = c(public_names, intersect(names(current$private_methods) %||% character(),
+			unlist(EDI:::public_methods_for_capability, use.names = FALSE)))
 		current = current$get_inherit()
 	}
 	sort(unique(public_names))
@@ -64,12 +69,13 @@ inference_migration_duplicate_private_owners = function(generator) {
 
 inference_migration_expected_capability_methods = function(class_name) {
 	capabilities = EDI:::get_effective_capabilities(class_name)
-	sort(unique(as.character(unlist(
+	# v1.1.0-TODO-299 Phase 4: listed under their 1.0.x names, as inference_migration_public_methods() does
+	sort(unique(sub("_private$", "", as.character(unlist(
 		EDI:::public_methods_for_capability[
 			intersect(names(EDI:::public_methods_for_capability), capabilities)
 		],
 		use.names = FALSE
-	))))
+	)))))
 }
 
 inference_migration_method_snapshot = function(class_name) {
@@ -197,7 +203,7 @@ inference_migration_expected_warning_classes = c(
 )
 
 inference_migration_call_optional_method = function(obj, method_name, args) {
-	method = obj[[method_name]]
+	method = tryCatch(edi_test_removed_method(obj, method_name), error = function(e) NULL)
 	if (!is.function(method)) {
 		return(list(status = "absent", value = NULL))
 	}

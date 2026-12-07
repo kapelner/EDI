@@ -1,5 +1,6 @@
 #ifdef EDI_CORE_ONLY
 #include "_helper_functions_core.h"
+#include "result_map.h"
 #else
 #include "_helper_functions.h"
 #include "result_map_rcpp.h"
@@ -9,6 +10,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <limits>
+#include "_rand_score_helpers.h"
 #ifdef _OPENMP
 #include <omp.h>
 #endif
@@ -377,6 +379,63 @@ std::optional<double> fast_robust_regression_ssq_b_j_internal(
     return ssq_j;
 }
 
+// v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-3): per-unit scores of the treatment
+// coefficient of the M / "MM" regression at the null fit, for the score randomization statistic
+// T(w) = sum_i w_i r_i. X_null is the design with the treatment column removed (for the KK one-likelihood class the
+// stacked null design of kk_stacked_null_design_cpp()); it is reduced to independent columns first. The null fit is
+// fast_robust_regression_internal() on X_null (least-squares start, MAD scale: re-estimated every iteration for "M",
+// fixed at the start's MAD for "MM", exactly as the class's own fit). The estimating equation of beta_T is
+// sum_i w_i psi(e_i / s) / s = 0, so with s the null fit's scale (a constant for every redraw) r_i = psi(e_i / s):
+// Huber psi (c = 1.345) for "M", Tukey bisquare psi (c = 4.685) for "MM". A MAD of 0 (exact fit) uses the kernel's
+// floor s = 1e-10, as the class's fit does.
+edi::ResultMap robust_null_unit_scores_internal(const Eigen::Ref<const Eigen::MatrixXd>& X_null,
+                                                const Eigen::Ref<const Eigen::VectorXd>& y,
+                                                const std::string& method = "MM",
+                                                int maxit = 50,
+                                                double tol = 1e-7) {
+    if (method != "M" && method != "MM")
+        throw std::invalid_argument("robust_null_unit_scores: method must be \"M\" or \"MM\"");
+    if (X_null.rows() != y.size())
+        throw std::invalid_argument("robust_null_unit_scores: X_null and y must have the same number of rows");
+    if (!X_null.allFinite() || !y.allFinite())
+        throw std::invalid_argument("robust_null_unit_scores: X_null and y must be finite");
+    if (maxit < 1) throw std::invalid_argument("robust_null_unit_scores: maxit must be positive");
+    const double c_huber = 1.345;
+    const double c_bisquare = 4.685;
+    const std::vector<int> keep = edi_rand_score::independent_columns(X_null);
+    Eigen::VectorXd e;
+    double scale;
+    bool converged;
+    int num_iter = 0;
+    if (keep.empty()) {
+        e = y;
+        scale = edi_rand_score::mad_scale(e);
+        converged = true;
+    } else {
+        const Eigen::MatrixXd Xk = edi_rand_score::select_columns(X_null, keep);
+        RobustModelResult fit = fast_robust_regression_internal(Xk, y, std::nullopt, true, method, c_huber, c_bisquare,
+            maxit, tol, -1.0, std::nullopt, std::nullopt, std::nullopt, std::nullopt, true, 0);
+        e = y - Xk * fit.b;
+        scale = fit.scale;
+        converged = fit.converged;
+        num_iter = fit.num_iter;
+    }
+    if (!(scale > 1e-10) || !std::isfinite(scale)) scale = 1e-10;
+    const int n = static_cast<int>(y.size());
+    Eigen::VectorXd r(n);
+    for (int i = 0; i < n; ++i) {
+        const double u = e[i] / scale;
+        r[i] = (method == "M") ? edi_rand_score::huber_psi(u, c_huber) : edi_rand_score::bisquare_psi(u, c_bisquare);
+    }
+    return edi::ResultMap()
+        .set("unit_scores", r)
+        .set("residuals", e)
+        .set("scale", scale)
+        .set("converged", converged)
+        .set("num_iter", num_iter)
+        .set("rank", static_cast<int>(keep.size()));
+}
+
 #ifndef EDI_CORE_ONLY
 //' Fast Robust (M/MM-Estimator) Linear Regression (C++)
 //'
@@ -586,4 +645,21 @@ NumericVector compute_robust_rand_bootstrap_parallel_cpp(
     }
     return wrap(results);
 }
+
+// v1.1.0-TODO-300: thin wrapper of robust_null_unit_scores_internal(): list(unit_scores = psi(e / s), residuals,
+// scale, converged, num_iter, rank).
+// [[Rcpp::export]]
+List robust_null_unit_scores_cpp(const Rcpp::NumericMatrix& X_null, const Rcpp::NumericVector& y,
+                                 std::string method = "MM", int maxit = 50, double tol = 1e-7) {
+    Eigen::Map<const Eigen::MatrixXd> map_X(X_null.begin(), X_null.rows(), X_null.cols());
+    Eigen::Map<const Eigen::VectorXd> map_y(y.begin(), y.size());
+    edi::ResultMap res;
+    try {
+        res = robust_null_unit_scores_internal(map_X, map_y, method, maxit, tol);
+    } catch (const std::exception& e) {
+        Rcpp::stop(e.what());
+    }
+    return edi::to_rcpp_list(res);
+}
+
 #endif // EDI_CORE_ONLY

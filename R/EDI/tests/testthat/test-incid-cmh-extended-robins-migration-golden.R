@@ -20,12 +20,12 @@ make_cmh_legacy_generator = function() {
 			compute_asymp_confidence_interval = function(alpha = 0.05){
 				self$compute_estimate()
 				private$get_standard_error()
-				super$compute_asymp_confidence_interval(alpha)
+				super$compute_asymp_confidence_interval_private(alpha)
 			},
 			compute_asymp_two_sided_pval = function(delta = 0){
 				self$compute_estimate()
 				private$get_standard_error()
-				super$compute_asymp_two_sided_pval(delta)
+				super$compute_asymp_two_sided_pval_private(delta)
 			},
 			initialize = function(des_obj, model_formula = NULL, se_est_num_vectors = 5000L, verbose = FALSE){
 				if (des_obj$is_blocking_design()) {
@@ -120,11 +120,11 @@ make_extended_robins_legacy_generator = function() {
 		public = list(
 			compute_asymp_confidence_interval = function(alpha = 0.05){
 				private$get_standard_error()
-				super$compute_asymp_confidence_interval(alpha)
+				super$compute_asymp_confidence_interval_private(alpha)
 			},
 			compute_asymp_two_sided_pval = function(delta = 0){
 				private$get_standard_error()
-				super$compute_asymp_two_sided_pval(delta)
+				super$compute_asymp_two_sided_pval_private(delta)
 			},
 			initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
 				if (!des_obj$is_blocking_design()) {

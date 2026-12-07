@@ -21,8 +21,8 @@ exact_cases = function() list(
 test_that("edi_exact() two-sided p-values and CIs equal the old exact methods", {
 	for (cs in exact_cases()) {
 		inf = exact_fixture(cs$cl, cs$kind)
-		old_p = inf$compute_exact_two_sided_pval_for_treatment_effect()
-		old_ci = suppressWarnings(inf$compute_exact_confidence_interval())
+		old_p = edi_test_removed_method(inf, "compute_exact_two_sided_pval_for_treatment_effect")()
+		old_ci = suppressWarnings(edi_test_removed_method(inf, "compute_exact_confidence_interval")())
 		expect_equal(as.numeric(inf$compute_pval(procedure = edi_exact())), as.numeric(old_p), tolerance = 1e-12, info = cs$cl)
 		expect_equal(as.numeric(suppressWarnings(inf$compute_ci(procedure = edi_exact()))), as.numeric(old_ci), tolerance = 1e-10, info = cs$cl)
 		# the default procedure of an exact class is edi_exact()
@@ -35,9 +35,9 @@ test_that("edi_exact(combination = ) is the 1.0.x args_for_type of the Zhang tes
 	for (cmb in EDI:::EDI_EXACT_ZHANG_COMBINATIONS) {
 		aft = list(Zhang = list(combination_method = cmb))
 		expect_equal(as.numeric(inf$compute_pval(procedure = edi_exact(combination = cmb))),
-			inf$compute_exact_two_sided_pval_for_treatment_effect(args_for_type = aft), tolerance = 1e-12, info = cmb)
+			edi_test_removed_method(inf, "compute_exact_two_sided_pval_for_treatment_effect")(args_for_type = aft), tolerance = 1e-12, info = cmb)
 		expect_equal(as.numeric(suppressWarnings(inf$compute_ci(procedure = edi_exact(combination = cmb)))),
-			as.numeric(suppressWarnings(inf$compute_exact_confidence_interval(args_for_type = aft))), tolerance = 1e-10, info = cmb)
+			as.numeric(suppressWarnings(edi_test_removed_method(inf, "compute_exact_confidence_interval")(args_for_type = aft))), tolerance = 1e-10, info = cmb)
 		expect_identical(procedure_used(inf$compute_pval(procedure = edi_exact(combination = cmb)))$args$combination, cmb)
 	}
 	# "auto" resolves to the 1.0.x default
@@ -192,7 +192,7 @@ test_that("the JT class declares the exact type; its exact p-value for every alt
 	pr = inf$.__enclos_env__$private
 	expect_identical(pr$supported_exact_types(), "Jonckheere_Terpstra")
 	expect_true("Jonckheere_Terpstra" %in% EDI:::EDI_UNIFIED_FAMILY_SCHEMA$exact$args$type$values)
-	old = inf$compute_exact_two_sided_pval_for_treatment_effect()
+	old = edi_test_removed_method(inf, "compute_exact_two_sided_pval_for_treatment_effect")()
 	p2 = pr$compute_exact_pval_impl(alternative = "two.sided")
 	pg = pr$compute_exact_pval_impl(alternative = "greater")
 	pl = pr$compute_exact_pval_impl(alternative = "less")
@@ -223,7 +223,7 @@ test_that("edi_exact(type = \"Jonckheere_Terpstra\") through the verbs: p-values
 	inf = jt_with_exact_support(InferenceOrdinalJonckheereTerpstraTest$new(jt_design(0.8)))
 	p2 = inf$compute_pval(procedure = edi_exact())
 	expect_identical(procedure_used(p2)$args$type, "Jonckheere_Terpstra")
-	expect_equal(as.numeric(p2), inf$compute_exact_two_sided_pval_for_treatment_effect(), tolerance = 1e-14)
+	expect_equal(as.numeric(p2), edi_test_removed_method(inf, "compute_exact_two_sided_pval_for_treatment_effect")(), tolerance = 1e-14)
 	pr = inf$.__enclos_env__$private
 	expect_equal(as.numeric(inf$compute_pval(procedure = edi_exact(), alternative = "greater")), pr$cached_values$p_upper, tolerance = 1e-14)
 	expect_equal(as.numeric(inf$compute_pval(procedure = edi_exact(), alternative = "less")), pr$cached_values$p_lower, tolerance = 1e-14)

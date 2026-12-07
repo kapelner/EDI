@@ -72,28 +72,6 @@ InferenceMixinKKGLMMShared = list(
 			private$cached_values$df = Inf
 			private$cached_values$summary_table = NULL
 			private$cached_values$beta_hat_T
-		},
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			if (should_run_asserts()) {
-				assert_open_unit_interval(alpha)
-			}
-			if (!identical(self$get_testing_type(), "wald")) {
-				return(super$compute_asymp_confidence_interval(alpha = alpha))
-			}
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			if (!identical(self$get_testing_type(), "wald")) {
-				return(super$compute_asymp_two_sided_pval(delta = delta))
-			}
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	private = list(
@@ -308,6 +286,28 @@ InferenceMixinKKGLMMShared = list(
 			if (is.null(coef_table) || !("w" %in% rownames(coef_table)) || !("Std. Error" %in% colnames(coef_table))) return(FALSE)
 			se_w = suppressWarnings(as.numeric(coef_table["w", "Std. Error"]))
 			is.finite(se_w) && se_w > 0
+		},
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			if (!identical(private$get_testing_type_private(), "wald")) {
+				return(super$compute_asymp_confidence_interval_private(alpha = alpha))
+			}
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			if (!identical(private$get_testing_type_private(), "wald")) {
+				return(super$compute_asymp_two_sided_pval_private(delta = delta))
+			}
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	)
 )

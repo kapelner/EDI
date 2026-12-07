@@ -16,48 +16,13 @@ SimpleMeanDifferenceSource = list(
 		#   fail the replicate is recorded as \code{NA}, silently reducing the effective \code{B}.
 		#   Must be a positive integer. Default \code{50L}.
 		# @param smart_cold_start_default Whether to use smart cold start values.
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, max_resample_attempts = 50L, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, max_resample_attempts = 50L, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertCount(max_resample_attempts, positive = TRUE)
 			}
-			super$initialize(des_obj = des_obj, verbose = verbose, harden = TRUE, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj = des_obj, verbose = verbose, harden = TRUE, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			private$fit_warm_start_enabled = FALSE
 			private$max_resample_attempts = max_resample_attempts
-		},
-		# @description Computes a \eqn{1-\alpha} level confidence interval for the
-		#   simple (unadjusted) mean-difference treatment effect
-		#   \eqn{\hat\beta_T = \bar y_T - \bar y_C}, using \strong{Welch's
-		#   unequal-variance} formula: standard error
-		#   \eqn{\widehat{\mathrm{SE}}(\hat\beta_T) = \sqrt{s_T^2/n_T + s_C^2/n_C}}
-		#   (sample variances \eqn{s_T^2}, \eqn{s_C^2} computed separately per arm,
-		#   not pooled) with Satterthwaite-Welch degrees of freedom
-		#   \eqn{\mathrm{df} = (s_T^2/n_T + s_C^2/n_C)^2 \big/ \left(\frac{(s_T^2/n_T)^2}{n_T-1}
-		#   + \frac{(s_C^2/n_C)^2}{n_C-1}\right)}; the interval is
-		#   \eqn{\hat\beta_T \pm t_{\mathrm{df}, 1-\alpha/2}\,\widehat{\mathrm{SE}}(\hat\beta_T)}.
-		#   Requires at least 2 observations per arm; otherwise the standard error
-		#   and interval are \code{NA}. See
-		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#   asymptotic confidence-interval contract this delegates to.
-		# @param alpha Confidence level.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		# @description Computes a two-sided Welch's t-test p-value testing
-		#   \eqn{H_0: \beta_T = \code{delta}}, from the same Welch
-		#   unequal-variance standard error and Satterthwaite-Welch degrees of
-		#   freedom used by \code{$compute_asymp_confidence_interval()} — see that
-		#   method's documentation for the full formula. See
-		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#   asymptotic two-sided p-value contract this delegates to.
-		# @param delta Null treatment effect value.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			private$shared()
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		},
 		# @description Computes the simple (unadjusted) mean-difference point
 		#   estimate \eqn{\hat\beta_T = \bar y_T - \bar y_C}, the difference in
@@ -155,6 +120,15 @@ SimpleMeanDifferenceSource = list(
 		max_resample_attempts = 50L,
 		get_standard_error = function() edi_cached_value_after_shared_fit(private, "s_beta_hat_T"),
 		get_degrees_of_freedom = function() edi_cached_value_after_shared_fit(private, "df"),
+		# v1.1.0-TODO-294 TODO-2 / TODO-3: the mean difference as least squares of y on [1, w] (treatment column
+		# 2), behind edi_wald(se = <"classical", HC, CR>): HC2 there is the unpooled (Neyman) SE, "classical" the
+		# pooled one. The C++ sandwich engine does the rest (edi_unified_wald_sandwich_fit()).
+		wald_linear_parts = function(){
+			w = as.numeric(private$w)
+			y = as.numeric(private$y)
+			if (length(w) != length(y) || !any(w == 1) || !any(w == 0)) return(NULL)
+			list(X = cbind(`(Intercept)` = 1, treatment = w), y = y, j = 2L)
+		},
 		compute_fast_bootstrap_distr = function(B, ...) {
 			if (private$is_KK) return(NULL)
 			args = list(...)
@@ -317,6 +291,39 @@ SimpleMeanDifferenceSource = list(
 		},
 		get_likelihood_test_spec = function(){
 			NULL
+		},
+		# @description Computes a \eqn{1-\alpha} level confidence interval for the
+		#   simple (unadjusted) mean-difference treatment effect
+		#   \eqn{\hat\beta_T = \bar y_T - \bar y_C}, using \strong{Welch's
+		#   unequal-variance} formula: standard error
+		#   \eqn{\widehat{\mathrm{SE}}(\hat\beta_T) = \sqrt{s_T^2/n_T + s_C^2/n_C}}
+		#   (sample variances \eqn{s_T^2}, \eqn{s_C^2} computed separately per arm,
+		#   not pooled) with Satterthwaite-Welch degrees of freedom
+		#   \eqn{\mathrm{df} = (s_T^2/n_T + s_C^2/n_C)^2 \big/ \left(\frac{(s_T^2/n_T)^2}{n_T-1}
+		#   + \frac{(s_C^2/n_C)^2}{n_C-1}\right)}; the interval is
+		#   \eqn{\hat\beta_T \pm t_{\mathrm{df}, 1-\alpha/2}\,\widehat{\mathrm{SE}}(\hat\beta_T)}.
+		#   Requires at least 2 observations per arm; otherwise the standard error
+		#   and interval are \code{NA}. See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   asymptotic confidence-interval contract this delegates to.
+		# @param alpha Confidence level.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			private$shared()
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Computes a two-sided Welch's t-test p-value testing
+		#   \eqn{H_0: \beta_T = \code{delta}}, from the same Welch
+		#   unequal-variance standard error and Satterthwaite-Welch degrees of
+		#   freedom used by \code{$compute_asymp_confidence_interval()} — see that
+		#   method's documentation for the full formula. See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   asymptotic two-sided p-value contract this delegates to.
+		# @param delta Null treatment effect value.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			private$shared()
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	)
 )
@@ -329,7 +336,7 @@ SimpleMeanDifferenceSource = list(
 #' adjustment. Inference is by \strong{Welch's unequal-variance t-test}: standard
 #' error \eqn{\sqrt{s_T^2/n_T + s_C^2/n_C}} (per-arm sample variances, not
 #' pooled) with Satterthwaite-Welch degrees of freedom — see
-#' \code{$compute_asymp_confidence_interval()} for the exact formula. This class
+#' \code{$compute_ci(procedure = edi_wald())} for the exact formula. This class
 #' has no likelihood tier (\code{likelihood_tier = "none"}) and provides
 #' asymptotic Wald, randomization, and bootstrap (including Bayesian bootstrap)
 #' confidence intervals and p-values. Warm starts are disabled for this class,
@@ -371,6 +378,8 @@ InferenceAllSimpleAverageDiff = define_inference_class(
 		"SimpleMeanDifference"
 	),
 	public = list(
+	),
+	private = list(
 		# Uses the randomization-CI layer's two-sided p-value contract
 		# (InferenceRandCI's version, not InferenceRand's): for
 		# incidence responses the default p-value
@@ -386,18 +395,18 @@ InferenceAllSimpleAverageDiff = define_inference_class(
 		# below (see InferenceAllSimpleAverageDiff$compute_rand_two_sided_pval)
 		# since this value is pinned by reference from another class's own
 		# public_methods list, not defined here.
-		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval
+		compute_rand_two_sided_pval_private = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "none", supports_additive_delta_shift = TRUE),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
 			"compute_estimate",
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"get_standard_error",
 			"get_degrees_of_freedom",
@@ -423,42 +432,9 @@ InferenceAllSimpleAverageDiff = define_inference_class(
 	)
 )
 
-#' @R6method InferenceAllSimpleAverageDiff$compute_rand_two_sided_pval
-#' @description Uses the randomization-CI layer's two-sided p-value contract
-#'   (\code{InferenceRandCI}'s version, not \code{InferenceRand}'s): for
-#'   incidence responses the default p-value
-#'   comes from the randomization draws, and the Zhang exact randomization
-#'   test is used only when \code{type = "Zhang"} is passed explicitly
-#'   (where applicable), matching this class's pre-migration old-ladder
-#'   behavior of not refusing (see
-#'   \code{InferenceIncidRiskDiff}'s identical rationale). Previously bound
-#'   to \code{InferenceRand}'s version instead, which silently regressed
-#'   Zhang dispatch after migration -- see
-#'   \code{inference_all_abstract_rand_ci.R}'s
-#'   \code{compute_rand_two_sided_pval} for why it's now safe to splice
-#'   this in outside the old inheritance chain.
-#' @template randci-compute-rand-two-sided-pval-params
-#' @return A two-sided p-value (a single-tail p-value when \code{alternative} is not \code{"two.sided"}).
-NULL
-
 #' @R6method InferenceAllSimpleAverageDiff$initialize
 #' @template simple-mean-diff-initialize
 #' @template return-new
-NULL
-
-#' @R6method InferenceAllSimpleAverageDiff$compute_asymp_confidence_interval
-#' @template simple-mean-diff-asymp-ci
-#' @return A named numeric vector of length 2, the lower and upper bounds of the Welch
-#'   \eqn{1 - \alpha} confidence interval for the difference in means (names are the percentiles,
-#'   e.g. \code{\"2.5\%\"} and \code{\"97.5\%\"}). The bounds are \code{NA} (with a warning) when an arm
-#'   has fewer than 2 observations or the standard error is not positive.
-NULL
-
-#' @R6method InferenceAllSimpleAverageDiff$compute_asymp_two_sided_pval
-#' @template simple-mean-diff-asymp-pval
-#' @return A numeric scalar two-sided Welch t-test p-value in \eqn{[0, 1]} for the null that the
-#'   difference in means equals \code{delta}, or \code{NA_real_} (with a warning) when the standard
-#'   error cannot be computed.
 NULL
 
 #' @R6method InferenceAllSimpleAverageDiff$compute_estimate

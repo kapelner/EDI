@@ -21,7 +21,7 @@
 #' (not a spurious \eqn{p \approx 0}), with one warning of class
 #' \code{edi_logistic_separation_warning} per object (silent inside resampling).
 #' The point estimate is returned unchanged. Use a randomization test
-#' (\code{$compute_rand_two_sided_pval()}), an exact incidence method, or fewer
+#' (\code{$compute_pval(procedure = edi_randomization())}), an exact incidence method, or fewer
 #' covariates instead.
 #'
 #' @references Liang, K.-Y., and Zeger, S. L. (1986). "Longitudinal Data
@@ -43,8 +43,8 @@
 #' At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
 #' \emph{degenerate}: a treatment arm with no events or only events. Its log odds ratio then sits where the fitter stopped (about \eqn{\pm 20}),
 #' not in the sampling law the pivot estimates, so the draw is \code{NaN} in
-#' \code{approximate_subsampling_distribution_beta_hat_T()} and
-#' \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()} (also with \code{debug = TRUE})
+#' the \code{resampled_draws()} of the \code{edi_subsampling()} and
+#' \code{edi_bootstrap(m = "auto")} procedures
 #' and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8) of the \code{B} draws are usable (degenerate and failed draws both count against
 #' it), the subsampling / m-out-of-n p-value or interval is \code{NA} with reason
 #' \code{"subsampling_too_few_usable_draws_fraction"} or \code{"m_out_of_n_too_few_usable_draws_fraction"}
@@ -75,14 +75,13 @@ InferenceIncidKKGEE = define_inference_class(
 		#' @param model_formula   Optional formula for covariate adjustment.
 		#' @param verbose Whether to print progress messages.
 		#' @param use_rcpp Whether to use the internal Rcpp GEE solver (\code{TRUE},
-		#'   default) with automatic fallback to \code{geepack::geeglm} on failure,
-		#'   or always use \code{geepack::geeglm} directly (\code{FALSE}).
+		#'   default) or \code{geepack::geeglm} (\code{FALSE}). When the Rcpp
+		#'   solver does not converge the estimate is \code{NA} (reason
+		#'   \code{"kk_gee_fit_failed"}); there is no \pkg{geepack} fallback.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			private$init_kk_gee_shared(des_obj, use_rcpp = use_rcpp, model_formula = model_formula)
 		}
 	),

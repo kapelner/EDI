@@ -3,8 +3,11 @@ library(EDI)
 
 # Finite sentinel values and recorded arguments separate result dispatch from
 # the numerical algorithms exercised by the inference-specific test files.
-# v1.1.0-TODO-299: the worker calls the compute_pval() / compute_ci() verbs with
+# v1.1.0-TODO-299: the worker calls the compute_pval() / compute_ci() quantities with
 # procedure specs; the double records the spec's family and tuning.
+# DECISION-v1.1.0-TODO-299y: the worker writes one long row per call (the estimate,
+# then each request's p-value and CI), keyed internally "estimate" / "<request>_<quantity>".
+row_keys <- function(dt) EDI:::sim_call_key(dt$request, dt$quantity)
 DispatchWorkerInference <- R6::R6Class("DispatchWorkerInference", public = list(
   recorder = NULL, values = NULL, capabilities = NULL,
   initialize = function(design, recorder, values, capabilities) {
@@ -58,7 +61,7 @@ dispatch_worker_fixture <- function(response_type = "continuous") {
     inference_labels = "dispatch-inference", inference_ctor_params = list(list(
       recorder = recorder, values = values, capabilities = c("wald", "exact_test",
         "nonparametric_bootstrap", "randomization_test", "randomization_ci"))),
-    inf_types = names(values)[-1L], inference_type_params = EDI:::sim_parse_inference_procedures(NULL))
+    inf_types = names(EDI:::sim_parse_inference_procedures(NULL)), inference_type_params = EDI:::sim_parse_inference_procedures(NULL))
   list(state = state, recorder = recorder)
 }
 
@@ -66,7 +69,7 @@ dispatch_worker_run <- function(state, progress_cb = NULL) {
   sim <- SimulationFramework$new(response_type = state$response_type,
     design_classes_and_params = list(DesignFixedBernoulli),
     inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-    inference_procedures = "wald", inference_quantities = "pval", n = 8L, p = 1L,
+    inference_procedures = "wald", quantities = c("estimate", "pval"), n = 8L, p = 1L,
     Nrep_W = 1L, Nrep_Y_w = 1L, results_filename = tempfile(fileext = ".csv"),
     verbose = FALSE)
   sim$.__enclos_env__$private$.run_single_replication_in_worker(3L, state, progress_cb)
@@ -78,17 +81,21 @@ test_that("all worker inference families collect results and fill the specs' cou
   out <- dispatch_worker_run(fixture$state, function() progress <<- progress + 1L)
   expect_length(out$errors, 0L)
   expect_null(out$fatal_error)
-  expect_identical(progress, 8L)
-  expect_identical(out$results_dt$inference_type, fixture$state$inf_types)
-  expect_equal(out$results_dt$estimate, rep(.8, 8L))
-  expect_equal(out$results_dt$true_estimand, rep(.5, 8L))
-  pvals <- out$results_dt[grepl("pval$", out$results_dt$inference_type)]
-  expect_equal(pvals$pval, c(.1, .15, .2, .25))
-  expect_true(all(is.na(pvals$ci_lo) & is.na(pvals$ci_hi)))
-  cis <- out$results_dt[grepl("ci$", out$results_dt$inference_type)]
-  expect_equal(cis$ci_lo, c(-1, -3, -2, -4))
-  expect_equal(cis$ci_hi, c(1, 3, 2, 4))
-  expect_true(all(is.na(cis$pval)))
+  expect_identical(progress, 9L)
+  expect_identical(row_keys(out$results_dt), c("estimate", "wald_pval", "wald_ci", "exact_pval", "exact_ci",
+    "bootstrap_pval", "bootstrap_ci", "rand_pval", "rand_ci"))
+  expect_identical(names(out$results_dt), EDI:::EDI_SIM_RESULT_COLUMNS)
+  expect_true(all(out$results_dt$status == "ok"))
+  expect_equal(out$results_dt[quantity == "estimate"]$value, .8)
+  expect_equal(out$results_dt$truth, rep(.5, 9L))
+  pvals <- out$results_dt[quantity == "pval"]
+  expect_equal(pvals$value, c(.1, .15, .2, .25))
+  expect_true(all(is.na(pvals$lower) & is.na(pvals$upper)))
+  cis <- out$results_dt[quantity == "ci"]
+  expect_equal(cis$lower, c(-1, -3, -2, -4))
+  expect_equal(cis$upper, c(1, 3, 2, 4))
+  expect_true(all(is.na(cis$value)))
+  expect_identical(cis$covered, rep(TRUE, 4L))
   calls <- stats::setNames(lapply(fixture$recorder$calls, `[[`, "args"),
     vapply(fixture$recorder$calls, `[[`, character(1L), "type"))
   expect_identical(calls$wald_ci, list(alpha = .05, show_progress = FALSE))
@@ -98,7 +105,7 @@ test_that("all worker inference families collect results and fill the specs' cou
   expect_identical(calls$rand_pval, list(r = 13L, na.rm = TRUE, show_progress = FALSE))
   expect_identical(calls$rand_ci, list(alpha = .05, r = 13L, pval_epsilon = .002, show_progress = FALSE))
   # Each row records the spec it ran (the double returns plain numbers, so the requested spec).
-  expect_true(all(grepl("^edi_", out$results_dt$procedure)))
+  expect_true(all(grepl("^edi_", out$results_dt[quantity != "estimate"]$procedure)))
 })
 
 test_that("a user spec's own tuning wins over B_boot / r_rand", {
@@ -127,60 +134,70 @@ test_that("empty and nonfinite successful results preserve a usable result schem
   fixture$state$inference_ctor_params[[1L]]$values <- values
   out <- dispatch_worker_run(fixture$state)
   expect_length(out$errors, 0L)
-  expect_equal(nrow(out$results_dt), 8L)
-  expect_true(all(is.na(out$results_dt$estimate)))
-  expect_true(is.na(out$results_dt$pval[out$results_dt$inference_type == "exact_pval"]))
-  expect_true(is.na(out$results_dt$pval[out$results_dt$inference_type == "rand_pval"]))
-  expect_equal(out$results_dt$pval[out$results_dt$inference_type == "bootstrap_pval"], .2)
+  expect_equal(nrow(out$results_dt), 9L)
+  dt <- out$results_dt
+  by_key <- function(k) dt[row_keys(dt) == k]
+  expect_true(is.na(by_key("estimate")$value))
+  expect_identical(by_key("estimate")$status, "nonest")
+  expect_true(is.na(by_key("exact_pval")$value))
+  expect_true(is.na(by_key("rand_pval")$value))
+  expect_identical(by_key("rand_pval")$status, "nonest")
+  expect_equal(by_key("bootstrap_pval")$value, .2)
   for (type in c("wald_ci", "rand_ci")) {
-    row <- out$results_dt[out$results_dt$inference_type == type]
-    expect_true(is.na(row$ci_lo) && is.na(row$ci_hi))
+    row <- by_key(type)
+    expect_true(is.na(row$lower) && is.na(row$upper))
+    expect_identical(row$status, "nonest")
   }
-  row <- out$results_dt[out$results_dt$inference_type == "bootstrap_ci"]
-  expect_true(is.na(row$ci_lo))
-  expect_identical(row$ci_hi, Inf)
+  row <- by_key("bootstrap_ci")
+  expect_true(is.na(row$lower))
+  expect_identical(row$upper, Inf)
+  expect_identical(row$status, "nonest")
 })
 
-test_that("unsupported capabilities and response restrictions omit inappropriate methods", {
+test_that("unsupported capabilities and response restrictions are refused rows, never calls", {
+  # DECISION-v1.1.0-TODO-299y: a request the object does not offer is a refused row, not a hole.
   fixture <- dispatch_worker_fixture()
   fixture$state$inference_ctor_params[[1L]]$capabilities <- character()
   out <- dispatch_worker_run(fixture$state)
-  expect_null(out$results_dt)
   expect_length(out$errors, 0L)
-  expect_length(fixture$recorder$calls, 0L)
+  expect_identical(vapply(fixture$recorder$calls, `[[`, character(1L), "type"), "estimate")
+  expect_equal(nrow(out$results_dt), 9L)
+  expect_identical(out$results_dt[quantity != "estimate"]$status, rep("refused", 8L))
+  expect_true(all(nzchar(out$results_dt[quantity != "estimate"]$message)))
   fixture <- dispatch_worker_fixture("incidence")
   out <- dispatch_worker_run(fixture$state)
   expect_length(out$errors, 0L)
-  expect_identical(out$results_dt$inference_type, setdiff(fixture$state$inf_types, "rand_ci"))
+  expect_identical(row_keys(out$results_dt[status == "refused"]), "rand_ci")
   expect_false("rand_ci" %in% vapply(fixture$recorder$calls, `[[`, character(1L), "type"))
 })
 
 test_that("nested response replications carry actual indices and custom estimands", {
   fixture <- dispatch_worker_fixture()
   fixture$state$Nrep_Y_w <- 3L
-  fixture$state$inf_types <- "exact_ci"
+  fixture$state$inf_types <- c("estimate", "exact_ci")
   fixture$state$make_estimand_fn <- function(betaT) {
     function(y_linear_model, state) mean(y_linear_model) + betaT
   }
   out <- dispatch_worker_run(fixture$state)
   expect_length(out$errors, 0L)
-  expect_identical(out$results_dt$rep, 7:9)
-  expect_equal(out$results_dt$true_estimand, rep(5, 3L))
-  expect_equal(out$results_dt$estimate, rep(.8, 3L))
-  expect_identical(out$results_dt$simulation_mode, rep("crdg+catn+cte", 3L))
+  expect_identical(out$results_dt$rep, rep(7:9, each = 2L))
+  expect_equal(out$results_dt$truth, rep(5, 6L))
+  expect_equal(out$results_dt[quantity == "estimate"]$value, rep(.8, 3L))
+  expect_identical(out$results_dt$simulation_mode, rep("crdg+catn+cte", 6L))
 })
 
 test_that("nonfinite and empty estimates are recorded as missing without stopping", {
   for (estimate in list(Inf, NaN, numeric())) {
     fixture <- dispatch_worker_fixture()
-    fixture$state$inf_types <- "exact_ci"
+    fixture$state$inf_types <- c("estimate", "exact_ci")
     fixture$state$inference_ctor_params[[1L]]$values["estimate"] <- list(estimate)
     out <- dispatch_worker_run(fixture$state)
     expect_length(out$errors, 0L)
     expect_null(out$fatal_error)
-    expect_identical(out$results_dt$estimate, NA_real_)
-    expect_equal(out$results_dt$ci_lo, -3)
-    expect_equal(out$results_dt$ci_hi, 3)
+    expect_identical(out$results_dt[quantity == "estimate"]$value, NA_real_)
+    expect_identical(out$results_dt[quantity == "estimate"]$status, "nonest")
+    expect_equal(out$results_dt[quantity == "ci"]$lower, -3)
+    expect_equal(out$results_dt[quantity == "ci"]$upper, 3)
   }
 })
 
@@ -206,7 +223,7 @@ test_that("observational DGP estimands override standard class-based estimands",
     out <- dispatch_worker_run(fixture$state)
     worker_errors <- vapply(out$errors, function(error) error$error_message, character(1L))
     expect_true(length(out$errors) == 0L, info = paste(worker_errors, collapse = "\n"))
-    expect_equal(out$results_dt$true_estimand, 4)
+    expect_equal(out$results_dt$truth, 4)
     expect_equal(observed$n, 8L)
     expect_equal(observed$p, 1L)
     expect_equal(observed$rep, 3L)

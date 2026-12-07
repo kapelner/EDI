@@ -14,14 +14,7 @@ dat <- data.frame(y = d$get_y(), w = w, d$get_X_raw())
 g <- glm(y ~ w + x1 + x2, data = dat, family = quasipoisson); Xm <- model.matrix(g); b <- coef(g)
 functional <- function(th, est) { X1 <- Xm; X1[, "w"] <- 1; X0 <- Xm; X0[, "w"] <- 0; m1 <- mean(exp(X1 %*% th)); m0 <- mean(exp(X0 %*% th))
 	if (est == "marginal_ratio") log(m1 / m0) else m1 - m0 }
-mk <- function(est = NULL) { q <- InferenceCountQuasiPoisson$new(d, verbose = FALSE); if (!is.null(est)) q$set_estimand(est); q }
-
-test_that("the class now supports the two marginal estimands and rejects unknown ones", {
-	q <- mk()
-	expect_equal(q$get_supported_estimands(), c("conditional", "marginal_mean_diff", "marginal_ratio"))
-	expect_equal(q$get_estimand(), "conditional")
-	expect_error(q$set_estimand("bogus"), "Unrecognized estimand")
-})
+mk <- function(est = NULL) { q <- InferenceCountQuasiPoisson$new(d, verbose = FALSE); if (!is.null(est)) edi_test_set_estimand(q, est); q }
 
 test_that("conditional: estimate and dispersion-scaled SE equal glm(quasipoisson)", {
 	q <- mk()
@@ -36,8 +29,8 @@ test_that("marginal estimands: point, delta-method SE, Wald CI and p-value equal
 		expect_equal(e, functional(b, est), tolerance = 1e-6, info = est)
 		expect_equal(p$get_standard_error(), ref_se, tolerance = 1e-4, info = est)
 		expect_equal(p$get_degrees_of_freedom(), Inf, info = est)
-		expect_equal(unname(q$compute_asymp_confidence_interval()), functional(b, est) + c(-1, 1) * qnorm(0.975) * ref_se, tolerance = 1e-4, info = est)
-		expect_equal(q$compute_asymp_two_sided_pval(), 2 * pnorm(-abs(functional(b, est) / ref_se)), tolerance = 1e-4, info = est)
+		expect_equal(unname(edi_test_removed_method(q, "compute_asymp_confidence_interval")()), functional(b, est) + c(-1, 1) * qnorm(0.975) * ref_se, tolerance = 1e-4, info = est)
+		expect_equal(edi_test_removed_method(q, "compute_asymp_two_sided_pval")(), 2 * pnorm(-abs(functional(b, est) / ref_se)), tolerance = 1e-4, info = est)
 	}
 })
 
@@ -50,7 +43,7 @@ test_that("call order does not matter: SE / CI before compute_estimate, estimate
 	expect_equal(pt, functional(b, "marginal_mean_diff"), tolerance = 1e-6)
 	expect_equal(q2$compute_estimate(), pt, tolerance = 1e-10)
 	expect_true(is.finite(q2$.__enclos_env__$private$get_standard_error()))       # variance obtained after the estimate-only pass
-	q2$set_estimand("conditional")
+	edi_test_set_estimand(q2, "conditional")
 	expect_equal(q2$compute_estimate(), unname(b["w"]), tolerance = 1e-6)
 	expect_equal(q2$.__enclos_env__$private$get_standard_error(), unname(sqrt(vcov(g)["w", "w"])), tolerance = 1e-5)
 })
@@ -67,11 +60,11 @@ test_that("switching the estimand after a full fit reuses the cached fit object 
 	q <- mk(); q$compute_estimate(); p <- q$.__enclos_env__$private
 	mod0 <- p$cached_mod
 	expect_false(is.null(mod0$vcov))
-	e_m <- edi_result_strip(q$compute_estimate(estimand = "marginal_mean_diff")); invisible(p$get_standard_error())
+	edi_test_set_estimand(q, "marginal_mean_diff"); e_m <- edi_result_strip(q$compute_estimate(estimand = "marginal_mean_diff")); invisible(p$get_standard_error())
 	expect_identical(p$cached_mod, mod0)
-	invisible(q$compute_estimate(estimand = "marginal_ratio"))
+	edi_test_set_estimand(q, "marginal_ratio"); invisible(q$compute_estimate(estimand = "marginal_ratio"))
 	expect_identical(p$cached_mod, mod0)
-	e_c <- q$compute_estimate()
+	edi_test_set_estimand(q, "conditional"); e_c <- q$compute_estimate()
 	expect_identical(p$cached_mod, mod0)
 	expect_equal(e_m, functional(b, "marginal_mean_diff"), tolerance = 1e-6)
 	expect_equal(e_c, unname(b["w"]), tolerance = 1e-6)

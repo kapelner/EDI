@@ -69,7 +69,7 @@ test_that("smoothed bootstrap-randomization p-value and lazily drawn assignments
 		priv = inf$.__enclos_env__$private
 		set.seed(11L)
 		draws = priv$generate_rand_bootstrap_draws(60L, materialize_w = FALSE)
-		t0 = inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 60L, show_progress = FALSE, rand_bootstrap_draws = draws)
+		t0 = edi_test_removed_method(inf, "approximate_rand_bootstrap_distribution_beta_hat_T")(B = 60L, show_progress = FALSE, rand_bootstrap_draws = draws)
 		list(p = p, t0 = as.numeric(t0), used = rec$used)
 	}
 	r1 = run(1L)

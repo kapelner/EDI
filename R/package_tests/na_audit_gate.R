@@ -36,7 +36,7 @@
 
 na_audit_allowlist_cols = c("scope", "class_pattern", "function_pattern", "context_pattern", "kind", "todo", "warning_class", "reason")
 na_audit_digest_cols = c("response_type", "design", "beta_T", "class_name", "function_run", "n_rows", "n_na_silent", "n_na_warned", "n_na_unknown", "n_na_declared", "warning_classes", "example")
-na_audit_estimand_function_regex = "estimate|confidence_interval|pval"
+na_audit_estimand_function_regex = "estimate|confidence_interval|pval|^compute_ci($|:)"
 
 na_audit_chr = function(x) {
 	x = as.character(x %||% character())

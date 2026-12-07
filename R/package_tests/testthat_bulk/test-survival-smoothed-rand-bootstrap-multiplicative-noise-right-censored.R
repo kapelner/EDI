@@ -22,10 +22,10 @@ right_censored_design <- function() {
 test_that("Weibull smoothed BRT p-value is finite on right-censored data (delta 0 and 0.3)", {
 	des <- right_censored_design()
 	set.seed(9)
-	p0 <- InferenceSurvivalWeibullRegr$new(des)$compute_pval(procedure = edi_rand_bootstrap(B = 31, shift = "multiplicative", type = "smoothed"))
+	p0 <- InferenceSurvivalWeibullRegr$new(des)$compute_pval(procedure = edi_rand_bootstrap(B = 31, type = "smoothed"))
 	expect_true(is.finite(p0))
 	set.seed(9)
-	p3 <- suppressWarnings(InferenceSurvivalWeibullRegr$new(des)$compute_pval(delta = 0.3, procedure = edi_rand_bootstrap(B = 31, shift = "multiplicative", type = "smoothed")))
+	p3 <- suppressWarnings(InferenceSurvivalWeibullRegr$new(des)$compute_pval(delta = 0.3, procedure = edi_rand_bootstrap(B = 31, type = "smoothed")))
 	expect_true(is.finite(p3))
 })
 
@@ -45,13 +45,13 @@ test_that("smoothed survival noise keeps times positive and the fast kernels mat
 		mats <- p1$rand_bootstrap_draw_matrices(d, y0 = p1$y)
 		expect_equal(p1$y[d[[1]]$i_b] + mats$noise_mat[, 1], noisy, tolerance = 1e-12, info = cls)
 		expect_null(p1$rand_bootstrap_draw_matrices(d), info = cls)
-		fast <- suppressWarnings(o1$approximate_rand_bootstrap_distribution_beta_hat_T(B = 25, delta = 0.3,
+		fast <- suppressWarnings(edi_test_removed_method(o1, "approximate_rand_bootstrap_distribution_beta_hat_T")(B = 25, delta = 0.3,
 			transform_responses = "log", show_progress = FALSE, rand_bootstrap_draws = d))
 		o2 <- get(cls)$new(des)
 		p2 <- o2$.__enclos_env__$private
 		unlockBinding("compute_fast_rand_bootstrap_distr", p2)
 		p2$compute_fast_rand_bootstrap_distr <- function(...) NULL
-		slow <- suppressWarnings(o2$approximate_rand_bootstrap_distribution_beta_hat_T(B = 25, delta = 0.3,
+		slow <- suppressWarnings(edi_test_removed_method(o2, "approximate_rand_bootstrap_distribution_beta_hat_T")(B = 25, delta = 0.3,
 			transform_responses = "log", show_progress = FALSE, rand_bootstrap_draws = d))
 		expect_true(all(is.finite(fast)), info = cls)
 		expect_equal(fast, slow, tolerance = 1e-6, info = cls)

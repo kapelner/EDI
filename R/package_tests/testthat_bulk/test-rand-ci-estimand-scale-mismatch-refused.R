@@ -7,6 +7,14 @@ library(EDI)
 # bounds on a different scale than the estimate (harness T27, T49), so it must
 # refuse rather than report them.
 
+# v1.1.0-TODO-299: under the verbs the refusal is the registry's classed error (reason randomization_ci_not_supported);
+# the class-specific "not supported for ..." text survives only where the class declares it.
+expect_rand_ci_refused = function(expr, info = NULL) {
+	err = expect_error(expr, class = "edi_unsupported_procedure_error", info = info)
+	expect_identical(err$reason, "randomization_ci_not_supported", info = info)
+}
+rand_ctl = edi_control(show_progress = FALSE)
+
 make_scale_mismatch_inference = function(cls, response_type, y, n = 40L) {
 	des = DesignSeqOneByOneBernoulli$new(response_type = response_type, n = n, verbose = FALSE)
 	for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(data.frame(x = i / n))
@@ -47,12 +55,9 @@ test_that("randomization CI is refused where the shift scale differs from the es
 	)
 	for (cs in cases) {
 		inf = make_scale_mismatch_inference(cs[[1]], cs[[2]], cs[[3]])
-		expect_error(
-			inf$compute_ci(procedure = edi_randomization(r = 51), control = edi_control(show_progress = FALSE)),
-			"not supported for", info = paste(cs[[1]], cs[[2]])
-		)
+		expect_rand_ci_refused(inf$compute_ci(procedure = edi_randomization(r = 51), control = rand_ctl), info = paste(cs[[1]], cs[[2]]))
 		# the randomization p-value stays available
-		expect_true(is.finite(inf$compute_pval(procedure = edi_randomization(r = 51), control = edi_control(show_progress = FALSE))), info = cs[[1]])
+		expect_true(is.finite(inf$compute_pval(procedure = edi_randomization(r = 51), control = rand_ctl)), info = cs[[1]])
 	}
 })
 
@@ -86,12 +91,12 @@ test_that("TODO-119 sweep: where a randomization CI is returned it contains the 
 	for (cs in cases) {
 		inf = make_scale_mismatch_inference(cs[[1]], cs[[2]], cs[[3]])
 		est = inf$compute_estimate()
-		ci = suppressWarnings(inf$compute_ci(procedure = edi_randomization(r = 51), control = edi_control(show_progress = FALSE)))
+		ci = suppressWarnings(inf$compute_ci(procedure = edi_randomization(r = 51), control = rand_ctl))
 		expect_true(ci[1] <= est && est <= ci[2], info = paste(cs[[1]], cs[[2]]))
 	}
 	# raw time-scale survival estimands are refused, not reported on the log-time axis
 	inf = make_scale_mismatch_inference("InferenceAllSimpleAverageDiff", "survival", rexp(n, 0.2))
-	expect_error(inf$compute_ci(procedure = edi_randomization(r = 51), control = edi_control(show_progress = FALSE)), "not supported for")
+	expect_rand_ci_refused(inf$compute_ci(procedure = edi_randomization(r = 51), control = rand_ctl))
 })
 
 # TODO-119 / G6: exact 0/1 proportions cannot be shifted on the logit scale, so the
@@ -128,19 +133,19 @@ test_that("randomization CI is not refused on strictly interior proportions; non
 	n = 40L
 	pr = pmin(0.95, pmax(0.05, runif(n)))
 	inf = make_scale_mismatch_inference("InferencePropFractionalLogit", "proportion", pr)
-	ci = inf$compute_ci(procedure = edi_randomization(r = 51), control = edi_control(show_progress = FALSE))
+	ci = inf$compute_ci(procedure = edi_randomization(r = 51), control = rand_ctl)
 	expect_length(ci, 2L)
 	# continuous responses with 0/1 values are not proportion responses
 	yc = rnorm(n); yc[1:2] = c(0, 1)
 	infc = make_scale_mismatch_inference("InferenceContinOLS", "continuous", yc)
-	expect_error(infc$compute_ci(procedure = edi_randomization(r = 51), control = edi_control(show_progress = FALSE)), NA)
+	expect_error(infc$compute_ci(procedure = edi_randomization(r = 51), control = rand_ctl), NA)
 	# count classes with 0/1 values are not affected by the logit rule
 	infn = make_scale_mismatch_inference("InferenceCountPoisson", "count", rpois(n, 1))
-	expect_error(infn$compute_ci(procedure = edi_randomization(r = 51), control = edi_control(show_progress = FALSE)), NA)
+	expect_error(infn$compute_ci(procedure = edi_randomization(r = 51), control = rand_ctl), NA)
 	# scale-mismatched classes keep their own refusal message
 	y01 = pr; y01[1:2] = 0
 	infg = make_scale_mismatch_inference("InferencePropGCompMeanDiff", "proportion", y01)
-	expect_error(infg$compute_ci(procedure = edi_randomization(r = 51), control = edi_control(show_progress = FALSE)), "not supported for")
+	expect_rand_ci_refused(infg$compute_ci(procedure = edi_randomization(r = 51), control = rand_ctl))
 })
 
 test_that("Zhang-combined quantile rand CI (KK quantile IVWC) also refuses exact 0/1 proportions", {

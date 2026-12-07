@@ -65,7 +65,7 @@ test_that("Bayesian bootstrap p-value path warns on every call with the same cla
 	expect_s3_class(w, "edi_bootstrap_nonfinite_na_warning")
 	expect_identical(w$n_nonfinite, 5L)
 	expect_identical(w$n_total, 101L)
-	expect_match(conditionMessage(w), "compute_bayesian_bootstrap_two_sided_pval")
+	expect_match(conditionMessage(w), "compute_pval(procedure = edi_bootstrap(weights = \"bayesian\"))", fixed = TRUE)  # v1.1.0-TODO-299: messages name the verb call
 	expect_match(conditionMessage(w), "na.rm = TRUE")
 	expect_warning(p2 <- inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 101, type = "percentile"), control = edi_control(show_progress = FALSE)),
 		class = "edi_bootstrap_nonfinite_na_warning")

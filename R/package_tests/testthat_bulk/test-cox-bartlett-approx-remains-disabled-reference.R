@@ -28,7 +28,7 @@ test_that("Cox classes retain the evidence-based Bartlett-approx opt-out", {
 
 		expect_false(priv$supports_bartlett_likelihood_ratio_approx(), info = class(inf)[1L])
 		expect_false(priv$supports_bartlett_likelihood_ratio_exact(), info = class(inf)[1L])
-		expect_false("lik_ratio_bartlett_approx" %in% inf$get_supported_testing_types(), info = class(inf)[1L])
+		expect_false("lik_ratio_bartlett_approx" %in% edi_test_removed_method(inf, "get_supported_testing_types")(), info = class(inf)[1L])
 		expect_error(
 			inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett", B = 3L)),
 			"does not support Bartlett-corrected likelihood-ratio inference",

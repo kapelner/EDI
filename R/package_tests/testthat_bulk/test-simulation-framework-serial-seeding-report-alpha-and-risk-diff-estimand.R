@@ -15,15 +15,16 @@ make_seeded_sim = function(nrep, cores, file, cont = FALSE){
 		# started mirai daemons runs num_cores = 2 on mirai).
 		design_classes_and_params = list(DesignFixediBCRD = list()),
 		inference_classes_and_params = list(InferenceContinOLS = list()),
-		inference_procedures = "wald", inference_quantities = c("pval", "ci"),
+		inference_procedures = "wald", quantities = c("estimate", "pval", "ci"),
 		n = 20, p = 2, Nrep_W = nrep, betaT = 1, num_cores = cores, seed = 42L,
 		results_filename = file, continue_from_last_result_row = cont, verbose = FALSE
 	)
 }
 sim_result_rows = function(r){
-	k = c("rep", "design", "inference", "inference_type", "estimate", "ci_lo", "ci_hi", "pval")
+	# DECISION-v1.1.0-TODO-299y: one long row per call.
+	k = c("rep", "design", "inference_class", "request", "quantity", "value", "lower", "upper")
 	r = as.data.frame(r)[, k]
-	r = r[order(r$rep, r$design, r$inference_type), ]
+	r = r[order(r$rep, r$design, r$request, r$quantity, na.last = FALSE), ]
 	rownames(r) = NULL
 	r
 }
@@ -46,7 +47,8 @@ test_that("a seeded serial run reproduces the 2-core run and a resumed run equal
 	r_resumed = sim_result_rows(SimulationFrameworkReport$new(resumed)$get_results())
 	expect_equal(r_resumed, r_fresh)
 	# the resumed replications are new data, not a replay of replications 1 and 2
-	expect_false(isTRUE(all.equal(r_resumed$estimate[r_resumed$rep == 3], r_resumed$estimate[r_resumed$rep == 1])))
+	est = r_resumed[r_resumed$quantity == "estimate", ]
+	expect_false(isTRUE(all.equal(est$value[est$rep == 3], est$value[est$rep == 1])))
 })
 
 test_that("an alpha override changes power / size but not the coverage test, and risk differences are scored on the RD scale", {
@@ -54,14 +56,14 @@ test_that("an alpha override changes power / size but not the coverage test, and
 		response_type = "incidence",
 		design_classes_and_params = list(DesignFixediBCRD = list()),
 		inference_classes_and_params = list(InferenceIncidGCompRiskDiff = list(), InferenceIncidNewcombeRiskDiff = list()),
-		inference_procedures = "wald", inference_quantities = c("pval", "ci"),
+		inference_procedures = "wald", quantities = c("estimate", "pval", "ci"),
 		n = 200, p = 2, Nrep_W = 10L, betaT = 1, seed = 7L,
 		results_filename = tempfile(fileext = ".csv"), continue_from_last_result_row = FALSE, verbose = FALSE
 	)
 	suppressWarnings(sim$run())
 	report = SimulationFrameworkReport$new(sim)
 	res = report$get_results()
-	te = tapply(res$true_estimand, res$inference, mean)
+	te = tapply(res$truth, res$inference_class, mean)
 	# G-comp RD and Newcombe RD target the same risk difference, not betaT = 1
 	expect_equal(unname(te["InferenceIncidGCompRiskDiff"]), unname(te["InferenceIncidNewcombeRiskDiff"]))
 	expect_lt(abs(te[["InferenceIncidGCompRiskDiff"]]), 0.5)

@@ -123,17 +123,21 @@ test_that("bootstrap p-value: too few finite (na.rm = TRUE) and extreme estimate
 	inf = InferenceAllSimpleAverageDiff$new(des)
 	stub_method(inf, "approximate_bootstrap_distribution_beta_hat_T",
 		function(B = 501, ...) c(rnorm(3), rep(NA_real_, B - 3)))
-	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 51), control = edi_control(na.rm = TRUE, show_progress = FALSE))))
+	# v1.1.0-TODO-299: the verbs with the memo off (cache_limit = 0): the stubbed draw methods are not part of the
+	# memo key, so a repeated spec would replay the earlier stub's result.
+	boot_p = function(type = "auto", ...) edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 51, type = type),
+		control = edi_control(show_progress = FALSE, cache_limit = 0L, ...)))
+	res = collect_na_warnings(boot_p(na.rm = TRUE))
 	expect_one_na_warning(res, "bootstrap p-value", "bootstrap_too_few_finite_estimates")
 	for (type in c("percentile", "symmetric")) {
 		stub_method(inf, "approximate_bootstrap_distribution_beta_hat_T",
 			function(B = 501, ...) c(1e12, rnorm(B - 1)))
-		res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 51, type = type), control = edi_control(show_progress = FALSE))))
+		res = collect_na_warnings(boot_p(type))
 		expect_one_na_warning(res, "bootstrap p-value", "bootstrap_extreme_finite_estimates")
 	}
 	# ordinary draws: finite and silent
 	stub_method(inf, "approximate_bootstrap_distribution_beta_hat_T", function(B = 501, ...) rnorm(B, 1))
-	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 51, type = "percentile"), control = edi_control(show_progress = FALSE))))
+	res = collect_na_warnings(boot_p("percentile"))
 	expect_length(res$na, 0L)
 	expect_true(is.finite(res$value))
 })

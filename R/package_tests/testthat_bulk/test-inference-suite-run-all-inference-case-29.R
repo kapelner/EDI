@@ -11,21 +11,17 @@ test_that("run_all_inference_fork_dispatch: max_secs_per_class = NULL never kill
 	tasks = list(list(cls_name = "slow1", model_formula = NULL, method = NA_character_, type = NA_character_, result_name = "slow1"))
 	worker_fn = function(task) {
 		Sys.sleep(1.5)
-		list(
-			inference_class = task$cls_name, method = NA_character_, type = NA_character_,
-			response_type = "continuous", design_family = "iid", likelihood_tier = "full", cov_model = NA_character_,
-			estimate = 2.0, se = 0.1, ci_a = 1.8, ci_b = 2.2, ci_procedure = "edi_wald()",
-			pval = 0.01, pval_procedure = "edi_wald()", estimand = "conditional",
-			fit_secs = 1.5, warnings = NA_character_, status = "ok", message = NA_character_,
-			diagnostics = list(converged = TRUE, hit_iteration_cap = FALSE, iterations = 5L, optimizer = "lbfgs")
-		)
+		rows = EDI:::run_all_inference_task_rows(list(inference_class = task$cls_name, response_type = "continuous", design_family = "iid",
+			likelihood_tier = "full", estimand = "conditional", request = NA_character_), "estimate", status = "ok")
+		rows$value = 2.0
+		rows
 	}
 	res = EDI:::run_all_inference_fork_dispatch(
 		tasks, worker_fn, num_cores = 1L, max_secs_per_class = NULL,
 		design_family = "iid", response_type = "continuous"
 	)
 	expect_identical(res$slow1$status, "ok")
-	expect_identical(res$slow1$estimate, 2.0)
+	expect_identical(res$slow1$value, 2.0)
 })
 
 # "run_all_inference: num_cores > 1's task-building/result-reassembly logic

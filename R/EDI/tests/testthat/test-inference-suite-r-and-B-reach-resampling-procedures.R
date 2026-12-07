@@ -57,10 +57,11 @@ suite_design_210 = function(n = 24L){
 
 test_that("run_all_inference threads r and B to the calls (sequential and fork-dispatch paths) and records them", {
 	seen = list()
-	orig_pv = getFromNamespace("run_all_inference_call_pval_for_method", "EDI")
-	local_mocked_bindings(run_all_inference_call_pval_for_method = function(inf_obj, method, type = NA_character_, resample_counts = NULL, ...){
+	# Every p-value / CI call builds its spec through run_all_inference_task_spec().
+	orig_ts = getFromNamespace("run_all_inference_task_spec", "EDI")
+	local_mocked_bindings(run_all_inference_task_spec = function(inf_obj, method, type = NA_character_, resample_counts = NULL, ...){
 		seen[[length(seen) + 1L]] <<- list(method = method, counts = resample_counts)
-		orig_pv(inf_obj, method, type, resample_counts, ...)
+		orig_ts(inf_obj, method, type, resample_counts, ...)
 	}, .package = "EDI")
 	withr::local_envvar(EDI_TESTING_DISABLE_FORK_CLUSTER = "true")
 	for (cores in c(1L, 2L)) {
@@ -69,15 +70,18 @@ test_that("run_all_inference threads r and B to the calls (sequential and fork-d
 		res = NULL
 		utils::capture.output(res <- suppressWarnings(suppressMessages(suite$run_all_inference(
 			screen = TRUE, html = FALSE, plots = FALSE, output_dir = tempdir(), num_cores = cores,
-			classes = "InferenceAllSimpleAverageDiff", procedures = list(edi_randomization(), edi_bootstrap()), r = 23L, B = 29L))))
+			classes = "InferenceAllSimpleAverageDiff", procedures = list(edi_randomization(), edi_bootstrap()), r = 23L, B = 29L,
+			quantities = c("estimate", "se", "pval")))))
 		expect_identical(res$resample_counts, list(r = 23L, B = 29L), info = paste("cores", cores))
 		expect_setequal(vapply(seen, `[[`, "", "method"), c("rand", "bootstrap"))
 		for (s in seen) expect_identical(s$counts, list(r = 23L, B = 29L), info = paste("cores", cores))
-		rand_p = res$results_table$pval[res$results_table$method == "rand"]
+		long = res$results
+		rand_pv = long$request == "rand" & long$quantity == "pval"
+		rand_p = long$value[rand_pv]
 		expect_true(all(is.finite(rand_p)), info = paste("cores", cores))
 		expect_true(all(rand_p >= 2 / 23 - 1e-12), info = paste("cores", cores))   # floor 2 / r with r = 23
 		# The resolved spec records the count.
-		expect_match(res$results_table$pval_procedure[res$results_table$method == "rand"], "r = 23", fixed = TRUE)
+		expect_match(long$procedure[rand_pv], "r = 23", fixed = TRUE)
 	}
 	suite = InferenceSuite$new(suite_design_210())
 	utils::capture.output(res <- suppressWarnings(suppressMessages(suite$run_all_inference(

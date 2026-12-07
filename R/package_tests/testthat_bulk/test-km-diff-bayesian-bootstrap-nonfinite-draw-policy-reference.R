@@ -58,7 +58,7 @@ test_that("KM-difference Bayesian p-values retain explicit fail-on-nonfinite beh
 	pval <- inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 6L), control = edi_control(na.rm = FALSE, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_identical(
-		inf$get_nonestimable_reason(),
+		attr(pval, "nonestimable_reason"),
 		"bayesian_bootstrap_nonfinite_estimates"
 	)
 })
@@ -70,7 +70,7 @@ test_that("KM-difference Bayesian p-values type too few finite weighted medians"
 	pval <- inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 5L), control = edi_control(min_number_usable_samples = 3L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_identical(
-		inf$get_nonestimable_reason(),
+		attr(pval, "nonestimable_reason"),
 		"bayesian_bootstrap_too_few_finite_estimates"
 	)
 })

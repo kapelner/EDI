@@ -73,139 +73,6 @@ InferenceMixinKKGEEShared = list(
 			private$cached_values$nonestimable_reason = if (is.finite(private$cached_values$beta_hat_T)) NULL else "weighted_gee_estimate_unavailable"
 			private$cached_values$nonestimable_stage = if (is.finite(private$cached_values$beta_hat_T)) NULL else "estimate"
 			private$cached_values$beta_hat_T
-		},
-		#' @description Computes a \eqn{1-\alpha} level confidence interval for the
-		#'   GEE treatment-effect estimate \eqn{\hat\beta_T} (see
-		#'   \code{$compute_estimate()} for the full model). The standard error is
-		#'   the GEE sandwich (robust) standard error — from \code{geepack}'s
-		#'   \code{"san.se"} when the \code{geepack} fallback path is used, or the
-		#'   internal Rcpp solver's own robust covariance otherwise — with
-		#'   \code{df = Inf} (a normal, not \eqn{t}, critical value), unless
-		#'   jackknife-based Wald calibration is in effect for this class (see
-		#'   \code{private$use_kk_gee_jackknife_wald_calibration()}), in which case
-		#'   the interval is computed from the jackknife variance estimate instead.
-		#'   For the binomial/logit classes (\code{InferenceIncidKKGEE},
-		#'   \code{InferencePropKKGEE}) the interval is \code{c(NA, NA)} under
-		#'   (quasi-)complete separation, with an \code{edi_logistic_separation_warning}.
-		#' @param alpha The confidence level in the computed confidence
-		#'   interval is 1 - \code{alpha}. The default is 0.05.
-		#' @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
-		#'   \alpha} confidence interval for the treatment effect (names are the percentiles, e.g.
-		#'   \code{"2.5\%"} and \code{"97.5\%"}), from the GEE sandwich standard error or, where in
-		#'   effect, the jackknife variance. The bounds are \code{NA} when the standard error cannot be
-		#'   computed.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			if (should_run_asserts()) {
-				assert_open_unit_interval(alpha)
-			}
-			if (private$use_kk_gee_jackknife_wald_calibration()) {
-				return(private$compute_kk_gee_jackknife_wald_confidence_interval(alpha = alpha))
-			}
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Computes a two-sided Wald p-value testing \eqn{H_0:
-		#'   \beta_T = \code{delta}}, from the same GEE sandwich standard error
-		#'   used by \code{$compute_asymp_confidence_interval()} (or jackknife-based
-		#'   calibration, if in effect for this class — see that method's
-		#'   documentation). Any finite \code{delta} is tested (the Wald statistic is \eqn{(\hat\beta_T - \code{delta}) / \widehat{\mathrm{SE}}}). For the binomial/logit
-		#'   classes the p-value is \code{NA} under (quasi-)complete separation, with an
-		#'   \code{edi_logistic_separation_warning} (the sandwich SE is degenerate there).
-		#' @param delta The null difference to test against. For any treatment
-		#'   effect at all this is set to zero (the default); any finite value is tested
-		#'   (v1.1.0-TODO-291).
-		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis that the
-		#'   treatment effect equals \code{delta}, or \code{NA_real_} when it cannot be computed.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			if (private$use_kk_gee_jackknife_wald_calibration()) {
-				return(private$compute_kk_gee_jackknife_wald_two_sided_pval(delta = delta))
-			}
-			private$shared(estimate_only = FALSE)
-			# v1.1.0-TODO-291: the Wald statistic is (beta_hat_T - delta) / s_beta_hat_T for any delta; this used to
-			# refuse a nonzero delta (an error with assertions on, a bare NA with them off).
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-		},
-		#' @description Computes a randomization p-value for the GEE treatment effect,
-		#'   as \code{\link[EDI:InferenceRand]{InferenceRand}} does, with these
-		#'   differences. For an incidence response a non-zero \code{delta} is refused
-		#'   unless a custom randomization statistic is set. For an incidence response
-		#'   under Zhang randomization inference, an explicit \code{type} returns the
-		#'   corresponding exact test; otherwise (and for every other response type) the
-		#'   p-value comes from the randomization draws, and \code{type} or
-		#'   \code{args_for_type} are rejected for non-incidence responses. The cached
-		#'   reference distribution is not reused across \code{delta} values by an
-		#'   affine shift, because each \code{delta} requires refitting the GEE.
-		#' @param r Number of randomization vectors. Default 501.
-		#' @param delta Null treatment-effect value. Default 0.
-		#' @param transform_responses Response transformation: \code{"none"} (default),
-		#'   \code{"log"} or \code{"logit"}; see
-		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}. Not supported for incidence
-		#'   randomization inference with the Zhang method.
-		#' @param na.rm Drop non-finite reference statistics; must be a flag. Default \code{TRUE}.
-		#' @param show_progress Show a progress bar. Default \code{TRUE}.
-		#' @param permutations Pre-computed permutations, or \code{NULL} (default) to draw
-		#'   them from the design; see \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		#' @param type Exact-test type for incidence responses with Zhang randomization
-		#'   inference; \code{NULL} (default) uses the randomization draws. Rejected for
-		#'   non-incidence responses.
-		#' @param args_for_type Arguments for \code{type}; \code{NULL} (default) for none.
-		#' @param zero_one_logit_clamp Clamping distance from 0/1 for the \code{"logit"}
-		#'   transform. Default \code{.Machine$double.eps}.
-		#' @param alternative One of \code{"two.sided"} (default), \code{"greater"} or
-		#'   \code{"less"}; see \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		#' @return The p-value, a number in (0, 1], or \code{NA} if it cannot be computed.
-		compute_rand_two_sided_pval = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, args_for_type = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
-			edi_estimate_type_gate(self, private, "other", "compute_rand_two_sided_pval")
-			# v1.0.6-TODO-209: `alternative` as in InferenceRand's method (one-sided
-			# tail from the same draws); this override used to reject it.
-			alternative = match.arg(alternative, c("two.sided", "greater", "less"))
-			# Owner ruling 2026-12-03: refused through the registry (EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED).
-			edi_stop_nonzero_delta_unsupported(self, "randomization_test", delta,
-				exempt = !is.null(private$custom_randomization_statistic_function))
-			private$assert_design_supports_randomization_draw("Randomization inference")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE) # v1.0.6-TODO-58
-				assertFlag(na.rm)
-			}
-			# v1.0.6-TODO-202: the `type` dispatch and the refusals below are behaviour, not
-			# assertions, so they run whatever the assertion setting.
-			if (private$should_use_zhang_incidence_randomization() && !identical(transform_responses, "none")) {
-				edi_raise_unsupported_procedure_message(self, "randomization_test", "transform_responses_incidence_not_supported", "transform_responses is not supported for incidence randomization inference.")
-			}
-			# Exact incidence tests only when explicitly requested via `type`; the
-			# default p-value always comes from the randomization draws.
-			if (!is.null(type) && private$should_use_zhang_incidence_randomization()){
-				rand_type = type
-				exact_args = private$normalize_exact_inference_args(
-					rand_type,
-					args_for_type = args_for_type
-				)
-				return(private$compute_exact_two_sided_pval_rand(rand_type, delta, exact_args))
-			}
-			private$assert_no_incidence_only_randomization_args(private$des_obj_priv_int$response_type, type, args_for_type)
-			# DECISION-v1.0.6-TODO-373 (a) (owner 2026-12-03): no incidence refusal here. The p-value comes from the
-			# design's redraws as in the base method (exact under the sharp null at delta = 0); nonzero delta is
-			# refused above by edi_stop_nonzero_delta_unsupported().
-			transform_responses = resolve_randomization_pval_transform(transform_responses, private)
-			permutations = normalize_randomization_permutations(permutations, private$n, r)
-			# v1.2.0-TODO-263: a supplied full enumeration holds the realized allocation; drop one copy.
-			enum = rand_drop_realized_from_enumeration(permutations, private$w, r)
-			permutations = enum$permutations; r = enum$r
-			mc_control_for_perms = private$randomization_mc_control
-			defer_permutation_generation_for_mc =
-				is.null(permutations) &&
-				private$sequential_mc_control_enabled(mc_control_for_perms) &&
-				as.integer(mc_control_for_perms$mc_batch_size) < as.integer(r) &&
-				!private$rand_draws_depend_on_delta()
-			if (is.null(permutations) && !defer_permutation_generation_for_mc) permutations = private$generate_permutations(r)
-			cache_key = private$build_randomization_distribution_cache_key(r, delta, transform_responses, permutations)
-			compute_randomization_pval_from_draws(self, private, r, delta, transform_responses,
-				show_progress, permutations, cache_key, zero_one_logit_clamp, alternative, cache_affine = FALSE)
 		}
 	),
 	private = list(
@@ -219,7 +86,7 @@ InferenceMixinKKGEEShared = list(
 		},
 		compute_kk_gee_jackknife_wald_two_sided_pval = function(delta = 0){
 			p = tryCatch(
-				self$compute_jackknife_wald_two_sided_pval(delta = delta),
+				private$compute_jackknife_wald_two_sided_pval_private(delta = delta),
 				error = function(e) NA_real_
 			)
 			if (!is.finite(p) || p < 0 || p > 1) {
@@ -230,7 +97,7 @@ InferenceMixinKKGEEShared = list(
 		},
 		compute_kk_gee_jackknife_wald_confidence_interval = function(alpha = 0.05){
 			ci = tryCatch(
-				self$compute_jackknife_wald_confidence_interval(alpha = alpha),
+				private$compute_jackknife_wald_confidence_interval_private(alpha = alpha),
 				error = function(e) c(NA_real_, NA_real_)
 			)
 			if (length(ci) < 2L || any(!is.finite(ci[1:2])) || ci[1] > ci[2]) {
@@ -449,6 +316,20 @@ InferenceMixinKKGEEShared = list(
 			private$clear_nonestimable_state()
 			mod = private$fit_gee_with_fallback(std_err = !estimate_only, estimate_only = estimate_only)
 			if (is.null(mod)){
+				# v1.1.0-TODO-302: with no geepack fallback, a logit fit on separated data fails in C++ rather than
+				# stopping at a huge coefficient. Say why: one classed separation warning per object (silent inside
+				# resampling) and reason kk_gee_logistic_separation, from the exact data check.
+				# Warn on the full (SE) fit only, as the fitted-model check below does: estimate-only fits run after
+				# cache resets that clear the once-per-object flag, and would warn again.
+				if (private$gee_uses_logit_link() && isTRUE(private$gee_data_separated_without_fit())) {
+					if (!estimate_only) edi_warn_separation_once(self, private,
+						"the GEE fit did not converge", "logit", estimate_na = TRUE, advice = paste0(
+						"Use a randomization test (compute_pval(procedure = edi_randomization())), an exact incidence method, or fewer covariates."))
+					# Full fit only: the jackknife hook reads this flag, and must otherwise run the full fit (which warns).
+					if (!estimate_only) private$cached_values$gee_full_fit_separated = TRUE
+					private$cache_nonestimable_estimate("kk_gee_logistic_separation")
+					return(invisible(NULL))
+				}
 				private$cache_nonestimable_estimate("kk_gee_fit_failed")
 				return(invisible(NULL))
 			}
@@ -506,7 +387,7 @@ InferenceMixinKKGEEShared = list(
 				if (!is.na(n_extreme) && n_extreme > 0L && !isFALSE(private$gee_fit_data_separated(mod))) {
 					edi_warn_logistic_separation_once(self, private, matrix(eta, ncol = 1L), 1, advice = paste0(
 						"The sandwich standard error is degenerate, so the asymptotic p-value and confidence interval are ",
-						"returned as NA. Use a randomization test (compute_rand_two_sided_pval()), an exact incidence ",
+						"returned as NA. Use a randomization test (compute_pval(procedure = edi_randomization())), an exact incidence ",
 						"method, or fewer covariates."
 					))
 					private$cached_values$gee_full_fit_separated = TRUE
@@ -541,6 +422,14 @@ InferenceMixinKKGEEShared = list(
 		# v1.0.6-TODO-173: exact separation check of the data a GEE fit used
 		# (design incl. intercept, response): TRUE / FALSE, or NA when the
 		# design or response cannot be recovered from the fit.
+		# Exact separation check on the fit data alone (intercept + predictors, all subjects), for when there is no
+		# fitted model to read them from (v1.1.0-TODO-302). NA when the check cannot be run.
+		gee_data_separated_without_fit = function(){
+			fit_data = tryCatch(private$build_gee_fit_data(include_reservoir = TRUE), error = function(e) NULL)
+			if (is.null(fit_data)) return(NA)
+			X = cbind(`(Intercept)` = 1, as.matrix(fit_data$dat))
+			tryCatch(edi_binary_data_separated(X, as.numeric(fit_data$y_sorted)), error = function(e) NA)
+		},
 		gee_fit_data_separated = function(mod){
 			if (is.null(mod)) return(NA)
 			if (inherits(mod, "geeglm")) {
@@ -654,8 +543,12 @@ InferenceMixinKKGEEShared = list(
 					res$y_fit = as.numeric(fit_data$y_sorted)
 					return(res)
 				}
+				# v1.1.0-TODO-302 (owner ruling 2026-12-06, DECISION-v1.1.0-TODO-302): no geepack fallback when the
+				# C++ fit fails. geepack can loop forever inside its compiled solver (no `maxit` bounds it), so a
+				# failed C++ fit is a failed fit: NULL, then NA with reason kk_gee_fit_failed.
+				return(NULL)
 			}
-			# Fallback to geepack
+			# use_rcpp = FALSE: geepack is the engine (DECISION-v1.1.0-TODO-302b), never on a one-valued response.
 			if (private$gee_response_is_constant(fit_data$y_sorted)) return(NULL)
 			std_err_arg = if (is.character(std_err)) std_err[1] else "san.se"
 			tryCatch({
@@ -813,6 +706,139 @@ InferenceMixinKKGEEShared = list(
 			if (fam$family == "binomial") return("binomial")
 			if (fam$family == "poisson") return("poisson")
 			"gaussian"
+		},
+		# @description Computes a \eqn{1-\alpha} level confidence interval for the
+		#   GEE treatment-effect estimate \eqn{\hat\beta_T} (see
+		#   \code{$compute_estimate()} for the full model). The standard error is
+		#   the GEE sandwich (robust) standard error — from \code{geepack}'s
+		#   \code{"san.se"} when \code{use_rcpp = FALSE}, or the
+		#   internal Rcpp solver's own robust covariance otherwise — with
+		#   \code{df = Inf} (a normal, not \eqn{t}, critical value), unless
+		#   jackknife-based Wald calibration is in effect for this class (see
+		#   \code{private$use_kk_gee_jackknife_wald_calibration()}), in which case
+		#   the interval is computed from the jackknife variance estimate instead.
+		#   For the binomial/logit classes (\code{InferenceIncidKKGEE},
+		#   \code{InferencePropKKGEE}) the interval is \code{c(NA, NA)} under
+		#   (quasi-)complete separation, with an \code{edi_logistic_separation_warning}.
+		# @param alpha The confidence level in the computed confidence
+		#   interval is 1 - \code{alpha}. The default is 0.05.
+		# @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
+		#   \alpha} confidence interval for the treatment effect (names are the percentiles, e.g.
+		#   \code{"2.5\%"} and \code{"97.5\%"}), from the GEE sandwich standard error or, where in
+		#   effect, the jackknife variance. The bounds are \code{NA} when the standard error cannot be
+		#   computed.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			if (private$use_kk_gee_jackknife_wald_calibration()) {
+				return(private$compute_kk_gee_jackknife_wald_confidence_interval(alpha = alpha))
+			}
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Computes a two-sided Wald p-value testing \eqn{H_0:
+		#   \beta_T = \code{delta}}, from the same GEE sandwich standard error
+		#   used by \code{$compute_asymp_confidence_interval()} (or jackknife-based
+		#   calibration, if in effect for this class — see that method's
+		#   documentation). Any finite \code{delta} is tested (the Wald statistic is \eqn{(\hat\beta_T - \code{delta}) / \widehat{\mathrm{SE}}}). For the binomial/logit
+		#   classes the p-value is \code{NA} under (quasi-)complete separation, with an
+		#   \code{edi_logistic_separation_warning} (the sandwich SE is degenerate there).
+		# @param delta The null difference to test against. For any treatment
+		#   effect at all this is set to zero (the default); any finite value is tested
+		#   (v1.1.0-TODO-291).
+		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis that the
+		#   treatment effect equals \code{delta}, or \code{NA_real_} when it cannot be computed.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			if (private$use_kk_gee_jackknife_wald_calibration()) {
+				return(private$compute_kk_gee_jackknife_wald_two_sided_pval(delta = delta))
+			}
+			private$shared(estimate_only = FALSE)
+			# v1.1.0-TODO-291: the Wald statistic is (beta_hat_T - delta) / s_beta_hat_T for any delta; this used to
+			# refuse a nonzero delta (an error with assertions on, a bare NA with them off).
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+		},
+		# @description Computes a randomization p-value for the GEE treatment effect,
+		#   as \code{\link[EDI:InferenceRand]{InferenceRand}} does, with these
+		#   differences. For an incidence response a non-zero \code{delta} is refused
+		#   unless a custom randomization statistic is set. For an incidence response
+		#   under Zhang randomization inference, an explicit \code{type} returns the
+		#   corresponding exact test; otherwise (and for every other response type) the
+		#   p-value comes from the randomization draws, and \code{type} or
+		#   \code{args_for_type} are rejected for non-incidence responses. The cached
+		#   reference distribution is not reused across \code{delta} values by an
+		#   affine shift, because each \code{delta} requires refitting the GEE.
+		# @param r Number of randomization vectors. Default 501.
+		# @param delta Null treatment-effect value. Default 0.
+		# @param transform_responses Response transformation: \code{"none"} (default),
+		#   \code{"log"} or \code{"logit"}; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}. Not supported for incidence
+		#   randomization inference with the Zhang method.
+		# @param na.rm Drop non-finite reference statistics; must be a flag. Default \code{TRUE}.
+		# @param show_progress Show a progress bar. Default \code{TRUE}.
+		# @param permutations Pre-computed permutations, or \code{NULL} (default) to draw
+		#   them from the design; see \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		# @param type Exact-test type for incidence responses with Zhang randomization
+		#   inference; \code{NULL} (default) uses the randomization draws. Rejected for
+		#   non-incidence responses.
+		# @param args_for_type Arguments for \code{type}; \code{NULL} (default) for none.
+		# @param zero_one_logit_clamp Clamping distance from 0/1 for the \code{"logit"}
+		#   transform. Default \code{.Machine$double.eps}.
+		# @param alternative One of \code{"two.sided"} (default), \code{"greater"} or
+		#   \code{"less"}; see \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		# @return The p-value, a number in (0, 1], or \code{NA} if it cannot be computed.
+		compute_rand_two_sided_pval_private = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, args_for_type = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_two_sided_pval")
+			# v1.0.6-TODO-209: `alternative` as in InferenceRand's method (one-sided
+			# tail from the same draws); this override used to reject it.
+			alternative = match.arg(alternative, EDI_UNIFIED_VERB_SCHEMA$alternative$values)
+			# Owner ruling 2026-12-03: refused through the registry (EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED).
+			edi_stop_nonzero_delta_unsupported(self, "randomization_test", delta,
+				exempt = !is.null(private$custom_randomization_statistic_function))
+			private$assert_design_supports_randomization_draw("Randomization inference")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE) # v1.0.6-TODO-58
+				assertFlag(na.rm)
+			}
+			# v1.0.6-TODO-202: the `type` dispatch and the refusals below are behaviour, not
+			# assertions, so they run whatever the assertion setting.
+			if (private$should_use_zhang_incidence_randomization() && !identical(transform_responses, "none")) {
+				edi_raise_unsupported_procedure_message(self, "randomization_test", "transform_responses_incidence_not_supported", "transform_responses is not supported for incidence randomization inference.")
+			}
+			# Exact incidence tests only when explicitly requested via `type`; the
+			# default p-value always comes from the randomization draws.
+			if (!is.null(type) && private$should_use_zhang_incidence_randomization()){
+				rand_type = type
+				exact_args = private$normalize_exact_inference_args(
+					rand_type,
+					args_for_type = args_for_type
+				)
+				return(private$compute_exact_two_sided_pval_rand(rand_type, delta, exact_args))
+			}
+			private$assert_no_incidence_only_randomization_args(private$des_obj_priv_int$response_type, type, args_for_type)
+			# DECISION-v1.0.6-TODO-373 (a) (owner 2026-12-03): no incidence refusal here. The p-value comes from the
+			# design's redraws as in the base method (exact under the sharp null at delta = 0); nonzero delta is
+			# refused above by edi_stop_nonzero_delta_unsupported().
+			transform_responses = resolve_randomization_pval_transform(transform_responses, private)
+			permutations = normalize_randomization_permutations(permutations, private$n, r)
+			# v1.2.0-TODO-263: a supplied full enumeration holds the realized allocation; drop one copy.
+			enum = rand_drop_realized_from_enumeration(permutations, private$w, r)
+			permutations = enum$permutations; r = enum$r
+			mc_control_for_perms = private$randomization_mc_control
+			defer_permutation_generation_for_mc =
+				is.null(permutations) &&
+				private$sequential_mc_control_enabled(mc_control_for_perms) &&
+				as.integer(mc_control_for_perms$mc_batch_size) < as.integer(r) &&
+				!private$rand_draws_depend_on_delta()
+			if (is.null(permutations) && !defer_permutation_generation_for_mc) permutations = private$generate_permutations(r)
+			cache_key = private$build_randomization_distribution_cache_key(r, delta, transform_responses, permutations)
+			compute_randomization_pval_from_draws(self, private, r, delta, transform_responses,
+				show_progress, permutations, cache_key, zero_one_logit_clamp, alternative, cache_affine = FALSE)
 		}
 	)
 )
@@ -829,12 +855,12 @@ kk_binomial_gee_private = function(response_type) {
 kk_binomial_gee_overrides = list(
 	public = c(
 		"compute_estimate",
-		"compute_estimate_with_bootstrap_weights",
-		"compute_asymp_confidence_interval",
-		"compute_asymp_two_sided_pval",
-		"compute_rand_two_sided_pval"
+		"compute_estimate_with_bootstrap_weights"
 	),
 	private = c(
+		"compute_asymp_confidence_interval_private",
+		"compute_asymp_two_sided_pval_private",
+		"compute_rand_two_sided_pval_private",
 		"shared",
 		"resolve_jackknife_unit",
 		"jackknife_block_size_gt_one_unsupported",

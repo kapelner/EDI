@@ -28,13 +28,13 @@ test_that("max_resample_attempts must be a positive integer; exhausted redraws g
 	expect_error(InferencePropGCompMeanDiff$new(f$des, max_resample_attempts = 0L), "max_resample_attempts")
 	expect_error(InferencePropGCompMeanDiff$new(f$des, max_resample_attempts = 1.5), "max_resample_attempts")
 	inf <- InferencePropGCompMeanDiff$new(f$des, model_formula = ~ x)
-	expect_error(inf$approximate_bootstrap_distribution_beta_hat_T(B = 3, show_progress = FALSE, max_resample_attempts = 0), "max_resample_attempts")
+	expect_error(edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = 3, show_progress = FALSE, max_resample_attempts = 0), "max_resample_attempts")
 	# min_group_n = n fails every draw's screening; one attempt per replicate, so every replicate is NA.
-	b <- inf$approximate_bootstrap_distribution_beta_hat_T(B = 9, show_progress = FALSE, max_resample_attempts = 1, min_group_n = f$n)
+	b <- edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = 9, show_progress = FALSE, max_resample_attempts = 1, min_group_n = f$n)
 	expect_length(b, 9L)
 	expect_true(all(is.na(b)))
 	# With the ordinary screen the same call gives finite replicates.
-	b_ok <- inf$approximate_bootstrap_distribution_beta_hat_T(B = 9, show_progress = FALSE, max_resample_attempts = 1)
+	b_ok <- edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = 9, show_progress = FALSE, max_resample_attempts = 1)
 	expect_true(any(is.finite(b_ok)))
 })
 

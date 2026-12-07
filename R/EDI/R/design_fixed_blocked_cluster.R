@@ -34,7 +34,7 @@
 #' \code{equal_block_sizes} or \code{B_target} argument.) Each cluster must lie within a
 #' single block; \code{assign_w_to_all_subjects()} errors when a cluster spans two blocks.
 #'
-#' \strong{Jackknife.} The jackknife (\code{compute_jackknife_*()}) returns \code{NA} with
+#' \strong{Jackknife.} The jackknife (\code{edi_jackknife()}) returns \code{NA} with
 #' an \code{edi_procedure_na_warning} for \code{unit = "auto"} (which resolves to
 #' \code{"cluster"}), \code{"cluster"} and \code{"observation"}: on a blocking design whose
 #' blocks hold more than one subject EDI has no stratified leave-one-cluster-out

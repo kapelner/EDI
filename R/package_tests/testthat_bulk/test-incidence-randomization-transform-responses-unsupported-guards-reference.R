@@ -23,11 +23,13 @@ test_that("InferenceIncidLogRegr (via InferenceRandCI's own guard) rejects a non
 
 	inf <- InferenceIncidLogRegr$new(des, verbose = FALSE)
 	expect_true(inf$.__enclos_env__$private$should_use_zhang_incidence_randomization())
-	expect_error(
-		inf$compute_pval(procedure = edi_randomization(r = 50L, shift = "multiplicative"), control = edi_control(show_progress = FALSE)),
-		"transform_responses is not supported for incidence randomization inference.",
-		fixed = TRUE
-	)
+	# v1.1.0-TODO-299 Phase 4 item R2 (DECISION-v1.1.0-TODO-299t (c)): edi_randomization() takes no `shift`
+	# (1.0.x transform_responses); an incidence estimand keeps the additive shift, so a non-additive shift cannot
+	# be asked for, and the registry predicate still refuses one under the Zhang conditions.
+	expect_error(edi_randomization(r = 50L, shift = "multiplicative"))
+	sp <- EDI:::edi_validate_call("pval", inf, list(procedure = edi_randomization(r = 50L)))$spec
+	expect_identical(attr(sp, "rand_shift"), "additive")
+	expect_false(get("rand_shift_domain", envir = EDI:::EDI_UNIFIED_PREDICATES)$fn(inf, "multiplicative"))
 })
 
 test_that("InferenceIncidKKGEE (via the KK-GEE shared mixin's own copy of the guard) rejects a non-'none' transform_responses under Zhang-eligible conditions", {
@@ -40,11 +42,13 @@ test_that("InferenceIncidKKGEE (via the KK-GEE shared mixin's own copy of the gu
 
 	inf <- InferenceIncidKKGEE$new(des, verbose = FALSE)
 	expect_true(inf$.__enclos_env__$private$should_use_zhang_incidence_randomization())
-	expect_error(
-		inf$compute_pval(procedure = edi_randomization(r = 50L, shift = "multiplicative"), control = edi_control(show_progress = FALSE)),
-		"transform_responses is not supported for incidence randomization inference.",
-		fixed = TRUE
-	)
+	# v1.1.0-TODO-299 Phase 4 item R2 (DECISION-v1.1.0-TODO-299t (c)): edi_randomization() takes no `shift`
+	# (1.0.x transform_responses); an incidence estimand keeps the additive shift, so a non-additive shift cannot
+	# be asked for, and the registry predicate still refuses one under the Zhang conditions.
+	expect_error(edi_randomization(r = 50L, shift = "multiplicative"))
+	sp <- EDI:::edi_validate_call("pval", inf, list(procedure = edi_randomization(r = 50L)))$spec
+	expect_identical(attr(sp, "rand_shift"), "additive")
+	expect_false(get("rand_shift_domain", envir = EDI:::EDI_UNIFIED_PREDICATES)$fn(inf, "multiplicative"))
 })
 
 test_that("transform_responses = 'none' (the default) never triggers either guard", {

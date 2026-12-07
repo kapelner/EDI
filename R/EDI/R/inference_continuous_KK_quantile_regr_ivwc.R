@@ -87,16 +87,16 @@ InferenceContinKKQuantileRegrIVWC = define_inference_class(
 	metadata = list(likelihood_tier = "none"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_rand_confidence_interval",
-			"approximate_bootstrap_distribution_beta_hat_T",
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"compute_rand_confidence_interval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -111,9 +111,6 @@ InferenceContinKKQuantileRegrIVWC = define_inference_class(
 		)
 	),
 	public = list(
-		# Pinned from InferenceRand -- same flattened-super$ rationale as every
-		# other continuous/survival KK migration this stretch.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize continuous-response KK IVWC quantile-regression
 		#'   inference; see
 		#'   \code{\link[EDI:InferenceContinKKQuantileRegrIVWC]{InferenceContinKKQuantileRegrIVWC}}.
@@ -147,18 +144,21 @@ InferenceContinKKQuantileRegrIVWC = define_inference_class(
 		#' infer
 		#'
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE){
 			# Calls the KKQuantileRegrIVWC component's shared init logic via the
 			# free-function helper, not super$initialize() -- see
 			# .init_kk_quantile_regr_ivwc()'s comment in
 			# inference_all_KK_quantile_regr_ivwc_abstract.R (Lesson 1 corollary
 			# for two leaves sharing one component).
-			.init_kk_quantile_regr_ivwc(self, private, super, des_obj, model_formula, tau, identity, verbose, NULL, estimate_type = estimate_type)
+			.init_kk_quantile_regr_ivwc(self, private, super, des_obj, model_formula, tau, identity, verbose, NULL)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
 		}
+	),
+	private = list(
+		# Pinned from InferenceRand -- same flattened-super$ rationale as every
+		# other continuous/survival KK migration this stretch.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	)
 )

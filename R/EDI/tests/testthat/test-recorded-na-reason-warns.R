@@ -67,7 +67,8 @@ test_that("a bootstrap CI rejected as extreme warns with its recorded reason", {
 	expect_true(all(is.na(ci)))
 	expect_false(is.null(w))
 	expect_identical(w$reason, "bootstrap_extreme_confidence_interval")
-	expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason$bootstrap,
+	# v1.1.0-TODO-299: a verb call leaves the object's caches as they were; the reason is on the result.
+	expect_identical(attr(ci, "diagnostics")$procedure_failure_reason$bootstrap,
 		"bootstrap_extreme_confidence_interval")
 })
 

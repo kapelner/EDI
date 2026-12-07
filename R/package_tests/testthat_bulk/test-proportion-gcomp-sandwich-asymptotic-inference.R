@@ -10,6 +10,11 @@ library(EDI)
 # Existing coverage (test-proportion-gcomp-weighted-standardization-reference.R)
 # only exercises the estimate_only = TRUE bootstrap-weights point-estimate path,
 # which explicitly skips this covariance machinery.
+# v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299ac): the Wald calls go through the verbs. The class declares
+# "wald" again: edi_wald() runs its HC0 delta-method sandwich (compute_wald_*()), and the native
+# asymptotic test (edi_asymp(test = "native"), the "auto" default) runs compute_asymp_*(), as in 1.0.x.
+pg_wald <- function(inf, verb, ...) edi_result_strip(inf[[paste0("compute_", verb)]](..., procedure = edi_wald()))
+pg_native <- function(inf, verb, ...) edi_result_strip(inf[[paste0("compute_", verb)]](..., procedure = edi_asymp(test = "native")))
 
 prop_gcomp_asymp_fixture <- function(seed, ...) {
 	withr::local_seed(seed, .local_envir = parent.frame())
@@ -52,17 +57,19 @@ test_that("mean-difference sandwich estimate/SE/CI/p-value match an independent 
 	f <- prop_gcomp_asymp_fixture(99)
 	ref <- prop_gcomp_hc0_sandwich_reference(f)
 	est <- f$inf$compute_estimate(estimate_only = FALSE)
-	se <- f$inf$get_standard_error()
+	se <- pg_wald(f$inf, "se")
 	expect_equal(est, ref$md, tolerance = 1e-7)
 	expect_equal(se, ref$se_md, tolerance = 1e-7)
+	# The default SE is the sandwich Wald SE again (1.0.x), not the jackknife.
+	expect_equal(edi_result_strip(f$inf$compute_se()), se)
 	z <- qnorm(0.975)
-	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald()))), ref$md + c(-1, 1) * z * ref$se_md, tolerance = 1e-6)
-	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald())), 2 * pnorm(-abs(ref$md / ref$se_md)), tolerance = 1e-7)
-	# compute_asymp_two_sided_pval is documented to share the same contract as compute_wald_two_sided_pval.
-	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald())), edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald())))
+	expect_equal(unname(pg_native(f$inf, "ci", alpha = 0.05)), ref$md + c(-1, 1) * z * ref$se_md, tolerance = 1e-6)
+	expect_equal(pg_wald(f$inf, "pval", delta = 0), 2 * pnorm(-abs(ref$md / ref$se_md)), tolerance = 1e-7)
+	# The native asymptotic p-value shares the same contract as the Wald p-value.
+	expect_equal(pg_native(f$inf, "pval", delta = 0), pg_wald(f$inf, "pval", delta = 0))
 	# A nonzero null shifts the Wald statistic accordingly.
-	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.1, procedure = edi_wald())), 2 * pnorm(-abs((ref$md - 0.1) / ref$se_md)), tolerance = 1e-7)
-	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald()))), unname(edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald()))))
+	expect_equal(pg_wald(f$inf, "pval", delta = 0.1), 2 * pnorm(-abs((ref$md - 0.1) / ref$se_md)), tolerance = 1e-7)
+	expect_equal(unname(pg_wald(f$inf, "ci", alpha = 0.05)), unname(pg_native(f$inf, "ci", alpha = 0.05)))
 })
 
 test_that("degenerate cached standard error leaves the asymptotic CI/p-value non-estimable rather than erroring", {
@@ -70,9 +77,9 @@ test_that("degenerate cached standard error leaves the asymptotic CI/p-value non
 	f$inf$compute_estimate(estimate_only = FALSE)
 	priv <- f$inf$.__enclos_env__$private
 	priv$cached_values$se_md <- 0
-	expect_true(all(is.na(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald()))))
+	expect_true(all(is.na(suppressWarnings(pg_native(f$inf, "ci", alpha = 0.05)))))
 	priv$cached_values$se_md <- NA_real_
-	expect_true(is.na(f$inf$compute_pval(delta = 0, procedure = edi_wald())))
+	expect_true(is.na(suppressWarnings(pg_wald(f$inf, "pval", delta = 0))))
 })
 
 test_that("prob_clip_eps and prob_clip_strong_eps are validated to [0, 0.5) at construction", {
@@ -113,8 +120,9 @@ test_that("an empty variance cascade preserves the adjusted mean difference", {
 		expect_true(inf$is_nonestimable("se"))
 		expect_identical(inf$get_nonestimable_reason(), "variance_cascade_exhausted")
 		expect_identical(inf$get_standard_error(), NA_real_)
-		expect_true(all(is.na(inf$compute_ci(procedure = edi_wald()))))
-		expect_true(is.na(inf$compute_pval(delta = 0, procedure = edi_wald())))
+		expect_true(is.na(suppressWarnings(pg_wald(inf, "se"))))
+		expect_true(all(is.na(suppressWarnings(pg_native(inf, "ci")))))
+		expect_true(is.na(suppressWarnings(pg_wald(inf, "pval", delta = 0))))
 		expect_identical(inf$compute_estimate(), est)
 	}
 })

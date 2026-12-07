@@ -12,12 +12,12 @@
 #' variance-covariance matrix, \eqn{\widehat{\mathrm{Var}}(\widehat{\mathrm{md}}) =
 #' \nabla^\top \widehat{\mathrm{Var}}(\hat\theta) \nabla}. If that delta-method
 #' standard error is unavailable or non-finite, the Wald-style methods
-#' (\code{$compute_asymp_confidence_interval()}, \code{$compute_asymp_two_sided_pval()},
-#' \code{$compute_wald_confidence_interval()}, \code{$compute_wald_two_sided_pval()})
+#' (\code{$compute_ci()} and \code{$compute_pval()} with
+#' \code{procedure = edi_wald()})
 #' all return \code{NA}, with the reason recorded and an
 #' \code{edi_wald_unavailable_warning}; no bootstrap interval or p-value is
-#' substituted (they fell back to the bootstrap before EDI 1.0.6,
-#' ). Call \code{$compute_bootstrap_confidence_interval()} for a
+#' substituted (they fell back to the bootstrap before EDI 1.0.6).
+#' Call \code{$compute_ci(procedure = edi_bootstrap())} for a
 #' bootstrap interval.
 #'
 #' \strong{Small samples.} With unequal allocation (\code{prob_T = 0.2}, about
@@ -41,6 +41,20 @@
 #' inf$compute_estimate()
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here the null fit is the proportional-odds working model on the covariates
+#' and \eqn{r_i} its score of \eqn{\beta_T} (as for
+#' \code{InferenceOrdinalPropOddsRegr}): at \eqn{\beta_T = 0} the marginal mean
+#' difference is 0 whatever the other coefficients, so its gradient points along
+#' \eqn{\beta_T}.
 #' @eval rd_small_sample_section("InferenceOrdinalGCompMeanDiff")
 #' @export
 InferenceOrdinalGCompMeanDiff = define_inference_class(
@@ -54,10 +68,6 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 		"Wald"
 	),
 	public = list(
-		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
-		# @description Uses the shared randomization two-sided p-value contract; see
-		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize the ordinal g-computation (G-Comp) inference
 		#'   object for a completed design with an ordinal, uncensored response.
 		#' @param des_obj A completed \code{DesignSeqOneByOne} object with an ordinal response.
@@ -68,10 +78,8 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values by default.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -137,97 +145,15 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 				}, add = TRUE)
 			}
 			md_w
-		},
-		#' @description Computes a \eqn{1-\alpha} confidence interval for the
-		#'   G-Comp mean difference using the delta-method standard error (see
-		#'   class documentation); \code{NA} with an
-		#'   \code{edi_wald_unavailable_warning} if that standard error is
-		#'   unavailable. Identical to \code{$compute_wald_confidence_interval()}.
-		#' @param alpha The significance level (default 0.05).
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			edi_warn_cluster_independence_once(self, private, "wald")
-			if (should_run_asserts()) {
-				assert_open_unit_interval(alpha)
-			}
-			private$shared()
-			if (!private$has_finite_md_se()){
-				# v1.0.6-TODO-225: was a bootstrap fallback; a Wald request gets Wald or NA.
-				return(edi_wald_unavailable_na(self, private, alpha = alpha))
-			}
-			z_val = stats::qnorm(1 - alpha / 2)
-			ci = private$cached_values$md + c(-1, 1) * z_val * private$cached_values$se_md
-			names(ci) = edi_ci_names(alpha)
-			ci
-		},
-		#' @description Computes a two-sided Wald p-value testing \eqn{H_0:
-		#'   \mathrm{md} = \code{delta}} using the delta-method standard error (see
-		#'   class documentation); \code{NA} with an
-		#'   \code{edi_wald_unavailable_warning} if that standard error is
-		#'   unavailable. Identical to \code{$compute_wald_two_sided_pval()}.
-		#' @param delta The null treatment effect (default 0).
-		#' @template return-asymp-two-sided-pval
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			edi_warn_cluster_independence_once(self, private, "wald")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			if (!private$has_finite_md_se()){
-				# v1.0.6-TODO-225: was a bootstrap fallback; a Wald request gets Wald or NA.
-				return(edi_wald_unavailable_na(self, private))
-			}
-			z_val = (private$cached_values$md - delta) / private$cached_values$se_md
-			2 * stats::pnorm(-abs(z_val))
-		},
-		#' @description Identical to \code{$compute_asymp_confidence_interval()}
-		#'   (both compute the same delta-method-based Wald interval, \code{NA}
-		#'   when its standard error is unavailable); provided as an explicit alias for callers
-		#'   that want to name the Wald method directly rather than via the
-		#'   generic "asymptotic" dispatch.
-		#' @param alpha The significance level (default 0.05).
-		#' @template return-asymp-confidence-interval
-		compute_wald_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
-			edi_warn_cluster_independence_once(self, private, "wald")
-			if (should_run_asserts()) {
-				assert_open_unit_interval(alpha)
-			}
-			private$shared()
-			if (!private$has_finite_md_se()){
-				# v1.0.6-TODO-225: was a bootstrap fallback; a Wald request gets Wald or NA.
-				return(edi_wald_unavailable_na(self, private, alpha = alpha))
-			}
-			z_val = stats::qnorm(1 - alpha / 2)
-			ci = private$cached_values$md + c(-1, 1) * z_val * private$cached_values$se_md
-			names(ci) = edi_ci_names(alpha)
-			ci
-		},
-		#' @description Identical to \code{$compute_asymp_two_sided_pval()} (both
-		#'   compute the same delta-method-based Wald p-value, \code{NA} when its
-		#'   standard error is unavailable); provided as an explicit alias for callers that
-		#'   want to name the Wald method directly rather than via the generic
-		#'   "asymptotic" dispatch.
-		#' @param delta The null treatment effect (default 0).
-		#' @template return-asymp-two-sided-pval
-		compute_wald_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
-			edi_warn_cluster_independence_once(self, private, "wald")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			if (!private$has_finite_md_se()){
-				# v1.0.6-TODO-225: was a bootstrap fallback; a Wald request gets Wald or NA.
-				return(edi_wald_unavailable_na(self, private))
-			}
-			z_val = (private$cached_values$md - delta) / private$cached_values$se_md
-			2 * stats::pnorm(-abs(z_val))
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-6): the score randomization hook read by
+		# the shared compute_score_rand_pval(). The proportional-odds working model's score of beta_T: at beta_T = 0
+		# the marginal mean difference is 0 for every (alpha, gamma), so its gradient points along beta_T and the PO
+		# score is the statistic for the class's estimand (ordinal_rand_score_cumulative(private, "logit")).
+		rand_score_residuals = function() ordinal_rand_score_cached(private, "cumulative|logit",
+			function() ordinal_rand_score_cumulative(private, "logit")),
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
 			if (is.null(private$best_X_colnames)){
 				private$shared(estimate_only = TRUE)
@@ -477,16 +403,110 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 		get_degrees_of_freedom = function(){
 			private$shared(estimate_only = FALSE)
 			private$cached_values$df %||% NA_real_
+		},
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Computes a \eqn{1-\alpha} confidence interval for the
+		#   G-Comp mean difference using the delta-method standard error (see
+		#   class documentation); \code{NA} with an
+		#   \code{edi_wald_unavailable_warning} if that standard error is
+		#   unavailable. Identical to \code{$compute_wald_confidence_interval()}.
+		# @param alpha The significance level (default 0.05).
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_warn_cluster_independence_once(self, private, "wald")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$shared()
+			if (!private$has_finite_md_se()){
+				# v1.0.6-TODO-225: was a bootstrap fallback; a Wald request gets Wald or NA.
+				return(edi_wald_unavailable_na(self, private, alpha = alpha))
+			}
+			z_val = stats::qnorm(1 - alpha / 2)
+			ci = private$cached_values$md + c(-1, 1) * z_val * private$cached_values$se_md
+			names(ci) = edi_ci_names(alpha)
+			ci
+		},
+		# @description Computes a two-sided Wald p-value testing \eqn{H_0:
+		#   \mathrm{md} = \code{delta}} using the delta-method standard error (see
+		#   class documentation); \code{NA} with an
+		#   \code{edi_wald_unavailable_warning} if that standard error is
+		#   unavailable. Identical to \code{$compute_wald_two_sided_pval()}.
+		# @param delta The null treatment effect (default 0).
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			edi_warn_cluster_independence_once(self, private, "wald")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared()
+			if (!private$has_finite_md_se()){
+				# v1.0.6-TODO-225: was a bootstrap fallback; a Wald request gets Wald or NA.
+				return(edi_wald_unavailable_na(self, private))
+			}
+			z_val = (private$cached_values$md - delta) / private$cached_values$se_md
+			2 * stats::pnorm(-abs(z_val))
+		},
+		# @description Identical to \code{$compute_asymp_confidence_interval()}
+		#   (both compute the same delta-method-based Wald interval, \code{NA}
+		#   when its standard error is unavailable); provided as an explicit alias for callers
+		#   that want to name the Wald method directly rather than via the
+		#   generic "asymptotic" dispatch.
+		# @param alpha The significance level (default 0.05).
+		# @template return-asymp-confidence-interval
+		compute_wald_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
+			edi_warn_cluster_independence_once(self, private, "wald")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$shared()
+			if (!private$has_finite_md_se()){
+				# v1.0.6-TODO-225: was a bootstrap fallback; a Wald request gets Wald or NA.
+				return(edi_wald_unavailable_na(self, private, alpha = alpha))
+			}
+			z_val = stats::qnorm(1 - alpha / 2)
+			ci = private$cached_values$md + c(-1, 1) * z_val * private$cached_values$se_md
+			names(ci) = edi_ci_names(alpha)
+			ci
+		},
+		# @description Identical to \code{$compute_asymp_two_sided_pval()} (both
+		#   compute the same delta-method-based Wald p-value, \code{NA} when its
+		#   standard error is unavailable); provided as an explicit alias for callers that
+		#   want to name the Wald method directly rather than via the generic
+		#   "asymptotic" dispatch.
+		# @param delta The null treatment effect (default 0).
+		# @template return-asymp-two-sided-pval
+		compute_wald_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
+			edi_warn_cluster_independence_once(self, private, "wald")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared()
+			if (!private$has_finite_md_se()){
+				# v1.0.6-TODO-225: was a bootstrap fallback; a Wald request gets Wald or NA.
+				return(edi_wald_unavailable_na(self, private))
+			}
+			z_val = (private$cached_values$md - delta) / private$cached_values$se_md
+			2 * stats::pnorm(-abs(z_val))
 		}
 	),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_wald_confidence_interval", "compute_wald_two_sided_pval",
-			"compute_rand_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_wald_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_wald_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
 			"get_standard_error", "get_degrees_of_freedom",
 			"compute_treatment_estimate_during_randomization_inference",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",

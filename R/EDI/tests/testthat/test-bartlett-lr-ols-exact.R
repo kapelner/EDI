@@ -42,7 +42,7 @@ test_that("InferenceContinKKOLSOneLik opts in to exact Bartlett and advertises t
 	inf <- make_kk_ols_inference(seed = 101)
 	priv <- inf$.__enclos_env__$private
 	expect_true(isTRUE(priv$supports_bartlett_likelihood_ratio_exact()))
-	expect_true("lik_ratio_bartlett_exact" %in% inf$get_supported_testing_types())
+	expect_true("lik_ratio_bartlett_exact" %in% edi_test_removed_method(inf, "get_supported_testing_types")())
 })
 
 test_that("Exact Bartlett p-value matches base R lm()'s classical t-test p-value exactly", {

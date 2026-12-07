@@ -24,8 +24,8 @@ make_incid_wald_legacy_generator = function() {
 				# component, whose Welch-t versions would otherwise win and silently
 				# ignore those overrides -- the same collision the migrated class
 				# pins away (see InferenceIncidWald's own documentation).
-				compute_asymp_confidence_interval = EDI:::InferenceAsymp$public_methods$compute_asymp_confidence_interval,
-				compute_asymp_two_sided_pval = EDI:::InferenceAsymp$public_methods$compute_asymp_two_sided_pval,
+				compute_asymp_confidence_interval = EDI:::InferenceAsymp$private_methods$compute_asymp_confidence_interval_private,
+				compute_asymp_two_sided_pval = EDI:::InferenceAsymp$private_methods$compute_asymp_two_sided_pval_private,
 				initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
 				if (EDI:::should_run_asserts()) {
 					EDI:::assertResponseType(des_obj$get_response_type(), "incidence")

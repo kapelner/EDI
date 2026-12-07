@@ -44,11 +44,11 @@ test_that("all concrete inference classes compose the BRT layer's capabilities",
 	expect_true(inf$supports("nonparametric_bootstrap"))
 	expect_true(inf$supports("randomization_bootstrap"))
 	expect_true(inf$supports("bayesian_bootstrap"))
-	expect_true(is.function(inf$approximate_bootstrap_distribution_beta_hat_T))
-	expect_true(is.function(inf$compute_bayesian_bootstrap_two_sided_pval))
-	expect_true(is.function(inf$compute_rand_bootstrap_two_sided_pval))
-	expect_true(is.function(inf$compute_rand_bootstrap_confidence_interval))
-	expect_true(is.function(inf$approximate_rand_bootstrap_distribution_beta_hat_T))
+	expect_true(is.function(edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")))
+	expect_true(is.function(edi_test_removed_method(inf, "compute_bayesian_bootstrap_two_sided_pval")))
+	expect_true(is.function(edi_test_removed_method(inf, "compute_rand_bootstrap_two_sided_pval")))
+	expect_true(is.function(edi_test_removed_method(inf, "compute_rand_bootstrap_confidence_interval")))
+	expect_true(is.function(edi_test_removed_method(inf, "approximate_rand_bootstrap_distribution_beta_hat_T")))
 })
 
 test_that("BRT null distribution has B finite draws and is centered near zero under the null", {
@@ -114,7 +114,7 @@ test_that("BRT p-value at delta equal to the true effect is not rejected", {
 test_that("BRT debug mode returns per-iteration diagnostics", {
 	des = build_brt_design(function() DesignFixedBernoulli$new(response_type = "continuous", n = n_brt), 0)
 	inf = new_brt_inference(des)
-	dbg = inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 11, debug = TRUE, show_progress = FALSE)
+	dbg = edi_test_removed_method(inf, "approximate_rand_bootstrap_distribution_beta_hat_T")(B = 11, debug = TRUE, show_progress = FALSE)
 	expect_named(dbg, c("values", "errors", "warnings", "num_errors", "num_warnings",
 		"prop_iterations_with_errors", "prop_iterations_with_warnings", "prop_illegal_values"),
 		ignore.order = TRUE)
@@ -312,7 +312,7 @@ test_that("SMC short-circuit returns same p-value when full distribution is alre
 	inf = new_brt_inference(des)
 	# Pre-compute full distribution at delta = 0
 	draws = inf$.__enclos_env__$private$generate_rand_bootstrap_draws(61L, materialize_w = TRUE)
-	t0s_full = inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 61, delta = 0, rand_bootstrap_draws = draws)
+	t0s_full = edi_test_removed_method(inf, "approximate_rand_bootstrap_distribution_beta_hat_T")(B = 61, delta = 0, rand_bootstrap_draws = draws)
 	p_full = edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = 61), control = edi_control(show_progress = FALSE)))
 	# Activate SMC and call again — the short-circuit should hit the cache and return same value
 	inf$.__enclos_env__$private$brt_mc_control = list(
@@ -646,7 +646,7 @@ test_that("smoothed draws bypass the C++ fast kernel (smooth_noise field present
 	draws = inf$.__enclos_env__$private$generate_rand_bootstrap_draws(51L, materialize_w = FALSE)
 	for (b in seq_along(draws)) draws[[b]][["smooth_noise"]] = rnorm(n_int, 0, 0.1)
 	# approximate_rand_bootstrap_distribution_beta_hat_T should still return a numeric vector
-	t0s = inf$approximate_rand_bootstrap_distribution_beta_hat_T(
+	t0s = edi_test_removed_method(inf, "approximate_rand_bootstrap_distribution_beta_hat_T")(
 		B = 51L, delta = 0, transform_responses = "none",
 		rand_bootstrap_draws = draws, show_progress = FALSE
 	)

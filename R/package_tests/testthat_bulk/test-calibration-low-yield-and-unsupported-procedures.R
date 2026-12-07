@@ -152,7 +152,7 @@ test_that("roster and runner skip the tasks a class declares never estimable; a 
 	des = sc$cal_study_throwaway_design("proportion", "DesignFixedBernoulli", 50L)
 	inf = InferencePropFractionalLogit$new(des)
 	tk = sc$cal_study_task_list(des, "InferencePropFractionalLogit")
-	refused = setdiff(sc$CAL_STUDY_TESTING_TYPE_PROCEDURES, inf$get_supported_testing_types())
+	refused = setdiff(sc$CAL_STUDY_TESTING_TYPE_PROCEDURES, edi_test_removed_method(inf, "get_supported_testing_types")())
 	expect_false(any(vapply(tk, `[[`, "", "method") %in% refused))
 	un = attr(tk, "unsupported")
 	expect_true(all(un$method %in% refused))
@@ -162,7 +162,7 @@ test_that("roster and runner skip the tasks a class declares never estimable; a 
 	expect_identical(r$n_size[r$inf_class == "InferencePropFractionalLogit"], length(tk))
 	# A class that supports the testing types keeps them.
 	tk_beta = sc$cal_study_task_list(des, "InferencePropBetaRegr")
-	types_beta = InferencePropBetaRegr$new(des)$get_supported_testing_types()
+	types_beta = edi_test_removed_method(InferencePropBetaRegr$new(des), "get_supported_testing_types")()
 	expect_identical(sort(intersect(unique(vapply(tk_beta, `[[`, "", "method")), sc$CAL_STUDY_TESTING_TYPE_PROCEDURES)),
 		sort(intersect(c("score", "lik_ratio", "gradient"), types_beta)))
 	# (b) The documented refusals: stereotype `~ 1` (every procedure), DepCensTransformRegr `rand`.

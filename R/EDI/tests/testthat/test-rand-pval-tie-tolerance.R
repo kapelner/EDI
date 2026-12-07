@@ -125,9 +125,12 @@ test_that("enumerated randomization p-values with exact ties match the exact ans
 	# The three-level fixture really does put exact ties on both sides of t.
 	fx = cases$three_level
 	t = fx$inf$compute_estimate()
-	t0s = resampled_draws(fx$inf$compute_pval(procedure = edi_randomization(r = fx$B, permutations = fx$perms), control = edi_control(show_progress = FALSE)))
+	# v1.1.0-TODO-299: the draws the p-value used (resampled_draws()); the full enumeration drops the one copy of
+	# the realized allocation (added back through the +1, v1.2.0-TODO-207/263), itself a tie, so one tie fewer.
+	t0s = resampled_draws(fx$inf$compute_pval(procedure = edi_randomization(r = fx$B, permutations = fx$perms),
+		control = edi_control(show_progress = FALSE)))
 	near = t0s[abs(t0s - t) < 1e-12]
-	expect_length(near, fx$n_ties)
+	expect_length(near, fx$n_ties - 1L)
 	expect_true(any(near != t))
 })
 

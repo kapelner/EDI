@@ -542,6 +542,35 @@ List fast_probit_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, S
     return edi_glm::fit_result_with_mean(res);
 }
 
+namespace {
+// v1.1.0-TODO-294, plan TODO-14: probit terms for glm_sandwich_parts.h, in log space as in the
+// fitter (pnorm_fast() clamps at |eta| >= 8): w = phi^2 / (Phi (1 - Phi)) and
+// g = (y - Phi) phi / (Phi (1 - Phi)) = y phi / Phi - (1 - y) phi / (1 - Phi)
+// (an identity for any y, fractional too).
+edi_glm_sandwich::GlmUnitTerms probit_with_var_sandwich_unit_terms(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                                                                    const Eigen::Ref<const Eigen::VectorXd>& y,
+                                                                    const Eigen::Ref<const Eigen::VectorXd>& b) {
+    const Eigen::VectorXd eta = X * b;
+    const int n = static_cast<int>(eta.size());
+    edi_glm_sandwich::GlmUnitTerms t;
+    t.mu.resize(n);
+    t.variance.resize(n);
+    t.working_weights.resize(n);
+    t.score_resid.resize(n);
+    for (int i = 0; i < n; ++i) {
+        const double e = eta[i];
+        const double lp = log_pnorm_lower(e);
+        const double lq = log_pnorm_upper(e);
+        const double ld = log_dnorm_std(e);
+        t.mu[i] = std::exp(lp);
+        t.variance[i] = std::exp(lp + lq);
+        t.working_weights[i] = std::exp(2.0 * ld - lp - lq);
+        t.score_resid[i] = y[i] * std::exp(ld - lp) - (1.0 - y[i]) * std::exp(ld - lq);
+    }
+    return t;
+}
+} // namespace
+
 //' Fast Probit Regression with Variance Calculation (C++)
 //'
 //' Fits the same probit model as \code{\link{fast_probit_regression_cpp}} (see that
@@ -578,6 +607,11 @@ List fast_probit_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, S
 //'   \code{hessian} (the negative of that same matrix), \code{neg_loglik}/\code{neg_ll}
 //'   (two aliases for the negative log-likelihood), \code{loglik} (\code{-neg_ll}, or
 //'   \code{NA} if non-finite), \code{converged}, and \code{num_iter}.
+//'   The list ends with \code{sandwich_parts}, the pieces the robust
+//'   sandwich engine (\code{hc_meat_cpp}) takes at \eqn{\hat\beta}: \code{X} (as
+//'   fitted), \code{param_idx}, \code{mu}, \code{variance}, \code{working_weights},
+//'   \code{resid_working}, \code{resid_whitened}, \code{Xw}, \code{scores}
+//'   (per-unit \eqn{x_i (y_i - \mu_i) \mu'_i / V(\mu_i)}), \code{XtWX} and \code{bread}.
 //' @seealso \code{\link{fast_probit_regression_cpp}} for the estimate-only-capable variant
 //'   and full model documentation.
 //' @export
@@ -596,6 +630,13 @@ List fast_probit_regression_with_var_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
     const ModelResult res = edi_glm::fit_unweighted(
         fast_probit_regression_internal, X, y, warm_start_beta, smart_cold_start, 100, 1e-8, fixed_idx, fixed_values,
         optimization_alg, warm_start_weights, warm_start_fisher_info, false);
-    return edi_glm::variance_result(res, X.cols(), j, make_fixed_param_spec(X.cols(), fixed_idx, fixed_values), false);
+    const FixedParamSpec fixed_spec = make_fixed_param_spec(X.cols(), fixed_idx, fixed_values);
+    // v1.1.0-TODO-294, plan TODO-14: sandwich_parts at the returned b. Probit is a non-canonical link,
+    // so unit i's score is x_i (y_i - Phi) phi / (Phi (1 - Phi)), not x_i (y_i - Phi).
+    Rcpp::NumericVector y_numeric(y);
+    Eigen::Map<const Eigen::VectorXd> response(y_numeric.begin(), y_numeric.size());
+    const edi::ResultMap parts = edi_glm_sandwich::glm_sandwich_parts(
+        X, probit_with_var_sandwich_unit_terms(X, response, res.b), fixed_spec.free_idx, "binomial", "probit");
+    return edi_glm::variance_result(res, X.cols(), j, fixed_spec, false, parts);
 }
 #endif // EDI_CORE_ONLY

@@ -579,7 +579,7 @@ InferenceExtExchangeableResamplingUnits = list(
 #' @noRd
 edi_ratio_resampling_degenerate_rule = function(self, private){
 	cls = class(self)[1L]
-	estimand = tryCatch(self$get_estimand(), error = function(e) "conditional")
+	estimand = tryCatch(edi_effective_estimand(private), error = function(e) "conditional")
 	if (identical(estimand, "marginal_mean_diff")) return(NULL)
 	no_or_all_events = function(y, w){
 		for (arm in c(0, 1)) {
@@ -679,7 +679,7 @@ edi_ratio_resampling_usable_fraction_failure = function(self, private, family, n
 			format(100 * min_fraction), "% are needed (min_fraction_usable_samples = ", format(min_fraction), "). A degenerate draw's log ratio sits ",
 			"where the fitter stopped (about +/-20), not in the sampling law the pivot needs, and keeping ",
 			"only the usable draws would describe only the resamples where the estimator worked. ",
-			"Use the ordinary bootstrap (compute_bootstrap_two_sided_pval() / compute_bootstrap_confidence_interval()), ",
+			"Use the ordinary bootstrap (compute_pval(procedure = edi_bootstrap()) / compute_ci(procedure = edi_bootstrap())), ",
 			"a larger ", if (identical(family, "subsampling")) "b" else "m", " or a lower min_fraction_usable_samples.")
 	)
 }

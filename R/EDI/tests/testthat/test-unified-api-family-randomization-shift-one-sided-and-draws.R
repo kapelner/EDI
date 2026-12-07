@@ -1,5 +1,6 @@
 # v1.1.0-TODO-299 (unified_procedure_api.md §4a, §4b, §6; Phase 2 family (c)): edi_randomization() and
-# edi_rand_bootstrap(): `shift` resolution and domain refusals (DECISION-v1.1.0-TODO-299k / -299l),
+# edi_rand_bootstrap(): the estimand-derived shift and its domain refusals (DECISION-v1.1.0-TODO-299t (c),
+# Phase 4 item R2; -299l),
 # one-sided bootstrap-randomization p-values (DECISION-v1.1.0-TODO-299a), test_statistic(), the draws a
 # result carries, and on_search_failure for the randomization CI (DECISION-v1.1.0-TODO-299o).
 
@@ -16,39 +17,54 @@ family_spec_handoff = function() {
 
 rand_ols = function() InferenceContinOLS$new(unified_api_fixture_design("continuous"), verbose = FALSE)
 
-test_that("shift = \"auto\" resolves by response type and explicit shifts mean that model", {
+test_that("the sharp-null shift comes from the estimand and equals the 1.0.x auto transform", {
+	# DECISION-v1.1.0-TODO-299t (c) (Phase 4 item R2): neither spec takes `shift`; the resolved spec carries the
+	# estimand's shift as its "rand_shift" attribute
+	expect_false("shift" %in% names(formals(edi_randomization)))
+	expect_false("shift" %in% names(formals(edi_rand_bootstrap)))
+	expect_error(edi_randomization(shift = "additive"))
 	ols = rand_ols()
 	r = EDI:::edi_validate_call("pval", ols, list(procedure = edi_randomization(r = 49)))$spec
-	expect_identical(r$args$shift, "additive")
+	expect_identical(attr(r, "rand_shift"), "additive")
+	expect_null(r$args$shift)
 	pois = InferenceCountPoisson$new(unified_api_fixture_design("count"), verbose = FALSE)
-	expect_identical(EDI:::edi_validate_call("pval", pois, list(procedure = edi_randomization(r = 49)))$spec$args$shift, "multiplicative")
+	expect_identical(attr(EDI:::edi_validate_call("pval", pois, list(procedure = edi_randomization(r = 49)))$spec, "rand_shift"), "multiplicative")
 	prop = InferencePropFractionalLogit$new(unified_api_fixture_design("proportion"), verbose = FALSE)
-	expect_identical(EDI:::edi_validate_call("pval", prop, list(procedure = edi_rand_bootstrap(B = 49)))$spec$args$shift, "logit")
-	# auto = the 1.0.x p-value's own resolution (log for counts); explicit "multiplicative" is the same model
+	expect_identical(attr(EDI:::edi_validate_call("pval", prop, list(procedure = edi_rand_bootstrap(B = 49)))$spec, "rand_shift"), "logit")
+	# the 1.0.x p-value's own resolution (log for counts) is what the verb runs
 	old = pois$duplicate(); old$set_seed(2L)
-	p_old = old$compute_rand_two_sided_pval(r = 49, delta = 0.2, show_progress = FALSE)
+	p_old = edi_test_removed_method(old, "compute_rand_two_sided_pval")(r = 49, delta = 0.2, show_progress = FALSE)
 	p_auto = pois$compute_pval(delta = 0.2, procedure = edi_randomization(r = 49, seed = 2L))
-	p_mult = pois$compute_pval(delta = 0.2, procedure = edi_randomization(r = 49, seed = 2L, shift = "multiplicative"))
 	expect_equal(as.numeric(p_auto), p_old)
-	expect_equal(as.numeric(p_mult), p_old)
-	# explicit "additive" on a count is the additive shift (1.0.x "none" could not say this on the p-value)
-	old2 = pois$duplicate(); old2$set_seed(2L)
-	p_add_old = old2$compute_rand_two_sided_pval(r = 49, delta = 0.2, transform_responses = "additive", show_progress = FALSE)
-	p_add = pois$compute_pval(delta = 0.2, procedure = edi_randomization(r = 49, seed = 2L, shift = "additive"))
-	expect_equal(as.numeric(p_add), p_add_old)
-	expect_identical(procedure_used(p_add)$args$shift, "additive")
+	# the shift follows the response type whatever the estimand (DECISION-v1.1.0-TODO-299ah, revised ruling)
+	p_marg = pois$compute_pval(delta = 0.2, procedure = edi_randomization(r = 49, seed = 2L), estimand = "marginal_mean_diff")
+	expect_identical(attr(EDI:::edi_validate_call("pval", pois, list(procedure = edi_randomization(r = 49), estimand = "marginal_mean_diff"))$spec, "rand_shift"),
+		"multiplicative")
+	expect_true(is.finite(as.numeric(p_marg)))
 })
 
-test_that("shift domain checks and the CI scale are registry refusals", {
+test_that("the estimand's shift domain and the CI scale are registry refusals", {
+	expect_true(exists("rand_shift_domain", envir = EDI:::EDI_UNIFIED_PREDICATES))
+	pred = get("rand_shift_domain", envir = EDI:::EDI_UNIFIED_PREDICATES)$fn
 	ols = rand_ols()
 	# continuous responses with non-positive values: no multiplicative shift; outside [0, 1]: no logit
-	expect_error(ols$compute_pval(procedure = edi_randomization(r = 49, shift = "multiplicative")), class = "edi_unsupported_procedure")
-	expect_error(ols$compute_pval(procedure = edi_rand_bootstrap(B = 49, shift = "logit")), class = "edi_unsupported_procedure")
-	expect_true(exists("rand_shift_domain", envir = EDI:::EDI_UNIFIED_PREDICATES))
-	# the interval is reported on the response type's scale only
+	expect_false(pred(ols, "multiplicative"))
+	expect_false(pred(ols, "logit"))
+	expect_true(pred(ols, "additive"))
 	pois = InferenceCountPoisson$new(unified_api_fixture_design("count"), verbose = FALSE)
-	expect_error(pois$compute_ci(procedure = edi_randomization(r = 49, shift = "additive")), class = "edi_unsupported_procedure")
-	expect_error(pois$compute_ci(procedure = edi_rand_bootstrap(B = 49, shift = "additive")), class = "edi_unsupported_procedure")
+	expect_true(pred(pois, "multiplicative"))
+	# a shift whose domain the response violates is refused before any draw (rand_shift_domain_not_met)
+	sp = EDI:::edi_resolve_spec(ols, edi_randomization(r = 49), "pval", EDI:::edi_unified_class_support(ols))
+	attr(sp, "rand_shift") = "multiplicative"
+	err = tryCatch(EDI:::edi_unified_check_rand_shift_domain(ols, sp, "pval"), error = function(e) e)
+	expect_s3_class(err, "edi_unsupported_procedure")
+	expect_identical(err$reason, "rand_shift_domain_not_met")
+	# under a marginal estimand (not randomization-testable) the randomization intervals are refused
+	zoib = unified_api_fixture_object("InferencePropZeroOneInflatedBetaRegr")
+	expect_error(zoib$compute_ci(procedure = edi_randomization(r = 49), estimand = "marginal_mean_diff"),
+		class = "edi_rand_ci_estimand_scale_mismatch_refused")
+	expect_error(zoib$compute_ci(procedure = edi_rand_bootstrap(B = 49), estimand = "marginal_mean_diff"),
+		class = "edi_rand_ci_estimand_scale_mismatch_refused")
 })
 
 test_that("one-sided bootstrap-randomization p-values: signed tails, duality, symmetric type refused", {
@@ -71,7 +87,7 @@ test_that("one-sided bootstrap-randomization p-values: signed tails, duality, sy
 		class = "edi_unsupported_procedure")
 	# the old method gives the same one-sided p-value
 	o = ols$duplicate(); o$set_seed(3L)
-	expect_equal(suppressWarnings(o$compute_rand_bootstrap_two_sided_pval(B = 49, alternative = "greater", show_progress = FALSE)),
+	expect_equal(suppressWarnings(edi_test_removed_method(o, "compute_rand_bootstrap_two_sided_pval")(B = 49, alternative = "greater", show_progress = FALSE)),
 		as.numeric(suppressWarnings(ols$compute_pval(alternative = "greater", procedure = edi_rand_bootstrap(B = 49, seed = 3L)))))
 })
 
@@ -81,7 +97,7 @@ test_that("test_statistic() and resampled_draws() come from the computation, and
 	p = ols$compute_pval(procedure = edi_randomization(r = 49, seed = 3L))
 	expect_equal(unname(test_statistic(p)), as.numeric(ols$compute_estimate()))
 	o = ols$duplicate(); o$set_seed(3L)
-	expect_equal(resampled_draws(p), as.numeric(o$approximate_randomization_distribution_beta_hat_T(r = 49, show_progress = FALSE)))
+	expect_equal(resampled_draws(p), as.numeric(edi_test_removed_method(o, "approximate_randomization_distribution_beta_hat_T")(r = 49, show_progress = FALSE)))
 	expect_false(is.environment(attr(p, "edi_draws")))
 	f = tempfile(fileext = ".rds"); saveRDS(p, f)
 	expect_lt(file.size(f), 5000)
@@ -122,7 +138,7 @@ test_that("statistic = \"score\" reaches the KK CLMM score randomization test (1
 	inf = tryCatch(InferenceOrdinalKKCLMM$new(unified_api_fixture_design("ordinal", "kk14"), verbose = FALSE), error = function(e) NULL)
 	skip_if(is.null(inf), "KK CLMM fixture unavailable")
 	o = inf$duplicate(); o$set_seed(4L)
-	old = suppressWarnings(o$compute_rand_two_sided_pval(r = 19, type = "score", show_progress = FALSE))
+	old = suppressWarnings(edi_test_removed_method(o, "compute_rand_two_sided_pval")(r = 19, type = "score", show_progress = FALSE))
 	new = suppressWarnings(inf$compute_pval(procedure = edi_randomization(r = 19, seed = 4L, statistic = "score")))
 	expect_equal(as.numeric(new), old)
 	expect_identical(procedure_used(new)$args$statistic, "score")

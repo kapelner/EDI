@@ -16,8 +16,8 @@ library(EDI)
 
 empty_results_csv <- function() {
 	tmp <- tempfile(fileext = ".csv")
-	cols <- c("rep", "response_type", "cond_exp_func_model", "n", "p", "betaT",
-		"design", "inference", "inference_type", "estimate", "ci_lo", "ci_hi", "pval", "true_estimand")
+	# DECISION-v1.1.0-TODO-299y: the long results' header.
+	cols <- EDI:::EDI_SIM_RESULT_COLUMNS
 	data.table::fwrite(
 		data.table::data.table(matrix(nrow = 0, ncol = length(cols), dimnames = list(NULL, cols))),
 		tmp
@@ -43,9 +43,8 @@ test_that("a non-empty results file does NOT trigger either 'No results.' branch
 	dt <- data.table::data.table(
 		rep = 1:5, response_type = "continuous", cond_exp_func_model = "linear",
 		n = 20L, p = 1L, betaT = 0.5, design = "DesignFixedBernoulli",
-		inference = "InferenceAllSimpleAverageDiff", inference_type = "wald_ci",
-		estimate = rnorm(5), ci_lo = rnorm(5) - 1, ci_hi = rnorm(5) + 1,
-		pval = runif(5), true_estimand = 0.5
+		inference_class = "InferenceAllSimpleAverageDiff", request = "wald", quantity = "ci",
+		lower = rnorm(5) - 1, upper = rnorm(5) + 1, status = "ok", truth = 0.5
 	)
 	data.table::fwrite(dt, tmp)
 	report <- SimulationFrameworkReport$new(tmp)

@@ -16,9 +16,9 @@ mf_cases = function() list(
 )
 
 mf_old_two_sided = function(inf, test, delta = 0) switch(test,
-	wald = inf$compute_wald_two_sided_pval(delta = delta),
-	native = inf$compute_asymp_two_sided_pval(delta = delta),
-	log_rank = inf$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(delta = delta))
+	wald = edi_test_removed_method(inf, "compute_wald_two_sided_pval")(delta = delta),
+	native = edi_test_removed_method(inf, "compute_asymp_two_sided_pval")(delta = delta),
+	log_rank = edi_test_removed_method(inf, "compute_asymp_log_rank_two_sided_pval_for_treatment_effect")(delta = delta))
 
 test_that("each model-free class declares its signed-statistic procedures", {
 	for (cs in mf_cases()) {
@@ -95,7 +95,7 @@ test_that("Wald-type model-free CIs are the inversion of the one-sided tests at 
 		inf = unified_api_fixture_object(cl)
 		skip_if(is.null(inf), cl)
 		priv = inf$.__enclos_env__$private
-		ci = as.numeric(inf$compute_asymp_confidence_interval(alpha = 0.1))
+		ci = as.numeric(edi_test_removed_method(inf, "compute_asymp_confidence_interval")(alpha = 0.1))
 		skip_if_not(all(is.finite(ci)), cl)
 		expect_equal(EDI:::edi_unified_class_procedure_pval(inf, priv, "wald", ci[1], "greater")$value, 0.05, tolerance = 1e-8, info = cl)
 		expect_equal(EDI:::edi_unified_class_procedure_pval(inf, priv, "wald", ci[2], "less")$value, 0.05, tolerance = 1e-8, info = cl)
@@ -115,7 +115,7 @@ test_that("verbs: the model-free tests' one-sided p-values when the edi_wald() /
 test_that("jackknife-Wald: one-sided p-values from the signed t, two-sided unchanged", {
 	inf = unified_api_fixture_object("InferenceContinOLS")
 	priv = inf$.__enclos_env__$private
-	old = inf$compute_jackknife_wald_two_sided_pval()
+	old = edi_test_removed_method(inf, "compute_jackknife_wald_two_sided_pval")()
 	r2 = EDI:::edi_unified_jackknife_wald_pval(inf, priv, 0, "auto", "two.sided")
 	rg = EDI:::edi_unified_jackknife_wald_pval(inf, priv, 0, "auto", "greater")
 	rl = EDI:::edi_unified_jackknife_wald_pval(inf, priv, 0, "auto", "less")
@@ -127,7 +127,7 @@ test_that("jackknife-Wald: one-sided p-values from the signed t, two-sided uncha
 	js = priv$compute_jackknife_summary(unit = "auto")
 	expect_equal(rg$statistic$statistic, as.numeric(js$estimate) / js$std_error, tolerance = 1e-12)
 	# duality with the jackknife-Wald CI
-	ci = as.numeric(inf$compute_jackknife_wald_confidence_interval(alpha = 0.1))
+	ci = as.numeric(edi_test_removed_method(inf, "compute_jackknife_wald_confidence_interval")(alpha = 0.1))
 	expect_equal(EDI:::edi_unified_jackknife_wald_pval(inf, priv, ci[1], "auto", "greater")$value, 0.05, tolerance = 1e-10)
 	expect_equal(EDI:::edi_unified_jackknife_wald_pval(inf, priv, ci[2], "auto", "less")$value, 0.05, tolerance = 1e-10)
 	# a class whose jackknife-Wald p-value is its own rule (log risk ratio) refuses one-sided
@@ -141,8 +141,8 @@ test_that("estimated_bias() of a jackknife_bc estimate is the jackknife bias (ra
 	inf = unified_api_fixture_object("InferenceContinOLS")
 	est = inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())
 	raw = as.numeric(inf$compute_estimate(estimate_type = "raw"))
-	expect_equal(estimated_bias(est), inf$compute_jackknife_bias_estimate(), tolerance = 1e-12)
-	expect_equal(as.numeric(est), inf$compute_jackknife_estimate(), tolerance = 1e-12)
+	expect_equal(estimated_bias(est), edi_test_removed_method(inf, "compute_jackknife_bias_estimate")(), tolerance = 1e-12)
+	expect_equal(as.numeric(est), edi_test_removed_method(inf, "compute_jackknife_estimate")(), tolerance = 1e-12)
 	expect_equal(raw - as.numeric(est), estimated_bias(est), tolerance = 1e-10)
 	expect_null(estimated_bias(inf$compute_estimate(estimate_type = "raw")))
 })

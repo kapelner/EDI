@@ -1,7 +1,9 @@
-# v1.0.5 TODO-194: run_all_inference() gains regime / n_eff / size_order /
-# rate_basis columns read from the procedure-regime and convergence-rate
-# registry (R/EDI/R/inference_procedure_regime.R) on the design's realised data.
-# Additive only: the earlier columns keep their position.
+# v1.0.5 TODO-194: run_all_inference() gains validity columns read from the
+# procedure-regime and convergence-rate registry (R/EDI/R/inference_procedure_regime.R)
+# on the design's realised data. DECISION-v1.1.0-TODO-299y: the long results carry
+# `regime` and `n_eff` on estimate rows (the wide view copies them); `size_order` /
+# `rate_basis` stay available from edi_inference_validity_columns() /
+# get_procedure_validity().
 library(testthat)
 
 internals = function(name) get(name, envir = asNamespace("EDI"))
@@ -9,8 +11,16 @@ skip_if_no_validity = function() skip_if_not(exists("edi_inference_validity_colu
 
 run_suite = function(des, classes) {
 	suite = InferenceSuite$new(des)
-	capture.output({ res <- suite$run_all_inference(screen = TRUE, plots = FALSE, classes = classes) })
-	res$results_table
+	capture.output({ res <- suite$run_all_inference(quantities = c("estimate", "se", "pval"), screen = TRUE, plots = FALSE, classes = classes) })
+	tbl = suite$get_results(wide = TRUE)
+	attr(tbl, "long") = res$results
+	tbl
+}
+
+# The procedure kind of a default-set request ("<kind>" or "<kind>_<type>").
+request_kind = function(request) {
+	kinds = names(internals("EDI_INFERENCE_SUITE_SENTINEL_SPECS"))
+	ifelse(request %in% kinds, request, sub("_[^_]+$", "", request))
 }
 
 test_that("validity columns: presence, types, additive and in the registry's vocabulary", {
@@ -22,23 +32,33 @@ test_that("validity columns: presence, types, additive and in the registry's voc
 	des$assign_w_to_all_subjects()
 	des$add_all_subject_responses(rnorm(n) + des$get_w())
 	tbl = run_suite(des, "InferenceAllSimpleAverageDiff")
-	new_cols = c("regime", "n_eff", "size_order", "rate_basis")
+	long = attr(tbl, "long")
+	new_cols = c("regime", "n_eff")
 	expect_true(all(new_cols %in% names(tbl)))
 	for (cl in new_cols) expect_type(tbl[[cl]], "character")
-	# Additive: the new columns come after every pre-existing one, `weight` stays put.
-	expect_identical(tail(names(tbl), 4L), new_cols)
-	expect_identical(names(tbl)[match("weight", names(tbl))], "weight")
+	# In the long results they sit on the estimate rows only, after `result`, with `weight` last.
+	nm = names(long)
+	expect_identical(nm, internals("EDI_INFERENCE_SUITE_LONG_COLUMNS"))
+	expect_true(match("result", nm) < match("regime", nm) && match("regime", nm) < match("n_eff", nm))
+	expect_identical(tail(nm, 1L), "weight")
+	expect_true(all(!is.na(long$regime[long$quantity == "estimate"])))
+	expect_true(all(is.na(long$regime[long$quantity != "estimate"])))
+	expect_true(all(is.na(long$n_eff[long$quantity != "estimate"])))
 	expect_true(all(tbl$regime %in% c("asymptotic", "finite_sample")))
-	expect_true(all(tbl$rate_basis %in% internals("EDI_CONVERGENCE_BASIS")))
-	expect_identical(tbl$regime, internals("inference_procedure_regime")(tbl$method))
+	kinds = request_kind(tbl$request)
+	expect_identical(tbl$regime, internals("inference_procedure_regime")(kinds))
 	expect_true(all(grepl("^n = 30$", tbl$n_eff)))
-	expect_true(all(grepl("^(exact|O\\(1\\)|unknown|O\\(n_eff\\^-[0-9/]+\\))$", tbl$size_order)))
+	# size_order / rate_basis of the same requests, from the registry helper.
+	v = internals("edi_inference_validity_columns")(des, tbl$inference_class, kinds)
+	expect_identical(v$regime, tbl$regime)
+	expect_true(all(v$rate_basis %in% internals("EDI_CONVERGENCE_BASIS")))
+	expect_true(all(grepl("^(exact|O\\(1\\)|unknown|O\\(n_eff\\^-[0-9/]+\\))$", v$size_order)))
 	# Finite-sample rows (exact / rand) are exact; asymptotic rows have an order.
 	fin = tbl$regime == "finite_sample"
 	expect_true(any(fin))
-	expect_true(all(tbl$size_order[fin] == "exact"))
-	expect_true(all(tbl$rate_basis[fin] == "theory"))
-	expect_false(any(tbl$size_order[!fin] == "exact"))
+	expect_true(all(v$size_order[fin] == "exact"))
+	expect_true(all(v$rate_basis[fin] == "theory"))
+	expect_false(any(v$size_order[!fin] == "exact"))
 })
 
 test_that("validity columns: matched design reports n_pairs from the realised matching", {

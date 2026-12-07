@@ -15,7 +15,7 @@ test_that("a single design/inference class with no params gets its bare class na
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_procedures = "wald", inference_quantities = "ci",
+		inference_procedures = "wald", quantities = c("estimate", "ci"),
 		n = 20L, p = 1L, Nrep_W = 1L, Nrep_Y_w = 1L, betaT = 0,
 		results_filename = tempfile(fileext = ".csv"), continue_from_last_result_row = FALSE,
 		verbose = FALSE, turn_off_asserts_for_speed = FALSE)
@@ -31,7 +31,7 @@ test_that("two instances of the same class with the same (empty) params get ' [1
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli, DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff, InferenceAllSimpleAverageDiff),
-		inference_procedures = "wald", inference_quantities = "ci",
+		inference_procedures = "wald", quantities = c("estimate", "ci"),
 		n = 20L, p = 1L, Nrep_W = 1L, Nrep_Y_w = 1L, betaT = 0,
 		results_filename = tempfile(fileext = ".csv"), continue_from_last_result_row = FALSE,
 		verbose = FALSE, turn_off_asserts_for_speed = FALSE)
@@ -44,7 +44,7 @@ test_that("two instances of the same class with DIFFERENT params get distinct '(
 	sim <- SimulationFramework$new(
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli = list(prob_T = 0.5), DesignFixedBernoulli = list(prob_T = 0.6)),
-		inference_procedures = "wald", inference_quantities = "ci",
+		inference_procedures = "wald", quantities = c("estimate", "ci"),
 		n = 20L, p = 1L, Nrep_W = 1L, Nrep_Y_w = 1L, betaT = 0,
 		results_filename = tempfile(fileext = ".csv"), continue_from_last_result_row = FALSE,
 		verbose = FALSE, turn_off_asserts_for_speed = FALSE)

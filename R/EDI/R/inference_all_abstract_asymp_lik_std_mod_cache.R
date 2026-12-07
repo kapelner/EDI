@@ -13,55 +13,6 @@ StandardModelCacheSource = list(
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
-		},
-		#' @description Computes an asymptotic confidence interval using the configured test.
-		#'   Wald inference always uses the observed information; the
-		#'   information preference (\code{set_information_preference()}) applies to
-		#'   score tests and score confidence intervals only.
-		#' @param alpha Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.
-		#' @return A confidence interval.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			if (should_run_asserts()) assert_open_unit_interval(alpha)
-			if (private$testing_type == "wald") {
-				private$shared(estimate_only = FALSE)
-				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
-					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
-				}
-			}
-			# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
-			# migration ladders): was `super$compute_asymp_confidence_interval(alpha)`,
-			# which relied on classic R6 inheritance reaching InferenceAsympLik's
-			# real switch-by-testing_type dispatch (the deep ladder this class used
-			# to sit on top of). Composed classes have no such `super$` chain --
-			# `inherit = Inference` for every migrated class, whose own stub always
-			# throws "Asymptotic inference is not implemented" -- so this silently
-			# broke every non-wald testing_type CI for every class composing this
-			# component (found migrating InferenceIncidLogRegr; confirmed the same
-			# live bug pre-existed on already-migrated InferenceOrdinalPropOddsRegr).
-			# Replaced with the same dispatch InferenceAsympLik's own public method
-			# implements (LikelihoodTests component, still transitively composed by
-			# every consumer of this component), called directly rather than via a
-			# broken inheritance link.
-			edi_likelihood_asymp_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha), unsupported = NULL)
-		},
-		#' @description Computes an asymptotic two-sided p-value using the configured test.
-		#'   Wald inference always uses the observed information; the
-		#'   information preference (\code{set_information_preference()}) applies to
-		#'   score tests and score confidence intervals only.
-		#' @param delta Null treatment effect to test against. Default 0.
-		#' @return The asymptotic p-value.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (private$testing_type == "wald") {
-				private$shared(estimate_only = FALSE)
-				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
-					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
-				}
-			}
-			# See compute_asymp_confidence_interval()'s comment above -- same fix,
-			# same reason.
-			edi_likelihood_asymp_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta), unsupported = NULL)
 		}
 	),
 	private = list(
@@ -149,7 +100,56 @@ StandardModelCacheSource = list(
 		# Helper for subclasses to extract the policy-driven warm start arguments for C++ calls.
 			get_backend_warm_start_args = function(expected_length, expected_fisher_dim = expected_length) {
 				private$get_optimal_warm_start_config(expected_length, expected_fisher_dim)
+			},
+		# @description Computes an asymptotic confidence interval using the configured test.
+		#   Wald inference always uses the observed information; the
+		#   information preference (\code{set_information_preference()}) applies to
+		#   score tests and score confidence intervals only.
+		# @param alpha Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.
+		# @return A confidence interval.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) assert_open_unit_interval(alpha)
+			if (private$testing_type == "wald") {
+				private$shared(estimate_only = FALSE)
+				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
+					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
+				}
 			}
+			# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
+			# migration ladders): was `super$compute_asymp_confidence_interval_private(alpha)`,
+			# which relied on classic R6 inheritance reaching InferenceAsympLik's
+			# real switch-by-testing_type dispatch (the deep ladder this class used
+			# to sit on top of). Composed classes have no such `super$` chain --
+			# `inherit = Inference` for every migrated class, whose own stub always
+			# throws "Asymptotic inference is not implemented" -- so this silently
+			# broke every non-wald testing_type CI for every class composing this
+			# component (found migrating InferenceIncidLogRegr; confirmed the same
+			# live bug pre-existed on already-migrated InferenceOrdinalPropOddsRegr).
+			# Replaced with the same dispatch InferenceAsympLik's own public method
+			# implements (LikelihoodTests component, still transitively composed by
+			# every consumer of this component), called directly rather than via a
+			# broken inheritance link.
+			edi_likelihood_asymp_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha), unsupported = NULL)
+		},
+		# @description Computes an asymptotic two-sided p-value using the configured test.
+		#   Wald inference always uses the observed information; the
+		#   information preference (\code{set_information_preference()}) applies to
+		#   score tests and score confidence intervals only.
+		# @param delta Null treatment effect to test against. Default 0.
+		# @return The asymptotic p-value.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (private$testing_type == "wald") {
+				private$shared(estimate_only = FALSE)
+				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
+					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
+				}
+			}
+			# See compute_asymp_confidence_interval()'s comment above -- same fix,
+			# same reason.
+			edi_likelihood_asymp_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta), unsupported = NULL)
+		}
 	)
 )
 

@@ -34,12 +34,12 @@ test_that("score and LR p-values on one object after a grid scan equal those of 
 	for (method in c("compute_score_two_sided_pval", "compute_lik_ratio_two_sided_pval")) {
 		chained <- stereotype_null_rep()
 		chained$compute_estimate()
-		invisible(vapply(grid, function(d) suppressWarnings(chained[[method]](delta = d)), numeric(1)))
-		p_chained <- vapply(probe, function(d) suppressWarnings(chained[[method]](delta = d)), numeric(1))
+		invisible(vapply(grid, function(d) suppressWarnings(edi_test_removed_method(chained, method)(delta = d)), numeric(1)))
+		p_chained <- vapply(probe, function(d) suppressWarnings(edi_test_removed_method(chained, method)(delta = d)), numeric(1))
 		p_fresh <- vapply(probe, function(d) {
 			fresh <- stereotype_null_rep()
 			fresh$compute_estimate()
-			suppressWarnings(fresh[[method]](delta = d))
+			suppressWarnings(edi_test_removed_method(fresh, method)(delta = d))
 		}, numeric(1))
 		expect_true(all(is.finite(p_fresh)), info = method)
 		expect_identical(p_chained, p_fresh, info = method)
@@ -79,7 +79,7 @@ test_that("converged stereotype fit advertises wald/score/gradient/lik_ratio and
 	inf <- InferenceOrdinalStereotypeLogitRegr$new(stereotype_small_fixture(11L), model_formula = ~ x1, verbose = FALSE)
 	inf$num_cores <- 1L
 	expect_true(is.finite(inf$compute_estimate()))
-	expect_true(all(c("wald", "score", "gradient", "lik_ratio") %in% inf$get_supported_testing_types()))
+	expect_true(all(c("wald", "score", "gradient", "lik_ratio") %in% edi_test_removed_method(inf, "get_supported_testing_types")()))
 	for (pv in c(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "gradient")), inf$compute_pval(delta = 0, procedure = edi_wald()))) {
 		expect_true(is.finite(pv) && pv >= 0 && pv <= 1)
 	}
@@ -110,8 +110,8 @@ test_that("a cached treatment-only failure explains every unavailable public res
 	inf <- InferenceOrdinalStereotypeLogitRegr$new(stereotype_small_fixture(), model_formula = ~1)
 	calls <- list(
 		inf$compute_estimate,
-		inf$compute_asymp_two_sided_pval,
-		inf$compute_asymp_confidence_interval,
+		edi_test_removed_method(inf, "compute_asymp_two_sided_pval"),
+		edi_test_removed_method(inf, "compute_asymp_confidence_interval"),
 		function() edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 19), control = edi_control(show_progress = FALSE)))
 	)
 	for (call in calls) {

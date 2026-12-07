@@ -3,11 +3,12 @@ library(EDI)
 
 # Helper to run all 4 asymp paths for a given inference object
 test_all_asymp_paths <- function(inf, label = "") {
-	supported <- inf$get_supported_testing_types()
+	supported <- edi_test_removed_method(inf, "get_supported_testing_types")()
 	
 	for (tt in c("wald", "score", "gradient", "lik_ratio")) {
 		if (tt %in% supported) {
 			test_that(sprintf("%s: %s paths work", label, tt), {
+				edi_test_removed_method(inf, "set_testing_type")(tt)
 				
 				# Test p-value
 				pval <- inf$compute_pval(delta = 0, procedure = tt)
@@ -179,26 +180,6 @@ test_that("KK Design Asymp paths", {
 	test_all_asymp_paths(inf, "KK OLS OneLik")
 })
 
-test_that("KK Bai-adjusted inference only advertises Wald support", {
-	set.seed(108)
-	n <- 40
-	des <- DesignSeqOneByOneKK14$new(n = n, response_type = "continuous", verbose = FALSE)
-	for (i in seq_len(n)) {
-		x_row <- data.frame(x1 = rnorm(1), x2 = rnorm(1))
-		w_i <- des$add_one_subject_to_experiment_and_assign(x_row)
-		y_i <- 0.4 * w_i + 0.2 * x_row$x1 + rnorm(1)
-		des$add_one_subject_response(i, y_i)
-	}
-
-	inf <- InferenceBaiAdjustedTKK21$new(des, verbose = FALSE)
-	expect_identical(inf$get_supported_testing_types(), "wald")
-	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
-	expect_error(
-		inf$set_testing_type("score"),
-		"does not support testing_type"
-	)
-})
-
 test_that("KK Design continuous GLMM Asymp paths", {
 	set.seed(10)
 	n <- 60
@@ -262,10 +243,10 @@ test_that("KK CondLogit OneLik gradient p-value matches a hand-computed gradient
 	w <- des$get_w()
 	des$add_all_subject_responses(rbinom(n, 1, plogis(-0.2 + 0.7 * w + 0.5 * X$x1)))
 	inf <- InferenceIncidKKCondLogitOneLik$new(des, verbose = FALSE)
-	expect_true("gradient" %in% inf$get_supported_testing_types())
+	expect_true("gradient" %in% edi_test_removed_method(inf, "get_supported_testing_types")())
 	est <- inf$compute_estimate()
 	p_wald <- edi_result_strip(inf$compute_pval(procedure = edi_wald()))
-	inf$set_testing_type("gradient")
+	edi_test_removed_method(inf, "set_testing_type")("gradient")
 	p_grad <- edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "gradient")))
 	expect_true(is.finite(p_grad))
 	expect_false(isTRUE(all.equal(p_grad, p_wald)))

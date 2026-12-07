@@ -110,7 +110,8 @@ wiring_gaps_for_instance = function(inst, class_name) {
 	}
 	for (m in EDI:::public_methods_required_for_capabilities(inst$capabilities())) {
 		checked = checked + 1L
-		if (!is.function(inst[[m]])) gaps = c(gaps, sprintf("capability: public::%s missing", m))
+		# v1.1.0-TODO-299 Phase 4: the capability table names private implementations (`_private`) too
+		if (!is.function(inst[[m]]) && !is.function(priv[[m]])) gaps = c(gaps, sprintf("capability: public::%s missing", m))
 	}
 	for (env_info in list(list(env = inst, kind = "public"), list(env = priv, kind = "private"))) {
 		for (m in ls(env_info$env, all.names = TRUE)) {
@@ -204,10 +205,11 @@ test_that("the audit itself detects a removed public method, a removed private m
 	priv = inst$.__enclos_env__$private
 	expect_identical(length(wiring_gaps_for_instance(inst, "InferenceContinOLS")), 0L)
 
-	unlockBinding("compute_wald_confidence_interval", inst)
-	inst$compute_wald_confidence_interval = NULL
+	# v1.1.0-TODO-299 Phase 4: the capability's procedure methods are private (`_private`)
+	unlockBinding("compute_wald_confidence_interval_private", priv)
+	priv$compute_wald_confidence_interval_private = NULL
 	g_pub = wiring_gaps_for_instance(inst, "InferenceContinOLS")
-	expect_true(any(grepl("public::compute_wald_confidence_interval missing", g_pub)))
+	expect_true(any(grepl("compute_wald_confidence_interval_private missing", g_pub)))
 
 	inst2 = InferenceContinOLS$new(des)
 	priv2 = inst2$.__enclos_env__$private

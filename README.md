@@ -396,9 +396,10 @@ des$assign_w_to_all_subjects()
 des$add_all_subject_responses(factor(sample(1:4, n, replace = TRUE), ordered = TRUE))
 
 suite = InferenceSuite$new(des)
-res = suite$run_all_inference(compute_conf_intervals = TRUE)
+res = suite$run_all_inference()   # every procedure, with p-values and CIs
 
-res$results_table             # one row per (class, method, type) combination fit
+suite$get_results(wide = TRUE) # one row per (class, procedure) request fit
+res$results                   # long: one row per call (estimate, se, pval, ci)
 res$combined_evidence$pval    # the Cauchy-combined p-value across all usable rows
 res$combined_evidence$n_classes_used
 
@@ -466,7 +467,7 @@ sim = SimulationFramework$new(
         DesignSeqOneByOneKK21stepwise
     ),
     inference_classes_and_params = list(InferencePropBetaRegr),
-    inference_procedures = list(wald = edi_wald()), inference_quantities = "pval",
+    inference_procedures = list(wald = edi_wald()), quantities = c("estimate", "pval"),
     n = 60L, p = 4L, betaT = 0.15, Nrep_W = 40L,
     results_filename = tempfile(fileext = ".csv"),
     continue_from_last_result_row = FALSE,
@@ -505,7 +506,7 @@ sim0 = SimulationFramework$new(
         DesignSeqOneByOneKK21stepwise
     ),
     inference_classes_and_params = list(InferencePropBetaRegr),
-    inference_procedures = list(wald = edi_wald()), inference_quantities = "pval",
+    inference_procedures = list(wald = edi_wald()), quantities = c("estimate", "pval"),
     n = 60L, p = 4L, betaT = 0, Nrep_W = 40L,
     results_filename = tempfile(fileext = ".csv"),
     continue_from_last_result_row = FALSE,
@@ -551,7 +552,7 @@ sim = SimulationFramework$new(
     response_type = "continuous",
     design_classes_and_params = list(DesignFixedBernoulli),
     inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-    inference_procedures = list(wald = edi_wald()), inference_quantities = "pval",
+    inference_procedures = list(wald = edi_wald()), quantities = c("estimate", "pval"),
     n = 50L, Nrep_W = 200L, seed = 321
 )
 sim$run()

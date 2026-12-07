@@ -56,17 +56,17 @@ test_that("only the replay is skipped: legitimate redraws equal to w are kept", 
 test_that("seeded p-values and CIs stay reproducible and independent of the core count", {
 	des = seeded_fixture(DesignFixediBCRD)
 	mk = function(cores) { inf = InferenceAllSimpleAverageDiff$new(des, verbose = FALSE); inf$num_cores = cores; inf }
-	p1 = edi_result_strip(mk(1L)$compute_pval(procedure = edi_randomization(r = 201L), control = edi_control(show_progress = FALSE)))
-	expect_identical(edi_result_strip(mk(1L)$compute_pval(procedure = edi_randomization(r = 201L), control = edi_control(show_progress = FALSE))), p1)
-	expect_identical(edi_result_strip(mk(2L)$compute_pval(procedure = edi_randomization(r = 201L), control = edi_control(show_progress = FALSE))), p1)
+	p1 = edi_test_removed_method(mk(1L), "compute_rand_two_sided_pval")(r = 201L, show_progress = FALSE)
+	expect_identical(edi_test_removed_method(mk(1L), "compute_rand_two_sided_pval")(r = 201L, show_progress = FALSE), p1)
+	expect_identical(edi_test_removed_method(mk(2L), "compute_rand_two_sided_pval")(r = 201L, show_progress = FALSE), p1)
 	expect_true(is.finite(p1) && p1 >= 2 / 202)
 	# the CI search, including its sequential Monte Carlo batches (deferred draws), seeds the same way
-	ci1 = edi_result_strip(mk(1L)$compute_ci(procedure = edi_randomization(r = 201L), control = edi_control(show_progress = FALSE)))
-	expect_identical(edi_result_strip(mk(1L)$compute_ci(procedure = edi_randomization(r = 201L), control = edi_control(show_progress = FALSE))), ci1)
-	expect_identical(edi_result_strip(mk(2L)$compute_ci(procedure = edi_randomization(r = 201L), control = edi_control(show_progress = FALSE))), ci1)
+	ci1 = edi_test_removed_method(mk(1L), "compute_rand_confidence_interval")(r = 201L, show_progress = FALSE)
+	expect_identical(edi_test_removed_method(mk(1L), "compute_rand_confidence_interval")(r = 201L, show_progress = FALSE), ci1)
+	expect_identical(edi_test_removed_method(mk(2L), "compute_rand_confidence_interval")(r = 201L, show_progress = FALSE), ci1)
 	ctrl = list(mc_enable = FALSE)
-	expect_identical(mk(1L)$compute_rand_confidence_interval(r = 201L, show_progress = FALSE, ci_search_control = ctrl),
-		mk(2L)$compute_rand_confidence_interval(r = 201L, show_progress = FALSE, ci_search_control = ctrl))
+	expect_identical(edi_test_removed_method(mk(1L), "compute_rand_confidence_interval")(r = 201L, show_progress = FALSE, ci_search_control = ctrl),
+		edi_test_removed_method(mk(2L), "compute_rand_confidence_interval")(r = 201L, show_progress = FALSE, ci_search_control = ctrl))
 })
 
 test_that("a supplied full enumeration has one copy of the realized allocation removed", {

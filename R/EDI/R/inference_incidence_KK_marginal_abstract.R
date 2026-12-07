@@ -36,12 +36,6 @@ InferenceAbstractKKMarginalIncid = define_inference_class(
 	),
 	metadata = list(likelihood_tier = "none"),
 	public = list(
-		# Pinned from InferenceRandCI (confirmed via the pre-migration R6
-		# ancestor walk documented in test-incid-kk-gcomp-migration-golden.R:
-		# this class's legacy ladder InferenceParamBootstrap -> ... ->
-		# InferenceRandCI resolves to InferenceRandCI's version, which
-		# handles incidence data; InferenceRand's raw version refuses it).
-		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize the shared KK marginal-incidence inference base,
 		#'   validate the binary matched/reservoir design, and prepare caches used by
 		#'   \code{\link[EDI:InferenceAbstractKKMarginalIncid]{InferenceAbstractKKMarginalIncid}}.
@@ -53,10 +47,8 @@ InferenceAbstractKKMarginalIncid = define_inference_class(
 		#' @param verbose A flag indicating whether messages should be displayed.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL){
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -72,18 +64,25 @@ InferenceAbstractKKMarginalIncid = define_inference_class(
 		},
 		get_cluster_ids = function(){
 			kk_incid_cluster_ids(private)
-		}
+		},
+		# Pinned from InferenceRandCI (confirmed via the pre-migration R6
+		# ancestor walk documented in test-incid-kk-gcomp-migration-golden.R:
+		# this class's legacy ladder InferenceParamBootstrap -> ... ->
+		# InferenceRandCI resolves to InferenceRandCI's version, which
+		# handles incidence data; InferenceRand's raw version refuses it).
+		compute_rand_two_sided_pval_private = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private
 	),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type",
-			"approximate_bootstrap_distribution_beta_hat_T",
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"set_testing_type_private",
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"compute_basic_match_data",
 			"supports_likelihood_tests",
 			"resolve_jackknife_unit",

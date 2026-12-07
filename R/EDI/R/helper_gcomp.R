@@ -468,9 +468,9 @@ gcomp_rr_resample_is_degenerate = function(worker_priv){
 #' @noRd
 gcomp_rr_resampling_family = function(self, family){
 	if (identical(family, "subsampling")) {
-		list(distribution_fn = self$approximate_subsampling_distribution_beta_hat_T, size_arg_name = "b")
+		list(distribution_fn = self$.__enclos_env__$private$approximate_subsampling_distribution_beta_hat_T_private, size_arg_name = "b")
 	} else {
-		list(distribution_fn = self$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T, size_arg_name = "m")
+		list(distribution_fn = self$.__enclos_env__$private$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T_private, size_arg_name = "m")
 	}
 }
 
@@ -495,7 +495,7 @@ gcomp_rr_unusable_draws_na_detail = function(family, n_usable, n_total, n_degene
 		"% are needed (min_fraction_usable_samples = ", format(min_fraction), "). ",
 		"A degenerate draw has log risk ratio near +/-20 and is not a draw from the sampling law the pivot ",
 		"needs, and keeping only the usable ones would describe only the resamples where the estimator worked. ",
-		"Use the ordinary bootstrap (compute_bootstrap_two_sided_pval() / compute_bootstrap_confidence_interval()), ",
+		"Use the ordinary bootstrap (compute_pval(procedure = edi_bootstrap()) / compute_ci(procedure = edi_bootstrap())), ",
 		"which is the recommended resampling method for the risk ratio, or a larger ",
 		if (identical(family, "subsampling")) "b" else "m", ".")
 }
@@ -591,9 +591,9 @@ gcomp_incid_rr_private_methods = list(
 		}
 		# v1.1.0-TODO-299: a non-default resampling scheme (`resample`) is passed only when given, so the
 		# design-default call is the 1.0.x one.
-		boot_distr = as.numeric(if (is.null(bootstrap_type)) self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress,
+		boot_distr = as.numeric(if (is.null(bootstrap_type)) private$approximate_bootstrap_distribution_beta_hat_T_private(B = B, show_progress = show_progress,
 			reimpute_missing_vals_each_resample = reimpute_missing_vals_each_resample) else
-			self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress, bootstrap_type = bootstrap_type,
+			private$approximate_bootstrap_distribution_beta_hat_T_private(B = B, show_progress = show_progress, bootstrap_type = bootstrap_type,
 				reimpute_missing_vals_each_resample = reimpute_missing_vals_each_resample))
 		if (isTRUE(na.rm)) {
 			boot_distr = boot_distr[is.finite(boot_distr) & boot_distr > 0]
@@ -623,7 +623,7 @@ gcomp_incid_rr_private_methods = list(
 		if (!is.finite(est) || est <= 0) {
 			return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_original_estimate_unavailable", stage = "estimate"))
 		}
-		boot_distr = as.numeric(self$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress, weighting_unit_type = weighting_unit_type))
+		boot_distr = as.numeric(private$approximate_bayesian_bootstrap_distribution_beta_hat_T_private(B = B, show_progress = show_progress, weighting_unit_type = weighting_unit_type))
 		if (isTRUE(na.rm)) {
 			boot_distr = boot_distr[is.finite(boot_distr) & boot_distr > 0]
 		} else if (any(!is.finite(boot_distr) | boot_distr <= 0)) {
@@ -1084,6 +1084,9 @@ gcomp_incid_fit_and_cache_effects = function(self, private, estimate_only) {
 	# and original SEs); mirror get_standard_error()'s value. Full fits only.
 	if (!estimate_only) {
 		private$cached_values$s_beta_hat_T = if (identical(private$get_estimand_type(), "RD")) effects$se_rd else effects$rr * effects$se_log_rr
+		# v1.1.0-TODO-294 TODO-4: the working fit's post-fit (sandwich_parts, delta-method gradients) that
+		# edi_wald(se = <"classical", HC, CR>) propagates (edi_wald_gcomp_parts(), helper_robust_sandwich.R)
+		private$cached_values$gcomp_wald_fit = list(post_fit = fit$post_fit, j_treat = fit$j_treat)
 	}
 }
 

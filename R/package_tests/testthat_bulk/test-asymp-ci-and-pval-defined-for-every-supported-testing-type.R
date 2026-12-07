@@ -117,11 +117,11 @@ test_that("compute_asymp_confidence_interval() and compute_asymp_two_sided_pval(
 		}
 		d = asymp_tt_fixtures()[[first$fixture]]
 		probe = suppressWarnings(suppressMessages(gen$new(d, verbose = FALSE)))
-		if (!is.function(probe$get_supported_testing_types) || !is.function(probe$set_testing_type)) next
-		for (tt in probe$get_supported_testing_types()) {
+		if (!is.function(edi_test_removed_method(probe, "get_supported_testing_types")) || !is.function(edi_test_removed_method(probe, "set_testing_type"))) next
+		for (tt in edi_test_removed_method(probe, "get_supported_testing_types")()) {
 			# fresh object per type, so no cached state carries over
 			inf = suppressWarnings(suppressMessages(gen$new(d, verbose = FALSE)))
-			inf$set_testing_type(tt)
+			edi_test_removed_method(inf, "set_testing_type")(tt)
 			if (tt %in% c("lik_ratio_bartlett_approx", "lik_ratio_bartlett_approx_design_conservative")) {
 				asymp_tt_stub_bartlett_factor(inf)
 				n_bartlett = n_bartlett + 1L

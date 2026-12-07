@@ -76,8 +76,8 @@ test_that("marginal_mean_diff joint-MLE point estimate and delta-method SE agree
 	skip_if_not_installed("numDeriv")
 	seq_des = simulate_zoib_design(11L)
 	inf = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
-	inf$set_estimand("marginal_mean_diff")
-	est = edi_result_strip(inf$compute_estimate(estimand = "marginal_mean_diff"))
+	edi_test_set_estimand(inf, "marginal_mean_diff")
+	est = inf$compute_estimate()
 
 	priv = inf$.__enclos_env__$private
 	mod = priv$cached_mod
@@ -96,19 +96,23 @@ test_that("marginal_mean_diff joint-MLE point estimate and delta-method SE agree
 	se_pkg = priv$cached_values$s_beta_hat_T
 	expect_equal(se_pkg, se_ind, tolerance = 1e-3)
 
-	# Wald CI/p-value consistency with the (now independently verified) point/SE.
+	# Wald CI/p-value consistency with the (now independently verified) point/SE. v1.1.0-TODO-305: the
+	# verbs use the delta-method SE (they used the conditional coefficient's SE, [-0.0733, 0.3149]).
 	alpha = 0.05
-	ci = edi_result_strip(inf$compute_ci(alpha = alpha, estimand = "marginal_mean_diff", procedure = edi_wald()))
+	ci = edi_result_strip(inf$compute_ci(alpha = alpha, procedure = edi_wald(), estimand = "marginal_mean_diff"))
 	z = qnorm(1 - alpha / 2)
 	expect_equal(unname(ci), est + c(-1, 1) * z * se_pkg, tolerance = 1e-6)
-	pv = edi_result_strip(inf$compute_pval(estimand = "marginal_mean_diff", procedure = edi_wald()))
+	pv = edi_result_strip(inf$compute_pval(procedure = edi_wald(), estimand = "marginal_mean_diff"))
 	expect_equal(pv, 2 * pnorm(-abs(est / se_pkg)), tolerance = 1e-6)
+	se_verb = edi_result_strip(inf$compute_se(procedure = edi_wald(), estimand = "marginal_mean_diff"))
+	expect_equal(se_verb, se_pkg, tolerance = 1e-8)
 })
 
 test_that("marginal_mean_diff estimate is invariant to conditional/marginal estimand switching (cached fit reused)", {
 	seq_des = simulate_zoib_design(12L)
 	inf = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
 	inf$compute_estimate()  # conditional first
+	edi_test_set_estimand(inf, "marginal_mean_diff")
 	est_after_switch = edi_result_strip(inf$compute_estimate(estimand = "marginal_mean_diff"))
 
 	inf_direct = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
@@ -121,7 +125,7 @@ test_that("compute_estimate_with_bootstrap_weights under marginal_mean_diff uses
 	skip_if_not_installed("nnet")
 	seq_des = simulate_zoib_design(13L, n = 150L)
 	inf = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
-	inf$set_estimand("marginal_mean_diff")
+	edi_test_set_estimand(inf, "marginal_mean_diff")
 	priv0 = inf$.__enclos_env__$private
 	priv0$current_bayesian_bootstrap_context = priv0$build_bayesian_bootstrap_context()
 	w = rep(1, 150L)
@@ -170,7 +174,7 @@ test_that("compute_estimate_with_bootstrap_weights under marginal_mean_diff uses
 	# estimate on the same data (proves the separate-fits path is real, not
 	# accidentally routed through compute_estimate()'s cached_mod).
 	inf_joint = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
-	inf_joint$set_estimand("marginal_mean_diff")
+	edi_test_set_estimand(inf_joint, "marginal_mean_diff")
 	joint_est = inf_joint$compute_estimate(estimate_only = TRUE)
 	expect_false(isTRUE(all.equal(boot_est, joint_est, tolerance = 1e-6)))
 })

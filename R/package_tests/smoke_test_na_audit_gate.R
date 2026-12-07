@@ -28,7 +28,7 @@ kind = na_audit_classify_comprehensive(
 	status = c("ok", "ok", "ok", "ok", "ok", "ok", "error", "ok", "ok"),
 	error_message = c(
 		"Invalid output detected (NA/NaN/Inf) in compute_estimate; warnings=none",
-		"Invalid output detected (NA/NaN/Inf) in compute_estimate; warnings=edi_unsupported_procedure",
+		"Invalid output detected (NA/NaN/Inf) in compute_ci:exact; warnings=edi_unsupported_procedure",
 		"Invalid output detected (NA/NaN/Inf) in compute_estimate",
 		"Explicitly non-estimable in compute_estimate; stage=se; reason=x",
 		"",
@@ -38,7 +38,7 @@ kind = na_audit_classify_comprehensive(
 		"Allowed missing output: ordinal asymptotic p-value not estimable"
 	),
 	result = c("", "", "", "", "0.3", "", "", "", ""),
-	function_run = c(rep("compute_estimate", 8), "compute_pval:asymp_default")
+	function_run = c("compute_estimate", "compute_ci:exact", rep("compute_estimate", 6), "compute_pval:asymp_default")
 )
 expect_equal(kind, c("silent", "warned", "unknown", "declared", "", "silent", "", "", "declared"), "comprehensive classification")
 expect_equal(na_audit_classify_comprehensive("ok", "Invalid output detected (NA/NaN/Inf) in x; warnings=none", "", "summary"), "", "non-estimand functions are out of scope")
@@ -100,7 +100,7 @@ expect_equal(hit, c(1L, NA_integer_, NA_integer_), "class-wide intentional row m
 # --- Argument-combination results -------------------------------------------------------------
 results = data.frame(
 	case_id = paste0("c", 1:6), class_name = "InferenceA", function_name = "",
-	method_name = c("compute_estimate", "compute_estimate", "compute_estimate", "compute_estimate", "summary", "compute_estimate"),
+	method_name = c("compute_estimate", "compute_ci", "compute_estimate", "compute_estimate", "summary", "compute_estimate"),
 	fixture_id = c("f", "f", "f", "f", "f", "data_shape__fixed_bernoulli__continuous__fixed__equal__none__yes__null"),
 	argument_signature = "<default>", status = c("ok", "ok", "ok", "ok", "ok", "ok"),
 	output_outcome = c("silent_na", "recorded_na", "warned_na", "finite", "silent_na", "silent_na"),

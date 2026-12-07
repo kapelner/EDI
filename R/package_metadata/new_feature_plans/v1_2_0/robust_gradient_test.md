@@ -11,7 +11,7 @@
 >
 > **Builds on:** `../v1_1_0/unified_procedure_api.md` (`edi_asymp(test, variance)`), the v1.1.0-TODO-174 robust
 > likelihood-test machinery, the HC plan's per-unit C++ scores (its TODO-17 to TODO-22), and
-> `../v1_1_0/gradient_correction_lemonte.md` (Bartlett-type corrected gradient under a correct model).
+> `../v1_4_0/gradient_correction_lemonte.md` (Bartlett-type corrected gradient under a correct model).
 
 ## Status
 
@@ -34,7 +34,7 @@ must be asymptotically. Lemonte's book (2016) collects its theory: local power, 
 chapters on misspecification and on a bounded-influence gradient-type test.
 
 In EDI the gradient test is one of the `edi_asymp(test = )` values (`"gradient"`), with a planned Bartlett-type
-corrected version (`new_feature_plans/v1_1_0/gradient_correction_lemonte.md`, as `edi_asymp(test =
+corrected version (`new_feature_plans/v1_4_0/gradient_correction_lemonte.md`, as `edi_asymp(test =
 "gradient_modified*")`) and a signed root, sign(β̂ − δ)√S, for one-sided p-values (DECISION-v1.1.0-TODO-299a).
 
 ## Why EDI needs a robust version

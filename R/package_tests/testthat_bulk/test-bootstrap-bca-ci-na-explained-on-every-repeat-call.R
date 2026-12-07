@@ -1,5 +1,5 @@
 # v1.0.6-TODO-128: the nightly silent-NA gate (silent_na_output, run 44358510753 on 4ce2b712) saw
-# InferenceAllSimpleAverageDiff$compute_bootstrap_confidence_interval() return the BCa-boundary NA
+# edi_test_removed_method(InferenceAllSimpleAverageDiff, "compute_bootstrap_confidence_interval")() return the BCa-boundary NA
 # with a warning in some calls and with none in others, on the 8-subject smoke fixtures. Cause:
 # at 4ce2b712, ci_bca()'s failure handler warned only when every bootstrap draw was finite; with
 # n = 8 a resample often has no treated or no control subject, so the draw is not finite and the
@@ -21,7 +21,7 @@ make_smoke_bernoulli_design_bca_repeat = function(seed) {
 bca_ci_call_with_warnings = function(inf, B) {
 	warns = list()
 	ci = withCallingHandlers(
-		edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = B, type = "bca"), control = edi_control(show_progress = FALSE))),
+		edi_test_removed_method(inf, "compute_bootstrap_confidence_interval")(B = B, type = "bca", show_progress = FALSE),
 		warning = function(w) { warns[[length(warns) + 1L]] <<- w; invokeRestart("muffleWarning") }
 	)
 	list(ci = ci, warns = warns,
@@ -37,7 +37,7 @@ new_bca_repeat_inference = function(seed) {
 
 test_that("BCa boundary NA with non-finite bootstrap draws warns on both calls on the same object", {
 	inf = new_bca_repeat_inference(1L)
-	draws = resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 101), control = edi_control(show_progress = FALSE)))
+	draws = edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = 101, show_progress = FALSE)
 	expect_true(any(!is.finite(draws)))  # precondition: a resample missing an arm
 	inf = new_bca_repeat_inference(1L)
 	first = bca_ci_call_with_warnings(inf, 101L)
@@ -54,7 +54,7 @@ test_that("BCa boundary NA with non-finite bootstrap draws warns on both calls o
 
 test_that("BCa boundary NA with all draws finite warns once, then keeps its recorded reason", {
 	inf = new_bca_repeat_inference(5L)
-	draws = resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 101), control = edi_control(show_progress = FALSE)))
+	draws = edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = 101, show_progress = FALSE)
 	expect_true(all(is.finite(draws)))  # precondition: the all-finite branch
 	inf = new_bca_repeat_inference(5L)
 	first = bca_ci_call_with_warnings(inf, 101L)

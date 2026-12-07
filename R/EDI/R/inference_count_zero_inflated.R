@@ -19,8 +19,8 @@
 #' are available for the count submodel's treatment coefficient under that
 #' estimand. \strong{Jackknife inference
 #' is not supported}: delete-one refits of this two-part mixture model are
-#' numerically unstable, so \code{compute_jackknife_estimate()} and related
-#' methods report explicit non-estimability rather than attempting
+#' numerically unstable, so \code{edi_jackknife()} procedures and the
+#' \code{"jackknife_bc"} estimate report explicit non-estimability rather than attempting
 #' delete-one refits.
 #'
 #' \strong{Data with no zeros.} A zero-inflated mixture needs zero counts:
@@ -40,7 +40,7 @@
 #' distribution toward replicates that happen to contain zeros.
 #'
 #' \strong{Marginal (unconditional-mean) estimand.} Via
-#' \code{\link[EDI:InferenceMarginalEstimand]{set_estimand()}}, this class
+#' the verbs' \code{estimand} argument (\code{\link[EDI:InferenceMarginalEstimand]{InferenceMarginalEstimand}}), this class
 #' also supports \code{estimand = "marginal_mean_diff"} and
 #' \code{"marginal_ratio"}: the g-computation average, over the empirical
 #' covariate distribution, of the model-implied unconditional mean
@@ -63,7 +63,7 @@
 #' at a nominal 5\% level, at n = 50, 200 and 1000 alike. This is model
 #' misspecification, so it does not go away with more data. The Wald test,
 #' which uses a sandwich covariance, stays calibrated in this setting.
-#' \code{set_likelihood_test_variance("robust")} recalibrates the score,
+#' \code{edi_asymp(variance = "robust")} recalibrates the score,
 #' gradient and likelihood-ratio tests and their intervals by the sandwich
 #' variance at the null-restricted fit (Kent 1982; Boos 1992;
 #' the default stays model-based). Otherwise adjust for the prognostic
@@ -148,7 +148,7 @@
 #'   \emph{Biometrika}, 69(1), 19-27, \doi{10.1093/biomet/69.1.19}, and Boos,
 #'   D. D. (1992). "On generalized score tests." \emph{The American
 #'   Statistician}, 46(4), 327-333, \doi{10.1080/00031305.1992.10475921}, for
-#'   the robust tests of \code{set_likelihood_test_variance("robust")}.
+#'   the robust tests of \code{edi_asymp(variance = "robust")}.
 #'
 #' @seealso \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for
 #'   the single-part Poisson model this class's count submodel generalizes;
@@ -172,6 +172,27 @@
 #' inf = InferenceCountZeroInflatedPoisson$new(seq_des, model_formula_zero = ~ 1)
 #' inf$compute_estimate()
 #' @inheritSection InferenceContinOLS Blocking designs
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed, from both submodels). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' The null fit is the zero-inflated Poisson model with neither part depending
+#' on \eqn{W}. Under the conditional estimand \eqn{r_i} is the count part's
+#' score; under \code{"marginal_mean_diff"} or \code{"marginal_ratio"} it is
+#' \eqn{r_i = (a_c / I_c) s^c_i + (a_z / I_z) s^z_i}, where \eqn{s^c_i} and
+#' \eqn{s^z_i} are the count and zero-inflation parts' scores, \eqn{(a_c, a_z)}
+#' is the estimand's gradient in the two treatment coefficients at the null fit
+#' and \eqn{I_c}, \eqn{I_z} are the two parts' expected information at the null
+#' fit summed over all units (so the weights do not depend on the assignment).
+#' This orders the redraws like the class's own marginal estimate (to first order
+#' \eqn{a' I^{-1} S}). The cross-part information is not used: the full
+#' \eqn{2 \times 2} inverse agreed no better with the refit statistic. Both
+#' marginal estimands give the same statistic.
 #' @eval rd_small_sample_section("InferenceCountZeroInflatedPoisson")
 #' @export
 InferenceCountZeroInflatedPoisson = define_inference_class(
@@ -194,8 +215,7 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval"
+			"compute_estimate" 
 		),
 		private = "get_supported_estimands_impl"
 	),
@@ -220,10 +240,8 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @param optimization_alg Optimization algorithm. Default is dispatched via policy.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, model_formula_zero = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, model_formula = model_formula, model_formula_zero = model_formula_zero, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default, optimization_alg = optimization_alg, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, model_formula_zero = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
+			super$initialize(des_obj, model_formula = model_formula, model_formula_zero = model_formula_zero, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default, optimization_alg = optimization_alg)
 		},
 		#' @description Fits the zero-inflated Poisson model. Under the default
 		#'   \code{estimand = "conditional"}, returns \eqn{\hat\beta_T}, the
@@ -231,7 +249,7 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 		#'   (see the class-level caveat that this is conditional on the response
 		#'   coming from the count process, not an unconditional-mean effect).
 		#'   Under \code{estimand = "marginal_mean_diff"} or
-		#'   \code{"marginal_ratio"} (set via \code{set_estimand()}), returns the
+		#'   \code{"marginal_ratio"} (given by the call's \code{estimand} argument), returns the
 		#'   g-computation marginal mean difference or log-scale marginal ratio
 		#'   of the unconditional mean \eqn{E[Y \mid w, x] = (1-\pi(x))\lambda(x)}
 		#'   instead — a pure post-fit transform of the same cached fit, no refit.
@@ -243,37 +261,14 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			za_poisson_estimand_estimate(self, private, estimate_only)
-		},
-		#' @description Asymptotic confidence interval. Under the conditional
-		#'   estimand, the interval of the test chosen with \code{set_testing_type()}:
-		#'   score, gradient, likelihood-ratio and Bartlett-corrected
-		#'   likelihood-ratio give the same interval as the matching
-		#'   \code{compute_<type>_confidence_interval()} (before 1.0.6 every type
-		#'   returned Wald); the default Wald interval is \code{NA},
-		#'   with the reason recorded and an \code{edi_wald_unavailable_warning}, when
-		#'   the model standard error is unavailable (no bootstrap is substituted). Under a marginal estimand (Wald only), the
-		#'   delta-method interval computed by \code{compute_estimate()}. Calls
-		#'   \code{self$compute_estimate()} first (not \code{private$shared()}
-		#'   directly) so the estimand-aware cache is always current regardless
-		#'   of call order.
-		#' @param alpha The significance level (default 0.05).
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			za_poisson_estimand_ci(self, private, alpha)
-		},
-		#' @description Asymptotic two-sided p-value, dispatched exactly as
-		#'   \code{compute_asymp_confidence_interval()}; see that method's
-		#'   description for the marginal-estimand path.
-		#' @param delta The null treatment effect under the current estimand
-		#'   (default 0).
-		#' @template return-asymp-two-sided-pval
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			za_poisson_estimand_pval(self, private, delta)
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-5): the score randomization hook read by
+		# the shared compute_score_rand_pval(); see count_rand_score_zero_augmented() (both parts without w; the
+		# direction of the current estimand, plan rule 4).
+		rand_score_residuals = function() count_rand_score_cached(private, paste0("zero_augmented|", edi_effective_estimand(private)),
+			function() count_rand_score_zero_augmented(self, private)),
 		za_family = function() stats::poisson(link = "log"),
 		za_description = function() "Zero-Inflated Poisson",
 		# 2026-08-23 (marginal_estimand_report.md TODO-5): every class
@@ -283,6 +278,34 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 		# log-scale marginal ratio of the unconditional mean.
 		get_supported_estimands_impl = function(){
 			c("conditional", "marginal_mean_diff", "marginal_ratio")
+		},
+		# @description Asymptotic confidence interval. Under the conditional
+		#   estimand, the interval of the test chosen with \code{set_testing_type()}:
+		#   score, gradient, likelihood-ratio and Bartlett-corrected
+		#   likelihood-ratio give the same interval as the matching
+		#   \code{compute_<type>_confidence_interval()} (before 1.0.6 every type
+		#   returned Wald); the default Wald interval is \code{NA},
+		#   with the reason recorded and an \code{edi_wald_unavailable_warning}, when
+		#   the model standard error is unavailable (no bootstrap is substituted). Under a marginal estimand (Wald only), the
+		#   delta-method interval computed by \code{compute_estimate()}. Calls
+		#   \code{self$compute_estimate()} first (not \code{private$shared()}
+		#   directly) so the estimand-aware cache is always current regardless
+		#   of call order.
+		# @param alpha The significance level (default 0.05).
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			za_poisson_estimand_ci(self, private, alpha)
+		},
+		# @description Asymptotic two-sided p-value, dispatched exactly as
+		#   \code{compute_asymp_confidence_interval()}; see that method's
+		#   description for the marginal-estimand path.
+		# @param delta The null treatment effect under the current estimand
+		#   (default 0).
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			za_poisson_estimand_pval(self, private, delta)
 		}
 	)
 )
@@ -309,8 +332,8 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 #' the Poisson variant.
 #' \strong{Jackknife inference is not supported}: delete-one refits of this
 #' two-part mixture model with a jointly-estimated dispersion parameter are
-#' numerically unstable, so \code{compute_jackknife_estimate()} and related
-#' methods report explicit non-estimability rather than attempting
+#' numerically unstable, so \code{edi_jackknife()} procedures and the
+#' \code{"jackknife_bc"} estimate report explicit non-estimability rather than attempting
 #' delete-one refits.
 #'
 #' \strong{Data with no zeros.} A zero-inflated mixture needs zero counts:
@@ -421,6 +444,17 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 #' inf$compute_estimate()
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed, from both submodels). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' The null fit is the zero-inflated NB2 model with neither part depending on
+#' \eqn{W} (\eqn{\theta} estimated in it); \eqn{r_i} is the count part's score.
 #' @eval rd_small_sample_section("InferenceCountZeroInflatedNegBin")
 #' @export
 InferenceCountZeroInflatedNegBin = R6::R6Class("InferenceCountZeroInflatedNegBin",
@@ -445,10 +479,8 @@ InferenceCountZeroInflatedNegBin = R6::R6Class("InferenceCountZeroInflatedNegBin
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @param optimization_alg Optimization algorithm. Default is dispatched via policy.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, model_formula_zero = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, model_formula = model_formula, model_formula_zero = model_formula_zero, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default, optimization_alg = optimization_alg, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, model_formula_zero = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
+			super$initialize(des_obj, model_formula = model_formula, model_formula_zero = model_formula_zero, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default, optimization_alg = optimization_alg)
 		},
 		#' @description Fits the zero-inflated negative binomial model and returns
 		#'   \eqn{\hat\beta_T}, the treatment log-rate coefficient from the
@@ -474,6 +506,11 @@ InferenceCountZeroInflatedNegBin = R6::R6Class("InferenceCountZeroInflatedNegBin
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-5): the score randomization hook read by
+		# the shared compute_score_rand_pval(); see count_rand_score_zero_augmented() (both parts without w; the
+		# direction of the current estimand, plan rule 4).
+		rand_score_residuals = function() count_rand_score_cached(private, paste0("zero_augmented|", edi_effective_estimand(private)),
+			function() count_rand_score_zero_augmented(self, private)),
 		za_family = function() glmmTMB::nbinom2(link = "log"),
 		za_description = function() "Zero-Inflated Negative Binomial",
 		get_supported_testing_types_impl = function(){

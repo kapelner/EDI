@@ -165,7 +165,7 @@ test_that("alternative = 'greater' gives the single upper-tail p-value for a non
 	d$add_all_subject_responses(y)
 	sq_stat = function(y, w, dead = NULL) (mean(y[w == 1]) - mean(y[w == 0]))^2
 	mk = function() InferenceRandCustom$new(d, custom_randomization_statistic_function = sq_stat, verbose = FALSE)
-	pv = function(...) { set.seed(1); suppressMessages(suppressWarnings(mk()$compute_rand_two_sided_pval(r = 999, show_progress = FALSE, ...))) }
+	pv = function(...) { set.seed(1); suppressMessages(suppressWarnings(edi_test_removed_method(mk(), "compute_rand_two_sided_pval")(r = 999, show_progress = FALSE, ...))) }
 	p_two = pv()
 	p_gt = pv(alternative = "greater")
 	p_lt = pv(alternative = "less")

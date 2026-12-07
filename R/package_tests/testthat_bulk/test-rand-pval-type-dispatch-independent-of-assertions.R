@@ -39,6 +39,8 @@ test_that("a type a non-incidence class cannot use is refused with assertions of
 	inf = InferenceContinOLS$new(des, verbose = FALSE)
 	toggle_asserts(FALSE)
 	on.exit(toggle_asserts(TRUE), add = TRUE)
-	expect_error(inf$compute_pval(procedure = edi_randomization(r = 49, type = "Zhang"), control = edi_control(show_progress = FALSE)),
-		"only supported for incidence")
+	# v1.1.0-TODO-299: the registry refuses the incidence-only type whether or not assertions run.
+	err = expect_error(inf$compute_pval(procedure = edi_randomization(r = 49, type = "Zhang"), control = edi_control(show_progress = FALSE)),
+		class = "edi_unsupported_procedure_error")
+	expect_identical(err$reason, "zhang_incidence_randomization_not_met")
 })

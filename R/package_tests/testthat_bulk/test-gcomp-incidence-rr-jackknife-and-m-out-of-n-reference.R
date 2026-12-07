@@ -35,8 +35,11 @@ test_that("jackknife log-RR SE, Wald CI and p-value equal the leave-one-out refe
 	ci <- f$inf$compute_ci(alpha = 0.1, procedure = edi_wald(se = edi_jackknife()))
 	expect_equal(as.numeric(ci), exp(log(est) + c(-1, 1) * qnorm(0.95) * se), tolerance = 1e-5)
 	expect_equal(names(ci), c("5%", "95%"))
-	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 1, procedure = edi_wald(se = edi_jackknife()))), 2 * pnorm(-abs(log(est) / se)), tolerance = 1e-5)
-	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 1.5, procedure = edi_wald(se = edi_jackknife()))), 2 * pnorm(-abs((log(est) - log(1.5)) / se)), tolerance = 1e-5)
+	# v1.1.0-TODO-299: the old RR null 1 is the verb's delta = 0 (no effect); a ratio-scale null such as 1.5
+	# is not a real-line shift and is refused (DECISION-v1.1.0-TODO-299l).
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald(se = edi_jackknife()))), 2 * pnorm(-abs(log(est) / se)), tolerance = 1e-5)
+	err <- expect_error(f$inf$compute_pval(delta = 1.5, procedure = edi_wald(se = edi_jackknife())), class = "edi_unsupported_procedure_error")
+	expect_identical(err$reason, "delta_not_a_real_line_shift")
 })
 
 test_that("jackknife RR: a null value <= 0 is unavailable, an unusable original estimate gives NA and a nonestimable flag", {

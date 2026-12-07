@@ -48,15 +48,14 @@ InferenceCountPoissonKKGEE = define_inference_class(
 		#' @param des_obj A completed \code{Design} object with a count response.
 		#' @param model_formula   Optional formula for covariate adjustment.
 		#' @param use_rcpp Whether to use the internal Rcpp GEE solver (\code{TRUE},
-		#'   default) with automatic fallback to \code{geepack::geeglm} on failure,
-		#'   or always use \code{geepack::geeglm} directly (\code{FALSE}).
+		#'   default) or \code{geepack::geeglm} (\code{FALSE}). When the Rcpp
+		#'   solver does not converge the estimate is \code{NA} (reason
+		#'   \code{"kk_gee_fit_failed"}); there is no \pkg{geepack} fallback.
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			private$init_kk_gee_shared(des_obj, use_rcpp = use_rcpp, model_formula = model_formula)
 		}
 	),
@@ -69,12 +68,12 @@ InferenceCountPoissonKKGEE = define_inference_class(
 	overrides = list(
 		public = c(
 			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"compute_rand_two_sided_pval_private",
 			"shared",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",

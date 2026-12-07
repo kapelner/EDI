@@ -47,7 +47,7 @@ test_that("marginal_mean_diff point estimate and delta-method SE match an indepe
 	ref = betareg_marginal_delta_reference(f$y, f$w, f$x1)
 
 	inf = InferencePropBetaRegr$new(f$des)
-	inf$set_estimand("marginal_mean_diff")
+	edi_test_set_estimand(inf, "marginal_mean_diff")
 	pt = edi_result_strip(inf$compute_estimate(estimand = "marginal_mean_diff"))
 	se = inf$.__enclos_env__$private$cached_values$s_beta_hat_T
 
@@ -69,7 +69,7 @@ test_that("marginal_mean_diff point estimate and delta-method SE match an indepe
 	# reuses the same cached_mod object (no refit) and recovers the ordinary
 	# conditional log-odds-ratio coefficient exactly.
 	mod_ref = inf$.__enclos_env__$private$cached_mod
-	inf$set_estimand("conditional")
+	edi_test_set_estimand(inf, "conditional")
 	expect_identical(inf$.__enclos_env__$private$cached_mod, mod_ref)
 	expect_equal(inf$compute_estimate(), as.numeric(mod_ref$b[2L]))
 })
@@ -81,7 +81,7 @@ test_that("marginal_mean_diff degenerates to a documented nonestimable reason un
 	des$add_all_subject_responses(rep(0.5, 6L))
 
 	inf = InferencePropBetaRegr$new(des)
-	inf$set_estimand("marginal_mean_diff")
+	edi_test_set_estimand(inf, "marginal_mean_diff")
 	pt = inf$compute_estimate(estimand = "marginal_mean_diff")
 
 	expect_true(is.finite(pt))
@@ -91,26 +91,3 @@ test_that("marginal_mean_diff degenerates to a documented nonestimable reason un
 	expect_true(is.na(inf$compute_pval(delta = 0, estimand = "marginal_mean_diff", procedure = edi_wald())))
 })
 
-test_that("set_estimand()/set_testing_type() enforce the documented wald-only restriction symmetrically", {
-	f = make_beta_marginal_design(seed = 43L)
-
-	# Switching to marginal_mean_diff first, then attempting a non-wald
-	# testing_type, is rejected by the base (conditional-only) testing-type
-	# validator.
-	inf1 = InferencePropBetaRegr$new(f$des)
-	expect_setequal(inf1$get_supported_testing_types(), c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"))
-	inf1$set_estimand("marginal_mean_diff")
-	expect_identical(inf1$get_supported_testing_types(), "wald")
-	expect_error(inf1$set_testing_type("score"), "does not support testing_type")
-
-	# The reverse order: a non-wald testing_type already configured under
-	# "conditional" blocks the switch to marginal_mean_diff, erroring loudly
-	# and leaving the estimand unchanged rather than silently desyncing state.
-	inf2 = InferencePropBetaRegr$new(f$des)
-	inf2$set_testing_type("score")
-	expect_error(
-		inf2$set_estimand("marginal_mean_diff"),
-		"cannot set estimand.*testing_type = \"score\""
-	)
-	expect_identical(inf2$get_estimand(), "conditional")
-})

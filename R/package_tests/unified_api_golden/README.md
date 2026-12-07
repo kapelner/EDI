@@ -278,7 +278,6 @@ with at least one `ok` case):
 
 | File | What |
 |---|---|
-| `generate_unified_api_class_support.R` | Regenerates `R/EDI/R/unified_api_class_support_generated.R` (the class-support table) from today's code and this snapshot |
 | `gate_unified_api_phase1.R` | Translates every golden case through the migration map (`R/EDI/inst/extdata/unified_api_migration_map.csv`) into a verb call with an explicit spec and compares it here; modes `stratified` (every class x method, up to `--per` cases each), `all`, `sample:N`, `summary`; resumable by chunk; `--exclude-dir` skips cases compared in another run |
 | `phase1_gate/` | Gate run state (`chunk_*.rds`, ignored by git) and `gate_results.csv` (one row per compared case) |
 

@@ -8,11 +8,15 @@
 # test-registry-component-drift.R reads them statically from the source.
 prop_beta_family_overrides = list(
 	public = c(
-		"compute_estimate", "compute_rand_two_sided_pval",
-		"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-		"get_supported_testing_types", "set_testing_type", "compute_estimate_with_bootstrap_weights"
+		"compute_estimate", 
+		"compute_estimate_with_bootstrap_weights"
 	),
 	private = c(
+		"compute_asymp_two_sided_pval_private",
+		"compute_rand_two_sided_pval_private",
+		"compute_asymp_confidence_interval_private",
+		"get_supported_testing_types_private",
+		"set_testing_type_private",
 		"compute_treatment_estimate_during_randomization_inference",
 		"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
 		"generate_mod", "get_likelihood_test_spec",
@@ -89,7 +93,7 @@ prop_beta_family_get_supported_estimands_impl = function(){
 #'
 #' \strong{Estimand.} Composes
 #' \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}}
-#' (\code{set_estimand()}/\code{get_estimand()}/\code{get_supported_estimands()}).
+#' (the verbs' \code{estimand} argument, \code{attr(result, "estimand")} and \code{get_supported_estimands()}).
 #' Under the default \code{estimand = "conditional"}, \eqn{\hat\beta_T} is the
 #' log-odds-ratio above. Under \code{estimand = "marginal_mean_diff"}, the
 #' reported quantity is instead the g-computation marginal mean difference
@@ -163,7 +167,6 @@ InferencePropBetaRegr = define_inference_class(
 	metadata = list(likelihood_tier = "full"),
 	overrides = prop_beta_family_overrides,
 	public = list(
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize inference for the beta regression model
 		#'   \eqn{\mathrm{logit}(E[Y_i \mid w_i, x_i]) = \beta_0 + \beta_T w_i +
 		#'   x_i^\top \gamma}, \eqn{Y_i \sim \mathrm{Beta}(\mu_i \phi, (1-\mu_i)
@@ -181,14 +184,12 @@ InferencePropBetaRegr = define_inference_class(
 		#' @param optimization_alg Character scalar specifying the optimization algorithm. 
 		#'   Default is dispatched via policy.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
 			}
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
-			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -198,7 +199,7 @@ InferencePropBetaRegr = define_inference_class(
 		#'   \eqn{\phi}). Under the default \code{estimand = "conditional"},
 		#'   returns the log-odds-ratio estimate \eqn{\hat\beta_T} on the
 		#'   conditional-mean scale. Under \code{estimand = "marginal_mean_diff"}
-		#'   (set via \code{set_estimand()}), returns the g-computation
+		#'   (given by the call's \code{estimand} argument), returns the g-computation
 		#'   marginal mean difference instead — see the "Estimand" paragraph
 		#'   of the class description for the formula. The underlying model fit is
 		#'   identical either way (a pure post-fit transform of the same
@@ -213,34 +214,6 @@ InferencePropBetaRegr = define_inference_class(
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			compute_cached_mean_difference_estimate(self, private, estimate_only,
 				function(mod) 2L, function(mod) mod$ssq_b_2 %||% mod$ssq_b_j)
-		},
-		#' @description Wald confidence interval, dispatched by
-		#'   \code{testing_type} for the conditional estimand (score/gradient/
-		#'   likelihood-ratio/Bartlett available; see
-		#'   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}); under a
-		#'   marginal estimand \code{testing_type} is always \code{"wald"} (the
-		#'   only value \code{set_estimand()} permits there), so this always
-		#'   resolves to the delta-method interval. Calls
-		#'   \code{self$compute_estimate()} first (not \code{private$shared()}
-		#'   directly) so the estimand-aware cache is always current
-		#'   regardless of call order.
-		#' @param alpha Two-sided miscoverage rate; the returned interval
-		#'   targets \code{1 - alpha} coverage.
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			compute_mean_difference_estimand_ci(self, private, alpha)
-		},
-		#' @description Wald two-sided p-value, dispatched by
-		#'   \code{testing_type} exactly as
-		#'   \code{compute_asymp_confidence_interval()}; see that method's
-		#'   description for the marginal-estimand always-Wald note.
-		#' @param delta Null treatment-effect value under the current estimand
-		#'   (conditional log-odds-ratio, or marginal mean difference).
-		#' @template return-asymp-two-sided-pval
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			compute_mean_difference_estimand_pval(self, private, delta)
 		},
 		#' @description Refits the beta model with subject/block-level weights
 		#'   applied to the fitting log-likelihood (Bayesian-bootstrap or
@@ -367,7 +340,7 @@ InferencePropBetaRegr = define_inference_class(
 		# the estimand-aware cache is always current regardless of call order.
 		get_standard_error = function(){
 			self$compute_estimate(estimate_only = FALSE)
-			if (!identical(self$get_estimand(), "conditional")) {
+			if (!identical(edi_effective_estimand(private), "conditional")) {
 				return(private$cached_values$s_beta_hat_T)
 			}
 			private$shared(estimate_only = FALSE)
@@ -430,7 +403,7 @@ InferencePropBetaRegr = define_inference_class(
 			# it through compute_estimate(), which refits phi; refit phi here too so the
 			# randomization and BRT slow paths match the worker. The conditional path
 			# keeps its fixed log(phi), unchanged.
-			is_marginal = identical(self$get_estimand(), "marginal_mean_diff")
+			is_marginal = identical(edi_effective_estimand(private), "marginal_mean_diff")
 			has_vc = !is_marginal && isTRUE(is.finite(private$cached_vc_params))
 			res = fast_beta_regression_cpp(
 				X = X, y = sanitize_beta_response(as.numeric(private$y)),
@@ -472,7 +445,7 @@ InferencePropBetaRegr = define_inference_class(
 			y_sim  = pmin(pmax(y_sim, 1e-8), 1 - 1e-8)
 			X_fit  = spec$X
 			j      = spec$j
-			
+
 			# Parametric bootstrap: use observed fit as anchor for the full fit.
 			ws_args = private$get_backend_warm_start_args(ncol(X_fit) + 1L)
 			start_beta_full = private$beta_regr_warm_start_beta(ws_args, ncol(X_fit))
@@ -675,6 +648,35 @@ InferencePropBetaRegr = define_inference_class(
 		},
 		build_design_matrix = function(){
 			intercept_treatment_covariate_design_matrix(private$get_X(), private$w)
+		},
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Wald confidence interval, dispatched by
+		#   \code{testing_type} for the conditional estimand (score/gradient/
+		#   likelihood-ratio/Bartlett available; see
+		#   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}); under a
+		#   marginal estimand \code{testing_type} is always \code{"wald"} (the
+		#   only value \code{set_estimand()} permits there), so this always
+		#   resolves to the delta-method interval. Calls
+		#   \code{self$compute_estimate()} first (not \code{private$shared()}
+		#   directly) so the estimand-aware cache is always current
+		#   regardless of call order.
+		# @param alpha Two-sided miscoverage rate; the returned interval
+		#   targets \code{1 - alpha} coverage.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			compute_mean_difference_estimand_ci(self, private, alpha)
+		},
+		# @description Wald two-sided p-value, dispatched by
+		#   \code{testing_type} exactly as
+		#   \code{compute_asymp_confidence_interval()}; see that method's
+		#   description for the marginal-estimand always-Wald note.
+		# @param delta Null treatment-effect value under the current estimand
+		#   (conditional log-odds-ratio, or marginal mean difference).
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			compute_mean_difference_estimand_pval(self, private, delta)
 		}
 	)
 )

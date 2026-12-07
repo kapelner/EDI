@@ -64,7 +64,7 @@ test_that("a non-default resample is refused on a design without blocks, for eve
 
 test_that("the old m-out-of-n method names the resampling scheme, not an impossible size, on a design without blocks", {
 	inf = bs2_object(bs2_design("ibcrd"))
-	err = tryCatch(inf$compute_m_out_of_n_bootstrap_two_sided_pval(B = 19L, bootstrap_type = "resample_blocks", show_progress = FALSE), error = function(e) e)
+	err = tryCatch(edi_test_removed_method(inf, "compute_m_out_of_n_bootstrap_two_sided_pval")(B = 19L, bootstrap_type = "resample_blocks", show_progress = FALSE), error = function(e) e)
 	expect_s3_class(err, "error")
 	expect_match(conditionMessage(err), "blocking designs", fixed = TRUE)
 })
@@ -80,7 +80,7 @@ test_that("design_default equals within_blocks on blocking designs, and the verb
 		for (cs in cases) {
 			label = paste(kind, cs[[2]])
 			old = bs2_object(des)
-			o_null = tryCatch(suppressWarnings(do.call(old[[cs[[2]]]], c(list(B = 49L, show_progress = FALSE), cs[[4]]))), error = function(e) e)
+			o_null = tryCatch(suppressWarnings(do.call(edi_test_removed_method(old, cs[[2]]), c(list(B = 49L, show_progress = FALSE), cs[[4]]))), error = function(e) e)
 			inf = bs2_object(des)
 			if (inherits(o_null, "error")) {
 				# e.g. too few clusters for an m-out-of-n size: the verb refuses the same call
@@ -104,7 +104,7 @@ test_that("resample reaches the old method under its 1.0.x name for every scheme
 		list(edi_bootstrap(type = "studentized", B = 29L, resample = "resample_blocks"), "compute_bootstrap_confidence_interval", list(type = "studentized", bootstrap_type = "resample_blocks")))
 	for (cs in cases) {
 		old = bs2_object(des)
-		o = suppressWarnings(do.call(old[[cs[[2]]]], c(list(B = cs[[1]]$args$B, show_progress = FALSE), cs[[3]])))
+		o = suppressWarnings(do.call(edi_test_removed_method(old, cs[[2]]), c(list(B = cs[[1]]$args$B, show_progress = FALSE), cs[[3]])))
 		v = suppressWarnings(bs2_object(des)$compute_ci(procedure = cs[[1]]))
 		expect_equal(as.numeric(v), as.numeric(o), tolerance = 1e-10, label = format(cs[[1]]))
 		d = suppressWarnings(bs2_object(des)$compute_ci(procedure = do.call(edi_bootstrap, utils::modifyList(cs[[1]]$args, list(resample = "design_default")))))
@@ -113,7 +113,7 @@ test_that("resample reaches the old method under its 1.0.x name for every scheme
 	# the se verb's draws use the scheme too
 	se_rb = as.numeric(bs2_object(des)$compute_se(procedure = edi_bootstrap(B = 49L, resample = "resample_blocks")))
 	old = bs2_object(des)
-	expect_equal(se_rb, stats::sd(old$approximate_bootstrap_distribution_beta_hat_T(B = 49L, bootstrap_type = "resample_blocks", show_progress = FALSE)), tolerance = 1e-10)
+	expect_equal(se_rb, stats::sd(edi_test_removed_method(old, "approximate_bootstrap_distribution_beta_hat_T")(B = 49L, bootstrap_type = "resample_blocks", show_progress = FALSE)), tolerance = 1e-10)
 	# the nested CI types keep the design default only
 	err = tryCatch(bs2_object(des)$compute_ci(procedure = edi_bootstrap(type = "calibrated", B = 19L, resample = "within_blocks")), error = function(e) e)
 	expect_s3_class(err, "edi_unsupported_procedure")
@@ -129,10 +129,10 @@ test_that("the family's legal values have one source, read by the schema and the
 	expect_identical(sch$bootstrap$args$resample$values, voc$resample)
 	expect_identical(sch$subsampling$args$resample$values, voc$resample)
 	inf = bs2_object(bs2_design("ibcrd"))
-	expect_identical(inf$get_supported_bootstrap_ci_types(), voc$types$ordinary$ci)
-	expect_identical(inf$get_supported_bootstrap_pval_types(), voc$types$ordinary$pval)
-	expect_identical(inf$get_supported_bayesian_bootstrap_ci_types(), voc$types$bayesian$ci)
-	expect_identical(inf$get_supported_bayesian_bootstrap_pval_types(), voc$types$bayesian$pval)
+	expect_identical(edi_test_removed_method(inf, "get_supported_bootstrap_ci_types")(), voc$types$ordinary$ci)
+	expect_identical(edi_test_removed_method(inf, "get_supported_bootstrap_pval_types")(), voc$types$ordinary$pval)
+	expect_identical(edi_test_removed_method(inf, "get_supported_bayesian_bootstrap_ci_types")(), voc$types$bayesian$ci)
+	expect_identical(edi_test_removed_method(inf, "get_supported_bayesian_bootstrap_pval_types")(), voc$types$bayesian$pval)
 })
 
 test_that("no method of the family keeps a literal choice list on a procedure argument (plan §4c test (i))", {

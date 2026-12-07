@@ -33,7 +33,7 @@ test_that("SimulationFramework supports parallel execution", {
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_procedures = "wald", inference_quantities = "pval",
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		n = 20L,
 		Nrep_W = 4L, Nrep_Y_w = 1L,
 		num_cores = 2L,
@@ -44,7 +44,7 @@ test_that("SimulationFramework supports parallel execution", {
 	
 	sim$run()
 	results <- SimulationFrameworkReport$new(sim)$get_results()
-	expect_equal(nrow(results), 4) 
+	expect_equal(nrow(results), 8)  # the estimate and the Wald p-value per rep (one row per call)
 	expect_true(all(results$rep %in% 1:4))
 })
 
@@ -67,7 +67,7 @@ test_that("SimulationFramework supports mirai-backed replication parallelism", {
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_procedures = "wald", inference_quantities = "pval",
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		n = 20L,
 		Nrep_W = 4L, Nrep_Y_w = 1L,
 		num_cores = 2L,
@@ -78,7 +78,7 @@ test_that("SimulationFramework supports mirai-backed replication parallelism", {
 
 	sim$run()
 	results <- SimulationFrameworkReport$new(sim)$get_results()
-	expect_equal(nrow(results), 4L)
+	expect_equal(nrow(results), 8L)  # the estimate and the Wald p-value per rep (one row per call)
 	expect_true(all(results$rep %in% 1:4))
 })
 
@@ -92,7 +92,7 @@ test_that("SimulationFramework supports sequential KK designs and specific infer
 		inference_classes_and_params = list(
 			InferenceAllKKMeanDiffIVWC
 		),
-		inference_procedures = "wald", inference_quantities = "pval",
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		n = 10L,
 		Nrep_W = 2L, Nrep_Y_w = 1L,
 		betaT = 0.5,
@@ -104,7 +104,7 @@ test_that("SimulationFramework supports sequential KK designs and specific infer
 	sim$run()
 	results <- SimulationFrameworkReport$new(sim)$get_results()
 	expect_true(any(grepl("KK14", results$design)))
-	expect_true(any(grepl("IVWC", results$inference)))
+	expect_true(any(grepl("IVWC", results$inference_class)))
 	expect_true(nrow(results) > 0L)
 })
 
@@ -127,12 +127,13 @@ test_that("SimulationFramework supports randomization and bootstrap inference", 
 	sim$run()
 	results <- SimulationFrameworkReport$new(sim)$get_results()
 	
-	expect_true("bootstrap_ci" %in% results$inference_type)
-	expect_true("rand_pval" %in% results$inference_type)
+	keys <- paste(results$request, results$quantity)
+	expect_true("bootstrap ci" %in% keys)
+	expect_true("rand pval" %in% keys)
 	
-	boot_res <- results[results$inference_type == "bootstrap_ci", ]
-	expect_true(all(is.finite(boot_res$ci_lo)))
-	expect_true(all(is.finite(boot_res$ci_hi)))
+	boot_res <- results[keys == "bootstrap ci", ]
+	expect_true(all(is.finite(boot_res$lower)))
+	expect_true(all(is.finite(boot_res$upper)))
 })
 
 test_that("SimulationFramework supports custom X_mat", {
@@ -146,7 +147,7 @@ test_that("SimulationFramework supports custom X_mat", {
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_procedures = "wald", inference_quantities = "pval",
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		n = n,
 		p = p,
 		X_mat = X_custom,
@@ -158,7 +159,7 @@ test_that("SimulationFramework supports custom X_mat", {
 	
 	sim$run()
 	results <- SimulationFrameworkReport$new(sim)$get_results()
-	expect_equal(nrow(results), 2)
+	expect_equal(nrow(results), 4)  # the estimate and the Wald p-value per rep
 })
 
 test_that("SimulationFramework can keep and retrieve intermediate data", {
@@ -167,7 +168,7 @@ test_that("SimulationFramework can keep and retrieve intermediate data", {
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_procedures = "wald", inference_quantities = "pval",
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		n = 10L,
 		Nrep_W = 3L, Nrep_Y_w = 1L,
 		keep_all_intermediate_data = TRUE,
@@ -215,7 +216,7 @@ test_that("SimulationFramework supports custom replication and response hooks", 
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_procedures = "wald", inference_quantities = "pval",
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		n = 6L,
 		p = 1L,
 		Nrep_W = 1L, Nrep_Y_w = 1L,
@@ -231,9 +232,9 @@ test_that("SimulationFramework supports custom replication and response hooks", 
 	sim$run()
 	res <- SimulationFrameworkReport$new(sim)$get_results()
 
-	expect_equal(nrow(res), 1L)
-	expect_equal(res$true_estimand[[1L]], 999)
-	expect_true(is.finite(res$estimate[[1L]]))
+	expect_equal(nrow(res), 2L)  # the estimate and the Wald p-value
+	expect_equal(res$truth, c(999, 999))
+	expect_true(is.finite(res[quantity == "estimate"]$value))
 })
 
 test_that("SimulationFramework handles Friedman nonlinear model", {
@@ -241,7 +242,7 @@ test_that("SimulationFramework handles Friedman nonlinear model", {
 	sim <- SimulationFramework$new(
 		response_type = "continuous",
 		cond_exp_func_model = "nonlinear",
-		inference_procedures = "wald", inference_quantities = "pval",
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		p = 6L,
 		n = 20L,
 		Nrep_W = 1L, Nrep_Y_w = 1L,
@@ -264,7 +265,7 @@ test_that("SimulationFramework survival responses respect censoring", {
 		response_type = "survival",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceSurvivalCoxPHRegr),
-		inference_procedures = "wald", inference_quantities = "pval",
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		prob_censoring = 0.99, # Force heavy censoring
 		n = 50L,
 		Nrep_W = 1L, Nrep_Y_w = 1L,
@@ -278,7 +279,7 @@ test_that("SimulationFramework survival responses respect censoring", {
 		response_type = "survival",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceSurvivalCoxPHRegr),
-		inference_procedures = "wald", inference_quantities = "pval",
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		prob_censoring = 0.0,
 		n = 50L,
 		Nrep_W = 1L, Nrep_Y_w = 1L,
@@ -292,7 +293,7 @@ test_that("SimulationFramework survival responses respect censoring", {
 		response_type = "survival",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceSurvivalCoxPHRegr),
-		inference_procedures = "wald", inference_quantities = "pval",
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		prob_censoring = 1.0, 
 		n = 20L,
 		Nrep_W = 1L, Nrep_Y_w = 1L,

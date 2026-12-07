@@ -23,7 +23,7 @@ lik_ord_fixture <- function(seed = 7L, n = 120L) {
 }
 
 expect_score_gradient_lr_available <- function(inf, label) {
-	types <- inf$get_supported_testing_types()
+	types <- edi_test_removed_method(inf, "get_supported_testing_types")()
 	expect_true(all(c("wald", "score", "gradient", "lik_ratio") %in% types), info = label)
 	pvals <- c(
 		score = edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score"))),

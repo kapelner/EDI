@@ -310,7 +310,7 @@ edi_invert_test_pval_confidence_interval = function(self, private, alpha, testin
 			if (is.null(spec) && !identical(testing_type, "wald")) {
 				edi_warn_ci_wald_fallback_once(self, private, testing_type, "get_likelihood_test_spec() returned NULL (the model fit exposes no likelihood specification), so Wald p-values were inverted")
 			}
-			function(delta) self$compute_asymp_two_sided_pval(delta)
+			function(delta) private$compute_asymp_two_sided_pval_private(delta)
 		}
 
 		# A likelihood-backed CI cannot be inverted when the test is unavailable

@@ -54,7 +54,7 @@ test_that("get_effective_capabilities accepts a live inference object as name", 
 test_that("BRT debug mode records an error raised inside an iteration", {
 	inf = brt_inference()
 	replace_method(inf$.__enclos_env__$private, "run_rand_bootstrap_iteration", function(...) stop("injected BRT iteration failure"))
-	dbg = inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 5, debug = TRUE, show_progress = FALSE)
+	dbg = edi_test_removed_method(inf, "approximate_rand_bootstrap_distribution_beta_hat_T")(B = 5, debug = TRUE, show_progress = FALSE)
 	expect_true(all(is.na(dbg$values)))
 	expect_identical(dbg$num_errors, rep(1L, 5L))
 	expect_identical(unique(unlist(dbg$errors)), "injected BRT iteration failure")

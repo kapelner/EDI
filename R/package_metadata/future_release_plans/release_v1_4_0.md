@@ -104,9 +104,10 @@ item beyond the shared-machinery core that gates nothing else there.
   `modified_profile_likelihood_report.md → TODO-2..4`, and
   `bootstrap_calibrated_lr_report.md → Difficult-tier work` (if its
   TODO-1.7 said yes) — the corrections track's tail beyond Firth; see
-  `TODO-14` below. `release_v1_1_0.md → TODO-5`'s core (estimate_type,
-  bias corrections, the shared-cumulant score/gradient/Bartlett batch,
-  Firth) stays there.
+  `TODO-14` below. Joined 2026-12-06 (owner) by `release_v1_1_0.md → TODO-5`'s
+  steps 2–4 (bias corrections, the shared-cumulant score/gradient/Bartlett
+  batch, Firth), now TODO-14 steps 2–4; only the `estimate_type` step stays
+  in v1.1.0.
 - `kk_beta_regression_one_lik_derivation.md → TODO-1..10` — see `TODO-15`
   below.
 - `small_estimand_additions.md → TODO-1..7` — see `TODO-16` below.
@@ -285,14 +286,34 @@ item beyond the shared-machinery core that gates nothing else there.
 - [ ] TODO-13: **Release mechanics** per `release.md`, including the
   rename's migration note (the only 1.x-era break).
 
-- [ ] TODO-14: **Corrections track — tail** (moved from
-  `release_v1_1_0.md → TODO-5` steps 5–8 on 2026-09-06, lighten-1.1.0
-  pass, user decision): after that release's core (steps 1–4: estimate
-  type, bias corrections, the shared-cumulant score/gradient/Bartlett
-  batch, Firth) has shipped —
+- [ ] TODO-14: **Corrections track** (steps 5–8 moved from
+  `release_v1_1_0.md → TODO-5` on 2026-09-06, lighten-1.1.0 pass, user
+  decision; steps 2–4 followed on 2026-12-06, owner: "move Firth, Cox-Snell
+  and Cordeiro-McCullagh, exact Bartlett ... to a later place", with the
+  score and gradient corrections that share Bartlett's cumulant machinery).
+  Builds on v1.1.0's `estimate_type` axis and the verbs' `fit` argument
+  (DECISION-v1.1.0-TODO-5i), and on `SolverDiagnostics`
+  (`release_v1_1_0.md` TODO-3) for Firth. Plans in `../new_feature_plans/v1_4_0/`.
+  1. (stays in v1.1.0: the `estimate_type` axis, built.)
+  2. `bias_correction_cox_snell.md → TODO-2..5` +
+     `cordeiro_mccullagh_bias_correction_report.md → TODO-2..4` (one
+     project: shared `X'WX` helper, Easy-tier GLMs first; a new
+     `estimate_type` value `"cox_snell"`). Gate: each plan's TODO-1
+     ([DECISION-v1.4.0-TODO-14b](PENDING_DECISIONS.md#DECISION-v1.4.0-TODO-14b)).
+  3. the higher-order test-correction batch in order:
+     `score_correction_cordeiro_ferrari.md → Phase 0..5` (anchor), then
+     `gradient_correction_lemonte.md → Phase 0..4`, then
+     `likrat_correction_bartlett.md → exact-rollout TODO-2` (shared
+     cumulant machinery built exactly once). Gate for the exact-Bartlett
+     rollout: [DECISION-v1.4.0-TODO-14c](PENDING_DECISIONS.md#DECISION-v1.4.0-TODO-14c).
+  4. `firth_penalties_report.md → TODO-2..5` as `fit = edi_firth()` +
+     `l1_l2_penalties_all_likelihood_paths_report.md → TODO-3` (joint
+     semantics recorded once in both plans). Gate:
+     [DECISION-v1.4.0-TODO-14a](PENDING_DECISIONS.md#DECISION-v1.4.0-TODO-14a).
+  Then —
   5. `l1_l2_penalties_all_likelihood_paths_report.md → TODO-2` then
-     `→ TODO-4` (the L1/L2 path itself; its `→ TODO-3` joint-semantics
-     note with Firth already shipped in v1.1.0),
+     `→ TODO-4` (the L1/L2 path itself, after step 4's joint-semantics
+     note with Firth),
   6. `median_bias_correction_likelihood_paths_report.md → TODO-3..4`
      (only after Firth shipped),
   7. `modified_profile_likelihood_report.md → TODO-2..4`,
@@ -300,6 +321,9 @@ item beyond the shared-machinery core that gates nothing else there.
      TODO-1.7 said yes).
   None of these gate anything else; they are additional corrections
   beyond the shared-machinery core.
+  - Owner decision pending: [DECISION-v1.4.0-TODO-14a](PENDING_DECISIONS.md#DECISION-v1.4.0-TODO-14a) (implement Firth at all?).
+  - Owner decision pending: [DECISION-v1.4.0-TODO-14b](PENDING_DECISIONS.md#DECISION-v1.4.0-TODO-14b) (implement the Cox-Snell / Cordeiro-McCullagh bias corrections at all?).
+  - Owner decision pending: [DECISION-v1.4.0-TODO-14c](PENDING_DECISIONS.md#DECISION-v1.4.0-TODO-14c) (extend exact Bartlett beyond `InferenceContinKKOLSOneLik`?).
 - [ ] TODO-15: **KK one-stage Beta-regression estimator** (moved from
   `release_v1_1_0.md → TODO-15b` on 2026-09-06):
   `kk_beta_regression_one_lik_derivation.md → TODO-1..10` — TODO-1

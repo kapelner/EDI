@@ -4,8 +4,8 @@ library(EDI)
 # v1.1.0-TODO-296: the KK CLMM score randomization statistic (compute_rand_two_sided_pval(type = "score")) takes
 # its per-unit scores from the observed pairing, so it is exact only while every redraw keeps that pairing. It
 # refuses (classed edi_unsupported_procedure warning, NA) when the design replays its draws and forms new pairs
-# (KK21 / KK21stepwise with condition_on_ws_for_rand_tests = FALSE), before drawing, and when supplied
-# permutations carry their own pairings (an m_mat, or draws with m_vec). KK14 is unaffected.
+# (KK21 / KK21stepwise with condition_on_ws_for_rand_tests = FALSE; DECISION-v1.1.0-TODO-300e), before drawing, and
+# when supplied permutations carry their own pairings (an m_mat, or draws with m_vec). KK14 is unaffected.
 
 ordinal_y <- function(eta) {
 	cp <- sapply(c(-1, 0, 1), function(t) plogis(t - eta))
@@ -21,9 +21,9 @@ kk14_design <- function(seed, n = 60L) {
 	des
 }
 
-kk21_design <- function(seed, condition_on_ws, n = 60L) {
+kk21_design <- function(seed, condition_on_ws, n = 60L, ctor = DesignSeqOneByOneKK21) {
 	set.seed(seed)
-	des <- DesignSeqOneByOneKK21$new(response_type = "ordinal", n = n, verbose = FALSE,
+	des <- ctor$new(response_type = "ordinal", n = n, verbose = FALSE,
 		condition_on_ws_for_rand_tests = condition_on_ws)
 	X <- data.frame(x = rnorm(n))
 	y <- ordinal_y(0.4 * X$x)
@@ -45,8 +45,8 @@ expect_score_refused <- function(expr) {
 	expect_identical(w$reason, "kk_clmm_score_rand_requires_fixed_pairs")
 }
 
-test_that("a replaying KK21 design refuses the score statistic before drawing", {
-	inf <- InferenceOrdinalKKCLMM$new(kk21_design(1, condition_on_ws = FALSE), verbose = FALSE)
+test_that("a replaying KK21stepwise design refuses the score statistic before drawing", {
+	inf <- InferenceOrdinalKKCLMM$new(kk21_design(1, condition_on_ws = FALSE, ctor = DesignSeqOneByOneKK21stepwise), verbose = FALSE)
 	inf$set_seed(3)
 	priv <- inf$.__enclos_env__$private
 	draws_made <- 0L
@@ -55,6 +55,12 @@ test_that("a replaying KK21 design refuses the score statistic before drawing", 
 	priv$generate_permutations <- function(r) { draws_made <<- draws_made + 1L; orig(r) }
 	expect_score_refused(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 51, statistic = "score"), control = edi_control(show_progress = FALSE))))
 	expect_identical(draws_made, 0L)
+})
+
+test_that("a replaying KK21 design refuses the score statistic before drawing", {
+	inf <- InferenceOrdinalKKCLMM$new(kk21_design(1, condition_on_ws = FALSE), verbose = FALSE)
+	inf$set_seed(3)
+	expect_score_refused(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 51, statistic = "score"), control = edi_control(show_progress = FALSE))))
 })
 
 test_that("a KK21 design that keeps the observed pairs still runs the score statistic", {

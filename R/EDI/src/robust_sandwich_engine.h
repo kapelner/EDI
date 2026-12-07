@@ -71,6 +71,15 @@ struct SandwichInput {
 	bool unweighted_ols = false;
 	// Keep the per-cluster adjustment matrices (CR2 / CR3) in the result.
 	bool keep_adjustments = false;
+	// Optional precomputed hat diagonal (length n) for the leverage HC types, e.g.
+	// one cached across resamples on a fixed design. Null: h_ii is formed from Xw
+	// and bread.
+	const Eigen::VectorXd* hat = nullptr;
+	// 0 (default): a unit with h_ii >= 1 - sqrt(eps) makes vcov/meat NaN
+	// (leverage_one_units). > 0: legacy clamp of ols_hc2_post_fit_cpp, 1 - h_ii is
+	// replaced by max(1 - h_ii, one_minus_h_floor) and the result stays finite
+	// (leverage_one_units is still filled).
+	double one_minus_h_floor = 0.0;
 	// Eigenvalues of I - H_gg at or below this times max(1, max eigenvalue)
 	// are dropped (Moore-Penrose); matches cluster_robust_cr2_variance().
 	double eigen_tol = 1e-10;

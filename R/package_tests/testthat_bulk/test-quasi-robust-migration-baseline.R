@@ -132,10 +132,10 @@ test_that("current composite count classes advertise Wald-only testing", {
 			inf = generator$new(des, verbose = FALSE)
 			private = inf$.__enclos_env__$private
 
-			expect_identical(inf$get_supported_testing_types(), "wald", info = class_name)
+			expect_identical(edi_test_removed_method(inf, "get_supported_testing_types")(), "wald", info = class_name)
 			expect_false(isTRUE(private$supports_likelihood_tests()), info = class_name)
 			expect_false(isTRUE(private$supports_lik_ratio_param_bootstrap()), info = class_name)
-			expect_null(inf$compute_lik_ratio_two_sided_pval, info = class_name)
+			expect_null(edi_test_removed_method(inf, "compute_lik_ratio_two_sided_pval"), info = class_name)
 			expect_false(inf$supports("parametric_likelihood_bootstrap"), info = class_name)
 			expect_true(is.finite(inf$compute_estimate()), info = class_name)
 			expect_true(is.finite(private$get_standard_error()), info = class_name)

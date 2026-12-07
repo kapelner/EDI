@@ -42,7 +42,7 @@ test_that("calls under another estimand need no pooled work object and never tou
 	m2 = suppressWarnings(as.numeric(o$compute_ci(alpha = 0.1, estimand = "marginal_mean_diff", procedure = edi_wald())))
 	expect_identical(unname(o$cache_size()["pool_objects"]), 0)
 	expect_true(m2[1] > m1[1] && m2[2] < m1[2])
-	expect_identical(o$get_estimand(), "conditional")
+	expect_identical(edi_test_get_estimand(o), "conditional")
 	expect_equal(suppressWarnings(as.numeric(o$compute_ci(procedure = edi_wald()))), ref_cond, tolerance = 1e-8)
 	# a seeded call in the pooled context is isolated too: same answer before and after a bare call
 	spec = edi_bootstrap(B = 29, seed = 3L, type = "percentile")
@@ -85,11 +85,11 @@ test_that("a pooled call does not inherit the caller's stored testing type or in
 		base = unified_api_fixture_object(cl)
 		if (is.null(base)) next
 		ref = suppressWarnings(as.numeric(base$duplicate()$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald())))
-		o = base$duplicate(); o$set_testing_type("score")
+		o = base$duplicate(); edi_test_removed_method(o, "set_testing_type")("score")
 		expect_equal(suppressWarnings(as.numeric(o$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald()))), ref, info = cl)
-		expect_identical(o$get_testing_type(), "score")
-		o2 = base$duplicate(); o2$set_information_preference("observed")
+		expect_identical(edi_test_removed_method(o, "get_testing_type")(), "score")
+		o2 = base$duplicate(); edi_test_removed_method(o2, "set_information_preference")("observed")
 		expect_equal(suppressWarnings(as.numeric(o2$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald()))), ref, info = cl)
-		expect_identical(o2$get_information_preference(), "observed")
+		expect_identical(edi_test_removed_method(o2, "get_information_preference")(), "observed")
 	}
 })

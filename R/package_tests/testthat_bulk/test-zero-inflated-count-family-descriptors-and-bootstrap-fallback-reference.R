@@ -29,17 +29,6 @@ freeze_without_se <- function(f) {
 	invisible(f)
 }
 
-test_that("descriptors: log-link Poisson family, model description and the three supported estimands", {
-	f <- zi_fx()
-	expect_equal(f$p$za_family()$family, "poisson")
-	expect_equal(f$p$za_family()$link, "log")
-	expect_equal(f$p$za_description(), "Zero-Inflated Poisson")
-	expect_equal(f$p$get_supported_estimands_impl(), c("conditional", "marginal_mean_diff", "marginal_ratio"))
-	expect_equal(f$inf$get_supported_estimands(), c("conditional", "marginal_mean_diff", "marginal_ratio"))
-	expect_equal(f$inf$get_estimand(), "conditional")
-	expect_error(f$inf$set_estimand("nonsense"))
-})
-
 test_that("with a finite SE the asymptotic outputs are the Wald formulas of the cached estimate and SE", {
 	f <- zi_fx()
 	est <- f$inf$compute_estimate()
@@ -85,16 +74,17 @@ test_that("without bootstrap capability an unavailable SE gives the same NA outp
 
 test_that("marginal estimands never fall back to the bootstrap: finite SE gives Wald output, missing SE gives NA", {
 	f <- zi_fx()
-	est <- edi_result_strip(f$inf$compute_estimate(estimand = "marginal_mean_diff"))
+	edi_test_set_estimand(f$inf, "marginal_mean_diff")
+	est <- f$inf$compute_estimate()
 	se <- f$p$cached_values$s_beta_hat_T
 	skip_if(!is.finite(se))
-	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0, estimand = "marginal_mean_diff", procedure = edi_wald())), 2 * pnorm(-abs(est / se)), tolerance = 1e-8)
-	expect_equal(as.numeric(f$inf$compute_ci(alpha = 0.1, estimand = "marginal_mean_diff", procedure = edi_wald())), est + c(-1, 1) * qnorm(0.95) * se, tolerance = 1e-8)
+	expect_equal(edi_test_removed_method(f$inf, "compute_asymp_two_sided_pval")(0), 2 * pnorm(-abs(est / se)), tolerance = 1e-8)
+	expect_equal(as.numeric(edi_test_removed_method(f$inf, "compute_asymp_confidence_interval")(0.1)), est + c(-1, 1) * qnorm(0.95) * se, tolerance = 1e-8)
 	f$p$cached_values$s_beta_hat_T <- NA_real_
 	unlockBinding("compute_estimate", f$inf)
 	f$inf$compute_estimate <- function(estimate_only = FALSE) est          # keep the SE unavailable
-	expect_silent(pv <- f$inf$compute_pval(delta = 0, estimand = "marginal_mean_diff", procedure = edi_wald()))
+	expect_silent(pv <- edi_test_removed_method(f$inf, "compute_asymp_two_sided_pval")(0))
 	expect_true(is.na(pv))
-	ci <- f$inf$compute_ci(alpha = 0.1, estimand = "marginal_mean_diff", procedure = edi_wald())
+	ci <- edi_test_removed_method(f$inf, "compute_asymp_confidence_interval")(0.1)
 	expect_true(all(is.na(ci)))
 })

@@ -323,27 +323,24 @@ needs.
 
 - **[Phase 0 decision batch](R/package_metadata/future_release_plans/release_v1_1_0.md)** —
   one sitting that settles every gated design question for the 1.x line:
-  the `estimate_type` API shape, penalized-fitting (Firth/L1/L2) inference
-  semantics, the bias- and test-correction family, the response-type
+  the `estimate_type` API shape (settled), the go / no-go of the
+  correction family (Firth, bias and test corrections, now v1.4.0), the response-type
   yes/nos (nominal, rank-choice, semi-continuous, multivariate,
   compositional, longitudinal), and the GPU/quantum backend story. No
   code; everything below that depends on a decision cites it.
 - **[Diagnostics chain](R/package_metadata/new_feature_plans/v1_1_0/public_diagnostics_api_spec.md)** —
   a public API for convergence and optimizer diagnostics on every fit,
   built on an internal `SolverDiagnostics` component (which the Firth work
-  below requires). Strictly ordered; a prerequisite for the corrections
+  in v1.4.0 requires). Strictly ordered; a prerequisite for the corrections
   track.
 
 ### Corrections and higher-order inference
 
-- **[Corrections track — core](R/package_metadata/future_release_plans/release_v1_1_0.md)** —
-  better small-sample inference across the likelihood classes: expanded
-  `estimate_type` values; Cox–Snell and Cordeiro–McCullagh bias
-  corrections; higher-order test corrections (Cordeiro–Ferrari score,
-  Lemonte gradient, Bartlett LR — one shared cumulant machinery); Firth
-  penalties. (The L1/L2 penalized path, median bias correction, modified
-  profile likelihood, and bootstrap-calibrated LR moved to v1.4.0 — see
-  below — since none of them gate anything else here.)
+- **[Corrections track — `estimate_type` axis](R/package_metadata/future_release_plans/release_v1_1_0.md)** —
+  the per-call `estimate_type` (raw, jackknife bias-corrected, parametric-bootstrap
+  bias-corrected) and a `fit` argument on every `compute_*` verb (plain maximum
+  likelihood only, so later fits arrive without an API change). The bias and
+  higher-order test corrections and Firth moved to v1.4.0 (see below).
 
 ### New estimators and estimands
 
@@ -724,10 +721,14 @@ track's non-gating tail — off-theme for v1.1.0's inference-quality-plus-
 CPU-performance release, at home beside this release's other new
 estimands and response-type work.
 
-- **[Corrections track — tail](R/package_metadata/future_release_plans/release_v1_4_0.md)** —
-  the L1/L2 penalized path, median bias correction, modified profile
-  likelihood, and bootstrap-calibrated LR (if approved) — everything
-  beyond v1.1.0's shared-cumulant-plus-Firth core.
+- **[Corrections track](R/package_metadata/future_release_plans/release_v1_4_0.md)** —
+  better small-sample inference across the likelihood classes, whole since
+  2026-12-06: Cox–Snell and Cordeiro–McCullagh bias corrections (new
+  `estimate_type` values); higher-order test corrections (Cordeiro–Ferrari
+  score, Lemonte gradient, exact Bartlett LR beyond the KK OLS class — one
+  shared cumulant machinery); Firth as `fit = edi_firth()`; then the L1/L2
+  penalized path, median bias correction, modified profile likelihood, and
+  bootstrap-calibrated LR (if approved).
 - **[KK one-stage Beta-regression estimator](R/package_metadata/new_feature_plans/v1_4_0/kk_beta_regression_one_lik_derivation.md)** —
   a joint-likelihood matched-pairs + reservoir estimator for proportion
   responses, prototyped against a glmmTMB-reuse path before the native

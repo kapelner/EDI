@@ -306,6 +306,7 @@ Added 2026-08-14, derived from this report's own recommendation sections
 (restated for the completed shallow-hierarchy/component architecture).
 
 - [ ] TODO-1: **Make a decision about whether to implement this at all — ask the user.** Do not start the items below until that decision is recorded here.
+  - Note 2026-12-06 (Claude): DECISION-v1.1.0-TODO-5i (owner) fixes the API if pursued: `fit = edi_ridge(lambda = )` (and L1 / elastic-net specs carrying lambda and the penalty mask) on the unified verbs' per-call `fit` argument (default `edi_ml()`), declaring per class / procedure support in the registry; this replaces the named `compute_*_estimate()` / `_wald_*()` methods proposed below. TODO-1 is still open.
 - [ ] TODO-2: Phase 1 — ridge only, clean native single-likelihood models (logistic, Poisson, log-binomial, negative binomial, ordinary ordinal, Weibull, Cox), treatment coefficient unpenalized by default.
 - [ ] TODO-3: Phase 2 — record the inference-semantics decision (penalized objective for tests vs. unpenalized tests with penalized nuisance fitting) before touching more families; shared with `firth_penalties_report.md`'s testing-layer question.
 - [ ] TODO-4: Phase 3 — extend ridge to structured models (zero-augmented counts, GLMMs, frailty/copula) only after Phases 1-2 are stable. L1 remains out of scope per the report.

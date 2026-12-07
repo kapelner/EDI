@@ -35,37 +35,6 @@ InferenceMLEorKMSummaryTable = R6::R6Class("InferenceMLEorKMSummaryTable",
 			private$shared(estimate_only = estimate_only)
 			est = private$cached_values$beta_hat_T
 			if (is.null(est) || length(est) != 1L) NA_real_ else est
-		},
-		#' @description Computes a 1-alpha level frequentist confidence interval
-		#'
-		#' @param alpha                                   The confidence level in the computed
-		#'   confidence interval is 1 - \code{alpha}. The default is 0.05.
-		#'
-		#' @return 	A (1 - alpha)-sized frequentist confidence interval for the treatment effect
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			edi_asymp_ci_from_shared_s_and_df(private, alpha)
-		},
-		#' @description Compute a two-sided p-value for model-summary-table
-		#'   inference by using the cached treatment estimate and standard error from
-		#'   the fitted model or Kaplan-Meier summary. See
-		#'   \code{\link[EDI:InferenceMLEorKMSummaryTable]{InferenceMLEorKMSummaryTable}}
-		#'   and \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#'
-		#' @param delta                                   The null difference to test against. The
-		#'   default of zero tests for any treatment effect at all; any finite value is
-		#'   tested (the Wald statistic is \eqn{(\hat\beta_T - \code{delta}) / \widehat{\mathrm{SE}}}).
-		#'
-		#' @return 	The approximate frequentist p-value
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			# v1.1.0-TODO-291: the Wald statistic is (beta_hat_T - delta) / s_beta_hat_T for any delta; this used to
-			# refuse a nonzero delta (an error with assertions on, a bare NA with them off).
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	private = list(
@@ -131,6 +100,37 @@ InferenceMLEorKMSummaryTable = R6::R6Class("InferenceMLEorKMSummaryTable",
 			private$cached_values$summary_table = summary_table
 			private$cached_values$full_vcov = full_vcov
 			private$cached_values$s_beta_hat_T = as.numeric(full_std_errs[treatment_coef_name])
+		},
+		# @description Computes a 1-alpha level frequentist confidence interval
+		#
+		# @param alpha                                   The confidence level in the computed
+		#   confidence interval is 1 - \code{alpha}. The default is 0.05.
+		#
+		# @return 	A (1 - alpha)-sized frequentist confidence interval for the treatment effect
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
+		},
+		# @description Compute a two-sided p-value for model-summary-table
+		#   inference by using the cached treatment estimate and standard error from
+		#   the fitted model or Kaplan-Meier summary. See
+		#   \code{\link[EDI:InferenceMLEorKMSummaryTable]{InferenceMLEorKMSummaryTable}}
+		#   and \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		#
+		# @param delta                                   The null difference to test against. The
+		#   default of zero tests for any treatment effect at all; any finite value is
+		#   tested (the Wald statistic is \eqn{(\hat\beta_T - \code{delta}) / \widehat{\mathrm{SE}}}).
+		#
+		# @return 	The approximate frequentist p-value
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared()
+			# v1.1.0-TODO-291: the Wald statistic is (beta_hat_T - delta) / s_beta_hat_T for any delta; this used to
+			# refuse a nonzero delta (an error with assertions on, a bare NA with them off).
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	)
 )

@@ -39,7 +39,7 @@ test_that("simple Wilcoxon Hodges-Lehmann helper handles weights and empty arms"
 	expect_true(is.na(p$hl_point_estimate(d$y, rep(1, length(d$w)))))
 	expect_true(is.na(p$hl_point_estimate(d$y, d$w, rep(0, length(d$w)))))
 	expect_equal(inf$compute_estimate(), median(pair_diffs))
-	expect_identical(inf$get_supported_testing_types(), "wald")
+	expect_identical(edi_test_removed_method(inf, "get_supported_testing_types")(), "wald")
 	expect_false(inf$supports("bayesian_bootstrap"))
 })
 

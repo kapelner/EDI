@@ -46,7 +46,7 @@ test_that("randomization statistic follows the estimand", {
 	for (spec in marginal_rand_stat_specs) {
 		for (estimand in c("conditional", "marginal_mean_diff")) {
 			inf = make_marginal_rand_stat_fixture(spec$cl, spec$rt, zero_inflate = spec$zi)
-			inf$set_estimand(estimand)
+			edi_test_set_estimand(inf, estimand)
 			est = edi_result_strip(inf$compute_estimate(estimand = estimand))
 			stat = inf$.__enclos_env__$private$compute_treatment_estimate_during_randomization_inference()
 			expect_true(is.finite(est), info = paste(spec$cl, estimand))
@@ -59,7 +59,7 @@ test_that("randomization statistic follows marginal_ratio too", {
 	for (cl in c("InferenceCountPoisson", "InferenceIncidLogRegr")) {
 		rt = if (cl == "InferenceIncidLogRegr") "incidence" else "count"
 		inf = make_marginal_rand_stat_fixture(cl, rt)
-		inf$set_estimand("marginal_ratio")
+		edi_test_set_estimand(inf, "marginal_ratio")
 		est = edi_result_strip(inf$compute_estimate(estimand = "marginal_ratio"))
 		stat = inf$.__enclos_env__$private$compute_treatment_estimate_during_randomization_inference()
 		expect_equal(stat, est, tolerance = 1e-6, info = cl)
@@ -69,12 +69,12 @@ test_that("randomization statistic follows marginal_ratio too", {
 test_that("BRT slow path and reused worker agree under the marginal estimand", {
 	for (spec in marginal_rand_stat_specs) {
 		inf = make_marginal_rand_stat_fixture(spec$cl, spec$rt, zero_inflate = spec$zi)
-		inf$set_estimand("marginal_mean_diff")
+		edi_test_set_estimand(inf, "marginal_mean_diff")
 		inf$compute_estimate(estimand = "marginal_mean_diff")
 		priv = inf$.__enclos_env__$private
 		set.seed(5)
 		draws = priv$generate_rand_bootstrap_draws(8, materialize_w = TRUE)
-		fast = inf$approximate_rand_bootstrap_distribution_beta_hat_T(
+		fast = edi_test_removed_method(inf, "approximate_rand_bootstrap_distribution_beta_hat_T")(
 			B = 8, delta = 0, transform_responses = spec$tr,
 			rand_bootstrap_draws = draws, show_progress = FALSE)
 		slow = vapply(draws, function(d) priv$run_rand_bootstrap_iteration(d, 0, spec$tr, priv$y), numeric(1))
@@ -90,7 +90,7 @@ test_that("randomization p-value under the marginal estimand is the same on the 
 		set.seed(2)
 		p_worker = edi_result_strip(worker$compute_pval(estimand = "marginal_mean_diff", procedure = edi_randomization(r = 49), control = edi_control(show_progress = FALSE)))
 		slow = make_marginal_rand_stat_fixture(spec$cl, spec$rt)
-		slow$set_estimand("marginal_mean_diff")
+		edi_test_set_estimand(slow, "marginal_mean_diff")
 		slow$.__enclos_env__$private$reusable_bootstrap_worker_enabled = FALSE
 		set.seed(2)
 		p_slow = edi_result_strip(slow$compute_pval(estimand = "marginal_mean_diff", procedure = edi_randomization(r = 49), control = edi_control(show_progress = FALSE)))
@@ -103,13 +103,13 @@ test_that("capabilities drop the randomization CIs under a marginal estimand", {
 	inf = make_marginal_rand_stat_fixture("InferenceCountPoisson", "count")
 	ci_caps = c("randomization_ci", "randomization_bootstrap_ci")
 	expect_true(all(inf$supports(ci_caps)))
-	inf$set_estimand("marginal_mean_diff")
+	edi_test_set_estimand(inf, "marginal_mean_diff")
 	expect_false(any(inf$supports(ci_caps)))
 	expect_true(all(inf$supports(c("randomization_test", "randomization_bootstrap"))))
 	expect_error(
 		inf$compute_ci(estimand = "marginal_mean_diff", procedure = edi_randomization(r = 19), control = edi_control(show_progress = FALSE)),
 		class = "edi_rand_ci_estimand_scale_mismatch_refused"
 	)
-	inf$set_estimand("conditional")
+	edi_test_set_estimand(inf, "conditional")
 	expect_true(all(inf$supports(ci_caps)))
 })

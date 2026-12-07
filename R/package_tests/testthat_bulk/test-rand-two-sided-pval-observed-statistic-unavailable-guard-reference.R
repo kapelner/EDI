@@ -39,7 +39,7 @@ test_that("harden = TRUE: a non-finite observed treatment statistic caches the d
 	expect_true(is.na(pval))
 	# TODO-116: a randomization-procedure failure keeps the Wald state intact.
 	expect_false(isTRUE(inf$is_nonestimable("estimate")))
-	expect_equal(priv$cached_values$procedure_failure_reason[["randomization"]], "randomization_observed_statistic_unavailable")
+	expect_equal(attr(pval, "diagnostics")$procedure_failure_reason[["randomization"]], "randomization_observed_statistic_unavailable")
 })
 
 test_that("harden = FALSE: the same non-finite observed statistic returns NA but does NOT cache any nonestimable reason", {
@@ -64,7 +64,7 @@ test_that("a wrong-length (not length-1) observed statistic also triggers the gu
 
 	pval <- inf$compute_pval(procedure = edi_randomization(r = 20L))
 	expect_true(is.na(pval))
-	expect_equal(priv$cached_values$procedure_failure_reason[["randomization"]], "randomization_observed_statistic_unavailable")
+	expect_equal(attr(pval, "diagnostics")$procedure_failure_reason[["randomization"]], "randomization_observed_statistic_unavailable")
 })
 
 test_that("a well-formed finite observed statistic does not trigger the guard", {

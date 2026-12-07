@@ -19,13 +19,11 @@ SurvivalDepCensTransformSource = list(
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 		},
 		#' @description Fits the joint bivariate log-normal event/censoring
 		#'   transformation model by maximum likelihood and returns the event-time
@@ -56,367 +54,7 @@ SurvivalDepCensTransformSource = list(
 		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			edi_stop_unsupported_procedure(self, "bayesian_bootstrap")
-		},
-		#' @description Reports the Bayesian-bootstrap two-sided p-value as
-		#'   unavailable for this model (see
-		#'   \code{compute_estimate_with_bootstrap_weights()}).
-		#' @param delta Null treatment-effect value. Default 0.
-		#' @param B Number of Bayesian-bootstrap draws (unused).
-		#' @param type P-value type (unused).
-		#' @param na.rm Unused; accepted for the shared signature.
-		#' @param show_progress Unused; accepted for the shared signature.
-		#' @param min_number_usable_samples Unused; accepted for the shared signature.
-		#' @param weighting_unit_type Unused; accepted for the shared signature.
-		#' @param min_fraction_usable_samples Unused; accepted for the shared signature.
-		#' @return Does not return: this class never supports the Bayesian bootstrap (declared in the
-		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
-			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
-			# Same argument checks as the shared method, so a bad delta errors here too.
-			if (should_run_asserts()) assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			edi_stop_unsupported_procedure(self, "bayesian_bootstrap")
-		},
-		#' @description Reports the Bayesian-bootstrap confidence interval as
-		#'   unavailable for this model (see
-		#'   \code{compute_estimate_with_bootstrap_weights()}).
-		#' @param alpha Significance level. Default 0.05.
-		#' @param B Number of Bayesian-bootstrap draws (unused).
-		#' @param type Interval type (unused).
-		#' @param na.rm Unused; accepted for the shared signature.
-		#' @param show_progress Unused; accepted for the shared signature.
-		#' @param min_number_usable_samples Unused; accepted for the shared signature.
-		#' @param weighting_unit_type Unused; accepted for the shared signature.
-		#' @return Does not return: this class never supports the Bayesian bootstrap (declared in the
-		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-		compute_bayesian_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL){
-			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_confidence_interval")
-			# Same argument checks as the shared method, so a bad alpha errors here too.
-			if (should_run_asserts()) assert_open_unit_interval(alpha)
-			edi_stop_unsupported_procedure(self, "bayesian_bootstrap")
-		},
-		#' @description Reports jackknife bias correction as unavailable for this
-		#'   model; leave-one-out bias correction is unstable for the
-		#'   dependent-censoring transformation likelihood on small censored samples.
-		#' @param unit Deletion unit. Default \code{"auto"}.
-		#' @return Does not return: this class never supports the jackknife (declared in the
-		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-		compute_jackknife_estimate = function(unit = "auto"){
-			edi_stop_unsupported_procedure(self, "jackknife")
-		},
-		#' @description Reports jackknife bias estimate as unavailable for this model.
-		#' @param unit Deletion unit. Default \code{"auto"}.
-		#' @return Does not return: this class never supports the jackknife (declared in the
-		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-		compute_jackknife_bias_estimate = function(unit = "auto"){
-			edi_stop_unsupported_procedure(self, "jackknife")
-		},
-		#' @description Reports jackknife standard error as unavailable for this model.
-		#' @param unit Deletion unit. Default \code{"auto"}.
-		#' @return Does not return: this class never supports the jackknife (declared in the
-		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-		compute_jackknife_std_error = function(unit = "auto"){
-			edi_estimate_type_gate(self, private, "other", "compute_jackknife_std_error")
-			edi_stop_unsupported_procedure(self, "jackknife")
-		},
-		#' @description Reports jackknife Wald two-sided p-value as unavailable for this model.
-		#' @param delta Null treatment-effect value. Default 0.
-		#' @param unit Deletion unit. Default \code{"auto"}.
-		#' @return Does not return: this class never supports the jackknife (declared in the
-		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-		compute_jackknife_wald_two_sided_pval = function(delta = 0, unit = "auto"){
-			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
-			edi_stop_unsupported_procedure(self, "jackknife")
-		},
-		#' @description Reports jackknife Wald confidence interval as unavailable for this model.
-		#' @param alpha Significance level. Default 0.05.
-		#' @param unit Deletion unit. Default \code{"auto"}.
-		#' @return Does not return: this class never supports the jackknife (declared in the
-		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
-			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
-			edi_stop_unsupported_procedure(self, "jackknife")
-		},
-		#' @description Reports randomization inference as unavailable for this
-		#'   model; each randomization draw requires a full dependent-censoring
-		#'   likelihood refit and is not stable enough for the comprehensive suite.
-		#' @param r Number of randomization vectors. Default 501.
-		#' @param delta Null treatment-effect value. Default 0.
-		#' @param transform_responses Type of response transformation. Default \code{"none"}.
-		#' @param na.rm Unused (randomization inference is unavailable here); accepted for the
-		#'   shared signature, where it means drop non-finite draws.
-		#' @param show_progress Whether to show a progress bar.
-		#' @param permutations Optional pre-computed permutations. Default NULL.
-		#' @param zero_one_logit_clamp Numerical clamp for logit transforms near 0/1.
-		#' @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"};
-		#'   accepted for the shared signature (the result is \code{NA} for every value).
-		#' @return Does not return: this class never supports randomization inference (declared in the
-		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-		compute_rand_two_sided_pval = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
-			edi_estimate_type_gate(self, private, "other", "compute_rand_two_sided_pval")
-			# v1.0.6-TODO-209: accept (and validate) `alternative` like InferenceRand's method.
-			alternative = match.arg(alternative, c("two.sided", "greater", "less"))
-			edi_stop_unsupported_procedure(self, "randomization_test")
-		},
-		#' @description Reports randomization confidence interval as unavailable for this model.
-		#' @param alpha Significance level. Default 0.05.
-		#' @param r Number of randomization vectors. Default 501.
-		#' @param pval_epsilon Bisection tolerance for the CI search.
-		#' @param show_progress Whether to show a progress bar.
-		#' @param ci_search_control Optional control list for the randomization-CI search.
-		#' @return Does not return: this class never supports the randomization confidence interval (declared in the
-		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
-			edi_estimate_type_gate(self, private, "other", "compute_rand_confidence_interval")
-			edi_stop_unsupported_procedure(self, "randomization_ci")
-		},
-		#' @description Bootstrap confidence interval with numerical validation only;
-		#'   finite bootstrap endpoints are never replaced by a Wald interval.
-		#' @param alpha Significance level. Default 0.05.
-		#' @param B Number of bootstrap replicates. Default 501.
-		#' @param min_number_usable_samples Minimum number of usable bootstrap samples. Default 10.
-		#' @param show_progress Whether to show a progress bar.
-		#' @param na.rm Whether to remove non-finite bootstrap replicates.
-		#' @param type Optional bootstrap CI type. Default NULL.
-		#' @param reimpute_missing_vals_each_resample Missing covariate values in the resamples: \code{FALSE}
-		#'   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-		#'   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
-		#' @param bootstrap_type Optional resampling scheme (\code{NULL}, \code{"within_blocks"} or
-		#'   \code{"resample_blocks"}); see \code{approximate_bootstrap_distribution_beta_hat_T()}. Not
-		#'   available for the nested types (\code{"prepivoted"}, \code{"double-bootstrap"},
-		#'   \code{"calibrated"}), whose inner bootstrap always uses the design default.
-		#' @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
-		#'   bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
-		#'   the interval is not finite.
-		compute_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE, na.rm = TRUE, type = NULL, reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL){
-			edi_estimate_type_gate(self, private, "other", "compute_bootstrap_confidence_interval")
-			reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
-			# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
-			# migration ladders): was `super$compute_bootstrap_confidence_interval(...)`,
-			# relying on classic R6 inheritance reaching NonparametricBootstrap's
-			# real implementation. Composed classes have no `super$` chain, and
-			# NonparametricBootstrap's version is a full self-contained
-			# implementation (not a thin private-impl wrapper like the asymp/
-			# likelihood-test dispatchers elsewhere in this migration effort), so
-			# there's no private helper to call directly instead -- pinned the
-			# real method body from its source generator into a private helper
-			# below (nonparam_boot_compute_bootstrap_confidence_interval), the
-			# same "pin a method from its named source generator" pattern already
-			# used for compute_rand_two_sided_pval everywhere in this effort,
-			# just stored under a private name instead of the colliding public
-			# one so this override can call it without recursing into itself.
-			ci = private$dep_cens_validate_bootstrap_ci(
-				private$nonparam_boot_compute_bootstrap_confidence_interval(
-					alpha = alpha, B = B, min_number_usable_samples = min_number_usable_samples,
-					show_progress = show_progress, na.rm = na.rm, type = type,
-					reimpute_missing_vals_each_resample = reimpute, bootstrap_type = bootstrap_type
-				),
-				alpha = alpha
-			)
-			if (!is.null(type) && identical(tolower(type), "basic") &&
-				(length(ci) < 2L || !all(is.finite(as.numeric(ci[1:2]))))) {
-				ci = private$dep_cens_percentile_bootstrap_ci(
-					alpha = alpha, B = B, min_number_usable_samples = min_number_usable_samples,
-					show_progress = show_progress, reimpute_missing_vals_each_resample = reimpute,
-					bootstrap_type = bootstrap_type
-				)
-			}
-			ci
-		},
-		#' @description Basic bootstrap confidence interval with numerical validation only.
-		#' @param alpha Significance level. Default 0.05.
-		#' @param B Number of bootstrap replicates. Default 501.
-		#' @param min_number_usable_samples Minimum number of usable bootstrap samples. Default 10.
-		#' @param show_progress Whether to show a progress bar.
-		#' @param na.rm Whether to remove non-finite bootstrap replicates.
-		#' @param reimpute_missing_vals_each_resample Missing covariate values in the resamples: \code{FALSE}
-		#'   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-		#'   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
-		#' @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
-		#'   bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
-		#'   the interval is not finite.
-		compute_bootstrap_confidence_interval_basic = function(alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE, na.rm = TRUE, reimpute_missing_vals_each_resample = FALSE){
-			# v1.0.7-TODO-190: NULL when the caller left it out, so an enclosing call's setting holds.
-			reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
-			# `super$compute_bootstrap_confidence_interval_basic()`/`_bca()` were
-			# pre-existing, genuinely broken calls: no class anywhere in the
-			# package -- classic ladder or composed -- has ever defined those two
-			# method names (confirmed: `grep -rn
-			# "compute_bootstrap_confidence_interval_(basic|bca) = function"`
-			# matches only this file), so both always threw "attempt to apply
-			# non-function" and this class's own basic/BCa CI methods have never
-			# worked. Fixed to call the real generic `type=`-parameterized method
-			# (`NonparametricBootstrap`'s own `compute_bootstrap_confidence_
-			# interval()`, which already supports `type = "basic"`/`"bca"`) instead
-			# of the never-implemented `_basic`/`_bca` name variants -- restoring
-			# the evident intent (validate a real basic/BCa bootstrap CI for this
-			# model) rather than perpetuating the crash.
-			# An NA basic interval falls back to percentile below, so its
-			# v1.0.6-TODO-67 NA warning is noise here.
-			ci = private$dep_cens_validate_bootstrap_ci(
-				suppressWarnings(self$compute_bootstrap_confidence_interval(
-					alpha = alpha, B = B, type = "basic", min_number_usable_samples = min_number_usable_samples,
-					show_progress = show_progress, na.rm = na.rm, reimpute_missing_vals_each_resample = reimpute
-				), classes = "edi_procedure_na_warning"),
-				alpha = alpha
-			)
-			if (length(ci) < 2L || !all(is.finite(as.numeric(ci[1:2])))) {
-				ci = private$dep_cens_percentile_bootstrap_ci(
-					alpha = alpha, B = B, min_number_usable_samples = min_number_usable_samples,
-					show_progress = show_progress, reimpute_missing_vals_each_resample = reimpute
-				)
-			}
-			ci
-		},
-		#' @description BCa bootstrap confidence interval with numerical validation only.
-		#' @param alpha Significance level. Default 0.05.
-		#' @param B Number of bootstrap replicates. Default 501.
-		#' @param min_number_usable_samples Minimum number of usable bootstrap samples. Default 10.
-		#' @param show_progress Whether to show a progress bar.
-		#' @param na.rm Whether to remove non-finite bootstrap replicates.
-		#' @param reimpute_missing_vals_each_resample Missing covariate values in the resamples: \code{FALSE}
-		#'   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-		#'   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
-		#' @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
-		#'   bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
-		#'   the interval is not finite.
-		compute_bootstrap_confidence_interval_bca = function(alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE, na.rm = TRUE, reimpute_missing_vals_each_resample = FALSE){
-			# v1.0.7-TODO-190: NULL when the caller left it out, so an enclosing call's setting holds.
-			reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
-			private$dep_cens_validate_bootstrap_ci(
-				self$compute_bootstrap_confidence_interval(
-					alpha = alpha, B = B, type = "bca", min_number_usable_samples = min_number_usable_samples,
-					show_progress = show_progress, na.rm = na.rm, reimpute_missing_vals_each_resample = reimpute
-				),
-				alpha = alpha
-			)
-		},
-		#' @description Studentized bootstrap interface. The dependent-censoring
-		#'   fit has no replicate standard-error estimator, so this returns the
-		#'   numerically validated basic-bootstrap interval.
-		#' @param alpha Significance level. Default 0.05.
-		#' @param B Number of bootstrap replicates. Default 501.
-		#' @param min_number_usable_samples Minimum number of usable bootstrap samples. Default 10.
-		#' @param show_progress Whether to show a progress bar.
-		#' @param na.rm Whether to remove non-finite bootstrap replicates.
-		#' @param reimpute_missing_vals_each_resample Missing covariate values in the resamples: \code{FALSE}
-		#'   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-		#'   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
-		#' @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
-		#'   bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
-		#'   the interval is not finite.
-		compute_bootstrap_confidence_interval_studentized = function(alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE, na.rm = TRUE, reimpute_missing_vals_each_resample = FALSE){
-			# v1.0.7-TODO-190: NULL when the caller left it out, so an enclosing call's setting holds.
-			reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
-			# The tryCatch below turns errors into NA; a refused TRUE must still reach the caller.
-			if (isTRUE(reimpute) && !identical(private$des_obj_priv_int$missingness_method, "error") &&
-					edi_bootstrap_covariates_have_missingness(private)) {
-				edi_assert_bootstrap_reimpute_supported(private)
-			}
-			ci = tryCatch(
-				self$compute_bootstrap_confidence_interval_basic(
-					alpha = alpha, B = B, min_number_usable_samples = min_number_usable_samples,
-					show_progress = show_progress, na.rm = na.rm, reimpute_missing_vals_each_resample = reimpute
-				),
-				error = function(e) c(NA_real_, NA_real_)
-			)
-			ci
-		},
-		#' @description Reports the randomization distribution as unavailable for this model.
-		#' @param r Number of randomization vectors. Default 501.
-		#' @param delta Null treatment-effect value. Default 0.
-		#' @param transform_responses Type of response transformation. Default \code{"none"}.
-		#' @param show_progress Whether to show a progress bar.
-		#' @param permutations Optional pre-computed permutations. Default NULL.
-		#' @param debug If \code{TRUE}, return diagnostics.
-		#' @param zero_one_logit_clamp Numerical clamp for logit transforms near 0/1.
-		#' @return Does not return: this class never supports randomization inference (declared in the
-		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-		approximate_randomization_distribution_beta_hat_T = function(r = 501, delta = 0, transform_responses = "none", show_progress = TRUE, permutations = NULL, debug = FALSE, zero_one_logit_clamp = .Machine$double.eps){
-			edi_estimate_type_gate(self, private, "other", "approximate_randomization_distribution_beta_hat_T")
-			edi_stop_unsupported_procedure(self, "randomization_test")
-		},
-		#' @description Wald confidence interval for the event-submodel log-time-ratio
-		#'   \eqn{\beta_T} using the fitted joint model's standard error; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald
-		#'   contract. Fits the model first if not already cached.
-		#' @param alpha Two-sided miscoverage rate; the returned interval targets
-		#'   \code{1 - alpha} coverage.
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Two-sided Wald test of \eqn{H_0: \beta_T = \code{delta}} for
-		#'   the event-submodel log-time-ratio, using the fitted joint model's
-		#'   standard error; see \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}
-		#'   for the shared Wald contract. Fits the model first if not already
-		#'   cached.
-		#' @param delta Log-time-ratio value under the null hypothesis.
-		#' @template return-asymp-two-sided-pval
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-		},
-		#' @description Computes a score two-sided p-value. Returns \code{NA} when
-		#'   the score test fails, or when it is implausibly small next to the Wald
-		#'   p-value (score below 0.01 while Wald is above 0.05); that case is
-		#'   recorded as a score procedure failure, and the Wald estimate, standard
-		#'   error and \code{is_nonestimable()} are kept.
-		#' @param delta Null treatment-effect value. Default 0.
-			#' @return A numeric scalar two-sided score-test p-value in \eqn{[0, 1]}, or \code{NA_real_}
-			#'   when the test cannot be computed or its value is judged numerically unstable.
-			compute_score_two_sided_pval = function(delta = 0){
-				# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
-				# migration ladders): was `super$compute_score_two_sided_pval(...)`/
-				# `super$compute_asymp_two_sided_pval(...)`; both are real methods
-				# whose public bodies just delegate straight to a private impl
-				# (see inference_all_abstract_asymp_lik.R/inference_all_abstract_
-				# asymp_lik_std_mod_cache.R) -- calling those private impls
-				# directly is the exact fix already used throughout this effort.
-				p = tryCatch(private$compute_score_two_sided_pval_impl(delta), error = function(e) NA_real_)
-				if (!is.finite(p)) return(p)
-				# self$compute_asymp_two_sided_pval() (not a private impl) since
-				# this class doesn't itself override that public method -- it's
-				# still the real StandardModelCache-provided testing_type-aware
-				# dispatcher, correct regardless of the configured testing_type.
-				asymp = tryCatch(self$compute_asymp_two_sided_pval(delta), error = function(e) NA_real_)
-				if (is.finite(asymp) && asymp > 0.05 && p < 0.01) {
-					edi_record_procedure_failure(self, private, "dep_cens_transform_score_pvalue_unstable", stage = "se") # TODO-116 (2026-10-22)
-					return(NA_real_)
-				}
-				p
-			},
-			#' @description Computes a likelihood-ratio confidence interval. If the
-			#'   inversion fails or is unstable, returns \code{NA} bounds and records a
-			#'   likelihood-ratio procedure failure; the Wald estimate, standard error
-			#'   and \code{is_nonestimable()} are kept (unless the Wald fit itself is
-			#'   unusable).
-			#' @param alpha Significance level. Default 0.05.
-			#' @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
-			#'   \alpha} likelihood-ratio confidence interval (names are the percentiles, e.g.
-			#'   \code{"2.5\%"} and \code{"97.5\%"}); \code{c(NA, NA)} when the interval cannot be
-			#'   computed.
-			compute_lik_ratio_confidence_interval = function(alpha = 0.05){
-				# Same super$-through-a-composed-class fix as elsewhere in this
-				# migration effort.
-				ci = tryCatch(
-					private$compute_lik_ratio_confidence_interval_impl(alpha),
-					error = function(e){
-						msg = if (length(e$message) == 0L) "" else e$message
-						if (!grepl("'names' attribute", msg, fixed = TRUE)) stop(e)
-						edi_record_procedure_failure(self, private, "dep_cens_transform_lik_ratio_ci_unavailable", stage = "se") # TODO-116 (2026-10-22)
-						c(NA_real_, NA_real_)
-					}
-				)
-				if (length(ci) != 2L || !all(is.finite(as.numeric(ci[1:2])))) {
-					edi_record_procedure_failure(self, private, "dep_cens_transform_lik_ratio_ci_unavailable", stage = "se") # TODO-116 (2026-10-22)
-					ci = edi_na_ci(alpha)
-				}
-				names(ci) = edi_ci_names(alpha)
-				ci
-			}
+		}
 	),
 	private = list(
 		# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
@@ -424,7 +62,7 @@ SurvivalDepCensTransformSource = list(
 		# NonparametricBootstrap's compute_bootstrap_confidence_interval is a
 		# full self-contained implementation) -- see
 		# compute_bootstrap_confidence_interval's own comment above.
-		nonparam_boot_compute_bootstrap_confidence_interval = InferenceNonParamBootstrap$public_methods$compute_bootstrap_confidence_interval,
+		nonparam_boot_compute_bootstrap_confidence_interval = InferenceNonParamBootstrap$private_methods$compute_bootstrap_confidence_interval_private,
 		# See inference_incid_log_regr_private's cached_mod entry
 		# (inference_incidence_logit.R) for the eager-NULL-dropping
 		# explanation. cached_vc_params was previously undeclared entirely.
@@ -434,9 +72,9 @@ SurvivalDepCensTransformSource = list(
 				reimpute_missing_vals_each_resample = NULL, bootstrap_type = NULL){
 			# v1.1.0-TODO-299: a non-default resampling scheme (`resample`) is passed only when given.
 			theta = tryCatch(
-				if (is.null(bootstrap_type)) self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress,
+				if (is.null(bootstrap_type)) private$approximate_bootstrap_distribution_beta_hat_T_private(B = B, show_progress = show_progress,
 					reimpute_missing_vals_each_resample = reimpute_missing_vals_each_resample) else
-					self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress, bootstrap_type = bootstrap_type,
+					private$approximate_bootstrap_distribution_beta_hat_T_private(B = B, show_progress = show_progress, bootstrap_type = bootstrap_type,
 						reimpute_missing_vals_each_resample = reimpute_missing_vals_each_resample),
 				error = function(e) numeric()
 			)
@@ -910,7 +548,367 @@ SurvivalDepCensTransformSource = list(
 				X = cbind(`(Intercept)` = 1, treatment = private$w, X_cov)
 			}
 			X
-		}
+		},
+		# @description Reports the Bayesian-bootstrap two-sided p-value as
+		#   unavailable for this model (see
+		#   \code{compute_estimate_with_bootstrap_weights()}).
+		# @param delta Null treatment-effect value. Default 0.
+		# @param B Number of Bayesian-bootstrap draws (unused).
+		# @param type P-value type (unused).
+		# @param na.rm Unused; accepted for the shared signature.
+		# @param show_progress Unused; accepted for the shared signature.
+		# @param min_number_usable_samples Unused; accepted for the shared signature.
+		# @param weighting_unit_type Unused; accepted for the shared signature.
+		# @param min_fraction_usable_samples Unused; accepted for the shared signature.
+		# @return Does not return: this class never supports the Bayesian bootstrap (declared in the
+		#   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
+		compute_bayesian_bootstrap_two_sided_pval_private = function(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
+			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
+			# Same argument checks as the shared method, so a bad delta errors here too.
+			if (should_run_asserts()) assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			edi_stop_unsupported_procedure(self, "bayesian_bootstrap")
+		},
+		# @description Reports the Bayesian-bootstrap confidence interval as
+		#   unavailable for this model (see
+		#   \code{compute_estimate_with_bootstrap_weights()}).
+		# @param alpha Significance level. Default 0.05.
+		# @param B Number of Bayesian-bootstrap draws (unused).
+		# @param type Interval type (unused).
+		# @param na.rm Unused; accepted for the shared signature.
+		# @param show_progress Unused; accepted for the shared signature.
+		# @param min_number_usable_samples Unused; accepted for the shared signature.
+		# @param weighting_unit_type Unused; accepted for the shared signature.
+		# @return Does not return: this class never supports the Bayesian bootstrap (declared in the
+		#   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
+		compute_bayesian_bootstrap_confidence_interval_private = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL){
+			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_confidence_interval")
+			# Same argument checks as the shared method, so a bad alpha errors here too.
+			if (should_run_asserts()) assert_open_unit_interval(alpha)
+			edi_stop_unsupported_procedure(self, "bayesian_bootstrap")
+		},
+		# @description Reports jackknife bias correction as unavailable for this
+		#   model; leave-one-out bias correction is unstable for the
+		#   dependent-censoring transformation likelihood on small censored samples.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		# @return Does not return: this class never supports the jackknife (declared in the
+		#   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
+		estimate_type_jackknife_bc = function(unit = "auto"){
+			edi_stop_unsupported_procedure(self, "jackknife")
+		},
+		# @description Reports jackknife bias estimate as unavailable for this model.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		# @return Does not return: this class never supports the jackknife (declared in the
+		#   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
+		estimate_type_jackknife_bias = function(unit = "auto"){
+			edi_stop_unsupported_procedure(self, "jackknife")
+		},
+		# @description Reports jackknife standard error as unavailable for this model.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		# @return Does not return: this class never supports the jackknife (declared in the
+		#   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
+		compute_jackknife_std_error_private = function(unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_std_error")
+			edi_stop_unsupported_procedure(self, "jackknife")
+		},
+		# @description Reports jackknife Wald two-sided p-value as unavailable for this model.
+		# @param delta Null treatment-effect value. Default 0.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		# @return Does not return: this class never supports the jackknife (declared in the
+		#   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
+		compute_jackknife_wald_two_sided_pval_private = function(delta = 0, unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
+			edi_stop_unsupported_procedure(self, "jackknife")
+		},
+		# @description Reports jackknife Wald confidence interval as unavailable for this model.
+		# @param alpha Significance level. Default 0.05.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		# @return Does not return: this class never supports the jackknife (declared in the
+		#   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
+		compute_jackknife_wald_confidence_interval_private = function(alpha = 0.05, unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
+			edi_stop_unsupported_procedure(self, "jackknife")
+		},
+		# @description Reports randomization inference as unavailable for this
+		#   model; each randomization draw requires a full dependent-censoring
+		#   likelihood refit and is not stable enough for the comprehensive suite.
+		# @param r Number of randomization vectors. Default 501.
+		# @param delta Null treatment-effect value. Default 0.
+		# @param transform_responses Type of response transformation. Default \code{"none"}.
+		# @param na.rm Unused (randomization inference is unavailable here); accepted for the
+		#   shared signature, where it means drop non-finite draws.
+		# @param show_progress Whether to show a progress bar.
+		# @param permutations Optional pre-computed permutations. Default NULL.
+		# @param zero_one_logit_clamp Numerical clamp for logit transforms near 0/1.
+		# @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"};
+		#   accepted for the shared signature (the result is \code{NA} for every value).
+		# @return Does not return: this class never supports randomization inference (declared in the
+		#   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
+		compute_rand_two_sided_pval_private = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_two_sided_pval")
+			# v1.0.6-TODO-209: accept (and validate) `alternative` like InferenceRand's method.
+			alternative = match.arg(alternative, EDI_UNIFIED_VERB_SCHEMA$alternative$values)
+			edi_stop_unsupported_procedure(self, "randomization_test")
+		},
+		# @description Reports randomization confidence interval as unavailable for this model.
+		# @param alpha Significance level. Default 0.05.
+		# @param r Number of randomization vectors. Default 501.
+		# @param pval_epsilon Bisection tolerance for the CI search.
+		# @param show_progress Whether to show a progress bar.
+		# @param ci_search_control Optional control list for the randomization-CI search.
+		# @return Does not return: this class never supports the randomization confidence interval (declared in the
+		#   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
+		compute_rand_confidence_interval_private = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_confidence_interval")
+			edi_stop_unsupported_procedure(self, "randomization_ci")
+		},
+		# @description Bootstrap confidence interval with numerical validation only;
+		#   finite bootstrap endpoints are never replaced by a Wald interval.
+		# @param alpha Significance level. Default 0.05.
+		# @param B Number of bootstrap replicates. Default 501.
+		# @param min_number_usable_samples Minimum number of usable bootstrap samples. Default 10.
+		# @param show_progress Whether to show a progress bar.
+		# @param na.rm Whether to remove non-finite bootstrap replicates.
+		# @param type Optional bootstrap CI type. Default NULL.
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples: \code{FALSE}
+		#   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
+		#   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
+		# @param bootstrap_type Optional resampling scheme (\code{NULL}, \code{"within_blocks"} or
+		#   \code{"resample_blocks"}); see \code{approximate_bootstrap_distribution_beta_hat_T()}. Not
+		#   available for the nested types (\code{"prepivoted"}, \code{"double-bootstrap"},
+		#   \code{"calibrated"}), whose inner bootstrap always uses the design default.
+		# @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
+		#   bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
+		#   the interval is not finite.
+		compute_bootstrap_confidence_interval_private = function(alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE, na.rm = TRUE, type = NULL, reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL){
+			edi_estimate_type_gate(self, private, "other", "compute_bootstrap_confidence_interval")
+			reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
+			# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
+			# migration ladders): was `super$compute_bootstrap_confidence_interval_private(...)`,
+			# relying on classic R6 inheritance reaching NonparametricBootstrap's
+			# real implementation. Composed classes have no `super$` chain, and
+			# NonparametricBootstrap's version is a full self-contained
+			# implementation (not a thin private-impl wrapper like the asymp/
+			# likelihood-test dispatchers elsewhere in this migration effort), so
+			# there's no private helper to call directly instead -- pinned the
+			# real method body from its source generator into a private helper
+			# below (nonparam_boot_compute_bootstrap_confidence_interval), the
+			# same "pin a method from its named source generator" pattern already
+			# used for compute_rand_two_sided_pval everywhere in this effort,
+			# just stored under a private name instead of the colliding public
+			# one so this override can call it without recursing into itself.
+			ci = private$dep_cens_validate_bootstrap_ci(
+				private$nonparam_boot_compute_bootstrap_confidence_interval(
+					alpha = alpha, B = B, min_number_usable_samples = min_number_usable_samples,
+					show_progress = show_progress, na.rm = na.rm, type = type,
+					reimpute_missing_vals_each_resample = reimpute, bootstrap_type = bootstrap_type
+				),
+				alpha = alpha
+			)
+			if (!is.null(type) && identical(tolower(type), "basic") &&
+				(length(ci) < 2L || !all(is.finite(as.numeric(ci[1:2]))))) {
+				ci = private$dep_cens_percentile_bootstrap_ci(
+					alpha = alpha, B = B, min_number_usable_samples = min_number_usable_samples,
+					show_progress = show_progress, reimpute_missing_vals_each_resample = reimpute,
+					bootstrap_type = bootstrap_type
+				)
+			}
+			ci
+		},
+		# @description Basic bootstrap confidence interval with numerical validation only.
+		# @param alpha Significance level. Default 0.05.
+		# @param B Number of bootstrap replicates. Default 501.
+		# @param min_number_usable_samples Minimum number of usable bootstrap samples. Default 10.
+		# @param show_progress Whether to show a progress bar.
+		# @param na.rm Whether to remove non-finite bootstrap replicates.
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples: \code{FALSE}
+		#   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
+		#   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
+		# @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
+		#   bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
+		#   the interval is not finite.
+		compute_bootstrap_confidence_interval_basic_private = function(alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE, na.rm = TRUE, reimpute_missing_vals_each_resample = FALSE){
+			# v1.0.7-TODO-190: NULL when the caller left it out, so an enclosing call's setting holds.
+			reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
+			# `super$compute_bootstrap_confidence_interval_basic_private()`/`_bca()` were
+			# pre-existing, genuinely broken calls: no class anywhere in the
+			# package -- classic ladder or composed -- has ever defined those two
+			# method names (confirmed: `grep -rn
+			# "compute_bootstrap_confidence_interval_(basic|bca) = function"`
+			# matches only this file), so both always threw "attempt to apply
+			# non-function" and this class's own basic/BCa CI methods have never
+			# worked. Fixed to call the real generic `type=`-parameterized method
+			# (`NonparametricBootstrap`'s own `compute_bootstrap_confidence_
+			# interval()`, which already supports `type = "basic"`/`"bca"`) instead
+			# of the never-implemented `_basic`/`_bca` name variants -- restoring
+			# the evident intent (validate a real basic/BCa bootstrap CI for this
+			# model) rather than perpetuating the crash.
+			# An NA basic interval falls back to percentile below, so its
+			# v1.0.6-TODO-67 NA warning is noise here.
+			ci = private$dep_cens_validate_bootstrap_ci(
+				suppressWarnings(private$compute_bootstrap_confidence_interval_private(
+					alpha = alpha, B = B, type = "basic", min_number_usable_samples = min_number_usable_samples,
+					show_progress = show_progress, na.rm = na.rm, reimpute_missing_vals_each_resample = reimpute
+				), classes = "edi_procedure_na_warning"),
+				alpha = alpha
+			)
+			if (length(ci) < 2L || !all(is.finite(as.numeric(ci[1:2])))) {
+				ci = private$dep_cens_percentile_bootstrap_ci(
+					alpha = alpha, B = B, min_number_usable_samples = min_number_usable_samples,
+					show_progress = show_progress, reimpute_missing_vals_each_resample = reimpute
+				)
+			}
+			ci
+		},
+		# @description BCa bootstrap confidence interval with numerical validation only.
+		# @param alpha Significance level. Default 0.05.
+		# @param B Number of bootstrap replicates. Default 501.
+		# @param min_number_usable_samples Minimum number of usable bootstrap samples. Default 10.
+		# @param show_progress Whether to show a progress bar.
+		# @param na.rm Whether to remove non-finite bootstrap replicates.
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples: \code{FALSE}
+		#   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
+		#   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
+		# @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
+		#   bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
+		#   the interval is not finite.
+		compute_bootstrap_confidence_interval_bca_private = function(alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE, na.rm = TRUE, reimpute_missing_vals_each_resample = FALSE){
+			# v1.0.7-TODO-190: NULL when the caller left it out, so an enclosing call's setting holds.
+			reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
+			private$dep_cens_validate_bootstrap_ci(
+				private$compute_bootstrap_confidence_interval_private(
+					alpha = alpha, B = B, type = "bca", min_number_usable_samples = min_number_usable_samples,
+					show_progress = show_progress, na.rm = na.rm, reimpute_missing_vals_each_resample = reimpute
+				),
+				alpha = alpha
+			)
+		},
+		# @description Studentized bootstrap interface. The dependent-censoring
+		#   fit has no replicate standard-error estimator, so this returns the
+		#   numerically validated basic-bootstrap interval.
+		# @param alpha Significance level. Default 0.05.
+		# @param B Number of bootstrap replicates. Default 501.
+		# @param min_number_usable_samples Minimum number of usable bootstrap samples. Default 10.
+		# @param show_progress Whether to show a progress bar.
+		# @param na.rm Whether to remove non-finite bootstrap replicates.
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples: \code{FALSE}
+		#   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
+		#   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
+		# @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
+		#   bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
+		#   the interval is not finite.
+		compute_bootstrap_confidence_interval_studentized_private = function(alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE, na.rm = TRUE, reimpute_missing_vals_each_resample = FALSE){
+			# v1.0.7-TODO-190: NULL when the caller left it out, so an enclosing call's setting holds.
+			reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
+			# The tryCatch below turns errors into NA; a refused TRUE must still reach the caller.
+			if (isTRUE(reimpute) && !identical(private$des_obj_priv_int$missingness_method, "error") &&
+					edi_bootstrap_covariates_have_missingness(private)) {
+				edi_assert_bootstrap_reimpute_supported(private)
+			}
+			ci = tryCatch(
+				private$compute_bootstrap_confidence_interval_basic_private(
+					alpha = alpha, B = B, min_number_usable_samples = min_number_usable_samples,
+					show_progress = show_progress, na.rm = na.rm, reimpute_missing_vals_each_resample = reimpute
+				),
+				error = function(e) c(NA_real_, NA_real_)
+			)
+			ci
+		},
+		# @description Reports the randomization distribution as unavailable for this model.
+		# @param r Number of randomization vectors. Default 501.
+		# @param delta Null treatment-effect value. Default 0.
+		# @param transform_responses Type of response transformation. Default \code{"none"}.
+		# @param show_progress Whether to show a progress bar.
+		# @param permutations Optional pre-computed permutations. Default NULL.
+		# @param debug If \code{TRUE}, return diagnostics.
+		# @param zero_one_logit_clamp Numerical clamp for logit transforms near 0/1.
+		# @return Does not return: this class never supports randomization inference (declared in the
+		#   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
+		approximate_randomization_distribution_beta_hat_T_private = function(r = 501, delta = 0, transform_responses = "none", show_progress = TRUE, permutations = NULL, debug = FALSE, zero_one_logit_clamp = .Machine$double.eps){
+			edi_estimate_type_gate(self, private, "other", "approximate_randomization_distribution_beta_hat_T")
+			edi_stop_unsupported_procedure(self, "randomization_test")
+		},
+		# @description Wald confidence interval for the event-submodel log-time-ratio
+		#   \eqn{\beta_T} using the fitted joint model's standard error; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald
+		#   contract. Fits the model first if not already cached.
+		# @param alpha Two-sided miscoverage rate; the returned interval targets
+		#   \code{1 - alpha} coverage.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Two-sided Wald test of \eqn{H_0: \beta_T = \code{delta}} for
+		#   the event-submodel log-time-ratio, using the fitted joint model's
+		#   standard error; see \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}
+		#   for the shared Wald contract. Fits the model first if not already
+		#   cached.
+		# @param delta Log-time-ratio value under the null hypothesis.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+		},
+		# @description Computes a score two-sided p-value. Returns \code{NA} when
+		#   the score test fails, or when it is implausibly small next to the Wald
+		#   p-value (score below 0.01 while Wald is above 0.05); that case is
+		#   recorded as a score procedure failure, and the Wald estimate, standard
+		#   error and \code{is_nonestimable()} are kept.
+		# @param delta Null treatment-effect value. Default 0.
+			# @return A numeric scalar two-sided score-test p-value in \eqn{[0, 1]}, or \code{NA_real_}
+			#   when the test cannot be computed or its value is judged numerically unstable.
+			compute_score_two_sided_pval_private = function(delta = 0){
+				# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
+				# migration ladders): was `super$compute_score_two_sided_pval_private(...)`/
+				# `super$compute_asymp_two_sided_pval_private(...)`; both are real methods
+				# whose public bodies just delegate straight to a private impl
+				# (see inference_all_abstract_asymp_lik.R/inference_all_abstract_
+				# asymp_lik_std_mod_cache.R) -- calling those private impls
+				# directly is the exact fix already used throughout this effort.
+				p = tryCatch(private$compute_score_two_sided_pval_impl(delta), error = function(e) NA_real_)
+				if (!is.finite(p)) return(p)
+				# private$compute_asymp_two_sided_pval_private() (not a private impl) since
+				# this class doesn't itself override that public method -- it's
+				# still the real StandardModelCache-provided testing_type-aware
+				# dispatcher, correct regardless of the configured testing_type.
+				asymp = tryCatch(private$compute_asymp_two_sided_pval_private(delta), error = function(e) NA_real_)
+				if (is.finite(asymp) && asymp > 0.05 && p < 0.01) {
+					edi_record_procedure_failure(self, private, "dep_cens_transform_score_pvalue_unstable", stage = "se") # TODO-116 (2026-10-22)
+					return(NA_real_)
+				}
+				p
+			},
+			# @description Computes a likelihood-ratio confidence interval. If the
+			#   inversion fails or is unstable, returns \code{NA} bounds and records a
+			#   likelihood-ratio procedure failure; the Wald estimate, standard error
+			#   and \code{is_nonestimable()} are kept (unless the Wald fit itself is
+			#   unusable).
+			# @param alpha Significance level. Default 0.05.
+			# @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
+			#   \alpha} likelihood-ratio confidence interval (names are the percentiles, e.g.
+			#   \code{"2.5\%"} and \code{"97.5\%"}); \code{c(NA, NA)} when the interval cannot be
+			#   computed.
+			compute_lik_ratio_confidence_interval_private = function(alpha = 0.05){
+				# Same super$-through-a-composed-class fix as elsewhere in this
+				# migration effort.
+				ci = tryCatch(
+					private$compute_lik_ratio_confidence_interval_impl(alpha),
+					error = function(e){
+						msg = if (length(e$message) == 0L) "" else e$message
+						if (!grepl("'names' attribute", msg, fixed = TRUE)) stop(e)
+						edi_record_procedure_failure(self, private, "dep_cens_transform_lik_ratio_ci_unavailable", stage = "se") # TODO-116 (2026-10-22)
+						c(NA_real_, NA_real_)
+					}
+				)
+				if (length(ci) != 2L || !all(is.finite(as.numeric(ci[1:2])))) {
+					edi_record_procedure_failure(self, private, "dep_cens_transform_lik_ratio_ci_unavailable", stage = "se") # TODO-116 (2026-10-22)
+					ci = edi_na_ci(alpha)
+				}
+				names(ci) = edi_ci_names(alpha)
+				ci
+			}
 	)
 )
 
@@ -997,21 +995,29 @@ InferenceSurvivalDepCensTransformRegr = define_inference_class(
 	metadata = list(likelihood_tier = "full", response_types = "survival"),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_bayesian_bootstrap_two_sided_pval", "compute_bayesian_bootstrap_confidence_interval",
-			"compute_rand_two_sided_pval", "compute_rand_confidence_interval",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type",
-			"compute_jackknife_estimate", "compute_jackknife_bias_estimate",
-			"compute_jackknife_std_error", "compute_jackknife_wald_two_sided_pval",
-			"compute_jackknife_wald_confidence_interval",
-			"compute_bootstrap_confidence_interval",
-			"compute_bootstrap_confidence_interval_basic", "compute_bootstrap_confidence_interval_bca",
-			"compute_bootstrap_confidence_interval_studentized",
-			"approximate_randomization_distribution_beta_hat_T",
-			"compute_score_two_sided_pval", "compute_lik_ratio_confidence_interval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_bayesian_bootstrap_confidence_interval_private",
+			"compute_rand_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"set_testing_type_private",
+			"estimate_type_jackknife_bias",
+			"compute_jackknife_wald_two_sided_pval_private",
+			"compute_bootstrap_confidence_interval_bca_private",
+			"compute_bayesian_bootstrap_two_sided_pval_private",
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"get_supported_testing_types_private",
+			"estimate_type_jackknife_bc",
+			"compute_jackknife_std_error_private",
+			"compute_jackknife_wald_confidence_interval_private",
+			"compute_bootstrap_confidence_interval_private",
+			"compute_bootstrap_confidence_interval_basic_private",
+			"compute_bootstrap_confidence_interval_studentized_private",
+			"approximate_randomization_distribution_beta_hat_T_private",
+			"compute_score_two_sided_pval_private",
+			"compute_lik_ratio_confidence_interval_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
 			"generate_mod", "get_likelihood_test_spec",

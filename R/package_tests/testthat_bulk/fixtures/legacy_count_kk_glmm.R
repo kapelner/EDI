@@ -89,16 +89,16 @@ InferenceCountKKGLMMLegacyOrig = define_inference_class("InferenceCountKKGLMM",
 		#'   widened against the design-aware Wald interval.
 		#' @param alpha Significance level.
 		compute_lik_ratio_confidence_interval = function(alpha = 0.05){
-			ci_model = super$compute_lik_ratio_confidence_interval(alpha = alpha)
-			ci_design = self$compute_wald_confidence_interval(alpha = alpha)
+			ci_model = super$compute_lik_ratio_confidence_interval_private(alpha = alpha)
+			ci_design = edi_test_removed_method(self, "compute_wald_confidence_interval")(alpha = alpha)
 			.conservative_kk_onelik_ci(ci_model, ci_design, alpha = alpha)
 		},
 		#' @description Computes a likelihood-ratio two-sided p-value, conservatively
 		#'   calibrated against the design-aware Wald p-value.
 		#' @param delta Null treatment effect value.
 		compute_lik_ratio_two_sided_pval = function(delta = 0){
-			p_model = super$compute_lik_ratio_two_sided_pval(delta = delta)
-			p_design = self$compute_wald_two_sided_pval(delta = delta)
+			p_model = super$compute_lik_ratio_two_sided_pval_private(delta = delta)
+			p_design = edi_test_removed_method(self, "compute_wald_two_sided_pval")(delta = delta)
 			.conservative_kk_onelik_pval(p_model, p_design)
 		},
 		#' @description Uses the shared asymptotic confidence-interval contract; see
@@ -108,16 +108,16 @@ InferenceCountKKGLMMLegacyOrig = define_inference_class("InferenceCountKKGLMM",
 			# TODO-121 (mirrored from the live class): score / gradient use the model test.
 			owner = list(self = self, private = private)
 			switch(
-				self$get_testing_type(),
-				wald = self$compute_wald_confidence_interval(alpha = alpha),
-				lik_ratio = self$compute_lik_ratio_confidence_interval(alpha = alpha),
+				edi_test_removed_method(self, "get_testing_type")(),
+				wald = edi_test_removed_method(self, "compute_wald_confidence_interval")(alpha = alpha),
+				lik_ratio = edi_test_removed_method(self, "compute_lik_ratio_confidence_interval")(alpha = alpha),
 				score = .conservative_kk_onelik_ci(
 					tryCatch(private$compute_score_confidence_interval_impl(alpha), error = function(e) c(NA_real_, NA_real_)),
-					self$compute_wald_confidence_interval(alpha = alpha), alpha = alpha, owner = owner, label = "score"),
+					edi_test_removed_method(self, "compute_wald_confidence_interval")(alpha = alpha), alpha = alpha, owner = owner, label = "score"),
 				gradient = .conservative_kk_onelik_ci(
 					tryCatch(private$compute_gradient_confidence_interval_impl(alpha), error = function(e) c(NA_real_, NA_real_)),
-					self$compute_wald_confidence_interval(alpha = alpha), alpha = alpha, owner = owner, label = "gradient"),
-				stop("Unsupported testing_type for ", class(self)[1L], ": ", self$get_testing_type())
+					edi_test_removed_method(self, "compute_wald_confidence_interval")(alpha = alpha), alpha = alpha, owner = owner, label = "gradient"),
+				stop("Unsupported testing_type for ", class(self)[1L], ": ", edi_test_removed_method(self, "get_testing_type")())
 			)
 		},
 		#' @description Uses the shared asymptotic two-sided p-value contract; see
@@ -126,16 +126,16 @@ InferenceCountKKGLMMLegacyOrig = define_inference_class("InferenceCountKKGLMM",
 		compute_asymp_two_sided_pval = function(delta = 0){
 			owner = list(self = self, private = private)
 			switch(
-				self$get_testing_type(),
-				wald = self$compute_wald_two_sided_pval(delta = delta),
-				lik_ratio = self$compute_lik_ratio_two_sided_pval(delta = delta),
+				edi_test_removed_method(self, "get_testing_type")(),
+				wald = edi_test_removed_method(self, "compute_wald_two_sided_pval")(delta = delta),
+				lik_ratio = edi_test_removed_method(self, "compute_lik_ratio_two_sided_pval")(delta = delta),
 				score = .conservative_kk_onelik_pval(
 					tryCatch(private$compute_score_two_sided_pval_impl(delta), error = function(e) NA_real_),
-					self$compute_wald_two_sided_pval(delta = delta), owner = owner, label = "score"),
+					edi_test_removed_method(self, "compute_wald_two_sided_pval")(delta = delta), owner = owner, label = "score"),
 				gradient = .conservative_kk_onelik_pval(
 					tryCatch(private$compute_gradient_two_sided_pval_impl(delta), error = function(e) NA_real_),
-					self$compute_wald_two_sided_pval(delta = delta), owner = owner, label = "gradient"),
-				stop("Unsupported testing_type for ", class(self)[1L], ": ", self$get_testing_type())
+					edi_test_removed_method(self, "compute_wald_two_sided_pval")(delta = delta), owner = owner, label = "gradient"),
+				stop("Unsupported testing_type for ", class(self)[1L], ": ", edi_test_removed_method(self, "get_testing_type")())
 			)
 		}
 	),

@@ -4,10 +4,10 @@
 #' Build an edi_result.
 #' @keywords internal
 #' @noRd
-new_edi_result = function(value, quantity, spec = NULL, estimand = "conditional", estimate_type = "raw",
+new_edi_result = function(value, quantity, spec = NULL, estimand = "conditional", estimand_spec = NULL, estimate_type = "raw",
                           seed = NULL, alpha = NULL, delta = NULL, alternative = NULL, control = NULL,
                           nonestimable_reason = NULL, diagnostics = list(), draws = NULL,
-                          statistic = NULL, bias = NULL, inference_class = NULL) {
+                          statistic = NULL, bias = NULL, inference_class = NULL, fit = NULL) {
 	v = value
 	nms = names(v)
 	v = as.numeric(v)
@@ -15,15 +15,21 @@ new_edi_result = function(value, quantity, spec = NULL, estimand = "conditional"
 	structure(v,
 		class = "edi_result",
 		quantity = quantity, spec = spec, estimand = estimand, estimate_type = estimate_type,
+		# Phase 4 item R2: the resolved edi_estimand() spec, arguments included (attr "estimand" is its name)
+		estimand_spec = estimand_spec,
 		seed = seed, alpha = alpha, delta = delta, alternative = alternative, control = control,
 		nonestimable_reason = nonestimable_reason, diagnostics = diagnostics,
 		edi_draws = draws, edi_statistic = statistic, edi_bias = bias,
-		inference_class = inference_class)
+		inference_class = inference_class,
+		# DECISION-v1.1.0-TODO-5i (c): the fit spec the result was computed under (edi_ml() in v1.1.0).
+		fit = fit)
 }
 
 #' Accessors for unified inference results
 #'
-#' \code{procedure_used()} returns the resolved procedure specification (every \code{"auto"} filled in);
+#' \code{procedure_used()} returns the resolved procedure specification (every \code{"auto"} filled in),
+#' carrying the resolved estimand spec (\code{edi_estimand()}, arguments included) as its \code{"estimand"}
+#' attribute, which \code{print()} shows;
 #' \code{resampled_draws()} the resampling draws the result was computed from (drawn first with the result's
 #' seed and reused by the procedure; for a studentized bootstrap type, the first-level replicate estimates;
 #' not offered yet for second-level bootstrap types or where a class's own implementation records none); \code{test_statistic()} the test
@@ -38,6 +44,18 @@ new_edi_result = function(value, quantity, spec = NULL, estimand = "conditional"
 #' of such a result also saves the object; call \code{resampled_draws()} first, or keep
 #' \code{as.numeric(result)}, to store only the numbers.
 #'
+#' \code{attr(result, "diagnostics")} is a list of what the computation recorded, with these stable fields
+#' where they apply: \code{procedure_failure_reason} (named by procedure, why a resampling or test procedure
+#' returned NA), \code{usable_replicates}, \code{draws_note}, \code{ci_search_fallback}, \code{ci_bound_source}
+#' and \code{bound_note} (the parametric-bootstrap LR interval), and for parametric-bootstrap calls
+#' (DECISION-v1.1.0-TODO-299ad (b)) \code{param_bootstrap} (the likelihood-ratio replicate run: \code{B},
+#' \code{n_success}, \code{n_failure}, \code{success_fraction}, \code{mean_attempts}, \code{reason_counts}, the
+#' \code{prop_*} failure shares, \code{replicate_results}, \code{used_reusable_worker},
+#' \code{used_deterministic_mode}) and \code{param_bootstrap_estimate} (the replicate-estimate run: \code{B},
+#' \code{raw_estimate}, \code{replicate_estimates}, \code{n_success}, \code{n_failure}, \code{n_extreme},
+#' \code{used_deterministic_mode}). A nonestimable result carries its reason in
+#' \code{attr(result, "nonestimable_reason")}.
+#'
 #' @param x An \code{edi_result}.
 #' @param ... Unused.
 #' @return See Description.
@@ -45,7 +63,12 @@ new_edi_result = function(value, quantity, spec = NULL, estimand = "conditional"
 procedure_used = function(x, ...) UseMethod("procedure_used")
 
 #' @export
-procedure_used.edi_result = function(x, ...) attr(x, "spec", exact = TRUE)
+procedure_used.edi_result = function(x, ...) {
+	sp = attr(x, "spec", exact = TRUE)
+	es = attr(x, "estimand_spec", exact = TRUE)
+	if (inherits(sp, "edi_spec") && !is.null(es)) attr(sp, "estimand") = es
+	sp
+}
 
 #' @rdname procedure_used
 #' @export

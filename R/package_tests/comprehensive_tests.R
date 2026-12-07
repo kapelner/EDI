@@ -87,8 +87,6 @@ ct_support = function(inf) EDI:::edi_unified_class_support(inf)
 # The class's default asymptotic test (1.0.x compute_asymp_*() at the default testing type):
 # Wald, or the class's own test where the registry marks it asymp_native.
 ct_asymp_default = function(inf) if (isTRUE(ct_support(inf)$asymp_native)) edi_asymp(test = "native") else edi_wald()
-# 1.0.x transform_responses -> the spec's shift (migration map value map).
-ct_shift = function(transform) switch(transform, none = "auto", log = "multiplicative", logit = "logit", transform)
 # COMPREHENSIVE_DEBUG_RESAMPLING: the draws of a resampling result, summarized as 1.0.x debug = TRUE did
 # (only the share of non-finite draws is still available; the error / warning shares are NA).
 ct_debug_draws = function(res) {
@@ -3375,18 +3373,13 @@ call_direct_asymp = function(label, testing_type, verb, ...){
 						ct_debug_draws(seq_des_inf$compute_pval(procedure = edi_randomization(r = r_debug), control = ct_quiet)))
 		}
 		safe_call("compute_pval:randomization", seq_des_inf$compute_pval(procedure = edi_randomization(r = r), control = ct_quiet))
-		transform_for_rand = switch(
-			response_type,
-			continuous = "none",
-			proportion = "logit",
-			count = "log",
-			survival = "log",
-			"none"
-		)
+		# v1.1.0-TODO-299 Phase 4 item R2: the shift is the estimand's (DECISION-v1.1.0-TODO-299t (c)), the
+		# response type's 1.0.x transform this block used to pass (logit for proportion, log for count and
+		# survival, additive otherwise)
 		delta_for_rand = 0.5
 		if (!skip_rand_delta_pval_slow) {
 			safe_call("compute_pval:randomization(delta=0.5)",
-					seq_des_inf$compute_pval(delta = delta_for_rand, procedure = edi_randomization(r = r, shift = ct_shift(transform_for_rand)), control = ct_quiet))
+					seq_des_inf$compute_pval(delta = delta_for_rand, procedure = edi_randomization(r = r), control = ct_quiet))
 		}
 	}
 
@@ -3430,16 +3423,9 @@ call_direct_asymp = function(label, testing_type, verb, ...){
 						ct_debug_draws(seq_des_inf$compute_pval(procedure = edi_rand_bootstrap(B = B_debug), control = ct_quiet)))
 		}
 		safe_call("compute_pval:rand_bootstrap", seq_des_inf$compute_pval(procedure = edi_rand_bootstrap(B = r), control = ct_quiet))
-		transform_for_rand_bootstrap = switch(
-			response_type,
-			continuous = "none",
-			proportion = "logit",
-			count = "log",
-			survival = "log",
-			"none"
-		)
+		# v1.1.0-TODO-299 Phase 4 item R2: the shift is the estimand's (DECISION-v1.1.0-TODO-299t (c))
 		safe_call("compute_pval:rand_bootstrap(delta=0.5)",
-				seq_des_inf$compute_pval(delta = 0.5, procedure = edi_rand_bootstrap(B = r, shift = ct_shift(transform_for_rand_bootstrap)), control = ct_quiet))
+				seq_des_inf$compute_pval(delta = 0.5, procedure = edi_rand_bootstrap(B = r), control = ct_quiet))
 		for (brt_pval_type in c("studentized", "symmetric-percentile-t", "smoothed")) {
 			if (brt_pval_type == "smoothed" && skip_brt_pval_smoothed_slow) next
 			if (brt_pval_type %in% c("studentized", "symmetric-percentile-t") && skip_brt_pval_typed_slow) next
@@ -3931,7 +3917,7 @@ compute_mc_coverage_truth_simframe = function(class_gen, design_gen, response_ty
 			design_classes_and_params = list(design_gen),
 			inference_classes_and_params = inference_spec,
 			inference_procedures = inference_procedures,
-			inference_quantities = "pval",
+			quantities = c("estimate", "pval"),
 			n = mc_n, p = p_mc, Nrep_W = 1L, Nrep_Y_w = 1L,
 			betaT = beta_T_val,
 			custom_replication_data_generator = custom_data,
@@ -3942,7 +3928,9 @@ compute_mc_coverage_truth_simframe = function(class_gen, design_gen, response_ty
 			stop_on_error = FALSE
 		)
 		sim$run()
-		SimulationFrameworkReport$new(sim)$get_results()
+		# DECISION-v1.1.0-TODO-299y: long results; the truth reads the estimate rows.
+		res = SimulationFrameworkReport$new(sim)$get_results()
+		res[res$quantity == "estimate", , drop = FALSE]
 	}
 	if (identical(inference_type, "rand_pval")) {
 		res = run_simframe_once("rand_pval")
@@ -3984,7 +3972,7 @@ compute_mc_coverage_truth_simframe = function(class_gen, design_gen, response_ty
 		), call. = FALSE)
 		return(NA_real_)
 	}
-	as.numeric(res$estimate[1L])
+	as.numeric(res$value[1L])
 }
 
 # design_gen: plain DesignFixedBernoulli unless the class structurally requires a KK-matched

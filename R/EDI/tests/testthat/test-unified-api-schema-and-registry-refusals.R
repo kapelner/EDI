@@ -19,7 +19,7 @@ test_that("every choice argument of every spec constructor rejects a value outsi
 				expect_error(do.call(ctor, stats::setNames(list(-3), nm)), class = "edi_invalid_argument", info = paste(family, nm))
 			}
 		}
-		expect_error(do.call(ctor, list(not_an_argument = 1)), "unused argument")
+		expect_error(do.call(ctor, list(not_an_argument = 1)), "unused argument|has no argument")
 		# defaults construct
 		expect_s3_class(ctor(), "edi_spec")
 	}
@@ -53,7 +53,12 @@ test_that("the verbs refuse what the class registry does not list", {
 	expect_error(ols$compute_ci(estimate_type = "jackknife_bc", procedure = edi_wald()), class = "edi_estimate_type_wald_unsupported")
 	expect_error(ols$compute_pval(estimate_type = "jackknife_bc", procedure = edi_bootstrap(B = 19)), class = "edi_estimate_type_nested_resampling")
 	expect_error(ols$compute_se(procedure = edi_randomization()), class = "edi_unsupported_procedure")
-	expect_error(ols$compute_ci(procedure = edi_wald(se = "HC2")), class = "edi_unsupported_procedure")
+	# v1.1.0-TODO-294 TODO-2 (2026-12-06): OLS takes the HC types now; a CR type on its non-cluster
+	# fixture is still refused (cluster_design predicate), and so is an HC type on a class whose tier has
+	# not shipped (tier 3 likelihood since tier 2 GLM shipped, v1.1.0-TODO-294 TODO-4).
+	expect_error(ols$compute_ci(procedure = edi_wald(se = "CR1")), class = "edi_unsupported_procedure")
+	lik_fit = unified_api_fixture_object("InferencePropBetaRegr")
+	expect_error(lik_fit$compute_ci(procedure = edi_wald(se = "HC0")), class = "edi_unsupported_procedure")
 	expect_error(ols$compute_ci(procedure = edi_bootstrap(type = "centered")), class = "edi_unsupported_procedure")
 	expect_error(ols$compute_ci(procedure = edi_bootstrap(weights = "bayesian", type = "smoothed")), class = "edi_unsupported_procedure")
 	expect_error(ols$compute_ci(alpha = 1.5), class = "edi_invalid_argument")
@@ -77,7 +82,7 @@ test_that("one-sided p-values are refused where no signed statistic exists (Bart
 	expect_identical(attr(pw, "alternative"), "greater")
 	p = ols$compute_pval(alternative = "greater", procedure = edi_randomization(r = 99, seed = 1L))
 	ols$set_seed(1L); set.seed(1L)
-	expect_equal(as.numeric(p), ols$compute_rand_two_sided_pval(r = 99, alternative = "greater", show_progress = FALSE))
+	expect_equal(as.numeric(p), edi_test_removed_method(ols, "compute_rand_two_sided_pval")(r = 99, alternative = "greater", show_progress = FALSE))
 	expect_identical(attr(p, "alternative"), "greater")
 })
 

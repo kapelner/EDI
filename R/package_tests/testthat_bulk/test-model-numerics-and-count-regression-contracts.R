@@ -101,6 +101,6 @@ test_that("quasi and robust Poisson estimate-only caching remains stable", {
     expect_null(names(first))
     expect_null(names(inf$compute_pval(procedure = edi_wald())))
     expect_named(inf$compute_ci(procedure = edi_wald()), c("2.5%", "97.5%"))
-    expect_identical(inf$get_supported_testing_types(), "wald")
+    expect_identical(edi_test_removed_method(inf, "get_supported_testing_types")(), "wald")
   }
 })

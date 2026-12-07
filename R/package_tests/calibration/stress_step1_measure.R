@@ -9,10 +9,17 @@
 #
 # Usage: Rscript R/package_tests/calibration/stress_step1_measure.R --out-dir DIR [--reps 5] [--cores 3]
 #          [--ns 10,30] [--scenarios all|a,b] [--response-types all|a,b] [--designs default|a,b] [--max-units 0]
-#          [--exclude-classes A,B] [--fit-timeout 300]
-# Uses the INSTALLED EDI. Summarize with stress_step1_summarize.R.
+#          [--exclude-classes A,B] [--only-classes A,B] [--fit-timeout 300] [--edi-source R/EDI]
+# Uses the INSTALLED EDI unless --edi-source is given. Summarize with stress_step1_summarize.R.
 
-suppressPackageStartupMessages({ library(EDI); library(parallel) })
+# --edi-source DIR: load EDI from source with pkgload::load_all(DIR, compile = FALSE) (reuses the existing EDI.so,
+# compiles nothing) instead of the installed package, to measure uncommitted R-level changes.
+edi_source <- { a <- commandArgs(TRUE); i <- match("--edi-source", a); if (is.na(i) || i == length(a)) NULL else a[[i + 1L]] }
+if (is.null(edi_source)) {
+	suppressPackageStartupMessages({ library(EDI); library(parallel) })
+} else {
+	suppressPackageStartupMessages({ pkgload::load_all(edi_source, compile = FALSE, quiet = TRUE, export_all = FALSE); library(parallel) })
+}
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L])))
 source(file.path(script_dir, "calibration_stress_common.R"))
 
@@ -32,6 +39,8 @@ max_units <- as.integer(arg_value("--max-units", "0"))
 # recorded as status "timeout" (works for hangs inside compiled code, which setTimeLimit cannot interrupt).
 fit_timeout <- as.numeric(arg_value("--fit-timeout", "300"))
 exclude_classes <- { x <- arg_value("--exclude-classes", ""); if (nzchar(x)) split_csv(x) else character(0) }
+# --only-classes A,B: keep only these inference classes (units with none of them are skipped).
+only_classes <- { x <- arg_value("--only-classes", ""); if (nzchar(x)) split_csv(x) else character(0) }
 
 # Representative designs: iid (Bernoulli, iBCRD), strata of 1-5 subjects at n 10-30 (Blocking on x4 x x5), matched
 # pairs (BinaryMatch: 5 / 15 pairs), sequential biased coin (Efron), sequential matching (KK14). prob_T = 0.1 on the two
@@ -80,6 +89,7 @@ run_unit <- function(u) {
 	t0 <- proc.time()[["elapsed"]]
 	res <- tryCatch({
 		classes <- setdiff(suppressWarnings(suppressMessages(cal_study_classes(u$response_type, u$design, u$n))), exclude_classes)
+		if (length(only_classes)) classes <- intersect(classes, only_classes)
 		# One class at a time (same seed, so the same data and assignment for every class), with a heartbeat line in
 		# <out-dir>/status/<unit>.txt naming the class now fitting: a stalled worker then names its class.
 		hb <- file.path(out_dir, "status", paste0(unit_id(u), ".txt"))

@@ -38,6 +38,7 @@ repo <- arg_value("--repo", "kapelner/EDI")
 progress <- arg_value("--progress", "")
 cdir <- file.path(results_dir, "campaigns", campaign)
 `%||%` <- function(a, b) if (is.null(a) || !length(a)) b else a
+`%s%` <- function(a, b) paste0(a, b)
 
 read_env <- function(f) {
 	if (!file.exists(f)) return(list())
@@ -64,6 +65,11 @@ about <- c(
 	"* **Data:** synthetic, n = 50, 200 and 1000 subjects, five covariates (three continuous, two binary factors) that",
 	"  explain about half the outcome variance, drawn from each response type's own model. Formulas `~ 1` (treatment",
 	"  only) and `~ .` (treatment + all covariates).",
+	"* **Real-data null (v1.1.0-TODO-271):** the first waves keep real trials' covariates and outcomes (CRAN-hosted, freely",
+	"  redistributable catalog datasets, from their pinned releases) and redraw the assignment from a design, independently of",
+	"  them, so the null holds exactly on outcome distributions no simulation imitates (skew, ties, excess zeros, censoring).",
+	"  500 replicates per (outcome, class), the same levels and two-stage gate as the simulated null; the randomization tests,",
+	"  redrawn from the same design, must also sit in the binomial band around 5% (a size above it is a bug in the check).",
 	"* **Order (v1.0.5 TODO-203):** a campaign runs class by class: the null effect first, then the power effects; within an",
 	"  effect by response type, then inference class; within a class by design, then n = 50, 200, 1000, then the class's",
 	"  confirmation replicates when any of its tests is flagged. A class is finished before the next starts (several fast",
@@ -132,7 +138,7 @@ about <- c(
 # The analysis's markdown starts with its own "## <title>" (it doubles as the job summary);
 # bare csv names in it become links into summary/. Sub-pages sit next to README.md, so the same
 # relative links (summary/, figures/) work on every page.
-link_csv <- function(x) gsub("`(calibration_summary|confirmation_summary|null_bias_summary|nonnull_bias_summary|power_summary|pvalue_curves|design_comparison|convergence_summary|convergence_points|balance_summary)\\.csv`",
+link_csv <- function(x) gsub("`(real_null_summary|calibration_summary|confirmation_summary|null_bias_summary|nonnull_bias_summary|power_summary|pvalue_curves|design_comparison|convergence_summary|convergence_points|balance_summary)\\.csv`",
 	"[`summary/\\1.csv`](summary/\\1.csv)", x)
 summary_md <- link_csv(rd(file.path(cdir, "summary", "calibration_summary.md")))
 back <- sprintf("[← Campaign %s summary](README.md)", campaign)
@@ -201,6 +207,11 @@ add_page("flags.md", "Screen flags and confirmation verdicts", flag_body)
 # Bias, coverage away from the null, designs.
 blk <- function(prefix) { i <- which(startsWith(names(blocks), prefix)); if (length(i)) unlist(blocks[i], use.names = FALSE) else character() }
 add_page("null-bias.md", "Null bias", c(blk("Null bias"), ""))
+# Real-data null (v1.1.0-TODO-271): the analysis's block (per real outcome, failing cells, exactness check).
+rnb <- blk("Real-data null")
+add_page("real-null.md", "Real-data null (re-randomization)", c(if (length(rnb)) rnb[-1L] else
+	"No real-data null results in this campaign (its plan has no real-data units, or none has run yet).", "",
+	"How the wave works: [`README_real_null.md`](https://github.com/" %s% repo %s% "/blob/main/R/package_tests/calibration/README_real_null.md).", ""))
 # Low yield (v1.0.7-TODO-219): the cells whose p-values or CIs are NA in most replicates (analyze_calibration_study.R).
 ly <- blk("Low yield")
 add_page("low-yield.md", "Low-yield cells", c(if (length(ly)) c(ly, "Table: [`summary/low_yield_summary.csv`](summary/low_yield_summary.csv).")
@@ -371,6 +382,7 @@ cap_note <- local({
 ana_sha <- env$ANALYSIS_SHA %||% ""
 commit_link <- function(sha) sprintf("[`%s`](https://github.com/%s/commit/%s)", substr(sha, 1L, 8L), repo, sha)
 toc <- c("| Page | Contents |", "|---|---|",
+	"| [Real-data null](real-null.md) | size and coverage on real outcomes with the assignment redrawn (the campaign's first waves) |",
 	sprintf("| [Failing cells: %s](%s) | %s |", rts, fail_files[rts], fail_label[rts]),
 	"| [Screen flags and confirmation](flags.md) | every test the screen flagged, with its confirmation verdict |",
 	"| [Low-yield cells](low-yield.md) | cells whose p-values or CIs are NA in most replicates, so mostly untested |",

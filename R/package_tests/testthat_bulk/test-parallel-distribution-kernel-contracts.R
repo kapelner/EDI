@@ -169,11 +169,11 @@ test_that("OLS randomization p-values and CIs agree with the reused-worker fallb
 
 	pair <- make_pair(99L)
 	control <- list(mc_enable = FALSE, high_precision_confirm = FALSE, seed = "none")
-	ci_fast <- pair$fast$compute_rand_confidence_interval(
+	ci_fast <- edi_test_removed_method(pair$fast, "compute_rand_confidence_interval")(
 		alpha = 0.2, r = 99L, pval_epsilon = 0.02, show_progress = FALSE,
 		ci_search_control = control
 	)
-	ci_slow <- pair$slow$compute_rand_confidence_interval(
+	ci_slow <- edi_test_removed_method(pair$slow, "compute_rand_confidence_interval")(
 		alpha = 0.2, r = 99L, pval_epsilon = 0.02, show_progress = FALSE,
 		ci_search_control = control
 	)

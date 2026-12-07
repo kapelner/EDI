@@ -1,6 +1,8 @@
 # TODO-112: randomization p-values/CIs must follow the design seed and
 # Inference$set_seed(), and the design-level permutation cache must be keyed
 # on the effective seed.
+# DECISION-v1.1.0-TODO-299ag (a): under the verbs, seed = "auto" resolves to the Inference seed, else the
+# design's seed, else one session-RNG draw per object; so these 1.0.x contracts hold on the verbs too.
 
 rand_seed_fixture = function(design_seed, n = 30L) {
 	set.seed(42)
@@ -12,11 +14,15 @@ rand_seed_fixture = function(design_seed, n = 30L) {
 	d$add_all_subject_responses(y + 0.5 * d$get_w())
 	d
 }
-rand_p = function(inf) edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 151), control = edi_control(show_progress = FALSE)))
+# edi_result_strip(): the result's attributes (diagnostics) need not be identical, only its value.
+rand_p_result = function(inf) inf$compute_pval(procedure = edi_randomization(r = 151), control = edi_control(show_progress = FALSE))
+rand_p = function(inf) edi_result_strip(rand_p_result(inf))
 
 test_that("rand p-value follows the design seed regardless of the global RNG state", {
 	d1 = rand_seed_fixture(7L); set.seed(1); runif(3)
-	p1 = rand_p(InferenceContinOLS$new(d1))
+	r1 = rand_p_result(InferenceContinOLS$new(d1))
+	expect_equal(as.integer(attr(r1, "seed", exact = TRUE)), 7L)   # seed = "auto" -> design seed (299ag)
+	p1 = edi_result_strip(r1)
 	d2 = rand_seed_fixture(7L); set.seed(999); runif(11)
 	p2 = rand_p(InferenceContinOLS$new(d2))
 	expect_identical(p1, p2)

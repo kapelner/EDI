@@ -55,6 +55,20 @@
 #'   model this generalizes (see
 #'   \code{\link[EDI:InferenceOrdinalPropOddsRegr]{InferenceOrdinalPropOddsRegr}}).
 #' @inheritSection InferenceContinOLS Blocking designs
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here the null fit is the partial proportional-odds model without the
+#' treatment (a parallel term), the \code{nonparallel} covariates keeping one
+#' coefficient per threshold, fitted in C++ (also when the class's own fit uses
+#' \code{VGAM} or \code{ordinal}); \eqn{r_i} is the derivative of unit \eqn{i}'s
+#' log-likelihood in its linear predictor at that fit.
 #' @eval rd_small_sample_section("InferenceOrdinalPartialProportionalOddsRegr")
 #' @examples
 #' \donttest{
@@ -79,10 +93,6 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 		"Wald"
 	),
 	public = list(
-		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
-		# @description Uses the shared randomization two-sided p-value contract; see
-		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize partial proportional-odds ordinal regression
 		#'   inference for a completed design with an ordinal, uncensored response.
 		#' @param des_obj A completed \code{DesignSeqOneByOne} object with an ordinal
@@ -100,10 +110,8 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 		#' @param smart_cold_start_default Whether to use smart cold start values by default.
 		#' @param harden Whether to apply robustness measures.
 		#' @template return-new
-		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL, nonparallel = character(0), smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL, nonparallel = character(0), smart_cold_start_default = NULL){
+			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 				assertCharacter(nonparallel, any.missing = FALSE, null.ok = TRUE)
@@ -167,104 +175,11 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 			private$cached_values$beta_hat_T
 		},
 
-			#' @description Computes a Wald-style confidence interval for the
-			#'   treatment log-odds shift, using the model-based standard error
-			#'   from whichever backend (fast Rcpp solver, \code{VGAM},
-			#'   \code{ordinal}, or \code{MASS::polr}) successfully fit the
-			#'   unweighted model (see class documentation). If that standard
-			#'   error is unavailable (\code{NA}, non-finite, or 0) — e.g. because
-			#'   the fit succeeded via a fallback path that doesn't report one —
-			#'   the interval is explicitly marked non-estimable
-			#'   (\code{c(NA, NA)}) when \code{private$harden} is \code{TRUE}, or
-			#'   raises an error otherwise, rather than silently returning a
-			#'   misleading result. Identical to \code{$compute_wald_confidence_interval()}.
-			#' @param alpha Significance level for the interval.
-			#'
-			#' @return A confidence interval for the treatment effect.
-			compute_asymp_confidence_interval = function(alpha = 0.05){
-				edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-				if (should_run_asserts()) {
-					assertNumeric(
-						alpha,
-						len = 1,
-						lower = .Machine$double.xmin,
-						upper = 1 - .Machine$double.eps,
-						any.missing = FALSE
-					)
-				}
-				private$shared()
-				if (!private$has_finite_se()){
-					return(private$missing_asymp_ci(alpha))
-				}
-				private$compute_z_or_t_ci_from_s_and_df(alpha)
-			},
 
-			#' @description Computes a Wald-style two-sided p-value testing
-			#'   \eqn{H_0: \beta_T = \code{delta}}, using the same model-based
-			#'   standard error as \code{$compute_asymp_confidence_interval()}; if
-			#'   unavailable, marked non-estimable (\code{NA}) or an error is
-			#'   raised, per \code{private$harden} — see that method's
-			#'   documentation. Identical to \code{$compute_wald_two_sided_pval()}.
-			#' @param delta Null treatment effect to test.
-			#'
-			#' @return A two-sided p-value.
-			compute_asymp_two_sided_pval = function(delta = 0){
-				edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-				if (should_run_asserts()) {
-					assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-				}
-				private$shared()
-				if (!private$has_finite_se()){
-					return(private$missing_asymp_pval())
-				}
-				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-			},
-			#' @description Identical to \code{$compute_asymp_confidence_interval()};
-			#'   provided as an explicit alias for callers that want to name the
-			#'   Wald method directly rather than via the generic "asymptotic"
-			#'   dispatch.
-			#' @param alpha Significance level for the interval.
-			#'
-			#' @return A confidence interval for the treatment effect.
-			compute_wald_confidence_interval = function(alpha = 0.05){
-				edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
-				if (should_run_asserts()) {
-					assertNumeric(
-						alpha,
-						len = 1,
-						lower = .Machine$double.xmin,
-						upper = 1 - .Machine$double.eps,
-						any.missing = FALSE
-					)
-				}
-				private$shared()
-				if (!private$has_finite_se()){
-					return(private$missing_asymp_ci(alpha))
-				}
-				private$compute_z_or_t_ci_from_s_and_df(alpha)
-			},
 
-			#' @description Identical to \code{$compute_asymp_two_sided_pval()};
-			#'   provided as an explicit alias for callers that want to name the
-			#'   Wald method directly rather than via the generic "asymptotic"
-			#'   dispatch.
-			#' @param delta Null treatment effect to test.
-			#'
-			#' @return A two-sided p-value.
-			compute_wald_two_sided_pval = function(delta = 0){
-				edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
-				if (should_run_asserts()) {
-					assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-				}
-				private$shared()
-				if (!private$has_finite_se()){
-					return(private$missing_asymp_pval())
-				}
-				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-			},
 
 		#' @description Diagnostic helper for performance investigation: runs the
-		#'   same computation as \code{$compute_asymp_two_sided_pval()} (fit the
+		#'   same computation as \code{$compute_pval(procedure = edi_wald())} (fit the
 		#'   partial proportional-odds model requiring a standard error, cache the
 		#'   estimate/SE/df, compute the two-sided Wald p-value) but separately
 		#'   times each of the three stages — model fit, cache materialization, and
@@ -322,6 +237,15 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 	),
 	private = list(
 		nonparallel = character(0),
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-6): the score randomization hook read by
+		# the shared compute_score_rand_pval(). Null fit: the partial proportional-odds model without the treatment (a
+		# parallel term), the nonparallel covariates keeping one coefficient per threshold, fitted in C++ (the
+		# proportional-odds kernel's fit as the start, then damped Newton on the partial model; the class's own fit
+		# uses VGAM / ordinal when `nonparallel` is non-empty, and the null fit does not, as DECISION-v1.1.0-TODO-300j);
+		# r_i = d log P(Y_i = y_i) / d eta_i (ordinal_null_unit_scores_cpp("cumulative", X_nonparallel = ...)).
+		rand_score_residuals = function() ordinal_rand_score_cached(private,
+			paste0("cumulative|logit|nonparallel=", paste(sort(private$nonparallel), collapse = ",")),
+			function() ordinal_rand_score_cumulative(private, "logit", nonparallel = private$nonparallel)),
 
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
 			if (is.null(private$best_X_colnames)){
@@ -516,7 +440,7 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 				X_fit = matrix(X_fit, ncol = 1)
 				colnames(X_fit) = "treatment"
 			}
-			
+
 			X_fit = private$center_scale_covariates(X_fit)
 			start_len = ncol(X_fit) + nlevels(ordered(private$y)) - 1L
 			res = tryCatch(
@@ -814,16 +738,115 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 			if (is.null(out)) return(NULL)
 			out$se = NA_real_
 			out
-		}
+		},
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+			# @description Computes a Wald-style confidence interval for the
+			#   treatment log-odds shift, using the model-based standard error
+			#   from whichever backend (fast Rcpp solver, \code{VGAM},
+			#   \code{ordinal}, or \code{MASS::polr}) successfully fit the
+			#   unweighted model (see class documentation). If that standard
+			#   error is unavailable (\code{NA}, non-finite, or 0) — e.g. because
+			#   the fit succeeded via a fallback path that doesn't report one —
+			#   the interval is explicitly marked non-estimable
+			#   (\code{c(NA, NA)}) when \code{private$harden} is \code{TRUE}, or
+			#   raises an error otherwise, rather than silently returning a
+			#   misleading result. Identical to \code{$compute_wald_confidence_interval()}.
+			# @param alpha Significance level for the interval.
+			#
+			# @return A confidence interval for the treatment effect.
+			compute_asymp_confidence_interval_private = function(alpha = 0.05){
+				edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+				if (should_run_asserts()) {
+					assertNumeric(
+						alpha,
+						len = 1,
+						lower = .Machine$double.xmin,
+						upper = 1 - .Machine$double.eps,
+						any.missing = FALSE
+					)
+				}
+				private$shared()
+				if (!private$has_finite_se()){
+					return(private$missing_asymp_ci(alpha))
+				}
+				private$compute_z_or_t_ci_from_s_and_df(alpha)
+			},
+			# @description Computes a Wald-style two-sided p-value testing
+			#   \eqn{H_0: \beta_T = \code{delta}}, using the same model-based
+			#   standard error as \code{$compute_asymp_confidence_interval()}; if
+			#   unavailable, marked non-estimable (\code{NA}) or an error is
+			#   raised, per \code{private$harden} — see that method's
+			#   documentation. Identical to \code{$compute_wald_two_sided_pval()}.
+			# @param delta Null treatment effect to test.
+			#
+			# @return A two-sided p-value.
+			compute_asymp_two_sided_pval_private = function(delta = 0){
+				edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+				if (should_run_asserts()) {
+					assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+				}
+				private$shared()
+				if (!private$has_finite_se()){
+					return(private$missing_asymp_pval())
+				}
+				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			},
+			# @description Identical to \code{$compute_asymp_confidence_interval()};
+			#   provided as an explicit alias for callers that want to name the
+			#   Wald method directly rather than via the generic "asymptotic"
+			#   dispatch.
+			# @param alpha Significance level for the interval.
+			#
+			# @return A confidence interval for the treatment effect.
+			compute_wald_confidence_interval_private = function(alpha = 0.05){
+				edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
+				if (should_run_asserts()) {
+					assertNumeric(
+						alpha,
+						len = 1,
+						lower = .Machine$double.xmin,
+						upper = 1 - .Machine$double.eps,
+						any.missing = FALSE
+					)
+				}
+				private$shared()
+				if (!private$has_finite_se()){
+					return(private$missing_asymp_ci(alpha))
+				}
+				private$compute_z_or_t_ci_from_s_and_df(alpha)
+			},
+			# @description Identical to \code{$compute_asymp_two_sided_pval()};
+			#   provided as an explicit alias for callers that want to name the
+			#   Wald method directly rather than via the generic "asymptotic"
+			#   dispatch.
+			# @param delta Null treatment effect to test.
+			#
+			# @return A two-sided p-value.
+			compute_wald_two_sided_pval_private = function(delta = 0){
+				edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
+				if (should_run_asserts()) {
+					assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+				}
+				private$shared()
+				if (!private$has_finite_se()){
+					return(private$missing_asymp_pval())
+				}
+				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			}
 	),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_wald_confidence_interval", "compute_wald_two_sided_pval",
-			"compute_rand_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_wald_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_wald_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
 			"get_standard_error", "get_degrees_of_freedom",
 			"compute_treatment_estimate_during_randomization_inference",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",

@@ -41,7 +41,7 @@ test_that("'lik_ratio_bootstrap_spec_unavailable' fires when get_likelihood_test
 	pval <- inf$compute_pval(procedure = edi_param_bootstrap(B = 20L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_false(inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
-	expect_identical(unname(unlist(inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "lik_ratio_bootstrap_spec_unavailable")
+	expect_identical(unname(unlist(attr(pval, "diagnostics")$procedure_failure_reason)), "lik_ratio_bootstrap_spec_unavailable")
 })
 
 test_that("'lik_ratio_bootstrap_observed_lr_invalid' fires when the observed evaluation is flagged invalid", {
@@ -53,7 +53,7 @@ test_that("'lik_ratio_bootstrap_observed_lr_invalid' fires when the observed eva
 	pval <- inf$compute_pval(procedure = edi_param_bootstrap(B = 20L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_false(inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
-	expect_identical(unname(unlist(inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "lik_ratio_bootstrap_observed_lr_invalid")
+	expect_identical(unname(unlist(attr(pval, "diagnostics")$procedure_failure_reason)), "lik_ratio_bootstrap_observed_lr_invalid")
 })
 
 test_that("'lik_ratio_bootstrap_observed_negloglik_nonfinite' fires when the observed full/null negloglik is non-finite", {
@@ -65,7 +65,7 @@ test_that("'lik_ratio_bootstrap_observed_negloglik_nonfinite' fires when the obs
 	pval <- inf$compute_pval(procedure = edi_param_bootstrap(B = 20L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_false(inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
-	expect_identical(unname(unlist(inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "lik_ratio_bootstrap_observed_negloglik_nonfinite")
+	expect_identical(unname(unlist(attr(pval, "diagnostics")$procedure_failure_reason)), "lik_ratio_bootstrap_observed_negloglik_nonfinite")
 })
 
 test_that("'lik_ratio_bootstrap_observed_lr_nonfinite' fires when the derived LR statistic is non-finite", {
@@ -78,7 +78,7 @@ test_that("'lik_ratio_bootstrap_observed_lr_nonfinite' fires when the derived LR
 	pval <- inf$compute_pval(procedure = edi_param_bootstrap(B = 20L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_false(inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
-	expect_identical(unname(unlist(inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "lik_ratio_bootstrap_observed_lr_nonfinite")
+	expect_identical(unname(unlist(attr(pval, "diagnostics")$procedure_failure_reason)), "lik_ratio_bootstrap_observed_lr_nonfinite")
 })
 
 test_that("'lik_ratio_bootstrap_observed_lr_extreme' fires when param_bootstrap_lr_extreme(lr_obs) is TRUE", {
@@ -92,7 +92,7 @@ test_that("'lik_ratio_bootstrap_observed_lr_extreme' fires when param_bootstrap_
 	pval <- inf$compute_pval(procedure = edi_param_bootstrap(B = 20L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_false(inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
-	expect_identical(unname(unlist(inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "lik_ratio_bootstrap_observed_lr_extreme")
+	expect_identical(unname(unlist(attr(pval, "diagnostics")$procedure_failure_reason)), "lik_ratio_bootstrap_observed_lr_extreme")
 })
 
 test_that("'lik_ratio_bootstrap_too_few_converged_samples' fires when too few replicate LR statistics converge", {
@@ -116,5 +116,5 @@ test_that("'lik_ratio_bootstrap_too_few_converged_samples' fires when too few re
 	pval <- inf$compute_pval(procedure = edi_param_bootstrap(B = 20L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_false(inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
-	expect_identical(unname(unlist(inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "lik_ratio_bootstrap_too_few_converged_samples")
+	expect_identical(unname(unlist(attr(pval, "diagnostics")$procedure_failure_reason)), "lik_ratio_bootstrap_too_few_converged_samples")
 })

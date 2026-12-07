@@ -47,22 +47,9 @@ bdc_stub_bartlett_factor = function(inf, factor = 1.3) {
 bdc_new = function(gen, d, testing_type = NULL) {
 	inf = suppressWarnings(suppressMessages(gen$new(d, verbose = FALSE)))
 	bdc_stub_bartlett_factor(inf)
-	if (!is.null(testing_type)) inf$set_testing_type(testing_type)
+	if (!is.null(testing_type)) edi_test_removed_method(inf, "set_testing_type")(testing_type)
 	inf
 }
-
-test_that("the three classes list the new type and the others reject it", {
-	f = bdc_fixtures()
-	for (case in list(list(InferenceCountPoisson, f$bern), list(InferenceCountKKCondPoissonOneLik, f$match),
-			list(InferenceCountKKHurdlePoissonOneLik, f$match))) {
-		inf = bdc_new(case[[1]], case[[2]])
-		expect_true(all(c("lik_ratio_bartlett_approx", bdc_type) %in% inf$get_supported_testing_types()),
-			info = class(inf)[1])
-	}
-	negbin = suppressWarnings(InferenceCountNegBin$new(f$bern, verbose = FALSE))
-	expect_false(bdc_type %in% negbin$get_supported_testing_types())
-	expect_error(negbin$set_testing_type(bdc_type), "does not support")
-})
 
 test_that("KK count OneLik: the new type is the max p-value and the union interval of model-only Bartlett and design Wald", {
 	f = bdc_fixtures()
@@ -78,8 +65,8 @@ test_that("KK count OneLik: the new type is the max p-value and the union interv
 		expect_true(is.finite(p_bartlett) && is.finite(p_wald), info = label)
 
 		inf = bdc_new(gen, f$match, bdc_type)
-		ci = suppressWarnings(inf$compute_asymp_confidence_interval(alpha = 0.05))
-		p = suppressWarnings(inf$compute_asymp_two_sided_pval(delta = 0))
+		ci = suppressWarnings(edi_test_removed_method(inf, "compute_asymp_confidence_interval")(alpha = 0.05))
+		p = suppressWarnings(edi_test_removed_method(inf, "compute_asymp_two_sided_pval")(delta = 0))
 		expect_identical(names(ci), c("2.5%", "97.5%"), info = label)
 		expect_equal(unname(ci), c(min(ci_bartlett[1], ci_wald[1]), max(ci_bartlett[2], ci_wald[2])), tolerance = 1e-8, info = label)
 		expect_true(ci[1] <= ci_bartlett[1] + 1e-8 && ci[2] >= ci_bartlett[2] - 1e-8, info = label)
@@ -88,8 +75,8 @@ test_that("KK count OneLik: the new type is the max p-value and the union interv
 
 		# "lik_ratio_bartlett_approx" stays the model-only test
 		inf_b = bdc_new(gen, f$match, "lik_ratio_bartlett_approx")
-		expect_equal(suppressWarnings(inf_b$compute_asymp_confidence_interval(alpha = 0.05)), ci_bartlett, tolerance = 1e-8, info = label)
-		expect_equal(suppressWarnings(inf_b$compute_asymp_two_sided_pval(delta = 0)), p_bartlett, tolerance = 1e-8, info = label)
+		expect_equal(suppressWarnings(edi_test_removed_method(inf_b, "compute_asymp_confidence_interval")(alpha = 0.05)), ci_bartlett, tolerance = 1e-8, info = label)
+		expect_equal(suppressWarnings(edi_test_removed_method(inf_b, "compute_asymp_two_sided_pval")(delta = 0)), p_bartlett, tolerance = 1e-8, info = label)
 	}
 })
 
@@ -110,14 +97,14 @@ test_that("InferenceCountPoisson: lik_ratio_bartlett_approx is model-only and th
 	expect_equal(unname(edi_result_strip(ref$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio_bartlett")))), unname(ci_model), tolerance = 1e-10)
 	expect_equal(edi_result_strip(ref$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett"))), p_model, tolerance = 1e-10)
 	inf_b = bdc_new(InferenceCountPoisson, f$bern, "lik_ratio_bartlett_approx")
-	expect_equal(unname(inf_b$compute_asymp_confidence_interval(alpha = 0.05)), unname(ci_model), tolerance = 1e-10)
-	expect_equal(inf_b$compute_asymp_two_sided_pval(delta = 0), p_model, tolerance = 1e-10)
+	expect_equal(unname(edi_test_removed_method(inf_b, "compute_asymp_confidence_interval")(alpha = 0.05)), unname(ci_model), tolerance = 1e-10)
+	expect_equal(edi_test_removed_method(inf_b, "compute_asymp_two_sided_pval")(delta = 0), p_model, tolerance = 1e-10)
 
 	# the new type is what lik_ratio_bartlett_approx returned before: the union with the
 	# design jackknife-Wald interval and the larger p-value
 	inf = bdc_new(InferenceCountPoisson, f$bern, bdc_type)
-	ci = inf$compute_asymp_confidence_interval(alpha = 0.05)
-	p = inf$compute_asymp_two_sided_pval(delta = 0)
+	ci = edi_test_removed_method(inf, "compute_asymp_confidence_interval")(alpha = 0.05)
+	p = edi_test_removed_method(inf, "compute_asymp_two_sided_pval")(delta = 0)
 	expect_equal(unname(ci), c(min(ci_model[1], ci_design[1]), max(ci_model[2], ci_design[2])), tolerance = 1e-10)
 	expect_equal(unname(ci), unname(priv$design_conservative_ci(ci_model, alpha = 0.05)), tolerance = 1e-10)
 	expect_true(ci[1] <= ci_model[1] && ci[2] >= ci_model[2])

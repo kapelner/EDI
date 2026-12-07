@@ -67,10 +67,13 @@ test_that("every jackknife method raises the registry's classed error (wilcox_hl
 		se = function() inf$compute_se(procedure = edi_jackknife()),
 		pval = function() inf$compute_pval(procedure = edi_wald(se = edi_jackknife())),
 		ci = function() inf$compute_ci(procedure = edi_wald(se = edi_jackknife())))
-	# The verbs refuse from the class registry (no jackknife capability) before reaching the class's own
-	# wilcox_hl_jackknife_not_supported guard: a generic jackknife refusal, and for the bias-corrected
-	# estimate the estimate-type refusal.
+	# The verbs refuse from the class registry (no jackknife capability) with the class's own reason
+	# (wilcox_hl_jackknife_not_supported; the registry's generic jackknife_not_supported is kept in
+	# `registry_reason`), and for the bias-corrected estimate the estimate-type refusal.
 	expect_error(calls$estimate(), class = "edi_estimate_type_not_supported")
-	for (m in c("se", "pval", "ci")) expect_unsupported_error(calls[[m]](), "jackknife_not_supported")
+	for (m in c("se", "pval", "ci")) {
+		err = expect_unsupported_error(calls[[m]](), "wilcox_hl_jackknife_not_supported")
+		expect_identical(err$registry_reason, "jackknife_not_supported")
+	}
 	expect_identical(suppressWarnings(inf$compute_estimate()), est)
 })

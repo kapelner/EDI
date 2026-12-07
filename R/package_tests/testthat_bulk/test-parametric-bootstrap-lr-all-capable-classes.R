@@ -184,7 +184,13 @@ for (case_index in seq_along(all_param_boot_smoke_cases)) {
 
 		inf$set_seed(20260917L + case_index)
 		inf$num_cores <- 1L
-		p_boot <- inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = 2L, max_attempts_per_replicate = 3L), control = edi_control(show_progress = FALSE, min_number_usable_samples = 1L))
+		p_boot <- edi_test_removed_method(inf, "compute_lik_ratio_bootstrap_two_sided_pval")(
+			delta = 0,
+			B = 2L,
+			show_progress = FALSE,
+			min_number_usable_samples = 1L,
+			max_attempts_per_replicate = 3L
+		)
 		diagnostics <- inf$get_last_param_bootstrap_diagnostics()
 
 		expect_true(is.finite(p_boot), info = class_name)

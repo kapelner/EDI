@@ -73,9 +73,9 @@ for (response_type in names(rand_custom_shift_cases)) local({
 		expect_equal(cu$compute_estimate(), b$compute_estimate(), tolerance = case$tol)
 		b$set_seed(3)
 		perms = b$.__enclos_env__$private$generate_permutations(20L)
-		db = b$approximate_randomization_distribution_beta_hat_T(r = 20L, delta = 0.3,
+		db = edi_test_removed_method(b, "approximate_randomization_distribution_beta_hat_T")(r = 20L, delta = 0.3,
 			transform_responses = case$transform, permutations = perms, show_progress = FALSE)
-		dc = cu$approximate_randomization_distribution_beta_hat_T(r = 20L, delta = 0.3,
+		dc = edi_test_removed_method(cu, "approximate_randomization_distribution_beta_hat_T")(r = 20L, delta = 0.3,
 			transform_responses = case$transform, permutations = perms, show_progress = FALSE)
 		# Before the fix: max |difference| 0.14 (survival), 0.21 (count); proportion
 		# draws left [0, 1] and the statistic errored.
@@ -107,8 +107,13 @@ test_that("the default custom count shift preserves zeros and rounds each multip
 	})
 	observed = stat(y, w, NULL)
 	expected = min(1, 2 * (1 + min(sum(reference >= observed), sum(reference <= observed))) / (length(reference) + 1))
-	expect_equal(edi_result_strip(inf$compute_pval(delta = delta, procedure = edi_randomization(r = ncol(draws), permutations = draws), control = edi_control(show_progress = FALSE))), expected)
-	expect_error(inf$compute_pval(delta = delta, procedure = edi_randomization(r = ncol(draws), shift = "multiplicative", permutations = draws), control = edi_control(show_progress = FALSE)), "strictly positive responses.*Offending response values: 0")
+	# v1.1.0-TODO-299 Phase 4 item R2 (DECISION-v1.1.0-TODO-299t (c)): no `shift` argument; the count estimand's
+	# shift is the zero-preserving multiplicative one (1.0.x refused an explicit transform_responses = "log" on a zero
+	# count; the rand_shift_domain predicate allows zeros for a count multiplicative shift).
+	p = edi_result_strip(inf$compute_pval(delta = delta,
+		procedure = edi_randomization(r = ncol(draws), permutations = draws), control = edi_control(show_progress = FALSE)))
+	expect_equal(p, expected)
+	expect_true(get("rand_shift_domain", envir = EDI:::EDI_UNIFIED_PREDICATES)$fn(inf, "multiplicative"))
 })
 
 test_that("custom count and proportion randomization CIs explain the estimand-scale refusal", {
@@ -164,7 +169,7 @@ test_that("InferenceRandCustom continuous \"none\" stays an additive shift", {
 		wj = perms$w_mat[, j]
 		md(y - 0.5 * w + 0.5 * wj, wj, NULL)
 	}, numeric(1L))
-	got = resampled_draws(cu$compute_pval(delta = 0.5, procedure = edi_randomization(r = 15L, shift = "additive", permutations = perms), control = edi_control(show_progress = FALSE)))
+	got = resampled_draws(cu$compute_pval(delta = 0.5, procedure = edi_randomization(r = 15L, permutations = perms), control = edi_control(show_progress = FALSE)))
 	expect_equal(got, expected, tolerance = 1e-12)
 	# Pinned values from before the fix (same seed and r). v1.2.0-TODO-207: no draw is as extreme,
 	# so the smallest two-sided value 2 / (99 + 1); before the observed draw was counted it was 2 / 99.

@@ -97,14 +97,12 @@ SurvivalWeibullLikelihoodSource = list(
 		#'   (\code{\link{get_optimization_dispatch_policy}}), which gives \code{"lbfgs"}.
 		#'   Can be changed later with \code{$set_optimization_alg()}.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
 			}
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 		},
 		#' @description Fits the Weibull AFT model by maximum likelihood and returns
 		#'   the log-time-ratio estimate \eqn{\hat\beta_T}. Handles right-, left-,
@@ -157,132 +155,11 @@ SurvivalWeibullLikelihoodSource = list(
 			private$cached_values$beta_hat_T = if (is.null(fit)) NA_real_ else as.numeric(fit$beta_hat)
 			private$cached_values$s_beta_hat_T = if (!estimate_only && !is.null(fit)) as.numeric(fit$se) else NA_real_
 			private$cached_values$beta_hat_T
-		},
-		#' @description Wald confidence interval for the log-time-ratio \eqn{\beta_T}
-		#'   using the fitted model's standard error; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald
-		#'   contract. Fits the model first if not already cached.
-		#' @param alpha Two-sided miscoverage rate; the returned interval targets
-		#'   \code{1 - alpha} coverage.
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Two-sided Wald test of \eqn{H_0: \beta_T = \code{delta}}
-		#'   using the fitted model's standard error; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald
-		#'   contract. Fits the model first if not already cached.
-		#' @param delta Log-time-ratio value under the null hypothesis.
-		#' @template return-asymp-two-sided-pval
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-		},
-		#' @description Bayesian-bootstrap two-sided p-value; see
-		#'   \code{\link[EDI:Inference]{Inference}}. Blocked outright (rather than
-		#'   letting the underlying weighted re-estimate fail once per replicate,
-		#'   inside a per-iteration \code{tryCatch} that silently converts the
-		#'   \code{stop()} in \code{compute_estimate_with_bootstrap_weights()} into an
-		#'   all-\code{NA} bootstrap distribution) under left-/interval-censored data.
-		#' @param delta Null treatment effect value.
-		#' @param B Number of Bayesian-bootstrap replicates.
-		#' @param type Bootstrap p-value type.
-		#' @param na.rm Whether to remove non-finite bootstrap replicates. Default
-		#'   \code{FALSE}: any non-finite replicate makes the p-value \code{NA}, with a
-		#'   once-per-object warning of class \code{edi_bootstrap_nonfinite_na_warning}.
-		#' @param show_progress Whether to print a progress bar.
-		#' @param min_number_usable_samples Minimum number of finite replicates required.
-		#' @param weighting_unit_type Resampling unit type for the bootstrap weights.
-		#' @param min_fraction_usable_samples Minimum fraction of the \code{B} replicates that must be
-		#'   finite when \code{na.rm = TRUE}. Default 0.95. See
-		#'   \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.
-		#' @return A numeric scalar Bayesian-bootstrap two-sided p-value, or \code{NA_real_} when too
-		#'   few bootstrap replicates are finite. Raises an error for left- or interval-censored data.
-		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"){
-			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
-			if (isTRUE(private$has_general_censoring)) {
-				stop(
-					"Bayesian bootstrap is not yet supported for left-/interval-censored survival data ",
-					"(weighted_weibull_bootstrap_surrogate_fit() assumes ordinary right-censoring semantics, ",
-					"which does not apply here)."
-				)
-			}
-			# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
-			# migration ladders): was `super$compute_bayesian_bootstrap_two_sided_
-			# pval(...)`. BayesianBootstrap's own version is a full self-contained
-			# implementation (not a thin private-impl wrapper), so it's pinned
-			# into a private helper below (bayesian_boot_compute_bayesian_
-			# bootstrap_two_sided_pval) -- same "pin from named source generator"
-			# shape as compute_bootstrap_confidence_interval's fix in
-			# inference_survival_dep_cens_transform.R.
-			private$bayesian_boot_compute_bayesian_bootstrap_two_sided_pval(
-				delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress,
-				min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type,
-				min_fraction_usable_samples = min_fraction_usable_samples, alternative = alternative
-			)
-		},
-		#' @description Bartlett-corrected likelihood-ratio two-sided p-value; see
-		#'   \code{\link[EDI:Inference]{Inference}}. Blocked outright under left-/
-		#'   interval-censored data for the same reason as
-		#'   \code{compute_bayesian_bootstrap_two_sided_pval()}: the underlying
-		#'   \code{simulate_under_lik_null()} guard would otherwise only surface as a
-		#'   silently all-\code{NA} calibration distribution.
-		#' @param delta Null treatment effect value.
-		#' @param B Number of parametric-bootstrap replicates used for the correction.
-		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the Bartlett-corrected
-		#'   likelihood-ratio test, or \code{NA_real_} when the test cannot be computed. Raises an
-		#'   error for left- or interval-censored data.
-		compute_lik_ratio_bartlett_approx_two_sided_pval = function(delta = 0, B = 99){
-			if (isTRUE(private$has_general_censoring)) {
-				stop(
-					"Parametric-bootstrap likelihood-ratio calibration (Bartlett correction) is not yet ",
-					"supported for left-/interval-censored survival data: simulate_param_boot_weibull_observed() ",
-					"only knows how to re-censor a simulated exact time against a single right-censoring ",
-					"threshold, not against an arbitrary observation window."
-				)
-			}
-			# Same super$ fix as compute_asymp_confidence_interval elsewhere in
-			# this effort -- calls the real private impl directly.
-			private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta, B = B)
-		},
-		#' @description Randomization-test two-sided p-value; see
-		#'   \code{\link[EDI:Inference]{Inference}}. Under left-/interval-censored
-		#'   data a nonzero null shift (\code{delta != 0}) rescales the treated
-		#'   subjects' censoring bounds \code{y_L} and \code{y_R} by
-		#'   \eqn{e^{\delta}}{exp(delta)}, as it rescales exact times.
-		#' @param r Number of randomization replicates.
-		#' @param delta Null treatment effect shift.
-		#' @param transform_responses Response transform used for the randomization statistic.
-		#' @param na.rm Drop non-finite draws. They are always dropped (\code{na.rm = FALSE} does not keep
-		#'   them); at least \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
-		#'   required, otherwise \code{NA}. See \code{InferenceRand$compute_rand_two_sided_pval()}.
-		#' @param show_progress Whether to print a progress bar.
-		#' @param permutations Optional pre-generated permutation matrix.
-		#' @param zero_one_logit_clamp Clamp used for logit-transformed responses.
-		#' @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"};
-		#'   see \code{InferenceRand$compute_rand_two_sided_pval()}.
-		#' @template return-rand-two-sided-pval
-		compute_rand_two_sided_pval = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
-			edi_estimate_type_gate(self, private, "other", "compute_rand_two_sided_pval")
-			# Pinned like compute_bayesian_bootstrap_two_sided_pval above --
-			# RandomizationTest's compute_rand_two_sided_pval is also a full
-			# self-contained implementation. Pinned from plain InferenceRand
-			# (not InferenceRandCI): matches the established survival-class
-			# precedent (e.g. the plain Cox survival classes), not the
-			# incidence-only Zhang-dispatch case.
-			private$rand_compute_rand_two_sided_pval(
-				r = r, delta = delta, transform_responses = transform_responses, na.rm = na.rm,
-				show_progress = show_progress, permutations = permutations, zero_one_logit_clamp = zero_one_logit_clamp,
-				alternative = alternative # v1.0.6-TODO-209
-			)
 		}
 	),
 	private = list(
-		bayesian_boot_compute_bayesian_bootstrap_two_sided_pval = InferenceBayesianBootstrap$public_methods$compute_bayesian_bootstrap_two_sided_pval,
-		rand_compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
+		bayesian_boot_compute_bayesian_bootstrap_two_sided_pval = InferenceBayesianBootstrap$private_methods$compute_bayesian_bootstrap_two_sided_pval_private,
+		rand_compute_rand_two_sided_pval = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
 		# See inference_incid_log_regr_private's cached_mod entry
 		# (inference_incidence_logit.R) for the eager-NULL-dropping
 		# explanation.
@@ -351,7 +228,7 @@ SurvivalWeibullLikelihoodSource = list(
 			}
 			n_params = ncol(X) + 1L
 			ws_args = private$get_backend_warm_start_args(n_params)
-			
+
 			res = weibull_fit_with_cold_retry(
 				private, X = X, y = private$y, dead = private$dead,
 				warm_start_params = ws_args$start_params,
@@ -552,6 +429,127 @@ SurvivalWeibullLikelihoodSource = list(
 				X = cbind(`(Intercept)` = 1, treatment = private$w, X_cov)
 			}
 			X
+		},
+		# @description Wald confidence interval for the log-time-ratio \eqn{\beta_T}
+		#   using the fitted model's standard error; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald
+		#   contract. Fits the model first if not already cached.
+		# @param alpha Two-sided miscoverage rate; the returned interval targets
+		#   \code{1 - alpha} coverage.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Two-sided Wald test of \eqn{H_0: \beta_T = \code{delta}}
+		#   using the fitted model's standard error; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald
+		#   contract. Fits the model first if not already cached.
+		# @param delta Log-time-ratio value under the null hypothesis.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+		},
+		# @description Bayesian-bootstrap two-sided p-value; see
+		#   \code{\link[EDI:Inference]{Inference}}. Blocked outright (rather than
+		#   letting the underlying weighted re-estimate fail once per replicate,
+		#   inside a per-iteration \code{tryCatch} that silently converts the
+		#   \code{stop()} in \code{compute_estimate_with_bootstrap_weights()} into an
+		#   all-\code{NA} bootstrap distribution) under left-/interval-censored data.
+		# @param delta Null treatment effect value.
+		# @param B Number of Bayesian-bootstrap replicates.
+		# @param type Bootstrap p-value type.
+		# @param na.rm Whether to remove non-finite bootstrap replicates. Default
+		#   \code{FALSE}: any non-finite replicate makes the p-value \code{NA}, with a
+		#   once-per-object warning of class \code{edi_bootstrap_nonfinite_na_warning}.
+		# @param show_progress Whether to print a progress bar.
+		# @param min_number_usable_samples Minimum number of finite replicates required.
+		# @param weighting_unit_type Resampling unit type for the bootstrap weights.
+		# @param min_fraction_usable_samples Minimum fraction of the \code{B} replicates that must be
+		#   finite when \code{na.rm = TRUE}. Default 0.95. See
+		#   \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.
+		# @return A numeric scalar Bayesian-bootstrap two-sided p-value, or \code{NA_real_} when too
+		#   few bootstrap replicates are finite. Raises an error for left- or interval-censored data.
+		compute_bayesian_bootstrap_two_sided_pval_private = function(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"){
+			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
+			if (isTRUE(private$has_general_censoring)) {
+				stop(
+					"Bayesian bootstrap is not yet supported for left-/interval-censored survival data ",
+					"(weighted_weibull_bootstrap_surrogate_fit() assumes ordinary right-censoring semantics, ",
+					"which does not apply here)."
+				)
+			}
+			# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
+			# migration ladders): was `super$compute_bayesian_bootstrap_two_sided_
+			# pval(...)`. BayesianBootstrap's own version is a full self-contained
+			# implementation (not a thin private-impl wrapper), so it's pinned
+			# into a private helper below (bayesian_boot_compute_bayesian_
+			# bootstrap_two_sided_pval) -- same "pin from named source generator"
+			# shape as compute_bootstrap_confidence_interval's fix in
+			# inference_survival_dep_cens_transform.R.
+			private$bayesian_boot_compute_bayesian_bootstrap_two_sided_pval(
+				delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress,
+				min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type,
+				min_fraction_usable_samples = min_fraction_usable_samples, alternative = alternative
+			)
+		},
+		# @description Bartlett-corrected likelihood-ratio two-sided p-value; see
+		#   \code{\link[EDI:Inference]{Inference}}. Blocked outright under left-/
+		#   interval-censored data for the same reason as
+		#   \code{compute_bayesian_bootstrap_two_sided_pval()}: the underlying
+		#   \code{simulate_under_lik_null()} guard would otherwise only surface as a
+		#   silently all-\code{NA} calibration distribution.
+		# @param delta Null treatment effect value.
+		# @param B Number of parametric-bootstrap replicates used for the correction.
+		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the Bartlett-corrected
+		#   likelihood-ratio test, or \code{NA_real_} when the test cannot be computed. Raises an
+		#   error for left- or interval-censored data.
+		compute_lik_ratio_bartlett_approx_two_sided_pval_private = function(delta = 0, B = 99){
+			if (isTRUE(private$has_general_censoring)) {
+				stop(
+					"Parametric-bootstrap likelihood-ratio calibration (Bartlett correction) is not yet ",
+					"supported for left-/interval-censored survival data: simulate_param_boot_weibull_observed() ",
+					"only knows how to re-censor a simulated exact time against a single right-censoring ",
+					"threshold, not against an arbitrary observation window."
+				)
+			}
+			# Same super$ fix as compute_asymp_confidence_interval elsewhere in
+			# this effort -- calls the real private impl directly.
+			private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta, B = B)
+		},
+		# @description Randomization-test two-sided p-value; see
+		#   \code{\link[EDI:Inference]{Inference}}. Under left-/interval-censored
+		#   data a nonzero null shift (\code{delta != 0}) rescales the treated
+		#   subjects' censoring bounds \code{y_L} and \code{y_R} by
+		#   \eqn{e^{\delta}}{exp(delta)}, as it rescales exact times.
+		# @param r Number of randomization replicates.
+		# @param delta Null treatment effect shift.
+		# @param transform_responses Response transform used for the randomization statistic.
+		# @param na.rm Drop non-finite draws. They are always dropped (\code{na.rm = FALSE} does not keep
+		#   them); at least \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
+		#   required, otherwise \code{NA}. See \code{InferenceRand$compute_rand_two_sided_pval()}.
+		# @param show_progress Whether to print a progress bar.
+		# @param permutations Optional pre-generated permutation matrix.
+		# @param zero_one_logit_clamp Clamp used for logit-transformed responses.
+		# @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"};
+		#   see \code{InferenceRand$compute_rand_two_sided_pval()}.
+		# @template return-rand-two-sided-pval
+		compute_rand_two_sided_pval_private = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_two_sided_pval")
+			# Pinned like compute_bayesian_bootstrap_two_sided_pval above --
+			# RandomizationTest's compute_rand_two_sided_pval is also a full
+			# self-contained implementation. Pinned from plain InferenceRand
+			# (not InferenceRandCI): matches the established survival-class
+			# precedent (e.g. the plain Cox survival classes), not the
+			# incidence-only Zhang-dispatch case.
+			private$rand_compute_rand_two_sided_pval(
+				r = r, delta = delta, transform_responses = transform_responses, na.rm = na.rm,
+				show_progress = show_progress, permutations = permutations, zero_one_logit_clamp = zero_one_logit_clamp,
+				alternative = alternative # v1.0.6-TODO-209
+			)
 		}
 	)
 )
@@ -577,9 +575,9 @@ SurvivalWeibullLikelihoodSource = list(
 #' Weibull shape assumption for the (log-)survival-time distribution and,
 #' when interpreted causally, the usual design-based/model-based assumptions.
 #' The Bayesian bootstrap
-#' (\code{$compute_bayesian_bootstrap_confidence_interval()},
-#' \code{$compute_bayesian_bootstrap_two_sided_pval()} and
-#' \code{$approximate_bayesian_bootstrap_distribution_beta_hat_T()}) stops
+#' (\code{procedure = edi_bootstrap(weights = "bayesian")} in
+#' \code{$compute_ci()}, \code{$compute_pval()} and
+#' \code{$compute_se()}) stops
 #' with an error on left- or interval-censored data, because its weighted re-fit
 #' (\code{weighted_weibull_bootstrap_surrogate_fit()}) assumes right-censoring; use the
 #' nonparametric bootstrap there instead. On right-censored data it is
@@ -597,7 +595,7 @@ SurvivalWeibullLikelihoodSource = list(
 #'   Statistical Analysis of Failure Time Data} (2nd ed.). Wiley, for the
 #'   Weibull AFT model and its equivalence to a proportional-hazards model.
 #'   For the randomization confidence interval
-#'   (\code{compute_rand_confidence_interval()}), which inverts an AFT sharp
+#'   (\code{compute_ci(procedure = edi_randomization())}), which inverts an AFT sharp
 #'   null by rescaling the recorded times of treated units — event and
 #'   censoring times alike, censoring indicators unchanged — the residual
 #'   construction and its validity under independent censoring are from
@@ -645,38 +643,22 @@ InferenceSurvivalWeibullRegr = define_inference_class(
 		"SurvivalWeibullLikelihood"
 	),
 	public = list(
-		compute_lik_ratio_bootstrap_two_sided_pval = function(delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L){
-			edi_estimate_type_gate(self, private, "likelihood", "compute_lik_ratio_bootstrap_two_sided_pval")
-			private$stop_weibull_parametric_bootstrap_for_general_censoring()
-			private$param_boot_compute_lik_ratio_bootstrap_two_sided_pval(
-				delta = delta, B = B, show_progress = show_progress,
-				min_number_usable_samples = min_number_usable_samples,
-				max_attempts_per_replicate = max_attempts_per_replicate
-			)
-		},
-		compute_lik_ratio_bootstrap_confidence_interval = function(alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L, root_tolerance = NULL, max_root_iterations = 8L){
-			edi_estimate_type_gate(self, private, "likelihood", "compute_lik_ratio_bootstrap_confidence_interval")
-			private$stop_weibull_parametric_bootstrap_for_general_censoring()
-			private$param_boot_compute_lik_ratio_bootstrap_confidence_interval(
-				alpha = alpha, B = B, show_progress = show_progress,
-				min_number_usable_samples = min_number_usable_samples,
-				max_attempts_per_replicate = max_attempts_per_replicate,
-				root_tolerance = root_tolerance, max_root_iterations = max_root_iterations
-			)
-		}
 	),
 	metadata = list(likelihood_tier = "full", response_types = "survival"),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_bayesian_bootstrap_two_sided_pval",
-			"compute_lik_ratio_bootstrap_two_sided_pval",
-			"compute_lik_ratio_bootstrap_confidence_interval",
-			"compute_lik_ratio_bartlett_approx_two_sided_pval",
-			"compute_rand_two_sided_pval", "get_supported_testing_types", "set_testing_type"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_bayesian_bootstrap_two_sided_pval_private",
+			"compute_lik_ratio_bootstrap_two_sided_pval_private",
+			"compute_lik_ratio_bootstrap_confidence_interval_private",
+			"compute_lik_ratio_bartlett_approx_two_sided_pval_private",
+			"compute_rand_two_sided_pval_private",
+			"set_testing_type_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
 			"generate_mod", "get_likelihood_test_spec",
@@ -725,50 +707,30 @@ InferenceSurvivalWeibullRegr = define_inference_class(
 			}
 			invisible(NULL)
 		},
-		param_boot_compute_lik_ratio_bootstrap_two_sided_pval = InferenceParamBootstrap$public_methods$compute_lik_ratio_bootstrap_two_sided_pval,
-		param_boot_compute_lik_ratio_bootstrap_confidence_interval = InferenceParamBootstrap$public_methods$compute_lik_ratio_bootstrap_confidence_interval
+		param_boot_compute_lik_ratio_bootstrap_two_sided_pval = InferenceParamBootstrap$private_methods$compute_lik_ratio_bootstrap_two_sided_pval_private,
+		param_boot_compute_lik_ratio_bootstrap_confidence_interval = InferenceParamBootstrap$private_methods$compute_lik_ratio_bootstrap_confidence_interval_private,
+		compute_lik_ratio_bootstrap_two_sided_pval_private = function(delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L){
+			edi_estimate_type_gate(self, private, "likelihood", "compute_lik_ratio_bootstrap_two_sided_pval")
+			private$stop_weibull_parametric_bootstrap_for_general_censoring()
+			private$param_boot_compute_lik_ratio_bootstrap_two_sided_pval(
+				delta = delta, B = B, show_progress = show_progress,
+				min_number_usable_samples = min_number_usable_samples,
+				max_attempts_per_replicate = max_attempts_per_replicate
+			)
+		},
+		compute_lik_ratio_bootstrap_confidence_interval_private = function(alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L, root_tolerance = NULL, max_root_iterations = 8L){
+			edi_estimate_type_gate(self, private, "likelihood", "compute_lik_ratio_bootstrap_confidence_interval")
+			private$stop_weibull_parametric_bootstrap_for_general_censoring()
+			private$param_boot_compute_lik_ratio_bootstrap_confidence_interval(
+				alpha = alpha, B = B, show_progress = show_progress,
+				min_number_usable_samples = min_number_usable_samples,
+				max_attempts_per_replicate = max_attempts_per_replicate,
+				root_tolerance = root_tolerance, max_root_iterations = max_root_iterations
+			)
+		}
 	)
 )
 
-#' @R6method InferenceSurvivalWeibullRegr$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceSurvivalWeibullRegr$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceSurvivalWeibullRegr$compute_lik_ratio_bootstrap_two_sided_pval
-#' @description Computes a parametric-bootstrap likelihood-ratio p-value for the
-#'   treatment effect (see \code{InferenceParamBootstrap}). Not available under
-#'   general (non-right) censoring.
-#' @param delta Null treatment effect. Default 0.
-#' @param B Number of bootstrap replicates. Default 199.
-#' @param show_progress Logical; show a progress bar. Default \code{FALSE}.
-#' @param min_number_usable_samples Minimum number of usable bootstrap
-#'   replicates required to return a finite p-value. Default \code{5L}.
-#' @param max_attempts_per_replicate Maximum number of simulation/refit
-#'   retries per bootstrap replicate. Default \code{2L}.
-#' @return A scalar p-value, or \code{NA_real_} if the computation fails.
-NULL
-
-#' @R6method InferenceSurvivalWeibullRegr$compute_lik_ratio_bootstrap_confidence_interval
-#' @description Computes a confidence interval by inverting the
-#'   parametric-bootstrap likelihood-ratio p-value (see
-#'   \code{InferenceParamBootstrap}). Not available under general (non-right)
-#'   censoring.
-#' @param alpha Significance level. Default 0.05.
-#' @param B Bootstrap replicates per p-value evaluation. Default 199. The
-#'   smallest attainable bootstrap p-value is \eqn{2 / (B + 1)}, so \code{B}
-#'   must be at least \eqn{2/\alpha - 1} (39 for \code{alpha = 0.05});
-#'   smaller values error.
-#' @param show_progress Logical; show a progress bar. Default \code{FALSE}.
-#' @param min_number_usable_samples Minimum number of usable bootstrap
-#'   replicates required within each p-value evaluation. Default \code{5L}.
-#' @param max_attempts_per_replicate Maximum number of simulation/refit
-#'   retries per bootstrap replicate. Default \code{2L}.
-#' @param root_tolerance Effect-scale tolerance for the inversion root; if
-#'   \code{NULL}, proportional to the Wald standard error.
-#' @param max_root_iterations Maximum bisection iterations per bound. Default \code{8L}.
-#' @return Named two-element numeric vector with the confidence-interval bounds.
 NULL

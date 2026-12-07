@@ -105,9 +105,13 @@ test_that("modified Poisson refits propagate timeouts and interrupts", {
 	control <- structure(list(message = "refit timed out"), class = c("TimeoutException", "error", "condition"))
 	local_mocked_bindings(fast_poisson_regression_cpp = function(...) stop(control), .package = "EDI")
 	expect_error(f$priv$compute_treatment_estimate_during_randomization_inference(), class = "TimeoutException")
-	expect_error(resampled_draws(f$inf$compute_pval(procedure = edi_randomization(r = 19), control = edi_control(show_progress = FALSE))), class = "TimeoutException")
-	withr::local_options(list(EDI.ci_timeout_deadline = unname(proc.time()[["elapsed"]]) - 1))
-	expect_error(f$inf$compute_ci(procedure = edi_randomization(r = 19), control = edi_control(show_progress = FALSE)), "reached elapsed time limit")
+	expect_error(resampled_draws(f$inf$compute_pval(procedure = edi_randomization(r = 19), control = edi_control(show_progress = FALSE))),
+		class = "TimeoutException")
+	# v1.1.0-TODO-299: the 1.0.x randomization-CI deadline leg is gone: the verbs refuse a randomization CI on an
+	# incidence response in the registry (reason randomization_ci_not_supported) before any search starts.
+	err <- expect_error(f$inf$compute_ci(procedure = edi_randomization(r = 19), control = edi_control(show_progress = FALSE)),
+		class = "edi_unsupported_procedure_error")
+	expect_identical(err$reason, "randomization_ci_not_supported")
 	control <- structure(list(message = "refit interrupted"), class = c("interrupt", "error", "condition"))
 	expect_error(f$priv$compute_treatment_estimate_during_randomization_inference(), class = "interrupt")
 })

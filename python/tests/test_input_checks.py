@@ -49,16 +49,9 @@ RCPP_EXPORTS = REPO / "R" / "EDI" / "R" / "RcppExports.R"
 CONTRACTS = REPO / "R" / "package_tests" / "checkmate_argument_contracts.csv"
 # v1.1.0-TODO-299: the unified procedure API checks verb and spec arguments against its family schema, not
 # with checkmate calls in a method body, so those rules are read from a schema-derived CSV with the same
-# columns (class_name "": a verb or spec argument is the same for every class). Proposed for
-# R/package_tests/extract_checkmate_argument_contracts.R; until it exists, the 1.0.x method row below stands in.
+# columns (class_name "": a verb or spec argument is the same for every class), written by
+# R/package_tests/extract_unified_api_schema_contracts.R.
 SCHEMA_CONTRACTS = REPO / "R" / "package_tests" / "unified_api_schema_contracts.csv"
-# Unified verb / spec -> the 1.0.x method whose checkmate row stated the same rule. Drop once the old methods
-# are removed (Phase 4) and SCHEMA_CONTRACTS is generated.
-LEGACY_CONTRACT_METHOD = {
-    "compute_ci": "compute_asymp_confidence_interval",
-    "compute_pval": "compute_asymp_two_sided_pval",
-    "edi_randomization": "compute_rand_confidence_interval",
-}
 
 
 @pytest.fixture(autouse=True)
@@ -219,11 +212,8 @@ def _rows(path, cls, method, arg):
 
 def _r_contract_rows(cls, where, arg):
     """The R contract rows for (class, where, arg): the class's own checkmate row, else the unified API's
-    schema row for a verb / spec argument, else (until Phase 4) the 1.0.x method's checkmate row."""
-    rows = _rows(CONTRACTS, cls, where, arg) or _rows(SCHEMA_CONTRACTS, "", where, arg)
-    if not rows and where in LEGACY_CONTRACT_METHOD:
-        rows = _rows(CONTRACTS, cls, LEGACY_CONTRACT_METHOD[where], arg)
-    return rows
+    schema row for a verb / spec argument."""
+    return _rows(CONTRACTS, cls, where, arg) or _rows(SCHEMA_CONTRACTS, "", where, arg)
 
 
 @pytest.mark.skipif(not CONTRACTS.is_file(), reason="needs R/package_tests/checkmate_argument_contracts.csv")

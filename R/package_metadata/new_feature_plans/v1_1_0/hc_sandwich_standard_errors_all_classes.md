@@ -433,7 +433,7 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     (not a subject-cluster CR). The tier table's "Check (TODO-1)" row was moved into tiers 3 and 4 the same day. Not checked:
     `InferenceIncidKKCondLogitOneLik` also uses `collect_discordant_pairs_cpp`, so it may likewise be a difference-row
     logistic (CR0–CR3 by pair rather than CR0–CR1); confirm in TODO-6.
-- [ ] TODO-2: Tier 1: the `hc_meat_cpp` engine, extracted from the Lin/KK OLS HC2 code without changing behaviour
+- [x] TODO-2: Tier 1: the `hc_meat_cpp` engine, extracted from the Lin/KK OLS HC2 code without changing behaviour
   (golden test). The HC / CR values of `edi_wald(se = , df = )` on OLS, LPM / risk difference and the two simple
   mean-difference classes: the new `cr_types_supported` registry field; the class-support generator
   (`R/package_tests/unified_api_golden/generate_unified_api_class_support.R`) filling `wald_se_types` /
@@ -447,14 +447,122 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
   hands its schema / predicate changes to the coordinator. Never through a constructor argument or setter
   (DECISION-v1.1.0-TODO-299b). Tests 1–3, 7 and test 8's tier-1 HC rows (with the fixture generator script).
   (Absorbs the old plan's TODO-1 to TODO-3.)
-- [ ] TODO-3: Cluster types CR0–CR3 for tier 1, built on per-cluster leverage blocks H_gg (not the diagonal).
+  - Done 2026-12-06 (agent) for `InferenceContinOLS`, `InferenceContinLin`, `InferenceIncidRiskDiff`,
+    `InferenceAllSimpleAverageDiff`, `InferenceAllSimpleMeanDiffPooledVar` (`InferenceContinKKOLSOneLik` and its IVWC
+    sibling not yet: their SE combines per-part fits). Registry: `cr_types_supported` and `sandwich_fit` (`"ols"`)
+    next to `hc_types_supported` (all seven HC, all CR); the class-support table's `wald_se_types` / `wald_df_types`
+    come from `edi_unified_wald_registry_support()` (the generator and the live fallback share it; only classes with a
+    `sandwich_fit` list the sandwich values, see DECISION-v1.1.0-TODO-294h). Wald family
+    (`unified_api_family_wald_asymp.R`): the named predicates `cluster_design` (cluster-randomized clusters, or KK
+    pairs with reservoir singletons) and `no_cluster_design` (HC4 / HC4m / HC5), the pair rule
+    `edi_unified_wald_check_pair()` after "auto" resolution (see DECISION-v1.1.0-TODO-294g), `df = "auto"` following
+    `se` (design point 4), refusals carrying `hc_note`; `se = "auto"` still resolves to `"class_default"` (TODO-10).
+    Each class's private `wald_linear_parts()` gives the fitted X, y and the treatment column; the numbers come from
+    `fast_ols_with_var_cpp()` (classical), `ols_hc2_setup_cpp()` (bread) and `hc_meat_cpp()` (no C++ change, no new
+    export; RiskDiff rebuilds its X from `best_X_colnames` until TODO-16's cached X). The studentized resampling
+    specs keep only the class SE until TODO-7. Found and fixed: `compute_se()` of
+    `InferenceAllSimpleMeanDiffPooledVar` returned the unpooled SE while its CI / p-value use the pooled one. Tests:
+    `test-robust-se-df-parity-linear.R` (tests 1 and 8, 264 cells from `fixtures/robust_se_df_goldens_linear.R`,
+    generator `R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_linear.R`, plus live sandwich /
+    clubSandwich / dfadjust), `test-robust-se-tier1-class-default-unchanged.R` (test 2 against a golden captured
+    before the change), `test-robust-se-per-call-selection-and-refusals.R` (tests 3 and 7). Not done here:
+    `get_summary()` β_j rows with the chosen sandwich (unified plan §7 / v1.1.0-TODO-298), Python parity (test 6).
+  - 2026-12-06 (agent): the se / df pair rule now follows
+    [DECISION-v1.1.0-TODO-294g](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294g) (design
+    point 4 as written): a number (`Inf` included) and `df = "normal"` are accepted with every `se`, including
+    `"class_default"` and the jackknife, and give the plain Wald estimate ± q · SE (q from t(df) or the normal) with the
+    SE `compute_se()` returns; `"class_default"` / `"auto"` keep the class's own reference distribution; the named rules
+    stay refused with the class's own SE. One place in the Wald family (`edi_unified_wald_plain_value()`, shared with
+    the sandwich types; `edi_unified_wald_own_se_explicit_df_dispatch()`); a class whose own SE is off the estimate's
+    scale would be listed in `EDI_UNIFIED_WALD_OWN_SE_OFF_SCALE` and refused (none found in a survey of every class).
+    Test: `test-wald-explicit-df-with-class-or-jackknife-se.R`. Owner decisions:
+    [DECISION-v1.1.0-TODO-294i](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294i) (jackknife
+    centre) and, decided 2026-12-06 (owner),
+    [DECISION-v1.1.0-TODO-294j](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294j): (c) the
+    two risk-ratio classes build the explicit-df interval on the log scale (log RR ± q · SE / RR, exponentiated);
+    Wilcox / Poisson / Poisson KK GEE keep the plain Wald.
+- [x] TODO-3: Cluster types CR0–CR3 for tier 1, built on per-cluster leverage blocks H_gg (not the diagonal).
   Test 8's tier-1 CR rows. Generalize `cluster_robust_cr2_variance()` (OLS / Lin), which already does the block eigendecomposition and the
   pseudo-inverse, into the engine; golden test that OLS / Lin CR2 SEs and df are unchanged. Add a parity case with a
   pair-level covariate (singular I − H_gg) against `clubSandwich::vcovCR`. Old plan's TODO-4 (KK OLS pass-through)
   lands here.
-- [ ] TODO-4: Tier 2: weighted-hat leverage for `edi_glm`, the `edi_wald(se = )` values on the ten GLM classes (registry
+  - Done 2026-12-06 (agent), with TODO-2. The block eigendecomposition and pseudo-inverse were already in the engine
+    (TODO-13, `cluster_robust_cr2_variance_cpp()` calls `compute_robust_sandwich()`); the tier-1 classes now reach
+    CR0a, CR0b, CR1, CR2a, CR2b, CR3 through `edi_wald(se = )` with `hc_meat_cpp()` on the fitted design and the
+    design's cluster ids. Golden first: the OLS / Lin CR2 SE and Bell–McCaffrey df on two cluster designs are
+    unchanged and equal `edi_wald(se = "CR2")`. Parity: `clubSandwich::vcovCR` + `coef_test(Satterthwaite)` for CR2,
+    `sandwich::vcovCL` for CR0a / CR0b / CR1, `clubSandwich` CR3, `dfadjust` IK, on unequal cluster sizes (G = 8),
+    16 pairs with a pair-level covariate (I − H_gg regular, per the TODO-13 finding) and the same pairs with pair
+    dummies (every I − H_gg singular: CR2 = clubSandwich, CR3 against the hand-coded pseudo-inverse since clubSandwich's
+    CR3 errors). KK OLS pass-through (old TODO-4) not done: `InferenceContinKKOLSOneLik` keeps its own SE.
+- [x] TODO-4: Tier 2: weighted-hat leverage for `edi_glm`, the `edi_wald(se = )` values on the ten GLM classes (registry
   `hc_types_supported` / `cr_types_supported` plus their private Wald implementations), delta-method propagation
   into the three G-computation classes. Tests 1–3 and test 8's tier-2 rows.
+  - Done 2026-12-06 (agent) for `InferenceIncidLogRegr`, `InferenceIncidProbitRegr`, `InferenceIncidLogBinomial`,
+    `InferenceIncidModifiedPoisson`, `InferenceIncidBinomialIdentityRiskDiff`, `InferenceCountPoisson`,
+    `InferenceCountQuasiPoisson`, `InferenceCountRobustPoisson`, `InferenceCountNegBin` (θ held at its estimate,
+    DECISION-v1.1.0-TODO-294f default), `InferencePropFractionalLogit` and the three G-computation classes. Registry:
+    `hc_types_supported` = all seven HC types, `cr_types_supported` = all CR types, `sandwich_fit = "glm"`; class-support
+    entries re-derived for those 13 classes only. Each class's private `wald_glm_parts()` hands its cached `_with_var`
+    fit's C++ `sandwich_parts` (TODO-14 / TODO-15) and the contrast to `edi_unified_wald_glm_sandwich_fit()`
+    (`helper_robust_sandwich.R`), which calls `hc_meat_cpp()`: the engine forms the weighted-hat leverage of W^½X and the
+    H_gg blocks, so no new C++ and no new export. `InferenceCountRobustPoisson` fits with the non-`_with_var` Poisson
+    fitter, so its hook reruns `fast_poisson_regression_with_var_cpp()` from the converged coefficients for the parts
+    (the estimate is checked against the class's). G-computation: the post-fit's `sandwich_parts` and `grad_rd` /
+    `grad_log_rr` / `grad_md` (TODO-16), cached by the class's full fit, se² = gᵀVg; the risk ratio on the log scale
+    (SE = RR · SE(log RR), interval exp(log RR ± q · SE(log RR)), as its class-default Wald). `"classical"` is the
+    class's own model SE where that is model-based (so it reproduces `class_default` exactly), the Poisson model SE for
+    ModifiedPoisson / RobustPoisson, and the delta method on the dispersion-1 model covariance for G-computation
+    ([DECISION-v1.1.0-TODO-294k](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294k)). Wald
+    family: `df = "auto"` is the normal for every HC type on a GLM (HC2's Bell–McCaffrey default stays OLS-only;
+    explicit `"bell_mccaffrey"` allowed), Bell–McCaffrey for CR2a / CR2b, G − 1 for CR0a / CR0b / CR1 / CR3;
+    `"residual"` / `"imbens_kolesar"` refused. Log-binomial at a boundary MLE: every sandwich type NA with the class's
+    reason ([DECISION-v1.1.0-TODO-294l](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294l)).
+    Tests: `test-robust-se-df-parity-glm.R` (tests 1 and 8: 416 cells / 34 cases from
+    `fixtures/robust_se_df_goldens_glm.R`, generator `R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_glm.R`,
+    live `sandwich` / `clubSandwich` block; NegBin against `sandwich::vcovHC(MASS::glm.nb)` / `vcovCL` / `clubSandwich`
+    at 1e-4), `test-robust-se-tier2-class-default-unchanged.R` (test 2 against a golden captured before the change,
+    `capture_tier2_class_default_golden.R`), `test-robust-se-glm-per-call-selection-and-refusals.R` (tests 3 and 7).
+    Tolerances are 1e-7 (SE) / 1e-6 (p, CI), 1e-5 for the constrained log / identity binomials, not 1e-8: EDI's fitters
+    stop at their own convergence tolerance while the references refit `glm()` to ε = 1e-14. Not done here: the
+    `edi_wald(nuisance = "estimated")` argument of DECISION-v1.1.0-TODO-294f (the hooks already take `nuisance`;
+    the schema argument, registry field and refusals are not built), studentized resampling specs (TODO-7),
+    `get_summary()` β rows, Python parity.
+  - 2026-12-06 (agent): [DECISION-v1.1.0-TODO-294f](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294f)
+    built: `edi_wald(nuisance = "held_fixed" | "estimated")`, a schema argument of the Wald family (default
+    `"held_fixed"`, schema field `print_omit`, so `format.edi_spec()` and every existing `procedure_used()` / refusal text
+    is unchanged; the value is in the spec and the memo key). Registry field `wald_nuisance_supported`
+    (`robust_se_props(nuisance_supported = )`, validated: needs a `sandwich_fit` and HC0 / HC1), TRUE only for
+    `InferenceCountNegBin` (no class inherits from it; `InferenceCountZeroInflatedNegBin` has its own fitter and no
+    sandwich yet); read live by the family's `supported_values` hook (`edi_unified_wald_nuisance_values()`), so the
+    class-support table did not change. Validation in the family hooks: `pre_validate` refuses `"estimated"` on other
+    classes (`wald_nuisance_not_supported`), `post_validate` refuses it with any `se` but HC0 / HC1 after "auto"
+    resolution (`wald_nuisance_se_not_supported`: HC2–HC5 / HC4m need leverages, the CR types, `"classical"`,
+    `"class_default"` and so `"auto"`, the jackknife). The sandwich memo is keyed `"<se>|nuisance_estimated"`; the
+    diagnostics carry `nuisance` only when `"estimated"`. Numbers: `edi_wald_negbin_parts(nuisance = "estimated")`
+    hands the fit's (β, log θ) scores and bread to `hc_meat_cpp()`; HC1 is n / (n − k) with k = p + 1 (log θ counted;
+    [DECISION-v1.1.0-TODO-294n](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294n)). Test:
+    `test-wald-nuisance-estimated-negbin-full-m-estimator.R` (HC0 / HC1 vs the numDeriv full M-estimator reference
+    at 1e-6, held-fixed outputs and spec text unchanged, memo keys, every refusal). Printing choice:
+    [DECISION-v1.1.0-TODO-294m](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294m).
+  - 2026-12-06 (agent): [DECISION-v1.1.0-TODO-294k](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294k)
+    built: `gcomp_fractional_logit_post_fit_cpp()` (`src/gcomp_speedups.cpp`) appends the working fit's Pearson
+    dispersion φ̂ = Σ (y − μ)² / max(μ(1 − μ), 1e-8) / max(n − p, 1) (`InferencePropFractionalLogit`'s convention) to
+    its `sandwich_parts` as `dispersion`; no signature change, no RcppExports regeneration. `edi_wald_gcomp_parts()`
+    passes it as `classical_dispersion` for the `"md"` effect only, and `edi_unified_wald_glm_sandwich_fit()` scales
+    the delta-method classical variance by it; the two logistic G-computation classes keep dispersion 1. A build
+    without it gives `"classical"` NA with reason `gcomp_dispersion_unavailable` (the HC / CR types are unaffected).
+    Verified by `Rcpp::sourceCpp` of the edited file swapped into the namespace: every existing element bit-identical
+    on the stored golden case and five random cases, φ̂ equal to the R formula. Reference: `helper-robust-se-glm-fixtures.R`
+    now takes `vcov(glm(quasibinomial))` for that class's `"classical"` cells; `fixtures/robust_se_df_goldens_glm.R`
+    regenerated (only its three `InferencePropGCompMeanDiff` classical cells changed). Test:
+    `test-prop-gcomp-classical-se-pearson-dispersion.R`; the value checks skip until the owner rebuilds EDI.
+  - 2026-12-06 (agent): [DECISION-v1.1.0-TODO-294l](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294l)
+    built: `InferenceIncidBinomialIdentityRiskDiff`'s `wald_glm_parts()` returns the reason
+    `wald_mle_on_parameter_space_boundary` when `edi_binomial_mle_n_on_boundary()` (the rule behind its boundary
+    warning) counts a unit on the boundary, so every `edi_wald(se = <"classical", HC, CR>)` value is NA there, as on
+    `InferenceIncidLogBinomial`; `se = "class_default"` is unchanged (numbers plus the boundary warning). Test:
+    `test-binomial-identity-wald-sandwich-na-at-boundary-mle.R`.
 - [ ] TODO-5: Tier 3: per-unit scores and HC0/HC1 for beta, ZOIB, hurdle, ZI (including the ZINB fix), the 8 ordinal
   models, ordinal G-computation, robust regression, Weibull and Cox. Tests 1, 3, 4 and test 8's tier-3 rows.
 - [ ] TODO-6: Tier 4: CR0–CR3 / CR0–CR1 for the KK GEE, marginal, G-computation, conditional and robust-regression
@@ -533,17 +641,29 @@ before, or together with, the tier TODO that uses it; each ships a golden test o
 `numDeriv::jacobian` of the per-unit log-likelihood (or `sandwich::estfun` on the reference fit) and of `colSums(scores)`
 against the existing total `get_*_score_cpp`, to 1e-8.
 
-- [ ] TODO-13 (engine written 2026-12-03 in `R/EDI/src/robust_sandwich_engine.{h,cpp}`, compiled into the owner's
+- [x] TODO-13 (engine written 2026-12-03 in `R/EDI/src/robust_sandwich_engine.{h,cpp}`, compiled into the owner's
   rebuild 2026-12-03; `tests/testthat/test-robust-sandwich-engine-parity.R` passes against the installed package, 169
   expectations. Done 2026-12-03: the OLS / Lin CR2 callers use `cluster_robust_cr2_variance_cpp()` and the RiskDiff /
   RobustPoisson / ModifiedPoisson callers use `robust_sandwich_variance_from_xtwx_cpp()`; the R helpers in
   `helper_robust_sandwich.R` are deleted (the `RobustSandwichSource` component now wraps the C++ ports); the ports test
   now checks them against clubSandwich CR2 + Satterthwaite df and `sandwich::vcovHC(HC0)` (before the deletion they
   matched the R helpers to 1e-10); the RiskDiff golden, ModifiedPoisson, RobustPoisson, reproducibility-digest and
-  registry/component tests pass. Remaining: fold the three single-type C++ sandwiches onto the engine (needs a targeted
-  compile; golden test first, since `ols_hc2_post_fit_cpp` clamps 1 − h at eps where the engine returns NA), and add
-  the file to `python/cmake/edi_core_sources.cmake` only when a Python binding for it is written (that list holds
-  bound files only). Extended 2026-12-03 per the owner's rulings:
+  registry/component tests pass. Done 2026-12-06: `ols_hc2_post_fit_precomputed_cpp` (and so `ols_hc2_post_fit_cpp`),
+  `glm_sandwich_post_fit_cpp` and `glm_cluster_sandwich_post_fit_cpp` in `robust_post_fit_speedups.cpp` now form their
+  meat / hat / cluster sums through `edi_sandwich::compute_robust_sandwich` (HC2, HC0, CR0a); `cluster_meat_robust` is
+  gone; signatures, return lists and error messages unchanged, no `RcppExports` change. The engine gained two opt-in
+  `SandwichInput` fields, defaults leaving `hc_meat_cpp` unchanged: `hat` (precomputed leverage) and
+  `one_minus_h_floor` (> 0 keeps `ols_hc2_post_fit_cpp`'s clamp of 1 − h at eps, finite instead of NA). Golden test
+  written first, `tests/testthat/test-robust-post-fit-sandwich-golden.R` + `fixtures/robust_post_fit_sandwich_golden.R`
+  (pre-fold outputs: high-leverage OLS, a leverage-one dummy unit at the exact fit and at r_1 = 0.3, logistic / Poisson
+  HC0, CR0 with unequal sizes, a singleton and unsorted ids, all-singleton clusters). Verified by `sourceCpp` + namespace
+  swap under `load_all(compile = FALSE)`: golden, engine parity (169) and the caller / guard tests pass; results move
+  ≤ 1.6e-15 relative, except the non-dummy variances of the r_1 = 0.3 leverage-one case, which are cancellation noise
+  (the old source alone moves them 2% under `-ffp-contract=off`), so that case is checked normwise. Compiled for real
+  by the owner's next unity build. Python: `ols_hc2_post_fit_result` (the `EDI_CORE_ONLY` sibling the wheel binds)
+  keeps its own HC2 loop until the engine joins `python/cmake/edi_core_sources.cmake`, which happens only when a Python
+  binding for the engine is written (that list holds bound files only); deferred by design. Extended 2026-12-03 per the
+  owner's rulings:
   CR0a / CR0b, CR2a / CR2b (DECISION-v1.1.0-TODO-294a), `bell_mccaffrey` / `imbens_kolesar` df (294b), zero-contribution rule for an all-zero
   block (294c); all done 2026-12-03 under `sourceCpp`, 169 expectations pass, parity ≤ 1e-12 except Poisson GLM
   CR2b / CR3 vs clubSandwich at ~1e-8 (clubSandwich mixes the last-IRLS-step bread with final-fit weights; test
@@ -557,16 +677,52 @@ against the existing total `get_*_score_cpp`, to 1e-8.
   `robust_sandwich_variance_from_xtwx` into it, golden-test that OLS / Lin / RiskDiff numbers are unchanged, then
   delete the R versions. Fold `ols_hc2_post_fit_cpp`, `glm_sandwich_post_fit_cpp` and
   `glm_cluster_sandwich_post_fit_cpp` onto it. Blocks TODO-2, TODO-3.
-- [ ] TODO-14: GLM fitters return the converged working weights, μ and the working residual. Extend `variance_result`
+  - Accepted 2026-12-06 (owner): in `test-robust-post-fit-sandwich-golden.R`, the contrived leverage-1 OLS HC2 case
+    (1 − h floored at machine eps) compares the whole covariance matrix within 1e-12 × its largest entry instead of
+    element by element. Its off-target entries are cancellation noise (recompiling the unchanged old code moved them
+    2.4%; the fold-in's summation order up to ~50%); the meaningful pieces (that coefficient's SE and z, the
+    coefficients, the bread, the hat values) stay checked element by element. Passes on the owner's unity build.
+- [x] TODO-14: GLM fitters return the converged working weights, μ and the working residual. Extend `variance_result`
   (`glm_regression_rcpp.h:79`) so every `_with_var` fitter (logit, probit, Poisson, quasi-Poisson, log / identity
   binomial, fractional logit) fills `sandwich_parts`; quasi-Poisson returns X′WX. Non-canonical links (probit,
   log-binomial, identity-binomial) build scores as x_i (y − μ) μ′ / V, not y − μ. Blocks TODO-4.
-- [ ] TODO-15: NegBin: per-unit scores in (β, log θ) and the full joint bread from `fast_neg_bin_internal`, so the
+  - Done 2026-12-06 (agent). New header `src/glm_sandwich_parts.h` (Rcpp-free) builds, at the returned b, the list
+    `sandwich_parts` = `family`, `link`, `X` (as fitted), `param_idx` (1-based free columns), `mu`, `variance` (V(μ),
+    the engine's `theta`), `working_weights`, `resid_working` ((y − μ)/μ′), `resid_whitened` (√w × that, the engine's
+    `resid`), `Xw`, `scores` (x_i (y − μ) μ′ / V), `XtWX`, `bread`; `variance_result()` gained an overload that
+    appends it. Every `_with_var` fitter appends it after its existing elements (probit in log space as its fitter;
+    log / identity binomial from the fitter's clamped μ, success path only; quasi-Poisson's `XtWX` / `bread` are the
+    dispersion-1 ones). No exported signature changed, no `RcppExports` regeneration needed. Always returned, not
+    opt-in: [DECISION-v1.1.0-TODO-294e](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294e).
+    Test `tests/testthat/test-glm-fitters-sandwich-parts.R` (976 expectations): the old elements equal the pre-change
+    golden (`fixtures/glm_sandwich_parts_golden.R`, generator in `R/package_tests/glm_sandwich_parts_golden/`;
+    bit-identical old vs new build side by side under `sourceCpp`), and the engine's HC0 / HC3 on the parts equal
+    `sandwich::sandwich()` / `vcovHC(type = "HC3")` on the matching `glm()` to 1e-6 for all seven fits.
+  - Decided 2026-12-06 (owner): always returned, no opt-in argument; see [DECISION-v1.1.0-TODO-294e](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294e).
+- [x] TODO-15: NegBin: per-unit scores in (β, log θ) and the full joint bread from `fast_neg_bin_internal`, so the
   sandwich is the full M-estimator one (θ not held fixed); W = μ/(1 + μ/θ) returned for the β-block hat matrix used by
   HC2–HC5. Blocks TODO-4.
-- [ ] TODO-16: Cache the design X actually fitted (after column dropping) in C++ results for `IncidRiskDiff`,
+  - Done 2026-12-06 (agent). `NBLogLik::score_contributions()` gives the n × (p + 1) per-unit scores;
+    `fast_neg_bin_with_var_cpp()$sandwich_parts` has `scores` and `bread` (= the free block of `vcov`, the inverse
+    observed information) over `param_idx` (log θ dropped where `vcov` drops it: fixed, or at the Poisson boundary),
+    `information`, `theta_hat`, and the θ-fixed β-block pieces `beta_param_idx`, `mu`, `variance`, `working_weights`
+    (μ/(1 + μ/θ)), `resid_working`, `resid_whitened`, `Xw`, `XtWX_beta`, `bread_beta`. Tested: the engine's HC0 on
+    `scores` / `bread` equals a numDeriv-derived full M-estimator sandwich (per-unit `jacobian` of `dnbinom(log = TRUE)`,
+    bread `solve(-hessian)`) to 1e-6; column sums equal `get_negbin_regression_score_cpp()`; the β-block HC0 / HC3
+    equal `sandwich` on the `negative.binomial(θ̂)` glm (= `sandwich(glm.nb)`'s θ-fixed convention) to 1e-4 (EDI's
+    L-BFGS β sits ~1e-5 from the IRLS optimum). The plan's "The estimators" says θ fixed, this TODO says full:
+    [DECISION-v1.1.0-TODO-294f](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294f).
+  - Decided 2026-12-06 (owner): both; default θ held fixed (matches `sandwich::vcovHC(glm.nb)`), full M-estimator via `edi_wald(nuisance = "estimated")` on HC0 / HC1; see [DECISION-v1.1.0-TODO-294f](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294f).
+- [x] TODO-16: Cache the design X actually fitted (after column dropping) in C++ results for `IncidRiskDiff`,
   `PropFractionalLogit` and the G-computation fits, and return the logistic G-computation `sandwich_parts` so the
   delta method reads a selectable vcov (`gcomp_speedups.cpp`). Blocks TODO-4.
+  - Done 2026-12-06 (agent). `fast_ols_with_var_cpp()` (IncidRiskDiff's fitter) ends every result with `X_fit`;
+    `PropFractionalLogit` fits through `fast_logistic_regression_with_var_cpp()`, whose `sandwich_parts$X` is the X
+    fitted (TODO-14); `gcomp_logistic_post_fit_cpp()`, `gcomp_logistic_cluster_post_fit_cpp()` and
+    `gcomp_fractional_logit_post_fit_cpp()` append `grad_rd` / `grad_log_rr` (`grad_md`), the delta-method gradients
+    (se² = gᵀVg for any vcov V), and `sandwich_parts` (built from `mu_hat` as the post-fit's bread and meat, `X` =
+    `X_fit`). Tested: the engine's HC0 (CR0a for the cluster export) on those parts reproduces each `vcov` to 1e-12 and
+    the gradients reproduce `se_rd` / `se_log_rr` / `se_md`. No R class changed (the RiskDiff R Wald path is untouched).
 - [ ] TODO-17: Tier 3 per-unit score matrices in C++: beta, ZOIB, hurdle NegBin (count block + zero-part logistic,
   joining the two bread pieces at `fast_hurdle_negbin.cpp:758/763` into one block-diagonal bread), ZINB, and a C++ port
   of `zero_augmented_poisson_score_contributions` (hurdle Poisson / ZIP; then delete the R version). Blocks TODO-5.
@@ -681,3 +837,14 @@ handle is listed, none was found.
   437–445. (`edi_wald()` argument validation.) doi:10.32614/RJ-2017-028.
 - Weak-null use of the SEs: see the references of `studentized_randomization_test_weak_null.md` (Neyman 1923/1990;
   Lin 2013; Zhao & Ding 2021; Bai, Romano & Shaikh 2022).
+- [ ] TODO-26 (added 2026-12-06, owner: fold in): Make the class-default SEs follow the 294k / 294l rulings.
+  - `InferencePropGCompMeanDiff`: scale the own `"model_based"`, `"model_based_fd"` and strong-clip model-based
+    fallback covariances (`variance_fallback_methods`, `model_based_covariance_matrix()`) by the Pearson dispersion
+    φ̂ that the C++ G-computation post-fit returns, so they equal `edi_wald(se = "classical")`
+    ([DECISION-v1.0.6-TODO-371](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-371),
+    v1.0.7-TODO-155).
+  - `InferenceIncidBinomialIdentityRiskDiff`: the own adjusted Wald (`se = "class_default"`) is NA at a boundary MLE
+    with reason `wald_mle_on_parameter_space_boundary`, as `edi_wald()` SE types and log-binomial already are
+    ([DECISION-v1.0.7-TODO-7b](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-7b),
+    v1.0.7-TODO-7 part (c)).
+  - Tests first; NEWS under "Changes that alter results".

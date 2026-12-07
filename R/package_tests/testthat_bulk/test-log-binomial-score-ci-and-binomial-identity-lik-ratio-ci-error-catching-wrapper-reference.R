@@ -7,8 +7,8 @@ library(EDI)
 # (is_nonestimable() FALSE). Assertions below were updated from get_nonestimable_reason().
 proc_fail <- function(inf, proc) inf$.__enclos_env__$private$cached_values$procedure_failure_reason[[proc]]
 
-# InferenceIncidLogBinomial$compute_score_confidence_interval() and
-# InferenceIncidBinomialIdentityRiskDiff$compute_lik_ratio_confidence_interval(): both are thin wrappers around
+# edi_test_removed_method(InferenceIncidLogBinomial, "compute_score_confidence_interval")() and
+# edi_test_removed_method(InferenceIncidBinomialIdentityRiskDiff, "compute_lik_ratio_confidence_interval")(): both are thin wrappers around
 # their own "_impl" method (InferenceAsympLik's private CI-inversion machinery), added when composed classes lost
 # their super$ chain to that base class (fix_inference_hierarchy.md "Base Deletion"). Each wrapper catches an error
 # from the _impl call and converts it into a nonestimable all-NA CI -- but the two catch different things:

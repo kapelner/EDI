@@ -33,21 +33,6 @@ make_no_param_boot_logit_inference <- function(seed = 1, n = 100){
 	ext_env$NoParamBootLogit$new(make_logit_inference(seed = seed, n = n)$get_design_object(), verbose = FALSE)
 }
 
-test_that("neither lik_ratio_bartlett_approx nor lik_ratio_bartlett_exact is advertised without opt-in", {
-	inf <- make_no_param_boot_logit_inference(seed = 101)
-	supported <- inf$get_supported_testing_types()
-	expect_false("lik_ratio_bartlett_approx" %in% supported)
-	expect_false("lik_ratio_bartlett_exact" %in% supported)
-	expect_error(
-		inf$set_testing_type("lik_ratio_bartlett_approx"),
-		"does not support testing_type"
-	)
-	expect_error(
-		inf$set_testing_type("lik_ratio_bartlett_exact"),
-		"does not support testing_type"
-	)
-})
-
 test_that("Bartlett wrapper methods exist and refuse with the classed error when no family math is implemented", {
 	# Owner ruling 2026-12-03: an unsupported Bartlett variant is an error (edi_unsupported_procedure_error, also
 	# edi_bartlett_unsupported); it used to return NA.
@@ -100,7 +85,7 @@ test_that("subclass opting in to exact Bartlett correction with factor = 1 repro
 
 	expect_true(inf$supports_bartlett_exact())
 	expect_equal(inf$bartlett_factor_exact_public(0), 1)
-	expect_true("lik_ratio_bartlett_exact" %in% inf$get_supported_testing_types())
+	expect_true("lik_ratio_bartlett_exact" %in% edi_test_removed_method(inf, "get_supported_testing_types")())
 
 	raw_pval <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio")))
 	bartlett_pval <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_exact")))
@@ -140,66 +125,6 @@ test_that("Exact Bartlett correction factor > 1 shrinks the LR statistic and inf
 
 	expect_equal(bartlett_pval, expected_bartlett_pval, tolerance = 1e-6)
 	expect_gt(bartlett_pval, raw_pval)
-})
-
-test_that("compute_asymp_two_sided_pval and compute_asymp_confidence_interval dispatch to the exact Bartlett path when selected", {
-	ext_env <- new.env(parent = globalenv())
-	ext_env$R6Class <- R6::R6Class
-	ext_env$InferenceIncidLogRegr <- InferenceIncidLogRegr
-
-	evalq({
-		BartlettExactUnityLogit2 <- R6Class(
-			"BartlettExactUnityLogit2",
-			inherit = InferenceIncidLogRegr,
-			private = list(
-				supports_bartlett_likelihood_ratio_exact = function() TRUE,
-				get_bartlett_factor_exact = function(spec, delta, full_fit, null_fit) 1
-			)
-		)
-	}, envir = ext_env)
-
-	inf <- ext_env$BartlettExactUnityLogit2$new(make_logit_inference(seed = 106)$get_design_object(), verbose = FALSE)
-	inf$set_testing_type("lik_ratio_bartlett_exact")
-
-	expect_equal(inf$get_testing_type(), "lik_ratio_bartlett_exact")
-	pval <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_exact")))
-	ci <- inf$compute_ci(alpha = 0.1, procedure = edi_asymp(test = "lik_ratio_bartlett_exact"))
-	expect_true(is.finite(pval))
-	expect_true(all(is.finite(ci)))
-	expect_equal(pval, edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_exact"))), tolerance = 1e-8)
-})
-
-test_that("compute_asymp_two_sided_pval and compute_asymp_confidence_interval dispatch to the approx Bartlett path when selected", {
-	# compute_asymp_*() takes no B, so the approx path runs the impls' default B = 99
-	# bootstrap refits per p-value -- for the CI, per bisection step. Under covr that was
-	# ~30 min of a 75-min coverage shard (2026-10-29, shard 2 timed out). Only the
-	# dispatch is under test here, so lower the impls' default B in a subclass.
-	ext_env <- new.env(parent = globalenv())
-	ext_env$R6Class <- R6::R6Class
-	ext_env$InferenceIncidLogRegr <- InferenceIncidLogRegr
-	evalq({
-		SmallBBartlettLogit <- R6Class(
-			"SmallBBartlettLogit",
-			inherit = InferenceIncidLogRegr,
-			private = list(
-				compute_lik_ratio_bartlett_approx_two_sided_pval_impl = function(delta, B = 9){
-					super$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta, B = B)
-				},
-				compute_lik_ratio_bartlett_approx_confidence_interval_impl = function(alpha, B = 9){
-					super$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha, B = B)
-				}
-			)
-		)
-	}, envir = ext_env)
-	inf <- ext_env$SmallBBartlettLogit$new(make_logit_inference(seed = 107)$get_design_object(), verbose = FALSE)
-	inf$set_testing_type("lik_ratio_bartlett_approx")
-	inf$set_seed(4242)
-
-	expect_equal(inf$get_testing_type(), "lik_ratio_bartlett_approx")
-	pval <- inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_approx"))
-	ci <- inf$compute_ci(alpha = 0.2, procedure = edi_asymp(test = "lik_ratio_bartlett_approx"))
-	expect_true(is.finite(pval))
-	expect_true(all(is.finite(ci)))
 })
 
 # ── "Best available" smart wrapper (compute_lik_ratio_bartlett_two_sided_pval /

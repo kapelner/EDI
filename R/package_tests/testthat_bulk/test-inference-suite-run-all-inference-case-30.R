@@ -17,9 +17,9 @@ test_that("run_all_inference: estimand is a registry-level fact, populated regar
 	skip_if(length(target) < 2L, "gcomp classes not applicable to this fixture")
 
 	capture.output({
-		res <- suite$run_all_inference(screen = TRUE, plots = FALSE, classes = target)
+		res <- suite$run_all_inference(quantities = c("estimate", "se", "pval"), screen = TRUE, plots = FALSE, classes = target)
 	})
-	tbl = res$results_table
+	tbl = suite$get_results(wide = TRUE)
 	row_rd = tbl[tbl$inference_class == "InferenceIncidGCompRiskDiff", ]
 	row_rr = tbl[tbl$inference_class == "InferenceIncidGCompRiskRatio", ]
 	row_logit = tbl[tbl$inference_class == "InferenceIncidLogRegr", ]

@@ -34,7 +34,7 @@ test_that("'rand_bootstrap_ci_closed_form_unavailable' fires when closed_form_ci
 	unlockBinding("closed_form_ci_from_affine_null_draws", f$priv)
 	f$priv$closed_form_ci_from_affine_null_draws <- function(...) numeric(1)  # wrong length (expects 2)
 
-	ci <- edi_result_strip(f$inf$compute_ci(procedure = edi_rand_bootstrap(B = 25L, type = "percentile"), control = edi_control(show_progress = FALSE)))
+	ci <- edi_test_removed_method(f$inf, "compute_rand_bootstrap_confidence_interval")(B = 25L, show_progress = FALSE, type = "percentile")
 	expect_true(all(is.na(ci)))
 	expect_false(f$inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
 	expect_identical(unname(unlist(f$inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "rand_bootstrap_ci_closed_form_unavailable")
@@ -49,7 +49,7 @@ test_that("'rand_bootstrap_ci_bisection_failed' fires when bounds are finite but
 	unlockBinding("invert_rand_bootstrap_test_bisection", f$priv)
 	f$priv$invert_rand_bootstrap_test_bisection <- function(...) NA_real_
 
-	ci <- edi_result_strip(f$inf$compute_ci(procedure = edi_rand_bootstrap(B = 25L, type = "percentile"), control = edi_control(show_progress = FALSE)))
+	ci <- edi_test_removed_method(f$inf, "compute_rand_bootstrap_confidence_interval")(B = 25L, show_progress = FALSE, type = "percentile")
 	expect_true(all(is.na(ci)))
 	expect_false(f$inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
 	expect_identical(unname(unlist(f$inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "rand_bootstrap_ci_bisection_failed")

@@ -44,7 +44,7 @@ test_that("the docs-scenarios repro (interior proportion data) no longer offers 
 		rt = if (grepl("^InferenceProp", nm)) "proportion" else "continuous"
 		inf = get(nm)$new(quantile_jk_design(rt, kk = grepl("KK", nm)), verbose = FALSE)
 		expect_false(inf$supports("jackknife"), info = nm)
-		expect_length(intersect(quantile_jk_public_methods, names(inf)), 0L)
+		expect_length(intersect(quantile_jk_public_methods, edi_test_procedure_method_names(inf)), 0L)
 		expect_true(is.function(inf$.__enclos_env__$private$approximate_jackknife_distribution_beta_hat_T_private),
 			info = nm)
 		expect_true(is.finite(inf$compute_estimate()), info = nm)

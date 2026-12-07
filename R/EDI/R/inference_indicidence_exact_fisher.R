@@ -7,15 +7,13 @@ ExactFisherIncidenceSource = list(
 	public = list(
 		# Initialize exact Fisher inference for incidence outcomes.
 		# Documented via @R6method below (see InferenceIncidExactFisher$initialize).
-		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				stop_if_design_incompatible(private$design_compatibility_reason, des_obj, list(
 					exact_fisher_requires_ibcrd_blocking_or_matching_design = "Fisher exact inference requires iBCRD, blocking, or matching designs."
 				))
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -347,31 +345,4 @@ NULL
 #'   odds ratio for stratified designs), a numeric scalar. It is \code{NA_real_}, with a
 #'   warning, when that estimate is infinite (a separated table); the exact p-value and
 #'   confidence interval remain available.
-NULL
-
-#' @R6method InferenceIncidExactFisher$compute_exact_confidence_interval
-#' @description Exact confidence interval for the log odds ratio: the log of the
-#'   exact conditional interval from \code{\link[stats]{fisher.test}} (one table) or
-#'   \code{\link[stats]{mantelhaen.test}} with \code{exact = TRUE} (several strata).
-#' @param alpha Significance level; the interval has level \code{1 - alpha}.
-#' @param pval_epsilon Accepted for interface compatibility and ignored: the
-#'   interval is taken from \code{stats} directly, with no test inversion by
-#'   bisection, so any value gives the same interval.
-#' @param type Exact inference type; only \code{"Fisher"} (the default) is accepted.
-#' @param args_for_type Optional list keyed by type; \code{list(Fisher = list())} is
-#'   the only valid form and has no settings.
-#' @return A length-2 numeric vector of lower and upper bounds (one bound can be
-#'   infinite when the table is separated).
-NULL
-
-#' @R6method InferenceIncidExactFisher$compute_exact_two_sided_pval_for_treatment_effect
-#' @description Exact two-sided Fisher (one table) or exact conditional
-#'   Mantel-Haenszel (several strata) p-value for \eqn{H_0:} log odds ratio
-#'   \eqn{= \delta}.
-#' @param delta Null log odds ratio. Default \code{0}. A stratified design (blocks
-#'   or matched pairs) supports only \code{delta = 0}; another value is an error.
-#' @param type Exact inference type; only \code{"Fisher"} (the default) is accepted.
-#' @param args_for_type Optional list keyed by type; \code{list(Fisher = list())} is
-#'   the only valid form and has no settings.
-#' @return A two-sided p-value.
 NULL

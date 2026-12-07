@@ -27,7 +27,7 @@ fx <- function() {
 }
 new_inf <- function(cls, des) {
 	inf <- K(cls)$new(des, verbose = FALSE)
-	if (isTRUE(inf$supports("marginal_estimand"))) inf$set_estimand("conditional")
+	if (isTRUE(inf$supports("marginal_estimand"))) edi_test_set_estimand(inf, "conditional")
 	inf
 }
 std_diff <- function(pred_fun, x) mean(pred_fun(data.frame(w = 1, x = x))) - mean(pred_fun(data.frame(w = 0, x = x)))
@@ -37,7 +37,7 @@ test_that("beta-regression class equals betareg: estimate and Wald interval", {
 	br <- betareg::betareg(y ~ w + x, data = f$d)
 	inf <- new_inf("InferencePropBetaRegr", f$des)
 	expect_equal(unname(inf$compute_estimate()), unname(coef(br)["w"]), tolerance = 1e-4)
-	expect_equal(unname(inf$compute_asymp_confidence_interval(0.05)), unname(confint(br)["w", ]), tolerance = 1e-3)
+	expect_equal(unname(edi_test_removed_method(inf, "compute_asymp_confidence_interval")(0.05)), unname(confint(br)["w", ]), tolerance = 1e-3)
 })
 
 test_that("fractional-logit class equals the quasi-binomial glm: estimate, SE, interval", {
@@ -47,7 +47,7 @@ test_that("fractional-logit class equals the quasi-binomial glm: estimate, SE, i
 	s <- summary(g)$coefficients["w", ]
 	expect_equal(unname(inf$compute_estimate()), unname(coef(g)["w"]), tolerance = 1e-6)
 	expect_equal(inf$.__enclos_env__$private$get_standard_error(), unname(s[2]), tolerance = 1e-5)
-	expect_equal(unname(inf$compute_asymp_confidence_interval(0.05)), unname(coef(g)["w"] + c(-1, 1) * qnorm(0.975) * s[2]), tolerance = 1e-5)
+	expect_equal(unname(edi_test_removed_method(inf, "compute_asymp_confidence_interval")(0.05)), unname(coef(g)["w"] + c(-1, 1) * qnorm(0.975) * s[2]), tolerance = 1e-5)
 })
 
 test_that("zero-one-inflated beta is close to plain beta regression when there are no boundary values", {
@@ -63,6 +63,7 @@ test_that("g-computation classes report standardized mean differences", {
 		std_diff(function(nd) predict(g, nd, type = "response"), f$x), tolerance = 1e-4)
 	br <- betareg::betareg(y ~ w + x, data = f$d)
 	inf <- K("InferencePropBetaRegr")$new(f$des, verbose = FALSE)
+	edi_test_set_estimand(inf, "marginal_mean_diff")
 	expect_equal(unname(edi_result_strip(inf$compute_estimate(estimand = "marginal_mean_diff"))), std_diff(function(nd) predict(br, nd, type = "response"), f$x), tolerance = 1e-4)
 })
 

@@ -52,7 +52,7 @@ nsnf_build = function(cn) {
 }
 
 nsnf_call = function(inf, method, arg, value) {
-	f = inf[[method]]
+	f = edi_test_removed_method(inf, method)
 	fm = names(formals(f))
 	args = stats::setNames(list(value), arg)
 	if ("B" %in% fm) args$B = 11L
@@ -123,11 +123,11 @@ test_that("shared resampling / exact / likelihood-ratio entry points reject leng
 		}
 		expect_false(is.null(inf), info = paste(cn, "has no fixture"))
 		if (is.null(inf)) next
-		meths = grep(nsnf_shared_method_regex, names(inf), value = TRUE)
+		meths = grep(nsnf_shared_method_regex, edi_test_procedure_method_names(inf), value = TRUE)
 		for (m in meths) {
 			if (paste0(cn, ":", m) %in% nsnf_unguarded) next
-			if (!is.function(inf[[m]])) next
-			for (a in intersect(names(nsnf_bad_values), names(formals(inf[[m]])))) {
+			if (!is.function(edi_test_removed_method(inf, m))) next
+			for (a in intersect(names(nsnf_bad_values), names(formals(edi_test_removed_method(inf, m))))) {
 				for (vn in names(nsnf_bad_values[[a]])) {
 					res = nsnf_call(inf, m, a, nsnf_bad_values[[a]][[vn]])
 					label = paste0(cn, "$", m, "(", a, " = ", vn, ")")

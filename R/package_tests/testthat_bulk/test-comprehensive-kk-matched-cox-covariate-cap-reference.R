@@ -129,7 +129,8 @@ test_that("compute_mc_coverage_truth_simframe forwards inference_params to Simul
 		seen[[length(seen) + 1L]] <<- inference_classes_and_params
 		list(run = function() invisible(NULL))
 	})
-	e$SimulationFrameworkReport <- list(new = function(sim) list(get_results = function() data.frame(estimate = 0.1)))
+	# DECISION-v1.1.0-TODO-299y: long results; the truth reads the estimate row's value.
+	e$SimulationFrameworkReport <- list(new = function(sim) list(get_results = function() data.frame(quantity = "estimate", value = 0.1)))
 	cls <- list(classname = "InferenceSurvivalKKStratCoxPHOneLik")
 	e$compute_mc_coverage_truth_simframe(cls, NULL, "survival", "toy", 0, 8L, real_X = data.frame(a = 1:4),
 		inference_params = list(model_formula = ~ a))

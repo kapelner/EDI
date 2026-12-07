@@ -73,14 +73,14 @@ test_that("a nuisance level with no events: finite treatment estimate and SE mat
 test_that("resampling calls warn once per call, not once per draw, and keep the draws", {
 	f = coxph_nuisance_diverged_fixture()
 	inf = InferenceSurvivalCoxPHRegr$new(f$des)
-	set.seed(1)
-	boot = count_nuisance_warnings(edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 99))))
+	# v1.1.0-TODO-299: explicit seeds (the 1.0.x call with object seed 1 gives the identical interval and draws);
+	# the draws come from the result, not the object's cache (the verbs run on a work object).
+	boot = count_nuisance_warnings(inf$compute_ci(procedure = edi_bootstrap(B = 99, seed = 1L)))
 	expect_length(boot$warnings, 1L)
 	expect_true(all(is.finite(boot$value)))
-	draws = inf$.__enclos_env__$private$cached_values$boot_distr_cache[[1L]]
+	draws = resampled_draws(boot$value)
 	expect_true(sum(is.finite(draws)) >= 95L)
-	set.seed(2)
-	rand = count_nuisance_warnings(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 39))))
+	rand = count_nuisance_warnings(inf$compute_pval(procedure = edi_randomization(r = 39, seed = 2L)))
 	expect_length(rand$warnings, 1L)
 	expect_true(is.finite(rand$value))
 })
@@ -105,10 +105,14 @@ test_that("an unstable treatment variance gives an NA Wald SE with its reason, k
 	inf = InferenceSurvivalCoxPHRegr$new(f$des)
 	local_mocked_bindings(cox_partial_likelihood_treatment_variance_generalized = function(...)
 		list(var = NA_real_, reason = "coxph_treatment_variance_unstable"))
-	res = count_nuisance_warnings(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
-	expect_true(all(is.na(res$value)))
+	# v1.1.0-TODO-305: compute_ci(edi_wald()) is NA with the fit's reason (it used to be a finite interval
+	# from the plain inverse of the near-singular information while the SE was flagged unavailable).
+	res = count_nuisance_warnings(inf$compute_ci(procedure = edi_wald()))
+	expect_true(all(is.na(edi_result_strip(res$value))))
+	expect_identical(attr(res$value, "nonestimable_reason", exact = TRUE),
+		"standard error is unavailable (coxph_treatment_variance_unstable)")
 	expect_length(res$warnings, 1L)
 	expect_match(conditionMessage(res$warnings[[1L]]), "coxph_treatment_variance_unstable", fixed = TRUE)
-	expect_true(is.finite(suppressWarnings(inf$compute_estimate())))
+	expect_true(is.finite(edi_result_strip(suppressWarnings(inf$compute_estimate()))))
 	expect_identical(inf$get_nonestimable_reason(), "coxph_treatment_variance_unstable")
 })

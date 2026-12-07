@@ -39,9 +39,10 @@ test_that("RMST percentile bootstrap CI and the asymptotic fallback are finite o
 	expect_lt(ci[1], est)
 	expect_gt(ci[2], est)
 	set.seed(1)
-	# v1.1.0-TODO-299: on interval-censored data the Wald SE does not exist; procedure = "auto" resolves to the
-	# bootstrap the 1.0.x compute_asymp_confidence_interval() fell back to (explicit edi_wald() is refused,
-	# edi_unsupported_procedure / no_interval_censoring_not_met).
-	ci_asymp = inf$compute_ci(procedure = "auto")
+	# DECISION-v1.1.0-TODO-299x (d): on interval-censored data RMST has no default procedure ("auto", edi_wald()
+	# are refused: edi_unsupported_procedure, no_interval_censoring_not_met); the bootstrap the 1.0.x
+	# compute_asymp_confidence_interval() fell back to is asked for explicitly.
+	expect_error(inf$compute_ci(), class = "edi_unsupported_procedure")
+	ci_asymp = inf$compute_ci(procedure = edi_bootstrap(), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.finite(ci_asymp)))
 })

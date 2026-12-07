@@ -2,7 +2,7 @@ library(testthat)
 library(EDI)
 library(data.table)
 
-# InferenceIncidExactBinomial$compute_exact_two_sided_pval_for_treatment_effect()
+# edi_test_removed_method(InferenceIncidExactBinomial, "compute_exact_two_sided_pval_for_treatment_effect")()
 # was only ever checked at delta = 0 (R/EDI/tests/testthat/test-incidence-exact-binomial.R,
 # the classic McNemar case), never at a nonzero null log-odds-ratio shift, which
 # argument. Under H0: log(OR) = delta_0, the discordant-pair count d_plus follows

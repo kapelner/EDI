@@ -16,7 +16,7 @@ test_that("zero-augmented bootstrap p-value overrides forward min_fraction_usabl
 	des$add_all_subject_responses(y)
 	inf = InferenceCountHurdlePoisson$new(des, model_formula = ~ 1, verbose = FALSE)
 	for (m in c("compute_bootstrap_two_sided_pval", "compute_bayesian_bootstrap_two_sided_pval")) {
-		expect_identical(formals(inf[[m]])$min_fraction_usable_samples, 0.95, info = m)
+		expect_identical(formals(edi_test_removed_method(inf, m))$min_fraction_usable_samples, 0.95, info = m)
 	}
 	expect_error(inf$compute_pval(procedure = edi_bootstrap(B = 20), control = edi_control(min_fraction_usable_samples = 2, show_progress = FALSE)))
 	set.seed(1)

@@ -41,9 +41,9 @@ second one sends a proposed diff.
 
 - the core unified-API files: `R/EDI/R/unified_api_schema.R`, `unified_api_registry.R`, `unified_api_verbs.R`,
   `unified_api_result.R`;
-- `R/EDI/R/unified_api_class_support_generated.R` and its generator
-  `R/package_tests/unified_api_golden/generate_unified_api_class_support.R`: a family that needs a new
-  class-support field asks for it;
+- `R/EDI/R/unified_api_class_support_generated.R` (since Phase 4 item R1 the declared
+  `unified_api_class_support.R`; its one-time generator was deleted in the Phase 4 removal step): a family
+  that needs a new class-support field asks for it;
 - `R/EDI/R/inference_all_abstract.R`, `contracts_mixins.R`, `inference_class_registry.R`;
 - `R/EDI/DESCRIPTION` (Collate) and `R/EDI/NAMESPACE`;
 - the migration map `R/EDI/inst/extdata/unified_api_migration_map.csv`;

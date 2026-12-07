@@ -57,7 +57,7 @@ test_that("an empty confidence set gives NA bounds, a recorded reason and an edi
 		expect_length(ci, 2L)
 		expect_true(all(is.na(ci)))
 		expect_identical(
-			inf$.__enclos_env__$private$cached_values$procedure_failure_reason$compute_exact_confidence_interval,
+			edi_test_removed_method(inf$.__enclos_env__$private$cached_values$procedure_failure_reason, "compute_exact_confidence_interval"),
 			"exact_ci_empty_acceptance_set"
 		)
 		# The estimate and the p-value are unaffected.
@@ -76,7 +76,7 @@ test_that("at a level the test does accept, the same case gives a real interval 
 	expect_gt(p_fn(mean(ci)), 0.01)
 	expect_lte(p_fn(ci[1] - 1e-4), 0.01)
 	expect_lte(p_fn(ci[2] + 1e-4), 0.01)
-	expect_null(inf$.__enclos_env__$private$cached_values$procedure_failure_reason$compute_exact_confidence_interval)
+	expect_null(edi_test_removed_method(inf$.__enclos_env__$private$cached_values$procedure_failure_reason, "compute_exact_confidence_interval"))
 })
 
 test_that("a narrow acceptance set that optimize() misses is found by the grid search, not collapsed to a point", {

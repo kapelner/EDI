@@ -40,7 +40,7 @@ test_that("run_all_inference(save_results_as_JSON = TRUE) warns and leaves files
 		.package = "base",
 		expect_warning(
 			capture.output(res <- s$run_all_inference(screen = TRUE, plots = FALSE, classes = "InferenceAllSimpleAverageDiff",
-				methods = "wald", save_results_as_JSON = TRUE, output_dir = out_dir)),
+				procedures = "wald", save_results_as_JSON = TRUE, output_dir = out_dir)),
 			"jsonlite"
 		)
 	)

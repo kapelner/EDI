@@ -1,28 +1,37 @@
 # v1.1.0-TODO-299 Phase 2 family file (e): the cross-cutting estimate_type / estimand pieces. Owned by
 # the estimate-type / estimand family agent (R/package_tests/unified_api_golden/PHASE2_FILE_OWNERSHIP.md):
 # compute_estimate(procedure = ) tuning of a resampling estimate type. The per-family estimate-type
-# rules are each family's `estimate_type_rule` hook; the per-estimand registry fields
-# (testing_types_by_estimand, delta_shift_by_estimand, no_effect_by_estimand) are generated into the
-# class-support table.
+# rules are each family's `estimate_type_rule` hook; the per-estimand registry fields are the class
+# declarations' (testing_types_by_estimand, families_by_estimand) and the estimand registry's
+# (delta_shift_by_estimand, no_effect_by_estimand; unified_api_estimand.R, Phase 4 item R2).
 
-#' compute_estimate(procedure = ): the tuning spec of a resampling estimate type
-#' (edi_param_bootstrap() for "param_bootstrap", edi_jackknife() for "jackknife_bc").
+#' One estimate type's vocabulary entry (private$estimate_type_vocabulary(), Phase 4 item R3), or NULL.
+#' @keywords internal
+#' @noRd
+edi_estimate_type_info = function(private, type) {
+	private$estimate_type_vocabulary()[[type]]
+}
+
+#' compute_estimate(procedure = ): the tuning spec of a resampling estimate type, the family its
+#' vocabulary entry names in `tuning_family` (Phase 4 item R3: edi_param_bootstrap() for
+#' "param_bootstrap", edi_jackknife() for "jackknife_bc"); a type without one takes no procedure.
 #' @keywords internal
 #' @noRd
 edi_unified_validate_estimate_procedure = function(inf, proc, et, support, where) {
+	info = edi_estimate_type_info(inf$.__enclos_env__$private, et) %||% list()
+	want = info$tuning_family %||% NA_character_
 	if (is.null(proc) || identical(proc, "auto")) {
-		proc = switch(et, param_bootstrap = edi_param_bootstrap(statistic = "estimate"), jackknife_bc = edi_jackknife(), NULL)
-		if (is.null(proc)) return(NULL)
+		if (is.na(want)) return(NULL)
+		proc = info$tuning_default()
 	}
 	spec = edi_as_spec(proc, where)
-	want = switch(et, param_bootstrap = "param_bootstrap", jackknife_bc = "jackknife", NA_character_)
 	if (!identical(spec$family, want)) {
 		edi_stop_invalid_argument(where, "procedure", spec,
 			if (is.na(want)) "\"auto\" (estimate_type = \"raw\" takes no procedure)" else EDI_UNIFIED_FAMILY_SCHEMA[[want]]$constructor,
 			sprintf("The procedure of compute_estimate() is the tuning of estimate_type = \"%s\".", et))
 	}
 	if (identical(want, "param_bootstrap")) spec$args$statistic = "estimate"
-	spec = edi_resolve_spec(inf, spec, if (identical(want, "jackknife")) "se" else "estimate", support)
+	spec = edi_resolve_spec(inf, spec, info$tuning_verb %||% "estimate", support)
 	if (identical(want, "jackknife")) {
 		sv = edi_unified_supported_values(inf, support, spec, "unit", "se")
 		if (!(spec$args$unit %in% sv)) edi_unified_refuse(inf, "jackknife", "estimate", "unit", spec$args$unit, sv, "jackknife_unit_not_supported")
@@ -72,19 +81,20 @@ edi_estimate_context_slots = function() {
 #' @noRd
 EDI_ESTIMAND_ONLY_CONTEXT_SLOTS = c("jackknife_summary", "jack_distr_cache", "bayes_jack_distr_cache")
 
-#' The estimate type in effect: the running call's, else the stored switch.
+#' The estimate type in effect: the running call's, else "raw" (the stored switch and its setter were
+#' removed in v1.1.0-TODO-299 Phase 4).
 #' @keywords internal
 #' @noRd
 edi_effective_estimate_type = function(private) {
-	private$estimate_context$estimate_type %||% private$estimate_type %||% "raw"
+	private$estimate_context$estimate_type %||% "raw"
 }
 
-#' The estimand in effect: the running call's, else the stored switch ("conditional" on classes
-#' without the MarginalEstimand component).
+#' The estimand in effect: the running call's, else "conditional" (the stored switch and set_estimand()
+#' were removed in v1.1.0-TODO-299 Phase 4).
 #' @keywords internal
 #' @noRd
 edi_effective_estimand = function(private) {
-	private$estimate_context$estimand %||% private$estimand %||% "conditional"
+	private$estimate_context$estimand %||% "conditional"
 }
 
 edi_estimate_context_key = function(estimate_type, estimand) paste0(estimate_type, "|", estimand)
@@ -95,8 +105,7 @@ edi_estimate_context_key = function(estimate_type, estimand) paste0(estimate_typ
 #' @keywords internal
 #' @noRd
 edi_estimate_context_stamp = function(private) {
-	list(edi_unified_data_signature(private), edi_unified_state_key(private), private$optimization_alg,
-		private$likelihood_test_variance, private$harden)
+	list(edi_unified_data_signature(private), edi_unified_state_key(private))
 }
 
 #' Move the context-dependent cache slots of the context `from_key` into the store and load the
@@ -174,7 +183,12 @@ edi_estimate_context_enter = function(private, estimate_type = NULL, estimand = 
 #' @keywords internal
 #' @noRd
 edi_reset_fit_state = function(private) {
+	# The once-per-object separation warning flag outlives a fit reset: it records a warning the user has
+	# already seen, not fit state. Without it, a refit after the reset (e.g. under jackknife_bc) warns again
+	# (v1.1.0-TODO-302: KK GEE separation now returns NA, so it refits).
+	warned = isTRUE(private$cached_values$logistic_separation_warned)
 	private$cached_values = list(rand_distr_cache = list(), m_cache = list(), likelihood_test_eval_cache = list())
+	if (warned) private$cached_values$logistic_separation_warned = TRUE
 	if (is.function(private$clear_fit_warm_start)) private$clear_fit_warm_start()
 	for (nm in setdiff(grep("^cached_", ls(private, all.names = TRUE), value = TRUE), "cached_values")) {
 		if (bindingIsLocked(nm, private) || is.function(get(nm, envir = private, inherits = FALSE))) next
@@ -228,24 +242,10 @@ edi_with_estimate_context = function(private, estimate_type = NULL, estimand = N
 	fn()
 }
 
-#' The body of the stored-switch setters (set_estimate_type(), set_estimand()): write the stored
-#' switch and switch the cache partition when the effective context changes (it does not while a
-#' call's context overrides that axis). Values are validated by the setter.
-#' @keywords internal
-#' @noRd
-edi_estimate_context_set_stored = function(private, estimate_type = NULL, estimand = NULL) {
-	from = edi_estimate_context_key(edi_effective_estimate_type(private), edi_effective_estimand(private))
-	if (!is.null(estimate_type)) private$estimate_type = estimate_type
-	if (!is.null(estimand)) private$estimand = estimand
-	edi_estimate_context_swap(private, from,
-		edi_estimate_context_key(edi_effective_estimate_type(private), edi_effective_estimand(private)))
-	invisible(NULL)
-}
-
 #' The estimate of an explicit estimate type (DECISION-v1.1.0-TODO-5b (b)): the class's own
 #' estimate under "raw" (or while a correction is being built from the raw estimate), else the
-#' vocabulary's method for the type, built from the raw estimate and cached in the context's
-#' typed_estimate slot. private$compute_current_typed_estimate() is this with the effective type;
+#' vocabulary's private method for the type (Phase 4 item R3), built from the raw estimate and cached in
+#' the context's typed_estimate slot. private$compute_current_typed_estimate() is this with the effective type;
 #' the resampling worker hooks call it with the type of their call (edi_typed_worker_hook()).
 #' @keywords internal
 #' @noRd
@@ -267,11 +267,11 @@ edi_typed_estimate = function(self, private, type, ...) {
 			sprintf("%s cannot compute estimate_type = \"%s\" for this object: %s",
 				class(self)[1L], type, info$unavailable_reason %||% "not available."), type))
 	}
-	# The named method builds the correction from the raw estimate, so it (and every clone it makes)
-	# runs with compute_estimate() raw.
+	# The named private method builds the correction from the raw estimate, so it (and every clone it
+	# makes) runs with compute_estimate() raw.
 	prev = private$estimate_type_force_raw
 	private$estimate_type_force_raw = TRUE
-	val = tryCatch(self[[info$method]](), finally = private$estimate_type_force_raw <- prev)
+	val = tryCatch(private[[info$private_method]](), finally = private$estimate_type_force_raw <- prev)
 	if (is.null(private$cached_values$typed_estimate)) private$cached_values$typed_estimate = list()
 	private$cached_values$typed_estimate[[type]] = val
 	val

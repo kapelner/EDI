@@ -135,7 +135,7 @@ test_that("SimulationFramework seed: same seed gives same estimates (serial)", {
 			response_type = "continuous",
 			design_classes_and_params = list(DesignFixedBernoulli),
 			inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-				inference_types_and_params = list(asymp_pval = list()),
+				inference_procedures = "wald", quantities = c("estimate", "pval"),
 				n = 10L, Nrep_W = 1L, Nrep_Y_w = 3L, seed = 321,
 				num_cores = 1L,
 				results_filename = f, verbose = FALSE,
@@ -146,7 +146,7 @@ test_that("SimulationFramework seed: same seed gives same estimates (serial)", {
 	}
 	res1 = run_sim()
 	res2 = run_sim()
-	expect_equal(res1$estimate, res2$estimate)
+	expect_equal(res1$value, res2$value)
 })
 
 test_that("SimulationFramework seed: different seeds give different estimates", {
@@ -156,7 +156,7 @@ test_that("SimulationFramework seed: different seeds give different estimates", 
 			response_type = "continuous",
 			design_classes_and_params = list(DesignFixedBernoulli),
 			inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-				inference_types_and_params = list(asymp_pval = list()),
+				inference_procedures = "wald", quantities = c("estimate", "pval"),
 				n = 10L, Nrep_W = 1L, Nrep_Y_w = 5L, seed = seed,
 				num_cores = 1L,
 				results_filename = f, verbose = FALSE,
@@ -167,5 +167,5 @@ test_that("SimulationFramework seed: different seeds give different estimates", 
 	}
 	res1 = run_sim(100)
 	res2 = run_sim(200)
-	expect_false(identical(res1$estimate, res2$estimate))
+	expect_false(identical(res1$value, res2$value))
 })

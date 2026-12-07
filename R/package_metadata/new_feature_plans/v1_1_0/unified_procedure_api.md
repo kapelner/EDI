@@ -83,9 +83,8 @@ inf$get_summary(alpha = 0.05, procedure = "auto", estimate_type = "auto", estima
 
 - `procedure` is a **procedure spec** (§4) or `"auto"` (§5). A character shorthand is accepted for the zero-argument
   case (`procedure = "score"` ≡ `edi_asymp(test = "score")`, `procedure = "bootstrap"` ≡ `edi_bootstrap()`).
-- `estimate_type` is a string (`"raw"`, `"param_bootstrap"`, `"jackknife_bc"`, later `"cox_snell"`, and `"firth"` only
-  if [DECISION-v1.1.0-TODO-5i](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5i) (pending)
-  puts Firth on this axis) or
+- `estimate_type` is a string (`"raw"`, `"param_bootstrap"`, `"jackknife_bc"`, later `"cox_snell"`; Firth is not on
+  this axis: it is a `fit` spec, [DECISION-v1.1.0-TODO-5i](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5i)) or
   `"auto"`. It applies to the estimate and to every procedure that reads it (bootstrap and randomization statistics);
   the likelihood tests ignore it, as ruled for 5a, and say so in the result.
 - `estimand` is `"conditional"` (the class's treatment coefficient), a marginal estimand the class registers
@@ -267,7 +266,8 @@ silently change from 1.0.x for the most common calls (§9 lists the deliberate c
 | `alpha` | 0.05 | constant |
 | `delta` | 0 | constant |
 | `alternative` | "two.sided" | constant; "greater" / "less" where §4b allows |
-| `estimate_type` | "auto" | "raw", always (DECISION-v1.1.0-TODO-299c); Firth and the other corrections are opt-in |
+| `estimate_type` | "auto" | "raw", always (DECISION-v1.1.0-TODO-299c); the corrections are opt-in |
+| `fit` | `edi_ml()` | plain maximum likelihood, the only fit in v1.1.0; `edi_firth()`, `edi_median_br()`, `edi_ridge(lambda = )` / L1 / elastic net arrive in v1.4.0 (DECISION-v1.1.0-TODO-5i, `release_v1_4_0.md` TODO-14) |
 | `estimand` | "auto" | "conditional" (today's default on every class) |
 | `procedure` (CI, p-value) | "auto" | the class's registry `default_procedure`: `edi_wald()` for likelihood / GLM / Cox / quantile classes (what `testing_type = "wald"` gives today); the class's own test for model-free classes (log-rank, Gehan–Wilcoxon, KM difference, RMST, sign and rank tests); `edi_exact()` for the exact classes; `edi_randomization()` for `InferenceRandCustom`-style classes with no model |
 | `procedure` (SE) | "auto" | `edi_wald()`'s SE; classes with no Wald SE fall back to `edi_jackknife()` if registered, else refuse |
@@ -283,7 +283,7 @@ silently change from 1.0.x for the most common calls (§9 lists the deliberate c
 | `edi_randomization(type, statistic)` | "auto" | `type`: "standard"; `statistic`: the class's 1.0.x statistic ("estimate" or "class_statistic"), or "studentized" where v1.1.0-TODO-289 makes it the default |
 | `edi_randomization(ci_search)` | "auto" | today's `ci_search_control = NULL` |
 | `edi_jackknife(unit)` | "auto" | today's `unit = "auto"` |
-| `seed` | "auto" | the object's seed (`set_seed()` / the constructor's seed); if none was set, one integer is drawn from the session RNG **once per object** and stored, so every resampling call on the object uses the same stream unless given its own seed. This makes a bare p-value and a bare CI use the same draws, so they agree |
+| `seed` | "auto" | the object's seed (`set_seed()` / the constructor's seed), else the design's seed (DECISION-v1.1.0-TODO-299ag); if neither was set, one integer is drawn from the session RNG **once per object** and stored, so every resampling call on the object uses the same stream unless given its own seed. This makes a bare p-value and a bare CI use the same draws, so they agree |
 | `edi_control(show_progress)` | `interactive()` | |
 | `edi_control(num_cores)` | the object's setting | |
 
@@ -415,7 +415,7 @@ defunct stub that stops with a classed `edi_defunct_procedure_method` error nami
 - [ ] TODO-6: Per-call `estimate_type` and `estimand` threaded into the worker hooks and the marginal-estimand
   paths; delete the stored switches (`estimate_type`, `estimand`) and the constructor argument (revision of 5a / 5b);
   registry entries for each family's supported estimands. Tests carried over from `test-estimate-type-switch-drives-estimate-and-resampling.R`.
-- [ ] TODO-7: Remove every old public procedure method, setter and the constructor's `estimate_type` argument;
+- [x] TODO-7 (done 2026-12-07, Phase 4 removal step; R7 gate follows): Remove every old public procedure method, setter and the constructor's `estimate_type` argument;
   add the defunct stubs and the old → new migration table (one map drives both). Test: every stub errors with
   `edi_defunct_procedure_method` and its message names a replacement that runs.
 - [ ] TODO-7b: One-sided p-values per §4b: the signed statistic and single-tail rule in each family's private
@@ -487,12 +487,20 @@ spec values or `estimate_type` entries; these seven changes keep that true after
   (`edi_schema_arg()`, `edi_validate_call()`); each registered estimand declares its argument list, as a family does.
   A bare string is shorthand for `edi_estimand(<string>)` with every argument "auto" (so `estimand = "marginal_risk_diff"`
   keeps working). The resolved estimand spec, arguments included, enters the memo key and prints in `procedure_used()`.
-  Rule for where a parameter lives: one that changes the fitted model (`moderator`, arm choices, penalties) is a
-  constructor argument in the state key (R5); one that selects a target from one fit (time point, RMST horizon `tau`,
+  Rule for where a parameter lives: one that changes the fitted model (`moderator`, arm choices) is a
+  constructor argument in the state key (R5), except the fit method (Firth, penalties), which is the per-call `fit`
+  spec (DECISION-v1.1.0-TODO-5i); one that selects a target from one fit (time point, RMST horizon `tau`,
   quantile level, subgroup level, competing-risk cause, reference exposure, target population) is an estimand argument.
   Examples: `edi_estimand("survival_diff_at", time = 12)`, `edi_estimand("subgroup", level = "A")`. Phase 4 builds the
   spec and registers today's estimands (none takes an argument yet); parameterised estimands are added by the plans
   that need them. RMST `tau` stays a constructor argument until such a plan moves it.
+  **Randomization shift from the estimand (DECISION-v1.1.0-TODO-299t (c), owner 2026-12-06).** `shift` is removed from
+  `edi_randomization()` and `edi_rand_bootstrap()`; the sharp-null shift is the resolved estimand's scale (additive for
+  differences, multiplicative for ratios, logit for odds ratios). Invariant, checked by a test over every class and its
+  default estimand: the derived shift equals the 1.0.x "auto" transform (`edi_rand_auto_shift()` by response type), so no
+  golden randomization value changes. Where they differ today (classes refused for a scale mismatch, e.g. RMST,
+  Gehan–Wilcox) the class keeps its 1.0.x behaviour pending a ruling. `rand_shift_domain` moves to the estimand
+  registry; migration-map rows for `transform_responses` / `shift` become "removed; set by the estimand".
 - **R3. Estimate-type entries on private implementations (Phase 4, plan TODO-6).** Each `estimate_type` vocabulary
   entry (`inference_all_abstract.R`) becomes `{private_method, se_method (or NULL: use the raw SE), returns_vector,
   nests_resampling, families}`; `method` no longer names a public method (`compute_jackknife_estimate`,
@@ -505,7 +513,7 @@ spec values or `estimate_type` entries; these seven changes keep that true after
   later exposure, `event_type`, `treatment_received`, mediators, observed-outcome indicators), so a new role is one
   registration. Test: changing any registered role misses the memo.
 - **R5. Model-defining constructor arguments in the state key (Phase 4).** Every constructor argument or object-level
-  option that changes fitted values (fit penalties such as Firth or ridge, `moderator`, `tau`, arm choices, jitter
+  option that changes fitted values (`moderator`, `tau`, arm choices, jitter
   replicates, multistart settings) is returned by `unified_state_key()` and so enters both the memo key and the
   cross-object resolution cache; `optimization_alg` / `harden` move there too. Test: a registry check that every
   such constructor argument appears in the state key.
@@ -674,5 +682,228 @@ Status:
   `edi_param_bootstrap(statistic = "lik_ratio")` p-value and CI (CI needs a rule for which inverted delta's draws),
   `compute_estimate(estimate_type = "param_bootstrap")`, `edi_asymp(test = "lik_ratio_bartlett_approx")`. Stratified
   `--per 1` gate (3,510 cases): 7 fail, all asymptotic score / LR / gradient tests via a `testing_type` setter on
-  ContinLin, ContinOLS, OrdinalKKGLMM, WeibullRegr (rel 0.001-0.026), independent of family (e)'s change; under
-  investigation (agent H). Suite / SimulationFramework long-format reshape (DECISION-v1.1.0-TODO-299y) started (agent G).
+  ContinLin, ContinOLS, OrdinalKKGLMM, WeibullRegr (rel 0.001-0.026), independent of family (e)'s change. Agent H:
+  all 7 are DECISION-v1.1.0-TODO-299i cases (old `compute_asymp_*()` ignores the testing_type setter; the verb equals
+  the golden value of the named `compute_<test>_*` method) that the 12-04 stratified pick never sampled; added to
+  `accepted_golden_exceptions.csv` (112 rows). About 88 more such siblings exist in the full golden (ContinLin, ContinOLS,
+  Count KKCondPoissonOneLik / KKHurdlePoissonOneLik / Poisson, OrdinalKKGLMM, DepCensTransformRegr, WeibullRegr; the
+  Count ones need a check for the design-conservative combination). Before the Phase 4 `all` gate: replace per-id
+  acceptance for this pattern with a gate rule that compares such a case to the golden value of the named method. Suite / SimulationFramework long-format reshape (DECISION-v1.1.0-TODO-299y) started (agent G).
+- DECISION-v1.1.0-TODO-299r fix applied 2026-12-06 (randomization CI fallback at 1 - alpha; NEWS). Gate on all 92 ok
+  `compute_rand_confidence_interval` golden cases: 91 pass_exact, 1 fail (`InferenceCountNegBin` 263450d34d8ae94e, upper
+  bound 0.9058 golden vs 0.9208 today); the fallback never fired there (checked with the 1.0.x level restored), and the
+  old method today equals the verb, so the old method drifted after capture (cause not traced). NegBin recaptured
+  (160 cases, 2 changed; capture time limit now settable via `EDI_GOLDEN_TIME_LIMIT`, the 92 s case exceeded 60 s).
+  299x (d) implemented: interval-censored RMST / KM difference refuse "auto" (no default procedure).
+- Agent C (testthat rewrite) reported 2026-12-06. Parse-tree rewriter and runners in
+  `R/package_tests/unified_api_migration/` (rewriter self-test 64/64). Old-method calls in its scope: 3,431 in 585 files
+  before, 1,310 in 271 files after. Per-file runs (599 files): expectations passed 56,668 before, 60,577 after; 9 tests
+  in 7 files newly fail: 2 are agent A's (`test-sequential-nonparam-bootstrap-disabled.R` refusal text;
+  `test-estimand-no-effect-value-centering.R` delta = 1 on risk ratio, refused under 299l), 5 are unchanged from
+  be8d5bd8 and fail from drift (`test-exact-incidence-migration-baseline.R`, `test-kk-gee-logistic-separation-na-wald.R`,
+  `test-kk-gee-separation-ordinal-and-jackknife.R`, `test-rand-custom-statistic-length-and-ci-refusal.R`,
+  `test-resampling-extension-contracts.R`). Blocks that failed under the verbs were reverted to the old text and listed in
+  `residue_reverted_blocks.csv` (330 rows, 161 files: 103 read private caches, 77 refused, 45 value change, 23 error,
+  22 old error text, 20 warning count, 15 environment, 17 whole files). Phase 4 test deletions:
+  `phase4_test_deletions.csv` (58 rows). Note: commit 124770d7 already contains C's mid-run test edits. Open findings
+  for Phase 4 (coordinator to triage; none filed yet): (1) registry lists only bayesian weights for KK bootstrap
+  classes although multinomial works; (2) PropGCompMeanDiff refuses `edi_wald()` and AllKKWilcoxIVWC the jackknife,
+  where 1.0.x returned values; (3) unregistered test subclasses are refused; (4) refusals give the registry's generic
+  reason, not the class-specific one; (5) a repeated KM-median verb call warns twice; (6) private caches are not left
+  on the object (only `attr(result, "diagnostics")`); (7) callr-subprocess tests need a reinstall. Migration-map gaps:
+  `scratchpad/phase3/C/proposed_migration_map_changes.md` (`approximate_rand_bootstrap_*` args; `debug`,
+  `min_group_n`, `max_resample_attempts`; a public accessor for `get_supported_*`).
+- Agent G (Suite / SimulationFramework long format, DECISION-v1.1.0-TODO-299y and -299aa) reported 2026-12-06. Long
+  table via `get_results()`, wide view via `get_results(wide = TRUE)` (print / HTML / plots / combined evidence read
+  it); SimulationFramework same columns plus rep / truth / covered. 299aa (a) and (b) built; (c) one seed per request
+  (switch `EDI_INFERENCE_SUITE_SEED_PER_REQUEST`) and (d) subsampling / m-out-of-n refused, both built as recommended
+  pending the ruling. Before/after: 0 deterministic cells differ; 67 resampling p-values differ (seed keyed by request
+  id); simulation 24/24 rows match to 1e-8. Tests: 125 owned files 7,774 expectations, failures all outside the schema
+  (7 mirai socket tests blocked by the sandbox; mc-registry roster labels; 299l delta = 1; TODO citations in other
+  files; contin-kk-glmm / param-bootstrap simulator files owned elsewhere); Suite cases 01-33 516/516; 49 simulation
+  bulk files 1,231/1,231. Bugs fixed on the way: `summarize()` power NA (data.table `alpha` column capture); minimum-B
+  checks counting refused tasks. Judgment calls filed as DECISION-v1.1.0-TODO-299ab; verb refusals of 1.0.x procedures
+  (agent C finding 2, plus finding 1) filed as DECISION-v1.1.0-TODO-299ac. Phase 4 must regenerate Rd / NAMESPACE
+  (new R6 method `get_results`), the stale inventory CSVs listing `inference_types_and_params`, and the mc-registry
+  roster expectations.
+- Phase 3 gate check 2026-12-06 (calls `$<removed method>(` from the migration map, comment lines excluded): vignettes,
+  R benchmarks, `scripts/`, `inst/` and `package_tests` scripts 0 (the 147 hits in `package_tests/todo5[56]_*` are
+  gitignored 2026-10-16 snapshots). Package R code 92 calls in 30 files: the Phase 2 families, verbs and class
+  internals that wrap the old methods, which Phase 4 removes or renames. Tests 1,014 calls (testthat 401 in 80 files,
+  bulk 613 in 162): agent C's residue. Gate not met on tests; the residue is either Phase 4 deletions
+  (`phase4_test_deletions.csv`) or blocks waiting on verb / registry fixes (C findings 3-6, DECISION-v1.1.0-TODO-299ac).
+- Phase 3 test-residue agent done 2026-12-06. Verb fixes (registry / wald_asymp / verbs; new test
+  `test-unified-api-refusal-reasons-and-subclass-support.R` 38/38): refusals carry the class / design reason and 1.0.x
+  condition classes (generic kept in `registry_reason`); KM-median warns once per call (the p-value dispatch's second
+  run for `test_statistic()` re-warned); unregistered subclasses take the ancestor's entry with a live capability
+  overlay; `compute_estimate()` carries `procedure_failure_reason`. 95 of 330 residue blocks migrated; same 181 files
+  48 failures before and after (pre-existing drift), no newly failing test. Residue 235 rows by status: other 137
+  (68 behaviour, 34 value unchecked vs seed rule, 10 risk-ratio delta (299l), 9 no-Wald-SE classes where the verb
+  errors in `get_standard_error()` but 1.0.x returned NA (verb bug: should be nonest, Phase 4), 11 drift, 5 misc),
+  needs_design 55 (DECISION-v1.1.0-TODO-299ad), decision_299ac 22, callr_reinstall 16, phase4 5. Untraced:
+  `compute_ci(alpha = 0, procedure = edi_randomization())` errors "attempt to apply non-function" instead of the
+  schema refusal (`test-quantile-rand-ci-coverage.R`). Test-call count in residue files 1,172 -> 1,011.
+- Owner 2026-12-06: there is no v1.0.7 branch; all work, including this refactor, stays on the current branch
+  (`dev-1.0.6`). The earlier question whether v1.0.7 is cut from a branch without the refactor is closed.
+- DECISION-v1.1.0-TODO-299ad (b) ruled yes 2026-12-06 (owner): parametric-bootstrap results carry their run diagnostics (B, n_success, n_failure, n_extreme, deterministic / reused-worker flags) in `attr(, "diagnostics")`; (a), (c), (d) still open.
+- DECISION-v1.1.0-TODO-299ad (d) ruled yes 2026-12-06 (owner): a jackknife_bc refusal on a class with a declared jackknife reason raises `edi_unsupported_procedure_error` with that reason, keeping `edi_estimate_type_not_supported` as a second condition class.
+- DECISION-v1.1.0-TODO-299ad (c) ruled 2026-12-06 (owner): drop the list-valued `m` / `b` selector form. Specs take "auto" (fixed n^0.7 rule) or a number; the minimum-volatility selectors `select_optimal_b_subsampling()` / `select_optimal_m_out_of_n_bootstrap()` stay public and are the two-step replacement. Phase 4: remove the `is.list(b)` / `is.list(m)` branches with the old methods; NEWS entry under removed behaviour. Only (a) of 299ad remains open.
+- 299ad (c) recorded. Coordinator correction 2026-12-06: the 9 no-Wald-SE residue blocks (verb errors in `get_standard_error()`, 1.0.x overrides returned NA) wait on DECISION-v1.1.0-TODO-272d (error vs NA-with-reason on a missing SE), not a Phase 4 bug fix; the residue agent was told not to change it.
+- DECISION-v1.1.0-TODO-299aa (c) ruled yes 2026-12-06 (owner: "yes, share seed"): one seed per request, as built by agent G; only (d) remains open.
+- DECISION-v1.1.0-TODO-299aa (d) ruled yes 2026-12-06 (owner: "yes, too slow"); 299aa fully ruled and moved to COMPLETED_DECISIONS.
+- DECISION-v1.1.0-TODO-299ac investigated 2026-12-06 (see the pending section): (1) KK bootstrap refusals come from the generated class-support table harvested only on KK14 fixtures (design-gated capability; verb checks values against the static table but the capability live); (2) PropGCompMeanDiff lacks "wald" because the Wald component is not composed (R6 name collision) although it implements the HC0 delta sandwich, and its auto default became randomization; (3) AllKKWilcoxIVWC jackknife is a deliberate 2026-12-03 registry exclusion.
+- 299ad (b), (c), (d) implemented 2026-12-06 (residue agent): param-bootstrap run diagnostics on `attr(, "diagnostics")$param_bootstrap` / `$param_bootstrap_estimate` (fields of 1.0.x `get_last_param_bootstrap_diagnostics()`); a list-valued `m` / `b` refused with the two-step hint (4 blocks rewritten as two steps, 10 added to Phase 4 deletions); `jackknife_bc` refusal carries the class jackknife reason. New test `test-unified-api-param-bootstrap-run-diagnostics.R` 34/34; 36 files 0 failures before and after. Residue 235 -> 208 (other 129, decision_299ac 22, needs_design 17, callr_reinstall 16, phase4 15, decision_272d 9); old-method calls in residue files 976. The alpha = 0 crash is a test mock without verbs, not a verb bug. Open small question: under the verbs every resampling call is seeded, so a seedless (non-deterministic) parametric-bootstrap run is no longer possible; agent recommends accepting and deleting that test in Phase 4.
+- DECISION-v1.1.0-TODO-299ae ruled 2026-12-06 (owner): parametric-bootstrap runs always seeded under the verbs; the seedless test is on phase4_test_deletions.csv.
+- DECISION-v1.1.0-TODO-299ac ruled 2026-12-06 (owner, "restore all"): KK multinomial bootstrap via live value checks + wider harvest; PropGCompMeanDiff declares "wald"; AllKKWilcoxIVWC jackknife-replicate test leg restored through the worker path, jackknife inference stays refused as in 1.0.x. Implementation agent dispatched.
+- DECISION-v1.1.0-TODO-299ad (a) ruled 2026-12-06 (owner): keep (i), unregistered subclasses use the nearest registered ancestor's entry with the live overlay (already built); 299ad closed. DECISION-v1.1.0-TODO-272e closed the same day (Phase 4 deletes the wrappers).
+- DECISION-v1.1.0-TODO-299ab ruled 2026-12-06 (owner): all 11 long-format choices confirmed as built.
+- DECISION-v1.1.0-TODO-272d ruled 2026-12-06 (owner): (b′) missing / zero / non-finite SE -> NA edi_result with nonestimable_reason in every family, never an error; NEWS entry. Implementation queued after the 299ac agent (same files).
+- DECISION-v1.1.0-TODO-5i ruled 2026-12-06 (owner): (c), a per-call `fit` argument on every verb taking a spec object (`edi_ml()` default, `edi_firth()`, later `edi_median_br()`, `edi_ridge(lambda = )` / L1 / elastic net); in the memo key; each fit declares per class / procedure support in the registry. §3 and the §5 defaults table updated; R5 no longer lists fit penalties as constructor arguments. Firth implementation is `firth_penalties_report.md` (v1.1.0-TODO-5 step 4).
+- DECISION-v1.1.0-TODO-299ac implemented 2026-12-06 (299ac agent). (1) The bootstrap family's value subsets for its design-gated schemes come from the live object: the validator's ctx gains `has_cap()` (= `edi_unified_has_capability()`, the capability gate's answer); `weights` and every `type` subset (ordinary / Bayesian / m-out-of-n / subsampling, `edi_unified_bootstrap_type_values()`) read the object's own lists when it offers the scheme on its design, the static table being the fallback. `generate_unified_api_class_support.R` now harvests over the golden fixture plus every other base design kind the golden harness knows and DesignFixedBinaryMatch; regenerated table: 47 KK-matching classes gain nonparametric_bootstrap / randomization_bootstrap(_ci) and their type lists and method defaults, no other class changes. (2) `EDI_INFERENCE_CLASS_CAPABILITIES$InferencePropGCompMeanDiff = "wald"` plus the generator's `ASYMP_NATIVE_DECLARED`: default procedure `asymp:native` (compute_asymp_*(), the 1.0.x HC0 sandwich with its error-to-NA wrapper), default SE the sandwich Wald; `edi_wald()` runs compute_wald_*() (same sandwich, same values, no wrapper). (3) AllKKWilcoxIVWC jackknife inference stays refused; the test's replicate leg runs `approximate_jackknife_distribution_beta_hat_T_private()`. All 22 decision_299ac residue blocks migrated and set to done (8 files, 38 tests, 185 expectations; the only failures are the 2 of the pre-existing non-299ac block "KK risk-ratio p-values reject a missing null value", a message drift). 22 test-unified-api-*.R files: 147 tests, 1 failure (a literal `assertChoice(alternative, c(...))` in another session's uncommitted inference_all_abstract_rand.R). Registry / gcomp set (20 files): 12 failures, all pre-existing and outside this change (test-sequential-nonparam-bootstrap-disabled.R expects "does not support" but gets the design_restriction text; the migration harness's custom-randomization legacy status).
+- 2026-12-06 (owner): the correction plans (Cox-Snell, Cordeiro-McCullagh, score / gradient / Bartlett, Firth) moved to v1.4.0-TODO-14; v1.1.0 adds `fit = edi_ml()` (the only value) to every verb. Implementation queued with DECISION-v1.1.0-TODO-272d.
+- 2026-12-06 (test-fix agent): 12 test failures fixed in the tests, no source change. (1) `test-sequential-nonparam-bootstrap-disabled.R` (11): the verbs refuse `edi_bootstrap()` / `edi_rand_bootstrap()` on dependent sequential designs at the capability gate (`edi_unified_raise_capability()`, reason `design_restriction`, "resampling subjects ... does not reproduce a sequential design"), not with the 1.0.x "does not support" text; the expectations now match the condition class `edi_unsupported_procedure_error` plus `reason == "design_restriction"` through a local helper. (2) `test-inference-migration-harness.R` (1): the legacy RandomizationTest-only custom class's incidence p-value is "ok" because DECISION-v1.0.6-TODO-303 (a) (1544ea8d) removed the `randomization_incidence_not_supported` refusal, not because of the regenerated class-support table; correct behaviour, so the test now expects "ok" on both sides and equal p-values. Both files pass (sequential 204/204, harness 42/42).
+- 2026-12-06 (272d / 5i implementation agent): DECISION-v1.1.0-TODO-272d (b′) and DECISION-v1.1.0-TODO-5i built. (1) Missing SE: `edi_unified_wald_na_guard()` (unified_api_family_wald_asymp.R) wraps the `edi_wald()` CI / p-value (class SE and jackknife SE) and `edi_asymp(test = "native")`; it catches only the 1.0.x missing-SE errors (`get_standard_error()` "... to support Wald-type inference", partial PO "could not compute a finite model-based standard error"; refusals and argument errors still raise), returns the 1.0.x NA through `edi_wald_na_explained()` (one `edi_wald_unavailable_warning` per call), and on an all-NA value from a finite estimate probes the SE (cached `s_beta_hat_T`, `get_standard_error()`, or the jackknife summary). `compute_se()` under `edi_wald()` and `edi_jackknife()` turns a missing / zero / non-finite SE into NA. Reason text: "standard error is unavailable / is zero / is not finite" with the class diagnosis in parentheses (`edi_wald_na_reason()`); the dispatch's reason goes ahead of the fit's in `edi_unified_verb_compute()`. NEWS entry. The 9 `decision_272d` residue blocks can now be migrated (not done here). (2) `fit`: `edi_ml()` (class `edi_fit_ml` / `edi_fit`, not an `edi_spec`), `edi_as_fit()` validation (an `edi_invalid_argument` naming edi_ml()), `fit = edi_ml()` on compute_se / compute_pval / compute_ci / get_summary and on the compute_estimate wrapper; in `edi_unified_memo_key()` via `edi_unified_fit_key()` and recorded as `attr(result, "fit")`. Suite / SimulationFramework do not take it yet. Needs roxygenize for `export(edi_ml)`, `S3method(format/print, edi_fit)` and the Rd. Tests: `test-unified-api-missing-se-returns-na-with-reason.R`, `test-unified-api-fit-argument-ml-default.R` (12 tests, 135 expectations, 0 failures); all 24 test-unified-api-*.R: 159 tests, 1 failure (the known literal choice list in inference_all_abstract_rand.R).
+- 2026-12-06 (final Phase 3 test-residue pass): 131 residue rows worked (`residue_reverted_blocks.csv`): 88 done, 29 phase4
+  (25 blocks appended to `phase4_test_deletions.csv`), 8 needs_owner, 6 suspected_bug. By category: refusals / errors 38
+  (33 done: 299l delta refusals, 299x interval-censored refusals, 299ac gaps already fixed, refusal class + reason instead
+  of 1.0.x text; 5 phase4); value differs 38 (29 done, mostly an explicit spec seed or the memo turned off where a test
+  stubs private methods; 6 suspected_bug, 1 needs_owner, 2 phase4); decision_272d 9 done (272d built); needs_design 17
+  phase4 (299ad (b): t0s_rand / debug / worker internals); old error text / warning counts 29 (17 done, 7 needs_owner,
+  5 phase4). Source fixes: (1) `edi_unified_validate_cached()` restores the session RNG and drops the object seed when
+  validation fails (a refused call drew the auto seed); (2) `edi_unified_control_args()` keeps `min_fraction_usable_samples`
+  for intervals (an explicit cap was ignored by every subsampling / m-out-of-n CI); (3) the bootstrap / subsampling
+  `draws_plan` hooks pass `reimpute_missing_vals_each_resample = TRUE` (compute_se() and resampled_draws() ignored it);
+  (4) `edi_unified_check_delta()` applies `EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED`'s "wald" entries to `edi_wald()` (the
+  sign test returned p 0.744 at delta 0.3 against the 2026-12-03 ruling); (5) `edi_unified_verb_estimate()` muffles the
+  jackknife-bias call's duplicate NA warning (jackknife_bc warned twice); (6) `edi_unified_probe_wald_se()` keeps the
+  reason the call recorded (the RR jackknife's specific reason was overwritten by the generic one). Suspected bugs (tests
+  left on the old methods): CoxPH and ZOIB-marginal Wald paths (1.0.x `compute_asymp_*()` vs `compute_wald_*()`, which
+  `edi_wald()` runs, disagree: a finite CoxPH CI with the SE flagged unavailable; ZOIB marginal CI [-0.073, 0.315] vs
+  [0.048, 0.194] while `compute_se()` agrees with the narrow one); seed = "auto" ignores the design seed (TODO-112: rand
+  p-value no longer follows it, and the auto draw consumes the global RNG). Owner question filed:
+  DECISION-v1.1.0-TODO-299af (once-per-object warnings become once per call for isolated resampling verb calls; 8 blocks).
+  Behaviour note: an explicit `shift = "multiplicative"` on a count with zeros now runs (registry predicate allows zeros
+  for counts) where 1.0.x refused `transform_responses = "log"`. Tests: 60 changed files 358 tests 16,353 expectations,
+  9 failing tests, all pre-existing in blocks outside the residue rows (299l / message drift in 3 risk-ratio files, a private stub
+  signature in the non-param-boot driver file, 2 RMST blocks); the 24 test-unified-api-*.R files 159 tests 5,135
+  expectations, 2 failing (the known literal choice list; the OLS score-statistic refusal, stale against the concurrent
+  v1.1.0-TODO-300 work). Residue now: done 110, phase4 45, other 23 (reads private state 7, whole file 16, untouched),
+  callr_reinstall 16, needs_owner 8, suspected_bug 6.
+- 2026-12-06 (owner request): the residue pass's suspected bugs filed. The two Wald-path disagreements (Cox unstable
+  treatment variance; ZOIB `marginal_mean_diff`) are v1.1.0-TODO-305, to fix before Phase 4 deletes
+  `compute_asymp_confidence_interval()`. The `seed = "auto"` / design-seed question is
+  DECISION-v1.1.0-TODO-299ag (pending). Phase 3 closes once 299af and 299ag are ruled; v1.1.0-TODO-305 gates Phase 4.
+- 2026-12-06: DECISION-v1.1.0-TODO-299ag ruled (a). `edi_unified_object_seed()` falls back to the design seed; §5
+  row, `?edi_wald` `seed`, the reproducibility vignette and NEWS updated. Golden re-check of design-seeded cases and
+  the two `test-rand-seed-reproducibility.R` blocks follow.
+- 2026-12-06: DECISION-v1.1.0-TODO-299af ruled (a), once per resampling call; documented in `?Inference`
+  ("Warnings under the unified verbs") and NEWS. The 8 `needs_owner` residue blocks follow.
+- 2026-12-06: 299ag golden re-check. No golden case is affected: capture and comparator set `inf$set_seed()` on every
+  case, so "auto" still resolves to the Inference seed (0 changed, 0 re-referenced, 0 flagged). Verified on 1,498 MC
+  cases (cheapest per class x method, spec seed left "auto"): 0 fail. With the Inference seed cleared, 120 sampled
+  cases resolve to the design seed, equal to an explicit `seed = <design seed>` run in all 120 (deterministic parts
+  unchanged, draws differ). `test-rand-seed-reproducibility.R` on the verbs (whole file, 10/10); the residue rows are
+  `done`. Unified API tests: 24 files, 3,327 pass, 1 fail, from a concurrent edit (literal `assertChoice(alternative,
+  c(...))` in `inference_all_abstract_rand.R`).
+- 2026-12-06: 299af, the 8 `needs_owner` residue blocks are on the verbs and `done`. Counts are once per resampling
+  call, none per draw. 6 files, 190 pass, 0 fail.
+- 2026-12-06: **Phase 3 closed** (owner request; coordinator check). Residue 208 rows: done 123, phase4 45, other 22
+  (private-state readers and whole-file reverts, removed or rewritten with the Phase 4 deletions), callr_reinstall 16
+  (need an installed build; rerun after the Phase 4 install), suspected_bug 2 (v1.1.0-TODO-305, in progress as the
+  first Phase 4 item). 24 test-unified-api-*.R files 3,327 pass, 1 fail (another session's literal choice list at
+  inference_all_abstract_rand.R:1419, which the Phase 4 static check covers). 299ag golden re-check: 0 cases affected
+  (every golden case sets an Inference seed); 1,498 MC cases rerun with seed "auto", 0 fail. Phase 4 started:
+  v1.1.0-TODO-305, then R1 / R4 / R5 in parallel; R2 / R3, the removal and the R7 gate follow.
+- 2026-12-06: **v1.1.0-TODO-305 done.** ZOIB (marginal_mean_diff) and CoxPH (unstable treatment variance) now give `compute_ci(edi_wald())` = estimate ± q · `compute_se()` or NA with the SE's reason (class `get_standard_error()` overrides; no core edit); audit of 139 golden (class, estimand) pairs + 23 marginal pairs x 5 seeds found no other split; residue suspected_bug rows 2 -> 0; 3 ZOIB-marginal golden cases now NA (need accepted exceptions).
+- 2026-12-06 (coordinator): v1.1.0-TODO-305 accepted. 3 ZOIB marginal golden cases (90670a00a343debe,
+  b53f8e2e164042b5, e020abb95796ceec) added to `accepted_golden_exceptions.csv` (now NA with reason; the old value used
+  the conditional SE). `test-zoib-uncentred-covariate-ones-without-zeros-ci-and-flag.R` expectation updated to the
+  DECISION-v1.0.7-TODO-182 warn-every-call rule (50 pass). Residue suspected_bug rows: 0.
+- 2026-12-06: **Phase 4 R1 / R4 / R5 done** (one agent; no old method or generator input deleted). **R1:** the
+  class-support table is declared per class in `R/EDI/R/unified_api_class_support.R` (replaces
+  `unified_api_class_support_generated.R`; DESCRIPTION Collate updated): 103 `edi_declare_class_support("<class>",
+  <field> = ...)` calls (fields checked against `EDI_UNIFIED_CLASS_SUPPORT_FIELDS`, 37), `method_defaults` as
+  `edi_class_support_method_defaults(<methods>, overrides = )` over the shared `EDI_UNIFIED_METHOD_DEFAULTS` (41 methods);
+  `EDI_UNIFIED_CLASS_SUPPORT` is built from them and is `identical()` to the last generated table (frozen in
+  `tests/testthat/fixtures/unified_api_class_support_frozen.R`; refresh it after a deliberate declaration edit). The
+  subclass overlay and `edi_unified_live_support()` read the private gates (`get_supported_testing_types_with_bartlett`
+  / `_impl`, `get_supported_information_preferences_impl`; equal to the public getters on all 103 classes) and
+  `EDI_UNIFIED_LIVE_SUPPORT_DEFAULTS`, not `compute_rand_two_sided_pval()` formals or `compute_asymp_log_rank_*`. The
+  generator is marked a one-time migration tool, writes only to `$EDI_CLASS_SUPPORT_HARVEST_OUT` / tempdir and diffs
+  against the declarations. **R4:** `edi_register_data_role()` (`unified_api_verbs.R`); registered y, w, X, dead, y_L,
+  y_R, cluster_ids (design cluster column); no per-subject weights exist in any class yet. **R5:**
+  `EDI_UNIFIED_MODEL_STATE` (26 entries: harden, optimization_alg, smart_cold_start_default, model_formula, tau /
+  rmst_tau, use_rcpp, max_resample_attempts, the GLMM bounds, hurdle / zero / zero-one formulas, rlm method, nonparallel, prob clips, reference,
+  se_est_num_vectors, GLS fast paths, variance fallbacks, custom statistics, fit_seed for the log-gamma frailty fits) plus
+  `EDI_UNIFIED_NON_MODEL_CTOR_ARGS` (6) cover every constructor argument of the 104 exported classes; the default
+  `private$unified_state_key()` returns that state, and memo / pool / draws / resolution / estimate-context keys read it
+  (the separate `optimization_alg` / `harden` terms are gone; `likelihood_test_variance` stays until R7). New tests
+  `test-unified-api-class-support-is-declared.R` (6 tests, 351 expectations) and
+  `test-unified-api-memo-key-data-roles-and-model-state.R` (8 tests, 281), both pass. The 24 existing
+  test-unified-api-*.R files (NOT_CRAN): 5,139 expectations, the same 2 pre-existing failures before and after (literal
+  choice list in inference_all_abstract_rand.R; KK CLMM `statistic = "score"`, v1.1.0-TODO-300). Golden sample (250
+  cases, 93 classes x 48 methods): identical verdicts and diffs before and after. For the removal step: `method_defaults`
+  and the fields `rand_pval_has_type` / `rand_pval_has_alternative` / `has_log_rank_test` / `asymp_native` are keyed on
+  old method names / features (rekey by family); family-file formals probes remain (`edi_unified_bootstrap_method_formals()`,
+  `edi_unified_supported_shifts()`, `edi_unified_assert_rand_bootstrap_one_sided()`, the KK CLMM `type` probe in
+  unified_api_family_randomization.R); delete the generator and its README / PHASE2_FILE_OWNERSHIP.md mentions; R2 adds
+  `default_estimand` / per-estimand families as declaration fields; v1.1.0-TODO-294 SE tiers now edit declarations.
+- 2026-12-06: **Phase 4 R2 / R3 done** (one agent; no old method deleted). **R2:** estimand registry in the new
+  `R/EDI/R/unified_api_estimand.R` (Collate after `unified_api_schema.R`): `edi_register_estimand()` / `EDI_ESTIMAND_SCHEMA`
+  (name, scale additive / ratio / odds / none, no-effect value, delta rule real_line_shift / zero_only, Suite tag,
+  `randomization_testable`, args as `edi_schema_arg()` entries); "conditional" takes scale / no-effect / delta / tag from
+  the class's tag via `EDI_ESTIMAND_TAG_PROPERTIES` (every tag of `EDI_INFERENCE_ESTIMAND_TAGS`; RR = ratio, null 1,
+  zero_only). Exported `edi_estimand(name, ...)` (string = shorthand; unregistered names raise
+  `edi_estimand_not_supported`), resolved by `edi_resolve_estimand()` in `edi_validate_call()` ("auto" = the class's
+  `default_estimand`); `call$estimand_spec` is in the memo and draws keys, on the result (`attr(, "estimand_spec")`) and
+  printed by `print(procedure_used(r))`. Naming table `edi_estimand_name(class, estimand)` / `edi_estimand_naming_table()`
+  (Suite `run_all_inference_estimand(cls, estimand)` reads it; `EDI_INFERENCE_ESTIMAND_TAGS` stays only as the data of its
+  conditional column, because the registry is populated at source time before the estimand file). New declaration fields
+  `default_estimand` and `families_by_estimand` (`edi_estimand_families()`; the non-conditional "randomization CI"
+  refusal is now the estimand flag + `edi_estimand_supports_family()`), on all 103 declarations; `no_effect_by_estimand`
+  / `delta_shift_by_estimand` are derived from the registry (`EDI_UNIFIED_CLASS_SUPPORT_DERIVED_FIELDS`, refused in a
+  declaration), identical to the declared values they replace; frozen fixture refreshed. `normalize_estimand()` reads the
+  registry. 299t (c): `shift` removed from both specs; resolved spec carries `attr(, "rand_shift")` =
+  `edi_estimand_rand_shift()`; `rand_shift_domain` moved to the estimand file; `edi_unified_supported_shifts()` (formals
+  probe) deleted. Shift invariant over 139 (class, response type, estimand) triples: 74 derive the 1.0.x shift (68 of 126
+  under the default estimand); 65 differ and keep 1.0.x via `EDI_ESTIMAND_SHIFT_KEEPS_1_0_X` (10 response-type / scale
+  pairs) pending DECISION-v1.1.0-TODO-299ah (filed). Migration map: `transform_responses=dropped` on the three rows plus
+  an argument_rule row "removed; set by the estimand"; rewriter test updated (62 pass). Callers updated (test-permutations,
+  7 bulk files, comprehensive_tests.R `ct_shift` removed). **R3:** vocabulary entries are {private_method, se_method,
+  returns_vector, nests_resampling, families} plus tuning_family / tuning_verb / tuning_default / tuning_args;
+  `estimate_type_param_bootstrap` / `estimate_type_jackknife_bc` are root private methods that still delegate to the public
+  methods (the removal step moves the bodies in); `supplies_se` gone (Wald / asymp rules read `families`); Wald uses
+  `se_method` (`edi_unified_wald_typed_se_dispatch()`, tested with a mock type); `compute_estimate(procedure = )` reads
+  `tuning_family`. `method_defaults` not rekeyed (R2/R3 did not need it). Tests: 28 test-unified-api-*.R files 7,061
+  expectations, the same 2 pre-existing failures (the third failure in that run was a stale keep-table entry, fixed and the
+  file re-run: 1,219 pass); new `test-unified-api-estimand-registry-and-shift-from-estimand.R`,
+  `test-unified-api-estimate-type-vocabulary-private-methods.R`. Golden sample:250 identical verdicts and details before /
+  after; all 1,918 randomization golden cases identical (3 rand-bootstrap CI fails on AllSimple* pre-existing on HEAD).
+- 2026-12-07: DECISION-v1.1.0-TODO-299ah ruled (d). Correction recorded: released 1.0.x defaulted to an additive
+  shift (`transform_responses = "none"`); the response-type table came from this refactor (4afef59c). To apply after
+  the removal step: additive for count / proportion / survival differences, refuse delta ≠ 0 and rand intervals for
+  incidence, ordinal and rank cases, NEWS entry, golden delta ≠ 0 rand cases re-checked.
+- 2026-12-07: **Phase 4 removal step done** (one agent; the R7 gate follows). 70 public names removed (Wald / asymp
+  switch 6, likelihood tests 13, parametric bootstrap 5, bootstrap / Bayesian / m-out-of-n 12, subsampling 4,
+  randomization 3, rand-bootstrap 3, exact 2, jackknife 4, setters / getters 18): their ~470 member definitions moved
+  verbatim (parse-based mover) from `public` to `private` as `<name>_private` (the estimate-type ones folded into the
+  vocabulary's `estimate_type_param_bootstrap` / `estimate_type_jackknife_bc` / `estimate_type_jackknife_bias`, R3);
+  the stored estimand / estimate-type switches, their setters, the constructors' `estimate_type` (111 signatures) and
+  `edi_estimate_type_choices()` / `edi_validate_estimate_type()` / `edi_estimate_context_set_stored()` deleted;
+  `set_likelihood_test_variance()` private and its slot out of every memo key (R7). Each removed name is a defunct stub
+  (active binding; `edi_defunct_procedure_method`, message names the replacement) installed by the root initialize from
+  `unified_api_defunct_table.R`, generated from the migration map (`generate_defunct_procedure_methods.R`), which also
+  generates the NEWS migration table (`generate_news_migration_table.R`, 75 rows). Dispatch: procedure keys
+  `EDI_PROCEDURE_KEYS` (`<family>[:<mode>]:<verb>`, 49) map to the private methods; `method_defaults` rekeyed by them;
+  fields `asymp_native_test` / `asymp_log_rank_test` / `randomization_one_sided` / `randomization_type_dispatch`;
+  formals probes replaced by `edi_unified_procedure_takes()` (method_defaults; verified equal on 3,412 class x method
+  pairs); generator deleted; frozen fixture refreshed (identical up to the rekey). Static check: literal choice lists
+  replaced (rand `alternative`, score-CI `method`, KK GEE / dep-cens `alternative`). Owner rulings applied the same day:
+  DECISION-v1.1.0-TODO-299ai (b) `inf$get_supported_values(family, arg, verb, ...)`; DECISION-v1.1.0-TODO-299ah (revised
+  ruling: keep table replaced; the shift follows the response type as 1.0.x whatever the estimand, ordinal delta != 0
+  and randomization intervals refused with `rand_shift_undefined_for_response_type`; all 503 randomization golden cases
+  at delta != 0 / CIs rerun: 383 exact, 7 both-error, 110 ordinal refusals accepted under 299ah, 3 smoothed
+  rand-bootstrap CIs on AllSimple* survival pre-existing on HEAD). Tests: 94 deletion rows applied, residue phase4 / other rows 43 deleted + 24 kept on the private
+  implementations (`helper-unified-api-removed-method-calls.R`); 28 unified-API files pass except the pre-existing KK
+  CLMM score case; golden sample:250 identical verdicts and details before / after each step. Rd / NAMESPACE
+  regenerated once from current sources (`fast_roxygenize.R` copy without `compileAttributes`).

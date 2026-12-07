@@ -77,7 +77,7 @@ for (design in "rbs") {
 		expect_equal(length(unique(f$des$get_block_ids())), 4L)
 		inf <- InferenceCountPoisson$new(f$des, model_formula = ~1, verbose = FALSE)
 		inf$num_cores <- 1L
-		inf$set_testing_type("wald")
+		edi_test_removed_method(inf, "set_testing_type")("wald")
 		p <- inf$.__enclos_env__$private
 		hand <- hand_stratified_jackknife(f$y, f$w, f$strata)
 		expect_equal(as.numeric(inf$compute_estimate()), hand$estimate, tolerance = 1e-8)
@@ -108,7 +108,7 @@ test_that("~1 Poisson on a 4-stratum FixedBlocking design uses the stratified ja
 	f <- strat_fixture("blocking")
 	inf <- InferenceCountPoisson$new(f$des, model_formula = ~1, verbose = FALSE)
 	inf$num_cores <- 1L
-	inf$set_testing_type("wald")
+	edi_test_removed_method(inf, "set_testing_type")("wald")
 	p <- inf$.__enclos_env__$private
 	expect_identical(p$resolve_jackknife_unit("auto"), "observation_within_block")
 	hand <- hand_stratified_jackknife(f$y, f$w, f$strata)
@@ -190,7 +190,7 @@ test_that("the stratified fallback stays off on unstratified designs and where t
 	forget_recorded_blocks(f$des)
 	inf <- InferenceCountPoisson$new(f$des, model_formula = ~1, verbose = FALSE)
 	inf$num_cores <- 1L
-	inf$set_estimand("marginal_mean_diff")
+	edi_test_set_estimand(inf, "marginal_mean_diff")
 	expect_true(inf$.__enclos_env__$private$use_within_block_jackknife_fallback())
 	expect_true(is.finite(inf$.__enclos_env__$private$design_jackknife_pval()))
 })

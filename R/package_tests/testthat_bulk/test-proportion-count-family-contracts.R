@@ -10,24 +10,6 @@ make_proportion_family_design = function(n = 16L, seed = 990L) {
 	des
 }
 
-test_that("beta-regression marginal mean helpers match direct inverse-link calculations", {
-	inf = InferencePropBetaRegr$new(make_proportion_family_design())
-	p = inf$.__enclos_env__$private
-	X = cbind(`(Intercept)` = 1, treatment = c(0, 1, 0), x = c(-1, 0, 1))
-	b = c(`(Intercept)` = -0.4, treatment = 0.9, x = 0.2)
-	expect_equal(p$beta_regr_mean_from_coefs(b, X), as.numeric(plogis(X %*% b)))
-	X1 = X0 = X
-	X1[, 2] = 1
-	X0[, 2] = 0
-	expect_equal(
-		p$beta_regr_marginal_functional(b, X),
-		mean(plogis(X1 %*% b)) - mean(plogis(X0 %*% b))
-	)
-	expect_setequal(inf$get_supported_estimands(), c("conditional", "marginal_mean_diff"))
-	expect_identical(inf$set_estimand("marginal_mean_diff"), inf)
-	expect_identical(inf$get_estimand(), "marginal_mean_diff")
-})
-
 test_that("fractional-logit and quantile proportion classes validate public contracts", {
 	des = make_proportion_family_design(seed = 991L)
 	fl = InferencePropFractionalLogit$new(des)

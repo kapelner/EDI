@@ -35,7 +35,7 @@ test_that("PropGCompMeanDiff reused-worker BRT draws equal the slow path draw by
 	set.seed(5)
 	draws = priv$generate_rand_bootstrap_draws(15, materialize_w = TRUE)
 	for (delta in c(0, 0.3)) {
-		fast = inf$approximate_rand_bootstrap_distribution_beta_hat_T(
+		fast = edi_test_removed_method(inf, "approximate_rand_bootstrap_distribution_beta_hat_T")(
 			B = 15, delta = delta, transform_responses = "logit",
 			rand_bootstrap_draws = draws, show_progress = FALSE)
 		y0 = if (delta != 0) priv$shift_randomization_responses(

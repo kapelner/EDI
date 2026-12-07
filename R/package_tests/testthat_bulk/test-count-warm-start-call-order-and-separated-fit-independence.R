@@ -17,14 +17,14 @@ test_that("NegBin score p-value is identical with and without a prior score CI",
 	des$add_all_subject_responses(MASS::rnegbin(n, mu = exp(1 + 0.4 * des$get_w() + 0.3 * X$x1), theta = 2))
 	make = function() {
 		inf = InferenceCountNegBin$new(des, verbose = FALSE)
-		inf$set_testing_type("score")
+		edi_test_removed_method(inf, "set_testing_type")("score")
 		inf
 	}
 	fresh = make()
-	p_fresh = fresh$compute_asymp_two_sided_pval()
+	p_fresh = edi_test_removed_method(fresh, "compute_asymp_two_sided_pval")()
 	after = make()
-	ci = after$compute_asymp_confidence_interval()
-	p_after = after$compute_asymp_two_sided_pval()
+	ci = edi_test_removed_method(after, "compute_asymp_confidence_interval")()
+	p_after = edi_test_removed_method(after, "compute_asymp_two_sided_pval")()
 	expect_true(all(is.finite(ci)))
 	expect_true(is.finite(p_fresh))
 	expect_identical(p_after, p_fresh)

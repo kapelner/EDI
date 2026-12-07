@@ -30,26 +30,26 @@ ratio_cap_call = function(o, method, size, cap = NULL, B = 101L) {
 	args[[if (grepl("m_out_of_n", method)) "m" else "b"]] = size
 	if (!is.null(cap)) args$min_fraction_usable_samples = cap
 	set.seed(1)
-	do.call(o[[method]], args)
+	do.call(edi_test_removed_method(o, method), args)
 }
 
 ratio_cap_usable_fraction = function(o, method, size, B = 101L) {
 	set.seed(1)
 	draws = if (grepl("m_out_of_n", method)) {
-		resampled_draws(o$compute_pval(procedure = edi_bootstrap(m = size, B = B), control = edi_control(show_progress = FALSE)))
+		edi_test_removed_method(o, "approximate_m_out_of_n_bootstrap_distribution_beta_hat_T")(B = B, m = size, show_progress = FALSE)
 	} else {
-		resampled_draws(o$compute_pval(procedure = edi_subsampling(B = B, b = size), control = edi_control(show_progress = FALSE)))
+		edi_test_removed_method(o, "approximate_subsampling_distribution_beta_hat_T")(B = B, b = size, show_progress = FALSE)
 	}
 	mean(is.finite(draws))
 }
 
 test_that("the four generic methods take min_fraction_usable_samples with default 0.8", {
 	for (method in ratio_cap_methods) {
-		f = formals(InferenceNonParamBootstrap$public_methods[[method]])
+		f = formals(InferenceNonParamBootstrap$private_methods[[edi_test_private_name(method)]])
 		expect_true("min_fraction_usable_samples" %in% names(f), info = method)
 		expect_identical(f$min_fraction_usable_samples, 0.8, info = method)
 		# The g-computation overrides keep the same default.
-		expect_identical(formals(InferenceIncidGCompRiskRatio$public_methods[[method]])$min_fraction_usable_samples, 0.8, info = method)
+		expect_identical(formals(InferenceIncidGCompRiskRatio$private_methods[[edi_test_private_name(method)]])$min_fraction_usable_samples, 0.8, info = method)
 	}
 	expect_identical(EDI:::ratio_resampling_min_fraction_usable, 0.8)
 })
@@ -90,23 +90,40 @@ test_that("the default equals an explicit 0.8, and the cap decides NA vs a value
 	}
 })
 
+# v1.1.0-TODO-299: verb forms of the two helpers above, with the seed in the spec (the verbs never read the
+# global RNG), so the usable fraction and the capped call see the same draws.
+ratio_cap_verb_spec = function(method, size, B = 101L) {
+	if (grepl("m_out_of_n", method)) edi_bootstrap(m = size, B = B, seed = 1L) else edi_subsampling(b = size, B = B, seed = 1L)
+}
+ratio_cap_verb_call = function(o, method, size, cap = NULL, B = 101L) {
+	ctl = if (is.null(cap)) edi_control(show_progress = FALSE) else edi_control(show_progress = FALSE, min_fraction_usable_samples = cap)
+	verb = if (grepl("confidence_interval", method)) o$compute_ci else o$compute_pval
+	edi_result_strip(verb(procedure = ratio_cap_verb_spec(method, size, B), control = ctl))
+}
+ratio_cap_verb_usable_fraction = function(o, method, size, B = 101L) {
+	draws = resampled_draws(o$compute_pval(procedure = ratio_cap_verb_spec(method, size, B),
+		control = edi_control(show_progress = FALSE, min_fraction_usable_samples = 0)))
+	mean(is.finite(draws))
+}
+
 test_that("a cap below 0.5 replaces the fixed 50% failure gate for a ratio estimand", {
 	d = ratio_cap_logit_design()
 	for (method in ratio_cap_methods) {
-		frac = ratio_cap_usable_fraction(InferenceIncidLogRegr$new(d, verbose = FALSE), method, 8L)
+		frac = ratio_cap_verb_usable_fraction(InferenceIncidLogRegr$new(d, verbose = FALSE), method, 8L)
 		expect_true(frac < 0.5, info = method)
 		o = InferenceIncidLogRegr$new(d, verbose = FALSE)
 		msgs = character()
-		v = withCallingHandlers(ratio_cap_call(o, method, 8L, cap = frac - 0.05),
+		v = withCallingHandlers(ratio_cap_verb_call(o, method, 8L, cap = frac - 0.05),
 			warning = function(w) { msgs <<- c(msgs, conditionMessage(w)); invokeRestart("muffleWarning") })
 		# Neither the usable-draw cap nor the 50% gate fires. (The m-out-of-n CI at m = 8 can
 		# still be NA for its own reason, an interval wider than the stability cap.)
 		expect_false(any(grepl("too_few_usable_draws_fraction|high_replicate_failure_rate", msgs)), info = method)
 		if (method != "compute_m_out_of_n_bootstrap_confidence_interval") expect_true(all(is.finite(v)), info = method)
-		expect_true(all(is.na(ratio_cap_call(InferenceIncidLogRegr$new(d, verbose = FALSE), method, 8L, cap = frac + 0.05) |>
+		expect_true(all(is.na(ratio_cap_verb_call(InferenceIncidLogRegr$new(d, verbose = FALSE), method, 8L, cap = frac + 0.05) |>
 			suppressWarnings(classes = "edi_procedure_na_warning"))), info = method)
 	}
 })
+
 
 test_that("the cap is applied on every call, also to a cached pivot", {
 	d = ratio_cap_logit_design()

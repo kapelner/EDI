@@ -7,15 +7,13 @@ ExactBinomialIncidenceSource = list(
 	public = list(
 		# Initialize exact matched-pair binomial inference. Documented via
 		# @R6method below (see InferenceIncidExactBinomial$initialize).
-		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				stop_if_design_incompatible(private$design_compatibility_reason, des_obj, list(
 					exact_binomial_requires_matching_design = "Exact binomial incidence inference requires DesignFixedBinaryMatch or KK matching designs."
 				))
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -236,32 +234,4 @@ NULL
 #' @return A numeric scalar: the Haldane-Anscombe continuity-corrected matched-pair log odds ratio
 #'   \eqn{\log\left((d_+ + 0.5)/(d_- + 0.5)\right)}, or \code{NA_real_} when there are no matched
 #'   pairs (the non-estimable reason is recorded).
-NULL
-
-#' @R6method InferenceIncidExactBinomial$compute_exact_confidence_interval
-#' @description Exact confidence interval for the log odds ratio from the
-#'   discordant matched pairs: the Clopper-Pearson interval
-#'   (\code{\link[stats]{binom.test}}) for the share of discordant pairs in which
-#'   the treated member has the event, mapped to the log-odds scale with
-#'   \code{qlogis()}.
-#' @param alpha Significance level; the interval has level \code{1 - alpha}.
-#' @param pval_epsilon Accepted for interface compatibility and ignored: the
-#'   interval is closed form, so any value gives the same interval.
-#' @param type Exact inference type; only \code{"Binomial"} (the default) is accepted.
-#' @param args_for_type Optional list keyed by type; \code{list(Binomial = list())}
-#'   is the only valid form and has no settings.
-#' @return A length-2 numeric vector of lower and upper bounds.
-NULL
-
-#' @R6method InferenceIncidExactBinomial$compute_exact_two_sided_pval_for_treatment_effect
-#' @description Exact equal-tail binomial p-value for \eqn{H_0:} log odds ratio
-#'   \eqn{= \delta}, computed on the discordant matched pairs with success
-#'   probability \code{plogis(delta)}; it is the test that
-#'   \code{$compute_exact_confidence_interval()} inverts.
-#' @param delta Null log odds ratio. Default \code{0}.
-#' @param type Exact inference type; only \code{"Binomial"} (the default) is accepted.
-#' @param args_for_type Optional list keyed by type; \code{list(Binomial = list())}
-#'   is the only valid form and has no settings.
-#' @return A two-sided p-value. With no matched pair or no discordant pair the
-#'   method stops with an error.
 NULL

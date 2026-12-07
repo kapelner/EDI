@@ -5,6 +5,7 @@
 #else
 #include "_helper_functions.h"
 #include "result_map_rcpp.h"
+#include "glm_sandwich_parts.h"
 #include <RcppEigen.h>
 #endif
 #include <cmath>
@@ -1048,6 +1049,34 @@ Eigen::MatrixXd constrained_binomial_weighted_hessian_cpp_impl(const Eigen::Ref<
 }  // namespace
 
 #ifndef EDI_CORE_ONLY
+namespace {
+// v1.1.0-TODO-294, plan TODO-14: the _with_var exports' result plus sandwich_parts (glm_sandwich_parts.h).
+// Only a successful fit (the impl returned its fisher_information) gets them; the
+// non-converged / singular-information result is returned unchanged. mu is the
+// fitter's own bound-clamped mean (safe_mu_from_eta, as in its finalize step), and
+// the link is non-canonical, so unit i's score is x_i (y_i - mu_i) mu'_i / (mu_i (1 - mu_i)).
+List constrained_binomial_with_var_list(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                                        const Eigen::Ref<const Eigen::VectorXd>& y,
+                                        BinomialConstrainedLink link_type,
+                                        const std::optional<Eigen::VectorXi>& fixed_idx,
+                                        const std::optional<Eigen::VectorXd>& fixed_values,
+                                        const edi::ResultMap& fit) {
+  List out = edi::to_rcpp_list(fit);
+  if (fit.get_if<Eigen::MatrixXd>("fisher_information") == nullptr) return out;
+  const Eigen::VectorXd* beta = fit.get_if<Eigen::VectorXd>("b");
+  if (beta == nullptr) return out;
+  const Eigen::VectorXd eta = X * (*beta);
+  Eigen::VectorXd mu(eta.size());
+  for (int i = 0; i < eta.size(); ++i) mu[i] = safe_mu_from_eta(eta[i], link_type);
+  const bool log_link = (link_type == BinomialConstrainedLink::kLog);
+  const FixedParamSpec fixed_spec = make_fixed_param_spec((int)X.cols(), fixed_idx, fixed_values);
+  out.push_back(edi::to_rcpp_list(edi_glm_sandwich::glm_sandwich_parts(
+    X, edi_glm_sandwich::constrained_binomial_unit_terms(y, mu, log_link), fixed_spec.free_idx,
+    "binomial", log_link ? "log" : "identity")), "sandwich_parts");
+  return out;
+}
+}  // namespace
+
 //' Log-Link (Relative-Risk) Binomial Regression Score, Standalone (C++)
 //'
 //' Computes a \strong{numerical} (central finite-difference, step \eqn{h =
@@ -1432,6 +1461,11 @@ List fast_log_binomial_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X,
 //'   \code{z_vals} placeholders; see
 //'   \code{\link{fast_identity_binomial_regression_with_var_cpp}} for the exact
 //'   field semantics (shared verbatim here).
+//'   On success the list ends with \code{sandwich_parts}, the pieces the robust
+//'   sandwich engine (\code{hc_meat_cpp}) takes at \eqn{\hat\beta}: \code{X} (as
+//'   fitted), \code{param_idx}, \code{mu}, \code{variance}, \code{working_weights},
+//'   \code{resid_working}, \code{resid_whitened}, \code{Xw}, \code{scores}
+//'   (per-unit \eqn{x_i (y_i - \mu_i) \mu'_i / V(\mu_i)}), \code{XtWX} and \code{bread}.
 //' @seealso \code{\link{fast_log_binomial_regression_cpp}} for the
 //'   estimate-only variant; \code{\link{fast_identity_binomial_regression_with_var_cpp}}
 //'   for the identity-link analog with the same targeted-variance mechanism.
@@ -1451,7 +1485,10 @@ List fast_log_binomial_regression_with_var_cpp(const Eigen::Map<Eigen::MatrixXd>
                                                Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue) {
     NumericVector y_vec(y_r);
     Eigen::Map<const Eigen::VectorXd> y(y_vec.begin(), y_vec.size());
-  return edi::to_rcpp_list(fit_constrained_binomial_with_var_cpp_impl(X, y, BinomialConstrainedLink::kLog, j, maxit, tol, nullable_to_optional<Eigen::VectorXi>(fixed_idx), nullable_to_optional<Eigen::VectorXd>(fixed_values), nullable_to_optional<Eigen::VectorXd>(warm_start_beta), smart_cold_start, nullable_to_optional<Eigen::VectorXd>(warm_start_weights), nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info)));
+  const auto fixed_idx_opt = nullable_to_optional<Eigen::VectorXi>(fixed_idx);
+  const auto fixed_values_opt = nullable_to_optional<Eigen::VectorXd>(fixed_values);
+  return constrained_binomial_with_var_list(X, y, BinomialConstrainedLink::kLog, fixed_idx_opt, fixed_values_opt,
+    fit_constrained_binomial_with_var_cpp_impl(X, y, BinomialConstrainedLink::kLog, j, maxit, tol, fixed_idx_opt, fixed_values_opt, nullable_to_optional<Eigen::VectorXd>(warm_start_beta), smart_cold_start, nullable_to_optional<Eigen::VectorXd>(warm_start_weights), nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info)));
 }
 
 //' Fast Weighted Log-Link Binomial Regression, Estimate Only (C++ Backend)
@@ -1661,6 +1698,11 @@ List fast_identity_binomial_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X,
 //'   log-likelihood at \eqn{\hat\beta}, present only on the success path), and
 //'   the always-empty \code{vcov}/\code{std_err}/\code{z_vals} placeholders
 //'   described in Details.
+//'   On success the list ends with \code{sandwich_parts}, the pieces the robust
+//'   sandwich engine (\code{hc_meat_cpp}) takes at \eqn{\hat\beta}: \code{X} (as
+//'   fitted), \code{param_idx}, \code{mu}, \code{variance}, \code{working_weights},
+//'   \code{resid_working}, \code{resid_whitened}, \code{Xw}, \code{scores}
+//'   (per-unit \eqn{x_i (y_i - \mu_i) \mu'_i / V(\mu_i)}), \code{XtWX} and \code{bread}.
 //' @seealso \code{\link{fast_identity_binomial_regression_cpp}} for the
 //'   estimate-only variant and the full model documentation.
 //' @export
@@ -1679,7 +1721,10 @@ List fast_identity_binomial_regression_with_var_cpp(const Eigen::Map<Eigen::Matr
                                                     Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue) {
     NumericVector y_vec(y_r);
     Eigen::Map<const Eigen::VectorXd> y(y_vec.begin(), y_vec.size());
-  return edi::to_rcpp_list(fit_constrained_binomial_with_var_cpp_impl(X, y, BinomialConstrainedLink::kIdentity, j, maxit, tol, nullable_to_optional<Eigen::VectorXi>(fixed_idx), nullable_to_optional<Eigen::VectorXd>(fixed_values), nullable_to_optional<Eigen::VectorXd>(warm_start_beta), smart_cold_start, nullable_to_optional<Eigen::VectorXd>(warm_start_weights), nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info)));
+  const auto fixed_idx_opt = nullable_to_optional<Eigen::VectorXi>(fixed_idx);
+  const auto fixed_values_opt = nullable_to_optional<Eigen::VectorXd>(fixed_values);
+  return constrained_binomial_with_var_list(X, y, BinomialConstrainedLink::kIdentity, fixed_idx_opt, fixed_values_opt,
+    fit_constrained_binomial_with_var_cpp_impl(X, y, BinomialConstrainedLink::kIdentity, j, maxit, tol, fixed_idx_opt, fixed_values_opt, nullable_to_optional<Eigen::VectorXd>(warm_start_beta), smart_cold_start, nullable_to_optional<Eigen::VectorXd>(warm_start_weights), nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info)));
 }
 
 //' Fast Weighted Identity-Link Binomial Regression, Estimate Only (C++ Backend)

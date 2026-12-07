@@ -93,8 +93,8 @@ test_that("every registry class explains an NA result on the first call and agai
 		for (m in names(na_every_call_methods)) {
 			inf = tryCatch(suppressWarnings(suppressMessages(klass$new(na_every_call_design(case$response_type), verbose = FALSE))),
 				error = function(e) NULL)
-			if (is.null(inf) || !is.function(inf[[na_every_call_methods[[m]]]])) next
-			call_it = function() inf[[na_every_call_methods[[m]]]]()
+			if (is.null(inf) || !is.function(tryCatch(edi_test_removed_method(inf, na_every_call_methods[[m]]), error = function(e) NULL))) next
+			call_it = function() edi_test_removed_method(inf, na_every_call_methods[[m]])()
 			first = na_every_call_run(call_it)
 			if (inherits(first$value, "na_every_call_error") || !any(is.na(first$value))) next
 			second = na_every_call_run(call_it)

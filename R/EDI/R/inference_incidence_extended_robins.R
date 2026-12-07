@@ -51,65 +51,18 @@ InferenceIncidExtendedRobins = define_inference_class(
 		"SimpleMeanDifference"
 	),
 	public = list(
-		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
-		# @description Uses the randomization-CI layer's two-sided p-value contract
-		#   (\code{InferenceRandCI}'s version, not \code{InferenceRand}'s): for
-		#   incidence responses the default p-value
-		#   comes from the randomization draws, and the Zhang exact randomization
-		#   test is used only when \code{type = "Zhang"} is passed explicitly
-		#   (where applicable). This matches this class's pre-migration
-		#   old-ladder behavior of not refusing (it inherited from
-		#   \code{InferenceAllSimpleAverageDiff}, whose own pin was already
-		#   corrected to \code{InferenceRandCI} -- see that file's identical
-		#   rationale). This class independently composes the same components
-		#   rather than truly inheriting \code{InferenceAllSimpleAverageDiff}, so it
-		#   had its own stale copy of the old \code{InferenceRand} pin (same bug
-		#   as \code{InferenceIncidWald}/\code{InferenceIncidCMH}, fixed
-		#   alongside them even though this class's own golden test's design
-		#   doesn't happen to trigger the Zhang-eligible path that would have
-		#   caught it).
-		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval,
-		#' @description Uses the shared asymptotic confidence-interval contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param alpha Numeric. Significance level (default 0.05).
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			# Found by the v1.0.6-TODO-208 sweep test
-			# (test-asymp-ci-and-pval-defined-for-every-supported-testing-type.R): on
-			# a fresh object this returned NA with no recorded reason, because only
-			# the SE was computed and beta_hat_T was still NULL. Compute the estimate
-			# first, and re-store the Robins SE as s_beta_hat_T (the cached branch of
-			# get_standard_error() returns it without doing so).
-			if (is.null(private$cached_values$beta_hat_T)) self$compute_estimate(estimate_only = TRUE)
-			private$cached_values$s_beta_hat_T = private$get_standard_error()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Uses the shared asymptotic two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param delta Numeric. Null treatment effect value (default 0).
-		#' @template return-asymp-two-sided-pval
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			# See compute_asymp_confidence_interval().
-			if (is.null(private$cached_values$beta_hat_T)) self$compute_estimate(estimate_only = TRUE)
-			private$cached_values$s_beta_hat_T = private$get_standard_error()
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-		},
 		#' @description Initialize Extended Robins blocked-design incidence inference.
 		#' @param des_obj A completed design object.
 		#' @param model_formula Optional formula for covariate adjustment.
 		#' @param verbose Logical. Whether to print progress messages.
 		#' @return A new \code{InferenceIncidExtendedRobins} object.
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
 			stop_if_design_incompatible(private$design_compatibility_reason, des_obj, list(
 				extended_robins_requires_blocking_design = "InferenceIncidExtendedRobins requires a blocking design with equal block sizes and even allocation.",
 				extended_robins_requires_equal_block_sizes = "InferenceIncidExtendedRobins requires a blocking design with equal block sizes."
 			))
 
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, estimate_type = estimate_type)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -145,6 +98,13 @@ InferenceIncidExtendedRobins = define_inference_class(
 		get_supported_testing_types_impl = function(){
 			"wald"
 		},
+		# v1.1.0-TODO-294: compute_se(edi_wald()) is the class's own SE (the one its Wald CI and p-value use),
+		# whatever ran before it. The composed SimpleMeanDifference fit caches the Welch SE as s_beta_hat_T, and
+		# get_standard_error() overwrote it only when the CI / p-value ran, so before 2026-12-06 a fresh
+		# object's compute_se() returned the Welch SE.
+		wald_class_default_se = function(){
+			private$get_standard_error()
+		},
 		get_standard_error = function(){
 			if (!is.null(private$cached_values$robins_s_beta_hat_T)) {
 				se = private$cached_values$robins_s_beta_hat_T
@@ -172,18 +132,63 @@ InferenceIncidExtendedRobins = define_inference_class(
 		},
 		get_degrees_of_freedom = function(){
 			NA_real_
+		},
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the randomization-CI layer's two-sided p-value contract
+		#   (\code{InferenceRandCI}'s version, not \code{InferenceRand}'s): for
+		#   incidence responses the default p-value
+		#   comes from the randomization draws, and the Zhang exact randomization
+		#   test is used only when \code{type = "Zhang"} is passed explicitly
+		#   (where applicable). This matches this class's pre-migration
+		#   old-ladder behavior of not refusing (it inherited from
+		#   \code{InferenceAllSimpleAverageDiff}, whose own pin was already
+		#   corrected to \code{InferenceRandCI} -- see that file's identical
+		#   rationale). This class independently composes the same components
+		#   rather than truly inheriting \code{InferenceAllSimpleAverageDiff}, so it
+		#   had its own stale copy of the old \code{InferenceRand} pin (same bug
+		#   as \code{InferenceIncidWald}/\code{InferenceIncidCMH}, fixed
+		#   alongside them even though this class's own golden test's design
+		#   doesn't happen to trigger the Zhang-eligible path that would have
+		#   caught it).
+		compute_rand_two_sided_pval_private = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private,
+		# @description Uses the shared asymptotic confidence-interval contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param alpha Numeric. Significance level (default 0.05).
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			# Found by the v1.0.6-TODO-208 sweep test
+			# (test-asymp-ci-and-pval-defined-for-every-supported-testing-type.R): on
+			# a fresh object this returned NA with no recorded reason, because only
+			# the SE was computed and beta_hat_T was still NULL. Compute the estimate
+			# first, and re-store the Robins SE as s_beta_hat_T (the cached branch of
+			# get_standard_error() returns it without doing so).
+			if (is.null(private$cached_values$beta_hat_T)) self$compute_estimate(estimate_only = TRUE)
+			private$cached_values$s_beta_hat_T = private$get_standard_error()
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Uses the shared asymptotic two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param delta Numeric. Null treatment effect value (default 0).
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			# See compute_asymp_confidence_interval().
+			if (is.null(private$cached_values$beta_hat_T)) self$compute_estimate(estimate_only = TRUE)
+			private$cached_values$s_beta_hat_T = private$get_standard_error()
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
 			"compute_estimate",
 			"compute_estimate_with_bootstrap_weights",
 			"initialize"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"get_standard_error",
 			"get_degrees_of_freedom",

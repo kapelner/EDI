@@ -15,10 +15,8 @@ InferenceOrdinalPropOddsRegr = R6::R6Class("InferenceOrdinalPropOddsRegr",
 		#   design's imputed covariates.
 		# @param verbose Whether to print progress messages.
 		# @param smart_cold_start_default Whether to use smart cold start values by default.
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			ordinal_cumlink_initialize(super, private, des_obj, model_formula, verbose, smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+			ordinal_cumlink_initialize(super, private, des_obj, model_formula, verbose, smart_cold_start_default)
 		}
 		,
 		# @description Recomputes the proportional-odds treatment estimate under
@@ -84,6 +82,12 @@ InferenceOrdinalPropOddsRegr = R6::R6Class("InferenceOrdinalPropOddsRegr",
 	private = list(
 		best_X_colnames = NULL,
 		get_complexity_tier = function() "heavy",
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-6): the score randomization hook read by
+		# the shared compute_score_rand_pval(). Null fit: the cumulative-logit model on the w-free covariates (the
+		# kernel's fit polished in C++); r_i = d log P(Y_i = y_i) / d eta_i in the reported direction
+		# (ordinal_null_unit_scores_cpp("cumulative")).
+		rand_score_residuals = function() ordinal_rand_score_cached(private, "cumulative|logit",
+			function() ordinal_rand_score_cumulative(private, "logit")),
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
 			ordinal_cumlink_rand_estimate(self, private, estimate_only, fast_ordinal_regression_cpp,
 				warm_start_args = private$get_backend_warm_start_args)
@@ -194,6 +198,20 @@ OrdinalProportionalOddsLikelihoodSource = inference_component_source_parts(Infer
 #' @concept proportional odds
 #' @concept ordinal logistic regression
 #' @concept cumulative logit model
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here the null fit is the cumulative-logit model on the covariates (the kernel's fit,
+#' polished by Newton steps to a stationary point), and \eqn{r_i = (f(z_{i,y_i-1}) -
+#' f(z_{i,y_i})) / \hat P(Y_i = y_i)} with \eqn{z_{ik} = \hat\alpha_k - x_i^\top\hat\gamma}
+#' and \eqn{f} the link density (the derivative of unit \eqn{i}'s log-likelihood in
+#' its linear predictor).
 #' @eval rd_small_sample_section("InferenceOrdinalPropOddsRegr")
 #' @export
 InferenceOrdinalPropOddsRegr = define_ordinal_cumulative_likelihood_class(
@@ -201,16 +219,8 @@ InferenceOrdinalPropOddsRegr = define_ordinal_cumulative_likelihood_class(
 )
 
 
-#' @R6method InferenceOrdinalPropOddsRegr$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceOrdinalPropOddsRegr$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceOrdinalPropOddsRegr$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
 NULL
 
 #' @R6method InferenceOrdinalPropOddsRegr$compute_estimate_with_bootstrap_weights

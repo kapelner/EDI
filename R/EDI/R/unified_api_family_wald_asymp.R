@@ -35,6 +35,24 @@ EDI_LIKELIHOOD_SIGNED_ROOT_TESTING_TYPES = EDI_UNIFIED_ASYMP_TEST_ARG$signed_roo
 #' @keywords internal
 #' @noRd
 EDI_LIKELIHOOD_BARTLETT_TESTING_TYPES = EDI_UNIFIED_ASYMP_TEST_ARG$bartlett_testing_types
+
+#' One procedure-NA warning per verb call (v1.1.0-TODO-299 Phase 3 follow-up): the p-value verbs compute the
+#' value and then the statistic, each through the class's own procedure, and both can explain the same NA
+#' (InferenceSurvivalKMDiff's edi_km_median_not_reached_warning came twice where 1.0.x warned once).
+#' edi_unified_note_na_warnings() records the classes of the edi_procedure_na_warnings `fn()` raises (not
+#' muffled); edi_unified_run_dedup_na_warnings() wraps a `run` so a warning of a recorded class is muffled.
+#' @keywords internal
+#' @noRd
+edi_unified_note_na_warnings = function(seen, fn) {
+	withCallingHandlers(fn(), edi_procedure_na_warning = function(w) seen$classes = c(seen$classes, class(w)[1L]))
+}
+
+edi_unified_run_dedup_na_warnings = function(run, seen) {
+	force(run)
+	function(fn) run(function() withCallingHandlers(fn(), edi_procedure_na_warning = function(w) {
+		if (class(w)[1L] %in% seen$classes) invokeRestart("muffleWarning")
+	}))
+}
 #' 1.0.x information preferences: the schema's `information` values with "adaptive" spelled "auto".
 #' @keywords internal
 #' @noRd
@@ -93,11 +111,11 @@ edi_unified_refuse_one_sided_combined = function(self, private, spec, alternativ
 #' @noRd
 edi_unified_with_lik_variance = function(self, private, variance, fn) {
 	if (!(is.character(variance) && length(variance) == 1L && variance %in% EDI_LIKELIHOOD_TEST_VARIANCES) ||
-			!is.function(self$set_likelihood_test_variance)) return(fn())
+			!is.function(private$set_likelihood_test_variance_private)) return(fn())
 	prev = private$likelihood_test_variance %||% EDI_LIKELIHOOD_TEST_VARIANCES[1L]
 	if (identical(prev, variance)) return(fn())
-	self$set_likelihood_test_variance(variance)
-	on.exit(self$set_likelihood_test_variance(prev), add = TRUE)
+	private$set_likelihood_test_variance_private(variance)
+	on.exit(private$set_likelihood_test_variance_private(prev), add = TRUE)
 	fn()
 }
 
@@ -180,10 +198,123 @@ edi_unified_lik_test_statistic = function(self, private, test, delta, p_two) {
 #' @noRd
 edi_unified_wald_se = function(self, private) {
 	self$compute_estimate(estimate_only = FALSE)
+	# A class whose Wald SE is not the cached s_beta_hat_T names it (InferenceAllSimpleMeanDiffPooledVar: the
+	# pooled SE its Wald CI / p-value use, while the shared mean-difference fit caches the unpooled one).
+	if (is.function(private$wald_class_default_se)) {
+		# the class's own warnings (e.g. InferenceIncidCMH's realized-imbalance warning) reach the caller
+		se = private$wald_class_default_se()
+		se = suppressWarnings(as.numeric(se))
+		return(if (length(se) != 1L) NA_real_ else se)
+	}
 	se = private$cached_values$s_beta_hat_T
 	if (is.null(se) && is.function(private$get_standard_error)) se = tryCatch(private$get_standard_error(), error = function(e) NULL)
 	se = suppressWarnings(as.numeric(se))
 	if (length(se) != 1L) NA_real_ else se
+}
+
+# ---- a missing, zero or non-finite SE gives NA with a reason (DECISION-v1.1.0-TODO-272d (b′)) -----------
+# Every Wald-type path behind compute_se() / compute_pval() / compute_ci() (edi_wald() with the class SE
+# or the jackknife SE, edi_asymp(test = "native")) returns an NA edi_result whose
+# attr(, "nonestimable_reason") says why, never an error. The 1.0.x private get_standard_error() of
+# InferenceAsymp (and the partial proportional-odds missing-SE methods) stop() on such an SE; those
+# errors, and only those, are caught here (argument checks and refusals still raise).
+
+EDI_UNIFIED_SE_UNAVAILABLE_ERROR_PATTERNS = c(
+	"must implement get_standard_error\\(\\) to support Wald-type inference",
+	"could not compute a finite model-based standard error")
+
+#' Whether `e` is the 1.0.x "no usable standard error" error (and not a refusal or argument check).
+#' @keywords internal
+#' @noRd
+edi_unified_is_se_unavailable_error = function(e) {
+	if (inherits(e, c("edi_unsupported_procedure_error", "edi_unsupported_procedure", "edi_invalid_argument",
+			"edi_estimate_type_not_supported", "edi_estimand_not_supported"))) return(FALSE)
+	msg = conditionMessage(e)
+	any(vapply(EDI_UNIFIED_SE_UNAVAILABLE_ERROR_PATTERNS, function(p) grepl(p, msg), logical(1)))
+}
+
+#' Why a standard error cannot be used ("standard error is zero" / "is not finite" / "is unavailable" /
+#' "is negative"), or NULL when it is one finite positive number.
+#' @keywords internal
+#' @noRd
+edi_unified_se_problem = function(se) {
+	se = suppressWarnings(as.numeric(se))
+	if (length(se) != 1L || (is.na(se) && !is.nan(se))) return("standard error is unavailable")
+	if (!is.finite(se)) return("standard error is not finite")
+	if (se == 0) return("standard error is zero")
+	if (se < 0) return("standard error is negative")
+	NULL
+}
+
+#' The nonestimable reason of a Wald-type NA: the SE problem, with the class's own diagnosis
+#' (edi_wald_na_reason(), e.g. "no_outcome_variation_within_arms") in parentheses when it adds one.
+#' @keywords internal
+#' @noRd
+edi_unified_se_reason = function(private, problem, est = NULL, se = NULL) {
+	cv = private$cached_values
+	est = est %||% cv$beta_hat_T
+	detail = tryCatch(edi_wald_na_reason(private, est, se %||% cv$s_beta_hat_T, cv$df %||% NA_real_), error = function(e) NULL)
+	detail = if (is.character(detail) && length(detail) == 1L && !is.na(detail) &&
+		!(detail %in% c("wald_standard_error_unavailable", "wald_standard_error_zero"))) detail else NULL
+	if (is.null(detail)) problem else paste0(problem, " (", detail, ")")
+}
+
+#' Probe the SE a Wald-type value was formed from, without refitting: the jackknife SE (jackknife-Wald),
+#' else the fit's cached SE, else the class's get_standard_error(). Returns list(est, se).
+#' @keywords internal
+#' @noRd
+edi_unified_probe_wald_se = function(self, private, jk_unit = NULL, run = function(fn) fn()) {
+	if (!is.null(jk_unit)) {
+		# v1.1.0-TODO-299 (Phase 3 residue): the probe must not overwrite the reason the value's own call
+		# recorded (e.g. the RR log-scale jackknife's "jackknife_original_risk_ratio_unavailable"): the generic
+		# summary sees the estimate already flagged nonestimable and would re-cache its generic reason.
+		cv0 = private$cached_values
+		keep_reason = if (isTRUE(cv0$nonestimable)) cv0$nonestimable_reason
+		js = tryCatch(suppressWarnings(run(function() private$compute_jackknife_summary(unit = private$normalize_jackknife_unit(jk_unit)))),
+			error = function(e) NULL)
+		if (!is.null(keep_reason)) private$cached_values$nonestimable_reason = keep_reason
+		# the estimate is the fit's own (the jackknife summary's is NA whenever its SE is)
+		est = suppressWarnings(as.numeric(private$cached_values$beta_hat_T)[1L])
+		if (!length(est) || is.na(est)) est = suppressWarnings(as.numeric(js$estimate)[1L])
+		return(list(est = est, se = suppressWarnings(as.numeric(js$std_error)[1L])))
+	}
+	cv = private$cached_values
+	se = cv$s_beta_hat_T
+	if (is.null(se) && is.function(private$get_standard_error)) {
+		se = tryCatch(suppressWarnings(private$get_standard_error()), error = function(e) NA_real_)
+	}
+	list(est = suppressWarnings(as.numeric(cv$beta_hat_T)[1L]), se = suppressWarnings(as.numeric(se)))
+}
+
+#' Run a Wald-type value computation `fn()` (a p-value or an interval) under the missing-SE rule. Returns
+#' list(value, nonest, se_error): on the 1.0.x missing-SE error, the NA the 1.0.x overrides returned
+#' (warned once per call through edi_wald_na_explained()) with se_error = TRUE; on an all-NA value from
+#' a finite estimate whose SE is unusable, that value with the SE reason; otherwise the value, nonest NULL.
+#' @keywords internal
+#' @noRd
+edi_unified_wald_na_guard = function(self, private, verb, alpha, fn, jk_unit = NULL, run = function(f) f()) {
+	se_error = FALSE
+	value = tryCatch(fn(), error = function(e) {
+		if (!edi_unified_is_se_unavailable_error(e)) stop(e)
+		se_error <<- TRUE
+		NULL
+	})
+	v = suppressWarnings(as.numeric(value))
+	if (!se_error && length(v) && !all(is.na(v))) return(list(value = value, nonest = NULL, se_error = FALSE))
+	pr = edi_unified_probe_wald_se(self, private, jk_unit, run)
+	if (se_error) {
+		value = edi_wald_na_explained(self, private, pr$est, pr$se, alpha = if (identical(verb, "ci")) alpha, df = private$cached_values$df %||% NA_real_)
+	}
+	est_ok = length(pr$est) == 1L && isTRUE(is.finite(pr$est))
+	problem = edi_unified_se_problem(pr$se)
+	# An NA estimate keeps the fit's own reason (the verb reads it from the fit); an NA value whose SE
+	# looks fine is another procedure's NA, not this rule's.
+	if (is.null(problem) && se_error) problem = "standard error is unavailable"
+	cv = private$cached_values
+	nonest = if (!is.null(problem) && est_ok) edi_unified_se_reason(private, problem, pr$est, pr$se) else if (se_error) {
+		(if (isTRUE(cv$nonestimable)) cv$nonestimable_reason) %||% edi_unified_se_reason(private, problem, pr$est, pr$se)
+	}
+	list(value = value, nonest = nonest, se_error = se_error)
 }
 
 #' test_statistic() of a Wald p-value: z or t = (estimate - delta) / SE with its df, from the fit the
@@ -218,8 +349,9 @@ edi_unified_wald_statistic = function(self, private, jk, a, delta, run, p_two = 
 # EDI_INFERENCE_ANALYTIC_DATA_REQUIREMENTS (inference_class_registry.R): the Wald test and the class's own
 # asymptotic test of InferenceSurvivalKMDiff / InferenceSurvivalRestrictedMeanDiff need right-censored
 # data. On left- or interval-censored data their 1.0.x compute_asymp_*() returned the nonparametric
-# bootstrap: procedure = "auto" resolves to edi_bootstrap() there (procedure_used() says so), and an
-# explicit edi_wald() (class SE) or edi_asymp(test = "native") is refused here.
+# bootstrap silently. DECISION-v1.1.0-TODO-299x (d): there is no default there; "auto" and an explicit
+# edi_wald() (class SE) or edi_asymp(test = "native") are refused here, naming edi_bootstrap() and the
+# jackknife-Wald.
 
 #' Named predicate no_interval_censoring: the object's response has no left- or interval-censored rows.
 #' @keywords internal
@@ -249,7 +381,9 @@ edi_unified_analytic_requirement = function(inf, support = NULL) {
 #' @noRd
 edi_unified_data_default_procedure = function(inf, verb, support = NULL) {
 	unmet = edi_unified_analytic_requirement_unmet(inf, support)
-	if (is.null(unmet)) return(NULL)
+	# DECISION-v1.1.0-TODO-299x (d): no data-dependent default unless the entry opts in; "auto" then
+	# resolves to the class default and the families' post_validate hooks refuse it.
+	if (is.null(unmet) || !isTRUE(unmet$auto_falls_back)) return(NULL)
 	list(spec = edi_as_spec(unmet$otherwise), control = unmet$control %||% list())
 }
 
@@ -264,8 +398,8 @@ edi_unified_analytic_requirement_unmet = function(inf, support) {
 	if (isTRUE(pred$fn(inf, NULL))) NULL else c(req, list(doc = pred$doc))
 }
 
-#' Refuse an explicit analytic call whose data requirement fails, naming the supported alternatives:
-#' the procedure "auto" resolves to there (the 1.0.x compute_asymp_*() result) and, where the class has
+#' Refuse an analytic call ("auto" or explicit) whose data requirement fails, naming the supported
+#' alternatives: the procedure the 1.0.x compute_asymp_*() returned silently and, where the class has
 #' the jackknife, the jackknife-Wald.
 #' @keywords internal
 #' @noRd
@@ -273,7 +407,7 @@ edi_unified_refuse_analytic_unmet = function(inf, family, verb, spec, unmet, sup
 	alt = paste0(EDI_UNIFIED_FAMILY_SCHEMA[[edi_as_spec(unmet$otherwise)$family]]$constructor, "()")
 	jk = if (identical(family, "wald") && edi_unified_has_capability(inf, "jackknife")) "edi_wald(se = edi_jackknife())"
 	edi_unified_raise(inf, family, paste0(unmet$requires, "_not_met"),
-		why = sprintf("%s for compute_%s() on this object's data: it needs %s. Supported here: %s (what procedure = \"auto\" resolves to on these data, the 1.0.x compute_asymp_*() result)%s",
+		why = sprintf("%s for compute_%s() on this object's data: it needs %s. There is no default procedure on these data (DECISION-v1.1.0-TODO-299x); choose one: %s (what the 1.0.x compute_asymp_*() returned silently here)%s",
 			format(spec), verb, unmet$doc, alt, if (!is.null(jk)) paste0(", ", jk) else ""),
 		label = paste0("this ", EDI_UNIFIED_FAMILY_SCHEMA[[family]]$label %||% family, " procedure"))
 }
@@ -294,6 +428,534 @@ edi_unified_info_source = function(self) {
 	list(information_source_used = tryCatch(self$get_information_source_used(), error = function(e) NULL))
 }
 
+# ---- edi_wald(se = , df = ): the sandwich SE types (v1.1.0-TODO-294 TODO-2 / TODO-3) -------------------
+# hc_sandwich_standard_errors_all_classes.md design points 1, 2 and 4. The per-class support comes from the
+# robust-SE registry (EDI_INFERENCE_ROBUST_SE_PROPERTIES: hc_types_supported, cr_types_supported,
+# sandwich_fit) through edi_unified_wald_registry_support(), which both the class-support generator and the
+# live fallback read; the design dependence is the named predicate `cluster_design` (and `no_cluster_design`
+# for the unit-only HC4 / HC4m / HC5), and the se / df pair rule is edi_unified_wald_check_pair(), both
+# evaluated by edi_validate_call(). A later tier adds registry values (and a sandwich_fit with its
+# parts hook), not checks. The numbers come from the C++ engine hc_meat_cpp() (robust_sandwich_engine.cpp);
+# R only validates and dispatches.
+
+#' The HC and CR values of the schema's `se`, the ones the C++ engine computes.
+#' @keywords internal
+#' @noRd
+EDI_UNIFIED_WALD_HC_SE = grep("^HC", EDI_UNIFIED_SE_VALUES, value = TRUE)
+EDI_UNIFIED_WALD_CR_SE = grep("^CR", EDI_UNIFIED_SE_VALUES, value = TRUE)
+EDI_UNIFIED_WALD_ENGINE_SE = c(EDI_UNIFIED_WALD_HC_SE, EDI_UNIFIED_WALD_CR_SE)
+#' The values a class's sandwich implementation computes: the engine types and the model-based SE.
+#' @keywords internal
+#' @noRd
+EDI_UNIFIED_WALD_SANDWICH_SE = c("classical", EDI_UNIFIED_WALD_ENGINE_SE)
+#' HC types whose weights are per-unit functions of h_ii, with no cluster version: refused on cluster designs.
+#' @keywords internal
+#' @noRd
+EDI_UNIFIED_WALD_UNIT_ONLY_SE = c("HC4", "HC4m", "HC5")
+#' The SE types the Bell-McCaffrey / Imbens-Kolesar df are defined for (design point 4).
+#' @keywords internal
+#' @noRd
+EDI_UNIFIED_WALD_BM_SE = c("HC2", "CR2a", "CR2b")
+
+#' The robust-SE registry entry of a class (or of the nearest registered ancestor of an object's class).
+#' @keywords internal
+#' @noRd
+edi_unified_robust_se_entry = function(x) {
+	for (cl in (if (is.character(x)) x else class(x))) {
+		e = EDI_INFERENCE_ROBUST_SE_PROPERTIES[[cl]]
+		if (!is.null(e)) return(e)
+	}
+	NULL
+}
+
+#' The class's sandwich implementation ("ols" for tier 1), or NA.
+#' @keywords internal
+#' @noRd
+edi_unified_wald_sandwich_kind = function(x) {
+	f = edi_unified_robust_se_entry(x)$sandwich_fit
+	if (is.character(f) && length(f) == 1L && !is.na(f)) f else NA_character_
+}
+
+#' The class-support entries wald_se_types / wald_df_types derived from the robust-SE registry (plan design
+#' point 1): "class_default" always, "jackknife" with the jackknife; and, once the class has a sandwich_fit,
+#' "classical", its hc_types_supported and cr_types_supported (aliases mapped to the schema's names), with the
+#' df rules design point 4 allows for them ("normal"; "residual" and "imbens_kolesar" on an unweighted OLS
+#' fit; "bell_mccaffrey" with HC2 / CR2a / CR2b; "clusters" with a CR type). The supported fields, not the
+#' applicable ones, so a value is accepted only once its tier TODO has shipped it. Read by the live fallback
+#' (the declarations in unified_api_class_support.R carry the same values).
+#' @keywords internal
+#' @noRd
+edi_unified_wald_registry_support = function(x, capabilities = character()) {
+	se = c("class_default", if ("jackknife" %in% capabilities) "jackknife")
+	df = "class_default"
+	fit = edi_unified_wald_sandwich_kind(x)
+	if (!is.na(fit)) {
+		e = edi_unified_robust_se_entry(x)
+		cr = e$cr_types_supported[!is.na(e$cr_types_supported)]
+		cr = ifelse(cr %in% names(EDI_UNIFIED_SE_ALIASES), EDI_UNIFIED_SE_ALIASES[cr], cr)
+		eng = intersect(EDI_UNIFIED_WALD_ENGINE_SE, c(e$hc_types_supported, cr))
+		se = EDI_UNIFIED_SE_VALUES[EDI_UNIFIED_SE_VALUES %in% c(se, "classical", eng)]
+		ols = identical(fit, "ols")
+		bm = any(eng %in% EDI_UNIFIED_WALD_BM_SE)
+		df = c(df, "bell_mccaffrey"[bm], "imbens_kolesar"[bm && ols], "clusters"[any(eng %in% EDI_UNIFIED_WALD_CR_SE)],
+			"residual"[ols], "normal")
+	}
+	list(wald_se_types = se, wald_df_types = df)
+}
+
+#' The `se` values the studentized resampling specs accept (edi_bootstrap(), edi_rand_bootstrap(),
+#' edi_randomization(statistic = "studentized")): the class's Wald SE types without the sandwich types,
+#' which their worker hooks do not read yet (v1.1.0-TODO-294 TODO-7 lifts this).
+#' @keywords internal
+#' @noRd
+edi_unified_studentized_se_types = function(support) {
+	setdiff(support$wald_se_types, EDI_UNIFIED_WALD_SANDWICH_SE)
+}
+
+#' Cluster ids of the object's design for the CR types: the cluster column of a cluster-randomized design,
+#' else the KK pairs of a matching design (reservoir subjects as singletons, compute_cluster_ids_cpp()); NULL
+#' on a design with neither.
+#' @keywords internal
+#' @noRd
+edi_unified_wald_cluster_ids = function(inf) {
+	private = inf$.__enclos_env__$private
+	n = length(private$y)
+	if (n < 1L) return(NULL)
+	ids = tryCatch(design_cluster_ids_for_inference(private$des_obj, private$des_obj_priv_int, n), error = function(e) NULL)
+	if (!is.null(ids)) return(ids)
+	if (!isTRUE(private$has_match_structure)) return(NULL)
+	dp = private$des_obj_priv_int
+	if (!is.null(dp) && is.function(dp$ensure_matching_structure_computed)) try(dp$ensure_matching_structure_computed(), silent = TRUE)
+	m = private$m %||% dp$m
+	if (is.null(m) || length(m) != n) return(NULL)
+	m = as.integer(m)
+	m[is.na(m)] = 0L
+	if (!any(m > 0L)) return(NULL)
+	compute_cluster_ids_cpp(m)
+}
+
+#' Named predicates of the Wald family's `se` (plan design point 1): the CR types need a cluster design,
+#' HC4 / HC4m / HC5 a design without clusters.
+#' @keywords internal
+#' @noRd
+edi_unified_predicate_cluster_design = list(
+	doc = "a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons)",
+	fn = function(inf, value) !is.null(edi_unified_wald_cluster_ids(inf)))
+edi_unified_predicate_no_cluster_design = list(
+	doc = "a design without clusters (HC4, HC4m and HC5 weight each unit by its own leverage and have no cluster version)",
+	fn = function(inf, value) is.null(edi_unified_wald_cluster_ids(inf)))
+
+#' The df `df = "auto"` resolves to for a resolved `se` (design point 4; until v1.1.0-TODO-294 TODO-10 the
+#' class's own SE keeps its own df): "class_default" for the class's SE and the jackknife; HC2 / CR2a / CR2b
+#' "bell_mccaffrey"; the other CR types "clusters" (t(G - 1)); "classical" and the other HC types "residual"
+#' (t(n - p)) on an OLS fit, else "normal". Only values in the class's wald_df_types are chosen.
+#' @keywords internal
+#' @noRd
+edi_unified_wald_default_df = function(se, support) {
+	if (inherits(se, "edi_spec") || !(se %in% EDI_UNIFIED_WALD_SANDWICH_SE)) return("class_default")
+	avail = support$wald_df_types %||% "class_default"
+	pick = function(...) {
+		for (d in c(...)) if (d %in% avail) return(d)
+		"normal"
+	}
+	# v1.1.0-TODO-294 TODO-4: HC2 defaults to Bell-McCaffrey on an OLS fit only ("residual" offered); a GLM's
+	# HC2 keeps the normal (design point 4, "Tiers 2-3"), its CR2 Bell-McCaffrey
+	if (se %in% EDI_UNIFIED_WALD_BM_SE && (se %in% EDI_UNIFIED_WALD_CR_SE || "residual" %in% avail)) return(pick("bell_mccaffrey", if (se %in% EDI_UNIFIED_WALD_CR_SE) "clusters" else "residual"))
+	if (se %in% EDI_UNIFIED_WALD_CR_SE) return(pick("clusters"))
+	pick("residual")
+}
+
+#' DECISION-v1.1.0-TODO-294g: TRUE when a resolved edi_wald() spec pairs the class's own SE (se =
+#' "class_default") or the jackknife SE with an explicit df (a positive number, Inf, or "normal"). Such a call
+#' replaces the class's own reference distribution by a plain Wald one on the estimate scale, estimate +/- q * SE
+#' with q from t(df) (the normal for Inf / "normal"); compute_se() does not read df.
+#' @keywords internal
+#' @noRd
+edi_unified_wald_own_se_explicit_df = function(a) {
+	own = inherits(a$se, "edi_spec") || (is.character(a$se) && length(a$se) == 1L && !(a$se %in% c(EDI_UNIFIED_WALD_SANDWICH_SE, "not_applicable")))
+	own && (is.numeric(a$df) || identical(a$df, "normal"))
+}
+
+#' DECISION-v1.1.0-TODO-294g "Revisit if": the classes whose own SE (or jackknife SE) is not on the scale of
+#' compute_estimate(), so estimate +/- q * SE is meaningless and an explicit df is refused with a reason naming
+#' the scale, e.g. list(InferenceX = list(class_default = "the log odds-ratio scale")). Per class, per SE
+#' ("class_default", "jackknife"): the scale the SE is on. Empty: a 2026-12-06 survey of every class, response
+#' type and estimand on the unified-API fixtures compared each own Wald / jackknife-Wald interval with the
+#' estimate and the compute_se() value and found every SE on the estimate's scale (the g-computation risk-ratio
+#' classes report the delta-method SE of the ratio and build only their interval on the log scale; an explicit
+#' df on them is built on the log scale too, DECISION-v1.1.0-TODO-294j (c)).
+#' @keywords internal
+#' @noRd
+EDI_UNIFIED_WALD_OWN_SE_OFF_SCALE = list()
+
+#' The off-scale entry (EDI_UNIFIED_WALD_OWN_SE_OFF_SCALE) of the object's class or nearest listed ancestor for
+#' one own SE ("class_default" or "jackknife"), or NULL.
+#' @keywords internal
+#' @noRd
+edi_unified_wald_own_se_off_scale = function(inf, se_name) {
+	for (cl in class(inf)) {
+		e = EDI_UNIFIED_WALD_OWN_SE_OFF_SCALE[[cl]]
+		if (!is.null(e)) return(e[[se_name]])
+	}
+	NULL
+}
+
+#' The se / df pair rule of the Wald family (design point 4), checked after "auto" resolution, so an explicit
+#' illegal pair is refused (naming both) while an "auto" df always resolves to a legal one:
+#'   * "class_default" (and the jackknife) carry the class's own reference distribution with df
+#'     "class_default"; a numeric df or "normal" replaces it by a plain Wald reference (DECISION-v1.1.0-TODO-294g),
+#'     refused on a class whose own SE is not on the estimate's scale (EDI_UNIFIED_WALD_OWN_SE_OFF_SCALE); the
+#'     named rules ("bell_mccaffrey", "imbens_kolesar", "clusters", "residual") are refused with them;
+#'   * df "class_default" only with the class's own SE or the jackknife;
+#'   * "bell_mccaffrey" / "imbens_kolesar" only with HC2, CR2a, CR2b;
+#'   * "clusters" (t(G - 1)) only with a CR type;
+#'   * a numeric df must be positive (Inf = the normal reference).
+#' Which df rules a class offers at all ("residual" only on an OLS fit, "imbens_kolesar" only unweighted) is
+#' its wald_df_types (class support), checked by the validator.
+#' @keywords internal
+#' @noRd
+edi_unified_wald_check_pair = function(inf, spec, verb) {
+	se = spec$args$se; df = spec$args$df
+	se_name = if (inherits(se, "edi_spec")) "jackknife" else se
+	if (identical(se_name, "not_applicable")) return(invisible(NULL))
+	own = !(se_name %in% EDI_UNIFIED_WALD_SANDWICH_SE)
+	why = if (is.numeric(df) && !(length(df) == 1L && !is.na(df) && df > 0)) {
+		"a numeric df must be a positive number (Inf for the normal reference)"
+	} else if (own && (is.numeric(df) || identical(df, "normal"))) {
+		# DECISION-v1.1.0-TODO-294g: accepted, unless the class's own SE is on another scale than its estimate
+		scale = edi_unified_wald_own_se_off_scale(inf, se_name)
+		if (!is.null(scale)) {
+			edi_unified_raise(inf, "wald", "wald_explicit_df_se_off_estimate_scale",
+				why = sprintf("edi_wald(se = \"%s\", df = %s) for compute_%s(): an explicit df gives the plain Wald interval estimate +/- q * SE, but %s's %s SE is on %s, not on the scale of its estimate; leave df = \"class_default\" (or \"auto\") for the class's own reference distribution",
+					se_name, if (is.character(df)) paste0("\"", df, "\"") else format(df), verb, class(inf)[1L],
+					if (identical(se_name, "jackknife")) "jackknife" else "own", scale),
+				label = "this Wald procedure")
+		}
+		NULL
+	} else if (is.numeric(df)) {
+		NULL
+	} else if (own && !identical(df, "class_default")) {
+		sprintf("se = \"%s\" is the class's own SE: df must be \"class_default\" (its own reference distribution; or \"auto\"), \"normal\" or a positive number (a plain Wald reference, DECISION-v1.1.0-TODO-294g); the df rules apply to the sandwich SE types (%s)",
+			se_name, paste0("\"", EDI_UNIFIED_WALD_SANDWICH_SE, "\"", collapse = ", "))
+	} else if (!own && identical(df, "class_default")) {
+		sprintf("df = \"class_default\" is the reference distribution of the class's own SE (se = \"class_default\"); with se = \"%s\" choose a df rule or leave df = \"auto\" (it resolves to \"%s\")",
+			se_name, edi_unified_wald_default_df(se_name, edi_unified_class_support(inf) %||% edi_unified_live_support(inf)))
+	} else if (df %in% c("bell_mccaffrey", "imbens_kolesar") && !(se_name %in% EDI_UNIFIED_WALD_BM_SE)) {
+		sprintf("the %s df is defined for %s only", if (identical(df, "bell_mccaffrey")) "Bell-McCaffrey" else "Imbens-Kolesar",
+			paste0("\"", EDI_UNIFIED_WALD_BM_SE, "\"", collapse = ", "))
+	} else if (identical(df, "clusters") && !(se_name %in% EDI_UNIFIED_WALD_CR_SE)) {
+		"df = \"clusters\" (t(G - 1), G the number of clusters) applies to the cluster-robust (CR) types only"
+	}
+	if (is.null(why)) return(invisible(NULL))
+	edi_unified_raise(inf, "wald", "wald_se_df_pair_not_supported",
+		why = sprintf("edi_wald(se = \"%s\", df = %s) for compute_%s(): %s", se_name,
+			if (is.character(df)) paste0("\"", df, "\"") else format(df), verb, why),
+		label = "this Wald procedure")
+}
+
+#' Refuse an explicit `se` / `df` the class does not support, before resolution, with the registry's reason:
+#' the values the class-support table lists and the class's tier note (hc_note), saying when the value is
+#' applicable to the class but its tier TODO has not shipped it yet (plan design point 1, test 3).
+#' @keywords internal
+#' @noRd
+edi_unified_wald_refuse_unsupported = function(inf, spec, verb, support) {
+	for (nm in c("se", "df")) {
+		v = spec$args[[nm]]
+		if (!(is.character(v) && length(v) == 1L) || v %in% c("auto", "jackknife")) next
+		# DECISION-v1.1.0-TODO-294g: df = "normal" (= Inf) is offered with every se, like a number; the pair rule checks it
+		if (identical(nm, "df") && identical(v, "normal")) next
+		sv = if (identical(nm, "se")) support$wald_se_types else support$wald_df_types
+		if (is.null(sv) || v %in% sv) next
+		e = edi_unified_robust_se_entry(inf)
+		pending = identical(nm, "se") && !is.null(e) && v %in% c(e$hc_types_applicable, e$cr_types_applicable,
+			ifelse(e$cr_types_applicable %in% names(EDI_UNIFIED_SE_ALIASES), EDI_UNIFIED_SE_ALIASES[e$cr_types_applicable], e$cr_types_applicable))
+		note = if (!is.null(e) && is.character(e$hc_note) && !is.na(e$hc_note)) e$hc_note else NULL
+		edi_unified_raise(inf, "wald", paste0("wald_", nm, "_not_supported"),
+			why = paste0(sprintf("edi_wald(%s = \"%s\") for compute_%s(); the class registry lists %s", nm, v, verb,
+				paste0("\"", sv, "\"", collapse = ", ")),
+				if (pending) ". The type applies to this class, but its tier of v1.1.0-TODO-294 has not shipped it yet",
+				if (!is.null(note)) paste0(". Registry note: ", sub("\\.$", "", note))),
+			label = "this Wald procedure")
+	}
+	invisible(NULL)
+}
+
+# ---- edi_wald(nuisance = ) (DECISION-v1.1.0-TODO-294f) ------------------------------------------------------
+
+#' The `se` values edi_wald(nuisance = "estimated") goes with: the full M-estimator sandwich in (beta, nuisance)
+#' has per-unit scores but no hat matrix, so no leverage-based type (HC2-HC5, HC4m); the cluster types wait for
+#' their leverage question (DECISION-v1.1.0-TODO-294f).
+#' @keywords internal
+#' @noRd
+EDI_UNIFIED_WALD_NUISANCE_ESTIMATED_SE = c("HC0", "HC1")
+
+#' The `nuisance` values a class offers: "held_fixed" everywhere (on a class without a separately estimated
+#' nuisance parameter there is nothing to hold, and every sandwich type means what it meant before), plus
+#' "estimated" where the robust-SE registry sets wald_nuisance_supported (InferenceCountNegBin). Read live from
+#' the registry, so the class-support table is unchanged.
+#' @keywords internal
+#' @noRd
+edi_unified_wald_nuisance_values = function(inf) {
+	c("held_fixed", if (isTRUE(edi_unified_robust_se_entry(inf)$wald_nuisance_supported)) "estimated")
+}
+
+#' Refuse edi_wald(nuisance = "estimated") on a class whose registry does not offer it (before resolution).
+#' @keywords internal
+#' @noRd
+edi_unified_wald_refuse_nuisance_unsupported = function(inf, spec, verb) {
+	v = spec$args$nuisance
+	if (!identical(v, "estimated") || v %in% edi_unified_wald_nuisance_values(inf)) return(invisible(NULL))
+	edi_unified_raise(inf, "wald", "wald_nuisance_not_supported",
+		why = sprintf("edi_wald(nuisance = \"estimated\") for compute_%s(): %s has no separately estimated nuisance parameter whose estimation a sandwich could account for (the class registry offers nuisance = \"held_fixed\" only; InferenceCountNegBin offers \"estimated\" for its log theta)",
+			verb, class(inf)[1L]),
+		label = "this Wald procedure")
+}
+
+#' The se / nuisance pair rule (after "auto" resolution): nuisance = "estimated" goes with HC0 and HC1 only.
+#' @keywords internal
+#' @noRd
+edi_unified_wald_check_nuisance_pair = function(inf, spec, verb) {
+	if (!identical(spec$args$nuisance, "estimated")) return(invisible(NULL))
+	se = spec$args$se
+	se_name = if (inherits(se, "edi_spec")) "jackknife" else se
+	if (se_name %in% EDI_UNIFIED_WALD_NUISANCE_ESTIMATED_SE) return(invisible(NULL))
+	why = if (identical(se_name, "jackknife")) {
+		"the jackknife SE refits the whole model on every leave-out sample; nuisance applies to the sandwich SE only"
+	} else if (identical(se_name, "classical")) {
+		"the model-based SE is the class's inverse information; nuisance applies to the HC sandwich only"
+	} else if (se_name %in% EDI_UNIFIED_WALD_CR_SE) {
+		"the cluster-robust types are not offered with the full M-estimator sandwich (their leverage-adjusted forms have no reference without a hat matrix; DECISION-v1.1.0-TODO-294f)"
+	} else if (se_name %in% EDI_UNIFIED_WALD_HC_SE) {
+		sprintf("%s weights each unit by its leverage h_ii, which only the coefficient block's hat matrix defines; the full M-estimator sandwich in (beta, nuisance) has no hat matrix", se_name)
+	} else {
+		sprintf("se = \"%s\" is the class's own SE (\"auto\" resolves to it); name the sandwich type", se_name)
+	}
+	edi_unified_raise(inf, "wald", "wald_nuisance_se_not_supported",
+		why = sprintf("edi_wald(se = \"%s\", nuisance = \"estimated\") for compute_%s(): %s. nuisance = \"estimated\" goes with se = %s only",
+			se_name, verb, why, paste0("\"", EDI_UNIFIED_WALD_NUISANCE_ESTIMATED_SE, "\"", collapse = " or ")),
+		label = "this Wald procedure")
+}
+
+#' The Wald estimate, SE and df of the class's sandwich implementation for one resolved `se` (plan design
+#' point 2): the class's private$wald_linear_parts() gives the least-squares fit (X as fitted, y, the
+#' treatment column j); the classical variance comes from fast_ols_with_var_cpp(), the bread from
+#' ols_hc2_setup_cpp() and every HC / CR type, its leverage (hat diagonal or per-cluster H_gg blocks with the
+#' Moore-Penrose inverse square root) and its Bell-McCaffrey / Imbens-Kolesar / G - 1 df from hc_meat_cpp().
+#' Memoized per `se` (and `nuisance`, DECISION-v1.1.0-TODO-294f) on the object's fit
+#' (cached_values$wald_sandwich), so a df-only change reuses it.
+#' @keywords internal
+#' @noRd
+edi_unified_wald_sandwich_fit = function(self, private, se, nuisance = "held_fixed") {
+	cache = private$cached_values$wald_sandwich %||% list()
+	key = if (identical(nuisance, "estimated")) paste0(se, "|nuisance_estimated") else se
+	if (!is.null(cache[[key]])) return(cache[[key]])
+	# v1.1.0-TODO-294 TODO-4: the tier-2 GLM classes (helper_robust_sandwich.R)
+	if (identical(edi_unified_wald_sandwich_kind(self), "glm")) {
+		cache[[key]] = edi_unified_wald_glm_sandwich_fit(self, private, se, nuisance)
+		private$cached_values$wald_sandwich = cache
+		return(cache[[key]])
+	}
+	if (identical(nuisance, "estimated")) stop("edi_wald(nuisance = \"estimated\") reached a sandwich implementation without nuisance parameters")
+	na_fit = function(reason) list(estimate = NA_real_, se = NA_real_, na_reason = reason)
+	parts = if (is.function(private$wald_linear_parts)) private$wald_linear_parts() else NULL
+	out = if (is.null(parts)) na_fit("sandwich_design_unavailable") else tryCatch({
+		X = as.matrix(parts$X); storage.mode(X) = "double"
+		y = as.numeric(parts$y); j = as.integer(parts$j)
+		n = nrow(X); k = ncol(X)
+		if (n != length(y) || j < 1L || j > k || n <= k || !all(is.finite(X)) || !all(is.finite(y))) stop("sandwich_design_unusable")
+		ols = fast_ols_with_var_cpp(X, y, j = j)
+		b = as.numeric(ols$b)
+		if (length(b) != k || !all(is.finite(b))) stop("sandwich_fit_unavailable")
+		# the class's own fit must be the one the sandwich describes
+		est_class = suppressWarnings(as.numeric(private$cached_values$beta_hat_T)[1L])
+		if (length(est_class) == 1L && is.finite(est_class) && abs(b[j] - est_class) > 1e-8 * max(1, abs(est_class))) stop("sandwich_fit_differs_from_class_fit")
+		res = list(estimate = b[j], n = n, k = k, df_residual = n - k, na_reason = NA_character_)
+		if (identical(se, "classical")) {
+			res$se = if (is.finite(ols$ssq_b_j) && ols$ssq_b_j > 0) sqrt(ols$ssq_b_j) else NA_real_
+			if (!is.finite(res$se)) res$na_reason = "classical_variance_unavailable"
+		} else {
+			cluster = se %in% EDI_UNIFIED_WALD_CR_SE
+			ids = if (cluster) edi_unified_wald_cluster_ids(self) else NULL
+			if (cluster && is.null(ids)) stop("cluster_ids_unavailable")
+			bread = ols_hc2_setup_cpp(X)$bread
+			e = y - as.numeric(X %*% b)
+			h = hc_meat_cpp(NULL, e, X, bread, se, cluster_ids = ids,
+				contrast = if (se %in% EDI_UNIFIED_WALD_BM_SE) as.numeric(seq_len(k) == j) else NULL,
+				theta = if (identical(se, "CR2b")) rep(1, n) else NULL,
+				unweighted_ols = TRUE, warn = FALSE)
+			v = h$vcov[j, j]
+			res$se = if (is.finite(v) && v > 0) sqrt(v) else NA_real_
+			res$na_reason = if (!is.na(h$na_reason)) h$na_reason else if (!is.finite(res$se)) "sandwich_variance_unavailable" else NA_character_
+			res$df_bell_mccaffrey = h$df_bell_mccaffrey
+			res$df_imbens_kolesar = h$df_imbens_kolesar
+			res$df_clusters = h$df_clusters
+			res$n_clusters = h$n_clusters
+			res$zero_block_clusters = length(h$zero_block_clusters)
+			res$leverage_one_units = length(h$leverage_one_units)
+		}
+		res
+	}, error = function(e) na_fit(conditionMessage(e)))
+	cache[[se]] = out
+	private$cached_values$wald_sandwich = cache
+	out
+}
+
+#' The reference df of a resolved (se, df) pair on a sandwich fit `fit`; Inf is the normal reference.
+#' @keywords internal
+#' @noRd
+edi_unified_wald_sandwich_df = function(fit, df) {
+	if (is.numeric(df)) return(as.numeric(df))
+	v = switch(df, normal = Inf, residual = fit$df_residual, clusters = fit$df_clusters,
+		bell_mccaffrey = fit$df_bell_mccaffrey, imbens_kolesar = fit$df_imbens_kolesar, NA_real_)
+	v = suppressWarnings(as.numeric(v))
+	if (length(v) != 1L || is.na(v) || v <= 0) NA_real_ else v
+}
+
+#' One Wald verb on a sandwich SE type: compute_se() / compute_pval() / compute_ci() from the estimate, the
+#' SE and the reference df of the resolved spec (t(df), or the normal for df = Inf). An unavailable SE or df
+#' is NA with the Wald NA warning and the classed reason (e.g. "leverage_one"), never another procedure.
+#' @keywords internal
+#' @noRd
+edi_unified_wald_sandwich_dispatch = function(self, private, a, verb, call, old_delta) {
+	nuisance = a$nuisance %||% "held_fixed"
+	fit = edi_unified_wald_sandwich_fit(self, private, a$se, nuisance)
+	dfv = if (is.finite(fit$se)) edi_unified_wald_sandwich_df(fit, a$df) else NA_real_
+	diag = list(se_type = a$se, df_type = if (is.character(a$df)) a$df else "number", df = dfv)
+	# DECISION-v1.1.0-TODO-294f: recorded only off the default, so existing diagnostics are unchanged
+	if (identical(nuisance, "estimated")) diag$nuisance = nuisance
+	if (!is.null(fit$n_clusters) && !is.na(fit$n_clusters)) diag$n_clusters = fit$n_clusters
+	if (isTRUE(fit$zero_block_clusters > 0)) diag$zero_block_clusters = fit$zero_block_clusters
+	if (identical(verb, "se")) {
+		if (!is.finite(fit$se)) return(list(value = edi_wald_unavailable_na(self, private, reason = fit$na_reason), diagnostics = diag))
+		return(list(value = fit$se, diagnostics = diag))
+	}
+	if (!is.finite(fit$se) || !is.finite(fit$estimate) || is.na(dfv)) {
+		reason = if (!is.na(fit$na_reason)) fit$na_reason else "wald_degrees_of_freedom_unavailable"
+		return(list(value = edi_wald_unavailable_na(self, private, alpha = if (identical(verb, "ci")) call$alpha, reason = reason), diagnostics = diag))
+	}
+	# v1.1.0-TODO-294 TODO-4: a ratio (G-computation RR) runs on the log scale (helper_robust_sandwich.R)
+	if (isTRUE(fit$log_scale)) return(edi_unified_wald_log_scale_value(fit, dfv, verb, call, old_delta, diag))
+	edi_unified_wald_plain_value(fit$estimate, fit$se, dfv, verb, call, old_delta, diag)
+}
+
+#' The plain Wald value of a finite estimate, a finite positive SE and a reference df (Inf = the normal):
+#' compute_ci() is estimate -/+ q * SE with q the 1 - alpha / 2 quantile of t(df) or the normal;
+#' compute_pval() is from z = (estimate - delta) / SE with the same reference, for the call's `alternative`.
+#' Shared by the sandwich SE types and the class's own / jackknife SE with an explicit df
+#' (DECISION-v1.1.0-TODO-294g). Returns list(value, diagnostics[, statistic]).
+#' @keywords internal
+#' @noRd
+edi_unified_wald_plain_value = function(estimate, se, dfv, verb, call, delta, diag) {
+	if (identical(verb, "ci")) {
+		alpha = call$alpha
+		q = if (is.finite(dfv)) stats::qt(1 - alpha / 2, df = dfv) else stats::qnorm(1 - alpha / 2)
+		ci = c(estimate - q * se, estimate + q * se)
+		names(ci) = edi_ci_names(alpha)
+		return(list(value = ci, diagnostics = diag))
+	}
+	z = (estimate - delta) / se
+	p_two = if (is.finite(dfv)) 2 * stats::pt(-abs(z), df = dfv) else 2 * stats::pnorm(-abs(z))
+	alt = call$alternative %||% "two.sided"
+	list(value = edi_one_sided_pval_from_signed(p_two, z, alt), diagnostics = diag,
+		statistic = list(statistic = z, df = dfv, name = if (is.finite(dfv)) "t" else "z", reference = if (is.finite(dfv)) "t" else "normal"))
+}
+
+#' compute_pval() / compute_ci() of edi_wald() with the class's own SE or the jackknife SE and an explicit df
+#' (a number, Inf or "normal"; DECISION-v1.1.0-TODO-294g): the plain Wald value from the estimate and SE the
+#' class's own Wald (or jackknife-Wald) procedure uses, with t(df) / the normal in place of the class's own
+#' reference distribution. The SE is the one compute_se() returns for the same spec (df does not change it);
+#' the estimate is compute_estimate()'s for the class SE and the jackknife-Wald's own centre (the
+#' bias-corrected jackknife estimate) for the jackknife SE. An unusable SE or estimate gives the Wald NA with
+#' its reason (DECISION-v1.1.0-TODO-272d (b′)).
+#' A raw ratio estimand with the class's own SE (get_estimand_type() "RR": the g-computation risk-ratio
+#' classes) runs on the log scale instead, as their own Wald and the sandwich SE types do
+#' (DECISION-v1.1.0-TODO-294j (c)): SE(log RR) = SE / RR, interval exp(log RR -/+ q * SE(log RR)), statistic
+#' (log RR - log delta) / SE(log RR) (edi_unified_wald_log_scale_value()). The other classes whose own interval
+#' is not estimate -/+ q * SE (Hodges-Lehmann, Poisson, Poisson KK GEE) keep the plain Wald.
+#' With the jackknife SE such a class keeps its own log-scale jackknife-Wald (centre log RR, the jackknife SE of
+#' the log replicates, edi_rr_jackknife_log_summary()) and the explicit df changes only the quantile / reference
+#' (DECISION-v1.1.0-TODO-294o (b)).
+#' @keywords internal
+#' @noRd
+edi_unified_wald_own_se_explicit_df_dispatch = function(self, private, a, verb, call, old_delta, run) {
+	jk = inherits(a$se, "edi_spec")
+	dfv = if (identical(a$df, "normal")) Inf else as.numeric(a$df)
+	diag = c(list(se_type = if (jk) "jackknife" else "class_default", df_type = if (is.character(a$df)) a$df else "number", df = dfv),
+		edi_unified_info_source(self))
+	# DECISION-v1.1.0-TODO-294o (b): a raw ratio's own jackknife-Wald is built on the log scale
+	# (edi_rr_jackknife_log_summary(): centre log RR, SE of the log replicates); the explicit df swaps only its reference
+	if (jk && edi_unified_wald_raw_ratio(private)) {
+		s = run(function() suppressWarnings(edi_rr_jackknife_log_summary(self, private, unit = a$se$args$unit)))
+		if (!is.null(s$reason)) {
+			reason = if (is.character(s$reason) && !is.na(s$reason)) s$reason else (private$cached_values$nonestimable_reason %||% "jackknife_unavailable")
+			return(list(value = edi_wald_unavailable_na(self, private, alpha = if (identical(verb, "ci")) call$alpha, reason = reason),
+				nonest = reason, diagnostics = diag))
+		}
+		return(edi_unified_wald_log_scale_value(list(log_estimate = s$log_est, log_se = s$se_log), dfv, verb, call, old_delta, diag))
+	}
+	if (jk) {
+		se = run(function() suppressWarnings(private$compute_jackknife_std_error_private(unit = a$se$args$unit)))
+		js = run(function() tryCatch(private$compute_jackknife_summary(unit = private$normalize_jackknife_unit(a$se$args$unit)), error = function(e) NULL))
+		est = suppressWarnings(as.numeric(js$estimate)[1L])
+	} else {
+		se = run(function() edi_unified_wald_se(self, private))
+		est = run(function() suppressWarnings(as.numeric(self$compute_estimate())[1L]))
+	}
+	se = suppressWarnings(as.numeric(se)[1L])
+	problem = edi_unified_se_problem(se)
+	if (!is.null(problem) || length(est) != 1L || !is.finite(est)) {
+		reason = if (!is.null(problem)) edi_unified_se_reason(private, problem, est, se) else
+			if (jk) "jackknife_estimate_unavailable" else (private$cached_values$nonestimable_reason %||% "estimate_unavailable")
+		return(list(value = edi_wald_unavailable_na(self, private, alpha = if (identical(verb, "ci")) call$alpha, reason = reason),
+			nonest = reason, diagnostics = diag))
+	}
+	# DECISION-v1.1.0-TODO-294j (c): a raw ratio (risk ratio) runs on the log scale; compute_se() stays the ratio's SE
+	if (!jk && edi_unified_wald_raw_ratio(private)) {
+		if (!(est > 0)) {
+			return(list(value = edi_wald_unavailable_na(self, private, alpha = if (identical(verb, "ci")) call$alpha, reason = "ratio_estimate_not_positive"),
+				nonest = "ratio_estimate_not_positive", diagnostics = diag))
+		}
+		return(edi_unified_wald_log_scale_value(list(log_estimate = log(est), log_se = se / est), dfv, verb, call, old_delta, diag))
+	}
+	edi_unified_wald_plain_value(est, se, dfv, verb, call, old_delta, diag)
+}
+
+#' TRUE for a class whose estimand is a raw ratio reported on the ratio scale with a delta-method SE of the ratio
+#' and a log-scale Wald (get_estimand_type() "RR": InferenceIncidGCompRiskRatio, InferenceIncidKKGCompRiskRatio;
+#' the same signal as bootstrap_estimand_is_raw_ratio()). DECISION-v1.1.0-TODO-294j (c).
+#' @keywords internal
+#' @noRd
+edi_unified_wald_raw_ratio = function(private) {
+	identical(tryCatch(as.character(private$get_estimand_type())[1L], error = function(e) NA_character_), "RR")
+}
+
+#' edi_wald() under an estimate type whose vocabulary entry names its own standard error (se_method; Phase 4
+#' item R3): the type's estimate (compute_estimate() in the call's estimate context) and the SE its private
+#' se_method returns, with the class's reference df (an explicit numeric df / "normal" where given). An
+#' unusable SE or estimate gives the Wald NA with its reason (DECISION-v1.1.0-TODO-272d (b′)).
+#' @keywords internal
+#' @noRd
+edi_unified_wald_typed_se_dispatch = function(self, private, a, verb, call, old_delta, run, se_method) {
+	est = run(function() suppressWarnings(as.numeric(self$compute_estimate())[1L]))
+	se = run(function() suppressWarnings(as.numeric(private[[se_method]]())[1L]))
+	dfv = if (identical(a$df, "normal")) Inf else if (is.numeric(a$df)) as.numeric(a$df) else {
+		d = suppressWarnings(as.numeric(private$cached_values$df)[1L])
+		if (length(d) == 1L && is.finite(d)) d else Inf
+	}
+	diag = c(list(se_type = paste0("estimate_type:", call$estimate_type), se_method = se_method, df = dfv), edi_unified_info_source(self))
+	problem = edi_unified_se_problem(se)
+	if (identical(verb, "se")) {
+		if (is.null(problem)) return(list(value = se, diagnostics = diag))
+		return(list(value = NA_real_, nonest = edi_unified_se_reason(private, problem, est, se), diagnostics = diag))
+	}
+	if (!is.null(problem) || length(est) != 1L || !is.finite(est)) {
+		reason = if (!is.null(problem)) edi_unified_se_reason(private, problem, est, se) else (private$cached_values$nonestimable_reason %||% "estimate_unavailable")
+		return(list(value = edi_wald_unavailable_na(self, private, alpha = if (identical(verb, "ci")) call$alpha, reason = reason),
+			nonest = reason, diagnostics = diag))
+	}
+	edi_unified_wald_plain_value(est, se, dfv, verb, call, old_delta, diag)
+}
+
 # ---- edi_wald() ---------------------------------------------------------------------------------------
 
 edi_register_unified_family("wald",
@@ -301,11 +963,18 @@ edi_register_unified_family("wald",
 		constructor = "edi_wald", label = "Wald", verbs = c("se", "pval", "ci"),
 		args = list(
 			se = edi_schema_arg("choice", EDI_UNIFIED_SE_VALUES, aliases = EDI_UNIFIED_SE_ALIASES, object_ok = TRUE,
-				doc = "standard error; an edi_jackknife() spec is accepted and means \"jackknife\" with that unit"),
+				doc = "standard error; an edi_jackknife() spec is accepted and means \"jackknife\" with that unit",
+				# v1.1.0-TODO-294 TODO-2: the design dependence of the sandwich types (the named predicates below)
+				requires = list(cluster_design = EDI_UNIFIED_WALD_CR_SE, no_cluster_design = EDI_UNIFIED_WALD_UNIT_ONLY_SE)),
 			df = edi_schema_arg("choice", c("class_default", "bell_mccaffrey", "imbens_kolesar", "clusters", "residual", "normal"),
 				number_ok = TRUE, lower = 0, doc = "reference distribution degrees of freedom; a positive number or Inf"),
 			information = edi_schema_arg("choice", EDI_UNIFIED_INFORMATION_ARG_VALUES, resolved_only = "not_applicable",
-				doc = "information matrix")
+				doc = "information matrix"),
+			# DECISION-v1.1.0-TODO-294f: a separately estimated nuisance parameter (NegBin's log theta) held at its
+			# estimate (the sandwich-package convention, every 1.0.x SE) or estimated (the full M-estimator sandwich,
+			# HC0 / HC1 only). Left out of the printed spec at its default, so procedure_used() text is unchanged.
+			nuisance = edi_schema_arg("choice", c("held_fixed", "estimated"), default = "held_fixed", print_omit = "held_fixed",
+				doc = "nuisance parameter in the sandwich: held at its estimate, or estimated with the coefficients (HC0 / HC1 only)")
 		),
 		check = function(out, where) {
 			if (inherits(out$se, "edi_spec") && !identical(out$se$family, "jackknife")) {
@@ -317,20 +986,47 @@ edi_register_unified_family("wald",
 		# Wald with a jackknife SE is today's jackknife-Wald procedure: it needs the jackknife.
 		capability = function(verb, mode, spec) if (inherits(spec$args$se, "edi_spec")) "jackknife" else "wald",
 		supported_values = function(arg, ctx) switch(arg,
-			se = ctx$support$wald_se_types, df = ctx$support$wald_df_types, information = ctx$info_vals, NULL),
+			# DECISION-v1.1.0-TODO-294g: "normal" (= Inf) goes with every se, as a number does
+			se = ctx$support$wald_se_types, df = union(ctx$support$wald_df_types, "normal"), information = ctx$info_vals,
+			# DECISION-v1.1.0-TODO-294f: read live from the robust-SE registry
+			nuisance = edi_unified_wald_nuisance_values(ctx$inf), NULL),
+		# v1.1.0-TODO-294 TODO-2: an explicit se / df the class does not support is refused with the
+		# registry's tier note (the generic refusal would list the values only).
+		pre_validate = function(inf, spec, verb, support) {
+			edi_unified_wald_refuse_unsupported(inf, spec, verb, support)
+			# DECISION-v1.1.0-TODO-294f: nuisance = "estimated" only where the registry offers it
+			edi_unified_wald_refuse_nuisance_unsupported(inf, spec, verb)
+		},
+		# v1.1.0-TODO-294 TODO-2: the CR types need a cluster design, HC4 / HC4m / HC5 a design without clusters.
+		value_predicates = list(
+			list(arg = "se", values = EDI_UNIFIED_WALD_CR_SE, requires = "cluster_design"),
+			list(arg = "se", values = EDI_UNIFIED_WALD_UNIT_ONLY_SE, requires = "no_cluster_design")),
 		resolve = function(ctx) {
 			a = ctx$args; is_auto = ctx$is_auto
 			if (is_auto(a$se)) a$se = "class_default"
 			if (identical(a$se, "jackknife")) a$se = edi_jackknife()
 			if (inherits(a$se, "edi_spec")) a$se = edi_resolve_spec(ctx$inf, a$se, "se", ctx$support, ctx$estimand)
-			if (is_auto(a$df)) a$df = "class_default"
-			if (is_auto(a$information)) a$information = ctx$info_default()
+			# v1.1.0-TODO-294 design point 4: df = "auto" follows the resolved se
+			if (is_auto(a$df)) a$df = edi_unified_wald_default_df(a$se, ctx$support)
+			sandwich = is.character(a$se) && a$se %in% EDI_UNIFIED_WALD_SANDWICH_SE
+			# the information matrix belongs to the class's own (model-based) SE
+			if (is_auto(a$information)) a$information = if (sandwich) "not_applicable" else ctx$info_default()
 			list(args = edi_unified_mark_data_dependent(a, ctx$inf, ctx$support), seed_needed = FALSE,
-				method = if (identical(ctx$verb, "ci")) "compute_wald_confidence_interval" else "compute_wald_two_sided_pval")
+				method = if (identical(ctx$verb, "ci")) "wald:ci" else "wald:pval")
 		},
 		# The class SE needs the class's analytic data requirement (EDI_INFERENCE_ANALYTIC_DATA_REQUIREMENTS);
 		# the jackknife-Wald does not.
 		post_validate = function(inf, spec, verb, support) {
+			# v1.1.0-TODO-294 design point 4: the se / df pair, after "auto" resolution
+			edi_unified_wald_check_pair(inf, spec, verb)
+			# DECISION-v1.1.0-TODO-294f: nuisance = "estimated" with HC0 / HC1 only
+			edi_unified_wald_check_nuisance_pair(inf, spec, verb)
+			if (is.character(spec$args$se) && spec$args$se %in% EDI_UNIFIED_WALD_SANDWICH_SE &&
+					isTRUE(spec$args$information %in% c("fisher", "observed"))) {
+				edi_unified_raise(inf, "wald", "wald_information_not_applicable",
+					why = sprintf("edi_wald(se = \"%s\", information = \"%s\") for compute_%s(): the information matrix choice applies to the class's own SE (se = \"class_default\"), not to a sandwich SE",
+						spec$args$se, spec$args$information, verb), label = "this Wald procedure")
+			}
 			if (inherits(spec$args$se, "edi_spec")) return(invisible(NULL))
 			unmet = edi_unified_analytic_requirement_unmet(inf, support)
 			if (!is.null(unmet)) edi_unified_refuse_analytic_unmet(inf, "wald", verb, spec, unmet, support)
@@ -338,7 +1034,20 @@ edi_register_unified_family("wald",
 		# plan §4b: every Wald test (every SE type, the jackknife-Wald) has the signed z / t statistic.
 		one_sided = function(spec, support, ...) TRUE,
 		estimate_type_rule = function(inf, spec, verb, et, info) {
-			if (isTRUE(info$supplies_se) && !inherits(spec$args$se, "edi_spec")) return(NULL)
+			# v1.1.0-TODO-294: a sandwich SE describes the raw fit only
+			if (is.character(spec$args$se) && spec$args$se %in% EDI_UNIFIED_WALD_SANDWICH_SE) {
+				return(edi_estimate_type_condition(inf, c("edi_estimate_type_wald_unsupported", "edi_estimate_type_procedure_unsupported"),
+					sprintf("%s: %s is not available under estimate_type = \"%s\": the sandwich SE describes the raw least-squares fit only.",
+						class(inf)[1L], format(spec), et), et, procedure = format(spec)))
+			}
+			# DECISION-v1.1.0-TODO-294g: the plain Wald of an explicit df is built from the raw estimate and its SE
+			if (edi_unified_wald_own_se_explicit_df(spec$args)) {
+				return(edi_estimate_type_condition(inf, c("edi_estimate_type_wald_unsupported", "edi_estimate_type_procedure_unsupported"),
+					sprintf("%s: %s is not available under estimate_type = \"%s\": an explicit df gives the plain Wald interval of the raw estimate and its SE; leave df = \"class_default\" for this type's own Wald procedure.",
+						class(inf)[1L], format(spec), et), et, procedure = format(spec)))
+			}
+			# Phase 4 item R3: a type whose vocabulary entry lists the Wald family (its own SE: se_method)
+			if ("wald" %in% info$families && !inherits(spec$args$se, "edi_spec")) return(NULL)
 			edi_estimate_type_condition(inf, c("edi_estimate_type_wald_unsupported", "edi_estimate_type_procedure_unsupported"),
 				sprintf("%s: %s is not available under estimate_type = \"%s\": that type has no standard error of its own (class registry).",
 					class(inf)[1L], format(spec), et), et, procedure = format(spec))
@@ -354,19 +1063,57 @@ edi_register_unified_family("wald",
 			self = ctx$self; private = ctx$private; call = ctx$call; a = ctx$a; verb = ctx$verb; run = ctx$run
 			jk = inherits(a$se, "edi_spec")
 			old_delta = call$old_delta %||% call$delta
-			value = if (identical(verb, "se")) {
-				if (jk) run(function() self$compute_jackknife_std_error(unit = a$se$args$unit))
-				else run(function() edi_unified_wald_se(self, private))
-			} else if (jk) {
-				run(function() if (identical(verb, "ci")) self$compute_jackknife_wald_confidence_interval(alpha = call$alpha, unit = a$se$args$unit)
-					else self$compute_jackknife_wald_two_sided_pval(delta = old_delta, unit = a$se$args$unit))
+			# Phase 4 item R3: an estimate type with its own SE (vocabulary se_method, e.g. a Cox-Snell
+			# correction) gives the Wald value from that type's estimate and SE.
+			se_method = if (!jk && !identical(call$estimate_type, "raw")) edi_estimate_type_info(private, call$estimate_type)$se_method
+			if (is.character(se_method)) return(edi_unified_wald_typed_se_dispatch(self, private, a, verb, call, old_delta, run, se_method))
+			# v1.1.0-TODO-294 TODO-2 / TODO-3: a sandwich SE type is computed by the class's sandwich
+			# implementation (the C++ engine), with its own statistic and reference df.
+			if (!jk && a$se %in% EDI_UNIFIED_WALD_SANDWICH_SE) {
+				return(run(function() edi_unified_wald_sandwich_dispatch(self, private, a, verb, call, old_delta)))
+			}
+			# DECISION-v1.1.0-TODO-294g: the class's own SE (or the jackknife SE) with an explicit df is a plain
+			# Wald test / interval (on the log scale for a risk ratio, DECISION-v1.1.0-TODO-294j); compute_se()
+			# below does not read df.
+			if (!identical(verb, "se") && edi_unified_wald_own_se_explicit_df(a)) {
+				return(edi_unified_wald_own_se_explicit_df_dispatch(self, private, a, verb, call, old_delta, run))
+			}
+			seen = new.env(parent = emptyenv())
+			# DECISION-v1.1.0-TODO-272d (b′): a missing, zero or non-finite SE gives NA with a reason, never an error.
+			if (identical(verb, "se")) {
+				value = edi_unified_note_na_warnings(seen, function() {
+					if (jk) run(function() private$compute_jackknife_std_error_private(unit = a$se$args$unit))
+					else run(function() edi_unified_wald_se(self, private))
+				})
+				problem = edi_unified_se_problem(value)
+				if (is.null(problem)) return(list(value = value, diagnostics = edi_unified_info_source(self)))
+				est = if (jk) NULL else suppressWarnings(as.numeric(private$cached_values$beta_hat_T)[1L])
+				# an NA estimate keeps the fit's own reason
+				nonest = if (jk || isTRUE(is.finite(est))) edi_unified_se_reason(private, problem, est, value)
+				return(list(value = NA_real_, nonest = nonest, diagnostics = edi_unified_info_source(self)))
+			}
+			guard = edi_unified_note_na_warnings(seen, function() edi_unified_wald_na_guard(self, private, verb, call$alpha, function() if (jk) {
+				run(function() if (identical(verb, "ci")) private$compute_jackknife_wald_confidence_interval_private(alpha = call$alpha, unit = a$se$args$unit)
+					else private$compute_jackknife_wald_two_sided_pval_private(delta = old_delta, unit = a$se$args$unit))
 			} else if (a$information %in% c("fisher", "observed")) {
-				run(function() if (identical(verb, "ci")) self$compute_asymp_confidence_interval(alpha = call$alpha) else self$compute_asymp_two_sided_pval(delta = old_delta))
+				run(function() if (identical(verb, "ci")) private$compute_asymp_confidence_interval_private(alpha = call$alpha) else private$compute_asymp_two_sided_pval_private(delta = old_delta))
 			} else {
 				ctx$old()
+			}, jk_unit = if (jk) a$se$args$unit, run = run))
+			value = guard$value
+			if (isTRUE(guard$se_error)) {
+				# a refusal of the one-sided call still raises: it does not depend on the data
+				if (identical(verb, "pval") && !identical(call$alternative %||% "two.sided", "two.sided")) {
+					edi_unified_refuse_one_sided_combined(self, private, call$spec, call$alternative)
+				}
+				return(list(value = value, nonest = guard$nonest, diagnostics = edi_unified_info_source(self)))
 			}
 			statistic = NULL
 			if (identical(verb, "pval")) {
+				# The statistic below re-runs the class's own procedure: a procedure-NA warning the value's
+				# call already raised is not raised again (one per call, as in 1.0.x; e.g. KMDiff's
+				# edi_km_median_not_reached_warning).
+				run = edi_unified_run_dedup_na_warnings(run, seen)
 				alt = call$alternative %||% "two.sided"
 				# The class's own signed statistic first (family d's protocol, unified_api_family_exact_jackknife.R):
 				# the model-free classes' Wald tests and the jackknife-Wald (which refuses one-sided p-values on
@@ -386,16 +1133,20 @@ edi_register_unified_family("wald",
 					}
 				}
 			}
-			list(value = value, statistic = statistic, diagnostics = edi_unified_info_source(self))
+			list(value = value, statistic = statistic, nonest = guard$nonest, diagnostics = edi_unified_info_source(self))
 		},
 		draws_plan = function(call) {
 			a = call$spec$args
-			if (inherits(a$se, "edi_spec")) list("approximate_jackknife_distribution_beta_hat_T", list(unit = a$se$args$unit))
+			if (inherits(a$se, "edi_spec")) list("jackknife:draws", list(unit = a$se$args$unit))
 		},
-		design_free = function(spec) !inherits(spec$args$se, "edi_spec") && !isTRUE(attr(spec$args, "edi_data_dependent", exact = TRUE))
+		# The sandwich types' design predicates read the object's design (cluster ids), so they are not
+		# cached across objects.
+		design_free = function(spec) !inherits(spec$args$se, "edi_spec") && !(spec$args$se %in% EDI_UNIFIED_WALD_SANDWICH_SE) &&
+			!isTRUE(attr(spec$args, "edi_data_dependent", exact = TRUE))
 	),
 	shorthands = list(wald = list("wald")),
-	predicates = list(no_interval_censoring = edi_unified_predicate_no_interval_censoring)
+	predicates = list(no_interval_censoring = edi_unified_predicate_no_interval_censoring,
+		cluster_design = edi_unified_predicate_cluster_design, no_cluster_design = edi_unified_predicate_no_cluster_design)
 )
 
 #' Procedure specifications for the unified inference verbs
@@ -406,15 +1157,52 @@ edi_register_unified_family("wald",
 #' \code{"auto"} values are resolved deterministically by the verb and recorded in the result (see
 #' \code{procedure_used()}).
 #'
-#' @param se Standard error: \code{"auto"}, \code{"class_default"} (the class's own SE today),
-#'   \code{"jackknife"} or an \code{edi_jackknife()} spec, \code{"bootstrap"}, or one of the
-#'   v1.1.0-TODO-294 HC / CR names (legal, not yet supported by any class).
-#' @param df Degrees of freedom: \code{"auto"}, \code{"class_default"}, a named rule or a number.
+#' @param se Standard error: \code{"auto"} (today the class's own SE), \code{"class_default"} (the class's
+#'   own SE), \code{"jackknife"} or an \code{edi_jackknife()} spec, \code{"bootstrap"}, \code{"classical"}
+#'   (model-based), \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC4m"},
+#'   \code{"HC5"}, or on cluster designs (cluster-randomized, or KK matched pairs) \code{"CR0a"} (alias
+#'   \code{"CR0"}), \code{"CR0b"}, \code{"CR1"}, \code{"CR2a"}, \code{"CR2b"} (alias \code{"CR2"}),
+#'   \code{"CR3"} (HC4, HC4m and HC5 are refused on cluster designs). The sandwich types are supported per class as
+#'   the tiers of v1.1.0-TODO-294 ship them: since 2026-12-06 \code{InferenceContinOLS},
+#'   \code{InferenceContinLin}, \code{InferenceIncidRiskDiff}, \code{InferenceAllSimpleAverageDiff} and
+#'   \code{InferenceAllSimpleMeanDiffPooledVar}; other classes refuse them with the registry's reason.
+#' @param df Degrees of freedom of the reference t distribution: \code{"auto"} (follows \code{se}:
+#'   \code{"class_default"} for the class's own SE, \code{"bell_mccaffrey"} for HC2 / CR2a / CR2b,
+#'   \code{"clusters"} for the other CR types, \code{"residual"} for \code{"classical"} and the other HC types on
+#'   a least-squares fit, else \code{"normal"}), \code{"class_default"}, \code{"bell_mccaffrey"}
+#'   (Bell-McCaffrey / Satterthwaite under working independence), \code{"imbens_kolesar"} (unweighted
+#'   least-squares fits), \code{"clusters"} (G - 1), \code{"residual"} (n - p), \code{"normal"}, or a positive
+#'   number (\code{Inf} = normal). Illegal pairs are refused, naming both: \code{"class_default"} goes with the
+#'   class's own SE and the jackknife SE only, the Bell-McCaffrey / Imbens-Kolesar df with HC2 / CR2a / CR2b only,
+#'   \code{"clusters"} with a CR type only, \code{"residual"} with \code{"classical"} and the HC / CR types only.
+#'   A number (including \code{Inf}) and \code{"normal"} go with every \code{se}: with \code{se = "class_default"}
+#'   or the jackknife SE they replace the class's own reference distribution by a plain Wald one for that call,
+#'   the interval estimate \eqn{\pm} q \eqn{\times} SE with q from t(df) (the normal for \code{Inf} /
+#'   \code{"normal"}) and the p-value from the same distribution (DECISION-v1.1.0-TODO-294g). The estimate is
+#'   \code{compute_estimate()}'s (the bias-corrected jackknife estimate for the jackknife SE, as in the
+#'   jackknife-Wald) and the SE is \code{compute_se()}'s, which \code{df} does not change. On the
+#'   g-computation risk-ratio classes (\code{InferenceIncidGCompRiskRatio}, \code{InferenceIncidKKGCompRiskRatio})
+#'   the class's own SE with an explicit df is used on the log scale, as their own Wald interval is: the interval
+#'   is \eqn{\exp(\log \widehat{RR} \pm q \cdot SE / \widehat{RR})} (it stays above 0) and the p-value tests
+#'   \eqn{\log \widehat{RR} = \log \delta} (DECISION-v1.1.0-TODO-294j); with the jackknife SE they keep their own
+#'   log-scale jackknife-Wald and the df changes only its quantile (DECISION-v1.1.0-TODO-294o). A class whose own SE is
+#'   not on the scale of its estimate refuses an explicit df with a reason naming that scale, and an explicit df
+#'   with the class's own SE is refused under a non-raw \code{estimate_type}.
 #' @param information \code{"auto"}, \code{"adaptive"} (1.0.x \code{information_preference = "auto"}),
 #'   \code{"fisher"} or \code{"observed"}.
+#' @param nuisance How a sandwich SE treats a nuisance parameter the class estimates separately from its
+#'   coefficients (DECISION-v1.1.0-TODO-294f): \code{"held_fixed"} (default) holds it at its estimate, as
+#'   \code{sandwich::vcovHC(MASS::glm.nb)} does, for every \code{se}; \code{"estimated"} gives the full
+#'   M-estimator sandwich over the coefficients and the nuisance parameter (its per-unit scores and the inverse
+#'   observed information over both), offered on \code{InferenceCountNegBin} (log theta) with \code{se = "HC0"}
+#'   or \code{"HC1"} only. Its HC1 factor is n / (n - k) with k counting the nuisance parameter (k = the
+#'   number of free coefficients + 1). Refused with the other HC types (they need the leverages of a hat
+#'   matrix, which the full form does not have), the CR types, \code{"classical"}, \code{"class_default"}
+#'   (so also \code{se = "auto"}), the jackknife, and on classes without such a parameter. Left out of the
+#'   printed spec (\code{procedure_used()}) at its default.
 #' @return An object of class \code{edi_spec}.
 #' @export
-edi_wald = function(se = "auto", df = "auto", information = "auto") {
+edi_wald = function(se = "auto", df = "auto", information = "auto", nuisance = "held_fixed") {
 	edi_new_spec("wald", edi_spec_args_from_frame(formals(sys.function()), environment()))
 }
 
@@ -444,7 +1232,7 @@ edi_register_unified_family("asymp",
 				tt = setdiff(ctx$testing_types %||% character(), "wald")
 				if (!("likelihood_tests" %in% ctx$caps)) tt = character()
 				c(tt, if (any(grepl("^lik_ratio_bartlett", tt))) "lik_ratio_bartlett",
-					if (isTRUE(ctx$support$asymp_native)) "native", if (isTRUE(ctx$support$has_log_rank_test)) "log_rank")
+					if (isTRUE(ctx$support$asymp_native_test)) "native", if (isTRUE(ctx$support$asymp_log_rank_test)) "log_rank")
 			},
 			variance = edi_unified_lik_variance_support(ctx$inf, ctx$support),
 			NULL),
@@ -456,10 +1244,10 @@ edi_register_unified_family("asymp",
 					if ("log_rank" %in% tt) "log_rank" else "unresolved"
 			}
 			test = a$test
-			method = if (identical(test, "log_rank")) "compute_asymp_log_rank_two_sided_pval_for_treatment_effect"
-				else if (identical(test, "lik_ratio_bartlett")) if (ci) "compute_lik_ratio_bartlett_confidence_interval" else "compute_lik_ratio_bartlett_two_sided_pval"
-				else if (identical(test, "lik_ratio_bartlett_approx")) if (ci) "compute_lik_ratio_bartlett_approx_confidence_interval" else "compute_lik_ratio_bartlett_approx_two_sided_pval"
-				else if (ci) "compute_asymp_confidence_interval" else "compute_asymp_two_sided_pval"
+			method = if (identical(test, "log_rank")) "asymp:log_rank:pval"
+				else if (identical(test, "lik_ratio_bartlett")) if (ci) "asymp:lik_ratio_bartlett:ci" else "asymp:lik_ratio_bartlett:pval"
+				else if (identical(test, "lik_ratio_bartlett_approx")) if (ci) "asymp:lik_ratio_bartlett_approx:ci" else "asymp:lik_ratio_bartlett_approx:pval"
+				else if (ci) "asymp:dispatch:ci" else "asymp:dispatch:pval"
 			not_lik = test %in% EDI_UNIFIED_ASYMP_TEST_ARG$not_likelihood
 			if (is_auto(a$information)) a$information = if (not_lik) "not_applicable" else ctx$info_default()
 			# The variance applies to the signed-root tests only (the Bartlett factors and the native tests ignore it).
@@ -491,7 +1279,7 @@ edi_register_unified_family("asymp",
 		one_sided = function(spec, support, ...) spec$args$test %in% c(EDI_LIKELIHOOD_SIGNED_ROOT_TESTING_TYPES, EDI_UNIFIED_ASYMP_TEST_ARG$not_likelihood),
 		estimate_type_rule = function(inf, spec, verb, et, info) {
 			if (spec$args$test %in% EDI_UNIFIED_LIKELIHOOD_TESTS) return(NULL)
-			if (isTRUE(info$supplies_se)) return(NULL)
+			if ("asymp" %in% info$families) return(NULL)
 			edi_estimate_type_condition(inf, c("edi_estimate_type_wald_unsupported", "edi_estimate_type_procedure_unsupported"),
 				sprintf("%s: %s is not available under estimate_type = \"%s\": that type has no standard error of its own (class registry).",
 					class(inf)[1L], format(spec), et), et, procedure = format(spec))
@@ -499,7 +1287,7 @@ edi_register_unified_family("asymp",
 		ignores_estimate_type = function(spec) spec$args$test %in% EDI_UNIFIED_LIKELIHOOD_TESTS,
 		call_state = function(self, call, st) {
 			test = call$spec$args$test
-			if (identical(test, "native") && is.function(self$get_testing_type)) st$testing_type = "wald"
+			if (identical(test, "native") && is.function(self$.__enclos_env__$private$get_testing_type_private)) st$testing_type = "wald"
 			else if (test %in% setdiff(EDI_UNIFIED_LIKELIHOOD_TESTS, EDI_UNIFIED_ASYMP_TEST_ARG$named_method)) st$testing_type = test
 			st
 		},
@@ -525,19 +1313,29 @@ edi_register_unified_family("asymp",
 			}
 			# DECISION-v1.1.0-TODO-299k: the call's variance, applied for the call only
 			with_var = function(fn) edi_unified_with_lik_variance(self, private, ctx$a$variance, fn)
-			value = if (test %in% c("native", "log_rank", "lik_ratio_bartlett", "lik_ratio_bartlett_approx")) {
+			seen = new.env(parent = emptyenv())
+			# DECISION-v1.1.0-TODO-272d (b′): the class's own asymptotic test is a Wald test on most classes
+			# (InferenceAsymp's default); a missing, zero or non-finite SE gives NA with a reason, never an error.
+			if (identical(test, "native")) {
+				guard = edi_unified_note_na_warnings(seen, function() edi_unified_wald_na_guard(self, private, verb, call$alpha, ctx$old, run = run))
+				if (isTRUE(guard$se_error)) return(list(value = guard$value, nonest = guard$nonest, diagnostics = edi_unified_info_source(self)))
+			}
+			value = if (identical(test, "native")) guard$value else edi_unified_note_na_warnings(seen, function() if (test %in% c("log_rank", "lik_ratio_bartlett", "lik_ratio_bartlett_approx")) {
 				ctx$old()
 			} else {
 				named = switch(test, score = "score", gradient = "gradient", lik_ratio = "lik_ratio",
 					lik_ratio_bartlett_exact = "lik_ratio_bartlett_exact", NULL)
 				if (!is.null(named)) {
-					m = paste0("compute_", named, if (identical(verb, "ci")) "_confidence_interval" else "_two_sided_pval")
+					m = paste0("asymp:", named, if (identical(verb, "ci")) ":ci" else ":pval")
 					run(function() with_var(function() edi_unified_call_old(self, m, if (identical(verb, "ci")) list(alpha = call$alpha) else list(delta = old_delta), ctx$support)))
 				} else {
-					run(function() with_var(function() if (identical(verb, "ci")) self$compute_asymp_confidence_interval(alpha = call$alpha) else self$compute_asymp_two_sided_pval(delta = old_delta)))
+					run(function() with_var(function() if (identical(verb, "ci")) private$compute_asymp_confidence_interval_private(alpha = call$alpha) else private$compute_asymp_two_sided_pval_private(delta = old_delta)))
 				}
-			}
+			})
 			statistic = NULL
+			# The statistic below re-runs the class's own procedure: a procedure-NA warning the value's call
+			# already raised is not raised again (one per call, as in 1.0.x).
+			run = edi_unified_run_dedup_na_warnings(run, seen)
 			if (identical(verb, "pval") && test %in% EDI_UNIFIED_ASYMP_TEST_ARG$not_likelihood) {
 				own = run(function() edi_unified_class_procedure_pval(self, private, test, old_delta, alt))
 				if (!is.null(own)) {
@@ -554,7 +1352,8 @@ edi_register_unified_family("asymp",
 				statistic = run(function() edi_unified_lik_test_statistic(self, private, tt, old_delta, value))
 				if (!identical(alt, "two.sided")) value = edi_one_sided_pval_from_signed(value, statistic$signed_root %||% NA_real_, alt)
 			}
-			list(value = value, statistic = statistic, diagnostics = edi_unified_info_source(self))
+			list(value = value, statistic = statistic, nonest = if (identical(test, "native")) guard$nonest,
+				diagnostics = edi_unified_info_source(self))
 		},
 		design_free = function(spec) !(spec$args$test %in% EDI_UNIFIED_BARTLETT_MC_TESTS) && !isTRUE(attr(spec$args, "edi_data_dependent", exact = TRUE))
 	),
@@ -569,7 +1368,11 @@ edi_register_unified_family("asymp",
 #' @param test Likelihood test: \code{"auto"}, \code{"score"}, \code{"gradient"}, \code{"lik_ratio"},
 #'   the Bartlett variants, \code{"native"} (the class's own asymptotic test) or \code{"log_rank"}.
 #' @param B Number of resampling draws (\code{"auto"}: today's default for the method).
-#' @param seed \code{"auto"} (the object's seed) or an integer.
+#' @param seed \code{"auto"} or an integer. \code{"auto"} is the inference object's seed
+#'   (\code{set_seed()} or its constructor's \code{seed}), else the design's \code{seed}, else one integer
+#'   drawn from the session RNG the first time the object needs it and reused by every later call on that
+#'   object. With either seed set, the result does not depend on the global RNG state and the call leaves
+#'   \code{.Random.seed} unchanged.
 #' @param variance Variance the score, gradient and likelihood-ratio tests are calibrated with
 #'   (1.0.x \code{set_likelihood_test_variance()}): \code{"model"} (model-based information) or
 #'   \code{"robust"} (the sandwich variance at the null-restricted fit: Kent 1982, Boos 1992), where the
@@ -614,9 +1417,9 @@ edi_register_unified_family("param_bootstrap",
 		resolve = function(ctx) {
 			a = ctx$args; verb = ctx$verb; ci = identical(verb, "ci")
 			method = if (identical(a$statistic, "estimate")) {
-				if (ci) "compute_param_bootstrap_confidence_interval" else if (identical(verb, "estimate")) "compute_param_bootstrap_estimate" else "compute_param_bootstrap_pval"
-			} else if (identical(verb, "estimate")) "compute_param_bootstrap_estimate" else {
-				if (ci) "compute_lik_ratio_bootstrap_confidence_interval" else "compute_lik_ratio_bootstrap_two_sided_pval"
+				if (ci) "param_bootstrap:estimate:ci" else if (identical(verb, "estimate")) "param_bootstrap:estimate:estimate" else "param_bootstrap:estimate:pval"
+			} else if (identical(verb, "estimate")) "param_bootstrap:estimate:estimate" else {
+				if (ci) "param_bootstrap:lik_ratio:ci" else "param_bootstrap:lik_ratio:pval"
 			}
 			if (ctx$is_auto(a$B)) a$B = as.integer(ctx$method_default(method, "B") %||% 199L)
 			list(args = a, seed_needed = TRUE, method = method)
@@ -637,6 +1440,43 @@ edi_register_unified_family("param_bootstrap",
 		dispatch = function(ctx) {
 			private = ctx$private; call = ctx$call
 			alt = call$alternative %||% "two.sided"
+			# DECISION-v1.1.0-TODO-299ad (b): the run diagnostics are cleared before the call and carried on the
+			# result (edi_unified_param_bootstrap_run_diagnostics()); the call's isolation restores the object.
+			private$cached_values$last_param_bootstrap_diagnostics = NULL
+			private$cached_values$last_param_bootstrap_estimate_diagnostics = NULL
+			out = edi_unified_param_bootstrap_dispatch(ctx, private, call, alt)
+			out$diagnostics = c(out$diagnostics %||% list(), edi_unified_param_bootstrap_run_diagnostics(private))
+			out
+		}
+	),
+	shorthands = list(param_bootstrap = list("param_bootstrap"))
+)
+
+#' The run diagnostics of a parametric-bootstrap verb call (DECISION-v1.1.0-TODO-299ad (b)), for
+#' attr(result, "diagnostics"):
+#' \describe{
+#'   \item{param_bootstrap}{the likelihood-ratio bootstrap run (edi_param_bootstrap(statistic = "lik_ratio"),
+#'     and the LR-bootstrap p-values inverted by its interval): B, n_success, n_failure, success_fraction,
+#'     mean_attempts, min_number_usable_samples, max_attempts_per_replicate, reason_counts, the prop_* failure
+#'     shares, replicate_results, used_reusable_worker, used_deterministic_mode (the fields of 1.0.x
+#'     get_last_param_bootstrap_diagnostics()).}
+#'   \item{param_bootstrap_estimate}{the replicate-estimate run (edi_param_bootstrap(statistic = "estimate") and
+#'     compute_estimate(estimate_type = "param_bootstrap")): B, raw_estimate, replicate_estimates, n_success,
+#'     n_failure, n_extreme, used_deterministic_mode (1.0.x get_last_param_bootstrap_estimate_diagnostics()).}
+#' }
+#' Each is present only when the call ran that kind of replicate batch.
+#' @keywords internal
+#' @noRd
+edi_unified_param_bootstrap_run_diagnostics = function(private) {
+	out = list()
+	d = private$cached_values$last_param_bootstrap_diagnostics
+	if (!is.null(d)) out$param_bootstrap = d
+	e = private$cached_values$last_param_bootstrap_estimate_diagnostics
+	if (!is.null(e)) out$param_bootstrap_estimate = e
+	out
+}
+
+edi_unified_param_bootstrap_dispatch = function(ctx, private, call, alt) {
 			if (identical(ctx$verb, "ci") && identical(ctx$a$statistic, "lik_ratio")) {
 				private$cached_values$last_lik_ratio_bootstrap_ci_search = NULL
 				value = ctx$old()
@@ -646,7 +1486,6 @@ edi_register_unified_family("param_bootstrap",
 			# used (the finite, non-extreme ones of the batch; DECISION-v1.1.0-TODO-299s), read from the
 			# run's diagnostics before the call's isolation restores the object (family (e), 2026-12-06).
 			est_stat = identical(ctx$a$statistic, "estimate")
-			if (est_stat) private$cached_values$last_param_bootstrap_estimate_diagnostics = NULL
 			est_draws = function() {
 				if (!est_stat) return(NULL)
 				reps = private$cached_values$last_param_bootstrap_estimate_diagnostics$replicate_estimates
@@ -668,10 +1507,7 @@ edi_register_unified_family("param_bootstrap",
 				out$draws_note = "no parametric-bootstrap replicates were recorded"
 			}
 			out
-		}
-	),
-	shorthands = list(param_bootstrap = list("param_bootstrap"))
-)
+}
 
 #' @rdname edi_wald
 #' @param statistic Parametric bootstrap statistic: \code{"lik_ratio"} or \code{"estimate"};

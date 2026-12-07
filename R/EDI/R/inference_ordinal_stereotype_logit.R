@@ -332,10 +332,8 @@ OrdinalStereotypeLikelihoodSource = list(
 		# @param verbose Whether to print progress messages.
 		# @param harden Whether to apply robustness measures.
 		# @param smart_cold_start_default Whether to use smart cold starts.
-		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL, smart_cold_start_default = NULL){
+			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -368,6 +366,14 @@ OrdinalStereotypeLikelihoodSource = list(
 		supports_bayesian_bootstrap = function() FALSE,
 		best_Xmm_colnames = NULL,
 		get_complexity_tier = function() "heavy",
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-6; DECISION-v1.1.0-TODO-300g): the score
+		# randomization hook read by the shared compute_score_rand_pval(). With covariates that determine phi in the
+		# null fit (treatment dropped): r_i = phi_{y_i} - sum_k phi_k p_ik. Otherwise (no covariates; null fit not
+		# stationary; phi information not positive definite; an interior phi_k with standard error above 0.5) the
+		# maximum standardized score over phi, returned as a matrix R with T(w) = ||R' w||^2 (about a Pearson
+		# chi-square of w by y). stereotype_null_rand_scores_cpp(); see ordinal_rand_score_stereotype().
+		rand_score_residuals = function() ordinal_rand_score_cached(private, "stereotype",
+			function() ordinal_rand_score_stereotype(private)),
 		# Temporary class-local guard. Remove this when the centralized fit
 		# diagnostics/acceptance policy in public_diagnostics_api_spec.md lands.
 		stereotype_treatment_estimate_is_usable = function(beta){
@@ -793,7 +799,7 @@ OrdinalStereotypeLikelihoodSource = list(
 #' available when the model converges, plus parametric-likelihood-bootstrap
 #' calibration of the likelihood-ratio test.
 #'
-#' \strong{\code{compute_lik_ratio_two_sided_pval()} can be
+#' \strong{\code{compute_pval(procedure = edi_asymp(test = "lik_ratio"))} can be
 #' anti-conservative at small \eqn{n}.} The stereotype model's category-score
 #' parameters \eqn{\phi_k} are a Davies (1977) non-regular case, not identified
 #' when \eqn{\beta_T} is at/near zero -- exactly the neighborhood every null
@@ -877,9 +883,9 @@ OrdinalStereotypeLikelihoodSource = list(
 #' interval for this class.
 #' For small samples,
 #' prefer the better-calibrated alternatives on this class:
-#' \code{compute_lik_ratio_bootstrap_two_sided_pval()} (parametric-bootstrap
+#' \code{compute_pval(procedure = edi_param_bootstrap())} (parametric-bootstrap
 #' calibration via the class's own null simulation; ~6-7\% Type-I error) and
-#' the cheaper \code{compute_lik_ratio_bartlett_two_sided_pval()}
+#' the cheaper \code{compute_pval(procedure = edi_asymp(test = "lik_ratio_bartlett"))}
 #' (Monte-Carlo Bartlett correction; ~4\% Type-I error); those two figures
 #' predate the refit change and were not re-measured. Both are
 #' roughly 20-40x slower per call than the raw chi-square test (a fresh
@@ -888,9 +894,9 @@ OrdinalStereotypeLikelihoodSource = list(
 #' test suite (its \code{bartlett_pval} entry in
 #' \code{comprehensive_slow_paths.R}); the likelihood-ratio bootstrap p-value
 #' is not listed there.
-#' \code{compute_lik_ratio_two_sided_pval()}
+#' The \code{edi_asymp(test = "lik_ratio")} p-value
 #' itself is left unchanged (not silently recalibrated) to avoid an
-#' undocumented behavior change to an existing method's contract.
+#' undocumented behavior change to an existing procedure's contract.
 #' Bayesian-bootstrap inference is temporarily unavailable because the current
 #' non-uniform weighted hook fits a cumulative-logit surrogate rather than the
 #' stereotype likelihood. It will remain disabled until the native weighted
@@ -918,6 +924,28 @@ OrdinalStereotypeLikelihoodSource = list(
 #' inf = InferenceOrdinalStereotypeLogitRegr$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here the null fit is the stereotype model on the covariates (treatment
+#' dropped; multistart, polished to a stationary point), which identifies the
+#' category scores \eqn{\phi} through \eqn{\phi_k x_i^\top\gamma}, and
+#' \eqn{r_i = \hat\phi_{y_i} - \sum_k \hat\phi_k \hat p_{ik}}. When the null fit does
+#' not determine \eqn{\phi} (no covariates; the fit not stationary; its
+#' information in \eqn{\phi} not positive definite; or a standard error of an
+#' interior \eqn{\hat\phi_k} above 0.5), the statistic is instead the maximum
+#' standardized score over \eqn{\phi}, \eqn{U(w)^\top V^{+} U(w)} with
+#' \eqn{U_k(w) = \sum_i w_i (1\{y_i = k\} - \hat p_{ik})} and
+#' \eqn{V = \sum_i (\mathrm{diag}(\hat p_i) - \hat p_i \hat p_i^\top)}: with no
+#' covariates this is the Pearson chi-square of the 2 x K table of treatment by
+#' response (up to a factor fixed when the number treated is fixed). Its p-value
+#' is the upper tail, so only \code{alternative = "two.sided"} is offered there.
 #' @eval rd_small_sample_section("InferenceOrdinalStereotypeLogitRegr")
 #' @export
 InferenceOrdinalStereotypeLogitRegr = define_inference_class(
@@ -954,22 +982,16 @@ InferenceOrdinalStereotypeLogitRegr = define_inference_class(
 						"loadings unidentified under the null. Include a usable covariate or choose another ordinal model.")))
 			}
 			private$cached_values$beta_hat_T
-		},
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+		}
+	),
+	private = list(
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	)
 )
 
 
-#' @R6method InferenceOrdinalStereotypeLogitRegr$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceOrdinalStereotypeLogitRegr$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceOrdinalStereotypeLogitRegr$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
 NULL
 
 #' @R6method InferenceOrdinalStereotypeLogitRegr$compute_estimate_with_bootstrap_weights
@@ -1003,10 +1025,8 @@ OrdinalContinuationRatioLikelihoodSource = list(
 		# @param verbose Whether to print progress messages.
 		# @param harden Whether to apply robustness measures.
 		# @param smart_cold_start_default Whether to use smart cold starts.
-		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL, smart_cold_start_default = NULL){
+			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -1059,6 +1079,12 @@ OrdinalContinuationRatioLikelihoodSource = list(
 		supports_likelihood_tests = function(){ TRUE },
 		best_Xmm_colnames = NULL,
 		get_complexity_tier = function() "heavy",
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-6): the score randomization hook read by
+		# the shared compute_score_rand_pval(). Null fit: the continuation-ratio logit on the w-free covariates (the
+		# kernel's fit polished in C++); r_i = sum over unit i's continuation rows j of (1{y_i > j} - mu_ij)
+		# (ordinal_null_unit_scores_cpp("continuation_ratio")).
+		rand_score_residuals = function() ordinal_rand_score_cached(private, "continuation_ratio",
+			function() ordinal_rand_score_adjcat_contratio(private, "continuation_ratio")),
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
 			if (is.null(private$best_Xmm_colnames)){
 				private$shared(estimate_only = TRUE)
@@ -1333,6 +1359,18 @@ OrdinalContinuationRatioLikelihoodSource = list(
 #' inf$compute_estimate()
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here the null fit is the continuation-ratio logit model on the covariates
+#' (polished to a stationary point), and \eqn{r_i = \sum_j (1\{y_i > j\} -
+#' \hat\mu_{ij})} over unit \eqn{i}'s continuation steps \eqn{j}.
 #' @eval rd_small_sample_section("InferenceOrdinalContRatioRegr")
 #' @export
 InferenceOrdinalContRatioRegr = define_inference_class(
@@ -1349,11 +1387,15 @@ InferenceOrdinalContRatioRegr = define_inference_class(
 	metadata = list(likelihood_tier = "full", response_types = "ordinal"),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_rand_two_sided_pval",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type", "compute_estimate_with_bootstrap_weights"
+			"compute_estimate", 
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"get_supported_testing_types_private",
+			"set_testing_type_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
 			"generate_mod", "get_likelihood_test_spec",
@@ -1370,21 +1412,15 @@ InferenceOrdinalContRatioRegr = define_inference_class(
 		)
 	),
 	public = list(
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+	),
+	private = list(
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	)
 )
 
 
-#' @R6method InferenceOrdinalContRatioRegr$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceOrdinalContRatioRegr$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceOrdinalContRatioRegr$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
 NULL
 
 #' @R6method InferenceOrdinalContRatioRegr$compute_estimate_with_bootstrap_weights

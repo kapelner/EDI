@@ -12,6 +12,8 @@ library(EDI)
 #  - Real bug found on the way: the KK pass-through bootstrap (matched-pair
 #    resampling) ignored set_seed(), so a seeded object drew from the caller's
 #    global RNG stream and the "seed-dependent" NA pattern was not reproducible.
+# v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299ac): through the unified verbs; the multinomial bootstrap
+# runs on this fixed matched design (the verbs read the design-gated bootstrap support live).
 
 make_todo129_design = function(seed, n = 60L) {
 	set.seed(seed)
@@ -29,7 +31,7 @@ todo129_boot = function(cl, des, B = 31L, seed = 4L) {
 	inf = get(cl)$new(des, verbose = FALSE)
 	inf$set_seed(seed)
 	inf$num_cores = 1L
-	resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = B), control = edi_control(show_progress = FALSE)))
+	as.numeric(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = B), control = edi_control(show_progress = FALSE))))
 }
 
 test_that("seeded KK matched-pair bootstrap is reproducible and leaves the caller's RNG alone", {
@@ -78,7 +80,7 @@ test_that("BCa at B = 101 can be NA on the documented boundary guard; percentile
 		edi_bootstrap_bca_boundary_warning = function(w) { n_warn <<- n_warn + 1L; invokeRestart("muffleWarning") })
 	expect_true(all(is.na(ci)))
 	expect_identical(n_warn, 1L)
-	expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason$bootstrap,
+	expect_identical(attr(ci, "diagnostics")$procedure_failure_reason$bootstrap,
 		"bootstrap_bca_adjustment_on_boundary")
 	expect_true(all(is.finite(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 101L), control = edi_control(show_progress = FALSE))))))
 	for (spec in list(list(type = "percentile", B = 101L), list(type = "bca", B = 501L))) {

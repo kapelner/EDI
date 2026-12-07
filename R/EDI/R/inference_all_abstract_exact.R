@@ -17,13 +17,16 @@ exact_test_public = list(
 		#' @return Does not return; raises an unsupported-operation error.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			edi_stop_unsupported_procedure(self, "bayesian_bootstrap")
-		},
-		#' @description Computes an exact confidence interval for the requested exact method.
-		#' @param alpha            Significance level.
-		#' @param pval_epsilon     Reserved for future exact methods that invert p-values.
-		#' @param type             Exact inference type. Concrete subclasses provide a default.
-		#' @param args_for_type    Structured per-type arguments as a list.
-		compute_exact_confidence_interval = function(alpha = 0.05, pval_epsilon = 0.005, type = NULL, args_for_type = NULL){
+		}
+	)
+
+exact_test_private = list(
+		# @description Computes an exact confidence interval for the requested exact method.
+		# @param alpha            Significance level.
+		# @param pval_epsilon     Reserved for future exact methods that invert p-values.
+		# @param type             Exact inference type. Concrete subclasses provide a default.
+		# @param args_for_type    Structured per-type arguments as a list.
+		compute_exact_confidence_interval_private = function(alpha = 0.05, pval_epsilon = 0.005, type = NULL, args_for_type = NULL){
 			edi_estimate_type_gate(self, private, "other", "compute_exact_confidence_interval")
 			if (should_run_asserts()) {
 				assert_open_unit_interval(alpha)
@@ -33,17 +36,14 @@ exact_test_public = list(
 			exact_args = private$normalize_exact_inference_args(exact_type, args_for_type = args_for_type)
 			edi_name_ci(private$compute_exact_confidence_interval_by_type(exact_type, alpha, exact_args), alpha)
 		},
-		#' @description Computes an exact two-sided p-value for the requested exact method.
-		#' @param delta            Null treatment effect on the log-odds-ratio scale.
-		#' @param type             Exact inference type. Concrete subclasses provide a default.
-		#' @param args_for_type    Structured per-type arguments as a list.
-		compute_exact_two_sided_pval_for_treatment_effect = function(delta = 0, type = NULL, args_for_type = NULL){
+		# @description Computes an exact two-sided p-value for the requested exact method.
+		# @param delta            Null treatment effect on the log-odds-ratio scale.
+		# @param type             Exact inference type. Concrete subclasses provide a default.
+		# @param args_for_type    Structured per-type arguments as a list.
+		compute_exact_two_sided_pval_for_treatment_effect_private = function(delta = 0, type = NULL, args_for_type = NULL){
 			edi_estimate_type_gate(self, private, "other", "compute_exact_two_sided_pval_for_treatment_effect")
 			as.numeric(private$compute_exact_pval_impl(delta = delta, type = type, args_for_type = args_for_type, alternative = "two.sided"))
-		}
-	)
-
-exact_test_private = list(
+		},
 		is_a_exact = function() TRUE,
 		default_exact_type = NULL,
 		# v1.1.0-TODO-299 (§4b, §4c): the exact p-value for any `alternative` ("two.sided", "greater",

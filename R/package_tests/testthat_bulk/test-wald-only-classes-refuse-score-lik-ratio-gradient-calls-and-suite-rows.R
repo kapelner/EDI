@@ -64,13 +64,24 @@ test_that("run_all_inference() plans no score / lik_ratio / gradient row for a W
 		expect_setequal(methods_of(case$cls), "wald")
 		expect_setequal(methods_of(case$control), c("wald", "score", "lik_ratio", "gradient"))
 
-		res <- suppressMessages(utils::capture.output(out <- InferenceSuite$new(des)$run_all_inference(
+		suite <- InferenceSuite$new(des)
+		res <- suppressMessages(utils::capture.output(out <- suite$run_all_inference(
 			screen = TRUE, plots = FALSE, classes = c(case$cls, case$control),
-			procedures = list(edi_wald(), edi_asymp(test = "score"), edi_asymp(test = "lik_ratio"), edi_asymp(test = "gradient")), compute_conf_intervals = TRUE,
+			procedures = list(edi_wald(), edi_asymp(test = "score"), edi_asymp(test = "lik_ratio"), edi_asymp(test = "gradient")),
 			output_dir = tempdir())))
-		tab <- out$results_table
-		expect_identical(tab$method[tab$inference_class == case$cls], "wald", info = case$cls)
-		expect_setequal(tab$method[tab$inference_class == case$control], c("wald", "score", "lik_ratio", "gradient"))
+		# DECISION-v1.1.0-TODO-299y: explicit requests the Wald-only class lacks are refused rows, never run.
+		tab <- suite$get_results(wide = TRUE)
+		mine <- tab[tab$inference_class == case$cls, ]
+		expect_setequal(mine$request, c("wald", "score", "lik_ratio", "gradient"))
+		expect_identical(mine$pval_status[mine$request == "wald"], "ok", info = case$cls)
+		refused <- mine[mine$request != "wald", ]
+		expect_true(all(refused$pval_status == "refused" & refused$ci_status == "refused"), info = case$cls)
+		long <- out$results
+		msgs <- long$message[long$inference_class == case$cls & long$request != "wald" & long$quantity == "pval"]
+		expect_true(all(grepl("not supported by this class", msgs, fixed = TRUE)), info = case$cls)
+		ctl <- tab[tab$inference_class == case$control, ]
+		expect_setequal(ctl$request, c("wald", "score", "lik_ratio", "gradient"))
+		expect_false(any(ctl$pval_status == "refused"))
 	}
 })
 

@@ -27,8 +27,9 @@ test_that("KK pass-through hosts retain the directly composed bootstrap implemen
 		identical(Sys.getenv("R_COVR"), "true"),
 		"body() structural identity across composed R6 methods is unreliable under covr's instrumented build"
 	)
-	method_name = "approximate_bootstrap_distribution_beta_hat_T"
-	expected_body = body(EDI:::InferenceMixinKKPassThrough$public[[method_name]])
+	# v1.1.0-TODO-299 Phase 4: the method is private (`_private`) since the public one was removed
+	method_name = "approximate_bootstrap_distribution_beta_hat_T_private"
+	expected_body = body(EDI:::InferenceMixinKKPassThrough$private[[method_name]])
 	for (generator in list(
 		EDI:::InferenceContinKKOLSIVWC,
 		EDI:::InferenceContinKKQuantileRegrIVWC,
@@ -43,7 +44,7 @@ test_that("KK pass-through hosts retain the directly composed bootstrap implemen
 		EDI:::InferenceOrdinalKKCondAdjCatLogitRegr,
 		legacy_kk_passthrough_compound_no_param_bootstrap_generator()
 	)) {
-		method = generator$public_methods[[method_name]]
+		method = generator$private_methods[[method_name]]
 		expect_true(is.function(method))
 		expect_identical(body(method), expected_body)
 	}

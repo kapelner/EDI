@@ -13,8 +13,10 @@
 #' effect. \code{likelihood_tier = "full"}: with \code{use_rcpp = TRUE},
 #' likelihood-ratio, score, and Wald tests are all available when the model
 #' converges (this class overrides \code{$get_likelihood_test_spec()} to
-#' supply the Rcpp likelihood); with the \pkg{glmmTMB} fallback
-#' (\code{use_rcpp = FALSE}) only the Wald test is available. Validity requires the random-intercept-per-pair
+#' supply the Rcpp likelihood); with \pkg{glmmTMB}
+#' (\code{use_rcpp = FALSE}) only the Wald test is available. When the Rcpp
+#' fit does not converge the estimate is \code{NA} (reason
+#' \code{"kk_glmm_fit_failed"}); \pkg{glmmTMB} is not tried as a fallback. Validity requires the random-intercept-per-pair
 #' structure to correctly capture the design's matching dependence and the
 #' usual linear mixed model assumptions (conditional normality of responses
 #' and pair effects, correctly specified fixed-effects formula).
@@ -27,10 +29,10 @@
 #' conditions on the variance parameters (\eqn{(X^\top V^{-1} X)^{-1}}); the two
 #' agree when \eqn{\hat\sigma_b} is away from 0 and differed by about 5\% in a
 #' fit with \eqn{\hat\sigma_b} near 0. The score test uses the
-#' block-diagonal (expected) information instead. With the \pkg{glmmTMB}
-#' fallback the standard error is \pkg{glmmTMB}'s. The same standard error is
-#' used by every Wald interval and p-value (\code{compute_asymp_*()} and
-#' \code{compute_wald_*()}) and by \code{InferenceSuite}'s \code{se} column.
+#' block-diagonal (expected) information instead. With \pkg{glmmTMB}
+#' (\code{use_rcpp = FALSE}) the standard error is \pkg{glmmTMB}'s. The same standard error is
+#' used by every Wald interval and p-value (\code{compute_ci()}/\code{compute_pval()} with
+#' \code{edi_wald()}) and by \code{InferenceSuite}'s \code{se} column.
 #'
 #' \strong{Small samples.} With covariate adjustment at n = 50, the Wald test
 #' can reject a true null up to about 8.5\% of the time at a nominal 5\% level
@@ -72,9 +74,6 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 	),
 	metadata = list(likelihood_tier = "full"),
 	public = list(
-		# Pinned from InferenceRand -- same flattened-super$ rationale as
-		# every other continuous KK migration this stretch.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize inference for the linear mixed model
 		#'   \eqn{Y_i = \beta_0 + \beta_T W_i + X_i^\top \gamma + b_{g(i)} +
 		#'   \epsilon_i}, \eqn{b_g \sim N(0, \sigma_b^2)}, \eqn{\epsilon_i \sim
@@ -106,9 +105,7 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @param optimization_alg The optimization algorithm to use. Default is dispatched via policy.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, use_gls_fast_path = TRUE, use_gls_fast_path_bootstrap = FALSE, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, use_gls_fast_path = TRUE, use_gls_fast_path_bootstrap = FALSE, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
 				assertFlag(use_rcpp)
@@ -118,7 +115,7 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 			# If using Rcpp, skip glmmTMB package check in the parent initialize.
 			if (use_rcpp) private$skip_glmm_pkg_check = TRUE
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
-			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 			private$init_kk_glmm_shared(des_obj)
 			private$use_rcpp = use_rcpp
 			private$use_gls_fast_path = use_gls_fast_path
@@ -201,57 +198,6 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 			private$cached_values$df = Inf
 			private$cached_values$summary_table = NULL
 			private$cached_values$beta_hat_T
-		},
-		#' @description Computes a \eqn{1-\alpha} confidence interval for
-		#'   \eqn{\beta_T} using the active testing type (see
-		#'   \code{set_testing_type()}). Under the default Wald type it uses the
-		#'   fitted-model standard error with a normal or \eqn{t} critical value
-		#'   depending on the resolved degrees of freedom; the score, gradient,
-		#'   likelihood-ratio and Bartlett-corrected types invert the matching test.
-		#' @param alpha The confidence level of the interval is \eqn{1 -
-		#'   \code{alpha}}. Default \code{0.05}.
-		#' @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), from the procedure chosen with \code{set_testing_type()} (Wald by default). Both bounds are \code{NA} when that procedure's interval is unavailable.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			# TODO-121: dispatch on the testing type (was: always Wald).
-			switch(
-				private$testing_type,
-				wald = {
-					private$shared(estimate_only = FALSE)
-					private$compute_z_or_t_ci_from_s_and_df(alpha)
-				},
-				score = private$compute_score_confidence_interval_impl(alpha),
-				gradient = private$compute_gradient_confidence_interval_impl(alpha),
-				lik_ratio = private$compute_lik_ratio_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha),
-				stop("Unsupported testing_type: ", private$testing_type)
-			)
-		},
-		#' @description Computes a two-sided p-value for
-		#'   \eqn{H_0: \beta_T = \code{delta}} using the active testing type (Wald
-		#'   by default; score, gradient, likelihood-ratio and Bartlett-corrected
-		#'   types are also supported), the same test that
-		#'   \code{$compute_asymp_confidence_interval()} inverts.
-		#' @param delta The null treatment-effect value. Default \code{0}.
-		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with \code{set_testing_type()} (Wald by default),
-		#'   or \code{NA_real_} when it is unavailable.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			# TODO-121: dispatch on the testing type (was: always Wald).
-			switch(
-				private$testing_type,
-				wald = {
-					private$shared(estimate_only = FALSE)
-					private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-				},
-				score = private$compute_score_two_sided_pval_impl(delta),
-				gradient = private$compute_gradient_two_sided_pval_impl(delta),
-				lik_ratio = private$compute_lik_ratio_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta),
-				stop("Unsupported testing_type: ", private$testing_type)
-			)
 		}
 	),
 	private = list(
@@ -380,12 +326,16 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 				),
 				error = function(e) NULL
 			)
+			# v1.1.0-TODO-304 (owner ruling 2026-12-06, DECISION-v1.1.0-TODO-304): no glmmTMB fallback when the C++ fit
+			# fails; glmmTMB is not stable enough to rescue it (slow, often unconverged, ~1 s per randomization draw).
 			if (is.null(fit) || !isTRUE(fit$converged)) {
-				return(private$shared_glmm_tmb(estimate_only = estimate_only))
+				private$cache_nonestimable_estimate("kk_glmm_fit_failed")
+				return(invisible(NULL))
 			}
 			beta_hat_T = as.numeric(fit$b[j_T_r])
 			if (!is.finite(beta_hat_T) || abs(beta_hat_T) > private$max_abs_reasonable_coef) {
-				return(private$shared_glmm_tmb(estimate_only = estimate_only))
+				private$cache_nonestimable_estimate("kk_glmm_fit_failed")
+				return(invisible(NULL))
 			}
 			private$cached_mod = fit
 			p_ncol = ncol(X_fit)
@@ -595,18 +545,73 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 				},
 				neg_loglik = function(fit){ as.numeric(fit$neg_loglik %||% fit$neg_ll) }
 			)
+		},
+		# Pinned from InferenceRand -- same flattened-super$ rationale as
+		# every other continuous KK migration this stretch.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Computes a \eqn{1-\alpha} confidence interval for
+		#   \eqn{\beta_T} using the active testing type (see
+		#   \code{set_testing_type()}). Under the default Wald type it uses the
+		#   fitted-model standard error with a normal or \eqn{t} critical value
+		#   depending on the resolved degrees of freedom; the score, gradient,
+		#   likelihood-ratio and Bartlett-corrected types invert the matching test.
+		# @param alpha The confidence level of the interval is \eqn{1 -
+		#   \code{alpha}}. Default \code{0.05}.
+		# @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), from the procedure chosen with \code{set_testing_type()} (Wald by default). Both bounds are \code{NA} when that procedure's interval is unavailable.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			# TODO-121: dispatch on the testing type (was: always Wald).
+			switch(
+				private$testing_type,
+				wald = {
+					private$shared(estimate_only = FALSE)
+					private$compute_z_or_t_ci_from_s_and_df(alpha)
+				},
+				score = private$compute_score_confidence_interval_impl(alpha),
+				gradient = private$compute_gradient_confidence_interval_impl(alpha),
+				lik_ratio = private$compute_lik_ratio_confidence_interval_impl(alpha),
+				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
+				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha),
+				stop("Unsupported testing_type: ", private$testing_type)
+			)
+		},
+		# @description Computes a two-sided p-value for
+		#   \eqn{H_0: \beta_T = \code{delta}} using the active testing type (Wald
+		#   by default; score, gradient, likelihood-ratio and Bartlett-corrected
+		#   types are also supported), the same test that
+		#   \code{$compute_asymp_confidence_interval()} inverts.
+		# @param delta The null treatment-effect value. Default \code{0}.
+		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with \code{set_testing_type()} (Wald by default),
+		#   or \code{NA_real_} when it is unavailable.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			# TODO-121: dispatch on the testing type (was: always Wald).
+			switch(
+				private$testing_type,
+				wald = {
+					private$shared(estimate_only = FALSE)
+					private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+				},
+				score = private$compute_score_two_sided_pval_impl(delta),
+				gradient = private$compute_gradient_two_sided_pval_impl(delta),
+				lik_ratio = private$compute_lik_ratio_two_sided_pval_impl(delta),
+				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
+				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta),
+				stop("Unsupported testing_type: ", private$testing_type)
+			)
 		}
 	),
 	overrides = list(
 		public = c(
 			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"compute_rand_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"set_testing_type_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",

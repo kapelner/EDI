@@ -7,95 +7,6 @@ InferenceAsymp = R6::R6Class("InferenceAsymp",
 	lock_objects = FALSE,
 	inherit = InferenceJackknife,
 	public = list(
-		#' @description Computes an asymptotic confidence interval for the treatment
-		#'   effect using the configured large-sample test. For the default Wald path,
-		#'   the method first calls \code{compute_estimate()}, retrieves the
-		#'   class-specific standard error, and forms a normal or t interval around
-		#'   the estimate. Likelihood-backed subclasses may override the dispatch; see
-		#'   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}.
-		#'
-		#' @param alpha  				Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.
-		#'
-		#' @return 	A confidence interval.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			if (should_run_asserts()) {
-				assert_open_unit_interval(alpha)
-			}
-			private$compute_wald_confidence_interval_impl(alpha)
-		},
-		#' @description Computes an asymptotic two-sided p-value for the treatment
-		#'   effect using the configured large-sample test. For the default Wald path,
-		#'   the method compares \code{compute_estimate()} to the null value
-		#'   \code{delta} using the class-specific standard error and a normal or t
-		#'   reference distribution. Likelihood-backed subclasses may override the
-		#'   dispatch; see \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}.
-		#'
-		#' @param delta  				Null treatment effect to test against. Default 0.
-		#'
-		#' @return 	The asymptotic p-value.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$compute_wald_two_sided_pval_impl(delta)
-		},
-		#' @description Gets the asymptotic testing methods supported by this inference object.
-		#' @return A character vector of the testing types \code{set_testing_type()} accepts for this object (\code{"wald"} for a Wald-only class).
-		get_supported_testing_types = function(){
-			private$get_supported_testing_types_impl()
-		},
-		#' @description Sets the asymptotic testing method used by p-values and CIs.
-		#'   This base (Wald-only) implementation accepts only \code{"wald"} and
-		#'   rejects everything else with a clear message; likelihood-tier classes
-		#'   override this with a richer version supporting score/gradient/lik_ratio
-		#'   testing types (see \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}).
-		#'   Without this base method, a Wald-only class (one composing only the
-		#'   \code{Wald} component, e.g. a robust-sandwich or Bai-adjusted-t
-		#'   estimator) has no \code{set_testing_type()} at all, so calling it
-		#'   fails with an opaque "attempt to apply non-function" instead of a
-		#'   clear rejection.
-		#' @param testing_type One of \code{"wald"} for this base implementation
-		#'   (likelihood-tier subclasses accept more values).
-		#' @return The inference object, invisibly.
-		set_testing_type = function(testing_type = "wald"){
-			if (should_run_asserts()) {
-				assertString(testing_type)
-			}
-			supported = private$get_supported_testing_types_impl()
-			if (!testing_type %in% supported) {
-				stop(
-					class(self)[1], " does not support testing_type = \"", testing_type,
-					"\". Supported values are: ", paste(supported, collapse = ", "),
-					call. = FALSE
-				)
-			}
-			invisible(self)
-		},
-		#' @description Computes the Wald two-sided p-value regardless of configured
-		#'   testing type. This directly uses the treatment estimate, its standard
-		#'   error, and the available degrees of freedom; compare with
-		#'   \code{compute_asymp_two_sided_pval()} for configured-test dispatch.
-		#' @param delta Null treatment effect.
-		#' @template return-asymp-two-sided-pval
-		compute_wald_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
-			private$compute_wald_two_sided_pval_impl(delta)
-		},
-		#' @description Computes the Wald confidence interval regardless of configured
-		#'   testing type. This directly uses the treatment estimate, its standard
-		#'   error, and the available degrees of freedom; compare with
-		#'   \code{compute_asymp_confidence_interval()} for configured-test dispatch.
-		#' @param alpha Significance level. Default 0.05.
-		#' @template return-asymp-confidence-interval
-		compute_wald_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
-			if (should_run_asserts()) {
-				assert_open_unit_interval(alpha)
-			}
-			private$compute_wald_confidence_interval_impl(alpha)
-		},
 		#' @description Abstract method to compute the treatment-effect estimate.
 		#'   Concrete subclasses implement the model-specific calculation, such as an
 		#'   MLE coefficient, estimating-equation coefficient, standardized contrast,
@@ -225,7 +136,7 @@ InferenceAsymp = R6::R6Class("InferenceAsymp",
 			# The p-value is the largest alpha such that delta is outside the (1-alpha) CI.
 			
 			f = function(alpha) {
-				ci = self$compute_asymp_confidence_interval(alpha = alpha)
+				ci = private$compute_asymp_confidence_interval_private(alpha = alpha)
 				if (any(!is.finite(ci))) return(NA_real_)
 				# Distance to the nearest boundary. If delta is inside, return positive.
 				# If delta is outside, return negative.
@@ -241,7 +152,7 @@ InferenceAsymp = R6::R6Class("InferenceAsymp",
 			# This is monotonic in alpha.
 			
 			target_fn = function(alpha) {
-				ci = self$compute_asymp_confidence_interval(alpha = alpha)
+				ci = private$compute_asymp_confidence_interval_private(alpha = alpha)
 				if (est > delta) {
 					# Null is below estimate, we care about the lower bound
 					ci[1] - delta
@@ -320,6 +231,95 @@ InferenceAsymp = R6::R6Class("InferenceAsymp",
 				warm_start_weights = private$get_fit_warm_start_weights(private$n),
 				warm_start_fisher_info = private$get_fit_warm_start_fisher(expected_fisher_dim)
 			))
+		},
+		# @description Computes an asymptotic confidence interval for the treatment
+		#   effect using the configured large-sample test. For the default Wald path,
+		#   the method first calls \code{compute_estimate()}, retrieves the
+		#   class-specific standard error, and forms a normal or t interval around
+		#   the estimate. Likelihood-backed subclasses may override the dispatch; see
+		#   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}.
+		#
+		# @param alpha  				Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.
+		#
+		# @return 	A confidence interval.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$compute_wald_confidence_interval_impl(alpha)
+		},
+		# @description Computes an asymptotic two-sided p-value for the treatment
+		#   effect using the configured large-sample test. For the default Wald path,
+		#   the method compares \code{compute_estimate()} to the null value
+		#   \code{delta} using the class-specific standard error and a normal or t
+		#   reference distribution. Likelihood-backed subclasses may override the
+		#   dispatch; see \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}.
+		#
+		# @param delta  				Null treatment effect to test against. Default 0.
+		#
+		# @return 	The asymptotic p-value.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$compute_wald_two_sided_pval_impl(delta)
+		},
+		# @description Gets the asymptotic testing methods supported by this inference object.
+		# @return A character vector of the testing types \code{set_testing_type()} accepts for this object (\code{"wald"} for a Wald-only class).
+		get_supported_testing_types_private = function(){
+			private$get_supported_testing_types_impl()
+		},
+		# @description Sets the asymptotic testing method used by p-values and CIs.
+		#   This base (Wald-only) implementation accepts only \code{"wald"} and
+		#   rejects everything else with a clear message; likelihood-tier classes
+		#   override this with a richer version supporting score/gradient/lik_ratio
+		#   testing types (see \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}).
+		#   Without this base method, a Wald-only class (one composing only the
+		#   \code{Wald} component, e.g. a robust-sandwich or Bai-adjusted-t
+		#   estimator) has no \code{set_testing_type()} at all, so calling it
+		#   fails with an opaque "attempt to apply non-function" instead of a
+		#   clear rejection.
+		# @param testing_type One of \code{"wald"} for this base implementation
+		#   (likelihood-tier subclasses accept more values).
+		# @return The inference object, invisibly.
+		set_testing_type_private = function(testing_type = "wald"){
+			if (should_run_asserts()) {
+				assertString(testing_type)
+			}
+			supported = private$get_supported_testing_types_impl()
+			if (!testing_type %in% supported) {
+				stop(
+					class(self)[1], " does not support testing_type = \"", testing_type,
+					"\". Supported values are: ", paste(supported, collapse = ", "),
+					call. = FALSE
+				)
+			}
+			invisible(self)
+		},
+		# @description Computes the Wald two-sided p-value regardless of configured
+		#   testing type. This directly uses the treatment estimate, its standard
+		#   error, and the available degrees of freedom; compare with
+		#   \code{compute_asymp_two_sided_pval()} for configured-test dispatch.
+		# @param delta Null treatment effect.
+		# @template return-asymp-two-sided-pval
+		compute_wald_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
+			private$compute_wald_two_sided_pval_impl(delta)
+		},
+		# @description Computes the Wald confidence interval regardless of configured
+		#   testing type. This directly uses the treatment estimate, its standard
+		#   error, and the available degrees of freedom; compare with
+		#   \code{compute_asymp_confidence_interval()} for configured-test dispatch.
+		# @param alpha Significance level. Default 0.05.
+		# @template return-asymp-confidence-interval
+		compute_wald_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$compute_wald_confidence_interval_impl(alpha)
 		}
 	)
 )

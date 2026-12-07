@@ -66,7 +66,7 @@ test_that("debug=TRUE reproduces the debug=FALSE distribution exactly on the non
 
 	inf_b = InferenceCountHurdleNegBin$new(des, verbose = FALSE)
 	inf_b$set_seed(123)
-	debug_out = inf_b$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 12L, show_progress = FALSE, debug = TRUE)
+	debug_out = edi_test_removed_method(inf_b, "approximate_bayesian_bootstrap_distribution_beta_hat_T")(B = 12L, show_progress = FALSE, debug = TRUE)
 
 	expect_equal(debug_out$values, values_reference)
 	expect_length(debug_out$values, 12L)
@@ -167,7 +167,7 @@ test_that("non-reusable Bayesian-bootstrap debug bypasses outer par_lapply but o
 		debug_dispatches <<- debug_dispatches + 1L
 		stop("non-reusable debug path unexpectedly called par_lapply")
 	}
-	debug_values = inf_debug$approximate_bayesian_bootstrap_distribution_beta_hat_T(
+	debug_values = edi_test_removed_method(inf_debug, "approximate_bayesian_bootstrap_distribution_beta_hat_T")(
 		B = 8L, show_progress = FALSE, debug = TRUE
 	)
 	expect_identical(debug_policy_core_requests, 2L)

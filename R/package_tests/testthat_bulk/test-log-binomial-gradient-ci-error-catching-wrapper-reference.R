@@ -7,7 +7,7 @@ library(EDI)
 # (is_nonestimable() FALSE). Assertions below were updated from get_nonestimable_reason().
 proc_fail <- function(inf, proc) inf$.__enclos_env__$private$cached_values$procedure_failure_reason[[proc]]
 
-# InferenceIncidLogBinomial$compute_gradient_confidence_interval(): the exact same message-filtered error-catching
+# edi_test_removed_method(InferenceIncidLogBinomial, "compute_gradient_confidence_interval")(): the exact same message-filtered error-catching
 # wrapper shape already covered for this class's compute_score_confidence_interval() sibling
 # (test-log-binomial-score-ci-and-binomial-identity-lik-ratio-ci-error-catching-wrapper-reference.R) -- only
 # intercepts a bad 'names' attribute or a replacement-length-mismatch error from

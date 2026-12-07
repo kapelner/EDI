@@ -1,7 +1,7 @@
 #' Randomization test/CI on a user-supplied statistic
 #'
 #' Runs a randomization test (and, via
-#' \code{compute_rand_confidence_interval()}, a randomization confidence interval) for an arbitrary
+#' \code{compute_ci(procedure = edi_randomization())}, a randomization confidence interval) for an arbitrary
 #' user-supplied statistic, without writing an \code{Inference} subclass.
 #' The statistic function is called once per permutation as
 #' \code{fn(y, w, dead)} -- plain numeric/integer vectors: the current
@@ -24,7 +24,7 @@
 #' supply a function compiled with \code{Rcpp::cppFunction()} or an external
 #' pointer from \code{RcppXPtrUtils::cppXPtr()} with a recorded Eigen signature.
 #' With generated assignments or assignments supplied as a matrix,
-#' \code{compute_rand_two_sided_pval()} evaluates all three statistic forms
+#' \code{compute_pval(procedure = edi_randomization())} evaluates all three statistic forms
 #' in the calling R process, including when \code{num_cores} is greater than one.
 #'
 #' Only a randomization test and randomization confidence interval are
@@ -45,7 +45,7 @@
 #' The p-value uses the finite draws and requires at least
 #' \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} of them. If fewer
 #' are available, the p-value returns \code{NA} and warns with both counts.
-#' See \code{InferenceRand$compute_rand_two_sided_pval()}.
+#' See \code{compute_pval(procedure = edi_randomization())}.
 #'
 #' \strong{The p-value rule.} With \eqn{B} finite draws, \eqn{b_{\ge}}{b_ge} of them at
 #' least and \eqn{b_{\le}}{b_le} at most the observed statistic, the observed allocation
@@ -68,10 +68,10 @@
 #' the default \code{transform_responses = "none"}:
 #' \itemize{
 #'   \item continuous: additive, \eqn{y_i(1) = y_i(0) + \delta};
-#'     \code{compute_rand_confidence_interval()} is an interval for the additive effect.
+#'     \code{compute_ci(procedure = edi_randomization())} is an interval for the additive effect.
 #'   \item survival: \eqn{\delta} is a log time ratio, \eqn{y_i(1) = y_i(0) e^\delta}
 #'     (censoring times are scaled alike, event indicators unchanged);
-#'     \code{compute_rand_confidence_interval()} is an interval for \eqn{\delta}, so
+#'     \code{compute_ci(procedure = edi_randomization())} is an interval for \eqn{\delta}, so
 #'     exponentiate its bounds for an interval for the time ratio \eqn{e^\delta}.
 #'   \item count: \eqn{\delta} is a log rate ratio, the treated counts multiplied by
 #'     \eqn{e^\delta} and rounded to integers.
@@ -117,9 +117,7 @@ InferenceRandCustom = define_inference_class(
 		#' @param custom_randomization_statistic_cpp See class description.
 		#' @param verbose See class description.
 		#' @template return-new
-		initialize = function(des_obj, custom_randomization_statistic_function = NULL, custom_randomization_statistic_cpp = NULL, verbose = FALSE, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, custom_randomization_statistic_function = NULL, custom_randomization_statistic_cpp = NULL, verbose = FALSE){
 			if (!is.null(custom_randomization_statistic_function) && !is.null(custom_randomization_statistic_cpp)) {
 				stop("Supply custom_randomization_statistic_function or custom_randomization_statistic_cpp, not both.", call. = FALSE)
 			}
@@ -137,7 +135,7 @@ InferenceRandCustom = define_inference_class(
 					}
 				}
 			}
-			super$initialize(des_obj = des_obj, verbose = verbose, estimate_type = estimate_type)
+			super$initialize(des_obj = des_obj, verbose = verbose)
 			# Field names below are deliberately identical to the ones
 			# Inference.duplicate() (inference_all_abstract.R) already
 			# special-cases for locked-binding cloning

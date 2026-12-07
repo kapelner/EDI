@@ -18,10 +18,8 @@ SurvivalKKWeibullMarginalSource = list(
 		#' @param model_formula Optional formula for covariate adjustment.
 		#' @param verbose Whether to print progress messages.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
+			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula)
 			private$init_kk_passthrough(des_obj)
 		},
 		#' @description Returns the pooled treatment effect estimate (log-time-ratio scale).
@@ -63,28 +61,6 @@ SurvivalKKWeibullMarginalSource = list(
 			private$cached_values$beta_hat_T = if (is.null(fit)) NA_real_ else as.numeric(fit$beta_hat)
 			private$cached_values$s_beta_hat_T = if (!estimate_only && !is.null(fit)) as.numeric(fit$se) else NA_real_
 			private$cached_values$beta_hat_T
-		},
-		#' @description Computes the asymptotic (cluster-robust) confidence interval.
-		#' @param alpha The significance level. Default 0.05.
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			if (should_run_asserts()) {
-				assert_open_unit_interval(alpha)
-			}
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Computes the asymptotic (cluster-robust) two-sided p-value.
-		#' @param delta Null treatment effect value. Default 0.
-		#' @template return-asymp-two-sided-pval
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		},
 		# The old evaluated-body override of the mixin's
 		# approximate_bootstrap_distribution_beta_hat_T was a byte-copy of the
@@ -392,6 +368,28 @@ SurvivalKKWeibullMarginalSource = list(
 				as.numeric(y0_full), as.integer(private$dead), Xc, mats$i_mat, mats$w_mat,
 				as.numeric(delta), mats$noise_mat, private$n_cpp_threads(ncol(mats$w_mat))
 			)
+		},
+		# @description Computes the asymptotic (cluster-robust) confidence interval.
+		# @param alpha The significance level. Default 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Computes the asymptotic (cluster-robust) two-sided p-value.
+		# @param delta Null treatment effect value. Default 0.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	)
 )
@@ -449,13 +447,15 @@ InferenceSurvivalKKWeibullMarginal = define_inference_class(
 		"SurvivalKKWeibullMarginal"
 	),
 	public = list(
+	),
+	private = list(
 		# Pinned from InferenceRand, NOT InferenceRandCI: RandCI's richer version
-		# calls super$compute_rand_two_sided_pval(), which resolves against this
+		# calls super$compute_rand_two_sided_pval_private(), which resolves against this
 		# class's real R6 parent (Inference, no such method) once flattened --
 		# the exact trap documented in InferenceSurvivalCoxPHRegr's factory call.
 		# RandCI's only other behavior is an incidence-only Zhang dispatch that
 		# never applies to survival data.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
@@ -464,18 +464,18 @@ InferenceSurvivalKKWeibullMarginal = define_inference_class(
 		# after BayesianBootstrap/Wald), reproducing the pre-migration
 		# modifyList precedence.
 		public = c(
-			"compute_rand_two_sided_pval",
-			"approximate_bootstrap_distribution_beta_hat_T",
 			"compute_estimate_with_bootstrap_weights",
 			# Leaf-vs-chain collisions: this source's own estimator methods win
 			# (leaf merges last).
 			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
 			"initialize",
 			"duplicate"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
 			# Jackknife-vs-NonparametricBootstrap chain (byte-identical bodies,
 			# winner immaterial -- same note as every other migrated class) plus
 			# KKPassThrough-vs-chain and leaf-vs-KKPassThrough collisions.

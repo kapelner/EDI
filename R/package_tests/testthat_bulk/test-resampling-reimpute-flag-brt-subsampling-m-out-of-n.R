@@ -5,16 +5,20 @@
 # (registry-wide, not a hand list); complete covariates make the two values identical; the BRT CI,
 # which evaluates the same draws at many deltas, imputes each draw once, not once per delta.
 
+# v1.1.0-TODO-299: the BRT, m-out-of-n and subsampling procedures through the verbs (the flag is the
+# edi_control() field; the 1.0.x approximate_*_distribution methods are the draws of the p-value calls).
 REIMPUTE_EXT_CALLS = list(
-	approximate_rand_bootstrap_distribution_beta_hat_T = list(B = 6),
-	compute_rand_bootstrap_two_sided_pval = list(B = 6),
-	compute_rand_bootstrap_confidence_interval = list(B = 6, alpha = 0.5, pval_epsilon = 0.5, max_expansions = 1L),
-	approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(B = 6),
-	compute_m_out_of_n_bootstrap_two_sided_pval = list(B = 6, min_number_usable_samples = 1L),
-	compute_m_out_of_n_bootstrap_confidence_interval = list(B = 6, min_number_usable_samples = 1L),
-	approximate_subsampling_distribution_beta_hat_T = list(B = 6),
-	compute_subsampling_two_sided_pval = list(B = 6, min_number_usable_samples = 1L),
-	compute_subsampling_confidence_interval = list(B = 6, min_number_usable_samples = 1L)
+	rand_bootstrap_pval = function(inf, ctl) inf$compute_pval(procedure = edi_rand_bootstrap(B = 6), control = ctl),
+	rand_bootstrap_ci = function(inf, ctl) inf$compute_ci(alpha = 0.5, procedure = edi_rand_bootstrap(B = 6, pval_epsilon = 0.5),
+		control = utils::modifyList(ctl, list(numerics = edi_numerics(max_expansions = 1L)))),
+	m_out_of_n_pval = function(inf, ctl) inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 6),
+		control = utils::modifyList(ctl, list(min_number_usable_samples = 1L))),
+	m_out_of_n_ci = function(inf, ctl) inf$compute_ci(procedure = edi_bootstrap(m = "auto", B = 6),
+		control = utils::modifyList(ctl, list(min_number_usable_samples = 1L))),
+	subsampling_pval = function(inf, ctl) inf$compute_pval(procedure = edi_subsampling(B = 6),
+		control = utils::modifyList(ctl, list(min_number_usable_samples = 1L))),
+	subsampling_ci = function(inf, ctl) inf$compute_ci(procedure = edi_subsampling(B = 6),
+		control = utils::modifyList(ctl, list(min_number_usable_samples = 1L)))
 )
 
 reimpute_ext_responses = function(response_type, w, X) {
@@ -56,12 +60,13 @@ reimpute_ext_design = function(design, response_type, with_missing, seed, n = 40
 }
 
 # The error message of one call, or NA when it ran (an NA result counts as running).
-reimpute_ext_call = function(inf, method, args, value) {
+# A procedure the class does not offer is a classed refusal (edi_unsupported_procedure), which counts as running here.
+reimpute_ext_call = function(inf, call, value) {
 	tryCatch({
-		suppressMessages(suppressWarnings(do.call(inf[[method]], c(args, list(show_progress = FALSE,
-			reimpute_missing_vals_each_resample = value)))))
+		suppressMessages(suppressWarnings(call(inf, edi_control(show_progress = FALSE,
+			reimpute_missing_vals_each_resample = value))))
 		NA_character_
-	}, error = function(e) conditionMessage(e))
+	}, edi_unsupported_procedure = function(e) NA_character_, error = function(e) conditionMessage(e))
 }
 
 test_that("every class's BRT, m-out-of-n and subsampling methods accept reimpute_missing_vals_each_resample", {
@@ -76,12 +81,11 @@ test_that("every class's BRT, m-out-of-n and subsampling methods accept reimpute
 				inf = tryCatch(suppressWarnings(get(cls, envir = asNamespace("EDI"))$new(des)), error = function(e) NULL)
 				if (is.null(inf)) next
 				for (method in names(REIMPUTE_EXT_CALLS)) {
-					if (!is.function(inf[[method]])) next
 					label = sprintf("%s$%s (%s, %s design, %s covariates)", cls, method, rt, design,
 						if (with_missing) "missing" else "complete")
 					# Missing covariates: only TRUE is new behaviour; it runs or is refused, never an argument error.
 					for (value in if (with_missing) TRUE else c(FALSE, TRUE)) {
-						msg = reimpute_ext_call(inf, method, REIMPUTE_EXT_CALLS[[method]], value)
+						msg = reimpute_ext_call(inf, REIMPUTE_EXT_CALLS[[method]], value)
 						expect_false(isTRUE(grepl("unused argument", msg)), info = paste(label, "value", value, ":", msg))
 						# Complete covariates: nothing to re-impute, so TRUE is never refused.
 						if (!with_missing) {
@@ -113,16 +117,17 @@ test_that("the BRT confidence interval imputes each draw once, not once per delt
 	B = 19L
 	# The default keeps the original imputation: nothing is imputed.
 	expect_identical(reimpute_ext_count_imputations(suppressMessages(suppressWarnings(
-		edi_result_strip(inf$compute_ci(alpha = 0.2, procedure = edi_rand_bootstrap(B = B), control = edi_control(show_progress = FALSE)))))), 0L)
+		inf$compute_ci(alpha = 0.2, procedure = edi_rand_bootstrap(B = B), control = edi_control(show_progress = FALSE))))), 0L)
 	# TRUE: the inversion evaluates many deltas on the same draws; each draw is imputed at most
 	# once (a resample with no missing cell needs none), so the count stays at or below B.
 	n_ci = reimpute_ext_count_imputations(suppressMessages(suppressWarnings(
-		edi_result_strip(inf$compute_ci(alpha = 0.2, procedure = edi_rand_bootstrap(B = B), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE))))))
+		inf$compute_ci(alpha = 0.2, procedure = edi_rand_bootstrap(B = B),
+			control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE)))))
 	expect_gt(n_ci, 0L)
 	expect_lte(n_ci, B)
 	# A single TRUE p-value on fresh draws imputes about as often as the whole CI.
 	n_pval = reimpute_ext_count_imputations(suppressWarnings(
-		edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE)))))
+		inf$compute_pval(procedure = edi_rand_bootstrap(B = B), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE))))
 	expect_gt(n_pval, 0L)
 	expect_lte(n_pval, B)
 })
@@ -130,13 +135,15 @@ test_that("the BRT confidence interval imputes each draw once, not once per delt
 test_that("m-out-of-n and subsampling re-impute per resample only with TRUE", {
 	skip_on_cran()
 	des = reimpute_ext_design("bernoulli", "continuous", with_missing = TRUE, seed = 19L, n = 80L)
-	for (method in c("approximate_m_out_of_n_bootstrap_distribution_beta_hat_T", "approximate_subsampling_distribution_beta_hat_T")) {
+	for (method in c("m_out_of_n", "subsampling")) {
+		spec = if (method == "m_out_of_n") edi_bootstrap(m = "auto", B = 8) else edi_subsampling(B = 8)
+		draws = function(value) resampled_draws(inf$compute_pval(procedure = spec,
+			control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = value)))
 		inf = InferenceContinOLS$new(des)
 		invisible(inf$compute_estimate())
-		expect_identical(reimpute_ext_count_imputations(suppressWarnings(inf[[method]](B = 8, show_progress = FALSE))), 0L,
+		expect_identical(reimpute_ext_count_imputations(suppressWarnings(draws(FALSE))), 0L,
 			info = method)
-		n_true = reimpute_ext_count_imputations(suppressWarnings(inf[[method]](B = 8, show_progress = FALSE,
-			reimpute_missing_vals_each_resample = TRUE)))
+		n_true = reimpute_ext_count_imputations(suppressWarnings(draws(TRUE)))
 		expect_gt(n_true, 0L, label = method)
 		expect_lte(n_true, 8L, label = method)
 	}
@@ -145,12 +152,15 @@ test_that("m-out-of-n and subsampling re-impute per resample only with TRUE", {
 test_that("with complete covariates TRUE and FALSE give identical BRT, m-out-of-n and subsampling results", {
 	skip_on_cran()
 	des = reimpute_ext_design("bernoulli", "continuous", with_missing = FALSE, seed = 23L)
-	for (method in c("approximate_rand_bootstrap_distribution_beta_hat_T", "compute_rand_bootstrap_two_sided_pval",
-			"approximate_m_out_of_n_bootstrap_distribution_beta_hat_T", "approximate_subsampling_distribution_beta_hat_T")) {
+	# v1.1.0-TODO-299: seeds in the specs (the verbs never read the global RNG); draws and p-values compared.
+	specs = list(rand_bootstrap = edi_rand_bootstrap(B = 8, seed = 5L), m_out_of_n = edi_bootstrap(m = "auto", B = 8, seed = 5L),
+		subsampling = edi_subsampling(B = 8, seed = 5L))
+	for (method in names(specs)) {
 		run = function(value) {
-			set.seed(5L)
 			inf = InferenceContinOLS$new(des)
-			suppressWarnings(inf[[method]](B = 8, show_progress = FALSE, reimpute_missing_vals_each_resample = value))
+			r = suppressWarnings(inf$compute_pval(procedure = specs[[method]],
+				control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = value)))
+			list(p = edi_result_strip(r), draws = resampled_draws(r))
 		}
 		expect_identical(run(FALSE), run(TRUE), info = method)
 	}
@@ -162,13 +172,15 @@ test_that("DepCens basic / bca / studentized CIs pass the flag through", {
 	inf = InferenceSurvivalDepCensTransformRegr$new(des)
 	invisible(suppressWarnings(inf$compute_estimate()))
 	expect_identical(reimpute_ext_count_imputations(suppressWarnings(
-		edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(type = "basic", B = 12), control = edi_control(show_progress = FALSE))))), 0L)
+		inf$compute_ci(procedure = edi_bootstrap(type = "basic", B = 12), control = edi_control(show_progress = FALSE)))), 0L)
 	expect_gt(reimpute_ext_count_imputations(suppressWarnings(
-		inf$compute_bootstrap_confidence_interval_basic(B = 12, show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE))), 0L)
-	for (method in c("compute_bootstrap_confidence_interval_bca", "compute_bootstrap_confidence_interval_studentized")) {
+		inf$compute_ci(procedure = edi_bootstrap(type = "basic", B = 12),
+			control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE)))), 0L)
+	for (type in c("bca", "studentized")) {
 		fresh = InferenceSurvivalDepCensTransformRegr$new(des)
 		expect_gt(reimpute_ext_count_imputations(suppressWarnings(
-			fresh[[method]](B = 12, show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE))), 0L, label = method)
+			fresh$compute_ci(procedure = edi_bootstrap(type = type, B = 12),
+				control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE)))), 0L, label = type)
 	}
 })
 
@@ -183,10 +195,11 @@ test_that("a reimputing BCa does not leak its jackknife into a later default jac
 		d$add_all_subject_responses(rnorm(n) + 0.5 * d$get_w())
 		InferenceContinOLS$new(d)
 	}
+	# v1.1.0-TODO-299: the 1.0.x check that the reimputing jackknife was cached under its own "::reimpute" key read
+	# the caller's private cache, which a verb call (run on a work object) does not fill; the outcome check stays.
 	se_fresh = edi_result_strip(mk()$compute_se(procedure = edi_jackknife()))
 	used = mk()
-	set.seed(9)
-	suppressWarnings(used$compute_ci(procedure = edi_bootstrap(B = 199, type = "bca"), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE)))
-	expect_true(any(grepl("::reimpute$", names(used$.__enclos_env__$private$cached_values$jack_distr_cache))))
+	suppressWarnings(used$compute_ci(procedure = edi_bootstrap(B = 199, type = "bca", seed = 9L),
+		control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE)))
 	expect_identical(edi_result_strip(used$compute_se(procedure = edi_jackknife())), se_fresh)
 })

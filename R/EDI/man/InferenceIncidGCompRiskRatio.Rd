@@ -131,6 +131,17 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceIncidGCompRiskRatio")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{wald} \tab 0.058 (0.014 to 0.106) \tab 0.048 (0.022 to 0.060) \tab 0.942 (0.894 to 0.986) \tab 0.952 (0.940 to 0.978)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
@@ -143,6 +154,28 @@ except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
 \code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
 need a design with a randomization mechanism (not \code{ObservationalDesign}).
 \code{$supports()} reports what a given object can run.
+}
+
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+every term containing \eqn{W} removed). The null fit does not depend on the
+assignment, so it serves every redraw and each redraw is a dot product; the
+test is exact under the sharp null of no effect. Opt-in (the default
+statistic is unchanged); p-values at \code{delta = 0} only, so
+\code{delta != 0} and transformed responses are refused.
+Here \eqn{r_i = y_i - \hat p_i} from the logistic working model fit on the
+intercept and covariates: at \eqn{\beta_T = 0} the gradient of the marginal
+log risk ratio points along \eqn{\beta_T}, so the statistic is the logistic
+score, the same as
+\code{\link[EDI:InferenceIncidLogRegr]{InferenceIncidLogRegr}}'s.
+Under separation (the treatment's maximum-likelihood estimate does not
+exist) the null fit still exists, so this p-value stays finite where the
+refit statistic is \code{NA}. Units the null fit separates (fitted mean
+numerically equal to \eqn{y}) score 0; if every unit is separated the
+p-value is 1.
 }
 
 \section{Blocking designs}{
@@ -211,17 +244,6 @@ inf$compute_estimate()
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-InferenceIncidGCompRiskRatio-initialize}{\code{InferenceIncidGCompRiskRatio$new()}}
-    \item \href{#method-InferenceIncidGCompRiskRatio-approximate_bootstrap_distribution_beta_hat_T}{\code{InferenceIncidGCompRiskRatio$approximate_bootstrap_distribution_beta_hat_T()}}
-    \item \href{#method-InferenceIncidGCompRiskRatio-compute_bootstrap_confidence_interval}{\code{InferenceIncidGCompRiskRatio$compute_bootstrap_confidence_interval()}}
-    \item \href{#method-InferenceIncidGCompRiskRatio-compute_bootstrap_two_sided_pval}{\code{InferenceIncidGCompRiskRatio$compute_bootstrap_two_sided_pval()}}
-    \item \href{#method-InferenceIncidGCompRiskRatio-compute_bayesian_bootstrap_two_sided_pval}{\code{InferenceIncidGCompRiskRatio$compute_bayesian_bootstrap_two_sided_pval()}}
-    \item \href{#method-InferenceIncidGCompRiskRatio-compute_bayesian_bootstrap_confidence_interval}{\code{InferenceIncidGCompRiskRatio$compute_bayesian_bootstrap_confidence_interval()}}
-    \item \href{#method-InferenceIncidGCompRiskRatio-compute_jackknife_wald_two_sided_pval}{\code{InferenceIncidGCompRiskRatio$compute_jackknife_wald_two_sided_pval()}}
-    \item \href{#method-InferenceIncidGCompRiskRatio-compute_jackknife_wald_confidence_interval}{\code{InferenceIncidGCompRiskRatio$compute_jackknife_wald_confidence_interval()}}
-    \item \href{#method-InferenceIncidGCompRiskRatio-compute_subsampling_two_sided_pval}{\code{InferenceIncidGCompRiskRatio$compute_subsampling_two_sided_pval()}}
-    \item \href{#method-InferenceIncidGCompRiskRatio-compute_subsampling_confidence_interval}{\code{InferenceIncidGCompRiskRatio$compute_subsampling_confidence_interval()}}
-    \item \href{#method-InferenceIncidGCompRiskRatio-compute_m_out_of_n_bootstrap_two_sided_pval}{\code{InferenceIncidGCompRiskRatio$compute_m_out_of_n_bootstrap_two_sided_pval()}}
-    \item \href{#method-InferenceIncidGCompRiskRatio-compute_m_out_of_n_bootstrap_confidence_interval}{\code{InferenceIncidGCompRiskRatio$compute_m_out_of_n_bootstrap_confidence_interval()}}
     \item \href{#method-InferenceIncidGCompRiskRatio-clone}{\code{InferenceIncidGCompRiskRatio$clone()}}
   }
 }
@@ -233,16 +255,12 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimate_type'><code>Inference$get_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -254,80 +272,29 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimate_type'><code>Inference$set_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
 </details>
-<details><summary>+ inherited public methods from InferenceAsymp</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_supported_testing_types'><code>InferenceAsymp$get_supported_testing_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-set_testing_type'><code>InferenceAsymp$set_testing_type()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceBayesianBootstrap</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-approximate_bayesian_bootstrap_distribution_beta_hat_T'><code>InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_ci_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_pval_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_pval_types()</code></a></li>
-</ul>
-</details>
 <details><summary>+ inherited public methods from InferenceIncidGCompRiskDiff</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceIncidGCompRiskDiff.html#method-InferenceIncidGCompRiskDiff-compute_asymp_confidence_interval'><code>InferenceIncidGCompRiskDiff$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceIncidGCompRiskDiff.html#method-InferenceIncidGCompRiskDiff-compute_asymp_two_sided_pval'><code>InferenceIncidGCompRiskDiff$compute_asymp_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceIncidGCompRiskDiff.html#method-InferenceIncidGCompRiskDiff-compute_estimate_with_bootstrap_weights'><code>InferenceIncidGCompRiskDiff$compute_estimate_with_bootstrap_weights()</code></a></li>
-  <li><a href='../../EDI/html/InferenceIncidGCompRiskDiff.html#method-InferenceIncidGCompRiskDiff-compute_wald_confidence_interval'><code>InferenceIncidGCompRiskDiff$compute_wald_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceIncidGCompRiskDiff.html#method-InferenceIncidGCompRiskDiff-compute_wald_two_sided_pval'><code>InferenceIncidGCompRiskDiff$compute_wald_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceIncidGCompRiskDiff.html#method-InferenceIncidGCompRiskDiff-get_standard_error'><code>InferenceIncidGCompRiskDiff$get_standard_error()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceJackknife</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-approximate_jackknife_distribution_beta_hat_T'><code>InferenceJackknife$approximate_jackknife_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_bias_estimate'><code>InferenceJackknife$compute_jackknife_bias_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_estimate'><code>InferenceJackknife$compute_jackknife_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_std_error'><code>InferenceJackknife$compute_jackknife_std_error()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_m_out_of_n_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_subsampling_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_subsampling_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_sensitivity'><code>InferenceNonParamBootstrap$compute_subsampling_sensitivity()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_ci_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_pval_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_pval_types()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceRand</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-approximate_randomization_distribution_beta_hat_T'><code>InferenceRand$approximate_randomization_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-compute_rand_two_sided_pval'><code>InferenceRand$compute_rand_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandBootstrap</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-approximate_rand_bootstrap_distribution_beta_hat_T'><code>InferenceRandBootstrap$approximate_rand_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-compute_rand_bootstrap_two_sided_pval'><code>InferenceRandBootstrap$compute_rand_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-get_supported_rand_bootstrap_pval_types'><code>InferenceRandBootstrap$get_supported_rand_bootstrap_pval_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandBootstrapCI</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-compute_rand_bootstrap_confidence_interval'><code>InferenceRandBootstrapCI$compute_rand_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-get_supported_rand_bootstrap_ci_types'><code>InferenceRandBootstrapCI$get_supported_rand_bootstrap_ci_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandCI</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_confidence_interval'><code>InferenceRandCI$compute_rand_confidence_interval()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
@@ -343,8 +310,7 @@ inf$compute_estimate()
   model_formula = NULL,
   verbose = FALSE,
   prob_clip_eps = .Machine$double.eps,
-  smart_cold_start_default = NULL,
-  estimate_type = "raw"
+  smart_cold_start_default = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -362,526 +328,11 @@ prob_clip_eps]} so that the IWLS weight \eqn{\mu(1-\mu)} stays away from zero. M
 in \code{[0, 0.5)}. Default \code{.Machine$double.eps} (essentially no clamping).}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by default for the model fit. \code{NULL}
 (default) consults the global cold-start dispatch policy.}
-      \item{\code{estimate_type}}{The point-estimate type, a critical choice: which
-estimator \code{compute_estimate()} returns and which statistic the
-bootstrap and randomization procedures resample. \code{"raw"} (default)
-is the class's own estimator; see \code{$get_supported_estimate_types()}
-and \code{$set_estimate_type()} for the others and for what each
-procedure does under them. The likelihood-ratio, score and gradient
-tests (every non-Wald \code{testing_type}, Bartlett corrections included)
-come from the likelihood and are independent of it; Wald is refused under
-a type other than \code{"raw"}. A type the class's registry entry does
-not list is an error (class \code{"edi_estimate_type_not_supported"});
-one this particular fit cannot provide is an error when the estimate is
-computed.}
     }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
     A new \code{InferenceIncidGCompRiskRatio} object.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-approximate_bootstrap_distribution_beta_hat_T"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-approximate_bootstrap_distribution_beta_hat_T}{}}}
-\subsection{\code{InferenceIncidGCompRiskRatio$approximate_bootstrap_distribution_beta_hat_T()}}{
-  Uses the shared nonparametric bootstrap distribution contract; see
-  \code{\link[EDI:InferenceNonParamBootstrap]{InferenceNonParamBootstrap}}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidGCompRiskRatio$approximate_bootstrap_distribution_beta_hat_T(
-  B = 501,
-  show_progress = TRUE,
-  debug = FALSE,
-  bootstrap_type = NULL,
-  reimpute_missing_vals_each_resample = FALSE
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{debug}}{Whether to return diagnostics.}
-      \item{\code{bootstrap_type}}{Optional resampling scheme.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    When \code{debug = FALSE} (default), a numeric vector of length \code{B} with one bootstrap
-  estimate of the risk difference per replicate (\code{NA} for a failed replicate). When
-  \code{debug = TRUE}, a list of the values with per-replicate diagnostics (errors and
-  warnings).
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-compute_bootstrap_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-compute_bootstrap_confidence_interval}{}}}
-\subsection{\code{InferenceIncidGCompRiskRatio$compute_bootstrap_confidence_interval()}}{
-  Computes a bootstrap confidence interval for the treatment effect.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidGCompRiskRatio$compute_bootstrap_confidence_interval(
-  alpha = 0.05,
-  B = 501,
-  type = NULL,
-  na.rm = TRUE,
-  show_progress = TRUE,
-  min_number_usable_samples = 5L,
-  reimpute_missing_vals_each_resample = FALSE,
-  bootstrap_type = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{type}}{Bootstrap CI type. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} bootstrap confidence
-  interval for the risk ratio (on the risk ratio scale), or \code{NA} bounds when the interval cannot be
-  computed.
-  }
-}
-
-\if{html}{\out{<hr>}}
-      \item{\code{bootstrap_type}}{Optional resampling scheme (\code{NULL}, \code{"within_blocks"} or
-\code{"resample_blocks"}). See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-\if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-compute_bootstrap_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-compute_bootstrap_two_sided_pval}{}}}
-\subsection{\code{InferenceIncidGCompRiskRatio$compute_bootstrap_two_sided_pval()}}{
-  Computes a bootstrap two-sided p-value for the treatment effect.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidGCompRiskRatio$compute_bootstrap_two_sided_pval(
-  delta = NULL,
-  B = 501,
-  type = "symmetric",
-  na.rm = FALSE,
-  show_progress = TRUE,
-  min_number_usable_samples = 5L,
-  min_fraction_usable_samples = 0.95,
-  reimpute_missing_vals_each_resample = FALSE,
-  alternative = "two.sided",
-  bootstrap_type = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{type}}{Bootstrap p-value type. See \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} replicates that must be
-finite when \code{na.rm = TRUE}. Default 0.95. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the risk ratio
-  equals \code{delta} (default 1), or \code{NA_real_} when it cannot be computed.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-compute_bayesian_bootstrap_two_sided_pval"></a>}}
-      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
-      \item{\code{bootstrap_type}}{Optional resampling scheme (\code{NULL}, \code{"within_blocks"} or
-\code{"resample_blocks"}). See
-\code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
-\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-compute_bayesian_bootstrap_two_sided_pval}{}}}
-\subsection{\code{InferenceIncidGCompRiskRatio$compute_bayesian_bootstrap_two_sided_pval()}}{
-  Computes a Bayesian-bootstrap two-sided p-value for the treatment effect.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidGCompRiskRatio$compute_bayesian_bootstrap_two_sided_pval(
-  delta = NULL,
-  B = 501,
-  type = NULL,
-  na.rm = FALSE,
-  show_progress = TRUE,
-  min_number_usable_samples = 5L,
-  weighting_unit_type = NULL,
-  min_fraction_usable_samples = 0.95,
-  alternative = "two.sided"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{B}}{Number of Bayesian-bootstrap samples.}
-      \item{\code{type}}{Bayesian-bootstrap p-value type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{weighting_unit_type}}{Optional resampling unit override.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} replicates that must be
-finite when \code{na.rm = TRUE}. Default 0.95. See
-\code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the risk ratio
-  equals \code{delta} (default 1), or \code{NA_real_} when it cannot be computed.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.}
-      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}. See
-\if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-compute_bayesian_bootstrap_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-compute_bayesian_bootstrap_confidence_interval}{}}}
-\subsection{\code{InferenceIncidGCompRiskRatio$compute_bayesian_bootstrap_confidence_interval()}}{
-  Computes a Bayesian-bootstrap confidence interval for the treatment effect.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidGCompRiskRatio$compute_bayesian_bootstrap_confidence_interval(
-  alpha = 0.05,
-  B = 501,
-  type = NULL,
-  na.rm = TRUE,
-  show_progress = TRUE,
-  min_number_usable_samples = 5L,
-  weighting_unit_type = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{B}}{Number of Bayesian-bootstrap samples.}
-      \item{\code{type}}{Bayesian-bootstrap CI type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval}.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{weighting_unit_type}}{Optional resampling unit override.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} Bayesian-bootstrap credible
-  interval for the risk ratio (on the risk ratio scale), or \code{NA} bounds when the interval cannot be
-  computed.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-compute_jackknife_wald_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-compute_jackknife_wald_two_sided_pval}{}}}
-\subsection{\code{InferenceIncidGCompRiskRatio$compute_jackknife_wald_two_sided_pval()}}{
-  Computes a jackknife-Wald two-sided p-value for the treatment effect.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidGCompRiskRatio$compute_jackknife_wald_two_sided_pval(
-  delta = NULL,
-  unit = "auto"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the risk ratio
-  equals \code{delta} (default 1), or \code{NA_real_} when it cannot be computed.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-compute_jackknife_wald_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-compute_jackknife_wald_confidence_interval}{}}}
-\subsection{\code{InferenceIncidGCompRiskRatio$compute_jackknife_wald_confidence_interval()}}{
-  Computes a jackknife-Wald confidence interval for the treatment effect.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidGCompRiskRatio$compute_jackknife_wald_confidence_interval(
-  alpha = 0.05,
-  unit = "auto"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default \code{0.05}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} jackknife-Wald confidence
-  interval for the risk ratio (on the risk ratio scale), or \code{NA} bounds when the interval cannot be
-  computed.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-compute_subsampling_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-compute_subsampling_two_sided_pval}{}}}
-\subsection{\code{InferenceIncidGCompRiskRatio$compute_subsampling_two_sided_pval()}}{
-  Computes a PRW subsampling two-sided p-value for the treatment effect.
-  For the risk ratio the p-value is symmetric: the share of usable
-  pivot draws \eqn{\sqrt{b}(\log\widehat{RR}^* - \log\widehat{RR})} at least as large in absolute value
-  as \eqn{\sqrt{n}(\log\widehat{RR} - \log\delta)}, floored at \eqn{1/B}, because the small-sample
-  law of \eqn{\log\widehat{RR}^*} is skewed toward the observed effect and the equal-tailed rule doubled
-  that heavy tail. Null size at n = 80, nominal 0.05, equal-tailed to symmetric: subsampling 0.040 to
-  0.055 (KK 0.015 to 0.045), m-out-of-n 0.030 to 0.035 (KK 0.010 to 0.015). The risk difference keeps
-  the equal-tailed p-value.
-  See \strong{Subsampling and m-out-of-n} in
-  \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidGCompRiskRatio$compute_subsampling_two_sided_pval(
-  delta = NULL,
-  B = 501,
-  b = NULL,
-  type = "centered",
-  show_progress = TRUE,
-  min_number_usable_samples = 5L,
-  subsampling_type = NULL,
-  min_fraction_usable_samples = 0.8,
-  reimpute_missing_vals_each_resample = FALSE,
-  alternative = "two.sided"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{B}}{Number of subsamples.}
-      \item{\code{b}}{Subsample size. See \code{InferenceNonParamBootstrap$compute_subsampling_two_sided_pval}.}
-      \item{\code{type}}{P-value type.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite subsampled estimates required.}
-      \item{\code{subsampling_type}}{Optional empirical-resampling scheme.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} subsamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the risk ratio
-  equals \code{delta} (default 1), or \code{NA_real_} when it cannot be computed (too few usable draws gives \code{NA} with a recorded reason and one \code{edi_procedure_na_warning}).
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-compute_subsampling_confidence_interval"></a>}}
-      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}. See
-\code{InferenceNonParamBootstrap$compute_subsampling_two_sided_pval}.}
-\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-compute_subsampling_confidence_interval}{}}}
-\subsection{\code{InferenceIncidGCompRiskRatio$compute_subsampling_confidence_interval()}}{
-  Computes a PRW subsampling confidence interval for the treatment effect.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidGCompRiskRatio$compute_subsampling_confidence_interval(
-  alpha = 0.05,
-  B = 501,
-  b = NULL,
-  type = "basic",
-  show_progress = TRUE,
-  min_number_usable_samples = 5L,
-  subsampling_type = NULL,
-  min_fraction_usable_samples = 0.8,
-  reimpute_missing_vals_each_resample = FALSE
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{B}}{Number of subsamples.}
-      \item{\code{b}}{Subsample size. See \code{InferenceNonParamBootstrap$compute_subsampling_confidence_interval}.}
-      \item{\code{type}}{Confidence-interval type.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite subsampled estimates required.}
-      \item{\code{subsampling_type}}{Optional empirical-resampling scheme.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} subsamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} subsampling confidence
-  interval for the risk ratio (on the risk ratio scale), or \code{NA} bounds when the interval cannot be
-  computed.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-compute_m_out_of_n_bootstrap_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-compute_m_out_of_n_bootstrap_two_sided_pval}{}}}
-\subsection{\code{InferenceIncidGCompRiskRatio$compute_m_out_of_n_bootstrap_two_sided_pval()}}{
-  Computes an m-out-of-n bootstrap two-sided p-value for the treatment effect.
-  For the risk ratio the p-value is symmetric: the share of usable
-  pivot draws \eqn{\sqrt{m}(\log\widehat{RR}^* - \log\widehat{RR})} at least as large in absolute value
-  as \eqn{\sqrt{n}(\log\widehat{RR} - \log\delta)}, floored at \eqn{1/B}, because the small-sample
-  law of \eqn{\log\widehat{RR}^*} is skewed toward the observed effect and the equal-tailed rule doubled
-  that heavy tail. Null size at n = 80, nominal 0.05, equal-tailed to symmetric: subsampling 0.040 to
-  0.055 (KK 0.015 to 0.045), m-out-of-n 0.030 to 0.035 (KK 0.010 to 0.015). The risk difference keeps
-  the equal-tailed p-value.
-  See \strong{Subsampling and m-out-of-n} in
-  \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidGCompRiskRatio$compute_m_out_of_n_bootstrap_two_sided_pval(
-  delta = NULL,
-  B = 501,
-  m = NULL,
-  type = "centered",
-  show_progress = TRUE,
-  min_number_usable_samples = 5L,
-  bootstrap_type = NULL,
-  min_fraction_usable_samples = 0.8,
-  reimpute_missing_vals_each_resample = FALSE,
-  alternative = "two.sided"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{B}}{Number of resamples.}
-      \item{\code{m}}{Resample size. See \code{InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval}.}
-      \item{\code{type}}{P-value type.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite resampled estimates required.}
-      \item{\code{bootstrap_type}}{Optional empirical-resampling scheme.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} resamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the risk ratio
-  equals \code{delta} (default 1), or \code{NA_real_} when it cannot be computed (too few usable draws gives \code{NA} with a recorded reason and one \code{edi_procedure_na_warning}).
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-compute_m_out_of_n_bootstrap_confidence_interval"></a>}}
-      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}. See
-\code{InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval}.}
-\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-compute_m_out_of_n_bootstrap_confidence_interval}{}}}
-\subsection{\code{InferenceIncidGCompRiskRatio$compute_m_out_of_n_bootstrap_confidence_interval()}}{
-  Computes an m-out-of-n bootstrap confidence interval for the treatment effect.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidGCompRiskRatio$compute_m_out_of_n_bootstrap_confidence_interval(
-  alpha = 0.05,
-  B = 501,
-  m = NULL,
-  type = "basic",
-  show_progress = TRUE,
-  min_number_usable_samples = 5L,
-  bootstrap_type = NULL,
-  min_fraction_usable_samples = 0.8,
-  reimpute_missing_vals_each_resample = FALSE
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{B}}{Number of resamples.}
-      \item{\code{m}}{Resample size. See \code{InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_confidence_interval}.}
-      \item{\code{type}}{Confidence-interval type.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite resampled estimates required.}
-      \item{\code{bootstrap_type}}{Optional empirical-resampling scheme.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} resamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} m-out-of-n bootstrap confidence
-  interval for the risk ratio (on the risk ratio scale), or \code{NA} bounds when the interval cannot be
-  computed.
   }
 }
 

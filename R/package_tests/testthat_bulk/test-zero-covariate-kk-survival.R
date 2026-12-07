@@ -119,7 +119,7 @@ test_that("zero / constant covariate columns: Wald, randomization, bootstrap, ja
 		desb = .zc_design("bern", cc)
 		for (cls in c("InferenceSurvivalCoxPHRegr", "InferenceSurvivalWeibullRegr", "InferenceSurvivalLogRank")) {
 			inf = get(cls)$new(desb, verbose = FALSE)
-			.zc_expect_finite(function() edi_result_strip(inf$compute_pval(procedure = edi_wald())), paste(cls, "bern wald p", cc))
+			.zc_expect_finite(function() edi_result_strip(inf$compute_pval(procedure = "auto")), paste(cls, "bern wald p", cc))
 		}
 	}
 })

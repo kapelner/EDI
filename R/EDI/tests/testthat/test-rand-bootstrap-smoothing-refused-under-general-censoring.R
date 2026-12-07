@@ -36,13 +36,13 @@ test_that("smoothed BRT p-value and CI are refused under left/interval censoring
 		for (cls in brt_smooth_classes) {
 			inf = suppressWarnings(get(cls)$new(des, verbose = FALSE))
 			info = paste(cls, kind)
-			expect_false("smoothed" %in% inf$get_supported_rand_bootstrap_pval_types(), info = info)
-			expect_true("percentile" %in% inf$get_supported_rand_bootstrap_pval_types(), info = info)
+			expect_false("smoothed" %in% edi_test_removed_method(inf, "get_supported_rand_bootstrap_pval_types")(), info = info)
+			expect_true("percentile" %in% edi_test_removed_method(inf, "get_supported_rand_bootstrap_pval_types")(), info = info)
 			expect_error(
 				inf$compute_pval(procedure = edi_rand_bootstrap(B = 11, type = "smoothed"), control = edi_control(show_progress = FALSE)),
 				class = "edi_unsupported_procedure_error", info = info
 			)
-			ci_types = if (is.function(inf$get_supported_rand_bootstrap_ci_types)) inf$get_supported_rand_bootstrap_ci_types() else character()
+			ci_types = if (is.function(edi_test_removed_method(inf, "get_supported_rand_bootstrap_ci_types"))) edi_test_removed_method(inf, "get_supported_rand_bootstrap_ci_types")() else character()
 			expect_false("smoothed" %in% ci_types, info = info)
 			# RMST disables the BRT CI altogether (log-time scale mismatch); skip it here.
 			if (length(ci_types) > 0L && cls != "InferenceSurvivalRestrictedMeanDiff") {
@@ -63,7 +63,7 @@ test_that("pre-noised draws cannot sneak smoothing past the guard under general 
 	draws = p$generate_rand_bootstrap_draws(3L, materialize_w = FALSE)
 	for (b in seq_along(draws)) draws[[b]][["smooth_noise"]] = rnorm(40L, 0, 0.1)
 	expect_error(
-		inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 3, rand_bootstrap_draws = draws, show_progress = FALSE),
+		edi_test_removed_method(inf, "approximate_rand_bootstrap_distribution_beta_hat_T")(B = 3, rand_bootstrap_draws = draws, show_progress = FALSE),
 		class = "edi_unsupported_procedure_error"
 	)
 })
@@ -72,7 +72,7 @@ test_that("right-censored survival data still smooth, and unsmoothed BRT under i
 	des_r = brt_smooth_censoring_design(kind = "right")
 	for (cls in brt_smooth_classes) {
 		inf = suppressWarnings(get(cls)$new(des_r, verbose = FALSE))
-		expect_true("smoothed" %in% inf$get_supported_rand_bootstrap_pval_types(), info = cls)
+		expect_true("smoothed" %in% edi_test_removed_method(inf, "get_supported_rand_bootstrap_pval_types")(), info = cls)
 		set.seed(1)
 		pv = suppressWarnings(inf$compute_pval(procedure = edi_rand_bootstrap(B = 11, type = "smoothed"), control = edi_control(show_progress = FALSE)))
 		expect_true(is.numeric(pv) && length(pv) == 1L, info = cls)

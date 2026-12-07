@@ -148,14 +148,15 @@ report$summarize()
   keep_all_intermediate_data = FALSE,
   turn_off_asserts_for_speed = TRUE,
   inference_procedures = NULL,
-  inference_quantities = c("pval", "ci"),
+  quantities = NULL,
   results_filename = "simulation_framework_results.csv.bz2",
   continue_from_last_result_row = TRUE,
   reuse_cache = TRUE,
   stop_on_error = TRUE,
   save_to_disk_every_n_rep = 25L,
   save_model_control_fits = TRUE,
-  inference_types_and_params = NULL
+  inference_types_and_params = NULL,
+  inference_quantities = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -411,42 +412,55 @@ Default \code{FALSE}.}
       \item{\code{turn_off_asserts_for_speed}}{Logical. If \code{TRUE} (default),
 all \pkg{checkmate} assertions across the package are globally
 disabled during the simulation run to improve performance.}
-      \item{\code{inference_procedures}}{\code{NULL} (default) or a list of procedure
-  specs (\code{\link{edi_wald}()}, \code{edi_exact()},
-  \code{edi_bootstrap()}, \code{edi_randomization()}, ...; or an
-  \code{InferenceSuite} sentinel label such as \code{"wald"},
-  \code{"exact"}, \code{"bootstrap"}, \code{"rand"}, which runs that
-  sentinel's own spec for each class -- \code{"wald"} is the class's own
-  asymptotic test where it has one, as 1.0.x \code{asymp_*} was; or another
-  character shorthand \code{compute_ci()} accepts) run on every
-  \code{(design, inference)} pair whose class offers them, through
-  \code{compute_pval()} / \code{compute_ci()}.  A spec's tuning (e.g.
+      \item{\code{inference_procedures}}{\code{NULL} (default) or a named list of
+  procedure specs (\code{\link{edi_wald}()}, \code{edi_exact()},
+  \code{edi_bootstrap()}, \code{edi_randomization()}, ...; or a bare
+  \code{InferenceSuite} procedure kind such as \code{"wald"},
+  \code{"exact"}, \code{"bootstrap"}, \code{"rand"}, shorthand for the
+  class's default procedure of that kind -- \code{"wald"} is the class's
+  own asymptotic test where it has one, as 1.0.x \code{asymp_*} was) run
+  on every \code{(design, inference)} pair through \code{compute_pval()} /
+  \code{compute_ci()}.  A spec's tuning (e.g.
   \code{edi_bootstrap(B = 99, type = "bca")}) replaces the 1.0.x
   per-type argument lists; \code{B_boot}, \code{r_rand} and
   \code{pval_epsilon} fill the counts a spec leaves \code{"auto"}.  The
-  list names are the procedure ids (default: the spec's
-  \code{InferenceSuite} sentinel label, e.g. \code{"wald"},
-  \code{"bootstrap"}, \code{"rand"}); each result row's
-  \code{inference_type} is \code{"<id>_<quantity>"} (e.g.
-  \code{"wald_pval"}, \code{"bootstrap_ci"}) and its \code{procedure}
-  column the resolved spec (\code{format(procedure_used(result))}, double quotes written as single quotes), so the
-  row says which procedure ran even when defaults were used.  \code{NULL}
-  runs \code{wald}, \code{exact}, \code{bootstrap} and \code{rand}
-  (\code{"wald"} runs the class's own asymptotic test where it has one,
-  as 1.0.x \code{asymp_*} did).  Resampling procedures use each inference
-  object's seed (\code{seed = "auto"}), so a replication's p-value and CI
-  share their draws.
+  list names are the request names (default: the spec's procedure kind,
+  e.g. \code{"wald"}, \code{"bootstrap"}, \code{"rand"}), the
+  \code{request} column of the results.  Results are long:
+  one row per call, i.e. per replication,
+  design, inference class, request and quantity, plus one estimate row per
+  replication, design and inference class (\code{request = NA}); columns
+  \code{response_type}, \code{cond_exp_func_model}, \code{n}, \code{p},
+  \code{betaT}, \code{rep}, \code{design}, \code{inference_class},
+  \code{estimand}, \code{estimate_type}, \code{simulation_mode},
+  \code{request}, \code{quantity} (\code{"estimate"}, \code{"se"},
+  \code{"pval"}, \code{"ci"}), \code{procedure} (the resolved spec,
+  \code{format(procedure_used(result))}, double quotes written as single
+  quotes), \code{family}, \code{alternative}, \code{delta}, \code{alpha},
+  \code{value} (estimate, SE or p-value), \code{lower} / \code{upper}
+  (CI), \code{status} (\code{"ok"}, \code{"refused"}: the class does not
+  offer the procedure, \code{"nonest"}, \code{"error"}), \code{reason},
+  \code{message}, \code{truth} (the true estimand) and \code{covered}
+  (CI rows: whether the interval covers \code{truth}).  \code{NULL} runs
+  \code{wald}, \code{exact}, \code{bootstrap} and \code{rand}.
+  Resampling procedures use each inference object's seed
+  (\code{seed = "auto"}), so a replication's p-value and CI share their
+  draws.  Results files written by EDI 1.0.x are not converted.
   Example:
   \preformatted{inference_procedures = list(
   wald      = edi_wald(),
   bootstrap = edi_bootstrap(B = 99, type = "percentile"),
   rand      = edi_randomization(r = 999)
 )}}
-      \item{\code{inference_quantities}}{Which quantities to compute for every
-procedure: any of \code{"pval"} and \code{"ci"} (default both).  When
-no CI is requested, \code{coverage} is omitted from
-\code{SimulationFrameworkReport$summarize()}; when no p-value is
-requested, \code{power} is omitted.}
+      \item{\code{quantities}}{\code{NULL} (default: \code{"estimate"}, \code{"pval"} and
+\code{"ci"} for every request) or the quantities to compute,
+among \code{"estimate"}, \code{"se"}
+(the Wald SE), \code{"pval"} and \code{"ci"}: a character vector for
+every request, or a list named by request (\code{quantities = list(rand =
+"pval")}; requests it does not name get the default).  The estimate is
+always computed.  When no request calls the CI, \code{coverage} is
+omitted from \code{SimulationFrameworkReport$summarize()}; when none
+calls the p-value, \code{power} is omitted.}
       \item{\code{results_filename}}{Character scalar. The filename for the results
 file. Supported extensions are \code{.csv} and \code{.csv.bz2}.
 Default \code{"simulation_framework_results.csv.bz2"}.}
@@ -485,9 +499,12 @@ Column names depend on \code{response_type}:
   \item{\code{"count"}}{columns \code{rt} and \code{rc}}
 }
 Default \code{TRUE}.}
-      \item{\code{inference_types_and_params}}{Removed in EDI 1.1.0 (v1.1.0-TODO-299);
+      \item{\code{inference_types_and_params}}{Removed in EDI 1.1.0;
 passing it errors (class \code{edi_defunct_argument}) naming the
-\code{inference_procedures} / \code{inference_quantities} replacement.}
+\code{inference_procedures} / \code{quantities} replacement.}
+      \item{\code{inference_quantities}}{Removed in EDI 1.1.0:
+passing it errors (class
+\code{edi_defunct_argument}); use \code{quantities}.}
     }
     \if{html}{\out{</div>}}
   }

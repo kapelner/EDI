@@ -3,6 +3,7 @@
 
 #include "_helper_functions.h"
 #include "result_map_rcpp.h"
+#include "glm_sandwich_parts.h"
 
 namespace edi_glm {
 
@@ -109,6 +110,19 @@ inline Rcpp::List variance_result(
     result.set("gradient_norm", res.gradient_norm)
         .set("min_eigenvalue_information", res.min_eigenvalue_information);
     return edi::to_rcpp_list(result);
+}
+
+// v1.1.0-TODO-294, plan TODO-14: the fit's `sandwich_parts` (glm_sandwich_parts.h), appended after
+// every existing element so the earlier ones keep their names, order and values.
+inline Rcpp::List with_sandwich_parts(Rcpp::List out, const edi::ResultMap& sandwich_parts) {
+    out.push_back(edi::to_rcpp_list(sandwich_parts), "sandwich_parts");
+    return out;
+}
+
+inline Rcpp::List variance_result(
+    const ModelResult& res, int ncols, int j, const FixedParamSpec& fixed_spec, bool include_mean,
+    const edi::ResultMap& sandwich_parts) {
+    return with_sandwich_parts(variance_result(res, ncols, j, fixed_spec, include_mean), sandwich_parts);
 }
 
 } // namespace edi_glm

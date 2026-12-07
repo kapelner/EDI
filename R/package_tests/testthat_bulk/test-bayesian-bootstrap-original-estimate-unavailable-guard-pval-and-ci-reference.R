@@ -32,8 +32,9 @@ test_that("under harden = TRUE (the default), an unusable original estimate make
 	stub_na_estimate(inf)
 	pv <- inf$compute_pval(delta = 0, procedure = edi_bootstrap(weights = "bayesian", B = 20), control = edi_control(show_progress = FALSE))
 	expect_true(is.na(pv))
-	expect_identical(inf$get_nonestimable_reason(), "bayesian_bootstrap_original_estimate_unavailable")
-	expect_true(inf$is_nonestimable("estimate"))
+	expect_identical(attr(pv, "nonestimable_reason"), "bayesian_bootstrap_original_estimate_unavailable")
+	# v1.1.0-TODO-299: the verb ran on a work object; the result carries the nonestimable reason
+	expect_false(is.null(attr(pv, "nonestimable_reason")))
 })
 
 test_that("under harden = TRUE, an unusable original estimate makes the CI all-NA with the same reason, correctly-labelled alpha percentages", {
@@ -42,7 +43,7 @@ test_that("under harden = TRUE, an unusable original estimate makes the CI all-N
 	ci <- inf$compute_ci(alpha = 0.1, procedure = edi_bootstrap(weights = "bayesian", B = 20), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.na(ci)))
 	expect_identical(names(ci), c("5%", "95%"))
-	expect_identical(inf$get_nonestimable_reason(), "bayesian_bootstrap_original_estimate_unavailable")
+	expect_identical(attr(ci, "nonestimable_reason"), "bayesian_bootstrap_original_estimate_unavailable")
 })
 
 test_that("under harden = FALSE, the p-value guard silently returns NA without recording a reason, but the CI guard still records the reason (no error, unlike nonparametric bootstrap)", {
@@ -52,7 +53,7 @@ test_that("under harden = FALSE, the p-value guard silently returns NA without r
 	stub_na_estimate(inf)
 	pv <- inf$compute_pval(delta = 0, procedure = edi_bootstrap(weights = "bayesian", B = 20), control = edi_control(show_progress = FALSE))
 	expect_true(is.na(pv))
-	expect_null(inf$get_nonestimable_reason())                        # not recorded when harden = FALSE
+	expect_null(attr(pv, "nonestimable_reason"))                        # not recorded when harden = FALSE
 
 	inf2 <- fx()
 	p2 <- inf2$.__enclos_env__$private
@@ -60,7 +61,7 @@ test_that("under harden = FALSE, the p-value guard silently returns NA without r
 	stub_na_estimate(inf2)
 	ci <- inf2$compute_ci(alpha = 0.1, procedure = edi_bootstrap(weights = "bayesian", B = 20), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.na(ci)))
-	expect_identical(inf2$get_nonestimable_reason(), "bayesian_bootstrap_original_estimate_unavailable")   # unconditional, no error
+	expect_identical(attr(ci, "nonestimable_reason"), "bayesian_bootstrap_original_estimate_unavailable")   # unconditional, no error
 })
 
 test_that("a usable original estimate does not trip either guard", {

@@ -262,7 +262,7 @@ test_that("the public Bayesian bootstrap distribution refits the weighted likeli
 		length(unique(draw$subject_or_block_weights)) > 1L
 	}, logical(1))))
 
-	actual_debug <- inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(
+	actual_debug <- edi_test_removed_method(inf, "approximate_bayesian_bootstrap_distribution_beta_hat_T")(
 		B = 2L, show_progress = FALSE, debug = TRUE
 	)
 	expect_equal(length(actual_debug$values), 2L)

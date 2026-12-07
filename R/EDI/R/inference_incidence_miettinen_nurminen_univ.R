@@ -55,10 +55,6 @@ InferenceIncidMiettinenNurminenRiskDiff = define_inference_class(
 		"Wald"
 	),
 	public = list(
-		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
-		# @description Uses the shared randomization two-sided p-value contract; see
-		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize a Miettinen-Nurminen risk-difference inference object for a
 		#' completed design with an incidence response.
 		#' @param des_obj A completed \code{DesignSeqOneByOne} object with an incidence response.
@@ -79,10 +75,8 @@ InferenceIncidMiettinenNurminenRiskDiff = define_inference_class(
 		#' seq_des_inf = InferenceIncidMiettinenNurminenRiskDiff$new(seq_des)
 		#' seq_des_inf$compute_estimate()
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE){
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -142,49 +136,6 @@ InferenceIncidMiettinenNurminenRiskDiff = define_inference_class(
 			private$cached_values$full_vcov = NULL
 			private$cached_values$summary_table = NULL
 			private$cached_values$beta_hat_T
-		},
-		#' @description Computes a \eqn{1-\alpha} Miettinen-Nurminen restricted-MLE
-		#'   score confidence interval for the risk difference (see class
-		#'   documentation for the full method), by bisection-inverting the score
-		#'   test (\code{mn_ci_cpp}) to \code{pval_epsilon} tolerance.
-		#' @param alpha The confidence level in the computed confidence
-		#'   interval is 1 - \code{alpha}. The default is 0.05.
-		#' @param pval_epsilon Bisection tolerance for CI bounds.
-		#' @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), the Miettinen-Nurminen score interval for the risk difference. Both bounds are \code{NA} when the arm counts are unavailable.
-		compute_asymp_confidence_interval = function(alpha = 0.05, pval_epsilon = 1e-7){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			edi_warn_cluster_independence_once(self, private, "wald")
-			if (should_run_asserts()) {
-				assert_open_unit_interval(alpha)
-			}
-			private$shared()
-			counts = private$cached_values$mn_counts
-			if (is.null(counts)) return(edi_na_ci(alpha))
-			
-			ci = mn_ci_cpp(counts$x_t, counts$n_t, counts$x_c, counts$n_c, counts$p_t, counts$p_c, alpha, pval_epsilon)
-			names(ci) = edi_ci_names(alpha)
-			ci
-		},
-		#' @description Computes a two-sided Miettinen-Nurminen restricted-MLE
-		#'   score p-value (\code{mn_pvalue_cpp}) testing \eqn{H_0: p_T - p_C =
-		#'   \code{delta}} (see class documentation for the full method).
-		#' @param delta The null treatment effect on the risk-difference scale.
-		#' @return A numeric scalar Miettinen-Nurminen score p-value in \eqn{[0, 1]}, or \code{NA_real_} when the arm counts are unavailable. A non-finite score statistic raises an error when assertions are on.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			edi_warn_cluster_independence_once(self, private, "wald")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			counts = private$cached_values$mn_counts
-			if (is.null(counts)) return(NA_real_)
-			
-			res = mn_pvalue_cpp(counts$x_t, counts$n_t, counts$x_c, counts$n_c, delta, counts$p_t, counts$p_c)
-			if (should_run_asserts()) {
-				if (!is.finite(res)) stop("Miettinen-Nurminen risk-difference: could not compute a finite score statistic.")
-			}
-			res
 		}
 	),
 	private = list(
@@ -258,15 +209,63 @@ InferenceIncidMiettinenNurminenRiskDiff = define_inference_class(
 					`Pr(>|z|)` = if (is.finite(z_val)) 2 * stats::pnorm(-abs(z_val)) else NA_real_
 				)
 			)
+		},
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Computes a \eqn{1-\alpha} Miettinen-Nurminen restricted-MLE
+		#   score confidence interval for the risk difference (see class
+		#   documentation for the full method), by bisection-inverting the score
+		#   test (\code{mn_ci_cpp}) to \code{pval_epsilon} tolerance.
+		# @param alpha The confidence level in the computed confidence
+		#   interval is 1 - \code{alpha}. The default is 0.05.
+		# @param pval_epsilon Bisection tolerance for CI bounds.
+		# @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), the Miettinen-Nurminen score interval for the risk difference. Both bounds are \code{NA} when the arm counts are unavailable.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05, pval_epsilon = 1e-7){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_warn_cluster_independence_once(self, private, "wald")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$shared()
+			counts = private$cached_values$mn_counts
+			if (is.null(counts)) return(edi_na_ci(alpha))
+
+			ci = mn_ci_cpp(counts$x_t, counts$n_t, counts$x_c, counts$n_c, counts$p_t, counts$p_c, alpha, pval_epsilon)
+			names(ci) = edi_ci_names(alpha)
+			ci
+		},
+		# @description Computes a two-sided Miettinen-Nurminen restricted-MLE
+		#   score p-value (\code{mn_pvalue_cpp}) testing \eqn{H_0: p_T - p_C =
+		#   \code{delta}} (see class documentation for the full method).
+		# @param delta The null treatment effect on the risk-difference scale.
+		# @return A numeric scalar Miettinen-Nurminen score p-value in \eqn{[0, 1]}, or \code{NA_real_} when the arm counts are unavailable. A non-finite score statistic raises an error when assertions are on.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			edi_warn_cluster_independence_once(self, private, "wald")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared()
+			counts = private$cached_values$mn_counts
+			if (is.null(counts)) return(NA_real_)
+
+			res = mn_pvalue_cpp(counts$x_t, counts$n_t, counts$x_c, counts$n_c, delta, counts$p_t, counts$p_c)
+			if (should_run_asserts()) {
+				if (!is.finite(res)) stop("Miettinen-Nurminen risk-difference: could not compute a finite score statistic.")
+			}
+			res
 		}
 	),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",

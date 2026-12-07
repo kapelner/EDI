@@ -288,7 +288,7 @@ resampling_nondegenerate_cases = function(arm, response_type, des_obj,
 			FALSE
 		})
 		if (!uses_worker) next
-		if (!is.function(probe$approximate_randomization_distribution_beta_hat_T)) {
+		if (!is.function(edi_test_removed_method(probe, "approximate_randomization_distribution_beta_hat_T"))) {
 			if (isTRUE(strict)) stop("sweep class lacks randomization distribution method: ", classname, call. = FALSE)
 			next
 		}

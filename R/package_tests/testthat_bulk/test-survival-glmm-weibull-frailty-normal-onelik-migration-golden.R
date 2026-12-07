@@ -15,7 +15,7 @@ library(EDI)
 # renamed, non-exported bindings (`InferenceAbstractGLMMWeibullFrailtyNormalOneLikLegacyRaw`
 # / `InferenceSurvivalGLMMWeibullFrailtyNormalOneLikLegacyRaw`) purely so the
 # pre-existing harvests still have something to snapshot from. Two
-# `super$compute_asymp_confidence_interval`/`super$compute_asymp_two_sided_pval`
+# `super$compute_asymp_confidence_interval_private`/`super$compute_asymp_two_sided_pval_private`
 # fallback calls in the abstract (same "wald" fast-path/fallback-for-others
 # shape as `InferenceIncidKKCondLogitOneLik`) rewritten to `self$..._generic()`
 # aliases. New wrinkle not seen in the Clayton migration: the leaf's own

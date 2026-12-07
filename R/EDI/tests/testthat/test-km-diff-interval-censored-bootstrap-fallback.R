@@ -35,8 +35,12 @@ test_that("KMDiff asymptotic CI and p-value fall back to a real bootstrap on int
 	expect_true(all(is.finite(distr)))
 	expect_gt(length(unique(distr)), 1L)
 
+	# DECISION-v1.1.0-TODO-299x (d): on interval-censored data KMDiff has no default procedure; "auto" (and an
+	# explicit Wald / native asymptotic spec) is refused, and the 1.0.x silent bootstrap is asked for explicitly.
+	expect_error(InferenceSurvivalKMDiff$new(des)$compute_ci(), class = "edi_unsupported_procedure")
+	expect_error(InferenceSurvivalKMDiff$new(des)$compute_pval(), class = "edi_unsupported_procedure")
 	expect_no_warning({
-		set.seed(1); ci_asymp = edi_result_strip(InferenceSurvivalKMDiff$new(des)$compute_ci(procedure = "auto"))
+		set.seed(1); ci_asymp = edi_result_strip(InferenceSurvivalKMDiff$new(des)$compute_ci(procedure = edi_bootstrap(), control = edi_control(show_progress = FALSE)))
 	})
 	set.seed(1)
 	ci_boot = edi_result_strip(InferenceSurvivalKMDiff$new(des)$compute_ci(procedure = edi_bootstrap(), control = edi_control(show_progress = FALSE)))
@@ -47,7 +51,7 @@ test_that("KMDiff asymptotic CI and p-value fall back to a real bootstrap on int
 	expect_gt(ci_asymp[2], ci_asymp[1])
 
 	expect_no_warning({
-		set.seed(1); p_asymp = InferenceSurvivalKMDiff$new(des)$compute_pval(procedure = "auto")
+		set.seed(1); p_asymp = InferenceSurvivalKMDiff$new(des)$compute_pval(procedure = edi_bootstrap(), control = edi_control(na.rm = TRUE, show_progress = FALSE))
 	})
 	expect_true(is.finite(p_asymp))
 	expect_gte(p_asymp, 0)

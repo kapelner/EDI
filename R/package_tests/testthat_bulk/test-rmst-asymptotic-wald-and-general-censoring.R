@@ -165,28 +165,15 @@ test_that("general censoring rejects Bayesian-bootstrap weighted estimation and 
     "Bayesian bootstrap is not yet supported for left-/interval-censored survival data"
   )
 
-  # compute_s_beta_hat_T() leaves s_beta_hat_T NA under general censoring (no
-  # closed-form SE from interval::icfit()), which must route the asymp CI/pval
-  # to the bootstrap fallback, exactly as the all-censored right-censoring case
-  # already covers in test-rmst-weighted-and-fallback-coverage.R.
-  generator <- R6::R6Class("InferenceSurvivalRestrictedMeanDiff",
-    inherit = InferenceSurvivalRestrictedMeanDiff, parent_env = asNamespace("EDI"),
-    lock_objects = FALSE,
-    public = list(
-      compute_bootstrap_confidence_interval = function(alpha = 0.05, ...) {
-        private$fallback_calls$alpha <- alpha
-        c(-9, 9)
-      },
-      compute_bootstrap_two_sided_pval = function(delta = 0, na.rm = FALSE, ...) {
-        private$fallback_calls$delta <- delta
-        0.5
-      }
-    ), private = list(fallback_calls = list()))
-  inf2 <- generator$new(des, verbose = FALSE)
-  ci <- edi_result_strip(inf2$compute_ci(alpha = 0.1, procedure = edi_wald()))
-  expect_identical(ci, c(-9, 9))
-  expect_identical(edi_result_strip(inf2$compute_pval(procedure = edi_wald())), 0.5)
-  expect_true(is.na(inf2$.__enclos_env__$private$cached_values$s_beta_hat_T))
+  # v1.1.0-TODO-299 / DECISION-v1.1.0-TODO-299x (d): 1.0.x compute_asymp_*() silently fell back to the
+  # bootstrap here (no closed-form SE from interval::icfit()); under the verbs there is no default and the
+  # Wald / native asymptotic procedures are refused, naming edi_bootstrap() as the replacement.
+  for (proc in list("auto", edi_wald())) {
+    err <- expect_error(inf$compute_ci(alpha = 0.1, procedure = proc), class = "edi_unsupported_procedure_error")
+    expect_identical(err$reason, "no_interval_censoring_not_met")
+    err <- expect_error(inf$compute_pval(procedure = proc), class = "edi_unsupported_procedure_error")
+    expect_identical(err$reason, "no_interval_censoring_not_met")
+  }
 })
 
 # ---- TODO-109: Turnbull path must keep exact events and use one shared tau ----

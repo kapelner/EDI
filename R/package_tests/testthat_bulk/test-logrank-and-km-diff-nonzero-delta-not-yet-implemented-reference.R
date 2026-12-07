@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# InferenceSurvivalLogRank$compute_asymp_log_rank_two_sided_pval_for_treatment_effect() and
+# edi_test_removed_method(InferenceSurvivalLogRank, "compute_asymp_log_rank_two_sided_pval_for_treatment_effect")() and
 # InferenceSurvivalKMDiff's own identically-named method each reject a nonzero null delta with an
 # explicit "not yet implemented" error before any computation (only reached when
 # should_run_asserts() is TRUE, the default) -- the same guard shape already covered for the

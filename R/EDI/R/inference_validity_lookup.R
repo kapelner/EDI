@@ -102,6 +102,79 @@ edi_procedure_validity_measured = function(design, class, procedure, n_eff = NA_
 	)
 }
 
+# Measured-value columns that run_all_inference() puts next to the expected
+# rate (regime / n_eff) on each task's estimate row (v1.0.7-TODO-16 item 3).
+#
+#' @keywords internal
+#' @noRd
+EDI_INFERENCE_SUITE_MEASURED_COLUMNS = c(
+	"measured_n", "measured_size", "measured_size_lower", "measured_size_upper",
+	"measured_coverage", "measured_coverage_lower", "measured_coverage_upper", "measured_campaign"
+)
+
+# The campaign formula a task's covariate formula corresponds to: "~1" when it
+# has no covariates on the right-hand side (or the class does not adjust:
+# `cov_model` blank / NA), otherwise "~.". The campaign ran only these two, so
+# a formula with a subset of the covariates is shown the "~." cell.
+#
+#' @keywords internal
+#' @noRd
+edi_procedure_validity_campaign_formula = function(cov_model) {
+	cm = gsub("\\s+", "", as.character(cov_model))
+	rhs = sub("^[^~]*~", "", cm)
+	ifelse(is.na(cm) | !nzchar(cm) | !grepl("~", cm, fixed = TRUE) | rhs %in% c("", "1", "+1"), "~1", "~.")
+}
+
+# Measured columns for run_all_inference() tasks on one design (v1.0.7-TODO-16
+# item 3). `class`, `procedure` and `cov_model` are recycled to a common
+# length. Each task gets the campaign cell with the same design key, response
+# type, class, procedure and formula (edi_procedure_validity_campaign_formula())
+# at the campaign n closest at or below the design's realised number of
+# subjects (the smallest campaign n when there are fewer): the campaign's n
+# counts subjects, as the realised count does, while the design key already
+# carries the allocation / matching. Values are NA when the shipped table has
+# no such cell (or is missing). Never errors.
+#
+#' @keywords internal
+#' @noRd
+edi_inference_validity_measured_columns = function(des_obj, class, procedure, cov_model = NA_character_) {
+	n = if (length(class) == 0L || length(procedure) == 0L) 0L else max(length(class), length(procedure))
+	num = rep(NA_real_, n)
+	out = data.frame(measured_n = num, measured_size = num, measured_size_lower = num, measured_size_upper = num,
+		measured_coverage = num, measured_coverage_lower = num, measured_coverage_upper = num,
+		measured_campaign = rep(NA_character_, n), stringsAsFactors = FALSE)
+	if (!n) return(out)
+	tab = edi_procedure_validity_measured_table()
+	if (is.null(tab)) return(out)
+	cls = as.character(rep_len(class, n)); proc = as.character(rep_len(procedure, n))
+	form = edi_procedure_validity_campaign_formula(rep_len(cov_model, n))
+	ok = !is.na(cls) & !is.na(proc)
+	if (!any(ok)) return(out)
+	safe = function(expr) tryCatch(expr, error = function(e) NA)
+	design = safe(edi_inference_validity_design_label(des_obj))
+	rt = safe(des_obj$get_response_type())
+	n_subj = safe(unname(edi_inference_validity_counts(des_obj)[["n"]]))
+	if (is.na(design) || is.na(rt)) return(out)
+	m = tryCatch(edi_procedure_validity_measured(design, cls[ok], proc[ok], n_subj), error = function(e) NULL)
+	if (is.null(m)) return(out)
+	m = m[m$closest_n & m$response_type == rt & m$effect == "null", , drop = FALSE]
+	if (!nrow(m)) return(out)
+	hit = match(paste(cls, proc, form, sep = "\r"), paste(m$class, m$procedure, m$formula, sep = "\r"))
+	has = !is.na(hit)
+	if (!any(has)) return(out)
+	h = hit[has]
+	out$measured_n[has] = m$n[h]
+	out$measured_size[has] = m$size[h]
+	out$measured_size_lower[has] = m$size_lower[h]
+	out$measured_size_upper[has] = m$size_upper[h]
+	out$measured_coverage[has] = m$coverage[h]
+	out$measured_coverage_lower[has] = m$coverage_lower[h]
+	out$measured_coverage_upper[has] = m$coverage_upper[h]
+	out$measured_campaign[has] = ifelse(is.na(m$edi_commit[h]), m$campaign[h],
+		sprintf("%s (EDI %s)", m$campaign[h], substr(m$edi_commit[h], 1L, 8L)))
+	out
+}
+
 #' Sentinel procedures a concrete inference class supports by default, in
 #' `EDI_INFERENCE_SUITE_METHOD_SENTINELS` order. Same applicability rule as
 #' `run_all_inference()` (capability tags, randomization support of the design

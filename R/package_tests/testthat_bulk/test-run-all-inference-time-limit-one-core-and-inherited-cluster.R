@@ -20,10 +20,10 @@ test_that("max_secs_per_class at 1 core returns a timeout row instead of running
 	suite <- InferenceSuite$new(des)
 	t0 <- proc.time()[["elapsed"]]
 	invisible(utils::capture.output(res <- suppressWarnings(suppressMessages(suite$run_all_inference(
-		classes = "InferenceCountZeroInflatedNegBin", methods = "rand", r = 1999,
+		classes = "InferenceCountZeroInflatedNegBin", procedures = "rand", quantities = c("estimate", "se", "pval"), r = 1999,
 		max_secs_per_class = 2, num_cores = 1L, screen = TRUE)))))
 	expect_lt(proc.time()[["elapsed"]] - t0, 30)
-	expect_identical(res$results_table$status, "timeout")
+	expect_identical(suite$get_results(wide = TRUE)$status, "timeout")
 })
 
 test_that("after set_num_cores(2) suite workers give the 1-core p-values and the parent still works", {
@@ -37,9 +37,10 @@ test_that("after set_num_cores(2) suite workers give the 1-core p-values and the
 		set.seed(7)
 		s <- InferenceSuite$new(des)
 		invisible(utils::capture.output(r <- suppressMessages(s$run_all_inference(
-			classes = c("InferenceContinOLS", "InferenceAllSimpleAverageDiff"), methods = "rand", r = 199,
+			classes = c("InferenceContinOLS", "InferenceAllSimpleAverageDiff"), procedures = "rand", quantities = c("estimate", "se", "pval"), r = 199,
 			num_cores = nc, screen = TRUE))))
-		r$results_table[order(r$results_table$inference_class), c("inference_class", "status", "pval")]
+		w <- s$get_results(wide = TRUE)
+		w[order(w$inference_class), c("inference_class", "status", "pval")]
 	}
 	one <- run(1L)
 	on.exit(unset_num_cores(), add = TRUE)

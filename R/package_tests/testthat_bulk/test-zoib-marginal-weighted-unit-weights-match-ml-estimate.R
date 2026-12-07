@@ -23,7 +23,7 @@ test_that("ZOIB marginal mean diff under unit bootstrap weights matches the unwe
 		y = ifelse(u < p_zero, 0, ifelse(u < p_zero + p_one, 1, rbeta(n, 5, 5)))
 		seq_des$add_all_subject_responses(y)
 		inf = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
-		inf$set_estimand("marginal_mean_diff")
+		edi_test_set_estimand(inf, "marginal_mean_diff")
 		est_full = as.numeric(inf$compute_estimate(estimate_only = TRUE))
 		inf$.__enclos_env__$private$current_bayesian_bootstrap_context = list(
 			row_to_unit = seq_len(n),

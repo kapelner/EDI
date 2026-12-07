@@ -21,14 +21,12 @@ IncidenceProbitLikelihoodSource = list(
 		#' @param optimization_alg  Optimization algorithm to use. Default is dispatched via policy.
 		#' @param max_abs_reasonable_coef Cap for reasonable probit coefficients.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE, optimization_alg = NULL, max_abs_reasonable_coef = 10, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE, optimization_alg = NULL, max_abs_reasonable_coef = 10){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
 			}
 			self$set_optimization_alg(optimization_alg, allow_irls = TRUE)
-			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, harden = harden, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, harden = harden, smart_cold_start_default = smart_cold_start_default)
 			private$max_abs_reasonable_coef = max_abs_reasonable_coef
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
@@ -91,6 +89,10 @@ IncidenceProbitLikelihoodSource = list(
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-4): the score randomization hook read by
+		# the shared compute_score_rand_pval(). Null fit: probit regression of y on [1 | X] (no treatment column);
+		# r_i = y_i phi(eta_i) / Phi(eta_i) - (1 - y_i) phi(eta_i) / (1 - Phi(eta_i)) (C++ incidence_null_unit_scores_cpp()).
+		rand_score_residuals = function() count_rand_score_cached(private, "incid_probit", function() incidence_rand_score_glm(private, "probit")),
 		# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
 		# migration ladders): re-declared here even though Wald's own source
 		# already declares cached_mod = NULL -- see the identical comment on
@@ -255,6 +257,13 @@ IncidenceProbitLikelihoodSource = list(
 				}
 			)
 		},
+		# v1.1.0-TODO-294 TODO-4: the fit behind edi_wald(se = <"classical", HC, CR>): its C++ sandwich_parts and the
+		# treatment column, for the C++ sandwich engine (edi_unified_wald_glm_sandwich_fit(), helper_robust_sandwich.R).
+		# "classical" is the class's own model-based SE.
+		wald_glm_parts = function(){
+			private$shared(estimate_only = FALSE)
+			edi_wald_glm_parts_from_mod(private, private$cached_mod, classical_variance = edi_wald_glm_class_variance(private))
+		},
 		generate_mod = function(estimate_only = FALSE){
 			X_full = private$build_design_matrix()
 			attempt = private$fit_with_hardened_qr_column_dropping(
@@ -387,15 +396,28 @@ IncidenceProbitLikelihoodSource = list(
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @eval rd_small_sample_section("InferenceIncidProbitRegr")
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here \eqn{r_i = y_i \phi(\hat\eta_i) / \Phi(\hat\eta_i) - (1 - y_i)
+#' \phi(\hat\eta_i) / (1 - \Phi(\hat\eta_i))} at the probit fit of \eqn{Y} on the
+#' intercept and covariates (the generalized residual).
+#' Under separation (the treatment's maximum-likelihood estimate does not
+#' exist) the null fit still exists, so this p-value stays finite where the
+#' refit statistic is \code{NA}. Units the null fit separates (fitted mean
+#' numerically equal to \eqn{y}) score 0; if every unit is separated the
+#' p-value is 1.
 #' @export
 InferenceIncidProbitRegr = define_incidence_likelihood_class(
 	"InferenceIncidProbitRegr", "IncidenceProbitLikelihood"
 )
 
-
-#' @R6method InferenceIncidProbitRegr$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
 
 #' @R6method InferenceIncidProbitRegr$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence

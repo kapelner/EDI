@@ -60,51 +60,6 @@ InferenceIncidCMH = define_inference_class(
 		"SimpleMeanDifference"
 	),
 	public = list(
-		#' @description Two-sided randomization p-value for the treatment effect,
-		#'   using the shared contract of
-		#'   \code{\link[EDI:InferenceRandCI]{InferenceRandCI}}. By default the
-		#'   p-value comes from the randomization draws; the Zhang exact
-		#'   randomization test is used only when \code{type = "Zhang"} is passed
-		#'   explicitly (where applicable). See that page for the arguments and the
-		#'   returned scalar p-value.
-		# Implementation note: this pins InferenceRandCI's version, not
-		# InferenceRand's. That matches the pre-migration old-ladder behavior of
-		# not refusing incidence responses (inherited from
-		# InferenceAllSimpleAverageDiff, whose own pin was already corrected to
-		# InferenceRandCI -- see that file's identical rationale). This class
-		# composes the same components rather than inheriting
-		# InferenceAllSimpleAverageDiff, so it had its own stale copy of the old
-		# InferenceRand pin, which silently regressed Zhang dispatch for the
-		# non-blocking balanced-design path -- found via
-		# test-incid-cmh-extended-robins-migration-golden.R's randomization_pval
-		# case going from "ok" to "unsupported".
-		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval,
-		#' @description Wald confidence interval for the balanced-design/CMH risk-difference
-		#'   estimate \eqn{\hat\tau}, using the randomization-based (blocking-design: exact CMH
-		#'   variance formula; non-blocking design: Monte Carlo over \code{se_est_num_vectors}
-		#'   design draws) standard error documented in the class \code{@details}. See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald contract.
-		#' @param alpha The confidence level in the computed confidence interval is 1 -
-		#'   \code{alpha}. The default is 0.05.
-		#' @return A length-2 numeric vector \code{c(lower, upper)} on the risk-difference scale.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			self$compute_estimate()
-			private$get_standard_error()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Two-sided Wald p-value for \eqn{H_0: \tau = \code{delta}} vs.
-		#'   \eqn{H_1: \tau \neq \code{delta}}, using the same randomization-based standard error
-		#'   as \code{compute_asymp_confidence_interval()}.
-		#' @param delta The null value of \eqn{\tau} to test against; 0 (the default) tests for
-		#'   any treatment effect at all.
-		#' @return Numeric scalar p-value in \eqn{[0, 1]}.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			self$compute_estimate()
-			private$get_standard_error()
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-		},
 		#' @description Initialize Cochran-Mantel-Haenszel incidence inference and
 		#'   validate the blocked or balanced binary-response design. The class
 		#'   reports the simple mean-difference estimate with the randomization-based
@@ -119,9 +74,7 @@ InferenceIncidCMH = define_inference_class(
 		#'   drawn from the design to estimate the standard error. Default \code{5000L}.
 		#' @param verbose Logical. Whether to print progress messages.
 		#' @return A new \code{InferenceIncidCMH} object.
-		initialize = function(des_obj, model_formula = NULL, se_est_num_vectors = 5000L, verbose = FALSE, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, se_est_num_vectors = 5000L, verbose = FALSE){
 			stop_if_design_incompatible(private$design_compatibility_reason, des_obj, list(
 				cmh_requires_equal_block_sizes = "InferenceIncidCMH requires equal block sizes for blocking designs.",
 				cmh_requires_randomization_draw = paste0(
@@ -133,7 +86,7 @@ InferenceIncidCMH = define_inference_class(
 			if (should_run_asserts()) {
 				assertCount(se_est_num_vectors, positive = TRUE)
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, estimate_type = estimate_type)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -175,6 +128,13 @@ InferenceIncidCMH = define_inference_class(
 		supports_likelihood_tests = function() FALSE,
 		get_supported_testing_types_impl = function(){
 			"wald"
+		},
+		# v1.1.0-TODO-294: compute_se(edi_wald()) is the class's own SE (the one its Wald CI and p-value use),
+		# whatever ran before it. The composed SimpleMeanDifference fit caches the Welch SE as s_beta_hat_T, and
+		# get_standard_error() overwrote it only when the CI / p-value ran, so before 2026-12-06 a fresh
+		# object's compute_se() returned the Welch SE.
+		wald_class_default_se = function(){
+			private$get_standard_error()
 		},
 		get_standard_error = function(){
 			if (!is.null(private$cached_values$cmh_s_beta_hat_T)) {
@@ -240,18 +200,63 @@ InferenceIncidCMH = define_inference_class(
 		},
 		get_degrees_of_freedom = function(){
 			NA_real_
+		},
+		# @description Two-sided randomization p-value for the treatment effect,
+		#   using the shared contract of
+		#   \code{\link[EDI:InferenceRandCI]{InferenceRandCI}}. By default the
+		#   p-value comes from the randomization draws; the Zhang exact
+		#   randomization test is used only when \code{type = "Zhang"} is passed
+		#   explicitly (where applicable). See that page for the arguments and the
+		#   returned scalar p-value.
+		# Implementation note: this pins InferenceRandCI's version, not
+		# InferenceRand's. That matches the pre-migration old-ladder behavior of
+		# not refusing incidence responses (inherited from
+		# InferenceAllSimpleAverageDiff, whose own pin was already corrected to
+		# InferenceRandCI -- see that file's identical rationale). This class
+		# composes the same components rather than inheriting
+		# InferenceAllSimpleAverageDiff, so it had its own stale copy of the old
+		# InferenceRand pin, which silently regressed Zhang dispatch for the
+		# non-blocking balanced-design path -- found via
+		# test-incid-cmh-extended-robins-migration-golden.R's randomization_pval
+		# case going from "ok" to "unsupported".
+		compute_rand_two_sided_pval_private = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private,
+		# @description Wald confidence interval for the balanced-design/CMH risk-difference
+		#   estimate \eqn{\hat\tau}, using the randomization-based (blocking-design: exact CMH
+		#   variance formula; non-blocking design: Monte Carlo over \code{se_est_num_vectors}
+		#   design draws) standard error documented in the class \code{@details}. See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald contract.
+		# @param alpha The confidence level in the computed confidence interval is 1 -
+		#   \code{alpha}. The default is 0.05.
+		# @return A length-2 numeric vector \code{c(lower, upper)} on the risk-difference scale.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			self$compute_estimate()
+			private$get_standard_error()
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Two-sided Wald p-value for \eqn{H_0: \tau = \code{delta}} vs.
+		#   \eqn{H_1: \tau \neq \code{delta}}, using the same randomization-based standard error
+		#   as \code{compute_asymp_confidence_interval()}.
+		# @param delta The null value of \eqn{\tau} to test against; 0 (the default) tests for
+		#   any treatment effect at all.
+		# @return Numeric scalar p-value in \eqn{[0, 1]}.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			self$compute_estimate()
+			private$get_standard_error()
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
 			"compute_estimate",
 			"compute_estimate_with_bootstrap_weights",
 			"initialize"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"get_standard_error",
 			"get_degrees_of_freedom",

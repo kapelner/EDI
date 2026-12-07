@@ -17,9 +17,9 @@ test_that("probit: on a converged fit score, gradient and LR p-values are finite
 	expect_identical(get_inference_class_metadata("InferenceIncidProbitRegr")$likelihood_tier, "full")
 	inf <- InferenceIncidProbitRegr$new(des, verbose = FALSE)
 	expect_true(is.finite(inf$compute_estimate()))
-	expect_true(all(c("wald", "score", "gradient", "lik_ratio") %in% inf$get_supported_testing_types()))
+	expect_true(all(c("wald", "score", "gradient", "lik_ratio") %in% edi_test_removed_method(inf, "get_supported_testing_types")()))
 	for (tt in c("score", "gradient", "lik_ratio")) {
-		p <- inf[[paste0("compute_", tt, "_two_sided_pval")]]()
+		p <- edi_test_removed_method(inf, paste0("compute_", tt, "_two_sided_pval"))()
 		expect_true(is.finite(p) && p > 0 && p <= 1, info = tt)
 	}
 	dat <- data.frame(y = des$get_y(), w = w, X)

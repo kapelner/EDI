@@ -14,7 +14,12 @@
 \alias{edi_jackknife}
 \title{Procedure specifications for the unified inference verbs}
 \usage{
-edi_wald(se = "auto", df = "auto", information = "auto")
+edi_wald(
+  se = "auto",
+  df = "auto",
+  information = "auto",
+  nuisance = "held_fixed"
+)
 
 edi_asymp(
   test = "auto",
@@ -58,9 +63,9 @@ edi_randomization(
   permutations = NULL,
   seed = "auto",
   pval_epsilon = "auto",
-  shift = "auto",
   on_search_failure = "fallback",
-  se = "auto"
+  se = "auto",
+  ...
 )
 
 edi_rand_bootstrap(
@@ -69,8 +74,8 @@ edi_rand_bootstrap(
   resample = "auto",
   seed = "auto",
   pval_epsilon = "auto",
-  shift = "auto",
-  se = "auto"
+  se = "auto",
+  ...
 )
 
 edi_exact(type = "auto", pval_epsilon = "auto", combination = "auto")
@@ -78,21 +83,63 @@ edi_exact(type = "auto", pval_epsilon = "auto", combination = "auto")
 edi_jackknife(unit = "auto")
 }
 \arguments{
-\item{se}{Standard error: \code{"auto"}, \code{"class_default"} (the class's own SE today),
-\code{"jackknife"} or an \code{edi_jackknife()} spec, \code{"bootstrap"}, or one of the
-v1.1.0-TODO-294 HC / CR names (legal, not yet supported by any class).}
+\item{se}{Standard error: \code{"auto"} (today the class's own SE), \code{"class_default"} (the class's
+own SE), \code{"jackknife"} or an \code{edi_jackknife()} spec, \code{"bootstrap"}, \code{"classical"}
+(model-based), \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC4m"},
+\code{"HC5"}, or on cluster designs (cluster-randomized, or KK matched pairs) \code{"CR0a"} (alias
+\code{"CR0"}), \code{"CR0b"}, \code{"CR1"}, \code{"CR2a"}, \code{"CR2b"} (alias \code{"CR2"}),
+\code{"CR3"} (HC4, HC4m and HC5 are refused on cluster designs). The sandwich types are supported per class as
+the tiers of v1.1.0-TODO-294 ship them: since 2026-12-06 \code{InferenceContinOLS},
+\code{InferenceContinLin}, \code{InferenceIncidRiskDiff}, \code{InferenceAllSimpleAverageDiff} and
+\code{InferenceAllSimpleMeanDiffPooledVar}; other classes refuse them with the registry's reason.}
 
-\item{df}{Degrees of freedom: \code{"auto"}, \code{"class_default"}, a named rule or a number.}
+\item{df}{Degrees of freedom of the reference t distribution: \code{"auto"} (follows \code{se}:
+\code{"class_default"} for the class's own SE, \code{"bell_mccaffrey"} for HC2 / CR2a / CR2b,
+\code{"clusters"} for the other CR types, \code{"residual"} for \code{"classical"} and the other HC types on
+a least-squares fit, else \code{"normal"}), \code{"class_default"}, \code{"bell_mccaffrey"}
+(Bell-McCaffrey / Satterthwaite under working independence), \code{"imbens_kolesar"} (unweighted
+least-squares fits), \code{"clusters"} (G - 1), \code{"residual"} (n - p), \code{"normal"}, or a positive
+number (\code{Inf} = normal). Illegal pairs are refused, naming both: \code{"class_default"} goes with the
+class's own SE and the jackknife SE only, the Bell-McCaffrey / Imbens-Kolesar df with HC2 / CR2a / CR2b only,
+\code{"clusters"} with a CR type only, \code{"residual"} with \code{"classical"} and the HC / CR types only.
+A number (including \code{Inf}) and \code{"normal"} go with every \code{se}: with \code{se = "class_default"}
+or the jackknife SE they replace the class's own reference distribution by a plain Wald one for that call,
+the interval estimate \eqn{\pm} q \eqn{\times} SE with q from t(df) (the normal for \code{Inf} /
+\code{"normal"}) and the p-value from the same distribution (DECISION-v1.1.0-TODO-294g). The estimate is
+\code{compute_estimate()}'s (the bias-corrected jackknife estimate for the jackknife SE, as in the
+jackknife-Wald) and the SE is \code{compute_se()}'s, which \code{df} does not change. On the
+g-computation risk-ratio classes (\code{InferenceIncidGCompRiskRatio}, \code{InferenceIncidKKGCompRiskRatio})
+the class's own SE with an explicit df is used on the log scale, as their own Wald interval is: the interval
+is \eqn{\exp(\log \widehat{RR} \pm q \cdot SE / \widehat{RR})} (it stays above 0) and the p-value tests
+\eqn{\log \widehat{RR} = \log \delta} (DECISION-v1.1.0-TODO-294j); with the jackknife SE they keep their own
+log-scale jackknife-Wald and the df changes only its quantile (DECISION-v1.1.0-TODO-294o). A class whose own SE is
+not on the scale of its estimate refuses an explicit df with a reason naming that scale, and an explicit df
+with the class's own SE is refused under a non-raw \code{estimate_type}.}
 
 \item{information}{\code{"auto"}, \code{"adaptive"} (1.0.x \code{information_preference = "auto"}),
 \code{"fisher"} or \code{"observed"}.}
+
+\item{nuisance}{How a sandwich SE treats a nuisance parameter the class estimates separately from its
+coefficients (DECISION-v1.1.0-TODO-294f): \code{"held_fixed"} (default) holds it at its estimate, as
+\code{sandwich::vcovHC(MASS::glm.nb)} does, for every \code{se}; \code{"estimated"} gives the full
+M-estimator sandwich over the coefficients and the nuisance parameter (its per-unit scores and the inverse
+observed information over both), offered on \code{InferenceCountNegBin} (log theta) with \code{se = "HC0"}
+or \code{"HC1"} only. Its HC1 factor is n / (n - k) with k counting the nuisance parameter (k = the
+number of free coefficients + 1). Refused with the other HC types (they need the leverages of a hat
+matrix, which the full form does not have), the CR types, \code{"classical"}, \code{"class_default"}
+(so also \code{se = "auto"}), the jackknife, and on classes without such a parameter. Left out of the
+printed spec (\code{procedure_used()}) at its default.}
 
 \item{test}{Likelihood test: \code{"auto"}, \code{"score"}, \code{"gradient"}, \code{"lik_ratio"},
 the Bartlett variants, \code{"native"} (the class's own asymptotic test) or \code{"log_rank"}.}
 
 \item{B}{Number of resampling draws (\code{"auto"}: today's default for the method).}
 
-\item{seed}{\code{"auto"} (the object's seed) or an integer.}
+\item{seed}{\code{"auto"} or an integer. \code{"auto"} is the inference object's seed
+(\code{set_seed()} or its constructor's \code{seed}), else the design's \code{seed}, else one integer
+drawn from the session RNG the first time the object needs it and reused by every later call on that
+object. With either seed set, the result does not depend on the global RNG state and the call leaves
+\code{.Random.seed} unchanged.}
 
 \item{variance}{Variance the score, gradient and likelihood-ratio tests are calibrated with
 (1.0.x \code{set_likelihood_test_variance()}): \code{"model"} (model-based information) or
@@ -130,20 +177,14 @@ subsampling centered type), not for \code{"symmetric"}.}
 
 \item{pval_epsilon}{Tolerance of the CI inversion (\code{"auto"}: the class's default).}
 
-\item{shift}{Scale of the sharp-null shift (1.0.x \code{transform_responses}): \code{"additive"}
-(\eqn{y + \delta w}), \code{"multiplicative"} (\eqn{y e^{\delta w}}{y exp(delta w)}; counts rounded;
-needs positive responses, zeros allowed for counts) or \code{"logit"} (\eqn{\delta} added on the
-logit scale; responses in \eqn{[0, 1]}). \code{"auto"}: logit for proportion, multiplicative for
-count and survival, additive otherwise. The verb's \code{delta} is on this scale (a difference, log
-ratio or log odds ratio; null 0). Confidence intervals support only the response type's own scale
-(the \code{"auto"} value), the scale their bounds are reported on. The CI search's tuning (1.0.x
-\code{ci_search_control}) is in \code{edi_control(numerics = edi_numerics())}.}
-
 \item{on_search_failure}{What a randomization confidence interval returns when its search cannot
 bracket the interval (\code{compute_ci()} only): \code{"fallback"} (default, as 1.0.x) the Wald or
 asymptotic interval the search was seeded with, and the result's \code{procedure_used()} then names
 that procedure; \code{"na"} an \code{NA} interval; \code{"error"} an error of class
 \code{edi_rand_ci_search_failed}.}
+
+\item{...}{Not used: a removed argument given here (\code{shift}, 1.0.x \code{transform_responses}) is an
+error of class \code{edi_defunct_argument} naming its replacement; any other is an \code{edi_invalid_argument}.}
 
 \item{combination}{How the Zhang exact test combines its matched-pairs and reservoir p-values:
 \code{"auto"} (\code{"Fisher"} for the Zhang type), \code{"Fisher"}, \code{"Stouffer"} or
@@ -176,6 +217,19 @@ inference class supports a value is checked against the class registry when the 
   classes' Wald and native / log-rank tests and the jackknife-Wald use the class's own signed
   statistic; a class that computes its jackknife-Wald p-value on its own scale refuses.
   \code{test_statistic()} of these p-values gives the statistic, its df and the signed root.
+
+\code{edi_randomization()} and \code{edi_rand_bootstrap()} take no shift argument
+  (DECISION-v1.1.0-TODO-299t (c); 1.0.x \code{transform_responses} is removed). Since
+  DECISION-v1.1.0-TODO-299ah the sharp-null shift follows the
+  response type, as released 1.0.x and whatever the estimand: count and survival responses shift additively
+  after the log transform (\eqn{y e^{\delta w}}{y exp(delta w)}, counts rounded), proportions after the logit
+  transform, continuous responses additively. On an ordinal response no shift is defined, so a nonzero
+  \code{delta} and the randomization and bootstrap-randomization intervals are refused (class
+  \code{edi_unsupported_procedure}, reason \code{rand_shift_undefined_for_response_type}); incidence keeps its
+  1.0.x refusals; \code{delta = 0} p-values run everywhere. The verb's
+  \code{delta} is on the shift's scale (a
+  difference, log ratio or log odds ratio; null 0). The CI search's tuning (1.0.x
+  \code{ci_search_control}) is in \code{edi_control(numerics = edi_numerics())}.
 
 \code{edi_rand_bootstrap()} offers \code{alternative = "less"} / \code{"greater"} on
   \code{compute_pval()} for its signed types (percentile, smoothed, studentized: the single tail of

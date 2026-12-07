@@ -38,7 +38,7 @@
 # is therefore only reachable inside a method body actually defined on that
 # leaf; a component-level "initialize" that a flat composition's `overrides`
 # declares the host as winning is otherwise unreachable, per Lesson 1).
-.init_kk_quantile_regr_ivwc = function(self, private, super, des_obj, model_formula, tau, transform_y_fn, verbose, smart_cold_start_default, estimate_type = "raw"){
+.init_kk_quantile_regr_ivwc = function(self, private, super, des_obj, model_formula, tau, transform_y_fn, verbose, smart_cold_start_default){
 	if (should_run_asserts()) {
 		assertFormula(model_formula, null.ok = TRUE)
 		assert_open_unit_interval(tau, lower = .Machine$double.eps)
@@ -50,7 +50,7 @@
 	}
 	private$tau = tau
 	private$transform_y_fn_list = list(fn = transform_y_fn)
-	super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+	super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 	# Lesson 1 (see KKNewcombeRiskDiffIVWCSource): post-migration
 	# super$initialize() resolves to the root Inference, not
 	# InferenceKKPassThroughCompoundNoParamBootstrap, so the KK match-structure
@@ -135,10 +135,8 @@ KKQuantileRegrIVWCSource = list(
 		#'   Default is \code{FALSE}.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, tau = 0.5, transform_y_fn = identity,  verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			.init_kk_quantile_regr_ivwc(self, private, super, des_obj, model_formula, tau, transform_y_fn, verbose, smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, tau = 0.5, transform_y_fn = identity,  verbose = FALSE, smart_cold_start_default = NULL){
+			.init_kk_quantile_regr_ivwc(self, private, super, des_obj, model_formula, tau, transform_y_fn, verbose, smart_cold_start_default)
 		},
 		#' @description Computes the appropriate quantile regression compound estimate
 		#'
@@ -151,28 +149,6 @@ KKQuantileRegrIVWCSource = list(
 				private$shared(estimate_only = estimate_only)
 			}
 			private$cached_values$beta_hat_T
-		},
-		#' @description Computes a 1-alpha level frequentist confidence interval based on asymptotic normality
-		#' of the quantile regression estimator (z-based).
-		#'
-		#' @param alpha                                   The confidence level in the computed
-		#'   confidence interval is 1 - \code{alpha}. The default is 0.05.
-		#'
-		#' @return 	A (1 - alpha)-sized frequentist confidence interval for the treatment effect
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			# shared() returns at once when s_beta_hat_T is cached, so the old
-			# is.null(s_beta_hat_T) guard here was redundant (v1.1.0-TODO-272).
-			edi_asymp_ci_from_shared_s_and_df(private, alpha)
-		},
-		#' @description Computes a 2-sided p-value based on asymptotic normality of the quantile regression estimator.
-		#'
-		#' @param delta  				The null difference to test against. Default is zero.
-		#'
-		#' @return 	The approximate frequentist p-value
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}
 	),
 	private = list(
@@ -513,6 +489,28 @@ KKQuantileRegrIVWCSource = list(
 			)
 			if (is.null(fit)) return(NA_real_)
 			tryCatch(coef(fit)[["trt__"]], error = function(e) NA_real_)
+		},
+		# @description Computes a 1-alpha level frequentist confidence interval based on asymptotic normality
+		# of the quantile regression estimator (z-based).
+		#
+		# @param alpha                                   The confidence level in the computed
+		#   confidence interval is 1 - \code{alpha}. The default is 0.05.
+		#
+		# @return 	A (1 - alpha)-sized frequentist confidence interval for the treatment effect
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			# shared() returns at once when s_beta_hat_T is cached, so the old
+			# is.null(s_beta_hat_T) guard here was redundant (v1.1.0-TODO-272).
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
+		},
+		# @description Computes a 2-sided p-value based on asymptotic normality of the quantile regression estimator.
+		#
+		# @param delta  				The null difference to test against. Default is zero.
+		#
+		# @return 	The approximate frequentist p-value
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}
 	)
 )

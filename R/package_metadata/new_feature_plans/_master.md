@@ -135,7 +135,9 @@ spliced into one step and marked **[spliced]**.
 > - **v1.1.0 — Inference quality** (`../future_release_plans/release_v1_1_0.md`):
 >   Phase 0 decision batch (records every gated track's yes/no, including
 >   1.3.0/1.4.0/2.0.0 tracks), Phase 2 diagnostics, Phase 5A corrections
->   **core** (5N HC-robust SEs and 5M count exposure offset stay; 5A's
+>   **core** (only the `estimate_type` step since 2026-12-06; the bias
+>   corrections, score/gradient/Bartlett batch and Firth moved to v1.4.0)
+>   (5N HC-robust SEs and 5M count exposure offset stay; 5A's
 >   L1/L2-and-beyond tail, 5G KK beta OneLik, 5J count QR, 5O small
 >   estimand additions, and the ordinal Bayesian-bootstrap plans **moved
 >   to v1.2.0/v1.4.0 in the 2026-09-06 lighten-1.1.0 pass** — see each
@@ -847,9 +849,11 @@ this section only records the track → TODO mapping and any dependency not
 already stated there:**
 
 - **5A. Corrections track** → `release_v1_1_0.md → TODO-5` (core: estimate
-  type, bias corrections, the shared-cumulant score/gradient/Bartlett
-  batch, Firth); its L1/L2-and-beyond tail **moved 2026-09-06 to
-  `release_v1_4_0.md → TODO-14`**, lighten-1.1.0 pass, user decision. Note:
+  type, built); its L1/L2-and-beyond tail **moved 2026-09-06 to
+  `release_v1_4_0.md → TODO-14`**, lighten-1.1.0 pass, user decision; the
+  rest of the core (bias corrections, the shared-cumulant score/gradient/
+  Bartlett batch, Firth) **moved 2026-12-06 to `release_v1_4_0.md →
+  TODO-14` steps 2–4** (owner), so the whole track lives there. Note:
   `marginal_estimand_report.md → TODO-3..8` (the `set_estimand()` switch)
   is **not** part of this track — it was pulled out into the v1.0.0 line
   (amended 2026-08-18, user decision; see `release_v1_0_0.md`'s item 14).

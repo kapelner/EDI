@@ -39,16 +39,6 @@ comprehensive_rand_ci_refused_for_exact_zero_one <- function(response_type, is_m
 		isTRUE(EDI:::inference_randomization_ci_exact_zero_one_refusal(response_type, is_model_scale, y))
 }
 
-# TRUE when `inf_obj$compute_rand_confidence_interval` is the generic
-# InferenceRandCI implementation (the one carrying the TODO-119 refusals).
-# Compares function bodies only; no estimator method is invoked.
-comprehensive_rand_ci_uses_generic_implementation <- function(inf_obj) {
-	if (!requireNamespace("EDI", quietly = TRUE)) stop("EDI must be loaded", call. = FALSE)
-	fn <- tryCatch(inf_obj$compute_rand_confidence_interval, error = function(e) NULL)
-	is.function(fn) &&
-		identical(body(fn), body(EDI:::InferenceRandCI$public_methods$compute_rand_confidence_interval))
-}
-
 comprehensive_rand_ci_attempted_functions <- function(
 	response_type,
 	supports_randomization_ci,

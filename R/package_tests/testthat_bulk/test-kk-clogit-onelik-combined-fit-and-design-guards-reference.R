@@ -89,6 +89,6 @@ test_that("compute_rand_two_sided_pval returns NA when the observed combined-lik
 	set.seed(1)
 	pval <- inf$compute_pval(procedure = edi_randomization(r = 19), control = edi_control(show_progress = FALSE))
 	expect_true(is.na(pval))
-	expect_true(inf$is_nonestimable("estimate"))
-	expect_false(is.null(inf$get_nonestimable_reason()))
+	# v1.1.0-TODO-299: the verb ran on a work object; the result carries the nonestimable reason
+	expect_false(is.null(attr(pval, "nonestimable_reason")))
 })

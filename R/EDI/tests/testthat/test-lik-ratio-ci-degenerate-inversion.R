@@ -43,8 +43,8 @@ test_that("finalize_inverted_ci rejects near-degenerate bounds (not just bit-ide
 test_that("LR bootstrap CI reports NA, not a zero-width interval at the estimate, when p(est) < alpha", {
 	inst = lr_fixture()
 	suppressWarnings(inst$compute_estimate())
-	if (bindingIsLocked("compute_lik_ratio_bootstrap_two_sided_pval", inst)) unlockBinding("compute_lik_ratio_bootstrap_two_sided_pval", inst)
-	inst$compute_lik_ratio_bootstrap_two_sided_pval = function(...) 0.001
+	if (bindingIsLocked("compute_lik_ratio_bootstrap_two_sided_pval_private", inst$.__enclos_env__$private)) unlockBinding("compute_lik_ratio_bootstrap_two_sided_pval_private", inst$.__enclos_env__$private)
+	inst$.__enclos_env__$private$compute_lik_ratio_bootstrap_two_sided_pval_private = function(...) 0.001
 	ci = suppressMessages(suppressWarnings(inst$compute_ci(procedure = edi_param_bootstrap(B = 39))))
 	expect_true(all(is.na(ci)))
 })

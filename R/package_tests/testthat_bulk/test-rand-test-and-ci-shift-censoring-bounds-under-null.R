@@ -37,7 +37,7 @@ rand_bounds_null_draws = function(cls, des, delta, worker, r = 12L){
 	inf$num_cores = 1L
 	inf$.__enclos_env__$private$reusable_bootstrap_worker_enabled = worker
 	inf$set_seed(4)
-	suppressWarnings(resampled_draws(inf$compute_pval(delta = delta, procedure = edi_randomization(r = r, shift = "multiplicative"), control = edi_control(show_progress = FALSE))))
+	suppressWarnings(resampled_draws(inf$compute_pval(delta = delta, procedure = edi_randomization(r = r), control = edi_control(show_progress = FALSE))))
 }
 
 test_that("the plain-rand null bounds remove delta at the observed w and re-impose it at the draw's w", {
@@ -96,7 +96,7 @@ test_that("a worker reused across deltas does not keep the previous delta's boun
 	inf = suppressWarnings(InferenceSurvivalWeibullRegr$new(des, verbose = FALSE))
 	inf$num_cores = 1L
 	p = inf$.__enclos_env__$private
-	draws = function(d) { inf$set_seed(4); resampled_draws(inf$compute_pval(delta = d, procedure = edi_randomization(r = 12L, shift = "multiplicative"), control = edi_control(show_progress = FALSE))) }
+	draws = function(d) { inf$set_seed(4); resampled_draws(inf$compute_pval(delta = d, procedure = edi_randomization(r = 12L), control = edi_control(show_progress = FALSE))) }
 	fresh0 = draws(0)
 	p$begin_rand_worker_reuse_session()
 	draws(1)

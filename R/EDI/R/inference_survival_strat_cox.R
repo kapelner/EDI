@@ -194,16 +194,6 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		"StratifiedCoxPartialLikelihood"
 	),
 	public = list(
-		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
-		# @description Uses the shared randomization two-sided p-value contract; see
-		#   \code{\link[EDI:InferenceRand]{InferenceRand}}. Pinned from
-		#   \code{InferenceRand} for the same traced reason as
-		#   \code{InferenceSurvivalCoxPHRegr} (see that factory call's comment):
-		#   \code{InferenceRandCI}'s richer override calls \code{super$...()},
-		#   which resolves against \code{Inference} once flattened, and its only
-		#   other behavior is an incidence-only Zhang special case that never
-		#   applies to survival data.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize stratified Cox proportional-hazards inference and
 		#'   prepare the partial-likelihood fit used by
 		#'   \code{\link[EDI:InferenceSurvivalStratCoxPHRegr]{InferenceSurvivalStratCoxPHRegr}}.
@@ -216,58 +206,17 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = "lbfgs", verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw") {
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = "lbfgs", verbose = FALSE, smart_cold_start_default = NULL) {
 			if (should_run_asserts()) {
 				assertFlag(use_rcpp)
 			}
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			private$use_rcpp = use_rcpp
 			if (isTRUE(des_obj$is_a_kk_matching_capable())) {
 				warning("InferenceSurvivalStratCoxPHRegr stratifies on low-cardinality covariates and ignores the matched pairs of this design; ",
 					"it is NOT coxph(... + strata(pair)). Use InferenceSurvivalKKStratCoxPHOneLik for a pair-stratified Cox model.", call. = FALSE)
 			}
-		},
-		#' @description Computes an asymptotic confidence interval using the configured likelihood-backed test.
-		#' @param alpha Significance level 1 - \code{alpha}. Default 0.05.
-		#' @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
-		#'   \alpha} confidence interval for the log hazard ratio (names are the percentiles, e.g.
-		#'   \code{"2.5\%"} and \code{"97.5\%"}); a Wald interval when \code{get_testing_type()} is
-		#'   \code{"wald"} and a finite standard error is available, otherwise from the configured
-		#'   likelihood-based test. The bounds are \code{NA} when the interval cannot be computed.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			if (private$testing_type == "wald") {
-				private$shared(estimate_only = FALSE)
-				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
-					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
-				}
-			}
-			if (should_run_asserts()) {
-				assert_open_unit_interval(alpha)
-			}
-			edi_likelihood_asymp_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha), unsupported = NULL)
-		},
-		#' @description Computes an asymptotic two-sided p-value using the configured likelihood-backed test.
-		#' @param delta Null treatment effect to test against. Default 0.
-		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis that the
-		#'   log hazard ratio equals \code{delta}, from the Wald test when \code{get_testing_type()} is
-		#'   \code{"wald"} and a finite standard error is available and from the configured
-		#'   likelihood-based test otherwise; \code{NA_real_} when it cannot be computed.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (private$testing_type == "wald") {
-				private$shared(estimate_only = FALSE)
-				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
-					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
-				}
-			}
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			edi_likelihood_asymp_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta), unsupported = NULL)
 		},
 		#' @description Recomputes the stratified Cox PH treatment estimate under
 		#'   Bayesian-bootstrap weights.
@@ -295,23 +244,6 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 			private$cached_values$beta_hat_T = if (is.null(fit)) NA_real_ else as.numeric(fit$beta_hat)
 			private$cached_values$s_beta_hat_T = NA_real_
 			private$cached_values$beta_hat_T
-		},
-		#' @description Not supported: randomization confidence intervals are not
-		#'   available for the stratified Cox model, and calling this method always
-		#'   signals an error. The log-hazard-ratio estimator units are not
-		#'   commensurate with the randomization CI bisection's log-time-ratio
-		#'   (AFT-effect) null search. Use \code{compute_rand_two_sided_pval()} for a
-		#'   randomization test, or an asymptotic or bootstrap interval.
-		#' @param alpha Unused (the method always errors).
-		#' @param r Unused (the method always errors).
-		#' @param pval_epsilon Unused (the method always errors).
-		#' @param show_progress Unused (the method always errors).
-		#' @param ci_search_control Unused.
-		#' @return Does not return: always raises an error, because randomization confidence intervals
-		#'   are not supported for the stratified Cox model.
-		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
-			edi_estimate_type_gate(self, private, "other", "compute_rand_confidence_interval")
-			edi_stop_unsupported_procedure(self, "randomization_ci")
 		}
 	),
 		private = list(
@@ -644,11 +576,11 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 				private$strat_cox_dead_full_cache = private$dead
 				private$strat_cox_X_cov_cache = X_cov
 			}
-			
+
 			X_linear = private$strat_cox_X_linear_cache
 			strata_info = private$strat_cox_strata_info_cache
 			informative_rows = private$strat_cox_informative_rows_cache
-			
+
 			if (length(informative_rows) >= 4){
 				if (private$use_rcpp){
 					fit = strat_cox_fit_prebuilt(private, estimate_only,
@@ -821,28 +753,95 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 				}
 			}
 			list(b = c(NA_real_, NA_real_), ssq_b_2 = NA_real_, neg_log_lik = NA_real_)
+		},
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}. Pinned from
+		#   \code{InferenceRand} for the same traced reason as
+		#   \code{InferenceSurvivalCoxPHRegr} (see that factory call's comment):
+		#   \code{InferenceRandCI}'s richer override calls \code{super$...()},
+		#   which resolves against \code{Inference} once flattened, and its only
+		#   other behavior is an incidence-only Zhang special case that never
+		#   applies to survival data.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Computes an asymptotic confidence interval using the configured likelihood-backed test.
+		# @param alpha Significance level 1 - \code{alpha}. Default 0.05.
+		# @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
+		#   \alpha} confidence interval for the log hazard ratio (names are the percentiles, e.g.
+		#   \code{"2.5\%"} and \code{"97.5\%"}); a Wald interval when \code{get_testing_type()} is
+		#   \code{"wald"} and a finite standard error is available, otherwise from the configured
+		#   likelihood-based test. The bounds are \code{NA} when the interval cannot be computed.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (private$testing_type == "wald") {
+				private$shared(estimate_only = FALSE)
+				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
+					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
+				}
+			}
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			edi_likelihood_asymp_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha), unsupported = NULL)
+		},
+		# @description Computes an asymptotic two-sided p-value using the configured likelihood-backed test.
+		# @param delta Null treatment effect to test against. Default 0.
+		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis that the
+		#   log hazard ratio equals \code{delta}, from the Wald test when \code{get_testing_type()} is
+		#   \code{"wald"} and a finite standard error is available and from the configured
+		#   likelihood-based test otherwise; \code{NA_real_} when it cannot be computed.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (private$testing_type == "wald") {
+				private$shared(estimate_only = FALSE)
+				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
+					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
+				}
+			}
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			edi_likelihood_asymp_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta), unsupported = NULL)
+		},
+		# @description Not supported: randomization confidence intervals are not
+		#   available for the stratified Cox model, and calling this method always
+		#   signals an error. The log-hazard-ratio estimator units are not
+		#   commensurate with the randomization CI bisection's log-time-ratio
+		#   (AFT-effect) null search. Use \code{compute_rand_two_sided_pval()} for a
+		#   randomization test, or an asymptotic or bootstrap interval.
+		# @param alpha Unused (the method always errors).
+		# @param r Unused (the method always errors).
+		# @param pval_epsilon Unused (the method always errors).
+		# @param show_progress Unused (the method always errors).
+		# @param ci_search_control Unused.
+		# @return Does not return: always raises an error, because randomization confidence intervals
+		#   are not supported for the stratified Cox model.
+		compute_rand_confidence_interval_private = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_confidence_interval")
+			edi_stop_unsupported_procedure(self, "randomization_ci")
 		}
 	),
 	metadata = list(likelihood_tier = "partial"),
 	overrides = list(
 		public = c(
 			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type",
 			# Host's own weighted stratified-Cox implementation must win over
 			# BayesianBootstrap's generic default (same as InferenceSurvivalCoxPHRegr).
-			"compute_estimate_with_bootstrap_weights",
+			"compute_estimate_with_bootstrap_weights"
 			# RandomizationCI vs RandomizationTest collision inside BayesianBootstrap's
 			# dependency chain, plus the host pin above -- see the public-list comment.
-			"compute_rand_two_sided_pval",
 			# Host's deliberate not-supported stop() (log-hazard-ratio units are
 			# inconsistent with the randomization CI's log-time-ratio scale) must win
 			# over RandomizationCI's generic inversion, same pattern as
 			# InferenceSurvivalKMDiff/RestrictedMeanDiff.
-			"compute_rand_confidence_interval"
 		),
 		private = c(
+			"set_testing_type_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"compute_rand_two_sided_pval_private",
+			"compute_rand_confidence_interval_private",
 			"shared",
 			"cached_mod",
 			"supports_likelihood_tests",

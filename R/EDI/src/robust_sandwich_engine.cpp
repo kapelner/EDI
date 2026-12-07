@@ -224,14 +224,20 @@ SandwichResult compute_robust_sandwich(const SandwichInput& in) {
 			omega.setConstant(static_cast<double>(n) / static_cast<double>(n - k));
 		} else if (needs_lev) {
 			const Eigen::MatrixXd& X = *in.Xw;
-			const Eigen::VectorXd h = (X * bread).cwiseProduct(X).rowwise().sum();
+			if (in.hat != nullptr) {
+				if (in.hat->size() != n) throw std::invalid_argument("hat must have length n");
+				if (!in.hat->allFinite()) throw std::invalid_argument("non-finite hat diagonal");
+			}
+			const Eigen::VectorXd h = (in.hat != nullptr) ? Eigen::VectorXd(*in.hat)
+			                                              : Eigen::VectorXd((X * bread).cwiseProduct(X).rowwise().sum());
 			out.hat = h;
 			const double lev_tol = 1.0 - std::sqrt(std::numeric_limits<double>::epsilon());
 			for (int i = 0; i < n; ++i) if (!(h[i] <= lev_tol)) out.leverage_one_units.push_back(i);
 			const double p_round = static_cast<double>(std::lround(h.sum()));
 			const double h_max = h.maxCoeff();
+			const bool clamp = in.one_minus_h_floor > 0.0;
 			for (int i = 0; i < n; ++i) {
-				const double one_m_h = 1.0 - h[i];
+				const double one_m_h = clamp ? std::max(1.0 - h[i], in.one_minus_h_floor) : 1.0 - h[i];
 				const double nh_p = static_cast<double>(n) * h[i] / p_round;
 				switch (type) {
 					case SandwichType::HC2: omega[i] = 1.0 / one_m_h; break;
@@ -248,7 +254,7 @@ SandwichResult compute_robust_sandwich(const SandwichInput& in) {
 			}
 		}
 		out.omega = omega;
-		if (!out.leverage_one_units.empty()) {
+		if (!out.leverage_one_units.empty() && !(in.one_minus_h_floor > 0.0)) {
 			out.meat = Eigen::MatrixXd::Constant(k, k, nan);
 			out.vcov = Eigen::MatrixXd::Constant(k, k, nan);
 			return out;

@@ -2065,6 +2065,7 @@ incidence,FixedMatchingGreedy,0;0.5,InferenceIncidBinomialIdentityRiskDiff,compu
 incidence,SPBR,0;0.5,InferenceIncidBinomialIdentityRiskDiff,compute_pval:asymp:test=score,89,0,0,23,66,"",dataset=cancer;rep=3
 incidence,FixedBlocking,0,InferenceIncidExactFisher,compute_estimate,40,0,0,40,0,"",dataset=pima;rep=1
 incidence,FixedBlocking,0,InferenceIncidExactFisher,compute_ci:exact,40,0,0,40,0,"",dataset=pima;rep=1
+incidence,KK21stepwise,0.5,InferenceIncidExactZhang,compute_ci:exact,2,0,2,0,0,edi_procedure_na_warning,dataset=pima;rep=6
 incidence,Bernoulli,0;0.5,InferenceIncidGCompRiskDiff,"compute_ci:bootstrap:weights=bayesian,type=bca",134,0,0,52,82,"",dataset=cancer;rep=2
 incidence,FixedBlocking,0,InferenceIncidGCompRiskDiff,"compute_ci:bootstrap:weights=bayesian,type=bca",89,0,0,89,0,"",dataset=pima;rep=2
 incidence,FixediBCRD,0;0.5,InferenceIncidGCompRiskDiff,"compute_ci:bootstrap:weights=bayesian,type=bca",159,0,0,71,88,"",dataset=cancer;rep=2

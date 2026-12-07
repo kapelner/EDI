@@ -97,32 +97,6 @@ test_that("public score CI falls back to the Wald interval when inversion cannot
 	expect_false(inf$is_nonestimable("se"))
 })
 
-test_that("public information preferences select available score-test information", {
-	inf = make_public_contract_poisson_inference(seed = 12L)
-
-	inf$set_information_preference("observed")
-	p_observed = inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score", information = "observed"))
-	expect_true(is.finite(p_observed))
-	expect_equal(inf$get_information_source_used(), "observed")
-
-	inf$set_information_preference("auto")
-	p_auto = inf$compute_pval(delta = 0.1, procedure = edi_asymp(test = "score"))
-	expect_true(is.finite(p_auto))
-	expect_equal(inf$get_information_source_used(), "fisher")
-	# Poisson has Fisher information, so an explicit "fisher" preference is
-	# supported (previously only "auto" could reach it) and is the source used.
-	expect_true("fisher" %in% inf$get_supported_information_preferences())
-	inf$set_information_preference("fisher")
-	p_fisher = inf$compute_pval(delta = 0.1, procedure = edi_asymp(test = "score", information = "fisher"))
-	expect_true(is.finite(p_fisher))
-	expect_equal(inf$get_information_source_used(), "fisher")
-	expect_error(inf$set_information_preference("invalid"), "information_preference must be one of")
-
-	no_fisher = make_no_fisher_poisson_inference(seed = 12L)
-	expect_false("fisher" %in% no_fisher$get_supported_information_preferences())
-	expect_error(no_fisher$set_information_preference("fisher"), "does not support information_preference")
-})
-
 test_that("public likelihood tests report an unavailable specification as non-estimable", {
 	inf = make_no_likelihood_spec_logit_inference(make_public_contract_logit_design(seed = 13L))
 

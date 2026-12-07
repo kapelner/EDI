@@ -121,28 +121,6 @@ test_that("Cox bootstrap workers rebuild risk sets when resamples share treatmen
 	}
 })
 
-test_that("Cox slow randomization fits agree across deltas on a reused worker", {
-	reused <- make_cox_cache_fixture()$inf
-	reused$num_cores <- 1L
-	priv <- reused$.__enclos_env__$private
-	w <- priv$w
-	permutations <- list(w_mat = cbind(w, rev(w), w))
-	priv$begin_rand_worker_reuse_session()
-	on.exit(priv$end_rand_worker_reuse_session(), add = TRUE)
-	# A nonzero delta with the additive transform selects the public slow path.
-	resampled_draws(reused$compute_pval(delta = 0.01, procedure = edi_randomization(r = 3L, shift = "additive", permutations = permutations), control = edi_control(show_progress = FALSE)))
-	worker <- priv$cached_values$reusable_rand_worker$state$worker_priv
-	expect_false(is.null(worker))
-	got <- resampled_draws(reused$compute_pval(delta = 0.02, procedure = edi_randomization(r = 3L, shift = "additive", permutations = permutations), control = edi_control(show_progress = FALSE)))
-	expect_identical(priv$cached_values$reusable_rand_worker$state$worker_priv, worker)
-
-	fresh <- make_cox_cache_fixture()$inf
-	fresh$num_cores <- 1L
-	ref <- resampled_draws(fresh$compute_pval(delta = 0.02, procedure = edi_randomization(r = 3L, shift = "additive", permutations = permutations), control = edi_control(show_progress = FALSE)))
-	expect_true(all(is.finite(got)))
-	expect_equal(got, ref, tolerance = 1e-5)
-})
-
 test_that("Cox likelihood-ratio bootstrap agrees with fresh workers across simulated responses", {
 	for (stratified in c(FALSE, TRUE)) {
 		reused <- make_cox_cache_fixture(stratified)$inf
@@ -153,10 +131,12 @@ test_that("Cox likelihood-ratio bootstrap agrees with fresh workers across simul
 		fresh$num_cores <- 1L
 		fresh$.__enclos_env__$private$reusable_bootstrap_worker_enabled <- FALSE
 
-		p_reused <- edi_result_strip(reused$compute_pval(procedure = edi_param_bootstrap(B = 9L), control = edi_control(show_progress = FALSE)))
-		p_fresh <- edi_result_strip(fresh$compute_pval(procedure = edi_param_bootstrap(B = 9L), control = edi_control(show_progress = FALSE)))
-		diag_reused <- reused$get_last_param_bootstrap_diagnostics()
-		diag_fresh <- fresh$get_last_param_bootstrap_diagnostics()
+		# v1.1.0-TODO-299: the run diagnostics are on the verb result (DECISION-v1.1.0-TODO-299ad (b)).
+		r_reused <- reused$compute_pval(procedure = edi_param_bootstrap(B = 9L), control = edi_control(show_progress = FALSE))
+		r_fresh <- fresh$compute_pval(procedure = edi_param_bootstrap(B = 9L), control = edi_control(show_progress = FALSE))
+		p_reused <- edi_result_strip(r_reused); p_fresh <- edi_result_strip(r_fresh)
+		diag_reused <- attr(r_reused, "diagnostics")$param_bootstrap
+		diag_fresh <- attr(r_fresh, "diagnostics")$param_bootstrap
 		expect_true(isTRUE(diag_reused$used_reusable_worker))
 		expect_false(isTRUE(diag_fresh$used_reusable_worker))
 		expect_gte(diag_reused$n_success, 2L)

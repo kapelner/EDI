@@ -14,110 +14,13 @@ suppressPackageStartupMessages(pkgload::load_all("/home/kapelner/workspace/EDI/R
 source("/home/kapelner/workspace/EDI/R/package_tests/unified_api_golden/compare_to_unified_api_golden.R")
 `%||%` = function(x, y) if (is.null(x)) y else x
 
-MIGRATION_MAP = utils::read.csv("/home/kapelner/workspace/EDI/R/EDI/inst/extdata/unified_api_migration_map.csv",
-	stringsAsFactors = FALSE, na.strings = character())
-MC_FAMILIES = c("bootstrap", "param_bootstrap", "subsampling", "randomization", "rand_bootstrap", "asymp")
-
-parse_arg_map = function(s) {
-	if (!nzchar(s)) return(list())
-	parts = strsplit(strsplit(s, ";", fixed = TRUE)[[1]], "=", fixed = TRUE)
-	stats::setNames(lapply(parts, `[`, 2L), vapply(parts, `[`, character(1), 1L))
-}
-
-# Phase 2: a target may carry a value map in brackets, `where:what[old->new|old->new]`. `new` is a literal
-# value, or `spec:<arg>` to route that value to another spec argument (e.g. the KK CLMM classes'
-# `type = "score"` -> edi_randomization(statistic = "score")). Returns the bare target and the map.
-split_value_map = function(target) {
-	m = regmatches(target, regexec("^([^\\[]*)\\[(.*)\\]$", target))[[1]]
-	if (!length(m)) return(list(target = target, map = NULL))
-	pairs = strsplit(strsplit(m[3L], "|", fixed = TRUE)[[1]], "->", fixed = TRUE)
-	list(target = m[2L], map = stats::setNames(vapply(pairs, `[`, character(1), 2L), vapply(pairs, `[`, character(1), 1L)))
-}
-
-#' Translate one golden case into the verb call the migration map names, and run it.
+#' Translate one golden case into the verb call the migration map names, and run it. Since the R7 recapture
+#' (v1.1.0-TODO-299 Phase 4 gate) the translation lives in capture_unified_api_golden.R (golden_verb_call()),
+#' shared with the verb-keyed snapshot.
+if (!exists("golden_verb_call", mode = "function")) sys.source(file.path(UNIFIED_API_GOLDEN_DIR, "capture_unified_api_golden.R"), envir = globalenv())
 translate_golden_case = function(case, inf) {
-	row = MIGRATION_MAP[MIGRATION_MAP$old_method == case$method & MIGRATION_MAP$kind == "method", , drop = FALSE]
-	if (nrow(row) != 1L) stop("no migration-map row for ", case$method)
-	am = parse_arg_map(row$arg_map)
-	spec_args = if (nzchar(row$spec_fixed)) eval(parse(text = paste0("list(", row$spec_fixed, ")"))) else list()
-	verb_args = list(); ctrl_args = list(); passthrough = list(); ctrl_numerics = list()
-	for (nm in names(case$args)) {
-		vm = split_value_map(am[[nm]] %||% "unmapped")
-		target = vm$target
-		val = case$args[[nm]]
-		where = sub(":.*$", "", target); what = sub("^[^:]*:", "", target)
-		if (!is.null(vm$map) && is.character(val) && length(val) == 1L && val %in% names(vm$map)) {
-			new_val = vm$map[[val]]
-			if (startsWith(new_val, "spec:")) what = sub("^spec:", "", new_val) else val = new_val
-		}
-		if (where == "spec") {
-			if (is.null(val)) next
-			if (what == "resample" && is.null(val)) next
-			if (what == "type" && identical(row$family, "randomization") && is.null(val)) next
-			spec_args[[what]] = val
-		} else if (where == "spec_se") {
-			spec_args$se = do.call(edi_jackknife, stats::setNames(list(val), what))
-		} else if (where == "verb") {
-			verb_args[[what]] = val
-		} else if (where == "control" && startsWith(what, "numerics$")) {
-			ctrl_numerics[[sub("^numerics\\$", "", what)]] = val
-		} else if (where == "control") {
-			ctrl_args[[what]] = val
-		} else if (where == "passthrough") {
-			passthrough[[nm]] = val
-		} else if (where %in% c("drop", "dropped")) {
-			next
-		} else {
-			stop("argument `", nm, "` of ", case$method, " has no target in the migration map (", target, ")")
-		}
-	}
-	setters = case$setters
-	if (!is.null(setters$estimate_type)) verb_args$estimate_type = setters$estimate_type
-	if (!is.null(setters$estimand)) verb_args$estimand = setters$estimand
-	family = row$family
-	if (identical(family, "asymp_switch")) {
-		tt = setters$testing_type %||% "wald"
-		sup = edi_unified_class_support(inf)
-		if (identical(tt, "wald")) {
-			family = if (isTRUE(sup$asymp_native)) "asymp" else "wald"
-			if (identical(family, "asymp")) spec_args$test = "native"
-		} else {
-			family = "asymp"; spec_args$test = tt
-		}
-	}
-	if (!is.null(setters$information_preference) && family %in% c("wald", "asymp")) {
-		spec_args$information = if (identical(setters$information_preference, "auto")) "adaptive" else setters$information_preference
-	}
-	if (family %in% MC_FAMILIES) spec_args$seed = case$seed
-	if (length(ctrl_numerics)) ctrl_args$numerics = do.call(edi_numerics, ctrl_numerics)
-	ctrl = do.call(edi_control, ctrl_args)
-	# DECISION-v1.1.0-TODO-299l: on a class whose old delta was on a ratio scale (no-effect value 1), the
-	# verb's delta is the shift from no effect: old delta = 1 -> 0; any other old value is refused.
-	# Only for old methods whose delta defaulted to NULL (resolved by default_null_value()).
-	if (!is.null(verb_args$delta)) {
-		sup = edi_unified_class_support(inf)
-		d = sup$method_defaults[[case$method]]
-		if ("delta" %in% names(d) && is.null(d[["delta"]])) {
-			verb_args$delta = verb_args$delta - (sup$no_effect_by_estimand[[verb_args$estimand %||% "conditional"]] %||% 0)
-		}
-	}
-	spec = if (!nzchar(family)) NULL else do.call(get(EDI_UNIFIED_FAMILY_SCHEMA[[family]]$constructor), spec_args)
-	res = switch(row$verb,
-		estimate = {
-			if (identical(case$method, "compute_estimate")) {
-				do.call(inf$compute_estimate, c(list(estimate_type = verb_args$estimate_type %||% "auto",
-					estimand = verb_args$estimand %||% "auto"), list(control = ctrl)))
-			} else {
-				et = if (identical(family, "param_bootstrap")) "param_bootstrap" else "jackknife_bc"
-				inf$compute_estimate(estimate_type = et, estimand = verb_args$estimand %||% "auto", procedure = spec, control = ctrl)
-			}
-		},
-		se = inf$compute_se(procedure = spec, estimate_type = verb_args$estimate_type %||% "auto", estimand = verb_args$estimand %||% "auto", control = ctrl),
-		pval = do.call(inf$compute_pval, c(verb_args, list(procedure = spec, control = ctrl))),
-		ci = do.call(inf$compute_ci, c(verb_args, list(procedure = spec, control = ctrl))),
-		sensitivity = do.call(inf$get_subsampling_sensitivity, c(list(procedure = spec, control = ctrl), passthrough)),
-		stop("unknown verb ", row$verb))
-	switch(row$result, draws = resampled_draws(res), bias = estimated_bias(res), res)
+	tr = golden_verb_call(case, edi_unified_class_support(inf))
+	golden_post(golden_eval_verb_call(tr$call, inf), tr$post)
 }
 
 select_cases = function(golden, mode, per = 3L, max_old_elapsed = 60) {

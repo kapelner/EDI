@@ -96,24 +96,25 @@ test_that("an aliased count-part covariate is dropped, giving the fit without it
 		# randomization refit, nonparametric bootstrap (reusable worker), weighted bootstrap
 		set.seed(1)
 		perms = inf$.__enclos_env__$private$generate_permutations(10)
-		rand = collect_covariate_dropped_warnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 10, permutations = perms), control = edi_control(show_progress = FALSE))))
+		# v1.1.0-TODO-299: draws through the verbs, with the permutations given and explicit seeds for the
+		# bootstraps (the verbs never read the global RNG).
+		ctl = edi_control(show_progress = FALSE)
+		rand = collect_covariate_dropped_warnings(resampled_draws(inf$compute_pval(
+			procedure = edi_randomization(r = 10, permutations = perms), control = ctl)))
 		expect_length(rand$warnings, 0L)
-		rand_ref = suppressWarnings(resampled_draws(ref$compute_pval(procedure = edi_randomization(r = 10, permutations = perms), control = edi_control(show_progress = FALSE))))
+		rand_ref = suppressWarnings(resampled_draws(ref$compute_pval(
+			procedure = edi_randomization(r = 10, permutations = perms), control = ctl)))
 		expect_gt(sum(is.finite(rand$value)), 7L)
 		expect_equal(rand$value, rand_ref, tolerance = 1e-8, info = cls)
-		set.seed(2)
-		boot = suppressWarnings(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 12), control = edi_control(show_progress = FALSE))))
-		set.seed(2)
-		boot_ref = suppressWarnings(resampled_draws(ref$compute_se(procedure = edi_bootstrap(B = 12), control = edi_control(show_progress = FALSE))))
+		boot = suppressWarnings(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 12, seed = 2L), control = ctl)))
+		boot_ref = suppressWarnings(resampled_draws(ref$compute_se(procedure = edi_bootstrap(B = 12, seed = 2L), control = ctl)))
 		expect_gt(sum(is.finite(boot)), 8L)
 		expect_equal(boot, boot_ref, tolerance = 1e-8, info = cls)
 		# The weighted (Bayesian-bootstrap) refit needs glmmTMB (a Suggests package, absent on
 		# the hard-dependency-only valgrind / ASAN legs).
 		if (requireNamespace("glmmTMB", quietly = TRUE)) {
-			set.seed(3)
-			bb = suppressWarnings(resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 6), control = edi_control(show_progress = FALSE))))
-			set.seed(3)
-			bb_ref = suppressWarnings(resampled_draws(ref$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 6), control = edi_control(show_progress = FALSE))))
+			bb = suppressWarnings(resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 6, seed = 3L), control = ctl)))
+			bb_ref = suppressWarnings(resampled_draws(ref$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 6, seed = 3L), control = ctl)))
 			expect_true(all(is.finite(bb)), info = cls)
 			expect_equal(bb, bb_ref, tolerance = 1e-6, info = cls)
 		}

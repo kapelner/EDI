@@ -10,7 +10,7 @@ test_that("likelihood inversion paths populate and reuse null-fit warm-start cac
 	des$add_all_subject_responses(rbinom(n, 1, plogis(linpred)))
 
 	inf <- InferenceIncidLogRegr$new(des, verbose = FALSE, smart_cold_start_default = TRUE)
-	inf$set_testing_type("lik_ratio")
+	edi_test_removed_method(inf, "set_testing_type")("lik_ratio")
 	p1 <- inf$compute_pval(delta = 0.05, procedure = edi_asymp(test = "lik_ratio"))
 	p2 <- inf$compute_pval(delta = 0.08, procedure = edi_asymp(test = "lik_ratio"))
 	cache_lr <- inf$.__enclos_env__$private$likelihood_null_warm_cache[["likelihood_test:lik_ratio"]]
@@ -18,13 +18,13 @@ test_that("likelihood inversion paths populate and reuse null-fit warm-start cac
 	expect_true(!is.null(cache_lr$start))
 	expect_true(length(cache_lr$start) > 0L)
 
-	inf$set_testing_type("score")
+	edi_test_removed_method(inf, "set_testing_type")("score")
 	ci <- inf$compute_ci(alpha = 0.2, procedure = edi_asymp(test = "score"))
 	cache_score <- inf$.__enclos_env__$private$likelihood_null_warm_cache[["likelihood_test:score"]]
 	expect_true(all(is.finite(ci)))
 	expect_true(!is.null(cache_score$start))
 
-	inf$set_testing_type("gradient")
+	edi_test_removed_method(inf, "set_testing_type")("gradient")
 	p3 <- inf$compute_pval(delta = 0.06, procedure = edi_asymp(test = "gradient"))
 	p4 <- inf$compute_pval(delta = 0.09, procedure = edi_asymp(test = "gradient"))
 	cache_gradient <- inf$.__enclos_env__$private$likelihood_null_warm_cache[["likelihood_test:gradient"]]
@@ -50,7 +50,7 @@ test_that("gradient testing type is available on representative likelihood famil
 	des_logit$overwrite_all_subject_assignments(w)
 	des_logit$add_all_subject_responses(rbinom(n, 1, plogis(-0.1 + 0.5 * w + 0.2 * x)))
 	inf_logit <- InferenceIncidLogRegr$new(des_logit, verbose = FALSE, smart_cold_start_default = TRUE)
-	expect_true("gradient" %in% inf_logit$get_supported_testing_types())
+	expect_true("gradient" %in% edi_test_removed_method(inf_logit, "get_supported_testing_types")())
 	p_logit <- inf_logit$compute_pval(delta = 0, procedure = edi_asymp(test = "gradient"))
 	expect_true(is.finite(p_logit))
 	expect_gte(p_logit, 0)
@@ -61,7 +61,7 @@ test_that("gradient testing type is available on representative likelihood famil
 	des_pois$overwrite_all_subject_assignments(w)
 	des_pois$add_all_subject_responses(rpois(n, lambda = exp(0.2 + 0.35 * w + 0.15 * x)))
 	inf_pois <- InferenceCountPoisson$new(des_pois, verbose = FALSE, smart_cold_start_default = TRUE)
-	expect_true("gradient" %in% inf_pois$get_supported_testing_types())
+	expect_true("gradient" %in% edi_test_removed_method(inf_pois, "get_supported_testing_types")())
 	p_pois <- inf_pois$compute_pval(delta = 0, procedure = edi_asymp(test = "gradient"))
 	expect_true(is.finite(p_pois))
 	expect_gte(p_pois, 0)
@@ -73,7 +73,7 @@ test_that("gradient testing type is available on representative likelihood famil
 	mu_nb <- exp(0.15 + 0.3 * w + 0.1 * x)
 	des_nb$add_all_subject_responses(rnbinom(n, mu = mu_nb, size = 1.5))
 	inf_nb <- InferenceCountNegBin$new(des_nb, verbose = FALSE)
-	expect_true("gradient" %in% inf_nb$get_supported_testing_types())
+	expect_true("gradient" %in% edi_test_removed_method(inf_nb, "get_supported_testing_types")())
 	p_nb <- inf_nb$compute_pval(delta = 0, procedure = edi_asymp(test = "gradient"))
 	expect_true(is.finite(p_nb))
 	expect_gte(p_nb, 0)
@@ -91,8 +91,8 @@ test_that("gradient testing type is available on representative likelihood famil
 	y_surv_R <- ifelse(dead == 1, NA_real_, Inf)
 	des_weib$add_all_subject_responses(y_surv_exact, y_surv_L, y_surv_R)
 	inf_weib <- InferenceSurvivalWeibullRegr$new(des_weib, verbose = FALSE, smart_cold_start_default = TRUE)
-	expect_true("gradient" %in% inf_weib$get_supported_testing_types())
-	inf_weib$set_testing_type("gradient")
+	expect_true("gradient" %in% edi_test_removed_method(inf_weib, "get_supported_testing_types")())
+	edi_test_removed_method(inf_weib, "set_testing_type")("gradient")
 	p_weib <- inf_weib$compute_pval(delta = 0, procedure = edi_asymp(test = "gradient"))
 	ci_weib <- inf_weib$compute_ci(alpha = 0.2, procedure = edi_asymp(test = "gradient"))
 	cache_weib_ci <- inf_weib$.__enclos_env__$private$likelihood_null_warm_cache[["gradient_ci"]]
@@ -103,8 +103,8 @@ test_that("gradient testing type is available on representative likelihood famil
 	expect_true(is.null(cache_weib_ci) || !is.null(cache_weib_ci$start))
 
 	inf_cox <- InferenceSurvivalCoxPHRegr$new(des_weib, verbose = FALSE)
-	expect_true("gradient" %in% inf_cox$get_supported_testing_types())
-	inf_cox$set_testing_type("gradient")
+	expect_true("gradient" %in% edi_test_removed_method(inf_cox, "get_supported_testing_types")())
+	edi_test_removed_method(inf_cox, "set_testing_type")("gradient")
 	p_cox <- inf_cox$compute_pval(delta = 0, procedure = edi_asymp(test = "gradient"))
 	ci_cox <- inf_cox$compute_ci(alpha = 0.2, procedure = edi_asymp(test = "gradient"))
 	cache_cox_ci <- inf_cox$.__enclos_env__$private$likelihood_null_warm_cache[["gradient_ci"]]

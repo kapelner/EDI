@@ -37,7 +37,7 @@ fx <- function(zero_inflated = FALSE) {
 }
 new_inf <- function(cls, des) {
 	inf <- get(cls, envir = asNamespace("EDI"))$new(des, verbose = FALSE)
-	if (isTRUE(inf$supports("marginal_estimand"))) inf$set_estimand("conditional")
+	if (isTRUE(inf$supports("marginal_estimand"))) edi_test_set_estimand(inf, "conditional")
 	inf
 }
 
@@ -87,7 +87,7 @@ test_that("with true excess zeros, fast_zinb_cpp equals pscl::zeroinfl(negbin): 
 	inf <- new_inf("InferenceCountZeroInflatedNegBin", f$des)
 	e1 <- inf$compute_estimate()
 	expect_equal(e1, unname(coef(zi)[["count_w"]]), tolerance = 5e-3)
-	ci <- suppressWarnings(inf$compute_asymp_confidence_interval())
+	ci <- suppressWarnings(edi_test_removed_method(inf, "compute_asymp_confidence_interval")())
 	expect_true(all(is.finite(ci)))
 	expect_equal(inf$compute_estimate(), e1)                     # unchanged after the full fit
 })
@@ -104,7 +104,7 @@ test_that("without excess zeros the ZINB class' point estimate is finite, stable
 	inf <- new_inf("InferenceCountZeroInflatedNegBin", f$des)
 	e1 <- inf$compute_estimate()
 	expect_true(is.finite(e1))
-	ci <- suppressWarnings(inf$compute_asymp_confidence_interval())
+	ci <- suppressWarnings(edi_test_removed_method(inf, "compute_asymp_confidence_interval")())
 	zi <- suppressWarnings(pscl::zeroinfl(y ~ w + x | w + x, data = f$d, dist = "negbin"))
 	expect_equal(e1, unname(coef(zi)[["count_w"]]), tolerance = 5e-3)
 	expect_true(all(is.finite(ci)))

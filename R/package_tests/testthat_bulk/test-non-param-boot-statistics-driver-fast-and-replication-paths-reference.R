@@ -23,14 +23,17 @@ stub_priv <- function(p, name, fn) { unlockBinding(name, p); assign(name, fn, en
 
 test_that("fast path returns the bootstrap distribution with NA SEs, dropping non-finite draws when na.rm", {
 	f <- np_fx()
-	set.seed(5); ref <- resampled_draws(f$inf$compute_se(procedure = edi_bootstrap(B = 30L), control = edi_control(show_progress = FALSE)))
-	set.seed(5); out <- f$p$approximate_bootstrap_statistics_beta_hat_T(B = 30L, show_progress = FALSE)
+	# v1.1.0-TODO-299: the reference draws come from the verb; the object seed (which seed = "auto" resolves
+	# to) makes the private driver draw the same resamples.
+	f$inf$set_seed(5L)
+	ref <- resampled_draws(f$inf$compute_pval(procedure = edi_bootstrap(B = 30L), control = edi_control(show_progress = FALSE)))
+	out <- f$p$approximate_bootstrap_statistics_beta_hat_T(B = 30L, show_progress = FALSE)
 	expect_equal(names(out), c("theta", "se"))
 	expect_equal(out$theta, ref[is.finite(ref)])
 	expect_true(all(is.na(out$se)))
 	expect_equal(length(out$se), length(out$theta))
 	# na.rm = FALSE keeps whatever the distribution produced.
-	set.seed(5); keep <- f$p$approximate_bootstrap_statistics_beta_hat_T(B = 30L, show_progress = FALSE, na.rm = FALSE)
+	keep <- f$p$approximate_bootstrap_statistics_beta_hat_T(B = 30L, show_progress = FALSE, na.rm = FALSE)
 	expect_equal(keep$theta, ref)
 	expect_null(f$p$active_resampling_operation)                       # flag is cleared on exit
 })

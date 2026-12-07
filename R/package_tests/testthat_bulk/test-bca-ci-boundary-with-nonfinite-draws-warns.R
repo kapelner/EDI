@@ -56,6 +56,6 @@ test_that("BCa CI on the boundary with some non-finite bootstrap draws is NA wit
 	expect_true(inherits(warns[[1L]], "edi_procedure_na_warning"))
 	expect_match(conditionMessage(warns[[1L]]), "bootstrap_bca_adjustment_on_boundary")
 	expect_match(conditionMessage(warns[[1L]]), "not finite")
-	expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason$bootstrap,
+	expect_identical(attr(ci, "diagnostics")$procedure_failure_reason$bootstrap,
 		"bootstrap_bca_adjustment_on_boundary")
 })

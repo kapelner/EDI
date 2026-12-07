@@ -23,10 +23,10 @@ run_suite_219 = function(seed, classes, procedures, cores = 1L, B = 19L, r = 19L
 	set.seed(seed)
 	res = NULL
 	utils::capture.output(res <- suppressWarnings(suppressMessages(suite$run_all_inference(
-		screen = TRUE, html = FALSE, plots = FALSE, output_dir = tempdir(), num_cores = cores,
+		quantities = c("estimate", "se", "pval"), screen = TRUE, html = FALSE, plots = FALSE, output_dir = tempdir(), num_cores = cores,
 		classes = classes, procedures = procedures, B = B, r = r))))
-	tab = res$results_table
-	rownames(tab) = paste(tab$inference_class, tab$method, tab$type)
+	tab = EDI:::run_all_inference_wide(res$results)
+	rownames(tab) = paste(tab$inference_class, tab$request)
 	tab[, c("estimate", "pval", "status")]
 }
 

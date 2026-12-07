@@ -17,7 +17,11 @@
 #   coverage-nonnull-<rt>.png  coverage of the true estimand, Bernoulli, by effect and n
 #   bias-nonnull-<rt>.png      bias / SD against the true estimand, Bernoulli, by effect and n
 #   power-designs-<rt>.png     power of the baseline class at the 50% local alternative, by design and n
-# and, in both sections, when convergence_summary.csv exists (convergence_calibration_study.R,
+# and, first, when real_null_summary.csv has rows (v1.1.0-TODO-271, README_real_null.md):
+# "Real-data null (re-randomization)"
+#   real-null-<rt>.png         size per class x procedure x formula on each real outcome of the response type (one
+#                              panel per outcome), exact 95% Monte Carlo interval, 0.05 and 0.10 reference lines
+# and, in both simulated sections, when convergence_summary.csv exists (convergence_calibration_study.R,
 # v1.0.5 TODO-199; absent or empty -> skipped):
 #   convergence-<rt>.png / convergence-nonnull-<rt>.png          |error| vs n_eff, log-log, asymptotic cells,
 #                                                                  expected slope as reference lines
@@ -135,11 +139,49 @@ pw <- rd("power_summary.csv")
 pc <- rd("pvalue_curves.csv")
 cv <- rd("convergence_summary.csv")
 cvp <- rd("convergence_points.csv")
-if (is.null(s)) {
-	# No results yet (the analysis wrote only its "No results yet" markdown): an
-	# empty fragment, so the README renders and the publish step goes on.
+rn <- rd("real_null_summary.csv")
+# ---- Real-data null (v1.1.0-TODO-271) -----------------------------------------------------
+# First in the fragment: a campaign's first waves are the real-data null, so these can be its only figures.
+if (!is.null(rn) && nrow(rn)) {
+	rn$cls <- sub("^Inference", "", rn$inf_class)
+	rn$status <- ifelse(rn$fail_size %in% TRUE | rn$fail_coverage %in% TRUE | rn$fail_exact %in% TRUE, "fail",
+		ifelse(is.na(rn$p_size), "too few results", ifelse(!is.na(rn$accepted) & nzchar(rn$accepted), "accepted", "pass")))
+	rn <- rn[is.finite(rn$size) & rn$n_p > 0, ]
+	md <- c(md, "### Real-data null (re-randomization)", "",
+		"Real covariates and outcomes, the assignment redrawn from the named design independently of them: every test of a zero effect should reject about 5% of the time. Points: size; bars: exact 95% Monte Carlo interval; dashed: 0.05 and 0.10.", "")
+	rt_order <- c("continuous", "incidence", "count", "proportion", "survival", "ordinal")
+	proc_order <- c("wald", "score", "lik_ratio", "gradient", "exact", "rand", "rand_score")
+	for (rt in c(intersect(rt_order, unique(rn$response_type)), sort(setdiff(unique(rn$response_type), rt_order)))) {
+		x <- rn[rn$response_type == rt, ]
+		if (!nrow(x)) next
+		md <- c(md, sprintf("#### %s", tools::toTitleCase(rt)), "")
+		x$row <- paste0(x$cls, " ", x$formula)
+		x$row <- factor(x$row, levels = rev(sort(unique(x$row))))
+		x$panel <- sprintf("%s (n = %d, %s)", x$dataset, as.integer(x$n_nominal), sub("^Design(Fixed|SeqOneByOne)", "\\1:", x$redraw_design))
+		x$proc <- factor(x$inf_procedure, levels = c(intersect(proc_order, unique(x$inf_procedure)), sort(setdiff(unique(x$inf_procedure), proc_order))))
+		x$k <- round(x$size * x$n_p)
+		x$lo <- cp_lo(x$k, x$n_p)
+		x$hi <- cp_hi(x$k, x$n_p)
+		x$status <- factor(x$status, levels = names(STATUS))
+		npan <- length(unique(x$panel))
+		save_both(function(th) ggplot(x, aes(size, row, colour = proc)) +
+			geom_vline(xintercept = c(0.05, 0.10), colour = th$ink2, linewidth = 0.4, linetype = "dashed") +
+			geom_errorbar(aes(xmin = lo, xmax = hi), orientation = "y", width = 0, linewidth = 0.4, position = position_dodge(width = 0.7)) +
+			geom_point(aes(shape = status), size = 2, position = position_dodge(width = 0.7)) +
+			scale_shape_manual(values = c(pass = 16, accepted = 17, fail = 4, `too few results` = 1), drop = FALSE, name = "cell") +
+			scale_colour_manual(values = rep(c(th$series, th$ink2, th$muted), length.out = nlevels(x$proc)), name = "procedure") +
+			facet_wrap(~ panel, ncol = 1, scales = "free_y") +
+			labs(title = regime_title(sprintf("%s: size on real outcomes, assignment redrawn", tools::toTitleCase(rt)), TRUE),
+				subtitle = wrap_sub(sprintf("%s replicates per cell; class and formula on the y axis", rep_range(x$reps))), x = "size", y = NULL),
+			paste0("real-null-", rt), 9, 2 + npan * (0.6 + 0.16 * length(unique(x$row)) * max(1, nlevels(x$proc) / 3)),
+			sprintf("%s real-data null size", rt))
+	}
+}
+if (is.null(s) || !nrow(s)) {
+	# No simulated results yet (the analysis wrote only its "No results yet" markdown, or only the real-data null has run):
+	# the real-data figures, else an empty fragment, so the README renders and the publish step goes on.
 	dir.create(dirname(fragment), recursive = TRUE, showWarnings = FALSE)
-	writeLines(c("No figures yet.", ""), fragment)
+	writeLines(if (length(md)) md else c("No figures yet.", ""), fragment)
 	quit(save = "no", status = 0L)
 }
 for (x in list("s", "b", "nb", "pw", "pc")) if (!is.null(get(x))) {

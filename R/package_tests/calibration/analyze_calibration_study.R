@@ -162,8 +162,9 @@ tests_confirm <- tests[tests$stage == "confirm", ]
 tests <- tests[tests$stage == "screen", ]
 est <- est[est$stage == "screen", ]
 
-# Size and coverage (null).
-s <- tests[tests$effect_label == "null", ]
+# Size and coverage (null). The real-data null cells (effect real_null, v1.1.0-TODO-271, README_real_null.md) go through
+# the same levels, accepted rows and two-stage gate; they are split off into real_null_summary.csv below.
+s <- tests[tests$effect_label %in% CAL_PLAN_NULL_EFFECTS, ]
 s$size <- ifelse(s$n_p > 0, s$rej / s$n_p, NA_real_)
 s$size_10 <- ifelse(s$n_p > 0, s$rej10 / s$n_p, NA_real_)
 s$coverage <- ifelse(s$n_ci > 0, s$cov / s$n_ci, NA_real_)
@@ -177,7 +178,8 @@ s$mean_fit_secs <- s$fit_secs / s$reps
 max_of <- function(x) if (length(x)) max(x) else -Inf
 gate_context <- function(d, largest_n) {
 	regime <- cal_gate_regime(d$inf_procedure)   # stops on a procedure label the registry lacks
-	ex <- conv_expectations(d$design, d$prob_T, d$inf_class, d$inf_procedure, d$n_nominal)
+	# A real-data cell's design is its label; its expectation is that of the design its assignment is redrawn from.
+	ex <- conv_expectations(cal_real_redraw_design(d$design), d$prob_T, d$inf_class, d$inf_procedure, d$n_nominal)
 	lv <- cal_gate_levels(regime, ex$size_order, ex$basis_size, ex$n_eff, d$n_nominal >= largest_n)
 	data.frame(regime = regime, n_eff = ex$n_eff, n_eff_rule = ex$n_eff_rule, n_eff_flag = ex$n_eff_flag,
 		expected_order = ex$size_order, basis = ex$basis_size, regularity = ex$regularity, rule = lv$rule,
@@ -190,14 +192,14 @@ set_context <- function(d, ctx, metrics) {
 	if ("coverage" %in% metrics) { d$coverage_null <- ctx$coverage_level; d$rule_coverage <- ctx$rule }
 	d
 }
-max_n_null <- if (have_plan) cal_plan_largest_n(plan, TRUE) else max_of(s$n_nominal)
+max_n_null <- if (have_plan) cal_plan_largest_n(plan, TRUE) else max_of(s$n_nominal[s$effect_label == "null"])
 s$unit_done <- unit_complete(s)
 s$cell_done <- cell_complete(s)
 s <- set_context(s, gate_context(s, max_n_null), c("size", "coverage"))
 s$accepted <- rep("", nrow(s))
 # An accepted row names its cell's effect (effect_label): "null" (the default, also for a file without the column, as
-# in campaigns pinned before it existed) re-levels a null cell here; a power effect (e.g. power20) re-levels that
-# power cell's coverage test below.
+# in campaigns pinned before it existed) or "real_null" (a real-data cell, design = its real:<id>:<Design> label) re-levels
+# that null cell here; a power effect (e.g. power20) re-levels that power cell's coverage test below.
 acc <- NULL
 if (file.exists(accepted_path)) {
 	acc <- read_csv_fast(accepted_path, stringsAsFactors = FALSE, colClasses = c(formula = "character"))
@@ -206,8 +208,8 @@ if (file.exists(accepted_path)) {
 	acc$effect[is.na(acc$effect) | !nzchar(acc$effect)] <- "null"
 	for (i in seq_len(nrow(acc))) {
 		a <- acc[i, ]
-		if (a$effect != "null") next
-		hit <- s$response_type == a$response_type & s$design == a$design & s$prob_T == a$prob_T &
+		if (!a$effect %in% CAL_PLAN_NULL_EFFECTS) next
+		hit <- s$effect_label == a$effect & s$response_type == a$response_type & s$design == a$design & s$prob_T == a$prob_T &
 			s$inf_class == a$inf_class & s$inf_procedure == a$inf_procedure & s$formula == a$formula & s$n == a$n
 		if (!any(hit)) next
 		if (a$metric == "size") { s$size_null[hit] <- a$accepted_level; s$rule_size[hit] <- "accepted" }
@@ -248,7 +250,7 @@ s$p_coverage <- ifelse(s$n_ci >= MIN_FINITE, stats::pbinom(s$cov, s$n_ci, s$cove
 # Power cells: power, and coverage of the class's true estimand (estimand_true,
 # calibrate_study_truths.R), gated with the null tests in the two-stage gate below.
 # A cell with no truth (KK classes; see that script) has n_ci = 0: no coverage.
-pw <- tests[tests$effect_label != "null", ]
+pw <- tests[!tests$effect_label %in% CAL_PLAN_NULL_EFFECTS, ]
 pw$power <- ifelse(pw$n_p > 0, pw$rej / pw$n_p, NA_real_)
 pw$power_se <- sqrt(pw$power * (1 - pw$power) / pmax(pw$n_p, 1))
 pw$coverage <- ifelse(pw$n_ci > 0, pw$cov / pw$n_ci, NA_real_)
@@ -259,7 +261,7 @@ pw$unit_done <- unit_complete(pw)
 pw$cell_done <- cell_complete(pw)
 pw <- set_context(pw, gate_context(pw, max_n_power), "coverage")
 # Accepted rows with a power effect: same cell match as the null rows above plus the effect; only coverage is gated here.
-if (!is.null(acc)) for (i in which(acc$effect != "null" & acc$metric == "coverage")) {
+if (!is.null(acc)) for (i in which(!acc$effect %in% CAL_PLAN_NULL_EFFECTS & acc$metric == "coverage")) {
 	a <- acc[i, ]
 	hit <- pw$response_type == a$response_type & pw$design == a$design & pw$prob_T == a$prob_T &
 		pw$inf_class == a$inf_class & pw$inf_procedure == a$inf_procedure & pw$formula == a$formula & pw$n == a$n &
@@ -348,8 +350,32 @@ s$note[cons_s & !s$fail_size & !s$fail_coverage] <- "conservative (expected: mod
 pw$note <- ifelse(pw$fail_coverage & pw$rule_coverage == "unknown", "rate unknown: open a TODO to establish it", "")
 cons_p <- pw$rule_coverage == "mismatch" & !is.na(pw$coverage) & pw$coverage > CAL_GATE_NOMINAL[["coverage"]] + 2 * mc_se(CAL_GATE_NOMINAL[["coverage"]], pw$n_ci)
 pw$note[cons_p & !pw$fail_coverage] <- "conservative (expected: model SE ignores the design)"
-s <- s[order(!(s$fail_size | s$fail_coverage), cal_rt_rank(s$response_type), s$inf_class, s$inf_procedure, s$formula, s$n, s$design), ]
 ucols <- cal_stats_u_cols()
+# Real-data null (v1.1.0-TODO-271): split off, with the exactness check of its randomization tests. Every simulated table
+# and figure below is about the simulated cells only.
+rn <- s[s$effect_label == "real_null", , drop = FALSE]
+s <- s[s$effect_label != "real_null", , drop = FALSE]
+rn$dataset <- cal_real_id(rn$design)
+rn$redraw_design <- cal_real_redraw_design(rn$design)
+# Exactness: a randomization test redrawn from the wave's own design is exact by construction, so its size must sit in
+# the binomial band around 0.05: two one-sided exact binomial tests at 0.01 / (the cells checked), Bonferroni. Above the
+# band is a harness bug, always failing; below it (conservative, e.g. a discrete randomization distribution of a heavily
+# tied outcome) fails only under CAL_REAL_NULL_EXACT_RULE "two_sided" (DECISION-v1.1.0-TODO-271d). Checked once the unit's
+# screening replicates are all in.
+ex_ok <- rn$inf_procedure %in% CAL_REAL_NULL_EXACT_PROCEDURES & rn$unit_done & rn$n_p >= MIN_FINITE
+rn$exact_check <- ifelse(rn$inf_procedure %in% CAL_REAL_NULL_EXACT_PROCEDURES, ifelse(ex_ok, "in band", "too few results"), "")
+K_exact <- sum(ex_ok)
+exact_alpha <- FAMILY_ALPHA / max(K_exact, 1L)
+p_hi <- ifelse(ex_ok, stats::pbinom(rn$rej - 1, rn$n_p, CAL_GATE_NOMINAL[["size"]], lower.tail = FALSE), NA_real_)
+p_lo <- ifelse(ex_ok, stats::pbinom(rn$rej, rn$n_p, CAL_GATE_NOMINAL[["size"]]), NA_real_)
+rn$exact_p <- pmin(1, 2 * pmin(p_hi, p_lo))
+rn$exact_check[ex_ok & p_hi < exact_alpha] <- "anticonservative"
+rn$exact_check[ex_ok & p_lo < exact_alpha] <- "conservative"
+rn$fail_exact <- rn$exact_check == "anticonservative" | (CAL_REAL_NULL_EXACT_RULE == "two_sided" & rn$exact_check == "conservative")
+rn <- rn[order(!(rn$fail_size | rn$fail_coverage | rn$fail_exact), cal_rt_rank(rn$response_type), rn$dataset, rn$inf_class,
+	rn$inf_procedure, rn$formula), , drop = FALSE]
+utils::write.csv(rn[setdiff(names(rn), ucols)], file.path(out_dir, "real_null_summary.csv"), row.names = FALSE)
+s <- s[order(!(s$fail_size | s$fail_coverage), cal_rt_rank(s$response_type), s$inf_class, s$inf_procedure, s$formula, s$n, s$design), ]
 utils::write.csv(s[setdiff(names(s), ucols)], file.path(out_dir, "calibration_summary.csv"), row.names = FALSE)
 
 # P-value calibration curves (null).
@@ -380,7 +406,7 @@ b <- b[order(!b$flag_null_bias, !b$bias_sd_large_n, -abs(ifelse(is.na(b$null_bia
 utils::write.csv(b, file.path(out_dir, "null_bias_summary.csv"), row.names = FALSE)
 
 # Bias at the power effects: beta_T_hat - estimand_true, as for the null bias.
-nb_est <- est[est$effect_label != "null", ]
+nb_est <- est[!est$effect_label %in% CAL_PLAN_NULL_EFFECTS, ]
 bias_stats <- function(b) {
 	b$nonfinite_share <- 1 - b$n_est / b$reps
 	b$bias <- ifelse(b$n_est > 0, b$sum_d / b$n_est, NA_real_)
@@ -464,9 +490,13 @@ md <- c(md, sprintf(paste("Levels (TODO-200): finite-sample procedures 0.05 / 0.
 	if (nrow(s)) paste(sprintf("%s %d", names(table(s$rule_size)), as.integer(table(s$rule_size))), collapse = ", ") else "none"), "")
 n_cons <- sum(s$note == "conservative (expected: model SE ignores the design)")
 if (n_cons) md <- c(md, sprintf("%d design-mismatch null cell(s) are conservative (expected: model SE ignores the design); reported, never failed.", n_cons), "")
+rn_fail <- rn$fail_size | rn$fail_coverage | rn$fail_exact
+if (nrow(rn)) md <- c(md, sprintf(paste("Real-data null (v1.1.0-TODO-271): %d cell(s) on %d real outcome(s), %d failing (provisional until the",
+	"campaign completes); randomization-test exactness: %d checked, %d anticonservative, %d conservative. See the Real-data null page."),
+	nrow(rn), length(unique(rn$design)), sum(rn_fail), K_exact, sum(rn$exact_check == "anticonservative"), sum(rn$exact_check == "conservative")), "")
 # Low yield (v1.0.7-TODO-219): one table of the null and power cells below the floor.
 ly_cols <- c(cell_cols, "effect_label", "reps", "n_p", "n_ci", "yield_p", "yield_ci", "low_yield_side")
-low_yield <- rbind(s[s$low_yield, ly_cols, drop = FALSE], pw[pw$low_yield, ly_cols, drop = FALSE])
+low_yield <- rbind(rn[rn$low_yield, ly_cols, drop = FALSE], s[s$low_yield, ly_cols, drop = FALSE], pw[pw$low_yield, ly_cols, drop = FALSE])
 low_yield <- low_yield[order(cal_rt_rank(low_yield$response_type), low_yield$inf_class, low_yield$inf_procedure, low_yield$formula,
 	match(low_yield$effect_label, CAL_PLAN_EFFECTS), low_yield$n, low_yield$design), , drop = FALSE]
 utils::write.csv(low_yield, file.path(out_dir, "low_yield_summary.csv"), row.names = FALSE)
@@ -482,6 +512,39 @@ if (nrow(fails)) md <- c(md,
 		lv_cell(fails$size, fails$fail_size, fails$size_null, fails$rule_size),
 		lv_cell(fails$coverage, fails$fail_coverage, fails$coverage_null, fails$rule_coverage),
 		as.integer(pmax(fails$n_p, fails$n_ci)), as.integer(fails$reps), fails$accepted, fails$note), "")
+# Real-data null (v1.1.0-TODO-271): per unit, then the failing cells and the exactness check.
+if (nrow(rn)) {
+	md <- c(md, "### Real-data null (re-randomization)", "",
+		paste("Real covariates and outcomes from CRAN-hosted trials; the assignment is redrawn from the design named in the unit's label,",
+			"independently of them, so the treatment has no effect on anyone and every test of a zero effect should reject at its nominal",
+			"rate. Same levels and two-stage gate as the simulated null; the randomization tests (redrawn from the same design) must also",
+			sprintf("sit in the binomial band around 0.05 (two one-sided exact tests at 0.01 / %d; %s). All cells: `real_null_summary.csv`.",
+				max(K_exact, 1L), if (CAL_REAL_NULL_EXACT_RULE == "two_sided") "either side fails" else "only the anticonservative side fails, a conservative cell is reported")), "")
+	per <- do.call(rbind, lapply(split(rn, rn$design), function(d) data.frame(dataset = d$dataset[1L], response_type = d$response_type[1L],
+		design = d$redraw_design[1L], n = d$n_nominal[1L], classes = length(unique(d$inf_class)), cells = nrow(d),
+		reps = max(d$reps), median_size = stats::median(d$size, na.rm = TRUE), above_010 = sum(d$size > 0.10, na.rm = TRUE),
+		failing = sum(d$fail_size | d$fail_coverage | d$fail_exact), stringsAsFactors = FALSE)))
+	per <- per[order(cal_rt_rank(per$response_type), per$dataset), ]
+	md <- c(md, "| dataset | response | redraw design | n | classes | cells | replicates | median size | size > 0.10 | failing |",
+		"|---|---|---|---|---|---|---|---|---|---|",
+		sprintf("| %s | %s | %s | %d | %d | %d | %d | %s | %d | %d |", per$dataset, per$response_type, short_design(per$design, 0.5),
+			as.integer(per$n), per$classes, per$cells, as.integer(per$reps), fmt(per$median_size), per$above_010, per$failing), "")
+	rf <- rn[rn_fail, , drop = FALSE]
+	md <- c(md, sprintf("Failing real-data cells%s: **%d**.", if (final) "" else " so far (provisional)", nrow(rf)), "")
+	if (nrow(rf)) md <- c(md,
+		"| dataset | response | class | procedure | formula | n | size | coverage | exactness | finite | accepted | note |",
+		"|---|---|---|---|---|---|---|---|---|---|---|---|",
+		sprintf("| %s | %s | %s | %s | %s | %d | %s | %s | %s | %d/%d | %s | %s |", rf$dataset, rf$response_type,
+			sub("^Inference", "", rf$inf_class), rf$inf_procedure, rf$formula, as.integer(rf$n),
+			lv_cell(rf$size, rf$fail_size, rf$size_null, rf$rule_size), lv_cell(rf$coverage, rf$fail_coverage, rf$coverage_null, rf$rule_coverage),
+			ifelse(rf$fail_exact, sprintf("**%s** (p %s)", rf$exact_check, fmt(rf$exact_p, 2)), rf$exact_check),
+			as.integer(pmax(rf$n_p, rf$n_ci)), as.integer(rf$reps), rf$accepted, rf$note), "")
+	ex <- rn[rn$exact_check %in% c("in band", "anticonservative", "conservative"), , drop = FALSE]
+	if (nrow(ex)) md <- c(md, "Exactness check (randomization tests):", "",
+		"| dataset | class | procedure | formula | size | rejections | verdict |", "|---|---|---|---|---|---|---|",
+		sprintf("| %s | %s | %s | %s | %s | %d/%d | %s |", ex$dataset, sub("^Inference", "", ex$inf_class), ex$inf_procedure, ex$formula,
+			fmt(ex$size), as.integer(ex$rej), as.integer(ex$n_p), ifelse(ex$fail_exact, paste0("**", ex$exact_check, "** (fails)"), ex$exact_check)), "")
+}
 md <- c(md, sprintf("### Low yield (%s)", if (gate_yield) "gated" else "reported, not gated"), "",
 	sprintf(paste("%d cell(s) with at least %d replicates have a finite p-value, or (null cells of a procedure with a CI) a finite CI, in fewer",
 		"than %g of their replicates (`low_yield_summary.csv`). The size / coverage tests use only the finite results, so these cells are",
@@ -561,8 +624,9 @@ if (nrow(pw)) {
 # Failing cells, not tests: a cell failing both size and coverage counts once
 # (the workflow's gate and the results index both read this as a cell count).
 # With --gate-yield (v1.0.7-TODO-219) the low-yield cells count too (a cell both failing and low yield counts once).
-n_gate <- nrow(fails) + sum(pw$fail_coverage, na.rm = TRUE)
-if (gate_yield) n_gate <- n_gate + sum(s$low_yield & !(s$fail_size | s$fail_coverage)) + sum(pw$low_yield & !pw$fail_coverage)
+n_gate <- nrow(fails) + sum(pw$fail_coverage, na.rm = TRUE) + sum(rn_fail)
+if (gate_yield) n_gate <- n_gate + sum(s$low_yield & !(s$fail_size | s$fail_coverage)) + sum(pw$low_yield & !pw$fail_coverage) +
+	sum(rn$low_yield & !rn_fail)
 writeLines(as.character(n_gate), file.path(out_dir, "gate_failures.txt"))
 # Failure triage: the failing cells grouped by class x procedure x metric (calibration_study_triage.R), read by
 # triage_calibration_study.R to draft release-plan TODOs. Provisional (campaign_final FALSE) until --final.

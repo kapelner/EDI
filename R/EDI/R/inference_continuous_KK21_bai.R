@@ -54,9 +54,6 @@ InferenceBaiAdjustedTKK21 = define_inference_class(
 		"BaiAdjustedT"
 	),
 	public = list(
-		# Pinned from InferenceRand -- same flattened-super$ rationale as every
-		# other KK migration this stretch.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
 	),
 	private = list(
 		# v1.0.6-TODO-158: no Bayesian bootstrap. Without a weighted refit of this
@@ -66,20 +63,23 @@ InferenceBaiAdjustedTKK21 = define_inference_class(
 		supports_bayesian_bootstrap = function() FALSE,
 		distance = function(avg1, avg2){
 			sum(private$des_obj_priv_int$covariate_weights * (avg1 - avg2)^2)
-		}
+		},
+		# Pinned from InferenceRand -- same flattened-super$ rationale as every
+		# other KK migration this stretch.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "none"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"approximate_bootstrap_distribution_beta_hat_T",
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"supports_bayesian_bootstrap",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
@@ -98,16 +98,8 @@ InferenceBaiAdjustedTKK21 = define_inference_class(
 	)
 )
 
-#' @R6method InferenceBaiAdjustedTKK21$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceBaiAdjustedTKK21$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceBaiAdjustedTKK21$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
 NULL
 
 # DECISION-v1.1.0-TODO-272h: this class's constructor comes from a component or abstract

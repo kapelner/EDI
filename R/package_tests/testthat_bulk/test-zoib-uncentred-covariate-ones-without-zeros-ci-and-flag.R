@@ -74,6 +74,7 @@ test_that("ZOIB: an unavailable SE warns once and sets is_nonestimable() with an
 	expect_true(is.finite(est))
 	expect_true(inf$is_nonestimable())
 	expect_identical(as.character(inf$get_nonestimable_reason()), "model_standard_error_unavailable")
-	expect_no_warning(ci <- inf$compute_ci(procedure = edi_wald()))
+	# DECISION-v1.0.7-TODO-182: an NA is explained by the call that returns it (warn on every call).
+	expect_warning(ci <- inf$compute_ci(procedure = edi_wald()), "standard error is unavailable")
 	expect_true(all(is.na(ci)))
 })

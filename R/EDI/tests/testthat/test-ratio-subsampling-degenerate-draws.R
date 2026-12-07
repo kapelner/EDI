@@ -57,7 +57,7 @@ test_that("each ratio class has the arm rule of its scale; additive estimands ha
 	expect_false(count$arm(c(3, 0, 0, 2, 2, 1), w))
 	expect_false(is.null(rule_for(InferenceIncidKKGEE$new(suppressWarnings(make_ratio_design(1, 40, kk = TRUE)), verbose = FALSE))))
 	inf_md = InferenceIncidLogRegr$new(des, verbose = FALSE)
-	inf_md$set_estimand("marginal_mean_diff")
+	edi_test_set_estimand(inf_md, "marginal_mean_diff")
 	expect_null(rule_for(inf_md))
 	expect_null(rule_for(InferenceIncidGCompRiskDiff$new(des, verbose = FALSE)))
 	expect_null(rule_for(InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)))
@@ -75,32 +75,17 @@ test_that("logistic subsampling marks degenerate draws NaN and keeps a finite p-
 	expect_length(res$na, 0L)
 })
 
-test_that("debug = TRUE marks the same draws as the reused worker (logistic and g-computation RR)", {
-	des = make_ratio_design(1005, 80)
-	for (cls in c("InferenceIncidLogRegr", "InferenceIncidGCompRiskRatio")) {
-		inf = get(cls)$new(des, verbose = FALSE)
-		inf$num_cores = 1L
-		set.seed(3)
-		plain = resampled_draws(inf$compute_pval(procedure = edi_subsampling(B = 100), control = edi_control(show_progress = FALSE)))
-		set.seed(3)
-		dbg = inf$approximate_subsampling_distribution_beta_hat_T(B = 100, show_progress = FALSE, debug = TRUE)
-		expect_gt(sum(is.nan(plain)), 0L, label = cls)
-		expect_identical(is.nan(dbg$values), is.nan(plain), info = cls)
-		expect_identical(dbg$num_degenerate, sum(is.nan(plain)), info = cls)
-	}
-})
-
 test_that("too few usable draws: NA with a recorded reason and one warning (p-value and CI, both families)", {
 	# About half of the B = 100 draws are usable at n = 40 with an event rate of 0.15.
 	inf = InferenceIncidLogRegr$new(make_ratio_design(1, 40, p = 0.15), verbose = FALSE)
 	inf$num_cores = 1L
 	set.seed(1)
-	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 100), control = edi_control(show_progress = FALSE))))
+	res = collect_na_warnings(inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 100), control = edi_control(show_progress = FALSE)))
 	expect_true(is.na(res$value))
 	expect_length(res$na, 1L)
 	expect_identical(res$na[[1L]]$reason, "m_out_of_n_too_few_usable_draws_fraction")
 	expect_match(conditionMessage(res$na[[1L]]), "degenerate")
-	expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason[["m_out_of_n"]],
+	expect_identical(attr(res$value, "diagnostics")$procedure_failure_reason[["m_out_of_n"]],
 		"m_out_of_n_too_few_usable_draws_fraction")
 	res_ci = collect_na_warnings(edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(m = "auto", B = 100), control = edi_control(show_progress = FALSE))))
 	expect_true(all(is.na(res_ci$value)))
@@ -121,6 +106,7 @@ test_that("the ordinary bootstrap and additive estimands keep every draw", {
 	expect_false(any(is.nan(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 40), control = edi_control(show_progress = FALSE))))))
 	inf_md = InferenceIncidLogRegr$new(des, verbose = FALSE)
 	inf_md$num_cores = 1L
+	edi_test_set_estimand(inf_md, "marginal_mean_diff")
 	set.seed(1)
 	expect_false(any(is.nan(resampled_draws(inf_md$compute_pval(estimand = "marginal_mean_diff", procedure = edi_subsampling(B = 40), control = edi_control(show_progress = FALSE))))))
 })

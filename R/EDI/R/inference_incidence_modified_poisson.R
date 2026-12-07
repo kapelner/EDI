@@ -24,10 +24,8 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 			#' @param max_abs_reasonable_coef Cap for reasonable modified-Poisson coefficients.
 			#' @param max_abs_reasonable_linear_predictor Cap for reasonable fitted log means.
 			#' @template return-new
-			initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE, max_abs_reasonable_coef = 25, max_abs_reasonable_linear_predictor = 25, estimate_type = "raw"){
-				# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-				checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-				super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE, max_abs_reasonable_coef = 25, max_abs_reasonable_linear_predictor = 25){
+				super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 				private$max_abs_reasonable_coef = max_abs_reasonable_coef
 				private$max_abs_reasonable_linear_predictor = max_abs_reasonable_linear_predictor
 				if (should_run_asserts()) {
@@ -47,29 +45,6 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
-		},
-		#' @description Wald confidence interval for \eqn{\beta_T} using Zou's
-		#'   (2004) robust/sandwich standard error; see
-		#'   \code{\link[EDI:InferenceIncidModifiedPoisson]{InferenceIncidModifiedPoisson}}
-		#'   and \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#'   Wald contract.
-		#' @param alpha Two-sided miscoverage rate; the returned interval targets
-		#'   \code{1 - alpha} coverage.
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Two-sided Wald test of \eqn{H_0: \beta_T = \code{delta}}
-		#'   using Zou's (2004) robust/sandwich standard error; see
-		#'   \code{\link[EDI:InferenceIncidModifiedPoisson]{InferenceIncidModifiedPoisson}}.
-		#' @param delta Log-risk-ratio value under the null hypothesis.
-		#' @template return-asymp-two-sided-pval
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		},
 		#' @description Refits the modified Poisson model with subject/block-level
 		#'   weights applied to the working log-likelihood (Bayesian-bootstrap or
@@ -135,6 +110,10 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 		}
 	),
 	private = list(
+			# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-4): the score randomization hook read by
+			# the shared compute_score_rand_pval(). Null fit: the Poisson working model of y on [1 | X] (no treatment
+			# column); r_i = y_i - mu_i (C++ incidence_null_unit_scores_cpp()). The robust variance only rescales T.
+			rand_score_residuals = function() count_rand_score_cached(private, "incid_modified_poisson", function() incidence_rand_score_glm(private, "poisson")),
 			best_X_colnames = NULL,
 			cached_mod = NULL,
 			max_abs_reasonable_coef = 25,
@@ -354,6 +333,13 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 				}
 			)
 		},
+		# v1.1.0-TODO-294 TODO-4: the fit behind edi_wald(se = <"classical", HC, CR>): its C++ sandwich_parts and the
+		# treatment column, for the C++ sandwich engine (edi_unified_wald_glm_sandwich_fit(), helper_robust_sandwich.R).
+		# Its class-default SE is Zou's HC0; "classical" is the Poisson model-based SE (the parts' bread).
+		wald_glm_parts = function(){
+			private$shared(estimate_only = FALSE)
+			edi_wald_glm_parts_from_mod(private, private$cached_mod)
+		},
 		generate_mod = function(estimate_only = FALSE){
 				# Use the common GLM fitting pattern
 				attempt = private$fit_with_hardened_qr_column_dropping(
@@ -412,7 +398,30 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 					}
 				}
 				attempt$fit
-			}
+			},
+		# @description Wald confidence interval for \eqn{\beta_T} using Zou's
+		#   (2004) robust/sandwich standard error; see
+		#   \code{\link[EDI:InferenceIncidModifiedPoisson]{InferenceIncidModifiedPoisson}}
+		#   and \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   Wald contract.
+		# @param alpha Two-sided miscoverage rate; the returned interval targets
+		#   \code{1 - alpha} coverage.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Two-sided Wald test of \eqn{H_0: \beta_T = \code{delta}}
+		#   using Zou's (2004) robust/sandwich standard error; see
+		#   \code{\link[EDI:InferenceIncidModifiedPoisson]{InferenceIncidModifiedPoisson}}.
+		# @param delta Log-risk-ratio value under the null hypothesis.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+		}
 	)
 )
 
@@ -487,8 +496,8 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 #' At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
 #' \emph{degenerate}: a treatment arm with no events. Its log risk ratio then sits where the fitter stopped (about \eqn{\pm 20}),
 #' not in the sampling law the pivot estimates, so the draw is \code{NaN} in
-#' \code{approximate_subsampling_distribution_beta_hat_T()} and
-#' \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()} (also with \code{debug = TRUE})
+#' the \code{resampled_draws()} of the \code{edi_subsampling()} and
+#' \code{edi_bootstrap(m = "auto")} procedures
 #' and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8) of the \code{B} draws are usable (degenerate and failed draws both count against
 #' it), the subsampling / m-out-of-n p-value or interval is \code{NA} with reason
 #' \code{"subsampling_too_few_usable_draws_fraction"} or \code{"m_out_of_n_too_few_usable_draws_fraction"}
@@ -500,15 +509,23 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 #' (equal-tailed) one. Null size at \eqn{n = 80} (200 data sets, \code{B = 199}, nominal 0.05, before and
 #' after): Wald 0.060; subsampling 0.005 to 0.020, m-out-of-n 0.000 to 0.015; intervals that were \code{NA} (17\% and 37\% of data sets) are now finite. The ordinary bootstrap is the better resampling method for this estimand.
 #' @eval rd_small_sample_section("InferenceIncidModifiedPoisson")
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here \eqn{r_i = y_i - \hat\mu_i}, the residuals of the Poisson working
+#' model fit on the intercept and covariates (the robust variance only rescales
+#' \eqn{T}, which leaves the p-value unchanged).
 #' @export
 InferenceIncidModifiedPoisson = define_incidence_likelihood_class(
 	"InferenceIncidModifiedPoisson", "IncidenceModifiedPoissonLikelihood", "apply_robust_sandwich_variance"
 )
 
-
-#' @R6method InferenceIncidModifiedPoisson$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
 
 #' @R6method InferenceIncidModifiedPoisson$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence

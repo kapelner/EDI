@@ -93,10 +93,19 @@ test_that("a separated KK GEE fit still warns once and returns NA Wald results",
 		expect_identical(res$n, 1L)
 		expect_true(is.na(res$value$p))
 		expect_true(all(is.na(res$value$ci)))
-		expect_gt(abs(res$value$est), 10)
-		expect_true(inf$is_nonestimable("se"))
 		priv = inf$.__enclos_env__$private
-		expect_true(priv$gee_fit_data_separated(priv$fit_gee_with_fallback(std_err = TRUE)))
+		if (use_rcpp) {
+			# v1.1.0-TODO-302 (DECISION-v1.1.0-TODO-302): no geepack fallback, so the C++ fit fails on separated
+			# data; the exact data check still names separation, and the estimate is NA rather than a huge value.
+			expect_true(is.na(res$value$est))
+			expect_true(inf$is_nonestimable("estimate"))
+			expect_identical(inf$get_nonestimable_reason(), "kk_gee_logistic_separation")
+			expect_true(priv$gee_data_separated_without_fit())
+		} else {
+			expect_gt(abs(res$value$est), 10)
+			expect_true(inf$is_nonestimable("se"))
+			expect_true(priv$gee_fit_data_separated(priv$fit_gee_with_fallback(std_err = TRUE)))
+		}
 	}
 })
 

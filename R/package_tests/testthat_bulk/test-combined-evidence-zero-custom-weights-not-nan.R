@@ -32,13 +32,15 @@ test_that("InferenceSuite reports only positively weighted classes as contributo
 	suite = EDI::InferenceSuite$new(des)
 	classes = c("InferenceContinOLS", "InferenceContinLin")
 	invisible(capture.output(result <- suite$run_all_inference(
-		classes = classes, methods = "wald", plots = FALSE,
+		classes = classes, procedures = "wald", quantities = c("estimate", "se", "pval"), plots = FALSE,
 		combined_evidence_weighting = "custom", combined_evidence_weights = c(InferenceContinOLS = 1)
 	)))
-	expect_identical(sort(result$results_table$inference_class), sort(classes))
-	expect_true(all(is.finite(result$results_table$pval)))
+	tab = suite$get_results(wide = TRUE)
+	expect_identical(sort(tab$inference_class), sort(classes))
+	expect_true(all(is.finite(tab$pval)))
 	combined = result$combined_evidence
-	expect_identical(combined$classes_used, "InferenceContinOLS")
+	# Keyed by task id "<class>{<request>}" (DECISION-v1.1.0-TODO-299y).
+	expect_identical(combined$classes_used, "InferenceContinOLS{wald}")
 	expect_identical(combined$n_classes_used, 1L)
 	expect_identical(combined$pval, NA_real_)
 })

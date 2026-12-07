@@ -34,7 +34,7 @@
 # their OWN initialize (Lesson 1 corollary, see the IVWC file's comment for
 # the full explanation of why a component-level initialize is otherwise
 # unreachable here).
-.init_kk_quantile_regr_one_lik = function(self, private, super, des_obj, model_formula, tau, transform_y_fn, verbose, estimate_type = "raw"){
+.init_kk_quantile_regr_one_lik = function(self, private, super, des_obj, model_formula, tau, transform_y_fn, verbose){
 	if (should_run_asserts()) {
 		assertFormula(model_formula, null.ok = TRUE)
 		assert_open_unit_interval(tau, lower = .Machine$double.eps)
@@ -46,7 +46,7 @@
 	}
 	private$tau = tau
 	private$transform_y_fn_list = list(fn = transform_y_fn)
-	super$initialize(des_obj, verbose = verbose, model_formula = model_formula, estimate_type = estimate_type)
+	super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
 	# Lesson 1 (see KKNewcombeRiskDiffIVWCSource): post-migration
 	# super$initialize() resolves to the root Inference, not
 	# InferenceAbstractQuantileRandCI's old ladder, so the KK match-structure
@@ -81,10 +81,8 @@ KKQuantileRegrOneLikSource = list(
 		#'   design's imputed covariates.
 		#' @param verbose Whether to print progress messages.
 		#' @return A new inference object.
-		initialize = function(des_obj, model_formula = NULL, tau = 0.5, transform_y_fn = identity,  verbose = FALSE, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			.init_kk_quantile_regr_one_lik(self, private, super, des_obj, model_formula, tau, transform_y_fn, verbose, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, tau = 0.5, transform_y_fn = identity,  verbose = FALSE){
+			.init_kk_quantile_regr_one_lik(self, private, super, des_obj, model_formula, tau, transform_y_fn, verbose)
 		},
 		#' @description Point estimate of the treatment coefficient \eqn{\beta_T} at quantile
 		#'   \code{tau} from a single stacked quantile regression (\pkg{quantreg}) fit jointly over
@@ -111,28 +109,6 @@ KKQuantileRegrOneLikSource = list(
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			kk_stacked_weighted_estimate(self, private, subject_or_block_weights, estimate_only,
 				private$compute_weighted_combined_estimate)
-		},
-		#' @description Compute an asymptotic confidence interval.
-		#' @param alpha Significance level.
-		#' @return A confidence interval.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			if (should_run_asserts()) {
-				assert_open_unit_interval(alpha)
-			}
-			private$shared_combined_likelihood(estimate_only = FALSE)
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Compute an asymptotic two-sided p-value for the treatment effect.
-		#' @param delta Null treatment effect value.
-		#' @return A two-sided p-value.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared_combined_likelihood(estimate_only = FALSE)
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	private = list(
@@ -335,6 +311,28 @@ KKQuantileRegrOneLikSource = list(
 			if (estimate_only) return(beta)
 			se = tryCatch(private$extract_se_from_rq(fit, "trt__"), error = function(e) NA_real_)
 			list(beta = beta, se = if (!is.na(se) && se > 0) se else NA_real_)
+		},
+		# @description Compute an asymptotic confidence interval.
+		# @param alpha Significance level.
+		# @return A confidence interval.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$shared_combined_likelihood(estimate_only = FALSE)
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Compute an asymptotic two-sided p-value for the treatment effect.
+		# @param delta Null treatment effect value.
+		# @return A two-sided p-value.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared_combined_likelihood(estimate_only = FALSE)
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	)
 )

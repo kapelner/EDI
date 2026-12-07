@@ -30,25 +30,26 @@ make_zoib_marginal_rand_fixture = function(effect, seed = 1L, n = 80L){
 test_that("ZOIB randomization statistic follows the estimand", {
 	for (estimand in c("conditional", "marginal_mean_diff")) {
 		inf = make_zoib_marginal_rand_fixture(effect = 0.8)
-		inf$set_estimand(estimand)
+		edi_test_set_estimand(inf, estimand)
 		est = edi_result_strip(inf$compute_estimate(estimand = estimand))
 		stat = inf$.__enclos_env__$private$compute_treatment_estimate_during_randomization_inference()
 		expect_equal(stat, est, tolerance = 1e-3, info = estimand)
 	}
 	inf = make_zoib_marginal_rand_fixture(effect = 0.8)
 	cond = inf$compute_estimate()
+	edi_test_set_estimand(inf, "marginal_mean_diff")
 	marg = inf$compute_estimate(estimand = "marginal_mean_diff")
 	expect_gt(abs(cond - marg), 0.3)
 })
 
 test_that("ZOIB BRT slow path and reused worker agree under the marginal estimand", {
 	inf = make_zoib_marginal_rand_fixture(effect = 0.8)
-	inf$set_estimand("marginal_mean_diff")
+	edi_test_set_estimand(inf, "marginal_mean_diff")
 	inf$compute_estimate(estimand = "marginal_mean_diff")
 	priv = inf$.__enclos_env__$private
 	set.seed(5)
 	draws = priv$generate_rand_bootstrap_draws(8, materialize_w = TRUE)
-	fast = inf$approximate_rand_bootstrap_distribution_beta_hat_T(
+	fast = edi_test_removed_method(inf, "approximate_rand_bootstrap_distribution_beta_hat_T")(
 		B = 8, delta = 0, transform_responses = "logit",
 		rand_bootstrap_draws = draws, show_progress = FALSE)
 	slow = vapply(draws, function(d) priv$run_rand_bootstrap_iteration(d, 0, "logit", priv$y), numeric(1))
@@ -81,6 +82,7 @@ test_that("ZOIB randomization p-values after an estimand switch equal a fresh ob
 
 test_that("ZOIB randomization and randomization-bootstrap CIs are refused under the marginal estimand", {
 	inf = make_zoib_marginal_rand_fixture(effect = 0.8)
+	edi_test_set_estimand(inf, "marginal_mean_diff")
 	expect_error(
 		inf$compute_ci(estimand = "marginal_mean_diff", procedure = edi_randomization(r = 49), control = edi_control(show_progress = FALSE)),
 		class = "edi_rand_ci_estimand_scale_mismatch_refused"
@@ -91,6 +93,7 @@ test_that("ZOIB randomization and randomization-bootstrap CIs are refused under 
 	)
 	# Conditional estimand: not refused by this guard (the rand CI may still be
 	# refused for exact 0/1 responses, a different reason).
+	edi_test_set_estimand(inf, "conditional")
 	err = tryCatch({ inf$compute_ci(procedure = edi_randomization(r = 49), control = edi_control(show_progress = FALSE)); NULL }, error = function(e) e)
 	expect_false(inherits(err, "edi_rand_ci_estimand_scale_mismatch_refused"))
 })

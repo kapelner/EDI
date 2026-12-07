@@ -196,7 +196,7 @@ edi_rand_statistic_marginal_point = function(point_fn) {
 
 compute_cached_mean_difference_estimate = function(self, private, estimate_only, treatment_col, treatment_variance) {
 	private$shared(estimate_only = estimate_only)
-	if (identical(self$get_estimand(), "marginal_mean_diff")) {
+	if (identical(edi_effective_estimand(private), "marginal_mean_diff")) {
 		return(private$compute_marginal_estimand_estimate("marginal_mean_diff", estimate_only = estimate_only))
 	}
 	# Rebuild conditional results from the model after a change of estimand.

@@ -44,9 +44,9 @@ test_that("approximate_randomization_distribution_beta_hat_T(): a nonzero delta 
 	inf <- InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)
 
 	inf$set_seed(1)
-	d0 <- resampled_draws(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 20, shift = "multiplicative"), control = edi_control(show_progress = FALSE)))
+	d0 <- resampled_draws(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 20), control = edi_control(show_progress = FALSE)))
 	inf$set_seed(1)
-	d3 <- resampled_draws(inf$compute_pval(delta = 0.3, procedure = edi_randomization(r = 20, shift = "multiplicative"), control = edi_control(show_progress = FALSE)))
+	d3 <- resampled_draws(inf$compute_pval(delta = 0.3, procedure = edi_randomization(r = 20), control = edi_control(show_progress = FALSE)))
 	expect_length(d3, 20L)
 	expect_true(sum(is.finite(d3)) >= 10L)
 	expect_false(isTRUE(all.equal(d0, d3)))

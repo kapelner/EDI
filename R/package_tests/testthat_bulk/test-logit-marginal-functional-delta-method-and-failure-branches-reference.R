@@ -45,6 +45,7 @@ test_that("marginal functional: RD is mu1 - mu0, RR is log(mu1 / mu0), averaged 
 test_that("marginal RD / log RR estimates and delta-method SEs match glm() and a hand-rolled gradient", {
 	for (est in c("marginal_mean_diff", "marginal_ratio")) {
 		f <- lg_fx()
+		edi_test_set_estimand(f$inf, est)
 		pt <- edi_result_strip(f$inf$compute_estimate(estimand = est))
 		se <- f$p$cached_values$s_beta_hat_T
 		g <- glm(f$y ~ f$w + f$x, family = binomial())
@@ -65,9 +66,9 @@ test_that("marginal RD / log RR estimates and delta-method SEs match glm() and a
 })
 
 test_that("estimate_only returns the point without an SE", {
-	f <- lg_fx(); f$inf$set_estimand("marginal_mean_diff")
+	f <- lg_fx(); edi_test_set_estimand(f$inf, "marginal_mean_diff")
 	full <- edi_result_strip(f$inf$compute_estimate(estimand = "marginal_mean_diff"))
-	g <- lg_fx(); g$inf$set_estimand("marginal_mean_diff")
+	g <- lg_fx(); edi_test_set_estimand(g$inf, "marginal_mean_diff")
 	expect_equal(g$inf$compute_estimate(estimate_only = TRUE), full, tolerance = 1e-8)
 })
 

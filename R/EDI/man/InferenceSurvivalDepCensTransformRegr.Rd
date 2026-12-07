@@ -74,6 +74,20 @@ under References.
 \code{bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [Hall1992] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+990 to 5,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceSurvivalDepCensTransformRegr")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{wald} \tab 0.077 (0.026 to 0.113) \tab 0.048 (0.010 to 0.065) \tab 0.923 (0.887 to 0.974) \tab 0.952 (0.935 to 0.990) \cr
+\code{score} \tab 0.087 (0.035 to 0.121) \tab 0.049 (0.011 to 0.068) \tab 0.909 (0.878 to 0.964) \tab 0.951 (0.932 to 0.989) \cr
+\code{lik_ratio} \tab 0.068 (0.025 to 0.100) \tab 0.048 (0.010 to 0.065) \tab 0.932 (0.899 to 0.975) \tab 0.952 (0.935 to 0.990) \cr
+\code{gradient} \tab 0.058 (0.020 to 0.088) \tab 0.048 (0.010 to 0.065) \tab 0.942 (0.914 to 0.980) \tab 0.952 (0.935 to 0.990)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
@@ -88,7 +102,7 @@ need a design with a randomization mechanism (not \code{ObservationalDesign}).
 \code{$supports()} reports what a given object can run.
 
 The procedure list is by declared capability; an object can still report a procedure
-(for example a Bartlett correction) as unavailable through \code{get_supported_testing_types()}.
+(for example a Bartlett correction) as unavailable through \code{get_supported_values("asymp", "test")}.
 }
 
 \section{Blocking designs}{
@@ -163,28 +177,10 @@ inf$compute_estimate()
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-InferenceSurvivalDepCensTransformRegr-approximate_randomization_distribution_beta_hat_T}{\code{InferenceSurvivalDepCensTransformRegr$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceSurvivalDepCensTransformRegr-supports_rand_pval_for_incidence}{\code{InferenceSurvivalDepCensTransformRegr$supports_rand_pval_for_incidence()}}
     \item \href{#method-InferenceSurvivalDepCensTransformRegr-initialize}{\code{InferenceSurvivalDepCensTransformRegr$new()}}
     \item \href{#method-InferenceSurvivalDepCensTransformRegr-compute_estimate}{\code{InferenceSurvivalDepCensTransformRegr$compute_estimate()}}
     \item \href{#method-InferenceSurvivalDepCensTransformRegr-compute_estimate_with_bootstrap_weights}{\code{InferenceSurvivalDepCensTransformRegr$compute_estimate_with_bootstrap_weights()}}
-    \item \href{#method-InferenceSurvivalDepCensTransformRegr-compute_bayesian_bootstrap_two_sided_pval}{\code{InferenceSurvivalDepCensTransformRegr$compute_bayesian_bootstrap_two_sided_pval()}}
-    \item \href{#method-InferenceSurvivalDepCensTransformRegr-compute_bayesian_bootstrap_confidence_interval}{\code{InferenceSurvivalDepCensTransformRegr$compute_bayesian_bootstrap_confidence_interval()}}
-    \item \href{#method-InferenceSurvivalDepCensTransformRegr-compute_jackknife_estimate}{\code{InferenceSurvivalDepCensTransformRegr$compute_jackknife_estimate()}}
-    \item \href{#method-InferenceSurvivalDepCensTransformRegr-compute_jackknife_bias_estimate}{\code{InferenceSurvivalDepCensTransformRegr$compute_jackknife_bias_estimate()}}
-    \item \href{#method-InferenceSurvivalDepCensTransformRegr-compute_jackknife_std_error}{\code{InferenceSurvivalDepCensTransformRegr$compute_jackknife_std_error()}}
-    \item \href{#method-InferenceSurvivalDepCensTransformRegr-compute_jackknife_wald_two_sided_pval}{\code{InferenceSurvivalDepCensTransformRegr$compute_jackknife_wald_two_sided_pval()}}
-    \item \href{#method-InferenceSurvivalDepCensTransformRegr-compute_jackknife_wald_confidence_interval}{\code{InferenceSurvivalDepCensTransformRegr$compute_jackknife_wald_confidence_interval()}}
-    \item \href{#method-InferenceSurvivalDepCensTransformRegr-compute_rand_two_sided_pval}{\code{InferenceSurvivalDepCensTransformRegr$compute_rand_two_sided_pval()}}
-    \item \href{#method-InferenceSurvivalDepCensTransformRegr-compute_rand_confidence_interval}{\code{InferenceSurvivalDepCensTransformRegr$compute_rand_confidence_interval()}}
-    \item \href{#method-InferenceSurvivalDepCensTransformRegr-compute_bootstrap_confidence_interval}{\code{InferenceSurvivalDepCensTransformRegr$compute_bootstrap_confidence_interval()}}
-    \item \href{#method-InferenceSurvivalDepCensTransformRegr-compute_bootstrap_confidence_interval_basic}{\code{InferenceSurvivalDepCensTransformRegr$compute_bootstrap_confidence_interval_basic()}}
-    \item \href{#method-InferenceSurvivalDepCensTransformRegr-compute_bootstrap_confidence_interval_bca}{\code{InferenceSurvivalDepCensTransformRegr$compute_bootstrap_confidence_interval_bca()}}
-    \item \href{#method-InferenceSurvivalDepCensTransformRegr-compute_bootstrap_confidence_interval_studentized}{\code{InferenceSurvivalDepCensTransformRegr$compute_bootstrap_confidence_interval_studentized()}}
-    \item \href{#method-InferenceSurvivalDepCensTransformRegr-compute_asymp_confidence_interval}{\code{InferenceSurvivalDepCensTransformRegr$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceSurvivalDepCensTransformRegr-compute_asymp_two_sided_pval}{\code{InferenceSurvivalDepCensTransformRegr$compute_asymp_two_sided_pval()}}
-    \item \href{#method-InferenceSurvivalDepCensTransformRegr-compute_score_two_sided_pval}{\code{InferenceSurvivalDepCensTransformRegr$compute_score_two_sided_pval()}}
-    \item \href{#method-InferenceSurvivalDepCensTransformRegr-compute_lik_ratio_confidence_interval}{\code{InferenceSurvivalDepCensTransformRegr$compute_lik_ratio_confidence_interval()}}
     \item \href{#method-InferenceSurvivalDepCensTransformRegr-clone}{\code{InferenceSurvivalDepCensTransformRegr$clone()}}
   }
 }
@@ -195,16 +191,12 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimate_type'><code>Inference$get_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -216,10 +208,9 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimate_type'><code>Inference$set_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
@@ -227,129 +218,31 @@ inf$compute_estimate()
 </details>
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-compute_wald_confidence_interval'><code>InferenceAsymp$compute_wald_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-compute_wald_two_sided_pval'><code>InferenceAsymp$compute_wald_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceAsympLik</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_gradient_confidence_interval'><code>InferenceAsympLik$compute_gradient_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_gradient_two_sided_pval'><code>InferenceAsympLik$compute_gradient_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_approx_confidence_interval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_approx_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_approx_two_sided_pval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_approx_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_confidence_interval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_exact_confidence_interval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_exact_two_sided_pval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_exact_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_two_sided_pval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_two_sided_pval'><code>InferenceAsympLik$compute_lik_ratio_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_score_confidence_interval'><code>InferenceAsympLik$compute_score_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_preference'><code>InferenceAsympLik$get_information_preference()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_source_used'><code>InferenceAsympLik$get_information_source_used()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_likelihood_test_variance'><code>InferenceAsympLik$get_likelihood_test_variance()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_supported_information_preferences'><code>InferenceAsympLik$get_supported_information_preferences()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_supported_testing_types'><code>InferenceAsympLik$get_supported_testing_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_testing_type'><code>InferenceAsympLik$get_testing_type()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-set_information_preference'><code>InferenceAsympLik$set_information_preference()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-set_likelihood_test_variance'><code>InferenceAsympLik$set_likelihood_test_variance()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-set_testing_type'><code>InferenceAsympLik$set_testing_type()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceBayesianBootstrap</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-approximate_bayesian_bootstrap_distribution_beta_hat_T'><code>InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_ci_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_pval_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_pval_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceJackknife</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-approximate_jackknife_distribution_beta_hat_T'><code>InferenceJackknife$approximate_jackknife_distribution_beta_hat_T()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_m_out_of_n_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_subsampling_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_subsampling_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_confidence_interval'><code>InferenceNonParamBootstrap$compute_subsampling_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_sensitivity'><code>InferenceNonParamBootstrap$compute_subsampling_sensitivity()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_two_sided_pval'><code>InferenceNonParamBootstrap$compute_subsampling_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_ci_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_pval_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_pval_types()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceParamBootstrap</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-compute_lik_ratio_bootstrap_confidence_interval'><code>InferenceParamBootstrap$compute_lik_ratio_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-compute_lik_ratio_bootstrap_two_sided_pval'><code>InferenceParamBootstrap$compute_lik_ratio_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-compute_param_bootstrap_confidence_interval'><code>InferenceParamBootstrap$compute_param_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-compute_param_bootstrap_estimate'><code>InferenceParamBootstrap$compute_param_bootstrap_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-compute_param_bootstrap_pval'><code>InferenceParamBootstrap$compute_param_bootstrap_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_diagnostics()</code></a></li>
   <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_estimate_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_estimate_diagnostics()</code></a></li>
 </ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandBootstrap</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-approximate_rand_bootstrap_distribution_beta_hat_T'><code>InferenceRandBootstrap$approximate_rand_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-compute_rand_bootstrap_two_sided_pval'><code>InferenceRandBootstrap$compute_rand_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-get_supported_rand_bootstrap_pval_types'><code>InferenceRandBootstrap$get_supported_rand_bootstrap_pval_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandBootstrapCI</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-compute_rand_bootstrap_confidence_interval'><code>InferenceRandBootstrapCI$compute_rand_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-get_supported_rand_bootstrap_ci_types'><code>InferenceRandBootstrapCI$get_supported_rand_bootstrap_ci_types()</code></a></li>
-</ul>
 </details>}}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-approximate_randomization_distribution_beta_hat_T"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-approximate_randomization_distribution_beta_hat_T}{}}}
-\subsection{\code{InferenceSurvivalDepCensTransformRegr$approximate_randomization_distribution_beta_hat_T()}}{
-  Reports the randomization distribution as unavailable for this model.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalDepCensTransformRegr$approximate_randomization_distribution_beta_hat_T(
-  r = 501,
-  delta = 0,
-  transform_responses = "none",
-  show_progress = TRUE,
-  permutations = NULL,
-  debug = FALSE,
-  zero_one_logit_clamp = .Machine$double.eps
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{r}}{Number of randomization vectors. Default 501.}
-      \item{\code{delta}}{Null treatment-effect value. Default 0.}
-      \item{\code{transform_responses}}{Type of response transformation. Default \code{"none"}.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{permutations}}{Optional pre-computed permutations. Default NULL.}
-      \item{\code{debug}}{If \code{TRUE}, return diagnostics.}
-      \item{\code{zero_one_logit_clamp}}{Numerical clamp for logit transforms near 0/1.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Does not return: this class never supports randomization inference (declared in the
-  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-  }
-}
-
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-supports_rand_pval_for_incidence"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-supports_rand_pval_for_incidence}{}}}
 \subsection{\code{InferenceSurvivalDepCensTransformRegr$supports_rand_pval_for_incidence()}}{
-  Whether \code{compute_rand_two_sided_pval()} is actually
+  Whether \code{compute_pval(procedure = edi_randomization())} is actually
   usable on this instance right now -- \code{FALSE} exactly when it
   would \code{stop()}: an \code{incidence}-response instance with no
   custom randomization statistic and a design not eligible for
@@ -361,7 +254,7 @@ inf$compute_estimate()
   check this before attempting the sentinel instead of relying on
   the \code{stop()} being silently swallowed into a \code{pval = NA}
   "ok" row -- the single source of truth for both this check and
-  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
+  the randomization procedure's own guard, so the two can
   never drift apart.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -369,7 +262,7 @@ inf$compute_estimate()
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    A single logical: \code{FALSE} exactly when \code{compute_rand_two_sided_pval()} would raise
+    A single logical: \code{FALSE} exactly when \code{compute_pval(procedure = edi_randomization())} would raise
   an error for this instance (an incidence response on a design with no randomization basis
   for incidence inference and no custom randomization statistic), \code{TRUE} otherwise.
   Always \code{TRUE} for a non-incidence response.
@@ -392,8 +285,7 @@ inf$compute_estimate()
   des_obj,
   model_formula = NULL,
   verbose = FALSE,
-  smart_cold_start_default = NULL,
-  estimate_type = "raw"
+  smart_cold_start_default = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -407,18 +299,6 @@ reused. If a formula is provided, a new design matrix is constructed from the
 design's imputed covariates.}
       \item{\code{verbose}}{Whether to print progress messages.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
-      \item{\code{estimate_type}}{The point-estimate type, a critical choice: which
-estimator \code{compute_estimate()} returns and which statistic the
-bootstrap and randomization procedures resample. \code{"raw"} (default)
-is the class's own estimator; see \code{$get_supported_estimate_types()}
-and \code{$set_estimate_type()} for the others and for what each
-procedure does under them. The likelihood-ratio, score and gradient
-tests (every non-Wald \code{testing_type}, Bartlett corrections included)
-come from the likelihood and are independent of it; Wald is refused under
-a type other than \code{"raw"}. A type the class's registry entry does
-not list is an error (class \code{"edi_estimate_type_not_supported"});
-one this particular fit cannot provide is an error when the estimate is
-computed.}
     }
     \if{html}{\out{</div>}}
   }
@@ -486,573 +366,6 @@ bootstrap weights (unused).}
   \subsection{Returns}{
     Does not return: this class never supports the Bayesian bootstrap (declared in the
   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-compute_bayesian_bootstrap_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-compute_bayesian_bootstrap_two_sided_pval}{}}}
-\subsection{\code{InferenceSurvivalDepCensTransformRegr$compute_bayesian_bootstrap_two_sided_pval()}}{
-  Reports the Bayesian-bootstrap two-sided p-value as
-  unavailable for this model (see
-  \code{compute_estimate_with_bootstrap_weights()}).
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalDepCensTransformRegr$compute_bayesian_bootstrap_two_sided_pval(
-  delta = 0,
-  B = 501,
-  type = NULL,
-  na.rm = FALSE,
-  show_progress = TRUE,
-  min_number_usable_samples = 5L,
-  weighting_unit_type = NULL,
-  min_fraction_usable_samples = 0.95
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment-effect value. Default 0.}
-      \item{\code{B}}{Number of Bayesian-bootstrap draws (unused).}
-      \item{\code{type}}{P-value type (unused).}
-      \item{\code{na.rm}}{Unused; accepted for the shared signature.}
-      \item{\code{show_progress}}{Unused; accepted for the shared signature.}
-      \item{\code{min_number_usable_samples}}{Unused; accepted for the shared signature.}
-      \item{\code{weighting_unit_type}}{Unused; accepted for the shared signature.}
-      \item{\code{min_fraction_usable_samples}}{Unused; accepted for the shared signature.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Does not return: this class never supports the Bayesian bootstrap (declared in the
-  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-compute_bayesian_bootstrap_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-compute_bayesian_bootstrap_confidence_interval}{}}}
-\subsection{\code{InferenceSurvivalDepCensTransformRegr$compute_bayesian_bootstrap_confidence_interval()}}{
-  Reports the Bayesian-bootstrap confidence interval as
-  unavailable for this model (see
-  \code{compute_estimate_with_bootstrap_weights()}).
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalDepCensTransformRegr$compute_bayesian_bootstrap_confidence_interval(
-  alpha = 0.05,
-  B = 501,
-  type = NULL,
-  na.rm = TRUE,
-  show_progress = TRUE,
-  min_number_usable_samples = 5L,
-  weighting_unit_type = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{B}}{Number of Bayesian-bootstrap draws (unused).}
-      \item{\code{type}}{Interval type (unused).}
-      \item{\code{na.rm}}{Unused; accepted for the shared signature.}
-      \item{\code{show_progress}}{Unused; accepted for the shared signature.}
-      \item{\code{min_number_usable_samples}}{Unused; accepted for the shared signature.}
-      \item{\code{weighting_unit_type}}{Unused; accepted for the shared signature.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Does not return: this class never supports the Bayesian bootstrap (declared in the
-  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-compute_jackknife_estimate"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-compute_jackknife_estimate}{}}}
-\subsection{\code{InferenceSurvivalDepCensTransformRegr$compute_jackknife_estimate()}}{
-  Reports jackknife bias correction as unavailable for this
-  model; leave-one-out bias correction is unstable for the
-  dependent-censoring transformation likelihood on small censored samples.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalDepCensTransformRegr$compute_jackknife_estimate(unit = "auto")}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Does not return: this class never supports the jackknife (declared in the
-  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-compute_jackknife_bias_estimate"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-compute_jackknife_bias_estimate}{}}}
-\subsection{\code{InferenceSurvivalDepCensTransformRegr$compute_jackknife_bias_estimate()}}{
-  Reports jackknife bias estimate as unavailable for this model.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalDepCensTransformRegr$compute_jackknife_bias_estimate(
-  unit = "auto"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Does not return: this class never supports the jackknife (declared in the
-  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-compute_jackknife_std_error"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-compute_jackknife_std_error}{}}}
-\subsection{\code{InferenceSurvivalDepCensTransformRegr$compute_jackknife_std_error()}}{
-  Reports jackknife standard error as unavailable for this model.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalDepCensTransformRegr$compute_jackknife_std_error(
-  unit = "auto"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Does not return: this class never supports the jackknife (declared in the
-  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-compute_jackknife_wald_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-compute_jackknife_wald_two_sided_pval}{}}}
-\subsection{\code{InferenceSurvivalDepCensTransformRegr$compute_jackknife_wald_two_sided_pval()}}{
-  Reports jackknife Wald two-sided p-value as unavailable for this model.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalDepCensTransformRegr$compute_jackknife_wald_two_sided_pval(
-  delta = 0,
-  unit = "auto"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment-effect value. Default 0.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Does not return: this class never supports the jackknife (declared in the
-  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-compute_jackknife_wald_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-compute_jackknife_wald_confidence_interval}{}}}
-\subsection{\code{InferenceSurvivalDepCensTransformRegr$compute_jackknife_wald_confidence_interval()}}{
-  Reports jackknife Wald confidence interval as unavailable for this model.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalDepCensTransformRegr$compute_jackknife_wald_confidence_interval(
-  alpha = 0.05,
-  unit = "auto"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Does not return: this class never supports the jackknife (declared in the
-  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-compute_rand_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-compute_rand_two_sided_pval}{}}}
-\subsection{\code{InferenceSurvivalDepCensTransformRegr$compute_rand_two_sided_pval()}}{
-  Reports randomization inference as unavailable for this
-  model; each randomization draw requires a full dependent-censoring
-  likelihood refit and is not stable enough for the comprehensive suite.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalDepCensTransformRegr$compute_rand_two_sided_pval(
-  r = 501,
-  delta = 0,
-  transform_responses = "none",
-  na.rm = TRUE,
-  show_progress = TRUE,
-  permutations = NULL,
-  zero_one_logit_clamp = .Machine$double.eps,
-  alternative = "two.sided"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{r}}{Number of randomization vectors. Default 501.}
-      \item{\code{delta}}{Null treatment-effect value. Default 0.}
-      \item{\code{transform_responses}}{Type of response transformation. Default \code{"none"}.}
-      \item{\code{na.rm}}{Unused (randomization inference is unavailable here); accepted for the
-shared signature, where it means drop non-finite draws.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{permutations}}{Optional pre-computed permutations. Default NULL.}
-      \item{\code{zero_one_logit_clamp}}{Numerical clamp for logit transforms near 0/1.}
-      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"};
-accepted for the shared signature (the result is \code{NA} for every value).}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Does not return: this class never supports randomization inference (declared in the
-  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-compute_rand_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-compute_rand_confidence_interval}{}}}
-\subsection{\code{InferenceSurvivalDepCensTransformRegr$compute_rand_confidence_interval()}}{
-  Reports randomization confidence interval as unavailable for this model.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalDepCensTransformRegr$compute_rand_confidence_interval(
-  alpha = 0.05,
-  r = 501,
-  pval_epsilon = 0.005,
-  show_progress = TRUE,
-  ci_search_control = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{r}}{Number of randomization vectors. Default 501.}
-      \item{\code{pval_epsilon}}{Bisection tolerance for the CI search.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{ci_search_control}}{Optional control list for the randomization-CI search.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Does not return: this class never supports the randomization confidence interval (declared in the
-  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-compute_bootstrap_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-compute_bootstrap_confidence_interval}{}}}
-\subsection{\code{InferenceSurvivalDepCensTransformRegr$compute_bootstrap_confidence_interval()}}{
-  Bootstrap confidence interval with numerical validation only;
-  finite bootstrap endpoints are never replaced by a Wald interval.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalDepCensTransformRegr$compute_bootstrap_confidence_interval(
-  alpha = 0.05,
-  B = 501,
-  min_number_usable_samples = 10,
-  show_progress = TRUE,
-  na.rm = TRUE,
-  type = NULL,
-  reimpute_missing_vals_each_resample = FALSE,
-  bootstrap_type = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{B}}{Number of bootstrap replicates. Default 501.}
-      \item{\code{min_number_usable_samples}}{Minimum number of usable bootstrap samples. Default 10.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
-      \item{\code{type}}{Optional bootstrap CI type. Default NULL.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
-  bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
-  the interval is not finite.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-compute_bootstrap_confidence_interval_basic"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-compute_bootstrap_confidence_interval_basic}{}}}
-\subsection{\code{InferenceSurvivalDepCensTransformRegr$compute_bootstrap_confidence_interval_basic()}}{
-      \item{\code{bootstrap_type}}{Optional resampling scheme (\code{NULL}, \code{"within_blocks"} or
-\code{"resample_blocks"}); see \code{approximate_bootstrap_distribution_beta_hat_T()}. Not
-available for the nested types (\code{"prepivoted"}, \code{"double-bootstrap"},
-\code{"calibrated"}), whose inner bootstrap always uses the design default.}
-  Basic bootstrap confidence interval with numerical validation only.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalDepCensTransformRegr$compute_bootstrap_confidence_interval_basic(
-  alpha = 0.05,
-  B = 501,
-  min_number_usable_samples = 10,
-  show_progress = TRUE,
-  na.rm = TRUE,
-  reimpute_missing_vals_each_resample = FALSE
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{B}}{Number of bootstrap replicates. Default 501.}
-      \item{\code{min_number_usable_samples}}{Minimum number of usable bootstrap samples. Default 10.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
-  bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
-  the interval is not finite.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-compute_bootstrap_confidence_interval_bca"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-compute_bootstrap_confidence_interval_bca}{}}}
-\subsection{\code{InferenceSurvivalDepCensTransformRegr$compute_bootstrap_confidence_interval_bca()}}{
-  BCa bootstrap confidence interval with numerical validation only.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalDepCensTransformRegr$compute_bootstrap_confidence_interval_bca(
-  alpha = 0.05,
-  B = 501,
-  min_number_usable_samples = 10,
-  show_progress = TRUE,
-  na.rm = TRUE,
-  reimpute_missing_vals_each_resample = FALSE
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{B}}{Number of bootstrap replicates. Default 501.}
-      \item{\code{min_number_usable_samples}}{Minimum number of usable bootstrap samples. Default 10.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
-  bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
-  the interval is not finite.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-compute_bootstrap_confidence_interval_studentized"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-compute_bootstrap_confidence_interval_studentized}{}}}
-\subsection{\code{InferenceSurvivalDepCensTransformRegr$compute_bootstrap_confidence_interval_studentized()}}{
-  Studentized bootstrap interface. The dependent-censoring
-  fit has no replicate standard-error estimator, so this returns the
-  numerically validated basic-bootstrap interval.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalDepCensTransformRegr$compute_bootstrap_confidence_interval_studentized(
-  alpha = 0.05,
-  B = 501,
-  min_number_usable_samples = 10,
-  show_progress = TRUE,
-  na.rm = TRUE,
-  reimpute_missing_vals_each_resample = FALSE
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{B}}{Number of bootstrap replicates. Default 501.}
-      \item{\code{min_number_usable_samples}}{Minimum number of usable bootstrap samples. Default 10.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
-  bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
-  the interval is not finite.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceSurvivalDepCensTransformRegr$compute_asymp_confidence_interval()}}{
-  Wald confidence interval for the event-submodel log-time-ratio
-  \eqn{\beta_T} using the fitted joint model's standard error; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald
-  contract. Fits the model first if not already cached.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalDepCensTransformRegr$compute_asymp_confidence_interval(
-  alpha = 0.05
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Two-sided miscoverage rate; the returned interval targets
-\code{1 - alpha} coverage.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A named numeric vector of length 2, the lower and upper bounds of the
-  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
-  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
-  The bounds are \code{NA} when the standard error cannot be computed; they keep the
-  same names then. Names round \code{100 * alpha / 2} to 4 significant digits (e.g.
-  \code{"1.667\%"} and \code{"98.333\%"} at \code{alpha = 0.1 / 3}); \code{ci[1]} and
-  \code{ci[2]} work at any \code{alpha}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceSurvivalDepCensTransformRegr$compute_asymp_two_sided_pval()}}{
-  Two-sided Wald test of \eqn{H_0: \beta_T = \code{delta}} for
-  the event-submodel log-time-ratio, using the fitted joint model's
-  standard error; see \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}
-  for the shared Wald contract. Fits the model first if not already
-  cached.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalDepCensTransformRegr$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Log-time-ratio value under the null hypothesis.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
-  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
-  cannot be computed.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-compute_score_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-compute_score_two_sided_pval}{}}}
-\subsection{\code{InferenceSurvivalDepCensTransformRegr$compute_score_two_sided_pval()}}{
-  Computes a score two-sided p-value. Returns \code{NA} when
-  the score test fails, or when it is implausibly small next to the Wald
-  p-value (score below 0.01 while Wald is above 0.05); that case is
-  recorded as a score procedure failure, and the Wald estimate, standard
-  error and \code{is_nonestimable()} are kept.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalDepCensTransformRegr$compute_score_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment-effect value. Default 0.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric scalar two-sided score-test p-value in \eqn{[0, 1]}, or \code{NA_real_}
-  when the test cannot be computed or its value is judged numerically unstable.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-compute_lik_ratio_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-compute_lik_ratio_confidence_interval}{}}}
-\subsection{\code{InferenceSurvivalDepCensTransformRegr$compute_lik_ratio_confidence_interval()}}{
-  Computes a likelihood-ratio confidence interval. If the
-  inversion fails or is unstable, returns \code{NA} bounds and records a
-  likelihood-ratio procedure failure; the Wald estimate, standard error
-  and \code{is_nonestimable()} are kept (unless the Wald fit itself is
-  unusable).
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalDepCensTransformRegr$compute_lik_ratio_confidence_interval(
-  alpha = 0.05
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
-  \alpha} likelihood-ratio confidence interval (names are the percentiles, e.g.
-  \code{"2.5\%"} and \code{"97.5\%"}); \code{c(NA, NA)} when the interval cannot be
-  computed.
   }
 }
 

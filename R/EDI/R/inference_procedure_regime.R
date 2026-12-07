@@ -1,6 +1,6 @@
 # Per-procedure validity regime (v1.0.5 TODO-192).
 #
-# Which regime a `run_all_inference()` sentinel label belongs to: "asymptotic"
+# Which regime a procedure kind belongs to: "asymptotic"
 # (valid as n grows; small-sample excess is expected behavior) or "finite_sample"
 # (valid at every n by construction). The regime is a property of the procedure,
 # not of the inference class. Consumed by the calibration gate
@@ -11,7 +11,11 @@
 # effects beyond defining these objects. The calibration publish job runs without
 # EDI installed and sys.source()s this file from the checkout.
 # inference_suite.R checks at load time that this table and the sentinel tables
-# list exactly the same labels.
+# list exactly the same labels. Since DECISION-v1.1.0-TODO-299y the suite's results
+# carry no sentinel label: these keys are procedure kinds, which the suite derives
+# from each request's spec (family plus the arguments that tell kinds of one family
+# apart, run_all_inference_spec_label()), and the calibration study keeps using them
+# as its procedure vocabulary.
 
 #' @keywords internal
 #' @noRd

@@ -50,7 +50,7 @@ boot_ci_and_reason_157 = function(inf, B = 501L){
 	set.seed(1)
 	reason = NULL
 	ci = withCallingHandlers(
-		suppressWarnings(inf$compute_bootstrap_confidence_interval(B = B, type = "percentile", show_progress = FALSE),
+		suppressWarnings(edi_test_removed_method(inf, "compute_bootstrap_confidence_interval")(B = B, type = "percentile", show_progress = FALSE),
 			classes = c("edi_cluster_independence_warning", "edi_logistic_separation_warning")),
 		edi_procedure_na_warning = function(cond){ reason <<- cond$reason; invokeRestart("muffleWarning") }
 	)
@@ -124,7 +124,7 @@ test_that("the predicate: spread and magnitude rules apply only over the cap and
 	des$add_all_subject_responses(rbinom(40, 1, 0.5))
 	logit = InferenceIncidLogRegr$new(des, verbose = FALSE)
 	expect_true(logit$.__enclos_env__$private$bootstrap_estimand_on_link_scale())
-	logit$set_estimand("marginal_mean_diff")
+	edi_test_set_estimand(logit, "marginal_mean_diff")
 	expect_false(logit$.__enclos_env__$private$bootstrap_estimand_on_link_scale())
 })
 
@@ -185,7 +185,7 @@ test_that("degenerate Poisson and NegBin percentile intervals on large-SD counts
 	for (gen in list(InferenceCountPoisson, InferenceCountNegBin)) {
 		inf = gen$new(des, verbose = FALSE)
 		inf$num_cores = 1L
-		r = ci_and_reason_160(function() inf$compute_bootstrap_confidence_interval(B = 201, type = "percentile", show_progress = FALSE))
+		r = ci_and_reason_160(function() edi_test_removed_method(inf, "compute_bootstrap_confidence_interval")(B = 201, type = "percentile", show_progress = FALSE))
 		expect_true(all(is.na(r$ci)))
 		expect_identical(r$reason, "bootstrap_extreme_confidence_interval")
 	}
@@ -193,7 +193,7 @@ test_that("degenerate Poisson and NegBin percentile intervals on large-SD counts
 	des = fixed_design_160(40L, "count", 2L, function(w, X) stats::rnbinom(40L, mu = exp(3 + 0.4 * w), size = 2))
 	inf = InferenceCountPoisson$new(des, verbose = FALSE)
 	inf$num_cores = 1L
-	r = ci_and_reason_160(function() inf$compute_bootstrap_confidence_interval(B = 201, type = "percentile", show_progress = FALSE))
+	r = ci_and_reason_160(function() edi_test_removed_method(inf, "compute_bootstrap_confidence_interval")(B = 201, type = "percentile", show_progress = FALSE))
 	expect_true(all(is.finite(r$ci)))
 	expect_null(r$reason)
 	expect_true(all(abs(r$ci) < 2))
@@ -224,7 +224,7 @@ test_that("the g-computation risk ratio is judged on log(RR): a skewed interval 
 	# End to end: the Bayesian-bootstrap percentile interval reaches past 6 and is now kept.
 	inf = InferenceIncidGCompRiskRatio$new(des, verbose = FALSE)
 	inf$num_cores = 1L
-	r = ci_and_reason_160(function() inf$compute_bayesian_bootstrap_confidence_interval(B = 201, show_progress = FALSE))
+	r = ci_and_reason_160(function() edi_test_removed_method(inf, "compute_bayesian_bootstrap_confidence_interval")(B = 201, show_progress = FALSE))
 	expect_true(all(is.finite(r$ci)))
 	expect_null(r$reason)
 	expect_gt(r$ci[2L] - r$ci[1L], 5)
@@ -239,7 +239,7 @@ test_that("the g-computation risk ratio is judged on log(RR): a skewed interval 
 	})
 	inf = InferenceIncidGCompRiskRatio$new(des0, verbose = FALSE)
 	inf$num_cores = 1L
-	r = ci_and_reason_160(function() inf$compute_bootstrap_confidence_interval(B = 201, type = "percentile", show_progress = FALSE))
+	r = ci_and_reason_160(function() edi_test_removed_method(inf, "compute_bootstrap_confidence_interval")(B = 201, type = "percentile", show_progress = FALSE))
 	expect_true(all(is.na(r$ci)))
 	expect_identical(r$reason, "bootstrap_extreme_confidence_interval")
 })
@@ -262,7 +262,7 @@ test_that("the KK g-computation risk ratio uses the same log(RR) rule", {
 	expect_false(p$bootstrap_confidence_interval_extreme(c(0.5, 6), est = 1.7, theta = theta))
 	expect_true(p$bootstrap_confidence_interval_extreme(c(1e-6, 30000), est = 2, theta = theta))
 	# Was rejected on the ratio scale (about 37 wide); about 3.2 wide on log(RR).
-	r = ci_and_reason_160(function() inf$compute_bayesian_bootstrap_confidence_interval(B = 201, show_progress = FALSE))
+	r = ci_and_reason_160(function() edi_test_removed_method(inf, "compute_bayesian_bootstrap_confidence_interval")(B = 201, show_progress = FALSE))
 	expect_true(all(is.finite(r$ci)))
 	expect_null(r$reason)
 	expect_gt(r$ci[2L] - r$ci[1L], 5)
@@ -294,7 +294,7 @@ test_that("the risk-ratio replicate guard of the bootstrap CI paths runs on log(
 	inf = InferenceIncidGCompRiskRatio$new(des, verbose = FALSE)
 	inf$num_cores = 1L
 	for (type in c("percentile", "bca")) {
-		r = ci_and_reason_160(function() inf$compute_bootstrap_confidence_interval(B = 201, type = type, show_progress = FALSE))
+		r = ci_and_reason_160(function() edi_test_removed_method(inf, "compute_bootstrap_confidence_interval")(B = 201, type = type, show_progress = FALSE))
 		expect_true(all(is.finite(r$ci)))
 		expect_null(r$reason)
 		expect_true(r$ci[1L] > 0.3 && r$ci[2L] < 20)
@@ -316,20 +316,20 @@ test_that("risk-ratio subsampling / m-out-of-n intervals are judged on log(RR) w
 	# is plausible.
 	inf = InferenceIncidGCompRiskRatio$new(des, verbose = FALSE)
 	inf$num_cores = 1L
-	r = ci_and_reason_160(function() inf$compute_m_out_of_n_bootstrap_confidence_interval(B = 201, show_progress = FALSE,
+	r = ci_and_reason_160(function() edi_test_removed_method(inf, "compute_m_out_of_n_bootstrap_confidence_interval")(B = 201, show_progress = FALSE,
 		min_fraction_usable_samples = 0.95))
 	expect_true(all(is.na(r$ci)))
 	expect_identical(r$reason, "m_out_of_n_too_few_usable_draws_fraction")
 	for (frac in c(0.8, 0)) {
-		r = ci_and_reason_160(function() inf$compute_m_out_of_n_bootstrap_confidence_interval(B = 201, show_progress = FALSE,
+		r = ci_and_reason_160(function() edi_test_removed_method(inf, "compute_m_out_of_n_bootstrap_confidence_interval")(B = 201, show_progress = FALSE,
 			min_fraction_usable_samples = frac))
 		expect_true(all(is.finite(r$ci)), info = frac)
 		expect_null(r$reason)
 		expect_true(r$ci[1L] > 0.3 && r$ci[2L] < 20, info = frac)
 	}
-	r_default = ci_and_reason_160(function() inf$compute_m_out_of_n_bootstrap_confidence_interval(B = 201, show_progress = FALSE))
+	r_default = ci_and_reason_160(function() edi_test_removed_method(inf, "compute_m_out_of_n_bootstrap_confidence_interval")(B = 201, show_progress = FALSE))
 	expect_identical(r_default$ci, r$ci)
-	r = ci_and_reason_160(function() inf$compute_subsampling_confidence_interval(B = 201, show_progress = FALSE))
+	r = ci_and_reason_160(function() edi_test_removed_method(inf, "compute_subsampling_confidence_interval")(B = 201, show_progress = FALSE))
 	expect_true(all(is.finite(r$ci)))
 	expect_null(r$reason)
 })
@@ -344,12 +344,12 @@ test_that("log-scale basic and Bayesian basic / Wald risk-ratio intervals run th
 	})
 	inf = InferenceIncidGCompRiskRatio$new(des, verbose = FALSE)
 	inf$num_cores = 1L
-	r = ci_and_reason_160(function() inf$compute_bootstrap_confidence_interval(B = 201, type = "basic", show_progress = FALSE))
+	r = ci_and_reason_160(function() edi_test_removed_method(inf, "compute_bootstrap_confidence_interval")(B = 201, type = "basic", show_progress = FALSE))
 	expect_true(all(is.na(r$ci)))
 	expect_identical(r$reason, "bootstrap_extreme_confidence_interval")
 	# The Bayesian log-scale intervals on the same data are plausible and kept.
 	for (type in c("basic", "wald")) {
-		r = ci_and_reason_160(function() inf$compute_bayesian_bootstrap_confidence_interval(B = 201, type = type, show_progress = FALSE))
+		r = ci_and_reason_160(function() edi_test_removed_method(inf, "compute_bayesian_bootstrap_confidence_interval")(B = 201, type = type, show_progress = FALSE))
 		expect_true(all(is.finite(r$ci)))
 		expect_null(r$reason)
 	}
@@ -357,7 +357,7 @@ test_that("log-scale basic and Bayesian basic / Wald risk-ratio intervals run th
 	des = incid_rr_fixture_175(60L, 5L, function(w, X) stats::rbinom(60L, 1, stats::plogis(-0.3 + 0.8 * w + 0.5 * X$x)))
 	inf = InferenceIncidGCompRiskRatio$new(des, verbose = FALSE)
 	inf$num_cores = 1L
-	r = ci_and_reason_160(function() inf$compute_bootstrap_confidence_interval(B = 201, type = "basic", show_progress = FALSE))
+	r = ci_and_reason_160(function() edi_test_removed_method(inf, "compute_bootstrap_confidence_interval")(B = 201, type = "basic", show_progress = FALSE))
 	expect_true(all(is.finite(r$ci)))
 	expect_null(r$reason)
 	expect_equal(r$ci, c(0.8058, 2.5675), tolerance = 1e-3)
@@ -381,7 +381,7 @@ test_that("the KK risk-ratio basic bootstrap interval runs the extreme check", {
 	inf$num_cores = 1L
 	expect_true(inf$.__enclos_env__$private$bootstrap_estimand_is_raw_ratio())
 	# Was [7.6e-9, 12.2], returned silently.
-	r = ci_and_reason_160(function() inf$compute_bootstrap_confidence_interval(B = 201, type = "basic", show_progress = FALSE))
+	r = ci_and_reason_160(function() edi_test_removed_method(inf, "compute_bootstrap_confidence_interval")(B = 201, type = "basic", show_progress = FALSE))
 	expect_true(all(is.na(r$ci)))
 	expect_identical(r$reason, "bootstrap_extreme_confidence_interval")
 })

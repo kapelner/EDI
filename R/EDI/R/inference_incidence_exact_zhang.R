@@ -7,15 +7,13 @@ ExactZhangIncidenceSource = list(
 	public = list(
 		# Initialize exact Zhang combined-test incidence inference.
 		# Documented via @R6method below (see InferenceIncidExactZhang$initialize).
-		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				stop_if_design_incompatible(private$design_compatibility_reason, des_obj, list(
 					exact_zhang_requires_bernoulli_or_matching_design = "Zhang incidence inference requires Bernoulli or matching designs."
 				))
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -28,23 +26,6 @@ ExactZhangIncidenceSource = list(
 			# Pooled table over all subjects, as documented (v1.0.6-TODO-99); the
 			# reservoir-only table gave 0 whenever every subject was matched.
 			zhang_incid_treatment_estimate(zhang_get_pooled_table(self))
-		},
-		# Computes an exact confidence interval for the log odds ratio.
-		# Documented via @R6method below (see
-		# InferenceIncidExactZhang$compute_exact_confidence_interval).
-		compute_exact_confidence_interval = function(alpha = 0.05, pval_epsilon = 1e-6, type = NULL, args_for_type = NULL){
-			edi_estimate_type_gate(self, private, "other", "compute_exact_confidence_interval")
-			if (should_run_asserts()) {
-				assert_open_unit_interval(alpha)
-				assertNumeric(pval_epsilon, len = 1, lower = .Machine$double.xmin, upper = 1, any.missing = FALSE)
-			}
-			exact_type = private$resolve_exact_type(type)
-			exact_args = private$normalize_exact_inference_args(
-				exact_type,
-				args_for_type = args_for_type,
-				pval_epsilon = pval_epsilon
-			)
-			edi_name_ci(private$compute_exact_confidence_interval_by_type(exact_type, alpha, exact_args), alpha)
 		}
 	),
 	private = list(
@@ -96,6 +77,23 @@ ExactZhangIncidenceSource = list(
 			}
 			# v1.1.0-TODO-299 (§4b): one-sided Zhang combines one-sided component p-values (inference_helpers_zhang.R).
 			zhang_exact_pval_by_type(self, type, delta, args_for_type, alternative = alternative, with_statistic = TRUE)
+		},
+		# Computes an exact confidence interval for the log odds ratio.
+		# Documented via @R6method below (see
+		# InferenceIncidExactZhang$compute_exact_confidence_interval).
+		compute_exact_confidence_interval_private = function(alpha = 0.05, pval_epsilon = 1e-6, type = NULL, args_for_type = NULL){
+			edi_estimate_type_gate(self, private, "other", "compute_exact_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+				assertNumeric(pval_epsilon, len = 1, lower = .Machine$double.xmin, upper = 1, any.missing = FALSE)
+			}
+			exact_type = private$resolve_exact_type(type)
+			exact_args = private$normalize_exact_inference_args(
+				exact_type,
+				args_for_type = args_for_type,
+				pval_epsilon = pval_epsilon
+			)
+			edi_name_ci(private$compute_exact_confidence_interval_by_type(exact_type, alpha, exact_args), alpha)
 		}
 	)
 )
@@ -173,8 +171,8 @@ InferenceIncidExactZhang = define_inference_class(
 	components = "ExactZhangIncidence",
 	metadata = list(likelihood_tier = "none"),
 	overrides = list(
-		public = "compute_exact_confidence_interval",
 		private = c(
+			"compute_exact_confidence_interval_private",
 			"default_exact_type",
 			"resolve_exact_type",
 			"normalize_exact_inference_args",
@@ -192,23 +190,4 @@ NULL
 #' @R6method InferenceIncidExactZhang$compute_estimate
 #' @template exact-zhang-compute-estimate
 #' @return The Haldane-Anscombe continuity-corrected log odds ratio from the pooled \eqn{2\times2} table, a numeric scalar.
-NULL
-
-#' @R6method InferenceIncidExactZhang$compute_exact_confidence_interval
-#' @template exact-zhang-compute-exact-confidence-interval
-#' @return A numeric vector of length 2, the lower and upper bounds of the exact confidence interval for the log odds ratio. Both bounds are \code{NA}
-#'   when the combined test rejects every log odds ratio (an empty confidence set; reason \code{"exact_ci_empty_acceptance_set"} recorded, with an \code{edi_procedure_na_warning}).
-NULL
-
-#' @R6method InferenceIncidExactZhang$compute_exact_two_sided_pval_for_treatment_effect
-#' @description Exact combined two-sided p-value for \eqn{H_0:} log odds ratio
-#'   \eqn{= \delta}, combining the matched-pairs and reservoir exact tests as
-#'   described in the class documentation.
-#' @param delta Null log odds ratio. Default \code{0}.
-#' @param type Exact inference type; only \code{"Zhang"} (the default) is accepted.
-#' @param args_for_type Optional list keyed by type, e.g.
-#'   \code{list(Zhang = list(combination_method = "Stouffer"))};
-#'   \code{combination_method} is \code{"Fisher"} (default), \code{"Stouffer"} or
-#'   \code{"min_p"}.
-#' @return A two-sided p-value.
 NULL

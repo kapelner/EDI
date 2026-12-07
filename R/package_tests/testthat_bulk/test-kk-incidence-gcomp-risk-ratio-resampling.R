@@ -41,12 +41,14 @@ test_that("RR jackknife-Wald pval/CI match an independently derived log-scale ja
 	expected_pval <- 2 * pnorm(-abs(log(est) / se_log))
 	expected_ci <- exp(log(est) + c(-1, 1) * z * se_log)
 
-	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald(se = edi_jackknife()))), expected_pval, tolerance = 1e-8)
-	expect_equal(unname(edi_result_strip(inf$compute_ci(procedure = edi_wald(se = edi_jackknife())))), expected_ci, tolerance = 1e-8)
+	jk <- edi_wald(se = edi_jackknife())
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = jk)), expected_pval, tolerance = 1e-8)
+	expect_equal(unname(edi_result_strip(inf$compute_ci(procedure = jk))), expected_ci, tolerance = 1e-8)
 
-	# A negative or zero null is invalid on the ratio scale and leaves the result non-estimable.
-	expect_true(is.na(inf$compute_pval(delta = -1, procedure = edi_wald(se = edi_jackknife()))))
-	expect_true(is.na(inf$compute_pval(delta = 0, procedure = edi_wald(se = edi_jackknife()))))
+	# v1.1.0-TODO-299 / DECISION-v1.1.0-TODO-299l: 1.0.x returned NA for a nonpositive ratio-scale null; under the
+	# verbs delta is a real-line shift (delta = 0 is RR = 1) and a nonzero delta on the RR estimand is refused.
+	err <- expect_error(inf$compute_pval(delta = -1, procedure = jk), class = "edi_unsupported_procedure_error")
+	expect_identical(err$reason, "delta_not_a_real_line_shift")
 })
 
 test_that("KK risk-ratio p-values reject a missing null value", {
@@ -61,54 +63,57 @@ test_that("RR basic-bootstrap and Bayesian-bootstrap CIs reproduce the log-scale
 	inf_est <- kk_gcomp_rr_fixture(InferenceIncidKKGCompRiskRatio, fixture_seed)
 	est <- as.numeric(inf_est$compute_estimate(estimate_only = TRUE))[1L]
 
-	withr::local_seed(777)
+	# v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299ac): through the verbs, with the same bootstrap seed on two
+	# fresh objects; the multinomial bootstrap runs on this fixed matched design.
+	ctl <- edi_control(show_progress = FALSE)
 	inf_boot <- kk_gcomp_rr_fixture(InferenceIncidKKGCompRiskRatio, fixture_seed)
-	boot <- as.numeric(resampled_draws(inf_boot$compute_se(procedure = edi_bootstrap(B = 15), control = edi_control(show_progress = FALSE))))
+	boot <- as.numeric(resampled_draws(inf_boot$compute_se(procedure = edi_bootstrap(B = 15, seed = 777L), control = ctl)))
 	q <- stats::quantile(log(boot), probs = c(0.975, 0.025), names = FALSE, type = 8)
 	expected_basic_ci <- exp(2 * log(est) - q)
 
-	withr::local_seed(777)
 	inf_actual <- kk_gcomp_rr_fixture(InferenceIncidKKGCompRiskRatio, fixture_seed)
-	actual_ci <- edi_result_strip(inf_actual$compute_ci(alpha = 0.05, procedure = edi_bootstrap(B = 15, type = "basic"), control = edi_control(show_progress = FALSE)))
+	actual_ci <- edi_result_strip(inf_actual$compute_ci(alpha = 0.05, procedure = edi_bootstrap(B = 15, type = "basic", seed = 777L), control = ctl))
 	expect_equal(unname(actual_ci), expected_basic_ci, tolerance = 1e-8)
 
-	withr::local_seed(555)
 	inf_bboot <- kk_gcomp_rr_fixture(InferenceIncidKKGCompRiskRatio, fixture_seed)
-	bboot <- as.numeric(resampled_draws(inf_bboot$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 15), control = edi_control(show_progress = FALSE))))
+	bboot <- as.numeric(resampled_draws(inf_bboot$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 15, seed = 555L), control = ctl)))
 	log_bboot <- log(bboot)
 	z <- qnorm(0.975)
 
 	se_log_b <- stats::sd(log_bboot)
 	expected_wald_ci <- exp(log(est) + c(-1, 1) * z * se_log_b)
-	withr::local_seed(555)
 	inf_wald <- kk_gcomp_rr_fixture(InferenceIncidKKGCompRiskRatio, fixture_seed)
-	actual_wald_ci <- edi_result_strip(inf_wald$compute_ci(alpha = 0.05, procedure = edi_bootstrap(weights = "bayesian", B = 15, type = "wald"), control = edi_control(show_progress = FALSE)))
+	actual_wald_ci <- edi_result_strip(inf_wald$compute_ci(alpha = 0.05, procedure = edi_bootstrap(weights = "bayesian", B = 15, type = "wald", seed = 555L), control = ctl))
 	expect_equal(unname(actual_wald_ci), expected_wald_ci, tolerance = 1e-8)
 
 	qb <- stats::quantile(log_bboot, probs = c(0.975, 0.025), names = FALSE, type = 8)
 	expected_basic_bb_ci <- exp(2 * log(est) - qb)
-	withr::local_seed(555)
 	inf_basic <- kk_gcomp_rr_fixture(InferenceIncidKKGCompRiskRatio, fixture_seed)
-	actual_basic_bb_ci <- edi_result_strip(inf_basic$compute_ci(alpha = 0.05, procedure = edi_bootstrap(weights = "bayesian", B = 15, type = "basic"), control = edi_control(show_progress = FALSE)))
+	actual_basic_bb_ci <- edi_result_strip(inf_basic$compute_ci(alpha = 0.05, procedure = edi_bootstrap(weights = "bayesian", B = 15, type = "basic", seed = 555L), control = ctl))
 	expect_equal(unname(actual_basic_bb_ci), expected_basic_bb_ci, tolerance = 1e-8)
 })
 
 test_that("RR subsampling and m-out-of-n bootstrap dispatch run and validate their null like the jackknife path", {
+	# v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299ac): through the verbs on this fixed matched design.
 	inf <- kk_gcomp_rr_fixture(InferenceIncidKKGCompRiskRatio, 909)
-	sub_pval <- inf$compute_pval(procedure = edi_subsampling(B = 15), control = edi_control(show_progress = FALSE))
-	sub_ci <- inf$compute_ci(procedure = edi_subsampling(B = 15), control = edi_control(show_progress = FALSE))
+	ctl <- edi_control(show_progress = FALSE)
+	sub <- edi_subsampling(B = 15); mn <- edi_bootstrap(m = "auto", B = 15)
+	sub_pval <- edi_result_strip(inf$compute_pval(procedure = sub, control = ctl))
+	sub_ci <- inf$compute_ci(procedure = sub, control = ctl)
 	expect_true(is.na(sub_pval) || (sub_pval >= 0 && sub_pval <= 1))
 	expect_length(sub_ci, 2L)
 
-	mn_pval <- inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 15), control = edi_control(show_progress = FALSE))
-	mn_ci <- inf$compute_ci(procedure = edi_bootstrap(m = "auto", B = 15), control = edi_control(show_progress = FALSE))
+	mn_pval <- edi_result_strip(inf$compute_pval(procedure = mn, control = ctl))
+	mn_ci <- inf$compute_ci(procedure = mn, control = ctl)
 	expect_true(is.na(mn_pval) || (mn_pval >= 0 && mn_pval <= 1))
 	expect_length(mn_ci, 2L)
 
-	# Delta must be strictly positive on the ratio scale for both resampling families.
-	expect_true(is.na(inf$compute_pval(delta = 0, procedure = edi_subsampling(B = 15), control = edi_control(show_progress = FALSE))))
-	expect_true(is.na(inf$compute_pval(delta = -1, procedure = edi_subsampling(B = 15), control = edi_control(show_progress = FALSE))))
-	expect_true(is.na(inf$compute_pval(delta = 0, procedure = edi_bootstrap(m = "auto", B = 15), control = edi_control(show_progress = FALSE))))
+	# The null on the ratio scale (DECISION-v1.1.0-TODO-299l): the verbs' delta = 0 is no effect (RR = 1,
+	# the 1.0.x default null), and a nonzero delta is refused for both resampling families (it is not a
+	# shift on the real line); 1.0.x took the RR null itself and returned NA for one <= 0.
+	expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = sub, control = ctl)), sub_pval)
+	expect_error(inf$compute_pval(delta = -1, procedure = sub, control = ctl), class = "edi_unsupported_procedure_error")
+	expect_error(inf$compute_pval(delta = -1, procedure = mn, control = ctl), class = "edi_unsupported_procedure_error")
 })
 
 test_that("RD sibling ignores the RR-only overrides and uses the shared base-class jackknife/resampling path", {

@@ -19,7 +19,7 @@ test_that("beta regression marginal_mean_diff SE is invariant to rescaling a cov
 		y = pmin(pmax(y, 1e-6), 1 - 1e-6)
 		des$add_all_subject_responses(y)
 		inf = InferencePropBetaRegr$new(des)
-		inf$set_estimand("marginal_mean_diff")
+		edi_test_set_estimand(inf, "marginal_mean_diff")
 		inf
 	}
 	inf_unit = make_inf(1)
@@ -33,7 +33,7 @@ test_that("beta regression marginal_mean_diff SE is invariant to rescaling a cov
 	expect_equal(pt_big, pt_unit, tolerance = 1e-3)
 	expect_true(is.finite(se_big) && se_big > 0)
 	expect_equal(se_big, se_unit, tolerance = 1e-2)
-	expect_equal(inf_big$compute_asymp_confidence_interval(),
-		inf_unit$compute_asymp_confidence_interval(), tolerance = 1e-2)
-	expect_true(is.finite(inf_big$compute_asymp_two_sided_pval()))
+	expect_equal(edi_test_removed_method(inf_big, "compute_asymp_confidence_interval")(),
+		edi_test_removed_method(inf_unit, "compute_asymp_confidence_interval")(), tolerance = 1e-2)
+	expect_true(is.finite(edi_test_removed_method(inf_big, "compute_asymp_two_sided_pval")()))
 })

@@ -29,8 +29,8 @@ test_that("under harden = TRUE (the default), an unusable original estimate make
 	stub_na_estimate(inf)
 	pv <- inf$compute_pval(delta = 0, procedure = edi_bootstrap(B = 20), control = edi_control(show_progress = FALSE))
 	expect_true(is.na(pv))
-	expect_identical(inf$get_nonestimable_reason(), "bootstrap_original_estimate_unavailable")
-	expect_true(inf$is_nonestimable("estimate"))
+	expect_identical(attr(pv, "nonestimable_reason"), "bootstrap_original_estimate_unavailable")
+	expect_false(is.null(attr(pv, "nonestimable_reason")))  # v1.1.0-TODO-299: the verb ran on a work object; the result carries the nonestimable reason
 })
 
 test_that("under harden = TRUE, an unusable original estimate makes the CI all-NA with the same reason, correctly-labelled alpha percentages", {
@@ -39,8 +39,8 @@ test_that("under harden = TRUE, an unusable original estimate makes the CI all-N
 	ci <- inf$compute_ci(alpha = 0.1, procedure = edi_bootstrap(B = 20), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.na(ci)))
 	expect_identical(names(ci), c("5%", "95%"))
-	expect_identical(inf$get_nonestimable_reason(), "bootstrap_original_estimate_unavailable")
-	expect_true(inf$is_nonestimable("estimate"))
+	expect_identical(attr(ci, "nonestimable_reason"), "bootstrap_original_estimate_unavailable")
+	expect_false(is.null(attr(ci, "nonestimable_reason")))  # v1.1.0-TODO-299: the verb ran on a work object; the result carries the nonestimable reason
 })
 
 test_that("under harden = FALSE, the p-value guard is unaffected (still NA silently) but the CI guard escalates to an explicit error", {

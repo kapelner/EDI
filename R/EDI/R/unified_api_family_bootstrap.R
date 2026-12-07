@@ -38,33 +38,17 @@ edi_unified_bootstrap_mode = function(spec) {
 	"ordinary"
 }
 
-#' The formal argument names of an object's method, looking through a lazy-component stub (a
-#' `function(...)` that installs its component on first call) to the component's real method, so the
-#' check never installs anything on the caller's object.
+#' Whether the implementation behind a resolved call takes `arg` by name (edi_unified_call_old() drops
+#' arguments an implementation does not declare, so a value it cannot take must be refused, not passed).
+#' Read from the class-support table: `method_defaults` lists, per procedure key, every argument of the
+#' class's implementation (v1.1.0-TODO-299 Phase 4: declared, no formals probe).
 #' @keywords internal
 #' @noRd
-edi_unified_bootstrap_method_formals = function(inf, method) {
-	if (is.null(method)) return(character())
-	f = tryCatch(inf[[method]], error = function(e) NULL)
-	if (!is.function(f)) return(character())
-	comp = attr(f, "inference_lazy_component_stub", exact = TRUE)
-	if (!is.null(comp)) {
-		d = tryCatch(get_lazy_component_dispatch(comp, class(inf)[1L]), error = function(e) NULL)
-		f = d$public[[method]] %||% d$private[[method]]
-		if (!is.function(f)) return(character())
-	}
-	names(formals(f))
+edi_unified_procedure_takes = function(support, key, arg) {
+	!is.null(key) && arg %in% names(support$method_defaults[[key]] %||% list())
 }
 
-#' Whether the old method behind a resolved call takes `arg` by name (edi_unified_call_old() drops
-#' arguments a method does not declare, so a value it cannot take must be refused, not passed).
-#' @keywords internal
-#' @noRd
-edi_unified_bootstrap_method_takes = function(inf, spec, arg) {
-	arg %in% edi_unified_bootstrap_method_formals(inf, attr(spec, "old_method", exact = TRUE))
-}
-
-#' The `resample` values a call supports: every scheme when the old method takes its 1.0.x argument
+#' The `resample` values a call supports: every scheme when the implementation takes its 1.0.x argument
 #' (bootstrap_type / weighting_unit_type / subsampling_type; class-specific implementations that do
 #' not take it support only "design_default"), and not the nested bootstrap CI types (their inner
 #' bootstrap always uses the design default). Whether the design has blocks is the predicate's job.
@@ -72,9 +56,35 @@ edi_unified_bootstrap_method_takes = function(inf, spec, arg) {
 #' @noRd
 edi_unified_bootstrap_resample_values = function(ctx, mode) {
 	vocab = EDI_BOOTSTRAP_FAMILY_VOCABULARY
-	if (!edi_unified_bootstrap_method_takes(ctx$inf, ctx$spec, vocab$resample_old_arg[[mode]])) return(vocab$resample_default)
+	if (!edi_unified_procedure_takes(ctx$support, attr(ctx$spec, "procedure_key", exact = TRUE), vocab$resample_old_arg[[mode]])) return(vocab$resample_default)
 	if (identical(mode, "ordinary") && isTRUE(ctx$spec$args$type %in% vocab$nested_types)) return(vocab$resample_default)
 	vocab$resample
+}
+
+#' The `type` values a call supports (DECISION-v1.1.0-TODO-299ac (1)). The bootstrap schemes are
+#' design-gated (a sequential design refuses the nonparametric bootstrap), so when the object offers the
+#' scheme's capability on its own design the subset is read live: the object's own assertChoice() lists
+#' (private bootstrap_*_types / bayesian_bootstrap_*_types, which the old methods check against) and the
+#' family vocabulary for m-out-of-n and subsampling. The static class-support table is the fallback
+#' (the object holds no list, or does not offer the scheme, in which case the capability gate refuses).
+#' @keywords internal
+#' @noRd
+edi_unified_bootstrap_type_values = function(ctx, mode) {
+	s = ctx$support; side = if (identical(ctx$verb, "ci")) "ci" else "pval"
+	static = switch(mode,
+		ordinary = s[[paste0("bootstrap_", side, "_types")]],
+		bayesian = s[[paste0("bayesian_bootstrap_", side, "_types")]],
+		m_out_of_n = s[[paste0("m_out_of_n_", side, "_types")]],
+		subsampling = s[[paste0("subsampling_", side, "_types")]])
+	cap = if (identical(mode, "bayesian")) "bayesian_bootstrap" else "nonparametric_bootstrap"
+	if (!is.function(ctx$has_cap) || !isTRUE(ctx$has_cap(cap))) return(static)
+	priv = ctx$inf$.__enclos_env__$private
+	live = switch(mode,
+		ordinary = priv[[paste0("bootstrap_", side, "_types")]],
+		bayesian = priv[[paste0("bayesian_bootstrap_", side, "_types")]],
+		m_out_of_n = EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$m_out_of_n[[side]],
+		subsampling = EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$subsampling[[side]])
+	if (is.character(live) && length(live)) live else static
 }
 
 #' resample = "within_blocks" / "resample_blocks" needs a blocking design. The rule itself
@@ -112,8 +122,8 @@ edi_unified_bootstrap_scheme_args = function(ctx, x, mode) {
 #' @noRd
 edi_unified_bootstrap_dispatch_captured = function(ctx) {
 	alt = ctx$call$alternative %||% "two.sided"
-	method = attr(ctx$spec, "old_method", exact = TRUE)
-	if (identical(ctx$verb, "pval") && !identical(alt, "two.sided") && !edi_unified_bootstrap_method_takes(ctx$self, ctx$spec, "alternative")) {
+	method = attr(ctx$spec, "procedure_key", exact = TRUE)
+	if (identical(ctx$verb, "pval") && !identical(alt, "two.sided") && !edi_unified_procedure_takes(ctx$support, method, "alternative")) {
 		edi_unified_raise(ctx$self, ctx$spec$family, "one_sided_not_supported",
 			why = sprintf("alternative = \"%s\" with %s: %s has its own %s(), which has no one-sided p-value",
 				alt, format(ctx$spec), class(ctx$self)[1L], method), label = "a one-sided p-value")
@@ -159,7 +169,9 @@ edi_register_unified_family("bootstrap",
 				doc = "1.0.x bootstrap_type (and weighting_unit_type for weights = \"bayesian\", DECISION-v1.1.0-TODO-299k)"),
 			seed = edi_schema_arg("seed"),
 			weights = edi_schema_arg("choice", c("multinomial", "bayesian"), default = "multinomial"),
-			m = edi_schema_arg("count", lower = 1, default = NULL, null_ok = TRUE, doc = "NULL = n-out-of-n; an integer or \"auto\" = m-out-of-n"),
+			m = edi_schema_arg("count", lower = 1, default = NULL, null_ok = TRUE, doc = "NULL = n-out-of-n; an integer or \"auto\" = m-out-of-n",
+				list_hint = paste0("The list-valued selector form of 1.0.x was dropped (DECISION-v1.1.0-TODO-299ad (c)); select m first, ",
+					"m = obj$select_optimal_m_out_of_n_bootstrap(...)$m_optimal, then pass edi_bootstrap(m = m).")),
 			scaling = edi_schema_arg("choice", EDI_BOOTSTRAP_FAMILY_VOCABULARY$scaling, default = "sqrt_n", object_ok = TRUE,
 				doc = "m-out-of-n scaling: \"sqrt_n\", list(rate_exponent = ) or a function of the size"),
 			se = edi_schema_arg("choice", EDI_UNIFIED_SE_VALUES, aliases = EDI_UNIFIED_SE_ALIASES)
@@ -169,15 +181,13 @@ edi_register_unified_family("bootstrap",
 		mode = edi_unified_bootstrap_mode,
 		capability = function(verb, mode, spec) if (identical(mode, "bayesian")) "bayesian_bootstrap" else "nonparametric_bootstrap",
 		supported_values = function(arg, ctx) {
-			s = ctx$support; ci = identical(ctx$verb, "ci")
 			switch(arg,
-				type = switch(ctx$mode,
-					ordinary = if (ci) s$bootstrap_ci_types else s$bootstrap_pval_types,
-					bayesian = if (ci) s$bayesian_bootstrap_ci_types else s$bayesian_bootstrap_pval_types,
-					m_out_of_n = if (ci) s$m_out_of_n_ci_types else s$m_out_of_n_pval_types),
+				type = edi_unified_bootstrap_type_values(ctx, ctx$mode),
 				resample = edi_unified_bootstrap_resample_values(ctx, ctx$mode),
-				weights = c(if ("nonparametric_bootstrap" %in% ctx$caps) "multinomial", if ("bayesian_bootstrap" %in% ctx$caps) "bayesian"),
-				se = s$wald_se_types,
+				# DECISION-v1.1.0-TODO-299ac (1): both schemes are design-gated, so read live.
+				weights = c(if (isTRUE(ctx$has_cap("nonparametric_bootstrap"))) "multinomial", if (isTRUE(ctx$has_cap("bayesian_bootstrap"))) "bayesian"),
+				# v1.1.0-TODO-294: not the sandwich types until that plan's TODO-7 wires them into the worker hooks
+				se = edi_unified_studentized_se_types(ctx$support),
 				scaling = ctx$sch$scaling$values,
 				NULL)
 		},
@@ -190,9 +200,9 @@ edi_register_unified_family("bootstrap",
 			a = ctx$args; is_auto = ctx$is_auto; verb = ctx$verb; ci = identical(verb, "ci"); private = ctx$private; inf = ctx$inf
 			mode = edi_unified_bootstrap_mode(ctx$spec)
 			method = switch(mode,
-				ordinary = if (identical(verb, "se")) "approximate_bootstrap_distribution_beta_hat_T" else if (ci) "compute_bootstrap_confidence_interval" else "compute_bootstrap_two_sided_pval",
-				bayesian = if (identical(verb, "se")) "approximate_bayesian_bootstrap_distribution_beta_hat_T" else if (ci) "compute_bayesian_bootstrap_confidence_interval" else "compute_bayesian_bootstrap_two_sided_pval",
-				m_out_of_n = if (ci) "compute_m_out_of_n_bootstrap_confidence_interval" else "compute_m_out_of_n_bootstrap_two_sided_pval")
+				ordinary = if (identical(verb, "se")) "bootstrap:draws" else if (ci) "bootstrap:ci" else "bootstrap:pval",
+				bayesian = if (identical(verb, "se")) "bootstrap:bayesian:draws" else if (ci) "bootstrap:bayesian:ci" else "bootstrap:bayesian:pval",
+				m_out_of_n = if (ci) "bootstrap:m_out_of_n:ci" else "bootstrap:m_out_of_n:pval")
 			md = function(arg) ctx$method_default(method, arg)
 			if (is_auto(a$B)) a$B = as.integer(md("B") %||% 501L)
 			if (is_auto(a$resample)) a$resample = EDI_BOOTSTRAP_FAMILY_VOCABULARY$resample_default
@@ -227,6 +237,8 @@ edi_register_unified_family("bootstrap",
 					sprintf("%s: %s is refused under estimate_type = \"%s\": that estimate is itself a resampling estimate (DECISION-v1.1.0-TODO-5e).",
 						class(inf)[1L], format(spec), et), et, procedure = format(spec)))
 			}
+			# Phase 4 item R3: the families whose statistic reads the type (vocabulary `families`)
+			if (!("bootstrap" %in% info$families)) return("other")
 			if (!(spec$args$type %in% EDI_UNIFIED_BOOTSTRAP_TYPE_ARG$reads_estimate_type)) {
 				return(edi_estimate_type_condition(inf, parent, sprintf("%s: %s is refused under estimate_type = \"%s\" (only percentile / basic / symmetric read the type).",
 					class(inf)[1L], format(spec), et), et, procedure = format(spec)))
@@ -258,11 +270,15 @@ edi_register_unified_family("bootstrap",
 		# path recomputes from, so it names the same scheme and scaling as the call.
 		draws_plan = function(call) {
 			a = call$spec$args; sp = list(show_progress = FALSE)
+			# v1.1.0-TODO-299 (Phase 3 residue): the draws honour edi_control(reimpute_missing_vals_each_resample = TRUE)
+			# like the call itself (compute_se() and resampled_draws() ignored it); edi_unified_call_old() drops it for
+			# a method without that formal.
+			if (isTRUE(call$control$reimpute_missing_vals_each_resample)) sp$reimpute_missing_vals_each_resample = TRUE
 			resample_arg = function(r) if (is.character(r) && !(r %in% c(EDI_BOOTSTRAP_FAMILY_VOCABULARY$resample_default, "not_applicable"))) r
 			switch(edi_unified_bootstrap_mode(call$spec),
-				ordinary = list("approximate_bootstrap_distribution_beta_hat_T", c(list(B = a$B, bootstrap_type = resample_arg(a$resample)), sp)),
-				bayesian = list("approximate_bayesian_bootstrap_distribution_beta_hat_T", c(list(B = a$B, weighting_unit_type = resample_arg(a$resample)), sp)),
-				m_out_of_n = list("approximate_m_out_of_n_bootstrap_distribution_beta_hat_T", c(list(B = a$B, m = if (is.numeric(a$m)) a$m,
+				ordinary = list("bootstrap:draws", c(list(B = a$B, bootstrap_type = resample_arg(a$resample)), sp)),
+				bayesian = list("bootstrap:bayesian:draws", c(list(B = a$B, weighting_unit_type = resample_arg(a$resample)), sp)),
+				m_out_of_n = list("bootstrap:m_out_of_n:draws", c(list(B = a$B, m = if (is.numeric(a$m)) a$m,
 					bootstrap_type = resample_arg(a$resample), scaling = if (!identical(a$scaling, "sqrt_n")) a$scaling), sp)))
 		},
 		draws_shared = function(call) {
@@ -297,7 +313,9 @@ edi_register_unified_family("subsampling",
 	schema = list(
 		constructor = "edi_subsampling", label = "subsampling", verbs = c("pval", "ci"),
 		args = list(
-			b = edi_schema_arg("count", lower = 1, verbs = c("pval", "ci")),
+			b = edi_schema_arg("count", lower = 1, verbs = c("pval", "ci"),
+				list_hint = paste0("The list-valued selector form of 1.0.x was dropped (DECISION-v1.1.0-TODO-299ad (c)); select b first, ",
+					"b = obj$select_optimal_b_subsampling(...)$b_optimal, then pass edi_subsampling(b = b).")),
 			B = edi_schema_arg("count", lower = 1, verbs = c("pval", "ci")),
 			type = edi_schema_arg("choice", union(EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$subsampling$pval, EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$subsampling$ci),
 				verbs = c("pval", "ci"), by_verb = EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$subsampling),
@@ -312,13 +330,13 @@ edi_register_unified_family("subsampling",
 		mode = function(spec) "subsampling",
 		capability = function(verb, mode, spec) "nonparametric_bootstrap",
 		supported_values = function(arg, ctx) switch(arg,
-			type = if (identical(ctx$verb, "ci")) ctx$support$subsampling_ci_types else ctx$support$subsampling_pval_types,
+			type = edi_unified_bootstrap_type_values(ctx, "subsampling"),
 			scaling = ctx$sch$scaling$values,
 			resample = edi_unified_bootstrap_resample_values(ctx, "subsampling"),
 			NULL),
 		resolve = function(ctx) {
 			a = ctx$args; is_auto = ctx$is_auto; verb = ctx$verb
-			method = if (identical(verb, "ci")) "compute_subsampling_confidence_interval" else "compute_subsampling_two_sided_pval"
+			method = if (identical(verb, "ci")) "subsampling:ci" else "subsampling:pval"
 			if (is_auto(a$B)) a$B = as.integer(ctx$method_default(method, "B") %||% 501L)
 			if (is_auto(a$b)) a$b = "floor(n_units^0.7)"
 			if (is_auto(a$type)) a$type = ctx$method_default(method, "type") %||% ctx$sch$type$by_verb[[verb]]
@@ -341,9 +359,10 @@ edi_register_unified_family("subsampling",
 		draws_plan = function(call) {
 			a = call$spec$args
 			r = a$resample
-			list("approximate_subsampling_distribution_beta_hat_T", c(list(B = a$B, b = if (is.numeric(a$b)) a$b,
+			list("subsampling:draws", c(list(B = a$B, b = if (is.numeric(a$b)) a$b,
 				subsampling_type = if (is.character(r) && !(r %in% c(EDI_BOOTSTRAP_FAMILY_VOCABULARY$resample_default, "not_applicable"))) r,
-				scaling = if (!identical(a$scaling, "sqrt_n")) a$scaling), list(show_progress = FALSE)))
+				scaling = if (!identical(a$scaling, "sqrt_n")) a$scaling), list(show_progress = FALSE),
+				if (isTRUE(call$control$reimpute_missing_vals_each_resample)) list(reimpute_missing_vals_each_resample = TRUE)))
 		}
 	),
 	shorthands = list(subsampling = list("subsampling"))
@@ -380,5 +399,5 @@ edi_unified_subsampling_sensitivity = function(self, private, procedure, control
 		}
 		args$subsampling_type = r
 	}
-	edi_unified_run_isolated(self, list(seed = seed), function() do.call(self$compute_subsampling_sensitivity, args))
+	edi_unified_run_isolated(self, list(seed = seed), function() do.call(private$compute_subsampling_sensitivity_private, args))
 }

@@ -1,6 +1,7 @@
 # v1.1.0-TODO-299 (unified_procedure_api.md §4a, DECISION-v1.1.0-TODO-299k): the sharp-null shift
-# scales, the one table both the unified verbs (edi_randomization(shift = ) / edi_rand_bootstrap(shift = ),
-# R/EDI/R/unified_api_family_randomization.R) and the 1.0.x transform_responses argument read.
+# scales, the one table both the unified verbs (the shift edi_randomization() / edi_rand_bootstrap() take
+# from the call's estimand, DECISION-v1.1.0-TODO-299t (c): edi_estimand_rand_shift(),
+# R/EDI/R/unified_api_estimand.R) and the 1.0.x transform_responses argument read.
 # EDI_RAND_SHIFT_TRANSFORM maps each shift to the 1.0.x token that means exactly that model:
 # "additive" is its own token, because 1.0.x "none" means "resolve by response type" on the p-values
 # but "additive" on approximate_randomization_distribution_*() (the two meanings 299k ends).
@@ -26,6 +27,18 @@ edi_rand_auto_shift = function(response_type) {
 edi_rand_auto_transform = function(response_type) {
 	s = edi_rand_auto_shift(response_type)
 	if (identical(s, "additive")) "none" else unname(EDI_RAND_SHIFT_TRANSFORM[[s]])
+}
+
+#' The transform 1.0.x transform_responses = "none" resolves to on this object: the running verb call's shift
+#' (private$rand_call_shift, DECISION-v1.1.0-TODO-299ah), else the response type's.
+#' @keywords internal
+#' @noRd
+edi_rand_call_auto_transform = function(private) {
+	sh = private$rand_call_shift
+	if (is.character(sh) && length(sh) == 1L && !is.na(sh)) {
+		return(if (identical(sh, "additive")) "none" else unname(EDI_RAND_SHIFT_TRANSFORM[[sh]]))
+	}
+	edi_rand_auto_transform(private$des_obj_priv_int$response_type)
 }
 
 validate_randomization_transform = function(transform_responses, private, allow_zero_counts = FALSE){
@@ -71,7 +84,7 @@ resolve_randomization_pval_transform = function(transform_responses, private){
 	if (transform_responses != "none") return(transform_responses)
 
 	response_type = private$des_obj_priv_int$response_type
-	transform_responses = edi_rand_auto_transform(response_type)
+	transform_responses = edi_rand_call_auto_transform(private)
 	# The default count shift multiplies integer counts and preserves zeros.
 	validate_randomization_transform(transform_responses, private, allow_zero_counts = response_type == "count")
 }
@@ -256,6 +269,217 @@ rand_drop_realized_from_enumeration = function(permutations, w, r){
 	list(permutations = permutations, r = r - 1L, dropped = TRUE)
 }
 
+# v1.1.0-TODO-300: the refusal of compute_rand_two_sided_pval(type = "score") on a class without the
+# score hook (private rand_score_residuals()). Classed edi_unsupported_procedure error.
+rand_score_refuse_not_offered = function(self) {
+	edi_raise_unsupported_procedure(self, "randomization_test", "rand_score_statistic_not_offered",
+		label = "the score randomization statistic (type = \"score\" / edi_randomization(statistic = \"score\"))",
+		alternative = paste0("The classes that offer it: ", paste(edi_rand_score_statistic_classes(), collapse = ", "), "."))
+}
+
+# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-13): TRUE when the class's score hook takes
+# `delta`, i.e. the class is an additive-shift class whose score statistic tests H_delta: y(1) = y(0) + delta for any
+# delta (the null fit on the imputed control outcomes y - delta w) and so also inverts into a score CI.
+rand_score_hook_takes_delta = function(private) {
+	is.function(private$rand_score_residuals) && "delta" %in% names(formals(private$rand_score_residuals))
+}
+
+#' The score randomization CI's paths (v1.1.0-TODO-299 §4c: a named vocabulary, not a literal choice list).
+#' @keywords internal
+#' @noRd
+EDI_RAND_SCORE_CI_METHODS = c("auto", "closed_form", "search")
+
+# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-13): the score-based randomization CI of an
+# additive-shift class, {delta : p(delta) >= alpha} with p(delta) the score randomization p-value of H_delta
+# (compute_score_rand_pval(delta = delta)) on ONE set of reference allocations shared by every delta (drawn once,
+# or supplied; replay designs are refused, DECISION-v1.1.0-TODO-300e). Two-sided p-value convention as everywhere:
+# min(1, 2 (1 + min(b_ge, b_le)) / (1 + B)), ties in both tails. Every delta uses all r draws: a delta costs one null
+# fit plus a crossprod, so the sequential-MC early stop buys nothing here (DECISION-v1.1.0-TODO-300m).
+# - Least squares (a class with private rand_score_delta_slope(): OLS, Lin, KK OLS): r(delta) = r0 - delta m is
+#   linear in delta, so the acceptance set is solved exactly in C++ (rand_score_linear_ci_cpp(): a sweep of the
+#   draws' crossing points); the hull of the set is reported, -Inf / Inf when it is unbounded.
+# - Otherwise (robust and quantile regression, their KK versions): one null fit per delta through the hook; the
+#   p-value is a step function of delta, not monotone in general, so the search starts at an accepted delta (the
+#   estimate, else a coarse grid around it), expands outward by doubling (with a two-step look-ahead past the first
+#   rejection, so an isolated rejected step does not end the interval early) and bisects the last accepted / first
+#   rejected bracket to pval_epsilon * se_guess, reporting the rejected end (conservative, as the default CI does).
+#   No crossing within the search radius gives the radius boundary with a message (as the default CI).
+# method = "closed_form" / "search" force a path (tests: the two agree on least squares).
+rand_score_confidence_interval = function(self, private, alpha = 0.05, r = 501, pval_epsilon = 0.005,
+		permutations = NULL, ci_search_control = NULL, method = "auto") {
+	if (!is.function(private$rand_score_residuals)) rand_score_refuse_not_offered(self)
+	if (!rand_score_hook_takes_delta(private)) {
+		edi_raise_unsupported_procedure(self, "randomization_ci", "rand_score_ci_requires_additive_shift",
+			why = "its score statistic tests only delta = 0 (no sharp null at delta != 0 on its model's scale)",
+			label = "the score randomization confidence interval (edi_randomization(statistic = \"score\"))",
+			alternative = "Use the default randomization statistic's interval or another procedure.")
+	}
+	private$assert_design_supports_randomization_draw("Randomization inference")
+	if (should_run_asserts()) {
+		assert_open_unit_interval(alpha)
+		assertCount(r, positive = TRUE)
+		assertNumber(pval_epsilon, lower = .Machine$double.xmin, upper = 1)
+		assertChoice(method, EDI_RAND_SCORE_CI_METHODS)
+		assertList(ci_search_control, null.ok = TRUE)
+	}
+	ctrl = utils::modifyList(list(fallback = "fallback", max_radius_se_mult = 25, max_radius_scale_mult = 6),
+		if (is.null(ci_search_control)) list() else ci_search_control)
+	reasons = private$rand_score_reason_names()
+	# A failed interval: NA with one warning, or the classed error edi_randomization(on_search_failure = "error")
+	# asks for. There is no Wald fallback: the score interval never silently becomes another procedure.
+	fail = function(reason, detail) {
+		if (identical(ctrl$fallback, "error")) {
+			stop(structure(class = c("edi_rand_ci_search_failed", "error", "condition"), list(call = NULL,
+				message = paste0("Score randomization CI failed (", reason, "): ", detail))))
+		}
+		edi_record_procedure_failure(self, private, reason, "se")
+		edi_warn_procedure_na(self, private, procedure = "randomization confidence interval (statistic = \"score\")",
+			reason = reason, detail = detail)
+		edi_na_ci(alpha)
+	}
+	W = private$rand_score_draw_matrix(r, permutations, reasons)
+	if (is.null(W)) return(edi_na_ci(alpha))
+	n = private$n
+	w = as.numeric(private$w)
+	r0 = private$rand_score_residuals()
+	if (is.null(r0) || length(r0) != n || !all(is.finite(r0))) return(fail(reasons$null_fit_unavailable, reasons$null_fit_detail))
+	r0 = as.numeric(r0)
+	edi_rand_draws_sink_record_ci(private, crossprod(W, r0))
+	finish = function(ci) {
+		ci = as.numeric(ci)
+		names(ci) = edi_ci_names(alpha)
+		ci
+	}
+	has_slope = is.function(private$rand_score_delta_slope)
+	if (identical(method, "closed_form") && !has_slope)
+		stop("method = \"closed_form\" needs scores linear in delta (the least-squares classes).", call. = FALSE)
+	if (has_slope && !identical(method, "search")) {
+		m = private$rand_score_delta_slope()
+		if (is.null(m) || length(m) != n || !all(is.finite(m))) return(fail(reasons$null_fit_unavailable, reasons$null_fit_detail))
+		res = rand_score_linear_ci_cpp(r0, as.numeric(m), w, W, alpha, EDI_TIE_REL_TOL)
+		if (as.integer(res$n_components) < 1L)
+			return(fail("rand_score_ci_no_accepted_delta", "The score randomization test rejects every delta (increase r)."))
+		return(finish(c(res$lower, res$upper)))
+	}
+	pval_at = function(delta) {
+		rd = if (identical(delta, 0)) r0 else private$rand_score_residuals(delta = delta)
+		if (is.null(rd) || length(rd) != n || !all(is.finite(rd))) return(NA_real_)
+		rd = as.numeric(rd)
+		tails = rand_tail_counts(as.numeric(crossprod(W, rd)), sum(w * rd))
+		rand_pval_from_tail_counts(tails[["ge"]], tails[["le"]], ncol(W), "two.sided")
+	}
+	accepted = function(p) is.finite(p) && p >= alpha
+	est = suppressWarnings(tryCatch(as.numeric(self$compute_estimate())[1L], error = function(e) NA_real_))
+	seeds = if (is.function(private$get_randomization_ci_seed_candidates)) {
+		tryCatch(suppressWarnings(private$get_randomization_ci_seed_candidates(self, alpha)), error = function(e) NULL)
+	} else NULL
+	seed_ci = if (!is.null(seeds) && all(is.finite(seeds$wald_ci))) seeds$wald_ci else if (!is.null(seeds)) seeds$asym_ci else c(NA_real_, NA_real_)
+	scale = stats::sd(as.numeric(private$y), na.rm = TRUE)
+	if (!is.finite(scale) || scale <= 0) scale = 1
+	if (!is.finite(est)) est = if (all(is.finite(seed_ci))) mean(seed_ci) else 0
+	se_guess = if (all(is.finite(seed_ci))) max(abs(seed_ci - est)) / stats::qnorm(1 - alpha) else NA_real_
+	if (!is.finite(se_guess) || se_guess <= 0) se_guess = scale / sqrt(max(1, n))
+	max_radius = max(ctrl$max_radius_se_mult * se_guess, ctrl$max_radius_scale_mult * scale, 1)
+	tol = pval_epsilon * se_guess
+	if (!accepted(pval_at(est))) {
+		grid = est + se_guess * c(-0.5, 0.5, -1, 1, -2, 2, -4, 4, -8, 8)
+		hit = NA_real_
+		for (g in grid) if (accepted(pval_at(g))) { hit = g; break }
+		if (!is.finite(hit))
+			return(fail("rand_score_ci_no_accepted_delta", "No shift delta near the estimate has a score randomization p-value >= alpha."))
+		est = hit
+	}
+	bound = function(s) {
+		a = est
+		step = se_guess
+		b = NA_real_
+		while (is.na(b)) {
+			if (step >= max_radius) {
+				message(sprintf("Score randomization CI %s bound is conservative: the p-value is still >= %.4g at the search radius %.4g.",
+					if (s < 0) "lower" else "upper", alpha, max_radius))
+				return(est + s * max_radius)
+			}
+			cand = est + s * step
+			if (accepted(pval_at(cand))) {
+				a = cand
+				step = 2 * step
+				next
+			}
+			ahead = est + s * pmin(c(2, 4) * step, max_radius)
+			hit = NA_real_
+			for (x in ahead) if (accepted(pval_at(x))) hit = x
+			if (is.finite(hit)) {
+				a = hit
+				step = 2 * abs(hit - est)
+			} else b = cand
+		}
+		for (k in seq_len(200L)) {
+			if (abs(b - a) <= tol) break
+			mid = (a + b) / 2
+			if (accepted(pval_at(mid))) a = mid else b = mid
+		}
+		b
+	}
+	finish(c(bound(-1), bound(1)))
+}
+
+# v1.1.0-TODO-300: the concrete registered inference classes that offer the score randomization statistic (their
+# R6 lineage has the private hook rand_score_residuals()). Read from the class registry, so the documentation
+# list (rd_rand_score_statistic_section()) and the refusal message never need hand-editing.
+edi_rand_score_statistic_classes = function() {
+	ns = topenv(environment(edi_rand_score_statistic_classes))
+	abstract = if (exists("EDI_INFERENCE_ABSTRACT_CLASS_NAMES", envir = ns)) get("EDI_INFERENCE_ABSTRACT_CLASS_NAMES", envir = ns) else character()
+	has_hook = function(gen) {
+		while (inherits(gen, "R6ClassGenerator")) {
+			if (is.function(gen$private_methods[["rand_score_residuals"]])) return(TRUE)
+			gen = gen$get_inherit()
+		}
+		FALSE
+	}
+	out = character()
+	for (nm in sort(ls(EDI_INFERENCE_CLASS_REGISTRY))) {
+		if (nm %in% abstract || startsWith(nm, "InferenceAbstract")) next
+		gen = get0(nm, envir = ns, inherits = FALSE)
+		if (inherits(gen, "R6ClassGenerator") && has_hook(gen)) out = c(out, nm)
+	}
+	out
+}
+
+#' Roxygen section listing the classes that offer the score randomization statistic
+#'
+#' Evaluated by roxygen on \code{InferenceRandCI}; generated from the class registry
+#' (\code{edi_rand_score_statistic_classes()}), never hand-kept (v1.1.0-TODO-300).
+#' @return Character vector of roxygen lines (no leading \code{#'}).
+#' @keywords internal
+#' @noRd
+rd_rand_score_statistic_section = function() {
+	cls = edi_rand_score_statistic_classes()
+	items = if (length(cls)) paste0("\\code{\\link[EDI:", cls, "]{", cls, "}}", collapse = ", ") else "none yet"
+	c("@section Score randomization statistic:",
+		paste0("\\code{compute_pval(procedure = edi_randomization(statistic = \"score\"))} (\\code{edi_randomization(statistic = \"score\")}) ",
+			"is offered by: ", items, ". Other classes refuse it with an \\code{edi_unsupported_procedure} error."),
+		# Plan TODO-13: the score CI, from the same registry read (classes whose hook takes delta).
+		"",
+		paste0("The score-based randomization CI (\\code{compute_ci(procedure = edi_randomization(statistic = \"score\"))}, ",
+			"\\code{compute_ci(procedure = edi_randomization(statistic = \"score\"))}) is offered by the additive-shift ",
+			"classes among them: ", rd_rand_score_ci_class_items(), "."))
+}
+
+# The registered classes whose score hook takes delta (the score CI), as Rd links.
+rd_rand_score_ci_class_items = function() {
+	ns = topenv(environment(rd_rand_score_ci_class_items))
+	cls = Filter(function(nm) {
+		gen = get0(nm, envir = ns, inherits = FALSE)
+		while (inherits(gen, "R6ClassGenerator")) {
+			f = gen$private_methods[["rand_score_residuals"]]
+			if (is.function(f)) return("delta" %in% names(formals(f)))
+			gen = gen$get_inherit()
+		}
+		FALSE
+	}, edi_rand_score_statistic_classes())
+	if (length(cls)) paste0("\\code{\\link[EDI:", cls, "]{", cls, "}}", collapse = ", ") else "none yet"
+}
+
 normalize_randomization_permutations = function(permutations, n, r){
 	if (is.null(permutations)) return(NULL)
 	if (is.matrix(permutations)) permutations = list(w_mat = permutations)
@@ -338,7 +562,7 @@ edi_muffle_rand_pval_na_warnings = function(expr){
 #' Randomization p-values count the observed allocation as one of the \eqn{B} finite
 #' reference draws, \eqn{(1 + b)/(1 + B)} per tail (two-sided: the smaller tail doubled,
 #' capped at 1), so they are exact and never 0; the realized allocation is never also one of
-#' the reference draws; see \code{compute_rand_two_sided_pval()}.
+#' the reference draws; see \code{compute_pval(procedure = edi_randomization())}.
 #'
 #' @template rand-mc-pvalue-references
 #' @keywords internal
@@ -349,44 +573,76 @@ InferenceRand = R6::R6Class("InferenceRand",
 	inherit = InferenceResamplingCore,
 	lock_objects = FALSE,
 	public = list(
-		#' @description Computes the randomization distribution of the treatment effect estimate under the sharp null.
-		#'
-		#' @param r  					Number of randomization vectors. Default 501.
-		#' @param delta  				The null difference. Default 0.
-		#' @param transform_responses  Type of transformation. Default "none".
-		#'   Allowed values: \code{"none"} (the default), \code{"log"} and \code{"logit"}.
-		#'   Here \code{"none"} is an additive shift for every response type (unlike
-		#'   \code{compute_rand_two_sided_pval()}, which first resolves \code{"none"} to
-		#'   \code{"logit"} for proportion and \code{"log"} for count and survival responses).
-		#'   \code{"log"} multiplies the treated responses by \eqn{e^\delta}{exp(delta)}
-		#'   (counts are then rounded); \code{"logit"} adds \eqn{\delta} on the logit scale
-		#'   (see \code{zero_one_logit_clamp}). An explicit \code{"log"} requires strictly
-		#'   positive responses and \code{"logit"} requires responses in \eqn{[0, 1]}.
-		#'   With \code{delta = 0} validation still runs and the responses are left as observed.
-		#' @param show_progress  		Show progress bar. Default TRUE.
-		#' @param permutations  		Pre-computed permutations. Default NULL.
-		#'   \code{NULL} (the default) draws them from the design. Otherwise a list with
-		#'   element \code{w_mat}, a numeric \eqn{n \times r}{n x r} matrix of 0/1 assignment
-		#'   vectors (one column per draw, rows in subject order, 1 = treatment) with at least
-		#'   \code{r} columns, and optionally \code{m_mat}, a matching \eqn{n \times r}{n x r}
-		#'   matrix of block/match ids per draw (\code{NULL} otherwise). A bare assignment
-		#'   matrix is equivalent to \code{list(w_mat = ...)}. The first \code{r} columns
-		#'   are used. Supply assignments from the design's randomization mechanism for a valid test.
-		#' @param debug  				If \code{TRUE}, return a list with the distribution values and
-		#'   per-iteration diagnostics including error messages, warning messages, counts of each,
-		#'   and summary proportions for iterations with errors, warnings, and illegal (non-finite)
-		#'   values. Runs serially. Default \code{FALSE}.
-		#' @return 	When \code{debug = FALSE} (default), a numeric vector of length \code{r}. When
-		#'   \code{debug = TRUE}, a list with: \code{values}, \code{errors} (list of character
-		#'   vectors, one per iteration), \code{warnings} (list of character vectors, one per
-		#'   iteration), \code{num_errors}, \code{num_warnings},
-		#'   \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
-		#'   \code{prop_illegal_values}.
-		#' @param zero_one_logit_clamp Clamping distance from the 0/1 boundaries used by the
-		#'   \code{"logit"} response transform: responses are clamped to
-		#'   \code{[zero_one_logit_clamp, 1 - zero_one_logit_clamp]} before taking the logit,
-		#'   so exact 0 and 1 values stay finite. Default \code{.Machine$double.eps}.
-		approximate_randomization_distribution_beta_hat_T = function(r = 501, delta = 0, transform_responses = "none", show_progress = TRUE, permutations = NULL, debug = FALSE, zero_one_logit_clamp = .Machine$double.eps){
+		#' @description Whether \code{compute_pval(procedure = edi_randomization())} is usable for an
+		#'   incidence response on this instance. Always \code{TRUE}: since
+		#'   DECISION-v1.0.6-TODO-303 (2026-12-03) an incidence response gets the
+		#'   draw-based randomization p-value on every design that can redraw its
+		#'   assignments, at \code{delta = 0} (the sharp null of no effect). A nonzero
+		#'   \code{delta} is still refused, because a 0/1 response cannot be shifted.
+		#'   Kept so \code{InferenceSuite} and user code that call it keep working.
+		#' @return A single logical.
+		supports_rand_pval_for_incidence = function(){
+			# Zhang-eligible incidence designs (matched-pair or Bernoulli, no
+			# custom randomization statistic -- `should_use_zhang_incidence_
+			# randomization()`) always support a "rand" p-value via the Zhang
+			# exact-combined-test dispatch inside `compute_rand_two_sided_
+			# pval()` below, even though the plain permutation path that
+			# follows genuinely can't handle incidence responses. Fixed
+			# 2026-08-23 (per user request) alongside that dispatch itself --
+			# `compute_rand_confidence_interval()` already had this same
+			# Zhang escape hatch, but `compute_rand_two_sided_pval()` never
+			# did, so a "rand" CI could come back for a row whose "rand"
+			# p-value always came back `NA` even though it was actually
+			# computable.
+			# v1.0.6-TODO-64: a custom statistic supplied as C++
+			# (compiled_cpp_stat_fn) counts as custom just like the R-function
+			# form; only checking the R field refused the C++ form even at delta = 0.
+			# DECISION-v1.0.6-TODO-303 (a), owner 2026-12-03, "open it on all designs": the incidence refusal
+			# for designs that are not Bernoulli, matched or rerandomization (Factorial, Blocking, iBCRD,
+			# cluster, ...) is lifted. It dated from the Zhang dispatch removed 2026-10-20; the draw-based
+			# p-value is exact under the sharp null on any design that can redraw.
+			TRUE
+		}
+		),
+	private = c(InferenceExtSequentialMCPval$private, list(
+		# @description Computes the randomization distribution of the treatment effect estimate under the sharp null.
+		#
+		# @param r  					Number of randomization vectors. Default 501.
+		# @param delta  				The null difference. Default 0.
+		# @param transform_responses  Type of transformation. Default "none".
+		#   Allowed values: \code{"none"} (the default), \code{"log"} and \code{"logit"}.
+		#   Here \code{"none"} is an additive shift for every response type (unlike
+		#   \code{compute_rand_two_sided_pval()}, which first resolves \code{"none"} to
+		#   \code{"logit"} for proportion and \code{"log"} for count and survival responses).
+		#   \code{"log"} multiplies the treated responses by \eqn{e^\delta}{exp(delta)}
+		#   (counts are then rounded); \code{"logit"} adds \eqn{\delta} on the logit scale
+		#   (see \code{zero_one_logit_clamp}). An explicit \code{"log"} requires strictly
+		#   positive responses and \code{"logit"} requires responses in \eqn{[0, 1]}.
+		#   With \code{delta = 0} validation still runs and the responses are left as observed.
+		# @param show_progress  		Show progress bar. Default TRUE.
+		# @param permutations  		Pre-computed permutations. Default NULL.
+		#   \code{NULL} (the default) draws them from the design. Otherwise a list with
+		#   element \code{w_mat}, a numeric \eqn{n \times r}{n x r} matrix of 0/1 assignment
+		#   vectors (one column per draw, rows in subject order, 1 = treatment) with at least
+		#   \code{r} columns, and optionally \code{m_mat}, a matching \eqn{n \times r}{n x r}
+		#   matrix of block/match ids per draw (\code{NULL} otherwise). A bare assignment
+		#   matrix is equivalent to \code{list(w_mat = ...)}. The first \code{r} columns
+		#   are used. Supply assignments from the design's randomization mechanism for a valid test.
+		# @param debug  				If \code{TRUE}, return a list with the distribution values and
+		#   per-iteration diagnostics including error messages, warning messages, counts of each,
+		#   and summary proportions for iterations with errors, warnings, and illegal (non-finite)
+		#   values. Runs serially. Default \code{FALSE}.
+		# @return 	When \code{debug = FALSE} (default), a numeric vector of length \code{r}. When
+		#   \code{debug = TRUE}, a list with: \code{values}, \code{errors} (list of character
+		#   vectors, one per iteration), \code{warnings} (list of character vectors, one per
+		#   iteration), \code{num_errors}, \code{num_warnings},
+		#   \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
+		#   \code{prop_illegal_values}.
+		# @param zero_one_logit_clamp Clamping distance from the 0/1 boundaries used by the
+		#   \code{"logit"} response transform: responses are clamped to
+		#   \code{[zero_one_logit_clamp, 1 - zero_one_logit_clamp]} before taking the logit,
+		#   so exact 0 and 1 values stay finite. Default \code{.Machine$double.eps}.
+		approximate_randomization_distribution_beta_hat_T_private = function(r = 501, delta = 0, transform_responses = "none", show_progress = TRUE, permutations = NULL, debug = FALSE, zero_one_logit_clamp = .Machine$double.eps){
 			edi_estimate_type_gate(self, private, "randomization", "approximate_randomization_distribution_beta_hat_T")
 			transform_responses = validate_randomization_transform(transform_responses, private)
 			# v1.0.6-TODO-131: restore the caller's operation (not NULL) so a nested call keeps an outer one.
@@ -621,123 +877,93 @@ InferenceRand = R6::R6Class("InferenceRand",
 			}
 			beta_hat_T_diff_ws
 		},
-		#' @description Whether \code{compute_rand_two_sided_pval()} is usable for an
-		#'   incidence response on this instance. Always \code{TRUE}: since
-		#'   DECISION-v1.0.6-TODO-303 (2026-12-03) an incidence response gets the
-		#'   draw-based randomization p-value on every design that can redraw its
-		#'   assignments, at \code{delta = 0} (the sharp null of no effect). A nonzero
-		#'   \code{delta} is still refused, because a 0/1 response cannot be shifted.
-		#'   Kept so \code{InferenceSuite} and user code that call it keep working.
-		#' @return A single logical.
-		supports_rand_pval_for_incidence = function(){
-			# Zhang-eligible incidence designs (matched-pair or Bernoulli, no
-			# custom randomization statistic -- `should_use_zhang_incidence_
-			# randomization()`) always support a "rand" p-value via the Zhang
-			# exact-combined-test dispatch inside `compute_rand_two_sided_
-			# pval()` below, even though the plain permutation path that
-			# follows genuinely can't handle incidence responses. Fixed
-			# 2026-08-23 (per user request) alongside that dispatch itself --
-			# `compute_rand_confidence_interval()` already had this same
-			# Zhang escape hatch, but `compute_rand_two_sided_pval()` never
-			# did, so a "rand" CI could come back for a row whose "rand"
-			# p-value always came back `NA` even though it was actually
-			# computable.
-			# v1.0.6-TODO-64: a custom statistic supplied as C++
-			# (compiled_cpp_stat_fn) counts as custom just like the R-function
-			# form; only checking the R field refused the C++ form even at delta = 0.
-			# DECISION-v1.0.6-TODO-303 (a), owner 2026-12-03, "open it on all designs": the incidence refusal
-			# for designs that are not Bernoulli, matched or rerandomization (Factorial, Blocking, iBCRD,
-			# cluster, ...) is lifted. It dated from the Zhang dispatch removed 2026-10-20; the draw-based
-			# p-value is exact under the sharp null on any design that can redraw.
-			TRUE
-		},
-		#' @description Computes a randomization-based p-value.
-		#' @param r  	Number of randomization vectors.
-		#' @param delta  				Null difference.
-		#' @param transform_responses  Transformation.
-		#'   Allowed values: \code{"none"} (the default), \code{"log"} and \code{"logit"}.
-		#'   \code{"none"} resolves by response type: an additive shift for continuous
-		#'   responses, \code{"logit"} for proportion and \code{"log"} for count and survival.
-		#'   \code{"log"} multiplies the treated responses by \eqn{e^\delta}{exp(delta)}
-		#'   (counts are then rounded); \code{"logit"} adds \eqn{\delta} on the logit scale
-		#'   (see \code{zero_one_logit_clamp}). An explicit \code{"log"} requires strictly
-		#'   positive responses and \code{"logit"} requires responses in \eqn{[0, 1]}.
-		#'   With \code{delta = 0} validation still runs and the responses are left as observed.
-		#' @param na.rm 				Drop non-finite draws. Non-finite reference statistics
-		#'   (draws whose statistic is \code{NA}, \code{NaN} or infinite) are always dropped
-		#'   silently and the p-value is computed over the finite draws only;
-		#'   \code{na.rm = FALSE} does not change this (it must still be a flag). See
-		#'   Details for the minimum number of finite draws required.
-		#' @param show_progress  	Show progress.
-		#' @param permutations  	Pre-computed permutations.
-		#'   \code{NULL} (the default) draws them from the design. Otherwise a list with
-		#'   element \code{w_mat}, a numeric \eqn{n \times r}{n x r} matrix of 0/1 assignment
-		#'   vectors (one column per draw, rows in subject order, 1 = treatment) with at least
-		#'   \code{r} columns, and optionally \code{m_mat}, a matching \eqn{n \times r}{n x r}
-		#'   matrix of block/match ids per draw (\code{NULL} otherwise). A bare assignment
-		#'   matrix is equivalent to \code{list(w_mat = ...)}. The first \code{r} columns
-		#'   are used. Supply assignments from the design's randomization mechanism for a valid test. Random draws are used as they are. A full enumeration of
-		#'   the assignment space contains the realized allocation, which the rule below
-		#'   already counts once, so one column identical to the realized assignment is
-		#'   removed before counting (the p-value is then the exact enumeration p-value,
-		#'   \eqn{b/N} over all \eqn{N} allocations). That happens when the list has
-		#'   \code{enumeration = TRUE} (an error if the realized allocation is not among the
-		#'   first \code{r} columns), or, with \code{enumeration} absent, when the first
-		#'   \code{r} columns are pairwise distinct, all have the realized number of treated
-		#'   units, number \code{choose(n, n_T)} and \code{m_mat} is \code{NULL} (the whole
-		#'   complete-randomization support); \code{enumeration = FALSE} turns it off.
-		#' @param zero_one_logit_clamp Clamping distance from the 0/1 boundaries used by the
-		#'   \code{"logit"} response transform: responses are clamped to
-		#'   \code{[zero_one_logit_clamp, 1 - zero_one_logit_clamp]} before taking the logit,
-		#'   so exact 0 and 1 values stay finite. Default \code{.Machine$double.eps}.
-		#' @param alternative One of \code{"two.sided"} (default), \code{"greater"} or
-		#'   \code{"less"}. Let \eqn{B} be the number of finite reference statistics
-		#'   \eqn{T_0}, \eqn{b_{\ge}}{b_ge} the number with \eqn{T_0 \ge t} and
-		#'   \eqn{b_{\le}}{b_le} the number with \eqn{T_0 \le t}. The observed allocation
-		#'   counts as one draw, so each tail is \eqn{(1 + b)/(1 + B)}. The default
-		#'   doubles the smaller tail and caps at 1,
-		#'   \eqn{\min(1, 2(1 + \min(b_{\ge}, b_{\le}))/(1 + B))}{min(1, 2 (1 + min(b_ge, b_le)) / (1 + B))},
-		#'   which assumes a signed, roughly symmetric statistic; its smallest value is
-		#'   \eqn{2/(B + 1)}. For a non-negative, one-tailed-by-construction
-		#'   statistic (a squared difference, a chi-square or omnibus statistic, an
-		#'   absolute value) the doubled smaller tail is wrong -- it counts the
-		#'   uninformative lower tail as evidence -- so pass \code{"greater"}, which
-		#'   returns the upper-tail p-value \eqn{(1 + b_{\ge})/(1 + B)}{(1 + b_ge) / (1 + B)}
-		#'   (no doubling, smallest value \eqn{1/(B + 1)}); \code{"less"} returns
-		#'   \eqn{(1 + b_{\le})/(1 + B)}{(1 + b_le) / (1 + B)}. This is the exact Monte Carlo
-		#'   p-value of Phipson and Smyth (2010): with \eqn{B} independent draws from the
-		#'   design the test rejects a true sharp null with probability at most
-		#'   \eqn{\alpha}, and the p-value is never 0. (Before EDI 1.0.5 the rule was
-		#'   \eqn{b/B} with a floor of \eqn{2/B}, whose size was above \eqn{\alpha} by
-		#'   about \eqn{1/B}.) A tie with \eqn{t} (within a relative
-		#'   tolerance) counts in both tails. The realized allocation is never counted
-		#'   twice: when the draws come from the design's own seed (no inference seed, or the
-		#'   same value), the first draw of that stream, which a seeded fixed design makes
-		#'   equal to its realized allocation, is skipped, and a supplied full enumeration has
-		#'   its copy removed (see \code{permutations}). A later random draw
-		#'   that equals the realized allocation by chance is kept, as the rule requires.
-		#' @details For survival outcomes with left- or interval-censoring, a nonzero
-		#'   \code{delta} shifts the censoring bounds \code{y_L} and \code{y_R} of the
-		#'   treated exactly as it shifts exact times: multiplicatively by
-		#'   \eqn{e^{\delta}}{exp(delta)} under the default \code{"log"} transform, so
-		#'   bounds of 0 and \code{Inf} stay where they are.
-		#'
-		#'   The p-value always comes from randomization draws of the assignment vector
-		#'   \eqn{w} from the design, for every response type including incidence on
-		#'   matched-pair and Bernoulli designs. (Before EDI 1.0.5 such incidence designs
-		#'   instead returned the Zhang exact combined test, which does not use the draws
-		#'   and was markedly more conservative; it is still available explicitly through
-		#'   the \code{type = "Zhang"} argument of classes that offer it.) Non-finite
-		#'   reference statistics are dropped (for any \code{na.rm}) and \eqn{B} above is
-		#'   the number of finite ones. At least \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite
-		#'   reference statistics are required (10\% of the draws, and never fewer than
-		#'   10), otherwise \code{NA} is returned.
-		#'   A nonzero \code{delta} is not supported for incidence responses. \code{delta}
-		#'   is a shift of the responses, not a value of the estimand: \code{delta = 0} is the
-		#'   sharp null of no effect for every class, including ratio estimands (risk ratio
-		#'   1, log risk ratio 0).
-		#' @return 	Randomization p-value.
-		compute_rand_two_sided_pval = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
+		# @description Computes a randomization-based p-value.
+		# @param r  	Number of randomization vectors.
+		# @param delta  				Null difference.
+		# @param transform_responses  Transformation.
+		#   Allowed values: \code{"none"} (the default), \code{"log"} and \code{"logit"}.
+		#   \code{"none"} resolves by response type: an additive shift for continuous
+		#   responses, \code{"logit"} for proportion and \code{"log"} for count and survival.
+		#   \code{"log"} multiplies the treated responses by \eqn{e^\delta}{exp(delta)}
+		#   (counts are then rounded); \code{"logit"} adds \eqn{\delta} on the logit scale
+		#   (see \code{zero_one_logit_clamp}). An explicit \code{"log"} requires strictly
+		#   positive responses and \code{"logit"} requires responses in \eqn{[0, 1]}.
+		#   With \code{delta = 0} validation still runs and the responses are left as observed.
+		# @param na.rm 				Drop non-finite draws. Non-finite reference statistics
+		#   (draws whose statistic is \code{NA}, \code{NaN} or infinite) are always dropped
+		#   silently and the p-value is computed over the finite draws only;
+		#   \code{na.rm = FALSE} does not change this (it must still be a flag). See
+		#   Details for the minimum number of finite draws required.
+		# @param show_progress  	Show progress.
+		# @param permutations  	Pre-computed permutations.
+		#   \code{NULL} (the default) draws them from the design. Otherwise a list with
+		#   element \code{w_mat}, a numeric \eqn{n \times r}{n x r} matrix of 0/1 assignment
+		#   vectors (one column per draw, rows in subject order, 1 = treatment) with at least
+		#   \code{r} columns, and optionally \code{m_mat}, a matching \eqn{n \times r}{n x r}
+		#   matrix of block/match ids per draw (\code{NULL} otherwise). A bare assignment
+		#   matrix is equivalent to \code{list(w_mat = ...)}. The first \code{r} columns
+		#   are used. Supply assignments from the design's randomization mechanism for a valid test. Random draws are used as they are. A full enumeration of
+		#   the assignment space contains the realized allocation, which the rule below
+		#   already counts once, so one column identical to the realized assignment is
+		#   removed before counting (the p-value is then the exact enumeration p-value,
+		#   \eqn{b/N} over all \eqn{N} allocations). That happens when the list has
+		#   \code{enumeration = TRUE} (an error if the realized allocation is not among the
+		#   first \code{r} columns), or, with \code{enumeration} absent, when the first
+		#   \code{r} columns are pairwise distinct, all have the realized number of treated
+		#   units, number \code{choose(n, n_T)} and \code{m_mat} is \code{NULL} (the whole
+		#   complete-randomization support); \code{enumeration = FALSE} turns it off.
+		# @param zero_one_logit_clamp Clamping distance from the 0/1 boundaries used by the
+		#   \code{"logit"} response transform: responses are clamped to
+		#   \code{[zero_one_logit_clamp, 1 - zero_one_logit_clamp]} before taking the logit,
+		#   so exact 0 and 1 values stay finite. Default \code{.Machine$double.eps}.
+		# @param alternative One of \code{"two.sided"} (default), \code{"greater"} or
+		#   \code{"less"}. Let \eqn{B} be the number of finite reference statistics
+		#   \eqn{T_0}, \eqn{b_{\ge}}{b_ge} the number with \eqn{T_0 \ge t} and
+		#   \eqn{b_{\le}}{b_le} the number with \eqn{T_0 \le t}. The observed allocation
+		#   counts as one draw, so each tail is \eqn{(1 + b)/(1 + B)}. The default
+		#   doubles the smaller tail and caps at 1,
+		#   \eqn{\min(1, 2(1 + \min(b_{\ge}, b_{\le}))/(1 + B))}{min(1, 2 (1 + min(b_ge, b_le)) / (1 + B))},
+		#   which assumes a signed, roughly symmetric statistic; its smallest value is
+		#   \eqn{2/(B + 1)}. For a non-negative, one-tailed-by-construction
+		#   statistic (a squared difference, a chi-square or omnibus statistic, an
+		#   absolute value) the doubled smaller tail is wrong -- it counts the
+		#   uninformative lower tail as evidence -- so pass \code{"greater"}, which
+		#   returns the upper-tail p-value \eqn{(1 + b_{\ge})/(1 + B)}{(1 + b_ge) / (1 + B)}
+		#   (no doubling, smallest value \eqn{1/(B + 1)}); \code{"less"} returns
+		#   \eqn{(1 + b_{\le})/(1 + B)}{(1 + b_le) / (1 + B)}. This is the exact Monte Carlo
+		#   p-value of Phipson and Smyth (2010): with \eqn{B} independent draws from the
+		#   design the test rejects a true sharp null with probability at most
+		#   \eqn{\alpha}, and the p-value is never 0. (Before EDI 1.0.5 the rule was
+		#   \eqn{b/B} with a floor of \eqn{2/B}, whose size was above \eqn{\alpha} by
+		#   about \eqn{1/B}.) A tie with \eqn{t} (within a relative
+		#   tolerance) counts in both tails. The realized allocation is never counted
+		#   twice: when the draws come from the design's own seed (no inference seed, or the
+		#   same value), the first draw of that stream, which a seeded fixed design makes
+		#   equal to its realized allocation, is skipped, and a supplied full enumeration has
+		#   its copy removed (see \code{permutations}). A later random draw
+		#   that equals the realized allocation by chance is kept, as the rule requires.
+		# @details For survival outcomes with left- or interval-censoring, a nonzero
+		#   \code{delta} shifts the censoring bounds \code{y_L} and \code{y_R} of the
+		#   treated exactly as it shifts exact times: multiplicatively by
+		#   \eqn{e^{\delta}}{exp(delta)} under the default \code{"log"} transform, so
+		#   bounds of 0 and \code{Inf} stay where they are.
+		#
+		#   The p-value always comes from randomization draws of the assignment vector
+		#   \eqn{w} from the design, for every response type including incidence on
+		#   matched-pair and Bernoulli designs. (Before EDI 1.0.5 such incidence designs
+		#   instead returned the Zhang exact combined test, which does not use the draws
+		#   and was markedly more conservative; it is still available explicitly through
+		#   the \code{type = "Zhang"} argument of classes that offer it.) Non-finite
+		#   reference statistics are dropped (for any \code{na.rm}) and \eqn{B} above is
+		#   the number of finite ones. At least \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite
+		#   reference statistics are required (10\% of the draws, and never fewer than
+		#   10), otherwise \code{NA} is returned.
+		#   A nonzero \code{delta} is not supported for incidence responses. \code{delta}
+		#   is a shift of the responses, not a value of the estimand: \code{delta = 0} is the
+		#   sharp null of no effect for every class, including ratio estimands (risk ratio
+		#   1, log risk ratio 0).
+		# @return 	Randomization p-value.
+		compute_rand_two_sided_pval_private = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
 			edi_estimate_type_gate(self, private, "randomization", "compute_rand_two_sided_pval")
 			alternative = match.arg(alternative, EDI_UNIFIED_VERB_SCHEMA$alternative$values)
 			if (inherits(self, "InferenceRandCustom")) assertInt(r, lower = 10L)
@@ -804,9 +1030,7 @@ InferenceRand = R6::R6Class("InferenceRand",
 			}
 			compute_randomization_pval_from_draws(self, private, r, delta, transform_responses,
 				show_progress, permutations, cache_key, zero_one_logit_clamp, alternative)
-		}
-		),
-	private = c(InferenceExtSequentialMCPval$private, list(
+		},
 		randomization_mc_control = NULL,
 		# TRUE when the design's randomization draws replay the design on the responses
 		# (KK21 / KK21stepwise with condition_on_ws_for_rand_tests = FALSE), so the draws
@@ -911,7 +1135,7 @@ InferenceRand = R6::R6Class("InferenceRand",
 		}
 			if ("InferenceContinKKOLSOneLik" %in% class_names) {
 				if (length(t0s) != ncol(w_mat)) return(NULL)
-				t1 = tryCatch(self$approximate_randomization_distribution_beta_hat_T(
+				t1 = tryCatch(private$approximate_randomization_distribution_beta_hat_T_private(
 					r = ncol(w_mat), delta = 1, transform_responses = "none",
 					show_progress = FALSE, permutations = permutations
 				), error = function(e) NULL)
@@ -1264,7 +1488,10 @@ InferenceRand = R6::R6Class("InferenceRand",
 				permutations[indices]
 			}
 		},
-		get_randomization_distribution_prefix = function(r, delta, transform_responses, show_progress, permutations, cache_key, batch_size = NULL, zero_one_logit_clamp = .Machine$double.eps, keep_nonfinite_cache = FALSE){
+		# draw_t0s: NULL (the class's own statistic, approximate_randomization_distribution_beta_hat_T()) or a
+		# function(permutations) returning one statistic per draw of the given draws (v1.1.0-TODO-300: the
+		# score statistic, a dot product per draw).
+		get_randomization_distribution_prefix = function(r, delta, transform_responses, show_progress, permutations, cache_key, batch_size = NULL, zero_one_logit_clamp = .Machine$double.eps, keep_nonfinite_cache = FALSE, draw_t0s = NULL){
 			private$ensure_resampling_distribution_cache("rand")
 			cached = if (!is.null(cache_key)) private$get_cached_resampling_distribution("rand", cache_key) else NULL
 			# v1.0.6-TODO-114: the sequential-MC loop resumes from its own earlier
@@ -1278,8 +1505,8 @@ InferenceRand = R6::R6Class("InferenceRand",
 			target = if (is.null(batch_size)) as.integer(r) else min(as.integer(r), have + as.integer(batch_size))
 			if (have < target) {
 				idx = seq.int(have + 1L, target)
-				new_t0s = with_validated_randomization_transform(private, transform_responses,
-					self$approximate_randomization_distribution_beta_hat_T(
+				new_t0s = if (is.function(draw_t0s)) as.numeric(draw_t0s(private$subset_permutations(permutations, idx))) else with_validated_randomization_transform(private, transform_responses,
+					private$approximate_randomization_distribution_beta_hat_T_private(
 						r = length(idx),
 						delta = delta,
 						transform_responses = transform_responses,
@@ -1293,7 +1520,9 @@ InferenceRand = R6::R6Class("InferenceRand",
 			}
 			cached[seq_len(target)]
 		},
-		compute_two_sided_pval_with_sequential_mc = function(t, r, delta, transform_responses, show_progress, permutations, cache_key, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
+		# draw_t0s: as for get_randomization_distribution_prefix(); a supplied statistic also skips the
+		# additive-delta-shift cache (which belongs to the class's own statistic).
+		compute_two_sided_pval_with_sequential_mc = function(t, r, delta, transform_responses, show_progress, permutations, cache_key, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided", draw_t0s = NULL){
 			mc_control = private$randomization_mc_control
 			if (!private$sequential_mc_control_enabled(mc_control)) return(NULL)
 			# The early-stopping band is the two-sided one; single-tail p-values use the full r draws.
@@ -1327,11 +1556,12 @@ InferenceRand = R6::R6Class("InferenceRand",
 					cache_key = cache_key,
 					batch_size = batch_size,
 					zero_one_logit_clamp = zero_one_logit_clamp,
-					keep_nonfinite_cache = !first_batch
+					keep_nonfinite_cache = !first_batch,
+					draw_t0s = draw_t0s
 				)
 				first_batch = FALSE
 				if (length(t0s) >= r_int) {
-					private$cache_additive_delta_shift_distribution(
+					if (!is.function(draw_t0s)) private$cache_additive_delta_shift_distribution(
 						t0s, r, delta, transform_responses, permutations
 					)
 					return(private$compute_two_sided_randomization_pval_from_t0s(t0s, t))
@@ -1346,6 +1576,136 @@ InferenceRand = R6::R6Class("InferenceRand",
 				if (is.finite(p_hat) && private$sequential_mc_band_excludes_threshold(t0s, t, threshold, conf_level)) return(p_hat)
 			}
 		},
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-1, scope rules 1-3 and 6): the score
+		# randomization statistic, shared by every class that offers it. A class supplies only the private hook
+		# rand_score_residuals(): the per-unit scores r_i of its null fit (treatment effect 0) for the treatment
+		# parameter, or NULL (or non-finite values) when the null fit fails. The statistic is T(w) = sum_i w_i r_i:
+		# under the sharp null y does not change with w, so the one null fit serves every redraw and each redraw is
+		# a dot product. This method owns the draws, the cache key ("type=score|" + the usual key, so the score
+		# never shares draws with the default statistic), the sequential-MC early stop (DECISION-v1.1.0-TODO-268
+		# (b): the same compute_two_sided_pval_with_sequential_mc() as every statistic, in batches), the tail
+		# counts and `alternative`. Refusals: no hook (classed edi_unsupported_procedure error); delta != 0,
+		# transformed responses and args_for_type (errors: the scores are taken at the null fit, and for nonlinear
+		# coefficients there is no sharp null at delta != 0); and draws that carry their own pairings
+		# (v1.1.0-TODO-296: NA with a classed edi_unsupported_procedure warning, checked before drawing).
+		# A class may rename the refusal / failure reasons through the private field rand_score_reasons (a list
+		# with any of requires_fixed_pairs, null_fit_unavailable, null_fit_detail).
+		compute_score_rand_pval = function(r = 501, delta = 0, transform_responses = "none", permutations = NULL, args_for_type = NULL, alternative = "two.sided"){
+			if (!is.function(private$rand_score_residuals)) rand_score_refuse_not_offered(self)
+			private$assert_design_supports_randomization_draw("Randomization inference")
+			if (should_run_asserts()) {
+				assertCount(r, positive = TRUE)
+				assertChoice(alternative, EDI_UNIFIED_VERB_SCHEMA$alternative$values)
+			}
+			# Plan TODO-13: an additive-shift class (its hook takes `delta`) tests H_delta: y(1) = y(0) + delta, scoring
+			# the null fit on the imputed control outcomes y - delta w (w-free, so one null fit serves every redraw).
+			# Every other class keeps the delta = 0 refusal (no sharp null at delta != 0, DECISION-v1.1.0-TODO-267b).
+			if (length(delta) != 1L || !is.finite(as.numeric(delta)))
+				stop("delta must be one finite number.", call. = FALSE)
+			delta = as.numeric(delta)
+			if (!isTRUE(all.equal(delta, 0)) && !rand_score_hook_takes_delta(private))
+				stop("compute_pval(procedure = edi_randomization(statistic = \"score\")) tests only delta = 0 (the score is taken at the null fit).", call. = FALSE)
+			if (isTRUE(all.equal(delta, 0))) delta = 0
+			if (!identical(transform_responses, "none"))
+				stop("compute_pval(procedure = edi_randomization(statistic = \"score\")) requires transform_responses = \"none\".", call. = FALSE)
+			if (!is.null(args_for_type))
+				stop("args_for_type is not used with type = \"score\".", call. = FALSE)
+			reasons = private$rand_score_reason_names()
+			w_mat = private$rand_score_draw_matrix(r, permutations, reasons)
+			if (is.null(w_mat)) return(NA_real_)
+			permutations = list(w_mat = w_mat)
+			r = ncol(w_mat)
+			private$ensure_resampling_distribution_cache("rand")
+			cache_key = paste0("type=score|", private$build_randomization_distribution_cache_key(r, delta, "none", permutations))
+			res = if (identical(delta, 0)) private$rand_score_residuals() else private$rand_score_residuals(delta = delta)
+			if (is.null(res) || NROW(res) != private$n || !all(is.finite(res))) {
+				if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, reasons$null_fit_unavailable, "estimate")
+				edi_warn_procedure_na(self, private, procedure = "randomization p-value (type = \"score\")",
+					reason = reasons$null_fit_unavailable, detail = reasons$null_fit_detail)
+				return(NA_real_)
+			}
+			if (is.matrix(res) && isTRUE(attr(res, "rand_score_quadratic"))) {
+				# Plan TODO-6 (DECISION-v1.1.0-TODO-300g (d)): a hook may return an n x q matrix R for the maximum
+				# standardized score over a direction vector, T(w) = ||R' w||^2 (InferenceOrdinalStereotypeLogitRegr when
+				# its null fit does not determine phi). T is non-negative and large means evidence, so the p-value is its
+				# upper tail; a one-sided alternative has no meaning for it and is refused.
+				if (!identical(alternative, "two.sided"))
+					edi_raise_unsupported_procedure(self, "randomization_test", "rand_score_quadratic_requires_two_sided",
+						why = "the score statistic here is a maximum over directions (a quadratic form), which has no sign",
+						label = "a one-sided score randomization p-value",
+						alternative = "Use alternative = \"two.sided\".")
+				R = res
+				storage.mode(R) = "double"
+				t = sum(crossprod(R, as.numeric(private$w))^2)
+				draw_t0s = function(p) colSums(crossprod(R, p$w_mat)^2)
+				alternative = "greater"
+				cache_key = paste0("quadratic|", cache_key)
+			} else {
+				res = as.numeric(res)
+				t = sum(as.numeric(private$w) * res)
+				draw_t0s = function(p) as.numeric(crossprod(p$w_mat, res))
+			}
+			mc_pval = private$compute_two_sided_pval_with_sequential_mc(t = t, r = r, delta = delta, transform_responses = "none",
+				show_progress = FALSE, permutations = permutations, cache_key = cache_key, alternative = alternative,
+				draw_t0s = draw_t0s)
+			if (!is.null(mc_pval)) return(mc_pval)
+			t0s = private$get_randomization_distribution_prefix(r = r, delta = delta, transform_responses = "none",
+				show_progress = FALSE, permutations = permutations, cache_key = cache_key, draw_t0s = draw_t0s)
+			private$compute_two_sided_randomization_pval_from_t0s(t0s, t, alternative)
+		},
+		# The score statistic's refusal / failure reasons (a class may rename them via rand_score_reasons).
+		rand_score_reason_names = function(){
+			reasons = list(requires_fixed_pairs = "rand_score_requires_fixed_pairs",
+				null_fit_unavailable = "rand_score_null_fit_unavailable",
+				null_fit_detail = "The model fit with the treatment effect fixed at 0 failed, so there are no scores.")
+			if (is.list(private$rand_score_reasons)) reasons = utils::modifyList(reasons, private$rand_score_reasons)
+			reasons
+		},
+		# The score statistic's reference allocations as an n x B matrix (supplied or drawn; the score p-value and the
+		# score CI share them, plan TODO-13: one set of draws for every delta), or NULL after the replayed-pairing
+		# refusal has been signalled.
+		rand_score_draw_matrix = function(r, permutations, reasons){
+			# An unnamed list of assignment vectors is accepted too (as the KK CLMM version did).
+			if (is.list(permutations) && length(permutations) && is.null(names(permutations)) &&
+					all(vapply(permutations, function(x) is.atomic(x) && is.null(dim(x)), logical(1L)))) {
+				permutations = lapply(permutations, function(w) list(w = w))
+			}
+			# v1.1.0-TODO-296 (moved here from the KK CLMM classes): the scores come from the observed design
+			# structure (e.g. its pairing), so the statistic is a fixed function of w only while every redraw keeps
+			# that structure. A design that replays its draws and forms new pairs (KK21 / KK21stepwise with
+			# condition_on_ws_for_rand_tests = FALSE), or supplied draws that carry their own pairings (m_mat, or
+			# draws with m_vec), would make it depend on the realized assignment; refuse before any draw.
+			# DECISION-v1.1.0-TODO-300e (owner 2026-12-06): both replay designs refuse (KK21 replays reproduced the
+			# observed pairs in only 15-55% of draws, too low to allow as approximate).
+			refuse_replayed_pairs = function() {
+				private$signal_unsupported_procedure(reasons$requires_fixed_pairs)
+				NULL
+			}
+			replays = private$rand_draws_depend_on_delta
+			if (is.function(replays) && isTRUE(replays())) return(refuse_replayed_pairs())
+			permutations = normalize_randomization_permutations(permutations, private$n, r)
+			carries_pairs = function(p) !is.null(p) && (!is.null(p[["m_mat"]]) ||
+				(is.null(names(p)) && any(vapply(p, function(d) is.list(d) && !is.null(d[["m_vec"]]), logical(1L)))))
+			if (carries_pairs(permutations)) return(refuse_replayed_pairs())
+			# v1.2.0-TODO-263: a supplied full enumeration holds the realized allocation; drop one copy (as the
+			# default statistic does).
+			enum = rand_drop_realized_from_enumeration(permutations, private$w, r)
+			permutations = enum$permutations; r = enum$r
+			if (is.null(permutations)) permutations = private$generate_permutations(r)
+			if (carries_pairs(permutations)) return(refuse_replayed_pairs())
+			w_mat = if (!is.null(permutations$w_mat)) permutations$w_mat else
+				vapply(permutations, function(p) as.numeric(p$w), numeric(private$n))
+			if (!is.matrix(w_mat)) w_mat = matrix(as.numeric(w_mat), nrow = private$n)
+			storage.mode(w_mat) = "double"
+			w_mat
+		},
+		# Plan TODO-13: the score randomization CI (additive-shift classes); see rand_score_confidence_interval().
+		compute_score_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = FALSE,
+				permutations = NULL, ci_search_control = NULL, method = EDI_RAND_SCORE_CI_METHODS){
+			rand_score_confidence_interval(self, private, alpha = alpha, r = r, pval_epsilon = pval_epsilon,
+				permutations = permutations, ci_search_control = ci_search_control, method = match.arg(method))
+		},
+		rand_score_reasons = NULL,
 		# TODO-112: the seed that governs randomization draws. The inference
 		# seed (`set_seed()` / constructor `seed`) wins; the design's own seed
 		# is the fallback. NULL means "unseeded" (draws come from the caller's

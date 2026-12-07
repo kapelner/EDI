@@ -20,7 +20,7 @@ sim_fixture <- function() {
 	SimulationFramework$new(
 		response_type = "continuous", design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_procedures = "wald", inference_quantities = c("pval", "ci"),
+		inference_procedures = "wald", quantities = c("estimate", "pval", "ci"),
 		n = 20L, p = 1L, Nrep_W = 1L, Nrep_Y_w = 1L, betaT = 0,
 		results_filename = tempfile(fileext = ".csv"), continue_from_last_result_row = FALSE,
 		verbose = FALSE, turn_off_asserts_for_speed = FALSE)
@@ -36,7 +36,7 @@ test_that(".result_key_from_row() produces the identical key to .result_key_for_
 	priv <- sim_fixture()$.__enclos_env__$private
 	row <- list(
 		response_type = "continuous", cond_exp_func_model = "linear", n = 20, p = 1, betaT = 0,
-		rep = 1, design = "designA", inference = "infB", inference_type = "wald_ci"
+		rep = 1, design = "designA", inference_class = "infB", request = "wald", quantity = "ci"
 	)
 	expect_identical(
 		priv$.result_key_from_row(row),

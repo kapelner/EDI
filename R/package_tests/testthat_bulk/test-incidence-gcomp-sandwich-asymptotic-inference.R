@@ -67,12 +67,12 @@ test_that("risk-ratio sandwich estimate/SE/CI/p-value match an independent log-s
 	z <- qnorm(0.975)
 	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald()))),
 		exp(log(ref$rr) + c(-1, 1) * z * ref$se_log_rr), tolerance = 1e-6)
-	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 1, procedure = edi_wald())), 2 * pnorm(-abs(log(ref$rr) / ref$se_log_rr)), tolerance = 1e-7)
-	# compute_asymp_two_sided_pval is documented to share the same contract as compute_wald_two_sided_pval.
-	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 1, procedure = edi_wald())), edi_result_strip(f$inf$compute_pval(delta = 1, procedure = edi_wald())))
-	# RR delta must be strictly positive.
-	expect_error(f$inf$compute_pval(delta = -1, procedure = edi_wald()), "strictly positive")
-	expect_error(f$inf$compute_pval(delta = 0, procedure = edi_wald()), "strictly positive")
+	# v1.1.0-TODO-299 / DECISION-v1.1.0-TODO-299l: the RR null (old delta = 1) is the verb's delta = 0; a
+	# nonzero delta is not a real-line shift on the ratio scale and is refused (the 1.0.x "strictly positive"
+	# guard on a ratio-scale null is gone with it).
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald())), 2 * pnorm(-abs(log(ref$rr) / ref$se_log_rr)), tolerance = 1e-7)
+	err <- expect_error(f$inf$compute_pval(delta = -1, procedure = edi_wald()), class = "edi_unsupported_procedure_error")
+	expect_identical(err$reason, "delta_not_a_real_line_shift")
 })
 
 test_that("degenerate cached standard errors leave the asymptotic CI/p-value non-estimable rather than erroring", {

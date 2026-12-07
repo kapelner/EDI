@@ -19,10 +19,8 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 		#'   design's imputed covariates.
 		#' @param verbose  		Whether to print progress messages.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -91,36 +89,6 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 			private$cached_values$s_beta_hat_T = if (!is.null(ssq) && is.finite(ssq) && ssq > 0) sqrt(ssq) else NA_real_
 			private$cached_values$df = NA_real_
 			private$cached_values$beta_hat_T
-		},
-		#' @description Likelihood-ratio confidence interval for \eqn{\beta_T} by test
-		#'   inversion (find the set of \code{delta} not rejected at level
-		#'   \code{alpha} by the likelihood-ratio test); see
-		#'   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}} for the shared
-		#'   inversion contract. If the underlying root-finding fails, returns
-		#'   \code{NA} bounds and records a likelihood-ratio procedure failure; the
-		#'   Wald estimate, standard error and \code{is_nonestimable()} are kept
-		#'   (unless the Wald fit itself is unusable).
-		#' @param alpha Two-sided miscoverage rate; the returned interval targets
-		#'   \code{1 - alpha} coverage.
-		#' @return A named numeric vector of length 2, the lower and upper bounds of the
-		#'   \eqn{1 - \alpha} likelihood-ratio confidence interval for the risk difference (names are the
-		#'   percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}). Both bounds are \code{NA_real_} when the
-		#'   root-finding fails; the failure is recorded as a likelihood-ratio procedure failure.
-		compute_lik_ratio_confidence_interval = function(alpha = 0.05){
-			# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
-			# migration ladders): was `super$compute_lik_ratio_confidence_interval(...)`
-			# -- same super$-through-a-composed-class breakage as documented in
-			# inference_all_abstract_asymp_lik_std_mod_cache.R; replaced with the
-			# private impl InferenceAsympLik's own public method delegates to.
-			tryCatch(
-				private$compute_lik_ratio_confidence_interval_impl(alpha),
-				error = function(e){
-					edi_record_procedure_failure(self, private, "lik_ratio_confidence_interval_unavailable", stage = "se") # TODO-116 (2026-10-22)
-					ci = c(NA_real_, NA_real_)
-					names(ci) = edi_ci_names(alpha)
-					ci
-				}
-			)
 		}
 	),
 	private = list(
@@ -317,6 +285,18 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 				}
 			)
 		},
+		# v1.1.0-TODO-294 TODO-4: the fit behind edi_wald(se = <"classical", HC, CR>): its C++ sandwich_parts and the
+		# treatment column, for the C++ sandwich engine (edi_unified_wald_glm_sandwich_fit(), helper_robust_sandwich.R).
+		# "classical" is the class's own model-based SE. DECISION-v1.1.0-TODO-294l: at a boundary MLE (some fitted
+		# probability within 1e-6 of 0 or 1, the edi_binomial_mle_n_on_boundary() rule behind the class's boundary
+		# warning) every type is NA, as on InferenceIncidLogBinomial; the class's own Wald (se = "class_default") is unchanged.
+		wald_glm_parts = function(){
+			private$shared(estimate_only = FALSE)
+			mod = private$cached_mod
+			n_on = if (is.null(mod)) NA_integer_ else edi_binomial_mle_n_on_boundary(mod$X, mod$b, "identity")
+			if (length(n_on) == 1L && !is.na(n_on) && n_on > 0L) return(list(na_reason = "wald_mle_on_parameter_space_boundary"))
+			edi_wald_glm_parts_from_mod(private, private$cached_mod, classical_variance = edi_wald_glm_class_variance(private))
+		},
 		generate_mod = function(estimate_only = FALSE){
 			X_full = private$build_design_matrix()
 			attempt = private$fit_with_hardened_qr_column_dropping(
@@ -393,6 +373,36 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 				private$cached_values$likelihood_test_context = NULL
 			}
 			attempt[["fit"]]
+		},
+		# @description Likelihood-ratio confidence interval for \eqn{\beta_T} by test
+		#   inversion (find the set of \code{delta} not rejected at level
+		#   \code{alpha} by the likelihood-ratio test); see
+		#   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}} for the shared
+		#   inversion contract. If the underlying root-finding fails, returns
+		#   \code{NA} bounds and records a likelihood-ratio procedure failure; the
+		#   Wald estimate, standard error and \code{is_nonestimable()} are kept
+		#   (unless the Wald fit itself is unusable).
+		# @param alpha Two-sided miscoverage rate; the returned interval targets
+		#   \code{1 - alpha} coverage.
+		# @return A named numeric vector of length 2, the lower and upper bounds of the
+		#   \eqn{1 - \alpha} likelihood-ratio confidence interval for the risk difference (names are the
+		#   percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}). Both bounds are \code{NA_real_} when the
+		#   root-finding fails; the failure is recorded as a likelihood-ratio procedure failure.
+		compute_lik_ratio_confidence_interval_private = function(alpha = 0.05){
+			# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
+			# migration ladders): was `super$compute_lik_ratio_confidence_interval_private(...)`
+			# -- same super$-through-a-composed-class breakage as documented in
+			# inference_all_abstract_asymp_lik_std_mod_cache.R; replaced with the
+			# private impl InferenceAsympLik's own public method delegates to.
+			tryCatch(
+				private$compute_lik_ratio_confidence_interval_impl(alpha),
+				error = function(e){
+					edi_record_procedure_failure(self, private, "lik_ratio_confidence_interval_unavailable", stage = "se") # TODO-116 (2026-10-22)
+					ci = c(NA_real_, NA_real_)
+					names(ci) = edi_ci_names(alpha)
+					ci
+				}
+			)
 		}
 	)
 )
@@ -427,7 +437,7 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 #' not the observed information, which the score test uses (a documented
 #' exception to the package's observed-information rule for Wald standard
 #' errors). The same standard error is used by every Wald interval and
-#' p-value (\code{compute_asymp_*()} and \code{compute_wald_*()}) and by
+#' p-value (\code{compute_ci()}/\code{compute_pval()} with \code{edi_wald()}) and by
 #' \code{InferenceSuite}'s \code{se} column. Validity requires the additive risk-difference
 #' model to be correctly specified over the covariate range actually observed
 #' (an identity-link fit can be well-behaved in-sample yet imply
@@ -435,7 +445,7 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 #'
 #' \strong{Estimand.} Composes
 #' \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}}
-#' (\code{set_estimand()}/\code{get_estimand()}/\code{get_supported_estimands()}).
+#' (the verbs' \code{estimand} argument, \code{attr(result, "estimand")} and \code{get_supported_estimands()}).
 #' \code{estimand = "marginal_mean_diff"} is supported for API consistency
 #' with the other GLM families, but \strong{it is algebraically identical to
 #' the default \code{estimand = "conditional"} for this class}: the
@@ -513,6 +523,21 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @eval rd_small_sample_section("InferenceIncidBinomialIdentityRiskDiff")
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here \eqn{r_i = (y_i - \hat\mu_i) / (\hat\mu_i (1 - \hat\mu_i))} at the
+#' constrained identity-link binomial fit of \eqn{Y} on the intercept and
+#' covariates (the class's kernel); the risk difference is \eqn{\beta_T} under
+#' both estimands. A unit whose null mean is on a bound (\eqn{y_i = 1} at 1,
+#' \eqn{y_i = 0} at 0) gets the one-sided derivative \eqn{\pm 1}; the test
+#' stays exact.
 #' @export
 InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 	classname = "InferenceIncidBinomialIdentityRiskDiff",
@@ -529,12 +554,16 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_rand_two_sided_pval",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type", "compute_estimate_with_bootstrap_weights",
-			"compute_lik_ratio_confidence_interval"
+			"compute_estimate", 
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"set_testing_type_private",
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"get_supported_testing_types_private",
+			"compute_lik_ratio_confidence_interval_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
 			"generate_mod", "get_likelihood_test_spec",
@@ -551,12 +580,11 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		)
 	),
 	public = list(
-		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval,
 		#' @description Fits the identity-link binomial regression model by
 		#'   maximum likelihood. Under the default \code{estimand =
 		#'   "conditional"}, returns \eqn{\hat\beta_T}, the risk difference
-		#'   coefficient. Under \code{estimand = "marginal_mean_diff"} (set via
-		#'   \code{set_estimand()}), returns the g-computation marginal risk
+		#'   coefficient. Under \code{estimand = "marginal_mean_diff"} (given by
+		#'   the call's \code{estimand} argument), returns the g-computation marginal risk
 		#'   difference — see the class-level \code{@details} for why this is
 		#'   algebraically identical to the conditional estimate for this
 		#'   family. The underlying model fit is identical either way (a pure
@@ -570,36 +598,15 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			compute_cached_mean_difference_estimate(self, private, estimate_only,
 				function(mod) mod$j_treat %||% 2L, function(mod) mod$ssq_b_j)
-		},
-		#' @description Wald confidence interval, dispatched by
-		#'   \code{testing_type} for the conditional estimand; under a
-		#'   marginal estimand \code{testing_type} is always \code{"wald"} (the
-		#'   only value \code{set_estimand()} permits there). Calls
-		#'   \code{self$compute_estimate()} first (not \code{private$shared()}
-		#'   directly) so the estimand-aware cache is always current
-		#'   regardless of call order.
-		#' @param alpha Two-sided miscoverage rate; the returned interval
-		#'   targets \code{1 - alpha} coverage.
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			compute_mean_difference_estimand_ci(self, private, alpha,
-				lik_ratio = self$compute_lik_ratio_confidence_interval(alpha))
-		},
-		#' @description Wald two-sided p-value, dispatched by
-		#'   \code{testing_type} exactly as
-		#'   \code{compute_asymp_confidence_interval()}; see that method's
-		#'   description for the marginal-estimand always-Wald note.
-		#' @param delta Null treatment-effect value under the current estimand
-		#'   (both scales coincide for this family — see the class-level
-		#'   \code{@details}).
-		#' @template return-asymp-two-sided-pval
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			compute_mean_difference_estimand_pval(self, private, delta)
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-4): the score randomization hook read by
+		# the shared compute_score_rand_pval(). Null fit: the constrained identity-link binomial regression of y on
+		# [1 | X] (no treatment column, the class's kernel); r_i = (y_i - mu_i) / (mu_i (1 - mu_i)) (C++
+		# incidence_null_unit_scores_cpp()). A unit whose null mean sits on a bound (y = 1 at mu = 1, y = 0 at mu = 0)
+		# scores 1 / -1, the one-sided derivative. The risk difference is beta_T under both estimands.
+		rand_score_residuals = function() count_rand_score_cached(private, "incid_identity_binomial", function() incidence_rand_score_glm(private, "identity")),
 		# 2026-08-24 (marginal_estimand_report.md TODO-9): every class
 		# composing MarginalEstimand supports only "conditional" by default;
 		# overridden here for estimand-API consistency with the other GLM
@@ -649,6 +656,34 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		compute_marginal_estimand_estimate = function(estimand, estimate_only = FALSE){
 			cache_delta_method_marginal_estimate(private, private$cached_mod,
 				private$identity_binomial_marginal_functional, estimate_only, reason_prefix = "identity_binomial")
+		},
+		compute_rand_two_sided_pval_private = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private,
+		# @description Wald confidence interval, dispatched by
+		#   \code{testing_type} for the conditional estimand; under a
+		#   marginal estimand \code{testing_type} is always \code{"wald"} (the
+		#   only value \code{set_estimand()} permits there). Calls
+		#   \code{self$compute_estimate()} first (not \code{private$shared()}
+		#   directly) so the estimand-aware cache is always current
+		#   regardless of call order.
+		# @param alpha Two-sided miscoverage rate; the returned interval
+		#   targets \code{1 - alpha} coverage.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			compute_mean_difference_estimand_ci(self, private, alpha,
+				lik_ratio = private$compute_lik_ratio_confidence_interval_private(alpha))
+		},
+		# @description Wald two-sided p-value, dispatched by
+		#   \code{testing_type} exactly as
+		#   \code{compute_asymp_confidence_interval()}; see that method's
+		#   description for the marginal-estimand always-Wald note.
+		# @param delta Null treatment-effect value under the current estimand
+		#   (both scales coincide for this family — see the class-level
+		#   \code{@details}).
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			compute_mean_difference_estimand_pval(self, private, delta)
 		}
 	)
 )

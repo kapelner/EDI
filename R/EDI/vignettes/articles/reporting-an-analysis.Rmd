@@ -58,8 +58,9 @@ response, and `run_all_inference()` fits them. Here it is restricted to the thre
 mean-difference estimators (the unadjusted difference in means, OLS adjusted for
 the covariates, and Lin's interacted regression) and to three procedures: the
 Wald interval and test, the randomization test and interval, and the percentile
-bootstrap. `compute_conf_intervals = TRUE` asks for intervals as well as
-p-values; the default computes p-values only. The suite streams each row as it
+bootstrap. Each procedure gives an estimate, its standard error, a p-value
+and an interval (`quantities = c("estimate", "se", "pval")` would skip the
+intervals). The suite streams each row as it
 finishes; that live output is hidden here and the finished results are printed
 instead.
 
@@ -69,8 +70,8 @@ suite = InferenceSuite$new(des)
 res = suite$run_all_inference(
   screen = TRUE, plots = FALSE, num_cores = 1L,
   classes = c("InferenceAllSimpleAverageDiff", "InferenceContinOLS", "InferenceContinLin"),
-  procedures = list(edi_wald(), edi_randomization(), edi_bootstrap(type = "percentile")),
-  compute_conf_intervals = TRUE
+  procedures = list(wald = edi_wald(), rand = edi_randomization(),
+                    bootstrap = edi_bootstrap(type = "percentile"))
 )
 ```
 
@@ -87,20 +88,23 @@ does not belong in a results table as one (the
 
 ### From the suite
 
-`res$results_table` is a plain `data.frame`, one row per class and procedure, with
-the estimate, interval (`ci_a`, `ci_b`), p-value and the procedure's validity
-regime. Pick the columns you need:
+`suite$get_results(wide = TRUE)` is a plain `data.frame`, one row per class and
+request, with the estimate, interval (`ci_lower`, `ci_upper`), p-value and the
+procedure's validity regime. Pick the columns you need:
 
 ```{r suite-table}
-tab = res$results_table[, c("inference_class", "method", "type", "estimate",
-                            "ci_a", "ci_b", "pval", "regime")]
+wide = suite$get_results(wide = TRUE)
+tab = wide[, c("inference_class", "request", "estimate", "ci_lower", "ci_upper",
+               "pval", "regime")]
 tab
 ```
 
-`type` is filled in only for the resampling procedures that come in several
-flavors (here the percentile bootstrap) and is `NA` for the others. Several
-p-values equal 0.00399, which is 2/501: the smallest value the suite's
-default 501 randomization or bootstrap draws can give (more on this below).
+`request` is the name given in `procedures`. Behind the wide view, `res$results`
+(also `suite$get_results()`) keeps one row per call (estimate, SE, p-value, CI),
+each with the exact procedure that ran (`procedure`, every default filled in),
+its `status` and any warnings. Several p-values equal 0.00399, which is 2/501:
+the smallest value the suite's default 501 randomization or bootstrap draws can
+give (more on this below).
 
 ### From one inference object
 

@@ -51,7 +51,7 @@ na_arg_build = function(cn) {
 # Calls inf[[method]] with `arg` = NA (plus small B / r). Returns "error" with
 # the message, or "returned".
 na_arg_call = function(inf, method, arg, fm) {
-	f = inf[[method]]
+	f = edi_test_removed_method(inf, method)
 	args = stats::setNames(list(NA_real_), arg)
 	if ("B" %in% fm) args$B = 11L
 	if ("r" %in% fm) args$r = 11L
@@ -79,12 +79,13 @@ test_that("inference intervals and p-values reject missing test arguments", {
 		}
 		expect_false(is.null(inf), info = paste(cn, "has no fixture"))
 		if (is.null(inf)) next
-		meths = grep("^compute_.*(confidence_interval|pval)", names(inf), value = TRUE)
+		meths = grep("^compute_.*(confidence_interval|pval)", edi_test_procedure_method_names(inf), value = TRUE)
 		for (m in meths) {
-			method = inf[[m]]
+			method = edi_test_removed_method(inf, m)
 			component = attr(method, "inference_lazy_component_stub", exact = TRUE)
 			if (!is.null(component)) {
-				method = EDI:::get_lazy_component_dispatch(component, cn)$public[[m]]
+				d = EDI:::get_lazy_component_dispatch(component, cn)
+				method = d$public[[m]] %||% d$private[[edi_test_private_name(m)]]
 			}
 			if (!is.function(method)) next
 			for (arg in intersect(c("alpha", "delta", "pval_epsilon"), names(formals(method)))) {
@@ -117,16 +118,21 @@ test_that("tau, acc, delta_0 and root_tolerance reject NA", {
 	expect_error(fisher_priv$get_exact_fisher_htest(alpha = NA_real_), "missing values")
 
 	pois = InferenceCountPoisson$new(fx$bern_count, verbose = FALSE)
-	expect_error(pois$compute_ci(procedure = edi_param_bootstrap(B = 39L), control = edi_control(numerics = edi_numerics(root_tolerance = NA_real_))), "missing values")
+	# v1.1.0-TODO-299: root_tolerance is edi_numerics(root_tolerance = ) (DECISION-v1.1.0-TODO-299k); NA is refused there.
+	err = expect_error(pois$compute_ci(procedure = edi_param_bootstrap(statistic = "lik_ratio", B = 39L),
+		control = edi_control(numerics = edi_numerics(root_tolerance = NA_real_))), class = "edi_invalid_argument")
+	expect_identical(err$argument, "root_tolerance")
 })
 
 test_that("open unit interval guards name the invalid probability", {
 	fx = na_arg_fixtures()
 	for (inf in list(InferenceContinOLS$new(fx$bern_continuous),
 		InferenceOrdinalPropOddsRegr$new(fx$bern_ordinal), InferenceOrdinalRidit$new(fx$bern_ordinal))) {
+		# v1.1.0-TODO-299: the verb checks alpha before any class code: classed edi_invalid_argument naming the argument.
 		for (alpha in c(0, 1, 1.5)) {
-			expect_error(inf$compute_ci(alpha = alpha, procedure = edi_wald()),
-				paste0("alpha must be strictly between 0 and 1 (got ", alpha, ")."), fixed = TRUE)
+			err = expect_error(inf$compute_ci(alpha = alpha, procedure = edi_wald()), class = "edi_invalid_argument")
+			expect_identical(err$argument, "alpha")
+			expect_match(conditionMessage(err), paste0("invalid `alpha` = ", alpha), fixed = TRUE)
 		}
 	}
 	expect_error(InferenceContinQuantileRegr$new(fx$bern_continuous, tau = 1),

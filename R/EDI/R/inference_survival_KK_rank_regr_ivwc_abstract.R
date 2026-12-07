@@ -41,15 +41,13 @@ SurvivalKKRankRegrIVWCSource = list(
 		#'   design's imputed covariates.
 		#' @param verbose  		Whether to print progress messages.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
 			# The old abstract's initialize took a smart_cold_start_default
 			# parameter, but the concrete leaf's delegating initialize never
 			# exposed it, so it was always NULL; the merged signature keeps the
 			# leaf's (public API) shape and pins NULL explicitly below.
 			smart_cold_start_default = NULL
-			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				if (!check_package_installed("aftgee")) {
 					stop("Package 'aftgee' is required for ", class(self)[1], ". Please install it.")
@@ -67,32 +65,6 @@ SurvivalKKRankRegrIVWCSource = list(
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
-		},
-		#' @description Uses the shared asymptotic confidence-interval contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param alpha                                   The confidence level in the computed
-		#'   confidence interval is 1 - \code{alpha}. The default is 0.05.
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			edi_asymp_ci_from_shared_s_and_df(private, alpha)
-		},
-		#' @description Compute the survival rank-regression asymptotic p-value for
-		#'   the treatment effect using the fitted rank-regression estimate and
-		#'   standard error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param delta                                   The null difference to test against.
-		#'   Zero (the default) tests for any treatment effect at all; any finite value is tested.
-		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the
-		#'   treatment effect equals \code{delta}, or \code{NA_real_} when it cannot be computed.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			# v1.1.0-TODO-291: the Wald statistic is (beta_hat_T - delta) / s_beta_hat_T for any delta; this used to
-			# refuse a nonzero delta (an error with assertions on, a bare NA with them off).
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	private = list(
@@ -391,6 +363,32 @@ SurvivalKKRankRegrIVWCSource = list(
 			se   = if (need_variance) private$extract_term_se(mod, "w") else NA_real_
 			private$cached_values$beta_T_reservoir     = if (is.finite(beta) && abs(beta) <= private$max_abs_reasonable_coef) beta else NA_real_
 			if (need_variance) private$cached_values$ssq_beta_T_reservoir = if (is.finite(se) && se > 0 && se <= private$max_abs_reasonable_coef) se^2 else NA_real_
+		},
+		# @description Uses the shared asymptotic confidence-interval contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param alpha                                   The confidence level in the computed
+		#   confidence interval is 1 - \code{alpha}. The default is 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
+		},
+		# @description Compute the survival rank-regression asymptotic p-value for
+		#   the treatment effect using the fitted rank-regression estimate and
+		#   standard error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param delta                                   The null difference to test against.
+		#   Zero (the default) tests for any treatment effect at all; any finite value is tested.
+		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the
+		#   treatment effect equals \code{delta}, or \code{NA_real_} when it cannot be computed.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared()
+			# v1.1.0-TODO-291: the Wald statistic is (beta_hat_T - delta) / s_beta_hat_T for any delta; this used to
+			# refuse a nonzero delta (an error with assertions on, a bare NA with them off).
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	)
 )

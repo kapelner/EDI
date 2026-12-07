@@ -18,7 +18,7 @@ fx <- function(...) {
 	args = list(
 		response_type = "continuous", design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_procedures = "wald", inference_quantities = "ci",
+		inference_procedures = "wald", quantities = c("estimate", "ci"),
 		n = 20L, p = 1L, Nrep_W = 1L, Nrep_Y_w = 1L, betaT = 0,
 		results_filename = tempfile(fileext = ".csv"), verbose = FALSE
 	)

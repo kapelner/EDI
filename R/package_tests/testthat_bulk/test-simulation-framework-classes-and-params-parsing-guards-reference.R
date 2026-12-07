@@ -60,10 +60,11 @@ test_that("the removed inference_types_and_params errors (edi_defunct_argument) 
 	expect_error(mk(inference_types_and_params = "not a list"), "inference_procedures", fixed = TRUE)
 })
 
-test_that("inference_procedures must be NULL or a list of specs, inference_quantities pval / ci", {
+test_that("inference_procedures must be NULL or a list of specs, quantities among estimate / se / pval / ci; inference_quantities is defunct", {
 	expect_error(mk(inference_procedures = list(42)), class = "edi_invalid_argument")
 	expect_error(mk(inference_procedures = list("not_a_procedure")), class = "edi_invalid_argument")
-	expect_error(mk(inference_quantities = "power"), class = "edi_invalid_argument")
+	expect_error(mk(quantities = "power"), class = "edi_invalid_argument")
+	expect_error(mk(inference_quantities = "pval"), class = "edi_defunct_argument")
 	expect_error(mk(inference_procedures = list(edi_wald(), edi_wald(df = 5))), class = "edi_invalid_argument")
 })
 
@@ -71,7 +72,7 @@ test_that("valid, well-formed classes-and-params arguments construct without err
 	expect_no_error(mk(
 		design_classes_and_params = list(DesignFixedBernoulli = list(prob_T = 0.5)),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff = list()),
-		inference_procedures = "wald", inference_quantities = c("pval", "ci")
+		inference_procedures = "wald", quantities = c("estimate", "pval", "ci")
 	))
 })
 
@@ -91,7 +92,7 @@ test_that("planning preserves the original design constructor error", {
 		mk(
 			design_classes_and_params = designs,
 			inference_classes_and_params = list(InferenceAllSimpleAverageDiff = list()),
-			inference_procedures = "wald", inference_quantities = "pval",
+			inference_procedures = "wald", quantities = c("estimate", "pval"),
 			stop_on_error = stop_on_error, num_cores = 1L
 		)
 	}

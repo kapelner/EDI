@@ -21,10 +21,8 @@ IncidenceLogBinomialLikelihoodSource = list(
 		#' @param harden                Whether to apply robustness measures.
 		#' @param max_abs_reasonable_coef Cap for reasonable log-binomial coefficients.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE, max_abs_reasonable_coef = 25, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, harden = harden, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE, max_abs_reasonable_coef = 25){
+			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, harden = harden, smart_cold_start_default = smart_cold_start_default)
 			private$max_abs_reasonable_coef = max_abs_reasonable_coef
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
@@ -100,155 +98,14 @@ IncidenceLogBinomialLikelihoodSource = list(
 			private$cached_values$s_beta_hat_T = if (!is.null(ssq) && is.finite(ssq) && ssq > 0) sqrt(ssq) else NA_real_
 			private$cached_values$df = NA_real_
 			private$cached_values$beta_hat_T
-		},
-		#' @description Asymptotic confidence interval for \eqn{\beta_T} under the
-		#'   current testing type. For \code{testing_type = "wald"} this is the Wald
-		#'   interval, EXCEPT when the full-data MLE is on the boundary of the
-		#'   parameter space (some fitted probability \eqn{\exp(X\hat\beta) = 1}):
-		#'   the inverse Fisher information is then too small and the interval too
-		#'   narrow, so \code{NA} bounds are returned with a classed warning
-		#'   \code{edi_wald_mle_boundary_unavailable} pointing to the
-		#'   likelihood-ratio interval. Other testing types are
-		#'   unchanged.
-		#' @param alpha Two-sided miscoverage rate; the returned interval targets
-		#'   \code{1 - alpha} coverage.
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			if (private$testing_type == "wald") {
-				if (edi_log_binomial_wald_unavailable_at_boundary(self, private)) return(edi_log_binomial_na_ci(alpha))
-				private$shared(estimate_only = FALSE)
-				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
-					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
-				}
-			}
-			# Same dispatch as StandardModelCache's compute_asymp_confidence_interval().
-			edi_likelihood_asymp_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha), unsupported = NULL)
-		},
-		#' @description Asymptotic two-sided p-value for \eqn{H_0: \beta_T =
-		#'   \delta} under the current testing type. For \code{testing_type =
-		#'   "wald"} this is \code{NA} (with the
-		#'   \code{edi_wald_mle_boundary_unavailable} warning) when the full-data MLE
-		#'   is on the \eqn{\exp(X\beta) \le 1} boundary; see
-		#'   \code{compute_asymp_confidence_interval()}.
-		#' @param delta Null value of \eqn{\beta_T} (log risk ratio). Default 0.
-		#' @template return-asymp-two-sided-pval
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (private$testing_type == "wald") {
-				if (edi_log_binomial_wald_unavailable_at_boundary(self, private)) return(NA_real_)
-				private$shared(estimate_only = FALSE)
-				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
-					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
-				}
-			}
-			edi_likelihood_asymp_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta), unsupported = NULL)
-		},
-		#' @description Wald confidence interval for \eqn{\beta_T}; \code{NA}
-		#'   bounds (with the \code{edi_wald_mle_boundary_unavailable} warning)
-		#'   when the full-data MLE is on the \eqn{\exp(X\beta) \le 1} boundary.
-		#'   Use \code{compute_lik_ratio_confidence_interval()} there.
-		#' @param alpha Two-sided miscoverage rate; the returned interval targets
-		#'   \code{1 - alpha} coverage.
-		#' @template return-asymp-confidence-interval
-		compute_wald_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
-			if (should_run_asserts()) {
-				assert_open_unit_interval(alpha)
-			}
-			if (edi_log_binomial_wald_unavailable_at_boundary(self, private)) return(edi_log_binomial_na_ci(alpha))
-			private$compute_wald_confidence_interval_impl(alpha)
-		},
-		#' @description Wald two-sided p-value for \eqn{H_0: \beta_T = \delta};
-		#'   \code{NA} (with the \code{edi_wald_mle_boundary_unavailable} warning)
-		#'   when the full-data MLE is on the \eqn{\exp(X\beta) \le 1} boundary.
-		#' @param delta Null value of \eqn{\beta_T} (log risk ratio). Default 0.
-		#' @template return-asymp-two-sided-pval
-		compute_wald_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
-			if (edi_log_binomial_wald_unavailable_at_boundary(self, private)) return(NA_real_)
-			private$compute_wald_two_sided_pval_impl(delta)
-		},
-		#' @description Score confidence interval for \eqn{\beta_T} by test inversion
-		#'   of the score test (find the set of \code{delta} not rejected at level
-		#'   \code{alpha}); see \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}
-		#'   for the shared inversion contract. If the underlying root-finding
-		#'   fails or degenerates, returns \code{NA} bounds and records a score
-		#'   procedure failure; the Wald estimate, standard error and
-		#'   \code{is_nonestimable()} are kept (unless the Wald fit itself is
-		#'   unusable).
-		#' @param alpha Two-sided miscoverage rate; the returned interval targets
-		#'   \code{1 - alpha} coverage.
-		#' @return A numeric vector of length 2, the lower and upper bounds of the score-test
-		#'   \eqn{1 - \alpha} confidence interval for the log risk ratio. When the interval cannot be
-		#'   computed both bounds are \code{NA_real_}, still named by percentile (\code{"2.5\%"} and \code{"97.5\%"} at \code{alpha = 0.05}), and the failure is recorded.
-		compute_score_confidence_interval = function(alpha = 0.05){
-			# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
-			# migration ladders): was `super$compute_score_confidence_interval(...)`,
-			# relying on classic R6 inheritance reaching InferenceAsympLik's real
-			# implementation. Composed classes have no such `super$` chain --
-			# calling the same private impl InferenceAsympLik's own public method
-			# delegates to directly (see that file's compute_score_confidence_
-			# interval) is the behavior-preserving replacement; same fix shape as
-			# the identical StandardModelCacheSource super$ breakage documented in
-			# inference_all_abstract_asymp_lik_std_mod_cache.R.
-			ci = tryCatch(
-				private$compute_score_confidence_interval_impl(alpha),
-				error = function(e){
-					msg = if (length(e$message) == 0L) "" else e$message
-					if (grepl("'names' attribute", msg, fixed = TRUE) ||
-					    grepl("must be the same length as the vector", msg, fixed = TRUE)) {
-						edi_record_procedure_failure(self, private, "score_confidence_interval_unavailable", stage = "se") # TODO-116 (2026-10-22)
-						return(edi_na_ci(alpha))
-					}
-					stop(e)
-				}
-			)
-			if (length(ci) < 2L || !all(is.finite(ci[1:2]))) {
-				edi_record_procedure_failure(self, private, "score_confidence_interval_unavailable", stage = "se") # TODO-116 (2026-10-22)
-				return(edi_na_ci(alpha))
-			}
-			ci
-		},
-		#' @description Gradient confidence interval for \eqn{\beta_T} by test
-		#'   inversion of the gradient test; see
-		#'   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}} for the shared
-		#'   inversion contract. If gradient inversion gives no usable interval
-		#'   (e.g. the gradient test is undefined at a null fit on the
-		#'   \eqn{\exp(X\beta) \le 1} boundary), the likelihood-ratio interval is
-		#'   returned instead, with a warning of class
-		#'   \code{edi_lik_ci_lik_ratio_fallback}. If that also fails or
-		#'   degenerates, returns \code{NA} bounds and records a gradient procedure
-		#'   failure; the Wald estimate, standard error and \code{is_nonestimable()}
-		#'   are kept (unless the Wald fit itself is unusable).
-		#' @param alpha Two-sided miscoverage rate; the returned interval targets
-		#'   \code{1 - alpha} coverage.
-		#' @return A numeric vector of length 2, the lower and upper bounds of the gradient-test
-		#'   \eqn{1 - \alpha} confidence interval for the log risk ratio. When the interval cannot be
-		#'   computed both bounds are \code{NA_real_}, still named by percentile (\code{"2.5\%"} and \code{"97.5\%"} at \code{alpha = 0.05}), and the failure is recorded.
-		compute_gradient_confidence_interval = function(alpha = 0.05){
-			# See compute_score_confidence_interval()'s comment above -- same
-			# super$ fix, same reason.
-			ci = tryCatch(
-				private$compute_gradient_confidence_interval_impl(alpha),
-				error = function(e){
-					msg = if (length(e$message) == 0L) "" else e$message
-					if (grepl("'names' attribute", msg, fixed = TRUE) ||
-					    grepl("must be the same length as the vector", msg, fixed = TRUE)) {
-						edi_record_procedure_failure(self, private, "gradient_confidence_interval_unavailable", stage = "se") # TODO-116 (2026-10-22)
-						return(edi_na_ci(alpha))
-					}
-					stop(e)
-				}
-			)
-			if (length(ci) < 2L || !all(is.finite(ci[1:2]))) {
-				edi_record_procedure_failure(self, private, "gradient_confidence_interval_unavailable", stage = "se") # TODO-116 (2026-10-22)
-				return(edi_na_ci(alpha))
-			}
-			ci
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-4): the score randomization hook read by
+		# the shared compute_score_rand_pval(). Null fit: the constrained log-binomial regression of y on [1 | X] (no
+		# treatment column, the class's kernel); r_i = (y_i - mu_i) / (1 - mu_i) (C++ incidence_null_unit_scores_cpp()). A
+		# unit whose null mean sits on the bound mu = 1 (necessarily y = 1) scores 1, the one-sided derivative.
+		rand_score_residuals = function() count_rand_score_cached(private, "incid_log_binomial", function() incidence_rand_score_glm(private, "log")),
 		# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
 		# migration ladders): see inference_incid_log_regr_private's cached_mod
 		# entry (inference_incidence_logit.R) for the full explanation.
@@ -537,6 +394,16 @@ IncidenceLogBinomialLikelihoodSource = list(
 				}
 			)
 		},
+		# v1.1.0-TODO-294 TODO-4: the fit behind edi_wald(se = <"classical", HC, CR>): its C++ sandwich_parts and the
+		# treatment column, for the C++ sandwich engine (edi_unified_wald_glm_sandwich_fit(), helper_robust_sandwich.R).
+		# "classical" is the class's own model-based SE. At a boundary MLE every type is NA, as the class's own Wald
+		# (edi_log_binomial_wald_unavailable_at_boundary(), TODO-179).
+		wald_glm_parts = function(){
+			private$shared(estimate_only = FALSE)
+			n_on = private$cached_values$logbin_mle_n_on_boundary
+			if (length(n_on) == 1L && !is.na(n_on) && n_on > 0L) return(list(na_reason = "wald_mle_on_parameter_space_boundary"))
+			edi_wald_glm_parts_from_mod(private, private$cached_mod, classical_variance = edi_wald_glm_class_variance(private))
+		},
 		generate_mod = function(estimate_only = FALSE){
 			# v1.0.7-TODO-145: an arm with no events has an infinite log-risk-ratio
 			# MLE (the fit already failed there); name that reason, which the shared
@@ -562,7 +429,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 				private$logbin_X_cov_cache = X_data
 			}
 			X_full = private$logbin_X_full_cache
-			
+
 			if (!private$harden) {
 				ws_args = private$logbin_feasible_warm_start_args(X_full, private$get_backend_warm_start_args(ncol(X_full)))
 				if (estimate_only) {
@@ -686,6 +553,152 @@ IncidenceLogBinomialLikelihoodSource = list(
 			} else {
 				cbind(`(Intercept)` = 1, treatment = private$w, X_data)
 			}
+		},
+		# @description Asymptotic confidence interval for \eqn{\beta_T} under the
+		#   current testing type. For \code{testing_type = "wald"} this is the Wald
+		#   interval, EXCEPT when the full-data MLE is on the boundary of the
+		#   parameter space (some fitted probability \eqn{\exp(X\hat\beta) = 1}):
+		#   the inverse Fisher information is then too small and the interval too
+		#   narrow, so \code{NA} bounds are returned with a classed warning
+		#   \code{edi_wald_mle_boundary_unavailable} pointing to the
+		#   likelihood-ratio interval. Other testing types are
+		#   unchanged.
+		# @param alpha Two-sided miscoverage rate; the returned interval targets
+		#   \code{1 - alpha} coverage.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (private$testing_type == "wald") {
+				if (edi_log_binomial_wald_unavailable_at_boundary(self, private)) return(edi_log_binomial_na_ci(alpha))
+				private$shared(estimate_only = FALSE)
+				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
+					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
+				}
+			}
+			# Same dispatch as StandardModelCache's compute_asymp_confidence_interval().
+			edi_likelihood_asymp_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha), unsupported = NULL)
+		},
+		# @description Asymptotic two-sided p-value for \eqn{H_0: \beta_T =
+		#   \delta} under the current testing type. For \code{testing_type =
+		#   "wald"} this is \code{NA} (with the
+		#   \code{edi_wald_mle_boundary_unavailable} warning) when the full-data MLE
+		#   is on the \eqn{\exp(X\beta) \le 1} boundary; see
+		#   \code{compute_asymp_confidence_interval()}.
+		# @param delta Null value of \eqn{\beta_T} (log risk ratio). Default 0.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (private$testing_type == "wald") {
+				if (edi_log_binomial_wald_unavailable_at_boundary(self, private)) return(NA_real_)
+				private$shared(estimate_only = FALSE)
+				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
+					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
+				}
+			}
+			edi_likelihood_asymp_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta), unsupported = NULL)
+		},
+		# @description Wald confidence interval for \eqn{\beta_T}; \code{NA}
+		#   bounds (with the \code{edi_wald_mle_boundary_unavailable} warning)
+		#   when the full-data MLE is on the \eqn{\exp(X\beta) \le 1} boundary.
+		#   Use \code{compute_lik_ratio_confidence_interval()} there.
+		# @param alpha Two-sided miscoverage rate; the returned interval targets
+		#   \code{1 - alpha} coverage.
+		# @template return-asymp-confidence-interval
+		compute_wald_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			if (edi_log_binomial_wald_unavailable_at_boundary(self, private)) return(edi_log_binomial_na_ci(alpha))
+			private$compute_wald_confidence_interval_impl(alpha)
+		},
+		# @description Wald two-sided p-value for \eqn{H_0: \beta_T = \delta};
+		#   \code{NA} (with the \code{edi_wald_mle_boundary_unavailable} warning)
+		#   when the full-data MLE is on the \eqn{\exp(X\beta) \le 1} boundary.
+		# @param delta Null value of \eqn{\beta_T} (log risk ratio). Default 0.
+		# @template return-asymp-two-sided-pval
+		compute_wald_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
+			if (edi_log_binomial_wald_unavailable_at_boundary(self, private)) return(NA_real_)
+			private$compute_wald_two_sided_pval_impl(delta)
+		},
+		# @description Score confidence interval for \eqn{\beta_T} by test inversion
+		#   of the score test (find the set of \code{delta} not rejected at level
+		#   \code{alpha}); see \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}
+		#   for the shared inversion contract. If the underlying root-finding
+		#   fails or degenerates, returns \code{NA} bounds and records a score
+		#   procedure failure; the Wald estimate, standard error and
+		#   \code{is_nonestimable()} are kept (unless the Wald fit itself is
+		#   unusable).
+		# @param alpha Two-sided miscoverage rate; the returned interval targets
+		#   \code{1 - alpha} coverage.
+		# @return A numeric vector of length 2, the lower and upper bounds of the score-test
+		#   \eqn{1 - \alpha} confidence interval for the log risk ratio. When the interval cannot be
+		#   computed both bounds are \code{NA_real_}, still named by percentile (\code{"2.5\%"} and \code{"97.5\%"} at \code{alpha = 0.05}), and the failure is recorded.
+		compute_score_confidence_interval_private = function(alpha = 0.05){
+			# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
+			# migration ladders): was `super$compute_score_confidence_interval_private(...)`,
+			# relying on classic R6 inheritance reaching InferenceAsympLik's real
+			# implementation. Composed classes have no such `super$` chain --
+			# calling the same private impl InferenceAsympLik's own public method
+			# delegates to directly (see that file's compute_score_confidence_
+			# interval) is the behavior-preserving replacement; same fix shape as
+			# the identical StandardModelCacheSource super$ breakage documented in
+			# inference_all_abstract_asymp_lik_std_mod_cache.R.
+			ci = tryCatch(
+				private$compute_score_confidence_interval_impl(alpha),
+				error = function(e){
+					msg = if (length(e$message) == 0L) "" else e$message
+					if (grepl("'names' attribute", msg, fixed = TRUE) ||
+					    grepl("must be the same length as the vector", msg, fixed = TRUE)) {
+						edi_record_procedure_failure(self, private, "score_confidence_interval_unavailable", stage = "se") # TODO-116 (2026-10-22)
+						return(edi_na_ci(alpha))
+					}
+					stop(e)
+				}
+			)
+			if (length(ci) < 2L || !all(is.finite(ci[1:2]))) {
+				edi_record_procedure_failure(self, private, "score_confidence_interval_unavailable", stage = "se") # TODO-116 (2026-10-22)
+				return(edi_na_ci(alpha))
+			}
+			ci
+		},
+		# @description Gradient confidence interval for \eqn{\beta_T} by test
+		#   inversion of the gradient test; see
+		#   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}} for the shared
+		#   inversion contract. If gradient inversion gives no usable interval
+		#   (e.g. the gradient test is undefined at a null fit on the
+		#   \eqn{\exp(X\beta) \le 1} boundary), the likelihood-ratio interval is
+		#   returned instead, with a warning of class
+		#   \code{edi_lik_ci_lik_ratio_fallback}. If that also fails or
+		#   degenerates, returns \code{NA} bounds and records a gradient procedure
+		#   failure; the Wald estimate, standard error and \code{is_nonestimable()}
+		#   are kept (unless the Wald fit itself is unusable).
+		# @param alpha Two-sided miscoverage rate; the returned interval targets
+		#   \code{1 - alpha} coverage.
+		# @return A numeric vector of length 2, the lower and upper bounds of the gradient-test
+		#   \eqn{1 - \alpha} confidence interval for the log risk ratio. When the interval cannot be
+		#   computed both bounds are \code{NA_real_}, still named by percentile (\code{"2.5\%"} and \code{"97.5\%"} at \code{alpha = 0.05}), and the failure is recorded.
+		compute_gradient_confidence_interval_private = function(alpha = 0.05){
+			# See compute_score_confidence_interval()'s comment above -- same
+			# super$ fix, same reason.
+			ci = tryCatch(
+				private$compute_gradient_confidence_interval_impl(alpha),
+				error = function(e){
+					msg = if (length(e$message) == 0L) "" else e$message
+					if (grepl("'names' attribute", msg, fixed = TRUE) ||
+					    grepl("must be the same length as the vector", msg, fixed = TRUE)) {
+						edi_record_procedure_failure(self, private, "gradient_confidence_interval_unavailable", stage = "se") # TODO-116 (2026-10-22)
+						return(edi_na_ci(alpha))
+					}
+					stop(e)
+				}
+			)
+			if (length(ci) < 2L || !all(is.finite(ci[1:2]))) {
+				edi_record_procedure_failure(self, private, "gradient_confidence_interval_unavailable", stage = "se") # TODO-116 (2026-10-22)
+				return(edi_na_ci(alpha))
+			}
+			ci
 		}
 	)
 )
@@ -729,16 +742,15 @@ IncidenceLogBinomialLikelihoodSource = list(
 #' not the observed information, which the score test uses (a documented
 #' exception to the package's observed-information rule for Wald standard
 #' errors). The same standard error is used by every Wald interval and p-value
-#' (\code{compute_asymp_*()} and \code{compute_wald_*()}) and by
+#' (\code{compute_ci()}/\code{compute_pval()} with \code{edi_wald()}) and by
 #' \code{InferenceSuite}'s \code{se} column.
 #'
 #' \strong{Wald at a boundary MLE.} When the full-data MLE has a subject at
 #' fitted probability \eqn{\exp(X\hat\beta) = 1} (a linear predictor within
 #' \eqn{10^{-6}} of 0), the Wald p-value and Wald confidence interval
-#' (\code{compute_asymp_two_sided_pval()} /
-#' \code{compute_asymp_confidence_interval()} with \code{testing_type = "wald"},
-#' and \code{compute_wald_two_sided_pval()} /
-#' \code{compute_wald_confidence_interval()}) are \code{NA}. There the weight of
+#' (\code{compute_pval()} /
+#' \code{compute_ci()} with \code{procedure = edi_wald()})
+#' are \code{NA}. There the weight of
 #' the boundary subject is unbounded and the inverse Fisher information treats
 #' that direction as known, so the Wald standard error is too small (null
 #' simulations with five covariates: Wald size about 0.17 in boundary fits and
@@ -746,7 +758,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 #' the same). Every call that returns that NA warns once (\code{edi_wald_mle_boundary_unavailable},
 #' fields \code{testing_type}, \code{substitute = "lik_ratio"}, \code{reason},
 #' \code{n_on_boundary}) and points to the likelihood-ratio test and interval
-#' (\code{set_testing_type("lik_ratio")}). The estimate, its standard error and
+#' (\code{procedure = edi_asymp(test = "lik_ratio")}). The estimate, its standard error and
 #' \code{is_nonestimable()} are unchanged, and the reason is recorded under
 #' \code{"wald"} in the object's procedure-failure reasons. Boundary MLEs are
 #' common with several covariates at small n (most \code{~ .} fits with five
@@ -805,8 +817,8 @@ IncidenceLogBinomialLikelihoodSource = list(
 #' At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
 #' \emph{degenerate}: a treatment arm with no events (such fits already fail and return \code{NA}). Its log risk ratio then sits where the fitter stopped (about \eqn{\pm 20}),
 #' not in the sampling law the pivot estimates, so the draw is \code{NaN} in
-#' \code{approximate_subsampling_distribution_beta_hat_T()} and
-#' \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()} (also with \code{debug = TRUE})
+#' the \code{resampled_draws()} of the \code{edi_subsampling()} and
+#' \code{edi_bootstrap(m = "auto")} procedures
 #' and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8) of the \code{B} draws are usable (degenerate and failed draws both count against
 #' it), the subsampling / m-out-of-n p-value or interval is \code{NA} with reason
 #' \code{"subsampling_too_few_usable_draws_fraction"} or \code{"m_out_of_n_too_few_usable_draws_fraction"}
@@ -818,6 +830,26 @@ IncidenceLogBinomialLikelihoodSource = list(
 #' (equal-tailed) one. Null size at \eqn{n = 80} (200 data sets, \code{B = 199}, nominal 0.05, before and
 #' after): Wald 0.043; subsampling 0.025 to 0.020, m-out-of-n 0.015 to 0.020. The ordinary bootstrap is the better resampling method for this estimand.
 #' @eval rd_small_sample_section("InferenceIncidLogBinomial")
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here \eqn{r_i = (y_i - \hat\mu_i) / (1 - \hat\mu_i)} at the constrained
+#' log-binomial fit of \eqn{Y} on the intercept and covariates (the class's
+#' kernel). A null fit on the boundary \eqn{\hat\mu_i = 1} (only for
+#' \eqn{y_i = 1}) gives that unit the one-sided derivative 1; the test stays
+#' exact. If the constrained null fit fails the p-value is \code{NA} with a
+#' warning.
+#' Under separation (the treatment's maximum-likelihood estimate does not
+#' exist) the null fit still exists, so this p-value stays finite where the
+#' refit statistic is \code{NA}. Units the null fit separates (fitted mean
+#' numerically equal to \eqn{y}) score 0; if every unit is separated the
+#' p-value is 1.
 #' @export
 InferenceIncidLogBinomial = define_inference_class(
 	classname = "InferenceIncidLogBinomial",
@@ -833,13 +865,19 @@ InferenceIncidLogBinomial = define_inference_class(
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_rand_two_sided_pval",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type", "compute_estimate_with_bootstrap_weights",
-			"compute_score_confidence_interval", "compute_gradient_confidence_interval",
-			"compute_wald_confidence_interval", "compute_wald_two_sided_pval"
+			"compute_estimate", 
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"set_testing_type_private",
+			"compute_gradient_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"get_supported_testing_types_private",
+			"compute_score_confidence_interval_private",
+			"compute_wald_confidence_interval_private",
+			"compute_wald_two_sided_pval_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
 			"generate_mod", "get_likelihood_test_spec",
@@ -856,14 +894,12 @@ InferenceIncidLogBinomial = define_inference_class(
 		)
 	),
 	public = list(
-		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval
+	),
+	private = list(
+		compute_rand_two_sided_pval_private = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private
 	)
 )
 
-
-#' @R6method InferenceIncidLogBinomial$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
 
 #' @R6method InferenceIncidLogBinomial$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
@@ -1027,7 +1063,7 @@ edi_warn_log_binomial_gradient_ci_lik_ratio_substitution_once = function(self, p
 			message = paste0(
 				class(self)[1L], ": the gradient confidence interval could not be obtained by test inversion (", why, "), ",
 				"so the returned interval is the ", if (identical(substitute, "wald")) "Wald interval (the likelihood-ratio inversion also fell back)" else "likelihood-ratio interval",
-				", NOT a gradient interval. Use compute_lik_ratio_confidence_interval() explicitly if that is what you want. ",
+				", NOT a gradient interval. Use compute_ci(procedure = edi_asymp(test = \"lik_ratio\")) explicitly if that is what you want. ",
 				"Suppress with suppressWarnings(expr, classes = \"edi_lik_ci_lik_ratio_fallback\")."
 			),
 			call = NULL,
@@ -1077,8 +1113,8 @@ edi_log_binomial_wald_unavailable_at_boundary = function(self, private) {
 		list(
 			message = paste0(
 				class(self)[1L], ": the Wald p-value and confidence interval are NA because ", reason, ". ",
-				"Use set_testing_type(\"lik_ratio\") or compute_lik_ratio_confidence_interval() / ",
-				"compute_lik_ratio_two_sided_pval(). ",
+				"Use compute_ci() / ",
+				"compute_pval(procedure = edi_asymp(test = \"lik_ratio\")). ",
 				"Suppress with suppressWarnings(expr, classes = \"edi_wald_mle_boundary_unavailable\")."
 			),
 			call = NULL,

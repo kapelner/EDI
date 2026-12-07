@@ -52,10 +52,22 @@ under References.
 
 \tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
 \code{rand} \tab finite sample \tab exact \tab subjects \tab regular \tab theory \tab [Fisher1935], [LehmannRomano2005] \cr
+\code{wald} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992] \cr
 \code{jackknife} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [ShaoTu1995] \cr
 \code{bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992] \cr
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
+
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 replicates per cell. Each entry is the median (and range) over the 62 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferencePropGCompMeanDiff")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.052 (0.036 to 0.069) \tab 0.049 (0.037 to 0.069) \tab - \tab -}
 
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
@@ -72,8 +84,8 @@ need a design with a randomization mechanism (not \code{ObservationalDesign}).
 
 Design-specific differences from the table:
 \itemize{
-\item On any design with unequal allocation (\code{prob_T} not 0.5), for \code{jackknife}, \code{bootstrap}, \code{bayes_boot}, \code{rand_bootstrap}: the effective n is the size of the smaller arm.
-\item On \code{DesignFixedBlockedCluster}, \code{DesignFixedCluster}, for \code{jackknife}, \code{bootstrap}, \code{bayes_boot}, \code{rand_bootstrap}: the effective n is the number of clusters.
+\item On any design with unequal allocation (\code{prob_T} not 0.5), for \code{wald}, \code{jackknife}, \code{bootstrap}, \code{bayes_boot}, \code{rand_bootstrap}: the effective n is the size of the smaller arm.
+\item On \code{DesignFixedBlockedCluster}, \code{DesignFixedCluster}, for \code{wald}, \code{jackknife}, \code{bootstrap}, \code{bayes_boot}, \code{rand_bootstrap}: the effective n is the number of clusters.
 }
 }
 
@@ -119,9 +131,9 @@ inf$compute_estimate()
 
 [LehmannRomano2005] Lehmann, E. L., and Romano, J. P. (2005). \emph{Testing Statistical Hypotheses} (3rd ed.). Springer.
 
-[ShaoTu1995] Shao, J., and Tu, D. (1995). \emph{The Jackknife and Bootstrap}. Springer.
-
 [Hall1992] Hall, P. (1992). \emph{The Bootstrap and Edgeworth Expansion}. Springer.
+
+[ShaoTu1995] Shao, J., and Tu, D. (1995). \emph{The Jackknife and Bootstrap}. Springer.
 
 [Rubin1981] Rubin, D. B. (1981). "The Bayesian Bootstrap." \emph{The Annals of Statistics}, 9(1), 130-134.
 
@@ -141,13 +153,6 @@ inf$compute_estimate()
     \item \href{#method-InferencePropGCompMeanDiff-compute_estimate}{\code{InferencePropGCompMeanDiff$compute_estimate()}}
     \item \href{#method-InferencePropGCompMeanDiff-get_standard_error}{\code{InferencePropGCompMeanDiff$get_standard_error()}}
     \item \href{#method-InferencePropGCompMeanDiff-compute_estimate_with_bootstrap_weights}{\code{InferencePropGCompMeanDiff$compute_estimate_with_bootstrap_weights()}}
-    \item \href{#method-InferencePropGCompMeanDiff-compute_asymp_confidence_interval}{\code{InferencePropGCompMeanDiff$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferencePropGCompMeanDiff-compute_asymp_two_sided_pval}{\code{InferencePropGCompMeanDiff$compute_asymp_two_sided_pval()}}
-    \item \href{#method-InferencePropGCompMeanDiff-compute_wald_two_sided_pval}{\code{InferencePropGCompMeanDiff$compute_wald_two_sided_pval()}}
-    \item \href{#method-InferencePropGCompMeanDiff-compute_wald_confidence_interval}{\code{InferencePropGCompMeanDiff$compute_wald_confidence_interval()}}
-    \item \href{#method-InferencePropGCompMeanDiff-compute_bootstrap_two_sided_pval}{\code{InferencePropGCompMeanDiff$compute_bootstrap_two_sided_pval()}}
-    \item \href{#method-InferencePropGCompMeanDiff-compute_bootstrap_confidence_interval}{\code{InferencePropGCompMeanDiff$compute_bootstrap_confidence_interval()}}
-    \item \href{#method-InferencePropGCompMeanDiff-approximate_bootstrap_distribution_beta_hat_T}{\code{InferencePropGCompMeanDiff$approximate_bootstrap_distribution_beta_hat_T()}}
     \item \href{#method-InferencePropGCompMeanDiff-clone}{\code{InferencePropGCompMeanDiff$clone()}}
   }
 }
@@ -158,16 +163,12 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimate_type'><code>Inference$get_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -179,78 +180,23 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimate_type'><code>Inference$set_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
 </details>
-<details><summary>+ inherited public methods from InferenceAsymp</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_supported_testing_types'><code>InferenceAsymp$get_supported_testing_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-set_testing_type'><code>InferenceAsymp$set_testing_type()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceBayesianBootstrap</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-approximate_bayesian_bootstrap_distribution_beta_hat_T'><code>InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_confidence_interval'><code>InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_two_sided_pval'><code>InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_ci_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_pval_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_pval_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceJackknife</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-approximate_jackknife_distribution_beta_hat_T'><code>InferenceJackknife$approximate_jackknife_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_bias_estimate'><code>InferenceJackknife$compute_jackknife_bias_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_estimate'><code>InferenceJackknife$compute_jackknife_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_std_error'><code>InferenceJackknife$compute_jackknife_std_error()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_wald_confidence_interval'><code>InferenceJackknife$compute_jackknife_wald_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_wald_two_sided_pval'><code>InferenceJackknife$compute_jackknife_wald_two_sided_pval()</code></a></li>
-</ul>
-</details>
 <details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_m_out_of_n_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_subsampling_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_subsampling_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_confidence_interval'><code>InferenceNonParamBootstrap$compute_subsampling_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_sensitivity'><code>InferenceNonParamBootstrap$compute_subsampling_sensitivity()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_two_sided_pval'><code>InferenceNonParamBootstrap$compute_subsampling_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_ci_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_pval_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_pval_types()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceRand</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-approximate_randomization_distribution_beta_hat_T'><code>InferenceRand$approximate_randomization_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-compute_rand_two_sided_pval'><code>InferenceRand$compute_rand_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandBootstrap</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-approximate_rand_bootstrap_distribution_beta_hat_T'><code>InferenceRandBootstrap$approximate_rand_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-compute_rand_bootstrap_two_sided_pval'><code>InferenceRandBootstrap$compute_rand_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-get_supported_rand_bootstrap_pval_types'><code>InferenceRandBootstrap$get_supported_rand_bootstrap_pval_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandBootstrapCI</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-compute_rand_bootstrap_confidence_interval'><code>InferenceRandBootstrapCI$compute_rand_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-get_supported_rand_bootstrap_ci_types'><code>InferenceRandBootstrapCI$get_supported_rand_bootstrap_ci_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandCI</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_confidence_interval'><code>InferenceRandCI$compute_rand_confidence_interval()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
@@ -271,8 +217,7 @@ inf$compute_estimate()
   harden = TRUE,
   variance_fallback_methods = c("robust", "stabilized_robust", "model_based",
     "stabilized_robust_fd", "model_based_fd", "stabilized_robust_strong_clip",
-    "model_based_strong_clip", "model_based_fd_strong_clip"),
-  estimate_type = "raw"
+    "model_based_strong_clip", "model_based_fd_strong_clip")
 )}
     \if{html}{\out{</div>}}
   }
@@ -330,18 +275,6 @@ the first strategy that yields a finite, positive variance is used. Allowed valu
 }
 Pass a shorter vector or a single string to restrict which strategies are tried.
 An empty vector always returns \code{NA} variance.}
-      \item{\code{estimate_type}}{The point-estimate type, a critical choice: which
-estimator \code{compute_estimate()} returns and which statistic the
-bootstrap and randomization procedures resample. \code{"raw"} (default)
-is the class's own estimator; see \code{$get_supported_estimate_types()}
-and \code{$set_estimate_type()} for the others and for what each
-procedure does under them. The likelihood-ratio, score and gradient
-tests (every non-Wald \code{testing_type}, Bartlett corrections included)
-come from the likelihood and are independent of it; Wald is refused under
-a type other than \code{"raw"}. A type the class's registry entry does
-not list is an error (class \code{"edi_estimate_type_not_supported"});
-one this particular fit cannot provide is an error when the estimate is
-computed.}
     }
     \if{html}{\out{</div>}}
   }
@@ -416,262 +349,6 @@ computed.}
   }
   \subsection{Returns}{
     The weighted mean-difference estimate, or \code{NA_real_} if the weighted fit is unusable.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferencePropGCompMeanDiff-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferencePropGCompMeanDiff-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferencePropGCompMeanDiff$compute_asymp_confidence_interval()}}{
-  Computes a 1 - \code{alpha} confidence interval.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferencePropGCompMeanDiff$compute_asymp_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{The confidence level in the computed confidence interval is 1 - \code{alpha}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
-  Wald interval for the mean difference (names are the percentiles, e.g. \code{"2.5\%"} and
-  \code{"97.5\%"}). Both bounds are \code{NA_real_} when the standard error is unavailable or the
-  computation fails (a warning gives the reason).
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferencePropGCompMeanDiff-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferencePropGCompMeanDiff-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferencePropGCompMeanDiff$compute_asymp_two_sided_pval()}}{
-  Uses the shared asymptotic two-sided p-value contract; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferencePropGCompMeanDiff$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{The null mean difference. Defaults to 0.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric scalar two-sided Wald p-value in \eqn{[0, 1]} for the null that the mean
-  difference equals \code{delta}, or \code{NA_real_} when the standard error is unavailable or the
-  computation fails (a warning gives the reason).
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferencePropGCompMeanDiff-compute_wald_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferencePropGCompMeanDiff-compute_wald_two_sided_pval}{}}}
-\subsection{\code{InferencePropGCompMeanDiff$compute_wald_two_sided_pval()}}{
-  Computes a Wald two-sided p-value for the treatment effect.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferencePropGCompMeanDiff$compute_wald_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{The null mean difference. Defaults to 0.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric scalar two-sided Wald p-value in \eqn{[0, 1]} for the null that the mean
-  difference equals \code{delta}, or \code{NA_real_} when the standard error is unavailable.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferencePropGCompMeanDiff-compute_wald_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferencePropGCompMeanDiff-compute_wald_confidence_interval}{}}}
-\subsection{\code{InferencePropGCompMeanDiff$compute_wald_confidence_interval()}}{
-  Computes a Wald confidence interval for the treatment effect.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferencePropGCompMeanDiff$compute_wald_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{The significance level. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
-  Wald interval for the mean difference (names are the percentiles, e.g. \code{"2.5\%"} and
-  \code{"97.5\%"}). Both bounds are \code{NA_real_} when the standard error is unavailable.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferencePropGCompMeanDiff-compute_bootstrap_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferencePropGCompMeanDiff-compute_bootstrap_two_sided_pval}{}}}
-\subsection{\code{InferencePropGCompMeanDiff$compute_bootstrap_two_sided_pval()}}{
-  Computes a bootstrap two-sided p-value for the treatment effect.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferencePropGCompMeanDiff$compute_bootstrap_two_sided_pval(
-  delta = 0,
-  B = 501,
-  type = "symmetric",
-  na.rm = FALSE,
-  boundary_tol = 0.02,
-  max_boundary_mass = 0.95,
-  sep_tol = 0.02,
-  min_group_n = 5L,
-  show_progress = TRUE,
-  min_number_usable_samples = 5L,
-  min_fraction_usable_samples = 0.95,
-  reimpute_missing_vals_each_resample = FALSE,
-  alternative = "two.sided"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{The null mean difference. Defaults to 0.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{type}}{Bootstrap p-value type. See \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates. Default
-\code{FALSE}: any non-finite replicate makes the p-value \code{NA}, with a
-once-per-object warning of class \code{edi_bootstrap_nonfinite_na_warning}.}
-      \item{\code{boundary_tol}}{Resample screening threshold for boundary mass near 0/1.}
-      \item{\code{max_boundary_mass}}{Reject a resample when at least this fraction is near the boundary.}
-      \item{\code{sep_tol}}{Separation tolerance used to reject nearly perfectly separated resamples.}
-      \item{\code{min_group_n}}{Minimum number of observations required in each treatment arm.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} replicates that must be
-finite (and pass the screening above) when \code{na.rm = TRUE}. Default 0.95. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples. Only
-\code{FALSE} (default, the design's original imputation in every resample) is available:
-this class's screened resampler cannot re-impute, so \code{TRUE} is refused when covariates
-are missing. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric scalar bootstrap two-sided p-value in \eqn{[0, 1]} for the null that the mean
-  difference equals \code{delta}, or \code{NA_real_} when too few bootstrap replicates are usable.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferencePropGCompMeanDiff-compute_bootstrap_confidence_interval"></a>}}
-      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} (H1: effect > \code{delta}) or
-\code{"less"}. A one-sided p-value is the single tail of the signed statistic,
-(1 + count) / (1 + B) for the percentile and studentized types and the BCa-adjusted normal
-tail for \code{"bca"}; \code{"symmetric"} has none (v1.1.0-TODO-299, plan §4b).}
-\if{latex}{\out{\hypertarget{method-InferencePropGCompMeanDiff-compute_bootstrap_confidence_interval}{}}}
-\subsection{\code{InferencePropGCompMeanDiff$compute_bootstrap_confidence_interval()}}{
-  Computes a bootstrap confidence interval.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferencePropGCompMeanDiff$compute_bootstrap_confidence_interval(
-  alpha = 0.05,
-  B = 501,
-  type = NULL,
-  na.rm = TRUE,
-  show_progress = TRUE,
-  boundary_tol = 0.02,
-  max_boundary_mass = 0.95,
-  sep_tol = 0.02,
-  min_group_n = 5L,
-  min_number_usable_samples = 5L,
-  reimpute_missing_vals_each_resample = FALSE
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{The confidence level 1 - \code{alpha}.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{type}}{Bootstrap CI type.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
-      \item{\code{show_progress}}{Whether to show bootstrap progress.}
-      \item{\code{boundary_tol}}{Resample screening threshold for boundary mass near 0/1.}
-      \item{\code{max_boundary_mass}}{Reject a resample when at least this fraction is near the boundary.}
-      \item{\code{sep_tol}}{Separation tolerance used to reject nearly perfectly separated resamples.}
-      \item{\code{min_group_n}}{Minimum number of observations required in each treatment arm.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples. Only
-\code{FALSE} (default, the design's original imputation in every resample) is available:
-this class's screened resampler cannot re-impute, so \code{TRUE} is refused when covariates
-are missing. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} bootstrap
-  confidence interval for the mean difference, or \code{NA} bounds when too few bootstrap replicates
-  are usable.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferencePropGCompMeanDiff-approximate_bootstrap_distribution_beta_hat_T"></a>}}
-\if{latex}{\out{\hypertarget{method-InferencePropGCompMeanDiff-approximate_bootstrap_distribution_beta_hat_T}{}}}
-\subsection{\code{InferencePropGCompMeanDiff$approximate_bootstrap_distribution_beta_hat_T()}}{
-  Abbreviated bootstrap sampler that reuses a bootstrap worker.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferencePropGCompMeanDiff$approximate_bootstrap_distribution_beta_hat_T(
-  B = 501,
-  show_progress = TRUE,
-  max_resample_attempts = NULL,
-  boundary_tol = 0.02,
-  max_boundary_mass = 0.95,
-  sep_tol = 0.02,
-  min_group_n = 5L,
-  debug = FALSE,
-  reimpute_missing_vals_each_resample = FALSE
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{B}}{The number of bootstrap samples (default 501).}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{max_resample_attempts}}{Maximum redraw attempts per bootstrap replicate before
-the replicate is recorded as \code{NA}. \code{NULL} (default) uses the value set
-at construction time.}
-      \item{\code{boundary_tol}}{Resample screening threshold for boundary mass near 0/1.}
-      \item{\code{max_boundary_mass}}{Reject a resample when at least this fraction is near the boundary.}
-      \item{\code{sep_tol}}{Separation tolerance used to reject nearly perfectly separated resamples.}
-      \item{\code{min_group_n}}{Minimum number of observations required in each treatment arm.}
-      \item{\code{debug}}{If TRUE, return per-replicate diagnostics (values, errors,
-warnings) instead of just the bootstrap values.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples. Only
-\code{FALSE} (default, the design's original imputation in every resample) is available:
-this class's screened resampler cannot re-impute, so \code{TRUE} is refused when covariates
-are missing. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    When \code{debug = FALSE} (default), a numeric vector of length \code{B} with one
-  bootstrap mean-difference estimate per replicate (\code{NA} for a replicate whose resample was
-  still rejected by the screening after \code{max_resample_attempts} redraws). When
-  \code{debug = TRUE}, a list with \code{values}, \code{errors}, \code{warnings}, \code{num_errors},
-  \code{num_warnings}, \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings} and
-  \code{prop_illegal_values}.
   }
 }
 

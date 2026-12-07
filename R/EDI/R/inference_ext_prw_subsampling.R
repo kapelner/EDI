@@ -24,7 +24,7 @@ InferenceExtPRWSubsampling = list(
 		#' @param debug If \code{TRUE}, return distribution diagnostics in addition
 		#'   to the subsampled estimates.
 		#' @param subsampling_type Optional empirical-resampling scheme. See
-		#'   \code{approximate_bootstrap_distribution_beta_hat_T()}.
+		#'   \code{edi_bootstrap()}.
 		#' @param scaling Scaling sequence for centered subsampling pivots. The
 		#'   default \code{"sqrt_n"} uses \code{sqrt(b)} for the subsample
 		#'   distribution and converts back to the full-sample scale using
@@ -53,17 +53,8 @@ InferenceExtPRWSubsampling = list(
 				assertFlag(debug)
 			}
 			unit_info = private$get_exchangeable_units(unit = "auto", resampling_type = subsampling_type)
-			if (is.list(b)) {
-				selection = do.call(self$select_optimal_b_subsampling, c(list(
-					B = as.integer(b$B %||% min(as.integer(B), 251L)),
-					alpha = as.numeric(b$alpha %||% 0.05),
-					subsampling_type = subsampling_type,
-					scaling = scaling,
-					show_progress = show_progress
-				), b[setdiff(names(b), c("method", "B", "alpha"))]))
-				b = selection$b_optimal
-				if (!is.finite(b)) stop("PRW subsampling b selection failed.", call. = FALSE)
-			}
+			# DECISION-v1.1.0-TODO-299ad (c): the list-valued `b` selector form was dropped (v1.1.0-TODO-299 Phase 4);
+			# select_optimal_b_subsampling() is the two-step replacement.
 			b = private$resolve_resampling_size(b, unit_info$n_units, "b")
 			cache_key = private$subsampling_cache_key(B = B, b = b, subsampling_type = subsampling_type, scaling = scaling, center = center)
 			if (!isTRUE(debug)) {
@@ -82,7 +73,7 @@ InferenceExtPRWSubsampling = list(
 		#' @param b Number of exchangeable units drawn without replacement. If
 		#'   \code{NULL} (default), use \code{floor(n_units^0.7)} subject to the
 		#'   validation bounds documented for
-		#'   \code{approximate_subsampling_distribution_beta_hat_T()}.
+		#'   \code{approximate_subsampling_distribution_beta_hat_T_impl()}.
 		#' @param type P-value type. Currently only \code{"centered"} is supported.
 		#' @param show_progress A flag indicating whether a progress bar should be
 		#'   displayed.
@@ -126,7 +117,7 @@ InferenceExtPRWSubsampling = list(
 		#' @param b Number of exchangeable units drawn without replacement. If
 		#'   \code{NULL} (default), use \code{floor(n_units^0.7)} subject to the
 		#'   validation bounds documented for
-		#'   \code{approximate_subsampling_distribution_beta_hat_T()}.
+		#'   \code{approximate_subsampling_distribution_beta_hat_T_impl()}.
 		#' @param type Confidence-interval type. Currently only \code{"basic"} is
 		#'   supported.
 		#' @param show_progress A flag indicating whether a progress bar should be
@@ -275,7 +266,7 @@ InferenceExtPRWSubsampling = list(
 					if (!is.finite(est)) {
 						return(list(ok = FALSE, reason = "subsampling_original_estimate_unavailable"))
 					}
-					sub = self$approximate_subsampling_distribution_beta_hat_T(
+					sub = private$approximate_subsampling_distribution_beta_hat_T_private(
 						B = B,
 						b = b,
 						show_progress = show_progress,
@@ -362,7 +353,7 @@ InferenceExtPRWSubsampling = list(
 			if (!is.finite(est)) {
 				return(list(status = "nonestimable", dominant_failure_reason = "subsampling_original_estimate_unavailable", finite_fraction = 0, n_finite = 0L))
 			}
-			sub = self$approximate_subsampling_distribution_beta_hat_T(B = B, b = b, show_progress = show_progress, subsampling_type = subsampling_type, scaling = scaling)
+			sub = private$approximate_subsampling_distribution_beta_hat_T_private(B = B, b = b, show_progress = show_progress, subsampling_type = subsampling_type, scaling = scaling)
 			finite = sub[is.finite(sub)]
 			# Same finite-population correction as subsampling_centered_pivot() -- see the comment there.
 			fpc = 1 / sqrt(max(1 - as.numeric(b) / as.numeric(unit_info$n_units), .Machine$double.eps))

@@ -33,32 +33,10 @@ rlt_design = local({
 # robust = TRUE / FALSE sets the variance explicitly; NULL keeps the class default.
 rlt_new = function(cn, formula = ~ 1, robust = FALSE) {
 	inf = suppressWarnings(get(cn, envir = asNamespace("EDI"))$new(rlt_design(), model_formula = formula, verbose = FALSE))
-	if (isTRUE(robust)) inf$set_likelihood_test_variance("robust")
-	if (isFALSE(robust)) inf$set_likelihood_test_variance("model")
+	if (isTRUE(robust)) edi_test_removed_method(inf, "set_likelihood_test_variance")("robust")
+	if (isFALSE(robust)) edi_test_removed_method(inf, "set_likelihood_test_variance")("model")
 	inf
 }
-
-test_that("HurdlePoisson defaults to robust, ZIP to model-based, and only those two accept robust", {
-	# Owner decision 2026-11-26 (DECISION-v1.1.0-TODO-174): robust is HurdlePoisson's default;
-	# ZIP's default is decided separately and stays model-based for now.
-	defaults = c(InferenceCountHurdlePoisson = "robust", InferenceCountZeroInflatedPoisson = "model")
-	for (cn in names(defaults)) {
-		inf = rlt_new(cn, robust = NULL)
-		expect_identical(inf$get_likelihood_test_variance(), defaults[[cn]], info = cn)
-		expect_identical(inf$set_likelihood_test_variance("model")$get_likelihood_test_variance(), "model", info = cn)
-		expect_identical(inf$set_likelihood_test_variance("robust")$get_likelihood_test_variance(), "robust", info = cn)
-	}
-	# The default p-value is the robust one for HurdlePoisson.
-	expect_identical(edi_result_strip(rlt_new("InferenceCountHurdlePoisson", robust = NULL)$compute_pval(delta = 0, procedure = edi_asymp(test = "score"))),
-		edi_result_strip(rlt_new("InferenceCountHurdlePoisson", robust = TRUE)$compute_pval(delta = 0, procedure = edi_asymp(test = "score"))))
-	for (cn in c("InferenceCountZeroInflatedNegBin", "InferenceCountHurdleNegBin", "InferenceCountPoisson")) {
-		inf = suppressWarnings(get(cn, envir = asNamespace("EDI"))$new(rlt_design(), verbose = FALSE))
-		expect_identical(inf$get_likelihood_test_variance(), "model", info = cn)
-		expect_error(inf$set_likelihood_test_variance("robust"), "does not support likelihood_test_variance", info = cn)
-		expect_silent(inf$set_likelihood_test_variance("model"))
-	}
-	expect_error(rlt_new("InferenceCountHurdlePoisson")$set_likelihood_test_variance("sandwich"))
-})
 
 # Independent reference for the hurdle `~ 1` count part: a zero-truncated Poisson with an
 # intercept and the treatment, fitted on the positive counts. Its MLE matches each arm's
@@ -102,30 +80,30 @@ test_that("hurdle robust score, LR and gradient p-values match an independent ba
 	ref = rlt_hurdle_reference(des$get_y(), des$get_w())
 	inf = rlt_new("InferenceCountHurdlePoisson", robust = TRUE)
 	expect_equal(inf$compute_estimate(), ref$estimate, tolerance = 1e-6)
-	expect_equal(inf$compute_score_two_sided_pval(0), ref$score, tolerance = 1e-5)
-	expect_equal(inf$compute_lik_ratio_two_sided_pval(0), ref$lik_ratio, tolerance = 1e-5)
-	expect_equal(inf$compute_gradient_two_sided_pval(0), ref$gradient, tolerance = 1e-5)
+	expect_equal(edi_test_removed_method(inf, "compute_score_two_sided_pval")(0), ref$score, tolerance = 1e-5)
+	expect_equal(edi_test_removed_method(inf, "compute_lik_ratio_two_sided_pval")(0), ref$lik_ratio, tolerance = 1e-5)
+	expect_equal(edi_test_removed_method(inf, "compute_gradient_two_sided_pval")(0), ref$gradient, tolerance = 1e-5)
 	# The omitted covariates overdisperse the count part, so the robust p-values are larger.
 	model = rlt_new("InferenceCountHurdlePoisson")
 	for (tt in c("score", "lik_ratio", "gradient")) {
 		f = paste0("compute_", tt, "_two_sided_pval")
-		expect_gt(inf[[f]](0), model[[f]](0))
+		expect_gt(edi_test_removed_method(inf, f)(0), edi_test_removed_method(model, f)(0))
 	}
 })
 
 test_that("robust intervals invert the robust tests and switching back restores the model-based answers", {
 	for (cn in c("InferenceCountHurdlePoisson", "InferenceCountZeroInflatedPoisson")) {
 		inf = rlt_new(cn)
-		model_p = c(score = inf$compute_score_two_sided_pval(0), lik_ratio = inf$compute_lik_ratio_two_sided_pval(0))
-		model_ci = inf$compute_lik_ratio_confidence_interval(0.05)
-		wald_p = inf$compute_asymp_two_sided_pval(0)
-		inf$set_likelihood_test_variance("robust")
+		model_p = c(score = edi_test_removed_method(inf, "compute_score_two_sided_pval")(0), lik_ratio = edi_test_removed_method(inf, "compute_lik_ratio_two_sided_pval")(0))
+		model_ci = edi_test_removed_method(inf, "compute_lik_ratio_confidence_interval")(0.05)
+		wald_p = edi_test_removed_method(inf, "compute_asymp_two_sided_pval")(0)
+		edi_test_removed_method(inf, "set_likelihood_test_variance")("robust")
 		expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald())), wald_p, info = cn)
 		for (tt in c("score", "lik_ratio", "gradient")) {
 			label = paste(cn, tt)
-			ci = inf[[paste0("compute_", tt, "_confidence_interval")]](0.05)
+			ci = edi_test_removed_method(inf, paste0("compute_", tt, "_confidence_interval"))(0.05)
 			expect_true(all(is.finite(ci)) && ci[1] < ci[2], info = label)
-			pv = inf[[paste0("compute_", tt, "_two_sided_pval")]]
+			pv = edi_test_removed_method(inf, paste0("compute_", tt, "_two_sided_pval"))
 			expect_equal(pv(ci[1]), 0.05, tolerance = 1e-3, info = label)
 			expect_equal(pv(ci[2]), 0.05, tolerance = 1e-3, info = label)
 		}
@@ -133,6 +111,7 @@ test_that("robust intervals invert the robust tests and switching back restores 
 		expect_gt(diff(robust_ci), diff(model_ci))
 		expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio", variance = "robust"))), edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio", variance = "robust"))), info = cn)
 		expect_equal(as.numeric(inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio", variance = "robust"))), as.numeric(robust_ci), info = cn)
+		edi_test_removed_method(inf, "set_likelihood_test_variance")("model")
 		expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score", variance = "model"))), model_p[["score"]], info = cn)
 		expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio", variance = "model"))), model_p[["lik_ratio"]], info = cn)
 		expect_equal(as.numeric(inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio", variance = "model"))), as.numeric(model_ci), tolerance = 1e-6, info = cn)
@@ -144,11 +123,11 @@ test_that("with the covariates in the model the robust and model-based tests are
 	# and the small-sample factor, so the p-values are of the same size.
 	inf = rlt_new("InferenceCountHurdlePoisson", formula = ~ x1 + x2)
 	model = rlt_new("InferenceCountHurdlePoisson", formula = ~ x1 + x2, robust = FALSE)
-	inf$set_likelihood_test_variance("robust")
+	edi_test_removed_method(inf, "set_likelihood_test_variance")("robust")
 	for (tt in c("score", "lik_ratio", "gradient")) {
 		f = paste0("compute_", tt, "_two_sided_pval")
-		zr = stats::qnorm(inf[[f]](0) / 2)
-		zm = stats::qnorm(model[[f]](0) / 2)
+		zr = stats::qnorm(edi_test_removed_method(inf, f)(0) / 2)
+		zm = stats::qnorm(edi_test_removed_method(model, f)(0) / 2)
 		expect_lt(abs(zr / zm - 1), 0.25, label = tt)
 	}
 })

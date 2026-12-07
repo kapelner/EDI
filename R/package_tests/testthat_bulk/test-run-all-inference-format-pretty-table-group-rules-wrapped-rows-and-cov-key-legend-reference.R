@@ -4,7 +4,7 @@ library(EDI)
 # run_all_inference_format_pretty_table(results_table): builds the shared display via the already-tested run_all_inference_build_display_table(), then
 # renders it as text lines using the already-tested run_all_inference_fmt_wrapped_row() -- both used directly here as the reference for a byte-for-byte
 # independent reconstruction of the expected lines. Structure: header lines + "=" rule, one wrapped row block per table row (single physical line when
-# compute_conf_intervals = FALSE / "ci_a" absent, two lines otherwise), a "-" rule inserted BETWEEN (not before the first, not doubled) each change of
+# compute_conf_intervals = FALSE / "ci_lower" absent, two lines otherwise), a "-" rule inserted BETWEEN (not before the first, not doubled) each change of
 # tbl$estimand group, one final "-" rule after the last row, and -- only when a cov_model letter key exists -- a blank line, "Cov mod key:", and one legend
 # line per key entry. An empty results_table renders as the single string "(no rows)".
 
@@ -19,8 +19,8 @@ mk_tbl <- function() data.frame(
 	estimand = c("mean_difference", "mean_difference", "log_odds_ratio_marginal"),
 	tau = c(NA_real_, NA_real_, NA_real_),
 	estimate = c(1.2345, 2.5, -0.5), se = c(0.2, 0.3, 0.1),
-	ci_a = c(0.8, 2.0, -0.7), ci_b = c(1.7, 3.0, -0.3), ci_method = c("wald", "wald", "wald"),
-	pval = c(0.045, 0.2, 0.01), pval_method = c("wald", "wald", "wald"), type = c(NA_character_, NA_character_, NA_character_),
+	ci_lower = c(0.8, 2.0, -0.7), ci_upper = c(1.7, 3.0, -0.3), ci_status = c("ok", "ok", "ok"), request = c("wald", "wald", "wald"), family = c("wald", "wald", "wald"),
+	pval = c(0.045, 0.2, 0.01), pval_status = c("ok", "ok", "ok"),
 	weight = c(0.5, 0.5, 1), status = c("ok", "ok", "ok"), stringsAsFactors = FALSE
 )
 # Independent line-by-line reconstruction from the same two already-tested building blocks the function itself uses.
@@ -31,7 +31,7 @@ ref_lines <- function(tbl) {
 	header_lines <- fmt_row(headers, headers)
 	total_width <- max(nchar(header_lines))
 	lines <- c(header_lines, strrep("=", total_width))
-	single_line <- !("ci_a" %in% headers)
+	single_line <- !("ci_lower" %in% headers)
 	prev <- NULL
 	for (i in seq_len(nrow(built$display))) {
 		if (!is.null(prev) && !identical(built$tbl$estimand[[i]], prev)) lines <- c(lines, strrep("-", total_width))
@@ -62,7 +62,7 @@ test_that("compute_conf_intervals = FALSE renders each row as one physical line 
 	tbl <- mk_tbl(); attr(tbl, "compute_conf_intervals") <- FALSE
 	out <- format_pretty(tbl)
 	expect_identical(out, ref_lines(tbl))
-	expect_false(any(grepl("ci_a", out, fixed = TRUE)))
+	expect_false(any(grepl("ci_lower", out, fixed = TRUE)))
 })
 
 test_that("no cov_model letter key means no trailing legend block", {

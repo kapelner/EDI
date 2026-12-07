@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-209: InferenceRand$compute_rand_two_sided_pval() takes
+# v1.0.6-TODO-209: edi_test_removed_method(InferenceRand, "compute_rand_two_sided_pval")() takes
 # `alternative` ("two.sided" / "greater" / "less"), but the overrides in the
 # KK GEE mixin, InferenceIncidKKCondLogitOneLik, InferenceSurvivalWeibullRegr
 # and InferenceSurvivalDepCensTransformRegr did not, so
@@ -58,7 +58,7 @@ test_that("every exported class's compute_rand_two_sided_pval() has an `alternat
 	for (cn in rand_alt_inference_classes()) {
 		inf = rand_alt_build(cn)
 		if (is.null(inf)) next
-		f = inf$compute_rand_two_sided_pval
+		f = tryCatch(edi_test_removed_method(inf, "compute_rand_two_sided_pval"), error = function(e) NULL)
 		if (!is.function(f)) next
 		n_checked = n_checked + 1L
 		expect_true("alternative" %in% names(formals(f)), info = cn)
@@ -112,7 +112,7 @@ test_that("InferenceIncidKKGEE: compute_rand_two_sided_pval() accepts `alternati
 		p = suppressWarnings(inf$compute_pval(alternative = alt, procedure = edi_randomization(r = 99), control = edi_control(show_progress = FALSE)))
 		expect_true(is.numeric(p) && length(p) == 1L && (is.na(p) || (p >= 0 && p <= 1)), info = alt)
 	}
-	expect_error(inf$compute_pval(alternative = "sideways", procedure = edi_randomization()), "should be one of")
+	expect_error(inf$compute_pval(alternative = "sideways", procedure = edi_randomization()), class = "edi_invalid_argument")  # v1.1.0-TODO-299: the verb's schema check
 })
 
 test_that("InferenceSurvivalDepCensTransformRegr: compute_rand_two_sided_pval() accepts `alternative` and stays unsupported", {

@@ -65,18 +65,6 @@ test_that("reservoir (unmatched) subjects do not affect the estimate or SE", {
 	expect_equal(edi_result_strip(inf2$compute_ci(procedure = edi_wald())), edi_result_strip(f1$inf$compute_ci(procedure = edi_wald())))
 })
 
-test_that("supports_likelihood_tests() is FALSE and only Wald inference is exposed", {
-	f <- sign_kk_fixture()
-	expect_false(f$p$supports_likelihood_tests())
-	expect_identical(f$inf$get_supported_testing_types(), "wald")
-	for (tt in c("score", "gradient", "lik_ratio")) {
-		expect_error(f$inf$set_testing_type(tt), "does not support testing_type")
-	}
-	expect_null(f$inf$compute_score_two_sided_pval)
-	expect_null(f$inf$compute_lik_ratio_two_sided_pval)
-	expect_null(f$inf$compute_gradient_two_sided_pval)
-})
-
 test_that("compute_rand_two_sided_pval returns a valid p-value on a KK design", {
 	f <- sign_kk_fixture()
 	set.seed(11)

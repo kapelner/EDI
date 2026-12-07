@@ -84,15 +84,29 @@ loading from a file, defaults to \code{0.05} and is used for both.}
 \if{html}{\out{<a id="method-SimulationFrameworkReport-get_results"></a>}}
 \if{latex}{\out{\hypertarget{method-SimulationFrameworkReport-get_results}{}}}
 \subsection{\code{SimulationFrameworkReport$get_results()}}{
-  Get the raw per-replication results.
+  Get the per-replication results.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{SimulationFrameworkReport$get_results()}
+    \preformatted{SimulationFrameworkReport$get_results(wide = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{wide}}{\code{FALSE} (default): the long results, a \code{data.table} with one row per call
+(replication, design, inference class, request, quantity) plus one
+estimate row per replication, design and inference class
+(\code{request = NA}); see \code{SimulationFramework$new()}'s
+\code{inference_procedures} for the columns.  \code{TRUE}: the wide
+view, one row per replication, design, inference class and request,
+with \code{estimate} (and \code{se} when the SE quantity ran), \code{pval},
+\code{pval_status}, \code{ci_lower}, \code{ci_upper},
+\code{ci_status}, \code{truth} and \code{covered}.}
+    }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    A \code{data.table} with one row per
-  (replication, design, inference class, inference type).
+    A \code{data.table}.
   Its \code{simulation_mode} column records which custom data-generating
   hooks of the \code{SimulationFramework} were active for that row:
   \code{"standard"} (none), \code{"custom_dgp"}, or a \code{"+"}-joined
@@ -101,7 +115,7 @@ loading from a file, defaults to \code{0.05} and is used for both.}
   \code{"cte"} (\code{make_estimand_fn}), e.g. \code{"crdg+catn+cte"}.
   \code{$summarize()} groups by this column, and for any mode other than
   \code{"standard"} it decides whether a cell is a null (size) or an
-  alternative (power) cell from the mean \code{true_estimand} instead of
+  alternative (power) cell from the mean \code{truth} instead of
   from \code{betaT}.
   }
 }
@@ -136,17 +150,21 @@ loading from a file, defaults to \code{0.05} and is used for both.}
   }
   \subsection{Returns}{
     A \code{data.table} with one row per unique
-  (response_type, cond_exp_func_model, n, p, betaT, design, inference,
-  inference_type, simulation_mode) combination (\code{simulation_mode}
-  only when the results carry that column; see \code{$get_results()}).  Columns include \code{MSE},
-  \code{coverage}, \code{ci_length}, and \code{coverage_pval} (when CI
-  types were run; \code{coverage_pval} is the exact two-sided binomial
-  test p-value of H0: true coverage = 1 - alpha),
-  \code{power} (when betaT != 0 and p-value types were run),
-  \code{size} and \code{size_pval} (when betaT == 0 and p-value types
-  were run; \code{size_pval} is the exact two-sided binomial test
-  p-value of H0: true size = alpha, suitable for multiplicity-corrected
-  calibration checks across settings), and parameter annotation strings.
+  (response_type, cond_exp_func_model, n, p, betaT, design,
+  inference_class, request, simulation_mode) combination
+  (\code{simulation_mode} only when the results carry that column; see
+  \code{$get_results()}).  Columns include \code{MSE} (from the estimate
+  rows of the design and inference class, the same for each of its
+  requests), \code{coverage}, \code{ci_length}, and \code{coverage_pval}
+  (from the CI rows, when CIs were run; \code{coverage_pval} is the exact
+  two-sided binomial test p-value of H0: true coverage = 1 - alpha),
+  \code{power} (when betaT != 0 and p-values were run), \code{size} and
+  \code{size_pval} (when betaT == 0 and p-values were run;
+  \code{size_pval} is the exact two-sided binomial test p-value of H0:
+  true size = alpha, suitable for multiplicity-corrected calibration
+  checks across settings), the counts behind each, and parameter
+  annotation strings (\code{procedure}: the requested spec).  Only finite
+  values enter each metric.
   }
 }
 

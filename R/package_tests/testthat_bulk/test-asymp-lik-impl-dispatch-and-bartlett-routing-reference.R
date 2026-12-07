@@ -93,16 +93,3 @@ test_that("without any Bartlett support both combined entry points stop with the
 	expect_warning(f$p$warn_bartlett_B_ignored_by_exact(), "InferenceIncidLogRegr has an exact Bartlett correction factor")
 })
 
-test_that("supported testing types without a dispatch branch fail explicitly", {
-	d <- lk_fx()$des
-	unhandled <- "lik_ratio_bartlett_approx_design_conservative"
-	base <- EDI:::InferenceAsympLik$public_methods
-	cls <- R6::R6Class("LikelihoodDispatchFixture", inherit = InferenceIncidLogRegr,
-		parent_env = environment(), public = list(
-			compute_asymp_two_sided_pval = base$compute_asymp_two_sided_pval,
-			compute_asymp_confidence_interval = base$compute_asymp_confidence_interval
-		), private = list(get_supported_testing_types_with_bartlett = function() unhandled))
-	inf <- cls$new(d, verbose = FALSE)
-	expect_error(inf$compute_pval(procedure = unhandled), paste("Unsupported testing_type:", unhandled), fixed = TRUE)
-	expect_error(inf$compute_ci(procedure = unhandled), paste("Unsupported testing_type:", unhandled), fixed = TRUE)
-})

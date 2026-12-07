@@ -188,7 +188,7 @@ worker_invariance_run_once = function(case, procedure, seed = 99L) {
 	inf = tryCatch(suppressWarnings(suppressMessages(inference_class$new(des, verbose = FALSE))),
 		error = function(e) e)
 	if (inherits(inf, "error")) return(list(status = "construct_error", value = conditionMessage(inf), used = integer()))
-	if (!is.function(inf[[procedure$method]])) return(list(status = "absent", value = NULL, used = integer()))
+	if (!is.function(edi_test_removed_method(inf, procedure$method))) return(list(status = "absent", value = NULL, used = integer()))
 	inf$set_seed(seed)
 	priv = inf$.__enclos_env__$private
 	used = integer()
@@ -204,7 +204,7 @@ worker_invariance_run_once = function(case, procedure, seed = 99L) {
 	}
 	started = proc.time()[["elapsed"]]
 	value = worker_invariance_with_seed(seed, tryCatch(
-		suppressWarnings(suppressMessages(do.call(inf[[procedure$method]], procedure$args))),
+		suppressWarnings(suppressMessages(do.call(edi_test_removed_method(inf, procedure$method), procedure$args))),
 		error = function(e) structure(conditionMessage(e), class = "worker_invariance_error")
 	))
 	status = if (inherits(value, "worker_invariance_error")) "error" else "ok"

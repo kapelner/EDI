@@ -13,7 +13,7 @@ set.seed(1); n <- 10L
 d <- DesignFixedBernoulli$new(n = n, response_type = "continuous", seed = 1L, verbose = FALSE)
 d$add_all_subjects_to_experiment(data.frame(x = rnorm(n))); d$assign_w_to_all_subjects(); d$add_all_subject_responses(rnorm(n))
 inf <- InferenceContinOLS$new(d, verbose = FALSE)
-ci_types <- inf$get_supported_bootstrap_ci_types(); pval_types <- inf$get_supported_bootstrap_pval_types()
+ci_types <- edi_test_removed_method(inf, "get_supported_bootstrap_ci_types")(); pval_types <- edi_test_removed_method(inf, "get_supported_bootstrap_pval_types")()
 ref_union <- union(ci_types, pval_types)
 
 test_that("with requested_types = NULL, the result is exactly union(ci types, pval types), with independent nonempty accessor outputs", {

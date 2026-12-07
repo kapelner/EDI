@@ -2,15 +2,24 @@
 
 `%||%` = function(x, y) if (is.null(x)) y else x
 
+# v1.1.0-TODO-299 Phase 4 (DECISION-v1.1.0-TODO-299w (a)): the per-procedure methods (compute_asymp_*,
+# compute_bootstrap_*, compute_rand_*, ...) were removed. The public inference API is these verbs, each
+# called with a procedure spec (procedure = EDI::edi_bootstrap(...), edi_randomization(...), ...); the
+# generator crosses each verb with every procedure family of the registry schema
+# (unified_verb_entries() in generate_public_argument_combinations.R).
 high_priority_fixture_methods = c(
-	"compute_asymp_two_sided_pval",
-	"compute_asymp_confidence_interval",
-	"compute_bootstrap_two_sided_pval",
-	"compute_bootstrap_confidence_interval",
-	"compute_bayesian_bootstrap_two_sided_pval",
-	"compute_bayesian_bootstrap_confidence_interval",
-	"compute_rand_two_sided_pval",
-	"compute_rand_confidence_interval"
+	"compute_pval",
+	"compute_ci"
+)
+
+# The procedure families the old high-priority methods were (asymptotic / Wald, bootstrap, Bayesian
+# bootstrap = edi_bootstrap(weights = "bayesian"), randomization); a fixture lists them as
+# "<verb>:<family>" in compatible_method_families.
+high_priority_fixture_procedures = c(
+	"wald",
+	"asymp",
+	"bootstrap",
+	"randomization"
 )
 
 response_fixture_families = c(
@@ -258,7 +267,8 @@ fixture_metadata = function(spec, covariates, design) {
 		strata_level_count = length(unique(covariates$stratum)),
 		n_exchangeable_units = if (has_cluster) length(unique(covariates[[spec$cluster_col]])) else spec$n,
 		tier = spec$tier,
-		compatible_method_families = high_priority_fixture_methods,
+		compatible_method_families = c(high_priority_fixture_methods,
+			as.vector(outer(high_priority_fixture_methods, high_priority_fixture_procedures, paste, sep = ":"))),
 		notes = if (identical(spec$response_type, "ordinal")) "Ordinal fixture uses integer-coded ordered categories accepted by the public response API." else ""
 	)
 }

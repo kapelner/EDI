@@ -81,12 +81,14 @@ test_that("plain and KK g-computation RR/RD with 6 deletion units and no failure
 		jack = resampled_draws(inf$compute_se(procedure = edi_jackknife(unit = u)))
 		expect_length(jack, 6L)
 		if (estimand == "RR") {
-			# The pre-v1.0.6-TODO-91 formula: log(est) +/- z * SE of the log replicates.
+			# The pre-v1.0.6-TODO-91 formula: log(est) +/- z * SE of the log replicates. v1.1.0-TODO-299: the verb
+			# refits the replicates on its work object (warm starts differ), so agreement is to the D2 solver
+			# tolerance, not 1e-12 (observed |diff| 6.5e-10).
 			est = as.numeric(inf$compute_estimate())
 			lj = log(jack)
 			se = sqrt((5 / 6) * sum((lj - mean(lj))^2))
-			expect_equal(pv, 2 * pnorm(-abs(log(est) / se)), tolerance = 1e-12)
-			expect_equal(unname(ci), exp(log(est) + c(-1, 1) * qnorm(0.975) * se), tolerance = 1e-12)
+			expect_equal(pv, 2 * pnorm(-abs(log(est) / se)), tolerance = 1e-8)
+			expect_equal(unname(ci), exp(log(est) + c(-1, 1) * qnorm(0.975) * se), tolerance = 1e-8)
 		}
 	}
 })
@@ -120,14 +122,17 @@ test_that("a failed or non-positive replicate is no longer dropped silently: NA 
 })
 
 test_that("an invalid null ratio and an unusable original estimate warn with their reasons", {
+	# v1.1.0-TODO-299 / DECISION-v1.1.0-TODO-299l: the 1.0.x invalid ratio null (delta = 0 -> NA with
+	# jackknife_log_risk_ratio_null_unavailable) is gone: delta = 0 is now the no-effect null, and a nonzero delta
+	# on the RR estimand is refused before the jackknife runs.
 	inf = gcomp_rr_jk_new("plain", "RR", 6L, seed = 2L)
-	expect_warning(pv <- inf$compute_pval(delta = 0, procedure = edi_wald(se = edi_jackknife())), "jackknife_log_risk_ratio_null_unavailable",
-		class = "edi_procedure_na_warning")
-	expect_true(is.na(pv))
+	jk = edi_wald(se = edi_jackknife())
+	err = expect_error(inf$compute_pval(delta = -1, procedure = jk), class = "edi_unsupported_procedure_error")
+	expect_identical(err$reason, "delta_not_a_real_line_shift")
 	inf2 = gcomp_rr_jk_new("KK", "RR", 6L, seed = 4L)
 	unlockBinding("compute_estimate", inf2)
 	inf2$compute_estimate = function(estimate_only = FALSE) -0.2
-	expect_warning(ci <- inf2$compute_ci(procedure = edi_wald(se = edi_jackknife())), "jackknife_original_risk_ratio_unavailable",
+	expect_warning(ci <- inf2$compute_ci(procedure = jk), "jackknife_original_risk_ratio_unavailable",
 		class = "edi_procedure_na_warning")
 	expect_true(all(is.na(ci)))
 })

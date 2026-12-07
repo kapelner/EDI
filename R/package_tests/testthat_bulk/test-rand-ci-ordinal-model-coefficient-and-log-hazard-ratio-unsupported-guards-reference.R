@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# InferenceRandCI$compute_rand_confidence_interval() (inference_all_abstract_rand_ci.R:183-258)
+# edi_test_removed_method(InferenceRandCI, "compute_rand_confidence_interval")() (inference_all_abstract_rand_ci.R:183-258)
 # refuses, ahead of any real search, for two disjoint class families registered in
 # inference_class_registry.R:
 #   1. Ordinal model-coefficient estimand classes (EDI_ORDINAL_MODEL_COEFFICIENT_INFERENCE_
@@ -29,11 +29,13 @@ test_that("an ordinal model-coefficient class refuses with the documented 'not i
 	des$add_all_subject_responses(sample(1:4, n, replace = TRUE))
 	inf <- InferenceOrdinalCauchitRegr$new(des, verbose = FALSE)
 
-	expect_error(
+	# v1.1.0-TODO-299: a registry refusal under the verbs, checked by condition class and reason (the 1.0.x
+	# class-specific message text is not carried).
+	err <- expect_error(
 		inf$compute_ci(procedure = edi_randomization(r = 21L), control = edi_control(show_progress = FALSE)),
-		"Randomization confidence intervals are not implemented for ordinal model-coefficient estimands.",
-		fixed = TRUE
+		class = "edi_unsupported_procedure_error"
 	)
+	expect_identical(err$reason, "randomization_ci_not_supported")
 })
 
 test_that("a log-hazard-ratio class (plain Cox PH, not the stratified sibling) refuses with the inconsistent-scale message", {
@@ -46,9 +48,11 @@ test_that("a log-hazard-ratio class (plain Cox PH, not the stratified sibling) r
 	des$add_all_subject_responses(rexp(n, rate = exp(0.3 * w)))
 	inf <- InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)
 
-	expect_error(
+	# v1.1.0-TODO-299: a registry refusal under the verbs, checked by condition class and reason (the 1.0.x
+	# class-specific message text is not carried).
+	err <- expect_error(
 		inf$compute_ci(procedure = edi_randomization(r = 21L), control = edi_control(show_progress = FALSE)),
-		"Randomization confidence intervals are not supported for InferenceSurvivalCoxPHRegr because the estimator units (Log-Hazard Ratio) are inconsistent",
-		fixed = TRUE
+		class = "edi_unsupported_procedure_error"
 	)
+	expect_identical(err$reason, "randomization_ci_not_supported")
 })

@@ -16,10 +16,8 @@ KKNewcombeRiskDiffIVWCSource = list(
 		#' @param verbose Flag for progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL){
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			# Post-migration super$ is root Inference, so the KK match-structure
 			# setup the old ladder parent used to run (private$m, initial match
 			# data) must be invoked explicitly -- same as the
@@ -37,8 +35,8 @@ KKNewcombeRiskDiffIVWCSource = list(
 		#'   inverse-variance weighting \eqn{w_j \propto 1/\widehat{\mathrm{Var}}(\hat\theta_j)}
 		#'   (falls back to the single available component when one has zero subjects).
 		#'   Caches intermediate match/reservoir statistics for reuse by
-		#'   \code{compute_asymp_confidence_interval()} and
-		#'   \code{compute_asymp_two_sided_pval()}.
+		#'   \code{compute_ci(procedure = edi_wald())} and
+		#'   \code{compute_pval(procedure = edi_wald())}.
 		#' @param estimate_only If \code{TRUE}, skip caching the variance components
 		#'   needed for inference and return only the point estimate (cheaper for
 		#'   simulation/power-calculation callers that never request a CI or p-value).
@@ -229,6 +227,8 @@ InferenceIncidKKNewcombeRiskDiff = define_inference_class(
 		"KKNewcombeRiskDiffIVWC"
 	),
 	public = list(
+	),
+	private = list(
 		# Pinned from InferenceRandCI (NOT InferenceRand, breaking with the
 		# continuous InferenceAllKKMeanDiffIVWC template): for incidence
 		# responses the RandCI version dispatches to the working Zhang exact
@@ -239,22 +239,22 @@ InferenceIncidKKNewcombeRiskDiff = define_inference_class(
 		# (fix_inference_hierarchy.md, "Asymptotic (Wald) No-Likelihood
 		# Migration"); all Zhang privates arrive via the composed
 		# RandomizationTest/RandomizationCI components.
-		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval
+		compute_rand_two_sided_pval_private = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "none"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
 			# KKCompound chain vs BayesianBootstrap/NonparametricBootstrap chain:
 			# the KK-aware versions win via component ordering (the estimator
 			# component's KKCompound dependency resolves last), matching the
 			# InferenceAllKKMeanDiffIVWC template and old-ladder behavior.
-			"approximate_bootstrap_distribution_beta_hat_T",
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",

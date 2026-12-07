@@ -31,7 +31,7 @@ test_that("'param_bootstrap_estimate_too_few_usable_replicates' fires on compute
 	res <- inf$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate", B = 20L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(res))
 	expect_false(inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
-	expect_identical(unname(unlist(inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "param_bootstrap_estimate_too_few_usable_replicates")
+	expect_identical(unname(unlist(attr(res, "diagnostics")$procedure_failure_reason)), "param_bootstrap_estimate_too_few_usable_replicates")
 })
 
 test_that("'param_bootstrap_estimate_extreme_bias_correction' fires when the bias-corrected theta is flagged extreme", {
@@ -45,7 +45,7 @@ test_that("'param_bootstrap_estimate_extreme_bias_correction' fires when the bia
 	res <- inf$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate", B = 20L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(res))
 	expect_false(inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
-	expect_identical(unname(unlist(inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "param_bootstrap_estimate_extreme_bias_correction")
+	expect_identical(unname(unlist(attr(res, "diagnostics")$procedure_failure_reason)), "param_bootstrap_estimate_extreme_bias_correction")
 })
 
 test_that("'param_bootstrap_estimate_too_few_usable_replicates' fires on compute_param_bootstrap_confidence_interval()", {
@@ -57,7 +57,7 @@ test_that("'param_bootstrap_estimate_too_few_usable_replicates' fires on compute
 	ci <- inf$compute_ci(procedure = edi_param_bootstrap(statistic = "estimate", B = 20L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(all(is.na(ci)))
 	expect_false(inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
-	expect_identical(unname(unlist(inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "param_bootstrap_estimate_too_few_usable_replicates")
+	expect_identical(unname(unlist(attr(ci, "diagnostics")$procedure_failure_reason)), "param_bootstrap_estimate_too_few_usable_replicates")
 })
 
 test_that("'param_bootstrap_estimate_extreme_confidence_interval' fires when the reflected CI is flagged extreme", {
@@ -71,7 +71,7 @@ test_that("'param_bootstrap_estimate_extreme_confidence_interval' fires when the
 	ci <- inf$compute_ci(procedure = edi_param_bootstrap(statistic = "estimate", B = 20L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(all(is.na(ci)))
 	expect_false(inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
-	expect_identical(unname(unlist(inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "param_bootstrap_estimate_extreme_confidence_interval")
+	expect_identical(unname(unlist(attr(ci, "diagnostics")$procedure_failure_reason)), "param_bootstrap_estimate_extreme_confidence_interval")
 })
 
 test_that("'param_bootstrap_estimate_too_few_usable_replicates' fires on compute_param_bootstrap_pval()", {
@@ -83,7 +83,7 @@ test_that("'param_bootstrap_estimate_too_few_usable_replicates' fires on compute
 	pval <- inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(statistic = "estimate", B = 20L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_false(inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
-	expect_identical(unname(unlist(inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "param_bootstrap_estimate_too_few_usable_replicates")
+	expect_identical(unname(unlist(attr(pval, "diagnostics")$procedure_failure_reason)), "param_bootstrap_estimate_too_few_usable_replicates")
 })
 
 test_that("'param_bootstrap_estimate_extreme_pvalue_reflection' fires when the reflected delta statistic is flagged extreme", {
@@ -97,5 +97,5 @@ test_that("'param_bootstrap_estimate_extreme_pvalue_reflection' fires when the r
 	pval <- inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(statistic = "estimate", B = 20L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_false(inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
-	expect_identical(unname(unlist(inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "param_bootstrap_estimate_extreme_pvalue_reflection")
+	expect_identical(unname(unlist(attr(pval, "diagnostics")$procedure_failure_reason)), "param_bootstrap_estimate_extreme_pvalue_reflection")
 })

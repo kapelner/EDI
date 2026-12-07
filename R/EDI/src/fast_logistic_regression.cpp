@@ -630,6 +630,12 @@ List fast_logistic_regression_with_var_cpp( const Eigen::Map<Eigen::MatrixXd>& X
     const ModelResult res = edi_glm::fit_unweighted(
         fast_logistic_regression_internal, X, y, warm_start_beta, smart_cold_start, 100, 1e-8, fixed_idx, fixed_values,
         optimization_alg, warm_start_weights, warm_start_fisher_info, false);
-    return edi_glm::variance_result(res, X.cols(), j, make_fixed_param_spec(X.cols(), fixed_idx, fixed_values), false);
+    const FixedParamSpec fixed_spec = make_fixed_param_spec(X.cols(), fixed_idx, fixed_values);
+    // v1.1.0-TODO-294, plan TODO-14: sandwich_parts at the returned b (also the fractional-logit fit).
+    Rcpp::NumericVector y_numeric(y);
+    Eigen::Map<const Eigen::VectorXd> response(y_numeric.begin(), y_numeric.size());
+    const edi::ResultMap parts = edi_glm_sandwich::glm_sandwich_parts(
+        X, edi_glm_sandwich::logistic_unit_terms(X, response, res.b), fixed_spec.free_idx, "binomial", "logit");
+    return edi_glm::variance_result(res, X.cols(), j, fixed_spec, false, parts);
 }
 #endif // EDI_CORE_ONLY

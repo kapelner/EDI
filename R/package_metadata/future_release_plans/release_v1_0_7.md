@@ -312,8 +312,8 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     warned Wald fallback intervals in 64/321 and 3/270 boundary fits, even though Wald p-values were NA.
   - Owner decision pending: [DECISION-v1.0.7-TODO-7a](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-7a)
     (return a warned Wald fallback from failed LR inversion at a log-binomial boundary MLE?).
-  - Owner decision pending: [DECISION-v1.0.7-TODO-7b](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-7b)
-    (keep the warning and Wald result for an identity-binomial boundary MLE, or return NA?).
+  - Decided 2026-12-06 (owner): (b) NA at a boundary MLE, covered by DECISION-v1.1.0-TODO-294l and folded into the HC
+    plan; see [DECISION-v1.0.7-TODO-7b](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-7b).
 
 <a id="todo-8"></a>
 <!-- pre-split-id: 1.0.6/10; 2026-11-25 -->
@@ -603,6 +603,27 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
        NEWS has an entry under New features.
     Left: item 3, showing the measured value next to the expected rate in plan sections 1
     (`run_all_inference()` columns) and 2 (help-page section). Section 4 (the lookup) is done.
+  - Status 2026-12-06 (agent): **item 3 implemented; left unticked for the owner's review of three judgment calls.**
+    - `run_all_inference()`: long and wide results gain `measured_n`, `measured_size` (+ `_lower` / `_upper`, exact
+      95%), `measured_coverage` (+ bounds) and `measured_campaign` ("2026-11-15-e36c7710 (EDI e36c7710)"), right after
+      `n_eff`, on estimate rows. The cell matches design key, response type, class, procedure and formula (`~1` without
+      covariates, `~.` with any), at the largest campaign n not above the number of subjects. `NA` when there is no cell.
+      Code: `edi_inference_validity_measured_columns()` and `EDI_INFERENCE_SUITE_MEASURED_COLUMNS` in
+      `R/EDI/R/inference_validity_lookup.R`, wired in `inference_suite.R`. Check: ContinLin Wald `~.` on
+      Bernoulli@prob_T=0.2, n = 50, shows 0.171 [0.161, 0.182], coverage 0.829.
+    - Help pages: `rd_ss_measured_lines()` (`R/EDI/R/inference_small_sample_doc.R`) adds to every class's
+      "Small-sample behaviour" section a per-procedure table: median (range) of null size and coverage at n = 50 and
+      n = 1000 over the campaign's design x formula x response-type cells, with the campaign id, EDI commit and
+      replicate counts, pointing to `get_inference_procedure_validity()` for per-design cells. Read from the shipped
+      table at Rd generation, so R CMD check needs no network. The 88 class Rd files were updated by a one-off script
+      producing the same lines as the helper (roxygen not run; `tools::checkRd` clean). `man/InferenceSuite.Rd`'s
+      `run_all_inference()` value text was not hand-edited: it already lags the v1.1.0-TODO-299 roxygen, and the next
+      roxygen run picks up the new columns from the roxygen `@return`.
+    - Tests: new `testthat_bulk/test-run-all-inference-measured-calibration-columns.R` (5 tests, 54 expectations,
+      including a sync check of three Rd files against the helper). It passes, as do the lookup test (66) and the
+      small-sample section test (650), under `load_all(compile = FALSE)`. NEWS has a bullet under New features.
+    - Owner decision pending: [DECISION-v1.0.7-TODO-16](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-16) (which campaign n
+      and formula a `run_all_inference()` row shows, and the help pages' summary form).
 
 <a id="todo-17"></a>
 <!-- pre-split-id: 1.0.6/20; 2026-11-25 -->
@@ -3737,6 +3758,14 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
     cauchit, adjacent-category and continuation-ratio fits, including the likelihood-test null refits, so every
     such result moves slightly toward the MLE and golden tests need review. That is why this pass did not apply
     it. Forwarding `private$optimization_alg` and the PPO breakdown cache are not done either.
+  - Another symptom (2026-12-06, agent): `R/package_tests/testthat_bulk/test-lazy-component-raw-clone-isolation.R`
+    fails 1 of ~17,000 expectations (line 181, `InferenceOrdinalPropOddsRegr`: clone estimate off by 2.82e-5, tolerance
+    1e-5). It is deterministic and also fails with HEAD's R code (18bd9adf) on the same `EDI.so`, so it predates the
+    uncommitted work. Cause: the test clears the clone's `cached_values` but the clone keeps `fit_warm_start`, so it
+    refits from the first lbfgs solution and stops at another point. Fixture (n = 40, `~ x1 + x2`): cold fit
+    -0.1368452, warm refit -0.1368170, `ordinal::clm` -0.1367453 (max gradient 1.5e-12), `MASS::polr` -0.1367449.
+    Resetting `fit_warm_start*` on the clone gives the cold value back. The Newton polish above fixes it, since both
+    paths would then reach the MLE.
 
 <a id="todo-149"></a>
 <!-- pre-split-id: 1.0.6/365; 2026-11-25 -->
@@ -3856,7 +3885,7 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
   a fractional y; on the repro it is 2.5 x the sandwich SE. Fix (results change, NEWS): scale by the Pearson
   dispersion and document it. Done when: the `model_based` SE on the repro is about 0.0507 (quasi-binomial delta
   method).
-  - Owner decision pending: [DECISION-v1.0.6-TODO-371](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-371) (OK to scale the model-based variance by the Pearson dispersion (results change)?).
+  - Decided 2026-12-06 (owner): scale by the Pearson dispersion, covered by DECISION-v1.1.0-TODO-294k and folded into the HC plan; see [DECISION-v1.0.6-TODO-371](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-371).
 
 <a id="todo-156"></a>
 <!-- pre-split-id: 1.0.6/372; 2026-11-25 -->
@@ -6429,3 +6458,25 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     memo entry created under resampling that suppressed the next public warning. The unified
     memo now keys on the active resampling operation. All 45 assertions passed. The separate
     once-per-fit boundary diagnostic suite still has four failures, reproduced with the old memo key.
+- [ ] TODO-229 (added 2026-12-06, Claude, owner request): **KK21 exact-replay draws do not reproduce the observed
+  pairs, though at no effect they should.**
+  - Finding (2026-12-06, while ruling DECISION-v1.1.0-TODO-300e): on `DesignSeqOneByOneKK21` with
+    `condition_on_ws_for_rand_tests = FALSE`, `generate_permutations(20)` gave replays whose pairing (`m_mat`, matched
+    ids canonicalized by first appearance, reservoir = 0) equalled the observed pairing in only 15%, 20% and 55% of
+    draws (3 seeds, n = 50, continuous y = 0.5 x1 + noise, covariates x1, x2, `InferenceContinOLS`). KK21stepwise:
+    5-20%, expected since its weights regress on w.
+  - Why it matters: KK21's roxygen (`design_seq_one_by_one_KK21.R` ~L88-100, ~L459-466) says its marginal weights do
+    not involve w, so with y fixed the pairs do not depend on the assignment; that is the argument that the default
+    paired redraw (`condition_on_ws_for_rand_tests = TRUE`) is exact for the test of no effect. If replays at
+    delta = 0 form different pairs, either (a) something other than w changes the matching between replays (replay
+    seeds, a random threshold or tie-break, the KK14 fallback window, the lambda-quantile branch in
+    `src/kk21_replay.cpp`), which leaves that argument intact, or (b) the pairs do depend on w, and the "exact at no
+    effect" claim is wrong. Also check that the comparison itself is right (how `m` is stored on the design vs in
+    `m_mat`, NA vs 0 for the reservoir, renumbering).
+  - Do: reproduce on fixed seeds; replay with the observed assignment path (w forced to w_obs) and check the pairs
+    match exactly (if not, the replay is not a faithful re-run); then replay with w changed at one step and trace
+    which input to the matching moved. Report which of (a) / (b) holds; fix the code or the roxygen accordingly.
+  - Related: v1.0.7-TODO-226 (replay rework), DECISION-v1.1.0-TODO-300e (score statistic refused on replay designs;
+    revisit if (a) holds and replays turn out to reproduce the pairs once the extra randomness is understood).
+  - Test: replays at delta = 0 with the observed path reproduce the observed pairing; and, per the outcome, either
+    every replay at delta = 0 reproduces it (b ruled out) or the documented claim is corrected.

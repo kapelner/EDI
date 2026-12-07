@@ -38,7 +38,7 @@ KK_CLMM_N_GH = 60L
 #' rarely runs (only when the polish cannot bring the gradient below
 #' \eqn{10^{-4}}).
 #'
-#' \code{compute_rand_two_sided_pval(type = "score")} is an opt-in
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} is an opt-in
 #' randomization statistic for large \eqn{n}. The default statistic refits the
 #' CLMM on every redraw (about a second per redraw at \eqn{n = 1000}). The
 #' score statistic fits the CLMM once with the treatment coefficient fixed at
@@ -98,15 +98,13 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		#' @param harden Whether to apply robustness measures.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, harden = TRUE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, harden = TRUE, smart_cold_start_default = NULL){
 			if (!use_rcpp && should_run_asserts()) {
 				if (!check_package_installed("ordinal")){
 					stop("Package 'ordinal' is required for ", class(self)[1], ". Please install it.")
 				}
 			}
-			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -146,96 +144,6 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 			ssq = weighted_fit$ssq_b_j
 			private$cached_values$s_beta_hat_T = if (!estimate_only && !is.null(ssq) && is.finite(ssq) && ssq > 0) sqrt(ssq) else NA_real_
 			private$cached_values$beta_hat_T
-		},
-		#' @description Compute the ordinal CLMM asymptotic confidence interval for
-		#'   the treatment coefficient using the fitted-model standard error. See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param alpha Numeric. Significance level (default 0.05).
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			edi_asymp_ci_from_shared_s_and_df(private, alpha)
-		},
-		#' @description Compute the ordinal CLMM asymptotic two-sided p-value for the
-		#'   treatment coefficient using the fitted-model standard error. See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param delta Numeric. Null treatment effect value (default 0), on the
-		#'   log-odds scale of the treatment coefficient; any finite value is tested.
-		#' @template return-asymp-two-sided-pval
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			# v1.1.0-TODO-291: the Wald statistic is (beta_hat_T - delta) / s_beta_hat_T for any delta; this used to
-			# refuse a nonzero delta (an error with assertions on, a bare NA with them off).
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-		},
-		#' @description Randomization p-value for the treatment effect. With
-		#'   \code{type = NULL} (the default) it is the shared randomization test
-		#'   (\code{InferenceRandCI$compute_rand_two_sided_pval()}): every redraw refits the
-		#'   CLMM and the statistic is the treatment estimate. \code{type = "score"} uses the
-		#'   score statistic at the null fit instead: the CLMM is fit once with the treatment
-		#'   coefficient fixed at 0, and each redraw costs one inner product (see the class
-		#'   details). Both are exact randomization tests of the sharp null of no effect; they
-		#'   use different statistics, so their p-values and power differ.
-		#' @param r Number of randomization draws (default 501).
-		#' @param delta Null treatment effect (default 0). Only 0 is supported, for both the default
-		#'   statistic and \code{type = "score"}; any other value errors: no sharp null exists on the latent
-		#'   log-odds scale, and shifting the ordinal levels by \code{delta} would test a different hypothesis.
-		#' @param transform_responses Response transform for the default statistic (see
-		#'   \code{InferenceRand$compute_rand_two_sided_pval()}); must be \code{"none"} with
-		#'   \code{type = "score"}.
-		#' @param na.rm Drop non-finite draws (they are always dropped; see
-		#'   \code{InferenceRand$compute_rand_two_sided_pval()}).
-		#' @param show_progress Whether to show progress (default statistic only).
-		#' @param permutations Optional pre-generated assignment draws: a list with element
-		#'   \code{w_mat} (an \eqn{n \times r}{n x r} 0/1 matrix, one column per draw), as for
-		#'   \code{InferenceRand$compute_rand_two_sided_pval()}. \code{NULL} draws them from the
-		#'   design; both statistics then use the same draws.
-		#' @param type \code{NULL} (default) or \code{"score"}. \code{"score"} selects the
-		#'   score-at-the-null-fit statistic, offered only by the KK CLMM classes; other
-		#'   values are rejected. The randomization confidence interval does not use it (and
-		#'   is not offered by these classes). Its scores come from the observed pairing, so it
-		#'   needs redraws that keep that pairing: on a design that replays its draws and forms
-		#'   new pairs (\code{DesignSeqOneByOneKK21} / \code{DesignSeqOneByOneKK21stepwise} with
-		#'   \code{condition_on_ws_for_rand_tests = FALSE}), or with \code{permutations} that
-		#'   carry their own pairings (an \code{m_mat}, or draws with \code{m_vec}), it returns
-		#'   \code{NA} with an \code{edi_unsupported_procedure} warning (reason
-		#'   \code{kk_clmm_score_rand_requires_fixed_pairs}).
-		#' @param args_for_type Must be \code{NULL}.
-		#' @param zero_one_logit_clamp Passed to the default statistic; unused with
-		#'   \code{type = "score"}.
-		#' @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"},
-		#'   with the same tail counts, tie rule and \eqn{(1 + b)/(1 + B)} counting as the
-		#'   default statistic.
-		#' @return A p-value.
-		compute_rand_two_sided_pval = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, args_for_type = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
-			edi_estimate_type_gate(self, private, "other", "compute_rand_two_sided_pval")
-			# Same delta check as the shared method, before either refusal below, so an NA, non-finite or
-			# non-scalar delta gets checkmate's error rather than the delta = 0 refusal.
-			if (should_run_asserts()) assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			# v1.1.0-TODO-267 (owner 2026-11-24, DECISION-v1.1.0-TODO-267 (a)): opt-in score statistic.
-			if (identical(type, "score")) {
-				return(private$compute_clmm_score_rand_pval(r = r, delta = delta, transform_responses = transform_responses,
-					permutations = permutations, args_for_type = args_for_type, alternative = alternative))
-			}
-			# v1.1.0-TODO-267 (owner 2026-11-24, DECISION-v1.1.0-TODO-267b (d)): the default statistic tests only
-			# delta = 0. The shared delta-shift adds delta to the treated subjects' integer levels (1..K become
-			# 1, 1 + delta, ...), which is not the null "latent log-odds coefficient = delta" that this estimand
-			# needs, and no sharp null exists on that scale; so refuse instead of testing the wrong hypothesis.
-			if (!isTRUE(all.equal(as.numeric(delta), 0))) {
-				stop("compute_rand_two_sided_pval() for the KK CLMM classes tests only delta = 0: there is no sharp ",
-					"null on the latent log-odds scale, and shifting the ordinal levels by delta would test a ",
-					"different hypothesis.", call. = FALSE)
-			}
-			# Otherwise the shared InferenceRandCI method, as pinned before (it rejects any other type).
-			core_fn = InferenceRandCI$public_methods$compute_rand_two_sided_pval
-			environment(core_fn) = environment()
-			core_fn(r = r, delta = delta, transform_responses = transform_responses, na.rm = na.rm,
-				show_progress = show_progress, permutations = permutations, type = type, args_for_type = args_for_type,
-				zero_one_logit_clamp = zero_one_logit_clamp, alternative = alternative)
 		}
 	),
 	private = list(
@@ -245,6 +153,8 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		# random intercept (the kernel's KK_CLMM_N_GH-node Gauss-Hermite rule), of d log p(y_i | eta_i) / d eta_i.
 		# The score is T(w) = sum_i w_i r_i: w enters eta only through beta_T, which is 0, so r does not
 		# depend on w and each redraw is one inner product. Returns NULL when the null fit fails.
+		# v1.1.0-TODO-300: the per-unit scores come from the C++ core fast_ordinal_clmm_unit_scores_cpp()
+		# (src/fast_ordinal_clmm.cpp); no R fallback (DECISION-v1.1.0-TODO-300b, owner 2026-12-06).
 		clmm_score_residuals = function(){
 			if (!is.null(private$cached_values$clmm_score_residuals)) return(private$cached_values$clmm_score_residuals)
 			X_fit = private$clmm_X_for_rcpp()
@@ -263,94 +173,27 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 			fit = tryCatch(do.call(fast_ordinal_clmm_cpp, call_args), error = function(e) NULL)
 			fit = private$clmm_accept_fit(fit, call_args)$fit
 			if (is.null(fit)) return(NULL)
-			F = switch(private$clmm_link(),
-				logit = stats::plogis, probit = stats::pnorm,
-				cauchit = function(z) 0.5 + atan(z) / pi,
-				cloglog = function(z) ifelse(z > 100, 1, ifelse(z < -700, 0, -expm1(-exp(pmin(z, 700))))))
-			f = switch(private$clmm_link(),
-				logit = stats::dlogis, probit = stats::dnorm,
-				cauchit = function(z) 1 / (pi * (1 + z * z)),
-				cloglog = function(z) ifelse(abs(z) > 700, 0, exp(pmin(z, 700) - exp(pmin(z, 700)))))
-			alpha = cumsum(c(fit$alpha[1L], exp(fit$alpha[-1L])))
-			eta0 = drop(X_fit %*% fit$b)
-			# Gauss-Hermite rule exactly as glmm::gauss_hermite_rule(): nodes x_k, weights w_k / sqrt(pi).
-			n_gh = KK_CLMM_N_GH
-			J = matrix(0, n_gh, n_gh)
-			for (k in seq_len(n_gh - 1L)) { v = sqrt(k / 2); J[k, k + 1L] = v; J[k + 1L, k] = v }
-			es = eigen(J, symmetric = TRUE)
-			log_w = log(sqrt(pi) * es$vectors[1L, ]^2) - 0.5 * log(pi)
-			E = outer(eta0, sqrt(2) * exp(fit$log_sigma) * es$values, "+")
-			a_up = c(alpha, Inf)[y]; a_lo = c(-Inf, alpha)[y]
-			F_up = F(a_up - E); F_up[y == K, ] = 1
-			F_lo = F(a_lo - E); F_lo[y == 1L, ] = 0
-			prob = pmax(F_up - F_lo, 1e-15)
-			g_up = f(a_up - E); g_up[y == K, ] = 0
-			g_lo = f(a_lo - E); g_lo[y == 1L, ] = 0
-			d_eta = -(g_up - g_lo) / prob
-			grp = match(gid, unique(gid))
-			lt = sweep(rowsum(log(prob), grp, reorder = FALSE), 2L, log_w, "+")
-			post = exp(lt - apply(lt, 1L, max))
-			post = post / rowSums(post)
-			res = rowSums(post[grp, , drop = FALSE] * d_eta)
-			if (!all(is.finite(res))) return(NULL)
+			params = c(fit$alpha, fit$b, fit$log_sigma)
+			res = tryCatch(as.numeric(fast_ordinal_clmm_unit_scores_cpp(X = X_fit, y = y, group_id = gid, K = K, j_T = 0L,
+				params = params, link = private$clmm_link(), n_gh = KK_CLMM_N_GH)$unit_scores), error = function(e) NULL)
+			if (is.null(res) || !all(is.finite(res))) return(NULL)
 			private$cached_values$clmm_score_residuals = res
 			res
 		},
+		# v1.1.0-TODO-300: the score randomization hook read by the shared compute_score_rand_pval().
+		rand_score_residuals = function() private$clmm_score_residuals(),
+		# The reason names the KK CLMM score statistic has used since v1.1.0-TODO-267 / -296 (tests assert them).
+		rand_score_reasons = list(
+			requires_fixed_pairs = "kk_clmm_score_rand_requires_fixed_pairs",
+			null_fit_unavailable = "kk_clmm_score_null_fit_unavailable",
+			null_fit_detail = "The CLMM fit with the treatment coefficient fixed at 0 failed or was not stationary."
+		),
+		# Kept only as the capability probe of the calibration harness (CAL_EXTRA_PVAL_PROCEDURES$rand_score,
+		# R/package_tests/calibration/calibration_fast_tier_common.R); the computation is the shared
+		# compute_score_rand_pval(). Plan TODO-10 (v1.1.0-TODO-300) moves the probe to rand_score_residuals.
 		compute_clmm_score_rand_pval = function(r, delta, transform_responses, permutations, args_for_type, alternative){
-			private$assert_design_supports_randomization_draw("Randomization inference")
-			if (should_run_asserts()) {
-				assertCount(r, positive = TRUE)
-				assertChoice(alternative, c("two.sided", "greater", "less"))
-			}
-			if (!isTRUE(all.equal(as.numeric(delta), 0)) || length(delta) != 1L)
-				stop("compute_rand_two_sided_pval(type = \"score\") tests only delta = 0 (the score is taken at the null fit).", call. = FALSE)
-			if (!identical(transform_responses, "none"))
-				stop("compute_rand_two_sided_pval(type = \"score\") requires transform_responses = \"none\".", call. = FALSE)
-			if (!is.null(args_for_type))
-				stop("args_for_type is not used with type = \"score\".", call. = FALSE)
-			# The score method has also accepted an unnamed list of assignment vectors.
-			if (is.list(permutations) && is.null(names(permutations)) &&
-					all(vapply(permutations, function(x) is.atomic(x) && is.null(dim(x)), logical(1L)))) {
-				permutations = lapply(permutations, function(w) list(w = w))
-			}
-			# v1.1.0-TODO-296: the scores below are computed once from the observed pairing, so the statistic is a
-			# fixed function of w only while every redraw keeps that pairing. A design that replays its draws
-			# (KK21 / KK21stepwise with condition_on_ws_for_rand_tests = FALSE) forms new pairs per redraw, and
-			# supplied permutations may carry their own (m_mat): using the observed pairing there makes the
-			# statistic depend on the realized assignment, so the test would not be exact. Refuse (classed
-			# edi_unsupported_procedure, NA) instead; checked before drawing so the slow replay never runs.
-			refuse_replayed_pairs = function() {
-				private$signal_unsupported_procedure("kk_clmm_score_rand_requires_fixed_pairs")
-				NA_real_
-			}
-			replays = private$rand_draws_depend_on_delta
-			if (is.function(replays) && isTRUE(replays())) return(refuse_replayed_pairs())
-			permutations = normalize_randomization_permutations(permutations, private$n, r)
-			carries_pairs = function(p) !is.null(p) && (!is.null(p[["m_mat"]]) ||
-				(is.null(names(p)) && any(vapply(p, function(d) is.list(d) && !is.null(d[["m_vec"]]), logical(1L)))))
-			if (carries_pairs(permutations)) return(refuse_replayed_pairs())
-			if (is.null(permutations)) permutations = private$generate_permutations(r)
-			if (carries_pairs(permutations)) return(refuse_replayed_pairs())
-			w_mat = if (!is.null(permutations$w_mat)) permutations$w_mat else
-				vapply(permutations, function(p) as.numeric(p$w), numeric(private$n))
-			# Cached under a key that includes the statistic, so it never shares draws with the default.
-			cache_key = paste0("type=score|", private$build_randomization_distribution_cache_key(r, 0, "none", list(w_mat = w_mat)))
-			private$ensure_resampling_distribution_cache("rand")
-			res = private$clmm_score_residuals()
-			if (is.null(res)) {
-				if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "kk_clmm_score_null_fit_unavailable", "estimate")
-				edi_warn_procedure_na(self, private, procedure = "randomization p-value (type = \"score\")",
-					reason = "kk_clmm_score_null_fit_unavailable",
-					detail = "The CLMM fit with the treatment coefficient fixed at 0 failed or was not stationary.")
-				return(NA_real_)
-			}
-			t0s = private$get_cached_resampling_distribution("rand", cache_key)
-			if (is.null(t0s)) {
-				t0s = as.numeric(crossprod(w_mat, res))
-				private$set_cached_resampling_distribution("rand", cache_key, t0s)
-			}
-			t = sum(as.numeric(private$w) * res)
-			private$compute_two_sided_randomization_pval_from_t0s(t0s, t, alternative)
+			private$compute_score_rand_pval(r = r, delta = delta, transform_responses = transform_responses,
+				permutations = permutations, args_for_type = args_for_type, alternative = alternative)
 		},
 		compute_basic_match_data = function() private$compute_basic_kk_match_data_impl(),
 		supports_likelihood_tests = function() FALSE,
@@ -714,18 +557,103 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 				)))
 				mod
 			}, error = function(e) NULL)
+		},
+		# @description Compute the ordinal CLMM asymptotic confidence interval for
+		#   the treatment coefficient using the fitted-model standard error. See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param alpha Numeric. Significance level (default 0.05).
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
+		},
+		# @description Compute the ordinal CLMM asymptotic two-sided p-value for the
+		#   treatment coefficient using the fitted-model standard error. See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param delta Numeric. Null treatment effect value (default 0), on the
+		#   log-odds scale of the treatment coefficient; any finite value is tested.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared()
+			# v1.1.0-TODO-291: the Wald statistic is (beta_hat_T - delta) / s_beta_hat_T for any delta; this used to
+			# refuse a nonzero delta (an error with assertions on, a bare NA with them off).
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+		},
+		# @description Randomization p-value for the treatment effect. With
+		#   \code{type = NULL} (the default) it is the shared randomization test
+		#   (\code{InferenceRandCI$compute_rand_two_sided_pval()}): every redraw refits the
+		#   CLMM and the statistic is the treatment estimate. \code{type = "score"} uses the
+		#   score statistic at the null fit instead: the CLMM is fit once with the treatment
+		#   coefficient fixed at 0, and each redraw costs one inner product (see the class
+		#   details). Both are exact randomization tests of the sharp null of no effect; they
+		#   use different statistics, so their p-values and power differ.
+		# @param r Number of randomization draws (default 501).
+		# @param delta Null treatment effect (default 0). Only 0 is supported, for both the default
+		#   statistic and \code{type = "score"}; any other value errors: no sharp null exists on the latent
+		#   log-odds scale, and shifting the ordinal levels by \code{delta} would test a different hypothesis.
+		# @param transform_responses Response transform for the default statistic (see
+		#   \code{InferenceRand$compute_rand_two_sided_pval()}); must be \code{"none"} with
+		#   \code{type = "score"}.
+		# @param na.rm Drop non-finite draws (they are always dropped; see
+		#   \code{InferenceRand$compute_rand_two_sided_pval()}).
+		# @param show_progress Whether to show progress (default statistic only).
+		# @param permutations Optional pre-generated assignment draws: a list with element
+		#   \code{w_mat} (an \eqn{n \times r}{n x r} 0/1 matrix, one column per draw), as for
+		#   \code{InferenceRand$compute_rand_two_sided_pval()}. \code{NULL} draws them from the
+		#   design; both statistics then use the same draws.
+		# @param type \code{NULL} (default) or \code{"score"}, the score-at-the-null-fit statistic
+		#   shared with every class that offers it (see \code{InferenceRandCI$compute_rand_two_sided_pval()},
+		#   v1.1.0-TODO-300). Here its scores are the CLMM's: the posterior mean, over the unit's pair
+		#   random intercept, of \eqn{\partial \log p(y_i \mid \eta_i) / \partial \eta_i} at the fit with
+		#   the treatment coefficient fixed at 0. Its refusal and failure reasons are
+		#   \code{kk_clmm_score_rand_requires_fixed_pairs} and \code{kk_clmm_score_null_fit_unavailable}.
+		#   The randomization confidence interval does not use it (and is not offered by these classes).
+		# @param args_for_type Must be \code{NULL}.
+		# @param zero_one_logit_clamp Passed to the default statistic; unused with
+		#   \code{type = "score"}.
+		# @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"},
+		#   with the same tail counts, tie rule and \eqn{(1 + b)/(1 + B)} counting as the
+		#   default statistic.
+		# @return A p-value.
+		compute_rand_two_sided_pval_private = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, args_for_type = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_two_sided_pval")
+			# Same delta check as the shared method, before either refusal below, so an NA, non-finite or
+			# non-scalar delta gets checkmate's error rather than the delta = 0 refusal.
+			if (should_run_asserts()) assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			# v1.1.0-TODO-267 (owner 2026-11-24, DECISION-v1.1.0-TODO-267b (d)): the default statistic tests only
+			# delta = 0. The shared delta-shift adds delta to the treated subjects' integer levels (1..K become
+			# 1, 1 + delta, ...), which is not the null "latent log-odds coefficient = delta" that this estimand
+			# needs, and no sharp null exists on that scale; so refuse instead of testing the wrong hypothesis.
+			# type = "score" (DECISION-v1.1.0-TODO-267 (a)) is dispatched by the shared method below, which
+			# refuses delta != 0 itself (v1.1.0-TODO-300).
+			if (!identical(type, "score") && !isTRUE(all.equal(as.numeric(delta), 0))) {
+				stop("compute_pval(procedure = edi_randomization()) for the KK CLMM classes tests only delta = 0: there is no sharp ",
+					"null on the latent log-odds scale, and shifting the ordinal levels by delta would test a ",
+					"different hypothesis.", call. = FALSE)
+			}
+			# The shared InferenceRandCI method, as pinned before: it dispatches type = "score" to
+			# private$compute_score_rand_pval() (v1.1.0-TODO-300) and rejects any other type.
+			core_fn = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private
+			environment(core_fn) = environment()
+			core_fn(r = r, delta = delta, transform_responses = transform_responses, na.rm = na.rm,
+				show_progress = show_progress, permutations = permutations, type = type, args_for_type = args_for_type,
+				zero_one_logit_clamp = zero_one_logit_clamp, alternative = alternative)
 		}
 	),
 	overrides = list(
 		public = c(
 			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval",
-			"approximate_bootstrap_distribution_beta_hat_T"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"compute_rand_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"compute_basic_match_data",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
@@ -782,10 +710,8 @@ InferenceOrdinalKKCLMM = R6::R6Class("InferenceOrdinalKKCLMM",
 		#' @param verbose Print messages?
 		#' @param smart_cold_start_default Use smart cold start values?
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
+			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 		}
 	),
 	private = list(
@@ -831,10 +757,8 @@ InferenceOrdinalKKCLMMProbit = R6::R6Class("InferenceOrdinalKKCLMMProbit",
 		#' @param verbose Print messages?
 		#' @param smart_cold_start_default Use smart cold start values?
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
+			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 		}
 	),
 	private = list(
@@ -880,10 +804,8 @@ InferenceOrdinalKKCLMMCauchit = R6::R6Class("InferenceOrdinalKKCLMMCauchit",
 		#' @param verbose Print messages?
 		#' @param smart_cold_start_default Use smart cold start values?
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
+			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 		}
 	),
 	private = list(
@@ -929,10 +851,8 @@ InferenceOrdinalKKCLMMCloglog = R6::R6Class("InferenceOrdinalKKCLMMCloglog",
 		#' @param verbose Print messages?
 		#' @param smart_cold_start_default Use smart cold start values?
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
+			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 		}
 	),
 	private = list(

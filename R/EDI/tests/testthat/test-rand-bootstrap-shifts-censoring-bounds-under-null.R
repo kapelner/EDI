@@ -23,7 +23,7 @@ brt_bounds_null_draws = function(cls, des, delta, worker, B = 8L){
 	inf = suppressWarnings(get(cls)$new(des, verbose = FALSE))
 	inf$.__enclos_env__$private$reusable_bootstrap_worker_enabled = worker
 	set.seed(4)
-	suppressWarnings(inf$approximate_rand_bootstrap_distribution_beta_hat_T(
+	suppressWarnings(edi_test_removed_method(inf, "approximate_rand_bootstrap_distribution_beta_hat_T")(
 		B = B, delta = delta, transform_responses = "log", show_progress = FALSE))
 }
 

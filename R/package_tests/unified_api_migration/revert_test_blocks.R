@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # v1.1.0-TODO-299 (unified_procedure_api.md, Phase 3): put named test_that() blocks of a rewritten test file back
-# to their text in git HEAD (the 1.0.x calls), for blocks the verbs cannot carry mechanically (e.g. a test that
+# to their pre-rewrite text in git (EDI_REWRITE_BASE, default HEAD) (the 1.0.x calls), for blocks the verbs cannot carry mechanically (e.g. a test that
 # reads the private caches an old method leaves on the object, while a verb runs the call on an isolated work
 # object). Each reverted block is listed in the residue file given, with the reason.
 #
@@ -11,7 +11,10 @@
 
 args = commandArgs(trailingOnly = TRUE)
 f = args[1]; residue = args[2]; reason = args[3]; tests = args[-(1:3)]
-head_txt = system2("git", c("show", paste0("HEAD:R/", f)), stdout = TRUE)
+# The pre-rewrite version: git ref EDI_REWRITE_BASE (default HEAD; set it to the last commit before the
+# rewrite landed once the rewritten files are committed).
+base = Sys.getenv("EDI_REWRITE_BASE", "HEAD")
+head_txt = system2("git", c("show", paste0(base, ":R/", f)), stdout = TRUE)
 cur_txt = readLines(f, warn = FALSE)
 blocks = function(txt) {
 	p = parse(text = txt, keep.source = TRUE)

@@ -64,12 +64,11 @@ edi_warn_cluster_independence_once = function(self, private, family = c("wald", 
 	# refuse compute_rand_confidence_interval()).
 	has = function(cap) isTRUE(tryCatch(self$supports(cap)[[1L]], error = function(e) FALSE))
 	alternatives = c(
-		if (has("randomization_test") && has("randomization_ci")) "compute_rand_two_sided_pval() / compute_rand_confidence_interval()"
-		else if (has("randomization_test")) "compute_rand_two_sided_pval()",
-		if (has("nonparametric_bootstrap")) paste0("compute_bootstrap_two_sided_pval() / ",
-			"compute_bootstrap_confidence_interval() (these resample whole clusters)"),
-		if (has("jackknife")) paste0("compute_jackknife_wald_two_sided_pval() / ",
-			"compute_jackknife_wald_confidence_interval() with unit = \"cluster\"")
+		if (has("randomization_test") && has("randomization_ci")) "compute_pval(procedure = edi_randomization()) / compute_ci(procedure = edi_randomization())"
+		else if (has("randomization_test")) "compute_pval(procedure = edi_randomization())",
+		if (has("nonparametric_bootstrap")) paste0("compute_pval(procedure = edi_bootstrap()) / ",
+			"compute_ci(procedure = edi_bootstrap()) (these resample whole clusters)"),
+		if (has("jackknife")) "compute_pval() / compute_ci() with procedure = edi_wald(se = edi_jackknife(unit = \"cluster\"))"
 	)
 	alt_text = if (length(alternatives) == 0L) "" else paste0("Cluster-aware alternatives: ",
 		if (length(alternatives) == 1L) alternatives else paste0(
@@ -272,9 +271,9 @@ edi_lik_test_unrecorded_failure_reason = function(private, testing_type) {
 #' @noRd
 edi_bartlett_unsupported_reason = function(testing_type) {
 	if (identical(as.character(testing_type)[1L], "lik_ratio_bartlett_exact")) {
-		"this class has no exact (closed-form) Bartlett correction factor (supports_bartlett_likelihood_ratio_exact() is FALSE), so there is no exact Bartlett-corrected test to compute; see get_supported_testing_types() for the types this class runs"
+		"this class has no exact (closed-form) Bartlett correction factor (supports_bartlett_likelihood_ratio_exact() is FALSE), so there is no exact Bartlett-corrected test to compute; see get_supported_values(\"asymp\", \"test\") for the types this class runs"
 	} else {
-		"this class has no approximate (Monte-Carlo) Bartlett correction factor (supports_bartlett_likelihood_ratio_approx() is FALSE, e.g. no parametric-bootstrap null simulator), so there is no approximate Bartlett-corrected test to compute; see get_supported_testing_types() for the types this class runs"
+		"this class has no approximate (Monte-Carlo) Bartlett correction factor (supports_bartlett_likelihood_ratio_approx() is FALSE, e.g. no parametric-bootstrap null simulator), so there is no approximate Bartlett-corrected test to compute; see get_supported_values(\"asymp\", \"test\") for the types this class runs"
 	}
 }
 
@@ -319,7 +318,7 @@ edi_warn_ci_wald_fallback_once = function(self, private, testing_type, reason) {
 			message = paste0(
 				class(self)[1L], ": the ", testing_type, " confidence interval could not be obtained by test inversion (",
 				reason, "), so the returned interval is the Wald interval, NOT a ", testing_type, " interval. ",
-				"Use compute_wald_confidence_interval() explicitly if that is what you want. ",
+				"Use compute_ci(procedure = edi_wald()) explicitly if that is what you want. ",
 				"Suppress with suppressWarnings(expr, classes = \"edi_lik_test_wald_fallback\")."
 			),
 			call = NULL,
@@ -341,9 +340,9 @@ edi_warn_ci_wald_fallback_once = function(self, private, testing_type, reason) {
 # which also need a finite positive standard error.
 #
 #'
-#' \code{compute_bootstrap_two_sided_pval()} and
-#' \code{compute_bayesian_bootstrap_two_sided_pval()} default to
-#' \code{na.rm = FALSE} and return \code{NA} if any replicate is non-finite,
+#' \code{compute_pval()} with \code{procedure = edi_bootstrap()} or
+#' \code{edi_bootstrap(weights = "bayesian")} defaults to
+#' \code{na.rm = FALSE} and returns \code{NA} if any replicate is non-finite,
 #' while the matching confidence-interval methods always drop non-finite
 #' replicates. Emits a classed warning \code{edi_bootstrap_nonfinite_na_warning}
 #' (fields \code{n_nonfinite}, \code{n_total}) on every call that returns the NA,
@@ -363,12 +362,12 @@ edi_warn_bootstrap_nonfinite_na_once = function(self, private, boot_distr, fn = 
 	# DECISION-v1.0.7-TODO-182 (a): every call that returns this NA warns, once per call.
 	if (!edi_na_warning_first_in_call(self, paste0("edi_bootstrap_nonfinite_na_warning|", fn, "|", isTRUE(rand_bootstrap)))) return(invisible(FALSE))
 	msg = if (isTRUE(rand_bootstrap)) paste0(
-		class(self)[1L], ": ", fn, "() returned NA because ", k, " of ", length(valid),
+		class(self)[1L], ": ", edi_procedure_call_label(fn), " returned NA because ", k, " of ", length(valid),
 		" null-distribution draws were non-finite and na.rm = FALSE returns NA if any draw is non-finite. ",
 		"The default na.rm = TRUE drops them (subject to min_fraction_usable_samples). ",
 		"Suppress with suppressWarnings(expr, classes = \"edi_bootstrap_nonfinite_na_warning\")."
 	) else paste0(
-		class(self)[1L], ": ", fn, "() returned NA because ", k, " of ", length(boot_distr),
+		class(self)[1L], ": ", edi_procedure_call_label(fn), " returned NA because ", k, " of ", length(boot_distr),
 		" bootstrap replicates were non-finite (na.rm = FALSE, the default, returns NA if any replicate is non-finite). ",
 		"The bootstrap confidence interval drops non-finite replicates, so it can be finite for the same object; ",
 		"na.rm = TRUE would drop them here too (with fewer usable replicates the result is less reliable). ",
@@ -514,7 +513,7 @@ edi_warn_binomial_mle_boundary_once = function(self, private, X_fit, b, link = c
 		class(self)[1L], ": the maximum-likelihood estimate is on the boundary of the parameter space (",
 		n_on_boundary, " subject(s) at ", bound_txt, "). ", wald_txt,
 		"Consider bootstrap ",
-		"(compute_bootstrap_confidence_interval()) or likelihood-ratio (set_testing_type(\"lik_ratio\")) intervals. ",
+		"(compute_ci(procedure = edi_bootstrap())) or likelihood-ratio (procedure = edi_asymp(test = \"lik_ratio\")) intervals. ",
 		"Suppress with suppressWarnings(expr, classes = \"edi_binomial_mle_boundary_warning\")."
 	)
 	warning(structure(
@@ -677,18 +676,22 @@ edi_warn_logistic_separation_once = function(self, private, X_fit, b, eps = 1e-8
 	), link, advice, n_extreme, n)
 }
 
-edi_warn_separation_once = function(self, private, detail, link, advice = NULL, n_extreme = NA_integer_, n = NA_integer_) {
+# estimate_na = TRUE: the caller reports the estimate as NA (no fit to report), so the message says so instead of
+# "the reported estimate is where the fitter stopped" (v1.1.0-TODO-302: KK GEE without the geepack fallback).
+edi_warn_separation_once = function(self, private, detail, link, advice = NULL, n_extreme = NA_integer_, n = NA_integer_,
+		estimate_na = FALSE) {
 	if (!is.null(private$active_resampling_operation)) return(invisible(FALSE))
 	if (isTRUE(private$cached_values$logistic_separation_warned)) return(invisible(FALSE))
 	private$cached_values$logistic_separation_warned = TRUE
 	msg = paste0(
 		class(self)[1L], ": ", detail,
 		"; the data look (quasi-)completely separated, so the maximum-likelihood estimate does not exist ",
-		"and the reported estimate is where the fitter stopped. Wald standard errors, p-values and confidence ",
+		if (isTRUE(estimate_na)) "and the estimate is returned as NA. Wald standard errors, p-values and confidence "
+		else "and the reported estimate is where the fitter stopped. Wald standard errors, p-values and confidence ",
 		"intervals are not meaningful here. ",
 		if (length(advice) && nzchar(advice[1L])) paste0(advice[1L], " ") else paste0(
-			"Consider a likelihood-ratio test (set_testing_type(\"lik_ratio\")), ",
-			"a randomization test (compute_rand_two_sided_pval()), an exact incidence method, or fewer covariates. "
+			"Consider a likelihood-ratio test (procedure = edi_asymp(test = \"lik_ratio\")), ",
+			"a randomization test (compute_pval(procedure = edi_randomization())), an exact incidence method, or fewer covariates. "
 		),
 		"Suppress with suppressWarnings(expr, classes = \"edi_logistic_separation_warning\")."
 	)
@@ -1015,7 +1018,7 @@ edi_warn_procedure_na = function(self, private, procedure, reason, detail = NULL
 	cls = unique(c(warning_class, "edi_procedure_na_warning"))
 	if (!edi_na_warning_first_in_call(self, paste(cls[1L], procedure, reason, sep = "|"))) return(invisible(FALSE))
 	msg = paste0(
-		class(self)[1L], ": ", procedure, " returned NA (reason: ", reason, ").",
+		class(self)[1L], ": ", edi_procedure_display(procedure), " returned NA (reason: ", reason, ").",
 		if (length(detail) && nzchar(detail)) paste0(" ", detail) else "",
 		" Suppress with suppressWarnings(expr, classes = \"", cls[1L], "\")."
 	)
@@ -1050,7 +1053,7 @@ edi_wald_unavailable_na = function(self, private, alpha = NULL, reason = "wald_s
 		reason = reason,
 		detail = paste0(
 			"The standard error it needs is unavailable for this fit, and no other procedure is substituted. ",
-			"For a resampling result call compute_bootstrap_confidence_interval() / compute_bootstrap_two_sided_pval()."
+			"For a resampling result call compute_ci(procedure = edi_bootstrap()) / compute_pval(procedure = edi_bootstrap())."
 		),
 		warning_class = "edi_wald_unavailable_warning")
 	if (is.null(alpha)) return(NA_real_)
@@ -1081,7 +1084,7 @@ edi_rank_test_unavailable_na = function(self, private, reason = "rank_test_asymp
 		reason = reason,
 		detail = paste0(
 			"The null variance / p-value it needs is unavailable for this fit, and no other procedure is substituted. ",
-			"For a resampling result call compute_bootstrap_two_sided_pval() or compute_rand_two_sided_pval()."
+			"For a resampling result call compute_pval(procedure = edi_bootstrap()) or compute_pval(procedure = edi_randomization())."
 		),
 		warning_class = "edi_rank_test_unavailable_warning")
 	NA_real_
@@ -1282,4 +1285,189 @@ edi_bartlett_refuse_up_front = function(private, testing_type) {
 	# classed error too, instead of running into an NA further down. edi_testing_type_refuse() is FALSE on left- or
 	# interval-censored data, where the class keeps its own refusal.
 	isTRUE(edi_testing_type_refuse(private, testing_type))
+}
+
+# ---- edi_wald(se = , df = ) on the tier-2 GLM classes (v1.1.0-TODO-294, hc_sandwich_standard_errors_all_classes.md TODO-4) ----
+
+#' The Wald parts of a GLM class's cached `_with_var` fit, for its private$wald_glm_parts() hook.
+#'
+#' `mod` is the fit the class's own estimate and SE come from (or a wrapper holding it as `mod$mod`);
+#' its `sandwich_parts` (built in C++ by the fitter, plan TODO-14) are evaluated at that fit. `j` is the
+#' treatment column of the fitted X (default: the fit's `j_treat`, else the likelihood-test context's, else 2).
+#' `classical_variance` is the model-based variance "classical" reports (NULL: the treatment entry of the
+#' fit's dispersion-1 bread). A fit that recorded why its SE is NA (`se_na_reason`, e.g. separation) gives
+#' that reason for every sandwich type too. Returns NULL when there is no fit, or a list with
+#' `na_reason` when the fit has no `sandwich_parts` (an EDI build before plan TODO-14).
+#' @keywords internal
+#' @noRd
+edi_wald_glm_parts_from_mod = function(private, mod, j = NULL, classical_variance = NULL) {
+	if (is.null(mod)) return(NULL)
+	sp = mod$sandwich_parts %||% mod$mod$sandwich_parts
+	if (is.null(sp)) return(list(na_reason = "sandwich_parts_unavailable"))
+	if (is.character(mod$se_na_reason) && length(mod$se_na_reason) == 1L && !is.na(mod$se_na_reason)) {
+		return(list(na_reason = mod$se_na_reason))
+	}
+	j = as.integer(j %||% mod$j_treat %||% private$cached_values$likelihood_test_context$j_treat %||% 2L)[1L]
+	b = as.numeric(mod$mod$b %||% mod$b)
+	if (is.na(j) || j < 1L || j > length(b)) return(list(na_reason = "sandwich_design_unavailable"))
+	list(sandwich_parts = sp, j = j, estimate = b[j], classical_variance = classical_variance)
+}
+
+#' The class's own model-based variance of the treatment coefficient (its cached SE squared), for the
+#' classes whose class-default SE is the model-based one, so `se = "classical"` reproduces it exactly.
+#' @keywords internal
+#' @noRd
+edi_wald_glm_class_variance = function(private) {
+	s = suppressWarnings(as.numeric(private$cached_values$s_beta_hat_T)[1L])
+	if (length(s) == 1L && is.finite(s) && s > 0) s^2 else NA_real_
+}
+
+#' The G-computation classes' Wald parts: the logistic working fit's post-fit `sandwich_parts` and the
+#' delta-method gradient of the reported effect in the coefficients (plan TODO-16; `grad_rd`,
+#' `grad_log_rr` or `grad_md`), as cached by the class's last full fit (cached_values$gcomp_wald_fit).
+#' The risk ratio is propagated on the log scale (its class-default SE is RR x SE(log RR) and its interval
+#' is exp(log RR +/- q SE(log RR))). "classical" is the delta method on the working fit's model-based
+#' (inverse expected information) covariance: dispersion 1 for the two logistic classes, and for the
+#' fractional-logit working fit (effect "md", InferencePropGCompMeanDiff) scaled by its Pearson dispersion
+#' phi_hat, which the C++ post-fit returns as sandwich_parts$dispersion (DECISION-v1.1.0-TODO-294k; the
+#' convention of InferencePropFractionalLogit). A build whose post-fit lacks it gives "classical" NA with
+#' reason "gcomp_dispersion_unavailable" (the HC / CR types are unaffected).
+#' @keywords internal
+#' @noRd
+edi_wald_gcomp_parts = function(private, effect = c("rd", "rr", "md")) {
+	effect = match.arg(effect)
+	post = private$cached_values$gcomp_wald_fit$post_fit
+	if (is.null(post)) return(NULL)
+	if (is.null(post$sandwich_parts)) return(list(na_reason = "sandwich_parts_unavailable"))
+	g = switch(effect, rd = post$grad_rd, rr = post$grad_log_rr, md = post$grad_md)
+	est = switch(effect, rd = private$cached_values$rd, rr = private$cached_values$rr, md = private$cached_values$md)
+	out = list(sandwich_parts = post$sandwich_parts, gradient = as.numeric(g), estimate = as.numeric(est)[1L],
+		scale = if (identical(effect, "rr")) "log" else "identity")
+	if (identical(effect, "md")) {
+		phi = suppressWarnings(as.numeric(post$sandwich_parts$dispersion))
+		if (length(phi) == 1L && is.finite(phi) && phi > 0) out$classical_dispersion = phi else out$classical_na_reason = "gcomp_dispersion_unavailable"
+	}
+	out
+}
+
+#' The Wald estimate, SE and df of a tier-2 GLM class for one resolved `se` (plan design points 2 and 4,
+#' TODO-4): the class's private$wald_glm_parts() gives its fit's `sandwich_parts` (X as fitted, the IRLS
+#' working weights, W^1/2 X, the whitened working residuals, the per-unit scores, V(mu) and the bread
+#' (X'WX)^-1) and the contrast (the treatment coefficient, or a G-computation class's delta-method
+#' gradient). The C++ engine hc_meat_cpp() forms the weighted-hat leverage (h_ii of
+#' W^1/2 X (X'WX)^-1 X'W^1/2, as sandwich::vcovHC.glm) or the per-cluster H_gg blocks, the HC / CR covariance
+#' and the Bell-McCaffrey / G - 1 df of the contrast; R only takes the contrast's variance. Called by
+#' edi_unified_wald_sandwich_fit(), which memoizes it per `se`.
+#' @keywords internal
+#' @noRd
+edi_unified_wald_glm_sandwich_fit = function(self, private, se, nuisance = "held_fixed") {
+	na_fit = function(reason) list(estimate = NA_real_, se = NA_real_, na_reason = reason)
+	parts = if (!is.function(private$wald_glm_parts)) NULL else if (identical(nuisance, "held_fixed")) private$wald_glm_parts() else
+		private$wald_glm_parts(nuisance = nuisance)
+	if (is.null(parts)) return(na_fit("sandwich_design_unavailable"))
+	if (!is.null(parts$na_reason)) return(na_fit(parts$na_reason))
+	tryCatch({
+		sp = parts$sandwich_parts
+		bread = as.matrix(sp$bread); storage.mode(bread) = "double"
+		idx = as.integer(sp$param_idx)
+		k = ncol(bread); n = nrow(as.matrix(sp$scores))
+		if (length(idx) != k || n <= k || n != length(private$y)) stop("sandwich_design_unusable")
+		g = if (!is.null(parts$gradient)) {
+			gg = as.numeric(parts$gradient)
+			if (length(gg) == k) gg else gg[idx]
+		} else as.numeric(idx == parts$j)
+		if (length(g) != k || !all(is.finite(g)) || !any(g != 0)) stop("sandwich_contrast_unavailable")
+		est = as.numeric(parts$estimate)[1L]
+		if (!is.finite(est)) stop("sandwich_fit_unavailable")
+		# the class's own fit must be the one the sandwich describes
+		est_class = suppressWarnings(as.numeric(private$cached_values$beta_hat_T)[1L])
+		if (length(est_class) == 1L && is.finite(est_class) && abs(est - est_class) > 1e-8 * max(1, abs(est_class))) stop("sandwich_fit_differs_from_class_fit")
+		res = list(estimate = est, n = n, k = k, df_residual = n - k, na_reason = NA_character_)
+		if (identical(se, "classical")) {
+			# DECISION-v1.1.0-TODO-294k: a quasi-likelihood working fit's model covariance carries its dispersion
+			v = parts$classical_variance %||% ((parts$classical_dispersion %||% 1) * as.numeric(crossprod(g, bread %*% g)))
+			if (!is.null(parts$classical_na_reason)) {
+				v = NA_real_
+				res$na_reason = parts$classical_na_reason
+			} else if (!(is.finite(v) && v > 0)) res$na_reason = "classical_variance_unavailable"
+		} else {
+			cluster = se %in% EDI_UNIFIED_WALD_CR_SE
+			ids = if (cluster) edi_unified_wald_cluster_ids(self) else NULL
+			if (cluster && is.null(ids)) stop("cluster_ids_unavailable")
+			# the full M-estimator form (DECISION-v1.1.0-TODO-294f, nuisance = "estimated") has scores only: no leverage
+			h = hc_meat_cpp(as.matrix(sp$scores), if (!is.null(sp$resid_whitened)) as.numeric(sp$resid_whitened), if (!is.null(sp$Xw)) as.matrix(sp$Xw), bread, se, cluster_ids = ids,
+				contrast = if (se %in% EDI_UNIFIED_WALD_BM_SE) g else NULL,
+				theta = if (identical(se, "CR2b")) as.numeric(sp$variance) else NULL,
+				unweighted_ols = FALSE, warn = FALSE)
+			v = as.numeric(crossprod(g, h$vcov %*% g))
+			res$na_reason = if (!is.na(h$na_reason)) h$na_reason else if (!(is.finite(v) && v > 0)) "sandwich_variance_unavailable" else NA_character_
+			res$df_bell_mccaffrey = h$df_bell_mccaffrey
+			res$df_imbens_kolesar = NA_real_
+			res$df_clusters = h$df_clusters
+			res$n_clusters = h$n_clusters
+			res$zero_block_clusters = length(h$zero_block_clusters)
+			res$leverage_one_units = length(h$leverage_one_units)
+		}
+		s = if (is.finite(v) && v > 0 && is.na(res$na_reason)) sqrt(v) else NA_real_
+		if (identical(parts$scale, "log")) {
+			# a ratio: the delta method runs on log(estimate); the SE on the estimate's scale is est x SE(log)
+			if (!(est > 0)) stop("sandwich_ratio_not_positive")
+			res$log_scale = TRUE
+			res$log_estimate = log(est)
+			res$log_se = s
+			res$se = est * s
+		} else {
+			res$se = s
+		}
+		res
+	}, error = function(e) na_fit(conditionMessage(e)))
+}
+
+#' compute_pval() / compute_ci() of a sandwich SE type on a ratio estimate (the G-computation risk ratio),
+#' on the log scale as the class's own Wald test: the interval is exp(log est -/+ q * SE(log est)) and the
+#' statistic z = (log est - log delta) / SE(log est), with q / the reference from t(df) or the normal. `delta`
+#' is the ratio's null (1 for no effect). Returns list(value, diagnostics[, statistic]) as
+#' edi_unified_wald_plain_value().
+#' @keywords internal
+#' @noRd
+edi_unified_wald_log_scale_value = function(fit, dfv, verb, call, delta, diag) {
+	if (identical(verb, "ci")) {
+		alpha = call$alpha
+		q = if (is.finite(dfv)) stats::qt(1 - alpha / 2, df = dfv) else stats::qnorm(1 - alpha / 2)
+		ci = exp(c(fit$log_estimate - q * fit$log_se, fit$log_estimate + q * fit$log_se))
+		names(ci) = edi_ci_names(alpha)
+		return(list(value = ci, diagnostics = diag))
+	}
+	if (!(is.numeric(delta) && length(delta) == 1L && delta > 0)) stop("For RR inference, delta must be strictly positive.")
+	z = (fit$log_estimate - log(delta)) / fit$log_se
+	p_two = if (is.finite(dfv)) 2 * stats::pt(-abs(z), df = dfv) else 2 * stats::pnorm(-abs(z))
+	alt = call$alternative %||% "two.sided"
+	list(value = edi_one_sided_pval_from_signed(p_two, z, alt), diagnostics = diag,
+		statistic = list(statistic = z, df = dfv, name = if (is.finite(dfv)) "t" else "z", reference = if (is.finite(dfv)) "t" else "normal"))
+}
+
+#' The NegBin class's Wald parts (DECISION-v1.1.0-TODO-294f): from fast_neg_bin_with_var_cpp()'s `sandwich_parts`
+#' (plan TODO-15), either theta held at its estimate (`nuisance = "held_fixed"`, the default: the beta-block pieces
+#' Xw = W^1/2 X with W = mu / (1 + mu / theta), the whitened working residuals, bread_beta = (X'WX)^-1 over
+#' beta_param_idx and V(mu) = mu + mu^2 / theta, as sandwich::vcovHC(MASS::glm.nb)), or the full M-estimator in
+#' (beta, log theta) (`nuisance = "estimated"`: the per-unit scores and the inverse observed information over the free
+#' parameters; no hat matrix, so only HC0 / HC1, refused earlier for the other types).
+#' @keywords internal
+#' @noRd
+edi_wald_negbin_parts = function(private, mod, nuisance = c("held_fixed", "estimated"), classical_variance = NULL) {
+	nuisance = match.arg(nuisance)
+	if (is.null(mod)) return(NULL)
+	sp = mod$sandwich_parts
+	if (is.null(sp)) return(list(na_reason = "sandwich_parts_unavailable"))
+	j = as.integer(mod$j_treat %||% private$cached_values$likelihood_test_context$j_treat %||% 2L)[1L]
+	b = as.numeric(mod$b)
+	if (is.na(j) || j < 1L || j > length(b)) return(list(na_reason = "sandwich_design_unavailable"))
+	parts = if (identical(nuisance, "held_fixed")) {
+		if (is.null(sp$Xw) || is.null(sp$bread_beta)) return(list(na_reason = "sandwich_parts_unavailable"))
+		list(param_idx = sp$beta_param_idx, Xw = sp$Xw, resid_whitened = sp$resid_whitened, bread = sp$bread_beta,
+			scores = as.matrix(sp$Xw) * as.numeric(sp$resid_whitened), variance = sp$variance)
+	} else {
+		list(param_idx = sp$param_idx, scores = sp$scores, bread = sp$bread)
+	}
+	list(sandwich_parts = parts, j = j, estimate = b[j], classical_variance = classical_variance)
 }

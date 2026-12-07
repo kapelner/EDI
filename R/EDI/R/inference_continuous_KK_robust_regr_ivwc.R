@@ -76,9 +76,7 @@ ContinKKRobustRegrIVWCSource = list(
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart starting values for the optimizer.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, method = "MM", maxit = NULL, acc = NULL, start_with_ols = TRUE, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, method = "MM", maxit = NULL, acc = NULL, start_with_ols = TRUE, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
 				assertChoice(method, c("M", "MM"))
@@ -87,7 +85,7 @@ ContinKKRobustRegrIVWCSource = list(
 				assertFlag(start_with_ols)
 				assertFlag(use_rcpp)
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			# Lesson 1 (see KKNewcombeRiskDiffIVWCSource): post-migration super$initialize()
 			# resolves to the root Inference, not InferenceKKPassThroughCompoundNoParamBootstrap,
 			# so the KK match-structure setup that the old compound ladder's initialize()
@@ -121,32 +119,6 @@ ContinKKRobustRegrIVWCSource = list(
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
-		},
-		#' @description Wald confidence interval for the inverse-variance-combined treatment
-		#'   effect: \eqn{\hat\beta_T \pm t_{1-\alpha/2,\,df}\cdot \hat{se}(\hat\beta_T)}, using the
-		#'   combined variance \eqn{1/\sum_k w_k} from \code{compute_estimate()}'s inverse-variance
-		#'   weighting. \code{likelihood_tier = "quasi"} for this class (M/MM-estimator objective,
-		#'   not a normalized likelihood), so only the Wald testing type is supported. See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared contract.
-		#' @param alpha The confidence level in the computed confidence interval is 1 -
-		#'   \code{alpha}. The default is 0.05.
-		#' @return A length-2 numeric vector \code{c(lower, upper)}, or \code{NA} bounds if
-		#'   nonestimable.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			edi_asymp_ci_from_shared_s_and_df(private, alpha)
-		},
-		#' @description Two-sided Wald p-value for \eqn{H_0: \beta_T = \code{delta}} vs.
-		#'   \eqn{H_1: \beta_T \neq \code{delta}}, using the inverse-variance-combined estimate and
-		#'   standard error from \code{compute_estimate()}. See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald/asymptotic
-		#'   semantics.
-		#' @param delta The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
-		#'   any treatment effect at all.
-		#' @return Numeric scalar p-value in \eqn{[0, 1]}, or \code{NA_real_} if nonestimable.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		},
 		#' @description Duplicate the robust-regression inference object while
 		#'   preserving the selected match-specific formulas and clearing cached fit
@@ -386,6 +358,32 @@ ContinKKRobustRegrIVWCSource = list(
 				private$cached_values$beta_T_reservoir     = fit$beta
 				private$cached_values$ssq_beta_T_reservoir = fit$ssq
 			}
+		},
+		# @description Wald confidence interval for the inverse-variance-combined treatment
+		#   effect: \eqn{\hat\beta_T \pm t_{1-\alpha/2,\,df}\cdot \hat{se}(\hat\beta_T)}, using the
+		#   combined variance \eqn{1/\sum_k w_k} from \code{compute_estimate()}'s inverse-variance
+		#   weighting. \code{likelihood_tier = "quasi"} for this class (M/MM-estimator objective,
+		#   not a normalized likelihood), so only the Wald testing type is supported. See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared contract.
+		# @param alpha The confidence level in the computed confidence interval is 1 -
+		#   \code{alpha}. The default is 0.05.
+		# @return A length-2 numeric vector \code{c(lower, upper)}, or \code{NA} bounds if
+		#   nonestimable.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
+		},
+		# @description Two-sided Wald p-value for \eqn{H_0: \beta_T = \code{delta}} vs.
+		#   \eqn{H_1: \beta_T \neq \code{delta}}, using the inverse-variance-combined estimate and
+		#   standard error from \code{compute_estimate()}. See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald/asymptotic
+		#   semantics.
+		# @param delta The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
+		#   any treatment effect at all.
+		# @return Numeric scalar p-value in \eqn{[0, 1]}, or \code{NA_real_} if nonestimable.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}
 	)
 )
@@ -424,35 +422,35 @@ InferenceContinKKRobustRegrIVWC = define_inference_class(
 		"ContinKKRobustRegrIVWC"
 	),
 	public = list(
-		# Pinned from InferenceRand -- same flattened-super$ rationale as every
-		# other survival/count KK migration this session (RandCI's Zhang
-		# dispatch never applies to continuous data anyway).
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
 	),
 	private = list(
 		# v1.0.6-TODO-158: no Bayesian bootstrap. Without a weighted refit of this
 		# estimator the replicate fell through to the KK compound's generic
 		# mean-difference fallback, a different estimator from compute_estimate();
 		# its MM-estimator fits have no weighted refit here.
-		supports_bayesian_bootstrap = function() FALSE
+		supports_bayesian_bootstrap = function() FALSE,
+		# Pinned from InferenceRand -- same flattened-super$ rationale as every
+		# other survival/count KK migration this session (RandCI's Zhang
+		# dispatch never applies to continuous data anyway).
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "quasi"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
 			"duplicate",
 			# KKCompound chain vs bootstrap/Wald chain: the KK-aware versions win
 			# via component order (KKCompound resolves after BayesianBootstrap/
 			# Wald), matching the old ladder's inherited behavior -- this class
 			# never overrode either method itself.
-			"approximate_bootstrap_distribution_beta_hat_T",
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"supports_bayesian_bootstrap",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
@@ -471,14 +469,6 @@ InferenceContinKKRobustRegrIVWC = define_inference_class(
 	)
 )
 
-#' @R6method InferenceContinKKRobustRegrIVWC$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceContinKKRobustRegrIVWC$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceContinKKRobustRegrIVWC$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
 NULL

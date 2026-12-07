@@ -90,10 +90,8 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			private$init_kk_passthrough(des_obj)
 		},
 		#' @description Returns the model-specific log-time-ratio treatment estimate; see
@@ -105,25 +103,6 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
-		},
-		#' @description Uses the shared asymptotic confidence-interval contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param alpha                                   The confidence level in the computed
-		#'   confidence interval is 1 - \code{alpha}. The default is 0.05.
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			edi_asymp_ci_from_shared_s_and_df(private, alpha)
-		},
-		#' @description Compute the Clayton-copula survival asymptotic p-value for
-		#'   the treatment effect using the fitted frailty/dependence model. See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for shared p-value
-		#'   semantics.
-		#' @param delta                                   The null difference to test against. Default is 0.
-		#' @template return-asymp-two-sided-pval
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}
 		# The old evaluated-body override of the mixin's
 		# approximate_bootstrap_distribution_beta_hat_T and the pure-passthrough
@@ -264,12 +243,12 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 		},
 		filtered_covariate_candidates = function(X = as.matrix(private$get_X())){
 			if (ncol(X) == 0L) return(list(matrix(nrow = nrow(X), ncol = 0L)))
-			
+
 			# Ensure no linearly dependent columns first
 			res = drop_linearly_dependent_cols(X)
 			X_reduced = res$M
 			if (ncol(X_reduced) == 0L) return(list(matrix(nrow = nrow(X), ncol = 0L)))
-			
+
 			# Generate candidates by dropping highly correlated columns at various thresholds
 			thresholds = c(0.99, 0.9, 0.7)
 			candidates = list(X_reduced)
@@ -345,7 +324,7 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 				warm_start_fisher_info = private$get_fit_warm_start_fisher(n_params),
 				jitter_seed = private$effective_draw_seed()
 			)
-			
+
 			if (!is.null(fit) && is.finite(fit$beta)){
 				private$cached_values$beta_T_matched = fit$beta
 				private$cached_values$ssq_beta_T_matched = if (estimate_only) NA_real_ else fit$ssq
@@ -420,6 +399,25 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 					return(invisible(NULL))
 				}
 			}
+		},
+		# @description Uses the shared asymptotic confidence-interval contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param alpha                                   The confidence level in the computed
+		#   confidence interval is 1 - \code{alpha}. The default is 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
+		},
+		# @description Compute the Clayton-copula survival asymptotic p-value for
+		#   the treatment effect using the fitted frailty/dependence model. See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for shared p-value
+		#   semantics.
+		# @param delta                                   The null difference to test against. Default is 0.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}
 		)
 	)
@@ -484,9 +482,6 @@ InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC = define_inference_class(
 		"SurvivalGLMMWeibullFrailtyLoggammaIVWC"
 	),
 	public = list(
-		# Pinned from InferenceRand -- same flattened-super$ rationale as the
-		# other survival KK migrations (RandCI's Zhang dispatch never applies).
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
 	),
 	private = list(
 		# v1.0.6-TODO-169 (1): no Bayesian bootstrap. The class's own weighted hook
@@ -494,20 +489,23 @@ InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC = define_inference_class(
 		# different estimator from compute_estimate() (bootstrap mean 0.55 vs
 		# estimate 0.63); the Clayton/Weibull fitter takes no case weights. The
 		# hook is gone, so a direct call reaches the KK compound's refusal.
-		supports_bayesian_bootstrap = function() FALSE
+		supports_bayesian_bootstrap = function() FALSE,
+		# Pinned from InferenceRand -- same flattened-super$ rationale as the
+		# other survival KK migrations (RandCI's Zhang dispatch never applies).
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_estimate_with_bootstrap_weights",
-			"approximate_bootstrap_distribution_beta_hat_T"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"supports_bayesian_bootstrap",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
@@ -530,16 +528,8 @@ InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC = define_inference_class(
 	)
 )
 
-#' @R6method InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
 NULL
 
 #' Clayton Copula Combined-Likelihood Inference for KK Designs
@@ -578,10 +568,8 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			private$init_kk_passthrough(des_obj)
 		},
 		#' @description Returns the model-specific log-time-ratio treatment estimate; see
@@ -593,38 +581,6 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
-		},
-		#' @description Uses the shared asymptotic confidence-interval contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param alpha                                   The confidence level in the computed
-		#'   confidence interval is 1 - \code{alpha}. The default is 0.05.
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			if (should_run_asserts()) {
-				assert_open_unit_interval(alpha)
-			}
-			# TODO-121: dispatch on the testing type (was: always Wald).
-			edi_likelihood_asymp_ci(private, alpha, {
-				private$shared()
-				private$compute_z_or_t_ci_from_s_and_df(alpha)
-			})
-		},
-		#' @description Compute the one-likelihood Clayton-copula survival
-		#'   asymptotic p-value for the treatment effect using the fitted dependence
-		#'   model. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param delta                                   The null difference to test against. Default is 0.
-		#' @template return-asymp-two-sided-pval
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			# TODO-121: dispatch on the testing type (was: always Wald).
-			edi_likelihood_asymp_pval(private, delta, {
-				private$shared()
-				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-			})
 		},
 		# 2026-08-19 (fix_inference_hierarchy.md "Static Cleanup", "Ban
 		# eval(body(Inference...))"): removed the redundant
@@ -782,12 +738,12 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 		filtered_covariate_candidates = function(){
 			X = as.matrix(private$get_X())
 			if (ncol(X) == 0L) return(list(matrix(nrow = private$n, ncol = 0L)))
-			
+
 			# Ensure no linearly dependent columns first
 			res = drop_linearly_dependent_cols(X)
 			X_reduced = res$M
 			if (ncol(X_reduced) == 0L) return(list(matrix(nrow = private$n, ncol = 0L)))
-			
+
 			# Generate candidates by dropping highly correlated columns at various thresholds
 			thresholds = c(0.99, 0.9, 0.7)
 			candidates = list(X_reduced)
@@ -970,6 +926,38 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 				},
 				neg_loglik = function(fit) as.numeric(fit$neg_loglik %||% fit$neg_ll %||% fit$value)
 			)
+		},
+		# @description Uses the shared asymptotic confidence-interval contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param alpha                                   The confidence level in the computed
+		#   confidence interval is 1 - \code{alpha}. The default is 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			# TODO-121: dispatch on the testing type (was: always Wald).
+			edi_likelihood_asymp_ci(private, alpha, {
+				private$shared()
+				private$compute_z_or_t_ci_from_s_and_df(alpha)
+			})
+		},
+		# @description Compute the one-likelihood Clayton-copula survival
+		#   asymptotic p-value for the treatment effect using the fitted dependence
+		#   model. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param delta                                   The null difference to test against. Default is 0.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			# TODO-121: dispatch on the testing type (was: always Wald).
+			edi_likelihood_asymp_pval(private, delta, {
+				private$shared()
+				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			})
 		}
 	)
 )
@@ -1071,31 +1059,32 @@ InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik = define_inference_class(
 		"SurvivalGLMMWeibullFrailtyLoggammaOneLik"
 	),
 	public = list(
-		# Pinned from InferenceRand -- same flattened-super$ rationale as every
-		# other survival KK migration this stretch.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
 	),
 	private = list(
 		# v1.0.6-TODO-158: no Bayesian bootstrap. Without a weighted refit of this
 		# estimator the replicate fell through to the KK compound's generic
 		# mean-difference fallback, a different estimator from compute_estimate();
 		# the Clayton/Weibull fitter takes no case weights.
-		supports_bayesian_bootstrap = function() FALSE
+		supports_bayesian_bootstrap = function() FALSE,
+		# Pinned from InferenceRand -- same flattened-super$ rationale as every
+		# other survival KK migration this stretch.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
 			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type",
-			"approximate_bootstrap_distribution_beta_hat_T",
 			"duplicate"
 		),
 		private = c(
+			"set_testing_type_private",
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"supports_bayesian_bootstrap",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
@@ -1122,14 +1111,6 @@ InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik = define_inference_class(
 	)
 )
 
-#' @R6method InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
 NULL

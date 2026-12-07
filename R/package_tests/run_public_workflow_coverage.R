@@ -22,7 +22,7 @@ repo_path = function(...) file.path(repo_root, ...)
 
 source(repo_path("package_tests", "comprehensive_suite_fixtures.R"))
 
-load_edi_for_fixtures()
+suppressPackageStartupMessages(library(EDI))
 
 coverage_path_default = repo_path("package_tests", "comprehensive_suite_coverage.csv")
 
@@ -450,7 +450,7 @@ run_simulation_framework_workflow = function() {
 			design_classes_and_params = list(getExportedValue("EDI", "DesignFixedBernoulli")),
 			inference_classes_and_params = list(getExportedValue("EDI", "InferenceAllSimpleAverageDiff")),
 			inference_procedures = list(wald = edi_wald()),
-			inference_quantities = "pval",
+			quantities = c("estimate", "pval"),
 			n = 8L,
 			p = 2L,
 			Nrep_W = 1L,
@@ -490,7 +490,7 @@ run_simulation_framework_report_workflow = function() {
 			design_classes_and_params = list(getExportedValue("EDI", "DesignFixedBernoulli")),
 			inference_classes_and_params = list(getExportedValue("EDI", "InferenceAllSimpleAverageDiff")),
 			inference_procedures = list(wald = edi_wald()),
-			inference_quantities = "pval",
+			quantities = c("estimate", "pval"),
 			n = 8L,
 			p = 2L,
 			Nrep_W = 1L,

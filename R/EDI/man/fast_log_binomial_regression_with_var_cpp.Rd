@@ -53,6 +53,11 @@ A list with components \code{b}, \code{ssq_b_j}, \code{converged},
   \code{z_vals} placeholders; see
   \code{\link{fast_identity_binomial_regression_with_var_cpp}} for the exact
   field semantics (shared verbatim here).
+  On success the list ends with \code{sandwich_parts}, the pieces the robust
+  sandwich engine (\code{hc_meat_cpp}) takes at \eqn{\hat\beta}: \code{X} (as
+  fitted), \code{param_idx}, \code{mu}, \code{variance}, \code{working_weights},
+  \code{resid_working}, \code{resid_whitened}, \code{Xw}, \code{scores}
+  (per-unit \eqn{x_i (y_i - \mu_i) \mu'_i / V(\mu_i)}), \code{XtWX} and \code{bread}.
 }
 \description{
 Fits the same log-link (relative-risk) binomial regression as

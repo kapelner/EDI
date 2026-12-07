@@ -36,7 +36,7 @@ test_that("ZOIB BRT null distribution is centred at the null, not the estimate",
 test_that("ZOIB reused-worker fast path fits the fresh BRT assignment (equals the worker's full fit)", {
 	for (estimand in c("conditional", "marginal_mean_diff")) {
 		inf = make_zoib_brt_fixture(effect = 0.8)
-		inf$set_estimand(estimand)
+		edi_test_set_estimand(inf, estimand)
 		inf$compute_estimate(estimand = estimand)
 		priv = inf$.__enclos_env__$private
 		expect_true(priv$use_reusable_bootstrap_worker())
@@ -70,7 +70,7 @@ test_that("ZOIB reused-worker BRT draws agree with the slow path up to optimizer
 	inf$compute_estimate()
 	set.seed(5)
 	draws = priv$generate_rand_bootstrap_draws(8, materialize_w = TRUE)
-	fast = inf$approximate_rand_bootstrap_distribution_beta_hat_T(
+	fast = edi_test_removed_method(inf, "approximate_rand_bootstrap_distribution_beta_hat_T")(
 		B = 8, rand_bootstrap_draws = draws, show_progress = FALSE)
 	slow = vapply(draws, function(d) priv$run_rand_bootstrap_iteration(d, 0, "logit", priv$y), numeric(1))
 	expect_lt(max(abs(fast - slow)), 0.02)

@@ -58,9 +58,9 @@ co_pct = function(B = 99L) edi_bootstrap(type = "percentile", B = B)
 co_bayes = function(B = 99L) edi_bootstrap(weights = "bayesian", type = "percentile", B = B)
 
 test_that("the class overrides now take `alternative` (p-values) and `bootstrap_type` (where the sampler takes it)", {
+	# v1.1.0-TODO-299 Phase 4: what an implementation takes is declared (method_defaults, keyed by procedure key)
 	takes = function(cl, method, arg) {
-		inf = co_object(cl)
-		arg %in% EDI:::edi_unified_bootstrap_method_formals(inf, method)
+		EDI:::edi_unified_procedure_takes(EDI:::EDI_UNIFIED_CLASS_SUPPORT[[cl]], EDI:::edi_procedure_key_of_legacy(method), arg)
 	}
 	for (cl in c("InferenceIncidGCompRiskDiff", "InferenceIncidGCompRiskRatio", "InferenceCountZeroInflatedPoisson", "InferenceCountHurdlePoisson")) {
 		expect_true(takes(cl, "compute_bootstrap_two_sided_pval", "alternative"), label = cl)
@@ -105,7 +105,7 @@ test_that("the risk ratio's symmetric log-pivot m-out-of-n / subsampling p-value
 	inf = co_object("InferenceIncidGCompRiskRatio")
 	co_expect_refused_one_sided(inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 49L), alternative = "greater"))
 	co_expect_refused_one_sided(inf$compute_pval(procedure = edi_subsampling(B = 49L), alternative = "less"))
-	co_expect_refused_one_sided(inf$compute_m_out_of_n_bootstrap_two_sided_pval(B = 49L, alternative = "less", show_progress = FALSE))
+	co_expect_refused_one_sided(edi_test_removed_method(inf, "compute_m_out_of_n_bootstrap_two_sided_pval")(B = 49L, alternative = "less", show_progress = FALSE))
 	expect_true(is.finite(as.numeric(suppressWarnings(inf$compute_pval(procedure = co_pct(49L), alternative = "greater")))))
 	expect_true(is.finite(as.numeric(suppressWarnings(inf$compute_pval(procedure = co_bayes(49L), alternative = "less")))))
 	# the symmetric type is still refused one-sided, inside the shared method
@@ -128,9 +128,9 @@ test_that("a non-default resample now runs for the overriding classes on a block
 		expect_true(all(is.finite(as.numeric(v))), label = label)
 		# and it is the old method's value with bootstrap_type
 		old = co_object(r[[1]], "blocking", r[[2]])
-		o = if (identical(r[[3]], "pval")) suppressWarnings(old$compute_bootstrap_two_sided_pval(delta = 0, B = 49L, type = r[[4]]$args$type,
+		o = if (identical(r[[3]], "pval")) suppressWarnings(edi_test_removed_method(old, "compute_bootstrap_two_sided_pval")(delta = 0, B = 49L, type = r[[4]]$args$type,
 				bootstrap_type = "resample_blocks", alternative = "greater", show_progress = FALSE)) else
-			suppressWarnings(old$compute_bootstrap_confidence_interval(B = 49L, type = r[[4]]$args$type, bootstrap_type = "resample_blocks", show_progress = FALSE))
+			suppressWarnings(edi_test_removed_method(old, "compute_bootstrap_confidence_interval")(B = 49L, type = r[[4]]$args$type, bootstrap_type = "resample_blocks", show_progress = FALSE))
 		expect_equal(as.numeric(v), as.numeric(o), tolerance = 1e-10, label = label)
 	}
 	# on a design without blocks the registry's predicate still refuses it
@@ -153,11 +153,11 @@ test_that("the two-sided values are unchanged: verb (alternative = two.sided) eq
 		# a ratio estimand takes only its no-effect null (DECISION-v1.1.0-TODO-299l): the default delta
 		if (grepl("Ratio", cs[[1]])) {
 			v = as.numeric(suppressWarnings(inf$compute_pval(procedure = cs[[2]])))
-			o = suppressWarnings(do.call(old[[cs[[3]]]], c(list(B = 49L, show_progress = FALSE), cs[[4]])))
+			o = suppressWarnings(do.call(edi_test_removed_method(old, cs[[3]]), c(list(B = 49L, show_progress = FALSE), cs[[4]])))
 		} else {
 			delta = as.numeric(inf$compute_estimate())[1L] * 0.5
 			v = as.numeric(suppressWarnings(inf$compute_pval(procedure = cs[[2]], delta = delta)))
-			o = suppressWarnings(do.call(old[[cs[[3]]]], c(list(delta = delta, B = 49L, show_progress = FALSE), cs[[4]])))
+			o = suppressWarnings(do.call(edi_test_removed_method(old, cs[[3]]), c(list(delta = delta, B = 49L, show_progress = FALSE), cs[[4]])))
 		}
 		expect_equal(v, as.numeric(o), tolerance = 1e-12, label = cs[[1]])
 	}
@@ -169,9 +169,9 @@ test_that("the risk-ratio g-computation classes' Bayesian-bootstrap CI types com
 	expect_identical(EDI:::gcomp_rr_bayesian_bootstrap_ci_types, expected)
 	for (cl in c("InferenceIncidGCompRiskRatio", "InferenceIncidKKGCompRiskRatio")) {
 		inf = co_object(cl)
-		expect_identical(inf$get_supported_bayesian_bootstrap_ci_types(), expected, label = cl)
+		expect_identical(edi_test_removed_method(inf, "get_supported_bayesian_bootstrap_ci_types")(), expected, label = cl)
 		expect_identical(EDI:::EDI_UNIFIED_CLASS_SUPPORT[[cl]]$bayesian_bootstrap_ci_types, expected, label = cl)
 	}
 	# the risk difference keeps the family default
-	expect_identical(co_object("InferenceIncidGCompRiskDiff")$get_supported_bayesian_bootstrap_ci_types(), vocab$types$bayesian$ci)
+	expect_identical(edi_test_removed_method(co_object("InferenceIncidGCompRiskDiff"), "get_supported_bayesian_bootstrap_ci_types")(), vocab$types$bayesian$ci)
 })

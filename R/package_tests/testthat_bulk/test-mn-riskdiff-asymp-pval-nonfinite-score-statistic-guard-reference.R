@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# InferenceIncidMiettinenNurminenRiskDiff$compute_asymp_two_sided_pval(): after computing mn_pvalue_cpp()'s
+# edi_test_removed_method(InferenceIncidMiettinenNurminenRiskDiff, "compute_asymp_two_sided_pval")(): after computing mn_pvalue_cpp()'s
 # restricted-MLE score p-value for a candidate null delta, the result is asserted finite, erroring otherwise --
 # naturally reached (not just via corrupted internal state) by a delta outside the risk-difference's valid
 # [-1, 1] range, for which the C++ kernel's restricted-MLE optimization has no feasible solution and returns NA.

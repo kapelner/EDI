@@ -27,16 +27,22 @@ test_that("InferenceIncidKKGEE warns once and returns NA Wald results under sepa
 	for (use_rcpp in c(TRUE, FALSE)) {
 		inf = InferenceIncidKKGEE$new(des, use_rcpp = use_rcpp)
 		res = collect_warning_classes(list(
-			p = edi_result_strip(inf$compute_pval(procedure = edi_wald())),
-			ci = edi_result_strip(inf$compute_ci(procedure = edi_wald())),
+			p = inf$compute_pval(procedure = edi_wald()),
+			ci = inf$compute_ci(procedure = edi_wald()),
 			est = inf$compute_estimate()
 		))
 		expect_identical(sum(res$classes == "edi_logistic_separation_warning"), 1L)
 		expect_true(is.na(res$value$p))
 		expect_true(all(is.na(res$value$ci)))
-		expect_true(is.finite(res$value$est))
-		expect_gt(abs(res$value$est), 10)
-		expect_true(inf$is_nonestimable("se"))
+		if (use_rcpp) {
+			# DECISION-v1.1.0-TODO-302: no geepack fallback; the failed C++ fit's estimate is NA.
+			expect_true(is.na(res$value$est))
+		} else {
+			expect_true(is.finite(res$value$est))
+			expect_gt(abs(res$value$est), 10)
+		}
+		# v1.1.0-TODO-299: the verbs run on a work object; the separation reason travels on the result.
+		expect_match(attr(res$value$p, "nonestimable_reason"), "kk_gee_logistic_separation", fixed = TRUE)
 	}
 	expect_warning(InferenceIncidKKGEE$new(des)$compute_estimate(), class = "edi_logistic_separation_warning")
 })
@@ -44,7 +50,7 @@ test_that("InferenceIncidKKGEE warns once and returns NA Wald results under sepa
 test_that("InferenceIncidKKGEE gives no separation warning and finite Wald results on ordinary data", {
 	des = make_kk14_design("incidence", function(w) rbinom(length(w), 1, ifelse(w == 1, 0.6, 0.4)))
 	inf = InferenceIncidKKGEE$new(des)
-	res = collect_warning_classes(list(p = edi_result_strip(inf$compute_pval(procedure = edi_wald())), ci = edi_result_strip(inf$compute_ci(procedure = edi_wald()))))
+	res = collect_warning_classes(list(p = edi_test_removed_method(inf, "compute_asymp_two_sided_pval")(), ci = edi_test_removed_method(inf, "compute_asymp_confidence_interval")()))
 	expect_false("edi_logistic_separation_warning" %in% res$classes)
 	expect_true(is.finite(res$value$p))
 	expect_true(all(is.finite(res$value$ci)))
@@ -65,7 +71,7 @@ test_that("InferencePropKKGEE (logit link) is covered; the Poisson KK GEE is not
 	skip_if_not_installed("geepack")
 	des = make_kk14_design("proportion", function(w) ifelse(w == 1, 1, runif(length(w), 0.2, 0.6)))
 	inf = InferencePropKKGEE$new(des)
-	res = collect_warning_classes(list(est = inf$compute_estimate(), p = edi_result_strip(inf$compute_pval(procedure = edi_wald()))))
+	res = collect_warning_classes(list(est = inf$compute_estimate(), p = edi_test_removed_method(inf, "compute_asymp_two_sided_pval")()))
 	expect_true("edi_logistic_separation_warning" %in% res$classes)
 	expect_true(is.na(res$value$p))
 

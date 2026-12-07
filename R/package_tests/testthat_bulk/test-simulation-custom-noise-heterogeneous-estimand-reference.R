@@ -35,7 +35,7 @@ test_that("custom noise and full replication data survive nested response draws"
   sim <- SimulationFramework$new(response_type = "continuous",
     design_classes_and_params = list(DesignFixedBernoulli),
     inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-    inference_procedures = "wald", inference_quantities = c("pval", "ci"),
+    inference_procedures = "wald", quantities = c("estimate", "pval", "ci"),
     n = 16L, p = 1L, betaT = 7, alpha = .1, Nrep_W = 2L, Nrep_Y_w = 2L,
     num_cores = 1L, seed = 8321L, dgp_params = list(tau = 1.5),
     custom_replication_data_generator = data_generator,
@@ -53,10 +53,10 @@ test_that("custom noise and full replication data survive nested response draws"
   expect_length(estimand_records, 2L)
   expect_true(all(vapply(estimand_records,
     function(record) all(record$w %in% c(0L, 1L)), logical(1L))))
-  expect_equal(nrow(raw), 8L)
+  expect_equal(nrow(raw), 12L)  # estimate, p-value and CI per rep (one row per call)
   expect_identical(sort(unique(raw$rep)), 1:4)
-  expect_identical(raw$simulation_mode, rep("crdg+catn+cte", 8L))
-  expect_equal(raw$true_estimand, rep(1.5, 8L), tolerance = 1e-12)
+  expect_identical(raw$simulation_mode, rep("crdg+catn+cte", 12L))
+  expect_equal(raw$truth, rep(1.5, 12L), tolerance = 1e-12)
   expect_identical(response_records[[1L]]$w, response_records[[2L]]$w)
   expect_identical(response_records[[3L]]$w, response_records[[4L]]$w)
   expect_false(identical(response_records[[1L]]$y, response_records[[2L]]$y))
@@ -72,13 +72,13 @@ test_that("custom noise and full replication data survive nested response draws"
     expect_equal(record$y_linear_model, .3 * record$rep_data$X$x)
     reference <- stats::t.test(record$y[record$w == 1L],
       record$y[record$w == 0L], conf.level = .9)
-    row_pv <- raw[raw$rep == target_rep & raw$inference_type == "wald_pval"]
-    row_ci <- raw[raw$rep == target_rep & raw$inference_type == "wald_ci"]
+    row_est <- raw[raw$rep == target_rep & raw$quantity == "estimate"]
+    row_pv <- raw[raw$rep == target_rep & raw$quantity == "pval"]
+    row_ci <- raw[raw$rep == target_rep & raw$quantity == "ci"]
     estimate <- mean(record$y[record$w == 1L]) - mean(record$y[record$w == 0L])
-    expect_equal(row_pv$estimate, estimate, tolerance = 1e-12)
-    expect_equal(row_ci$estimate, estimate, tolerance = 1e-12)
-    expect_equal(row_pv$pval, reference$p.value, tolerance = 1e-12)
-    expect_equal(c(row_ci$ci_lo, row_ci$ci_hi), as.numeric(reference$conf.int),
+    expect_equal(row_est$value, estimate, tolerance = 1e-12)
+    expect_equal(row_pv$value, reference$p.value, tolerance = 1e-12)
+    expect_equal(c(row_ci$lower, row_ci$upper), as.numeric(reference$conf.int),
       tolerance = 1e-12)
   }
   for (draw in 1:2) {

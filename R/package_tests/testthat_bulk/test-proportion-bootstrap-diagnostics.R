@@ -37,7 +37,7 @@ build_seq_proportion_design <- function(design_name, X, y, beta_T = 0, sd_noise 
 
 collect_bootstrap_diagnostics <- function(inf_obj, B = 51L){
 	dbg = tryCatch(
-		inf_obj$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE, debug = TRUE),
+		edi_test_removed_method(inf_obj, "approximate_bootstrap_distribution_beta_hat_T")(B = B, show_progress = FALSE, debug = TRUE),
 		error = function(e) e
 	)
 	ci = tryCatch(

@@ -41,7 +41,7 @@ test_that("a nonzero delta is refused on a ratio-scale estimand, and delta = 0 m
 	expect_s3_class(err, "edi_unsupported_procedure")
 	expect_identical(rr$.__enclos_env__$private$cached_values$unsupported_procedure_reason, "delta_not_a_real_line_shift")
 	p0 = rr$duplicate()$compute_pval(procedure = edi_wald(se = edi_jackknife()))
-	expect_equal(as.numeric(p0), rr$duplicate()$compute_jackknife_wald_two_sided_pval(delta = 1))
+	expect_equal(as.numeric(p0), edi_test_removed_method(rr$duplicate(), "compute_jackknife_wald_two_sided_pval")(delta = 1))
 	# a real-line class still takes any delta
 	ols = unified_api_fixture_object("InferenceContinOLS")$duplicate()
 	expect_s3_class(ols$compute_pval(delta = 0.3, procedure = edi_wald()), "edi_result")

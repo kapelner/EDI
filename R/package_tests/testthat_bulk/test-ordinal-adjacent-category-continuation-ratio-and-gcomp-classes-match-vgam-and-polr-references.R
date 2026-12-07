@@ -66,7 +66,7 @@ test_that("continuation-ratio class advertises and runs Wald/score/gradient/LR t
 	f <- fx()
 	inf <- new_inf("InferenceOrdinalContRatioRegr", f$des)
 	expect_true(is.finite(inf$compute_estimate()))
-	expect_true(all(c("wald", "score", "gradient", "lik_ratio") %in% inf$get_supported_testing_types()))
+	expect_true(all(c("wald", "score", "gradient", "lik_ratio") %in% edi_test_removed_method(inf, "get_supported_testing_types")()))
 	pv <- c(wald = inf$compute_pval(delta = 0, procedure = edi_wald()),
 		score = inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score")),
 		gradient = inf$compute_pval(delta = 0, procedure = edi_asymp(test = "gradient")),

@@ -20,7 +20,7 @@
 #     design_classes_and_params = designs,
 #     inference_classes_and_params = inf_cls,
 #     n = 100, p = 5, cond_exp_func_model = "linear", Nrep_W = 50L, betaT = 1,
-#     inference_procedures = list(wald = edi_wald()), inference_quantities = "pval"
+#     inference_procedures = list(wald = edi_wald()), quantities = c("estimate", "pval")
 #   )
 #   sim$run()
 #   SimulationFrameworkReport$new(sim)$summarize()
@@ -244,52 +244,137 @@ edi_sim_inference_scores_mean_diff = function(inf_obj) {
 }
 
 # ---- procedure requests (v1.1.0-TODO-299, unified_procedure_api.md TODO-9) ----------------------
-# SimulationFramework runs the unified verbs (compute_pval() / compute_ci()) with procedure specs.
-# Each request is one (procedure, quantity) pair keyed "<procedure_id>_<quantity>", the value of the
-# results' `inference_type` column. The procedure ids and default specs are InferenceSuite's sentinels
-# (EDI_INFERENCE_SUITE_SENTINEL_SPECS), so a simulation row and a suite row of the same procedure carry
-# the same label.
+# SimulationFramework runs the unified API methods (compute_estimate() / compute_pval() / compute_ci(), and
+# compute_se() on request) with procedure specs. Results are long (DECISION-v1.1.0-TODO-299y): one row
+# per call, with the request name (`request`, the list name of `inference_procedures`) and the quantity.
+# Internally each call is keyed "<request>_<quantity>" (the estimate call: "estimate") for the result key
+# store, the pending checks and the progress counts. The default request names and specs are
+# InferenceSuite's procedure kinds (EDI_INFERENCE_SUITE_SENTINEL_SPECS), so a simulation row and a
+# suite row of the same procedure carry the same request name.
 
-#' The procedure ids `SimulationFramework` runs when `inference_procedures = NULL`, in run order (the
+#' The requests `SimulationFramework` runs when `inference_procedures = NULL`, in run order (the
 #' 1.0.x asymp / exact / boot / rand types).
 #' @keywords internal
 #' @noRd
 EDI_SIM_DEFAULT_PROCEDURE_IDS = c("wald", "exact", "bootstrap", "rand")
 
-#' The quantities a simulation computes per procedure.
+#' The quantities a simulation runs per request when `quantities = NULL`: the
+#' estimate, the p-value and the CI. `"se"` (the Wald SE) runs only when `quantities` asks for it.
 #' @keywords internal
 #' @noRd
-EDI_SIM_QUANTITIES = c("pval", "ci")
+EDI_SIM_DEFAULT_QUANTITIES = c("estimate", "pval", "ci")
 
-#' Parse `SimulationFramework$new(inference_procedures = , inference_quantities = )` into the
-#' procedure requests: a list named by key "<id>_<quantity>", each `list(key, id, quantity, spec)`;
-#' `spec` is `NULL` for a default id (built per inference object from the suite sentinel, so "wald"
-#' runs the class's own asymptotic test where its registry `asymp_native` is TRUE, as 1.0.x
-#' `compute_asymp_*()` did). Keys are ordered procedure-major, CI before p-value (the 1.0.x type
-#' order); the worker runs each procedure's p-value first.
+#' The internal key of a simulation call: "estimate" for the estimate call, else "<request>_<quantity>".
 #' @keywords internal
 #' @noRd
-sim_parse_inference_procedures = function(procedures, quantities = EDI_SIM_QUANTITIES) {
-	where = "SimulationFramework$new()"
-	if (!is.character(quantities) || !length(quantities) || anyNA(quantities) || !all(quantities %in% EDI_SIM_QUANTITIES) ||
-			anyDuplicated(quantities)) {
-		edi_stop_invalid_argument(where, "inference_quantities", quantities, EDI_SIM_QUANTITIES)
+sim_call_key = function(request, quantity) {
+	ifelse(quantity == "estimate", "estimate", paste0(request, "_", quantity))
+}
+
+#' The request / quantity of an internal call key (`sim_call_key()`'s inverse).
+#' @keywords internal
+#' @noRd
+sim_key_quantity = function(key) ifelse(key == "estimate", "estimate", sub("^.*_", "", key))
+
+#' @rdname sim_key_quantity
+#' @keywords internal
+#' @noRd
+sim_key_request = function(key) ifelse(key == "estimate", NA_character_, sub("_[^_]*$", "", key))
+
+#' The columns of `SimulationFramework`'s long results, in order.
+#' @keywords internal
+#' @noRd
+EDI_SIM_RESULT_COLUMNS = c(
+	"response_type", "cond_exp_func_model", "n", "p", "betaT", "rep", "design", "inference_class", "estimand",
+	"estimate_type", "simulation_mode", "request", "quantity", "procedure", "family", "alternative", "delta", "alpha",
+	"value", "lower", "upper", "status", "reason", "message", "truth", "covered"
+)
+
+#' The empty long results table, with each column's type.
+#' @keywords internal
+#' @noRd
+sim_empty_results_dt = function() {
+	data.table::data.table(
+		response_type = character(), cond_exp_func_model = character(), n = integer(), p = integer(),
+		betaT = numeric(), rep = integer(), design = character(), inference_class = character(),
+		estimand = character(), estimate_type = character(), simulation_mode = character(),
+		request = character(), quantity = character(), procedure = character(), family = character(),
+		alternative = character(), delta = numeric(), alpha = numeric(), value = numeric(),
+		lower = numeric(), upper = numeric(), status = character(), reason = character(),
+		message = character(), truth = numeric(), covered = logical()
+	)
+}
+
+#' Coerces a results table read from disk to the long schema's column types. A file written in the
+#' 1.0.x / pre-long layout (an `inference_type` column, no `quantity`) is not converted:
+#' it errors.
+#' @keywords internal
+#' @noRd
+sim_coerce_results_dt = function(dt, where = "SimulationFramework") {
+	if (!nrow(dt) && !length(names(dt))) return(sim_empty_results_dt())
+	if (!("quantity" %in% names(dt)) || "inference_type" %in% names(dt)) {
+		stop(sprintf(paste0("%s: this results file has the pre-1.1.0 layout (one row per inference type); EDI 1.1.0 ",
+			"stores one row per call (columns request / quantity / value / lower / upper) and does not convert old files ",
+			"(see NEWS). Write to a new results_filename or set continue_from_last_result_row = FALSE."), where),
+			call. = FALSE)
 	}
-	quantities = intersect(c("ci", "pval"), quantities)
+	empty = sim_empty_results_dt()
+	for (nm in names(empty)) {
+		if (!nm %in% names(dt)) dt[, (nm) := rep(empty[[nm]][NA_integer_], .N)]
+		cls = class(empty[[nm]])[1L]
+		v = dt[[nm]]
+		v = switch(cls, character = as.character(v), integer = as.integer(v), numeric = as.numeric(v), logical = as.logical(v), v)
+		# fwrite() writes NA as an empty field, which fread() reads back as "" in a character column.
+		if (identical(cls, "character")) v[!is.na(v) & !nzchar(v)] = NA_character_
+		dt[, (nm) := v]
+	}
+	dt[, names(empty), with = FALSE]
+}
+
+#' Normalizes `SimulationFramework$new(quantities = )` into a function of the
+#' request name giving its quantities: the forms of `run_all_inference(quantities = )`
+#' (`run_all_inference_normalize_quantities()`), with `NULL`, and every request a list does not name, getting
+#' `EDI_SIM_DEFAULT_QUANTITIES`. The estimate is always run.
+#' @keywords internal
+#' @noRd
+sim_normalize_quantities = function(quantities) {
+	if (is.null(quantities)) return(function(request) EDI_SIM_DEFAULT_QUANTITIES)
+	f = run_all_inference_normalize_quantities(quantities, where = "SimulationFramework$new()")
+	named = attr(f, "named", exact = TRUE)
+	if (is.null(named)) return(f)
+	g = function(request) if (!is.na(request) && request %in% named) f(request) else EDI_SIM_DEFAULT_QUANTITIES
+	attr(g, "named") = named
+	g
+}
+
+#' Parse `SimulationFramework$new(inference_procedures = , quantities = )` into the call requests: a list named
+#' by key, first `"estimate"` (`list(key = "estimate", id = NA, quantity = "estimate", spec = NULL)`), then
+#' per request `"<id>_<quantity>"` for each of its quantities among "se", "ci", "pval", each
+#' `list(key, id, quantity, spec)`; `spec` is `NULL` for a default id (built per inference object from the
+#' suite kind, so "wald" runs the class's own asymptotic test where its registry `asymp_native_test` is TRUE, as
+#' 1.0.x `compute_asymp_*()` did). Keys are ordered request-major, CI before p-value (the 1.0.x type
+#' order); the worker runs each request's p-value first.
+#' @keywords internal
+#' @noRd
+sim_parse_inference_procedures = function(procedures, quantities = NULL) {
+	where = "SimulationFramework$new()"
+	quantities_for = sim_normalize_quantities(quantities)
 	if (is.null(procedures)) {
 		ids = EDI_SIM_DEFAULT_PROCEDURE_IDS
 		specs = rep(list(NULL), length(ids))
 	} else {
-		if (inherits(procedures, "edi_spec") || is.character(procedures)) procedures = if (is.character(procedures)) as.list(procedures) else list(procedures)
+		if (inherits(procedures, "edi_spec")) procedures = list(procedures)
+		if (is.character(procedures)) procedures = stats::setNames(as.list(procedures), names(procedures))
 		if (!is.list(procedures) || !length(procedures)) {
-			edi_stop_invalid_argument(where, "inference_procedures", procedures, c("NULL", "a list of edi_*() specs"))
+			edi_stop_invalid_argument(where, "inference_procedures", procedures, c("NULL", "a named list of edi_*() specs"))
 		}
 		nms = names(procedures) %||% rep("", length(procedures))
+		nms[is.na(nms)] = ""
 		specs = vector("list", length(procedures))
 		ids = character(length(procedures))
 		for (i in seq_along(procedures)) {
-			# A suite sentinel label ("wald", "exact", "bootstrap", "rand", "score", ...) asks for that
-			# sentinel's own spec, built per object (spec NULL), as the default list does.
+			# A suite kind label ("wald", "exact", "bootstrap", "rand", "score", ...) asks for that kind's own
+			# spec, built per object (spec NULL), as the default list does.
 			p_i = procedures[[i]]
 			if (is.character(p_i) && length(p_i) == 1L && !is.na(p_i) && p_i %in% names(EDI_INFERENCE_SUITE_SENTINEL_SPECS)) {
 				specs[i] = list(NULL)
@@ -314,8 +399,12 @@ sim_parse_inference_procedures = function(procedures, quantities = EDI_SIM_QUANT
 				"Two procedures share an id; name the list elements apart.")
 		}
 	}
-	out = list()
-	for (i in seq_along(ids)) for (q in quantities) {
+	unknown = setdiff(attr(quantities_for, "named", exact = TRUE) %||% character(), ids)
+	if (length(unknown)) {
+		edi_stop_invalid_argument(where, "quantities", unknown, ids, "`quantities` list names must be request names (the names of `inference_procedures`).")
+	}
+	out = list(estimate = list(key = "estimate", id = NA_character_, quantity = "estimate", spec = NULL))
+	for (i in seq_along(ids)) for (q in intersect(c("se", "ci", "pval"), quantities_for(ids[[i]]))) {
 		key = paste0(ids[[i]], "_", q)
 		out[[key]] = list(key = key, id = ids[[i]], quantity = q, spec = specs[[i]])
 	}
@@ -329,6 +418,8 @@ sim_parse_inference_procedures = function(procedures, quantities = EDI_SIM_QUANT
 #' @keywords internal
 #' @noRd
 sim_request_spec = function(req, inf_obj, B_boot, r_rand, pval_epsilon) {
+	# The "se" quantity is the Wald SE, whatever the request's procedure.
+	if (identical(req$quantity, "se")) return(edi_wald())
 	counts = list(r = r_rand, B = B_boot)
 	spec = req$spec
 	if (is.null(spec)) {
@@ -354,7 +445,7 @@ sim_request_control = function(req, spec) {
 }
 
 #' Whether `inf_obj` offers the capability one simulation request needs (the family's capability for
-#' the verb; the asymptotic / exact families also accept an `InferenceAsymp` / `InferenceExact`
+#' the quantity; the asymptotic / exact families also accept an `InferenceAsymp` / `InferenceExact`
 #' object, as 1.0.x did). The randomization CI also needs a continuous, proportion or count response
 #' and the randomization test (the 1.0.x rule).
 #' @keywords internal
@@ -382,17 +473,19 @@ sim_inference_types_replacement = function(x) {
 	fam = unique(sub("_(ci|pval)$", "", types))
 	q = unique(sub("^.*_", "", types))
 	procs = unname(map[intersect(names(map), fam)])
-	sprintf("`inference_procedures = list(%s), inference_quantities = c(%s)` (method arguments go into the specs, e.g. edi_bootstrap(B = 99, type = \"bca\"))",
+	sprintf("`inference_procedures = list(%s), quantities = c(\"estimate\", %s)` (method arguments go into the specs, e.g. edi_bootstrap(B = 99, type = \"bca\"))",
 		paste(procs, collapse = ", "), paste0("\"", intersect(c("pval", "ci"), q), "\"", collapse = ", "))
 }
 
-#' Run one simulation request on `inf_obj` through the unified verbs. Returns the edi_result.
+#' Run one simulation request on `inf_obj` through compute_pval() / compute_ci() / compute_se(). Returns the edi_result.
 #' @keywords internal
 #' @noRd
 sim_run_request = function(req, spec, inf_obj, alpha) {
 	control = sim_request_control(req, spec)
-	if (identical(req$quantity, "ci")) inf_obj$compute_ci(alpha = alpha, procedure = spec, control = control)
-	else inf_obj$compute_pval(procedure = spec, control = control)
+	switch(req$quantity,
+		ci = inf_obj$compute_ci(alpha = alpha, procedure = spec, control = control),
+		se = inf_obj$compute_se(procedure = spec, control = control),
+		inf_obj$compute_pval(procedure = spec, control = control))
 }
 
 #' Simulation Framework for Experimental Designs and Inference Methods
@@ -821,45 +914,61 @@ SimulationFramework = R6::R6Class("SimulationFramework",
     #'   }
     #'   Default \code{TRUE}.
     #'
-    #' @param inference_procedures \code{NULL} (default) or a list of procedure
-    #'   specs (\code{\link{edi_wald}()}, \code{edi_exact()},
-    #'   \code{edi_bootstrap()}, \code{edi_randomization()}, ...; or an
-    #'   \code{InferenceSuite} sentinel label such as \code{"wald"},
-    #'   \code{"exact"}, \code{"bootstrap"}, \code{"rand"}, which runs that
-    #'   sentinel's own spec for each class -- \code{"wald"} is the class's own
-    #'   asymptotic test where it has one, as 1.0.x \code{asymp_*} was; or another
-    #'   character shorthand \code{compute_ci()} accepts) run on every
-    #'   \code{(design, inference)} pair whose class offers them, through
-    #'   \code{compute_pval()} / \code{compute_ci()}.  A spec's tuning (e.g.
+    #' @param inference_procedures \code{NULL} (default) or a named list of
+    #'   procedure specs (\code{\link{edi_wald}()}, \code{edi_exact()},
+    #'   \code{edi_bootstrap()}, \code{edi_randomization()}, ...; or a bare
+    #'   \code{InferenceSuite} procedure kind such as \code{"wald"},
+    #'   \code{"exact"}, \code{"bootstrap"}, \code{"rand"}, shorthand for the
+    #'   class's default procedure of that kind -- \code{"wald"} is the class's
+    #'   own asymptotic test where it has one, as 1.0.x \code{asymp_*} was) run
+    #'   on every \code{(design, inference)} pair through \code{compute_pval()} /
+    #'   \code{compute_ci()}.  A spec's tuning (e.g.
     #'   \code{edi_bootstrap(B = 99, type = "bca")}) replaces the 1.0.x
     #'   per-type argument lists; \code{B_boot}, \code{r_rand} and
     #'   \code{pval_epsilon} fill the counts a spec leaves \code{"auto"}.  The
-    #'   list names are the procedure ids (default: the spec's
-    #'   \code{InferenceSuite} sentinel label, e.g. \code{"wald"},
-    #'   \code{"bootstrap"}, \code{"rand"}); each result row's
-    #'   \code{inference_type} is \code{"<id>_<quantity>"} (e.g.
-    #'   \code{"wald_pval"}, \code{"bootstrap_ci"}) and its \code{procedure}
-    #'   column the resolved spec (\code{format(procedure_used(result))}, double quotes written as single quotes), so the
-    #'   row says which procedure ran even when defaults were used.  \code{NULL}
-    #'   runs \code{wald}, \code{exact}, \code{bootstrap} and \code{rand}
-    #'   (\code{"wald"} runs the class's own asymptotic test where it has one,
-    #'   as 1.0.x \code{asymp_*} did).  Resampling procedures use each inference
-    #'   object's seed (\code{seed = "auto"}), so a replication's p-value and CI
-    #'   share their draws.
+    #'   list names are the request names (default: the spec's procedure kind,
+    #'   e.g. \code{"wald"}, \code{"bootstrap"}, \code{"rand"}), the
+    #'   \code{request} column of the results.  Results are long:
+    #'   one row per call, i.e. per replication,
+    #'   design, inference class, request and quantity, plus one estimate row per
+    #'   replication, design and inference class (\code{request = NA}); columns
+    #'   \code{response_type}, \code{cond_exp_func_model}, \code{n}, \code{p},
+    #'   \code{betaT}, \code{rep}, \code{design}, \code{inference_class},
+    #'   \code{estimand}, \code{estimate_type}, \code{simulation_mode},
+    #'   \code{request}, \code{quantity} (\code{"estimate"}, \code{"se"},
+    #'   \code{"pval"}, \code{"ci"}), \code{procedure} (the resolved spec,
+    #'   \code{format(procedure_used(result))}, double quotes written as single
+    #'   quotes), \code{family}, \code{alternative}, \code{delta}, \code{alpha},
+    #'   \code{value} (estimate, SE or p-value), \code{lower} / \code{upper}
+    #'   (CI), \code{status} (\code{"ok"}, \code{"refused"}: the class does not
+    #'   offer the procedure, \code{"nonest"}, \code{"error"}), \code{reason},
+    #'   \code{message}, \code{truth} (the true estimand) and \code{covered}
+    #'   (CI rows: whether the interval covers \code{truth}).  \code{NULL} runs
+    #'   \code{wald}, \code{exact}, \code{bootstrap} and \code{rand}.
+    #'   Resampling procedures use each inference object's seed
+    #'   (\code{seed = "auto"}), so a replication's p-value and CI share their
+    #'   draws.  Results files written by EDI 1.0.x are not converted.
     #'   Example:
     #'   \preformatted{inference_procedures = list(
     #'   wald      = edi_wald(),
     #'   bootstrap = edi_bootstrap(B = 99, type = "percentile"),
     #'   rand      = edi_randomization(r = 999)
     #' )}
-    #' @param inference_quantities Which quantities to compute for every
-    #'   procedure: any of \code{"pval"} and \code{"ci"} (default both).  When
-    #'   no CI is requested, \code{coverage} is omitted from
-    #'   \code{SimulationFrameworkReport$summarize()}; when no p-value is
-    #'   requested, \code{power} is omitted.
-    #' @param inference_types_and_params Removed in EDI 1.1.0 (v1.1.0-TODO-299);
+    #' @param quantities \code{NULL} (default: \code{"estimate"}, \code{"pval"} and
+    #'   \code{"ci"} for every request) or the quantities to compute,
+    #'   among \code{"estimate"}, \code{"se"}
+    #'   (the Wald SE), \code{"pval"} and \code{"ci"}: a character vector for
+    #'   every request, or a list named by request (\code{quantities = list(rand =
+    #'   "pval")}; requests it does not name get the default).  The estimate is
+    #'   always computed.  When no request calls the CI, \code{coverage} is
+    #'   omitted from \code{SimulationFrameworkReport$summarize()}; when none
+    #'   calls the p-value, \code{power} is omitted.
+    #' @param inference_quantities Removed in EDI 1.1.0:
+    #'   passing it errors (class
+    #'   \code{edi_defunct_argument}); use \code{quantities}.
+    #' @param inference_types_and_params Removed in EDI 1.1.0;
     #'   passing it errors (class \code{edi_defunct_argument}) naming the
-    #'   \code{inference_procedures} / \code{inference_quantities} replacement.
+    #'   \code{inference_procedures} / \code{quantities} replacement.
     #' @template return-new
     initialize = function(
       response_type,
@@ -904,15 +1013,22 @@ SimulationFramework = R6::R6Class("SimulationFramework",
       keep_all_intermediate_data = FALSE,
       turn_off_asserts_for_speed = TRUE,
       inference_procedures  = NULL,
-      inference_quantities  = c("pval", "ci"),
+      quantities                 = NULL,
       results_filename      = "simulation_framework_results.csv.bz2",
       continue_from_last_result_row = TRUE,
 	      reuse_cache           = TRUE,
 	      stop_on_error         = TRUE,
 	      save_to_disk_every_n_rep = 25L,
 	      save_model_control_fits = TRUE,
-	      inference_types_and_params = NULL
+	      inference_types_and_params = NULL,
+	      inference_quantities  = NULL
 	    ) {
+      # DECISION-v1.1.0-TODO-299aa (b): `quantities` (per request) replaces the single `inference_quantities` setting.
+      if (!is.null(inference_quantities)) {
+        q = intersect(c("pval", "ci"), as.character(inference_quantities))
+        edi_stop_defunct_argument("SimulationFramework$new()", "inference_quantities",
+          sprintf("`quantities = c(%s)`", paste0("\"", c("estimate", q), "\"", collapse = ", ")))
+      }
       # v1.1.0-TODO-299 (no deprecation period, DECISION-v1.1.0-TODO-299b): procedure specs replace the
       # 1.0.x inference-type names and their method arguments.
       if (!is.null(inference_types_and_params)) {
@@ -964,7 +1080,7 @@ SimulationFramework = R6::R6Class("SimulationFramework",
 	        stop("count_clamp must be finite and > 0")
 	      if (!is.finite(survival_clamp) || survival_clamp <= 0)
 	        stop("survival_clamp must be finite and > 0")
-      inf_type_spec = sim_parse_inference_procedures(inference_procedures, inference_quantities)
+      inf_type_spec = sim_parse_inference_procedures(inference_procedures, quantities)
       inf_types = names(inf_type_spec)
       private$response_type_values = unique(as.character(response_type))
       private$n_values         = n_values
@@ -1236,8 +1352,8 @@ SimulationFramework = R6::R6Class("SimulationFramework",
         bt_v = existing_results$betaT
         rp_v = existing_results$rep
         ds_v = existing_results$design
-        if_v = existing_results$inference
-        it_v = existing_results$inference_type
+        if_v = existing_results$inference_class
+        it_v = sim_call_key(existing_results$request, existing_results$quantity)
         # Chunking allows showing progress and avoids one massive allocation.
         chunk_size_indexing = 200000L
         indices = seq(1L, n_existing, by = chunk_size_indexing)
@@ -2480,24 +2596,7 @@ SimulationFramework = R6::R6Class("SimulationFramework",
       if (length(x) == 1L) as.character(x) else paste0("c(", paste(x, collapse = ", "), ")")
     },
     .load_existing_results = function() {
-      empty_dt = data.table::data.table(
-        response_type = character(),
-        cond_exp_func_model = character(),
-        n = integer(),
-        p = integer(),
-        betaT = numeric(),
-        rep = integer(),
-        design = character(),
-        inference = character(),
-        inference_type = character(),
-        estimate = numeric(),
-        ci_lo = numeric(),
-        ci_hi = numeric(),
-        pval = numeric(),
-        true_estimand = numeric(),
-        simulation_mode = character(),
-        procedure = character()
-      )
+      empty_dt = sim_empty_results_dt()
       if (!isTRUE(private$continue_from_last_result_row) || !file.exists(private$results_filename))
         return(private$.load_existing_results_from_staging_or_empty(empty_dt))
       if (isTRUE(private$verbose)) private$.draw_labeled_progress_bar("loading previous results", 0)
@@ -2514,29 +2613,8 @@ SimulationFramework = R6::R6Class("SimulationFramework",
           private$custom_dgp, private$custom_replication_data_generator,
           private$custom_apply_treatment_and_noise, private$make_estimand_fn)]
       }
-      # v1.1.0-TODO-299: a results file written before the procedure column existed.
-      if (!"procedure" %in% names(dt)) dt[, procedure := rep(NA_character_, .N)]
-      for (nm in names(empty_dt)) {
-        if (!nm %in% names(dt))
-          dt[, (nm) := empty_dt[[nm]]]
-      }
-      dt[, response_type := as.character(response_type)]
-      dt[, cond_exp_func_model := as.character(cond_exp_func_model)]
-      dt[, design := as.character(design)]
-      dt[, inference := as.character(inference)]
-      dt[, inference_type := as.character(inference_type)]
-      dt[, n := as.integer(n)]
-      dt[, p := as.integer(p)]
-      dt[, rep := as.integer(rep)]
-      dt[, betaT := as.numeric(betaT)]
-      dt[, estimate := as.numeric(estimate)]
-      dt[, ci_lo := as.numeric(ci_lo)]
-      dt[, ci_hi := as.numeric(ci_hi)]
-      dt[, pval := as.numeric(pval)]
-      dt[, true_estimand := as.numeric(true_estimand)]
-      dt[, simulation_mode := as.character(simulation_mode)]
-      dt[, procedure := as.character(procedure)]
-      dt[, names(empty_dt), with = FALSE]
+      # DECISION-v1.1.0-TODO-299y: long rows; a pre-1.1.0 file errors (no converter).
+      sim_coerce_results_dt(dt, "SimulationFramework$run()")
     },
     .load_existing_results_from_staging_or_empty = function(empty_dt) {
       if (private$.results_file_format(private$results_filename) != "csv.bz2")
@@ -2544,7 +2622,7 @@ SimulationFramework = R6::R6Class("SimulationFramework",
       staging_filename = private$.results_staging_filename()
       if (!file.exists(staging_filename))
         return(empty_dt)
-      data.table::fread(staging_filename, showProgress = FALSE)
+      sim_coerce_results_dt(data.table::fread(staging_filename, showProgress = FALSE), "SimulationFramework$run()")
     },
     .results_file_format = function(filename) {
       if (grepl("\\.csv\\.bz2$", filename, ignore.case = TRUE)) return("csv.bz2")
@@ -2826,8 +2904,8 @@ SimulationFramework = R6::R6Class("SimulationFramework",
         row[["betaT"]],
         row[["rep"]],
         row[["design"]],
-        row[["inference"]],
-        row[["inference_type"]]
+        row[["inference_class"]],
+        sim_call_key(row[["request"]] %||% NA_character_, row[["quantity"]])
       )
     },
     .result_metadata_dt = function(rep, design, inference, inference_type) {
@@ -2839,8 +2917,9 @@ SimulationFramework = R6::R6Class("SimulationFramework",
         betaT = as.numeric(private$current_betaT),
         rep = as.integer(rep),
         design = design,
-        inference = inference,
-        inference_type = inference_type
+        inference_class = inference,
+        request = sim_key_request(inference_type),
+        quantity = sim_key_quantity(inference_type)
       )
     },
     .make_error_record = function(stage, rep, design, design_params, inference,
@@ -2921,15 +3000,10 @@ SimulationFramework = R6::R6Class("SimulationFramework",
     .supports_nonparam_bootstrap_inference = function(inf_obj) {
       private$.supports_inference_capability(inf_obj, "nonparametric_bootstrap")
     },
-    # v1.1.0-TODO-299: the procedure keys this inference object supports (its registry capability for
-    # each request's spec; sim_request_supported()), in run order.
+    # DECISION-v1.1.0-TODO-299y: every call key of the run (the estimate and each request's quantities). A
+    # request the object does not offer is a refused row, not a skipped key, so every key is valid.
     .valid_inference_types = function(inf_obj) {
-      keep = vapply(private$inf_types, function(key) {
-        req = private$inference_type_params[[key]]
-        spec = tryCatch(sim_request_spec(req, inf_obj, private$B_boot, private$r_rand, private$pval_epsilon), error = function(e) NULL)
-        !is.null(spec) && sim_request_supported(req, spec, inf_obj, private$current_response_type)
-      }, logical(1L))
-      private$inf_types[keep]
+      private$inf_types
     },
     .build_valid_combos_for_current_cell = function(rep_data) {
       X = rep_data$X
@@ -3378,15 +3452,25 @@ SimulationFramework = R6::R6Class("SimulationFramework",
           } else {
             state$betaT
           }
-          # v1.1.0-TODO-299: the procedure requests this object supports (.valid_inference_types logic),
-          # each with its spec for this object.
+          # DECISION-v1.1.0-TODO-299y: every requested call is a row (one row per call, long results). A
+          # request this object does not offer here is recorded as a refused row, not skipped.
           request_specs = list()
+          refused_requests = list()
           for (key in state$inf_types) {
+            if (identical(key, "estimate")) next
             req = state$inference_type_params[[key]]
-            spec = tryCatch(sim_request_spec(req, inf_obj, state$B_boot, state$r_rand, state$pval_epsilon), error = function(e) NULL)
-            if (!is.null(spec) && sim_request_supported(req, spec, inf_obj, state$response_type)) request_specs[[key]] = spec
+            spec = tryCatch(sim_request_spec(req, inf_obj, state$B_boot, state$r_rand, state$pval_epsilon), error = function(e) e)
+            if (inherits(spec, "error")) {
+              refused_requests[[key]] = list(spec = NULL, message = conditionMessage(spec))
+              next
+            }
+            request_specs[[key]] = spec
+            if (!sim_request_supported(req, spec, inf_obj, state$response_type)) {
+              refused_requests[[key]] = list(spec = spec, message = sprintf("%s does not offer %s for compute_%s() on this design",
+                inf_gen$classname, format(spec), req$quantity))
+            }
           }
-          valid_inference_types = names(request_specs) %||% character(0)
+          valid_inference_types = state$inf_types
           # Result key and pending check
           pending_inference_types = valid_inference_types[!check_in_result_key_store_cpp(
             rep(state$response_type, length(valid_inference_types)),
@@ -3399,7 +3483,7 @@ SimulationFramework = R6::R6Class("SimulationFramework",
             rep(inf_name, length(valid_inference_types)),
             valid_inference_types
           )]
-          
+
           skipped_count = skipped_count + (length(valid_inference_types) - length(pending_inference_types))
           if (length(pending_inference_types) == 0L) {
             # Advance progress for skipped types
@@ -3408,10 +3492,69 @@ SimulationFramework = R6::R6Class("SimulationFramework",
             }
             next
           }
-          est = tryCatch({
-            v = inf_obj$compute_estimate()
-            if (is.null(v) || length(v) == 0L) NA_real_ else as.numeric(v)[1L]
-          }, error = function(e) {
+          # Advance progress for already-present results (cached)
+          if (!is.null(progress_cb) && length(valid_inference_types) > length(pending_inference_types)) {
+             already_done = length(valid_inference_types) - length(pending_inference_types)
+             for (k in seq_len(already_done)) progress_cb()
+          }
+          sim_mode = compute_simulation_mode(
+            state$custom_dgp, state$custom_replication_data_generator,
+            state$custom_apply_treatment_and_noise, state$make_estimand_fn
+          )
+          class_estimand = tryCatch(run_all_inference_estimand(inf_gen$classname), error = function(e) NA_character_)
+          # One long row (EDI_SIM_RESULT_COLUMNS) for call `key`; `f` holds the call's own fields.
+          local_record = function(key, f) {
+            q = sim_key_quantity(key)
+            lower = f$lower %||% NA_real_
+            upper = f$upper %||% NA_real_
+            if (is.finite(lower) && is.finite(upper) && lower > upper) {
+              tmp = lower; lower = upper; upper = tmp
+            }
+            status = f$status %||% "ok"
+            truth = as.numeric(te)
+            clean = function(x) {
+              x = as.character(x %||% NA_character_)[1L]
+              # single quotes / spaces: the results CSV reader does not round-trip embedded double quotes or newlines
+              if (is.na(x)) x else gsub("[\r\n]+", " ", gsub("\"", "'", x, fixed = TRUE))
+            }
+            worker_env$results[[length(results) + 1L]] = list(
+              response_type = state$response_type,
+              cond_exp_func_model = state$cond_exp_func_model,
+              n             = as.integer(state$n),
+              p             = as.integer(state$p),
+              betaT         = as.numeric(state$betaT),
+              rep           = current_rep_i,
+              design        = design_name,
+              inference_class = inf_name,
+              estimand      = as.character(class_estimand %||% NA_character_)[1L],
+              estimate_type = as.character(f$estimate_type %||% NA_character_)[1L],
+              simulation_mode = sim_mode,
+              request       = sim_key_request(key),
+              quantity          = q,
+              procedure     = clean(f$procedure),
+              family        = as.character(f$family %||% NA_character_)[1L],
+              alternative   = as.character(f$alternative %||% NA_character_)[1L],
+              delta         = as.numeric(f$delta %||% NA_real_)[1L],
+              alpha         = as.numeric(f$alpha %||% NA_real_)[1L],
+              value         = as.numeric(f$value %||% NA_real_)[1L],
+              lower         = as.numeric(lower),
+              upper         = as.numeric(upper),
+              status        = status,
+              reason        = as.character(f$reason %||% NA_character_)[1L],
+              message       = clean(f$message),
+              truth         = truth,
+              covered       = if (identical(q, "ci") && identical(status, "ok") && is.finite(truth)) lower <= truth && truth <= upper else NA
+            )
+            if (!is.null(progress_cb)) progress_cb()
+          }
+          # The row fields of a call that raised `e`: refused / error (run_all_inference_error_outcome()).
+          error_fields = function(e, spec = NULL) {
+            out = run_all_inference_error_outcome(e)
+            out$procedure = if (inherits(spec, "edi_spec")) format(spec) else NA_character_
+            out$family = if (inherits(spec, "edi_spec")) spec$family else NA_character_
+            out
+          }
+          est = tryCatch(inf_obj$compute_estimate(), error = function(e) {
             fatal = handle_error(make_error(
               stage = "estimate",
               design = design_name,
@@ -3427,43 +3570,30 @@ SimulationFramework = R6::R6Class("SimulationFramework",
               )
             ))
             if (!is.null(fatal)) return(fatal)
-            NA_real_
+            e
           })
           if (is.list(est) && !is.null(est$fatal_error)) return(est)
-          # helper for recording in worker
-          local_record = function(type, ci, pval, procedure = NA_character_) {
-            ci2 = if (length(ci) >= 2L) as.numeric(ci[1:2]) else c(NA_real_, NA_real_)
-            if (all(is.finite(ci2)) && ci2[1L] > ci2[2L]) ci2 = rev(ci2)
-            sim_mode = compute_simulation_mode(
-              state$custom_dgp, state$custom_replication_data_generator,
-              state$custom_apply_treatment_and_noise, state$make_estimand_fn
-            )
-            worker_env$results[[length(results) + 1L]] = list(
-              response_type = state$response_type,
-              rep           = current_rep_i,
-              cond_exp_func_model = state$cond_exp_func_model,
-              n             = as.integer(state$n),
-              p             = as.integer(state$p),
-              betaT         = as.numeric(state$betaT),
-              design        = design_name,
-              inference     = inf_name,
-              inference_type = type,
-              estimate      = if (is.null(est) || !is.finite(est)) NA_real_ else as.numeric(est),
-              ci_lo          = ci2[1L],
-              ci_hi          = ci2[2L],
-              pval          = if (is.null(pval) || length(pval) == 0L || !is.finite(pval[1L]))
-                                NA_real_ else as.numeric(pval[1L]),
-              true_estimand = as.numeric(te),
-              simulation_mode = sim_mode,
-              # single quotes: the results CSV reader does not round-trip embedded double quotes
-              procedure     = gsub("\"", "'", as.character(procedure)[1L], fixed = TRUE)
-            )
-            if (!is.null(progress_cb)) progress_cb()
+          obj_estimate_type = if (inherits(est, "error")) NA_character_ else as.character(attr(est, "estimate_type", exact = TRUE) %||% "raw")
+          if ("estimate" %in% pending_inference_types) {
+            if (inherits(est, "error")) {
+              f = error_fields(est)
+            } else {
+              v = suppressWarnings(as.numeric(est))
+              v = if (length(v) >= 1L) v[1L] else NA_real_
+              # A non-finite estimate is recorded as missing (the 1.0.x convention), with status nonest.
+              f = list(value = if (is.finite(v)) v else NA_real_, estimate_type = obj_estimate_type)
+              if (!is.finite(v)) {
+                f$status = "nonest"
+                f$reason = "nonestimable"
+                f$message = attr(est, "nonestimable_reason", exact = TRUE) %||% "the call returned a non-finite value"
+              }
+            }
+            local_record("estimate", f)
           }
-          # One inference call of the given procedure key: errors become an error record
-          # (handle_error() returns a fatal result to propagate when the run
-          # stops on error) or the type's NA fallback (v1.0.7-TODO-54).
-          call_inference = function(type, spec, na_value) {
+          # One inference call of the given procedure key: an error becomes an error record
+          # (handle_error() returns a fatal result to propagate when the run stops on error) and the
+          # condition is returned for the row (v1.0.7-TODO-54).
+          call_inference = function(type, spec) {
             req = state$inference_type_params[[type]]
             tryCatch(sim_run_request(req, spec, inf_obj, state$alpha), error = function(e) {
               fatal = handle_error(make_error(
@@ -3483,28 +3613,55 @@ SimulationFramework = R6::R6Class("SimulationFramework",
                 )
               ))
               if (!is.null(fatal)) return(fatal)
-              na_value
+              e
             })
           }
-          # Advance progress for already-present results (cached)
-          if (!is.null(progress_cb) && length(valid_inference_types) > length(pending_inference_types)) {
-             already_done = length(valid_inference_types) - length(pending_inference_types)
-             for (k in seq_len(already_done)) progress_cb()
-          }
-          # Inference execution (v1.1.0-TODO-299): each procedure's p-value, then its CI (the 1.0.x order),
-          # through the verbs; the row records the resolved spec.
-          run_ids = unique(vapply(state$inference_type_params[valid_inference_types], `[[`, character(1L), "id"))
+          # Inference execution (v1.1.0-TODO-299): each request's SE, p-value, then CI (the 1.0.x order: the
+          # p-value before the CI), through compute_pval() / compute_ci(); each row records the resolved spec.
+          run_ids = unique(stats::na.omit(sim_key_request(setdiff(valid_inference_types, "estimate"))))
           for (pid in run_ids) {
-            for (q in c("pval", "ci")) {
+            for (q in c("se", "pval", "ci")) {
               key = paste0(pid, "_", q)
               if (!(key %in% pending_inference_types)) next
+              if (!is.null(refused_requests[[key]])) {
+                rq = refused_requests[[key]]
+                local_record(key, list(status = "refused", reason = "not_offered", message = rq$message,
+                  procedure = if (inherits(rq$spec, "edi_spec")) format(rq$spec) else NA_character_,
+                  family = if (inherits(rq$spec, "edi_spec")) rq$spec$family else NA_character_))
+                next
+              }
               spec = request_specs[[key]]
-              na_value = if (identical(q, "ci")) c(NA_real_, NA_real_) else NA_real_
-              res = call_inference(key, spec, na_value)
+              res = call_inference(key, spec)
               if (is.list(res) && !is.null(res$fatal_error)) return(res)
-              used = if (inherits(res, "edi_result")) tryCatch(format(procedure_used(res)), error = function(e) format(spec)) else format(spec)
-              if (identical(q, "ci")) local_record(key, as.numeric(res), NA_real_, used)
-              else local_record(key, c(NA_real_, NA_real_), as.numeric(res), used)
+              if (inherits(res, "error")) {
+                local_record(key, error_fields(res, spec))
+                next
+              }
+              used = tryCatch(procedure_used(res), error = function(e) NULL)
+              if (!inherits(used, "edi_spec")) used = spec
+              val = suppressWarnings(as.numeric(res))
+              f = list(procedure = format(used), family = used$family,
+                estimate_type = as.character(attr(res, "estimate_type", exact = TRUE) %||% obj_estimate_type))
+              if (identical(q, "ci")) {
+                f$alpha = as.numeric(attr(res, "alpha", exact = TRUE) %||% state$alpha)
+                f$lower = if (length(val) >= 2L) val[1L] else NA_real_
+                f$upper = if (length(val) >= 2L) val[2L] else NA_real_
+                usable = length(val) >= 2L && all(is.finite(val[1:2]))
+              } else {
+                if (identical(q, "pval")) {
+                  f$alternative = as.character(attr(res, "alternative", exact = TRUE) %||% "two.sided")
+                  f$delta = as.numeric(attr(res, "delta", exact = TRUE) %||% 0)
+                }
+                usable = length(val) >= 1L && is.finite(val[1L])
+                # A non-finite SE / p-value is recorded as missing (the 1.0.x convention), with status nonest.
+                f$value = if (usable) val[1L] else NA_real_
+              }
+              if (!usable) {
+                f$status = "nonest"
+                f$reason = "nonestimable"
+                f$message = attr(res, "nonestimable_reason", exact = TRUE) %||% "the call returned a non-finite value"
+              }
+              local_record(key, f)
             }
           }
         }
@@ -4112,7 +4269,7 @@ SimulationFramework = R6::R6Class("SimulationFramework",
         if (is_dt) {
           already_done = check_in_result_key_store_cpp(
             rows$response_type, rows$cond_exp_func_model, rows$n, rows$p, rows$betaT,
-            rows$rep, rows$design, rows$inference, rows$inference_type
+            rows$rep, rows$design, rows$inference_class, sim_call_key(rows$request, rows$quantity)
           )
           if (any(already_done)) {
             rows = rows[!already_done]
@@ -4129,7 +4286,7 @@ SimulationFramework = R6::R6Class("SimulationFramework",
         if (is_dt) {
           add_to_result_key_store_cpp(
             rows$response_type, rows$cond_exp_func_model, rows$n, rows$p, rows$betaT,
-            rows$rep, rows$design, rows$inference, rows$inference_type
+            rows$rep, rows$design, rows$inference_class, sim_call_key(rows$request, rows$quantity)
           )
         } else {
           # rows is a list of lists - convert to vectors for C++
@@ -4141,8 +4298,8 @@ SimulationFramework = R6::R6Class("SimulationFramework",
             vapply(rows, `[[`, 0, "betaT"),
             vapply(rows, `[[`, 0L, "rep"),
             vapply(rows, `[[`, "", "design"),
-            vapply(rows, `[[`, "", "inference"),
-            vapply(rows, `[[`, "", "inference_type")
+            vapply(rows, `[[`, "", "inference_class"),
+            vapply(rows, function(r) sim_call_key(r$request %||% NA_character_, r$quantity), "")
           )
         }
         # 3. Buffer for periodic disk flush

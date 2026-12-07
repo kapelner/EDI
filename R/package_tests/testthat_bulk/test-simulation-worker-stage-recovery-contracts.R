@@ -19,7 +19,7 @@ StageWorkerInference <- R6::R6Class("StageWorkerInference", public = list(
     if (self$failure == "estimate") stop(stage_worker_condition("estimate"))
     .75
   },
-  # v1.1.0-TODO-299: the worker calls the verbs.
+  # v1.1.0-TODO-299: the worker calls compute_pval() / compute_ci().
   compute_pval = function(procedure, control, ...) {
     if (self$failure == "inference_call") stop(stage_worker_condition("inference_call"))
     .125
@@ -45,7 +45,7 @@ stage_worker_state <- function() {
     design_classes = list(DesignFixedBernoulli), design_labels = "healthy-design",
     design_params = list(list()), inference_classes = list(StageWorkerInference),
     inference_labels = "fixture-inference", inference_ctor_params = list(list()),
-    inf_types = c("wald_pval", "wald_ci"),
+    inf_types = c("estimate", "wald_pval", "wald_ci"),
     inference_type_params = EDI:::sim_parse_inference_procedures(list(wald = edi_wald())))
 }
 
@@ -53,7 +53,7 @@ run_stage_worker <- function(state, progress_cb = NULL) {
   sim <- SimulationFramework$new(response_type = "continuous",
     design_classes_and_params = list(DesignFixedBernoulli),
     inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-    inference_procedures = list(wald = edi_wald()), inference_quantities = "pval", n = 8L, p = 1L,
+    inference_procedures = list(wald = edi_wald()), quantities = c("estimate", "pval"), n = 8L, p = 1L,
     Nrep_W = 1L, Nrep_Y_w = 1L, results_filename = tempfile(fileext = ".csv"),
     verbose = FALSE)
   sim$.__enclos_env__$private$.run_single_replication_in_worker(3L, state, progress_cb)
@@ -80,7 +80,7 @@ test_that("design failures retain metadata and recover into later designs", {
       expect_identical(out$fatal_error, err)
     } else {
       expect_null(out$fatal_error)
-      expect_identical(out$results_dt$design, rep("healthy-design", 2L))
+      expect_identical(out$results_dt$design, rep("healthy-design", 3L))
     }
   }
 })
@@ -103,26 +103,30 @@ test_that("inference failures respect stopping mode and retain completed rows", 
       expect_identical(err$metadata$condition_class, class(stage_worker_condition(stage)))
       expect_identical(err$error_message, paste("fixture failed at", stage))
       expect_identical(err$rep, 3L)
-      completed <- out$results_dt[out$results_dt$inference == "completed-inference"]
-      expect_identical(completed$estimate, rep(.75, 2L))
-      expect_equal(completed$pval[completed$inference_type == "wald_pval"], .125)
-      expect_equal(completed$ci_lo[completed$inference_type == "wald_ci"], -.25)
-      expect_equal(completed$ci_hi[completed$inference_type == "wald_ci"], 1.5)
+      # DECISION-v1.1.0-TODO-299y: one long row per call.
+      completed <- out$results_dt[out$results_dt$inference_class == "completed-inference"]
+      expect_identical(completed$value[completed$quantity == "estimate"], .75)
+      expect_equal(completed$value[completed$quantity == "pval"], .125)
+      expect_equal(completed$lower[completed$quantity == "ci"], -.25)
+      expect_equal(completed$upper[completed$quantity == "ci"], 1.5)
       expect_identical(progress, nrow(out$results_dt))
       if (fatal) {
         expect_identical(out$fatal_error, err)
-        expect_equal(nrow(out$results_dt), 2L)
+        # the broken object's estimate row is recorded before its failing p-value call stops the run
+        expect_equal(nrow(out$results_dt), if (stage == "inference_call") 4L else 3L)
       } else {
         expect_null(out$fatal_error)
-        broken <- out$results_dt[out$results_dt$inference == "broken-inference"]
+        broken <- out$results_dt[out$results_dt$inference_class == "broken-inference"]
         if (stage == "inference_initialize") expect_equal(nrow(broken), 0L)
         if (stage == "estimate") {
-          expect_true(all(is.na(broken$estimate)))
-          expect_equal(broken$pval[broken$inference_type == "wald_pval"], .125)
+          expect_true(is.na(broken$value[broken$quantity == "estimate"]))
+          expect_identical(broken$status[broken$quantity == "estimate"], "error")
+          expect_equal(broken$value[broken$quantity == "pval"], .125)
         }
         if (stage == "inference_call") {
-          expect_true(is.na(broken$pval[broken$inference_type == "wald_pval"]))
-          expect_equal(broken$ci_hi[broken$inference_type == "wald_ci"], 1.5)
+          expect_true(is.na(broken$value[broken$quantity == "pval"]))
+          expect_identical(broken$status[broken$quantity == "pval"], "error")
+          expect_equal(broken$upper[broken$quantity == "ci"], 1.5)
         }
       }
       if (stage == "inference_call") {
@@ -144,12 +148,12 @@ test_that("plan rejected inference constructors are skipped without worker error
   out <- run_stage_worker(state)
   expect_length(out$errors, 0L)
   expect_null(out$fatal_error)
-  expect_identical(out$results_dt$inference, rep("allowed-inference", 2L))
+  expect_identical(out$results_dt$inference_class, rep("allowed-inference", 3L))
 })
 
 test_that("cached inference types advance progress and bypass completed estimates", {
   on.exit(EDI:::clear_result_key_store_cpp(), add = TRUE)
-  for (cached in list(character(), "wald_pval", c("wald_pval", "wald_ci"))) {
+  for (cached in list(character(), "wald_pval", c("estimate", "wald_pval", "wald_ci"))) {
     EDI:::init_result_key_store_cpp(2L)
     state <- stage_worker_state()
     state$stop_on_error <- TRUE
@@ -160,7 +164,7 @@ test_that("cached inference types advance progress and bypass completed estimate
         rep("healthy-design", length(cached)), rep("fixture-inference", length(cached)),
         cached)
     }
-    if (length(cached) == 2L) {
+    if (length(cached) == 3L) {
       # A completed inference must not attempt a fresh estimate on resume.
       state$inference_ctor_params <- list(list(failure = "estimate"))
     }
@@ -169,11 +173,11 @@ test_that("cached inference types advance progress and bypass completed estimate
     expect_length(out$errors, 0L)
     expect_null(out$fatal_error)
     expect_equal(out$skipped_count, length(cached))
-    expect_identical(progress, 2L)
-    if (length(cached) == 2L) {
+    expect_identical(progress, 3L)
+    if (length(cached) == 3L) {
       expect_null(out$results_dt)
     } else {
-      expect_identical(out$results_dt$inference_type, setdiff(state$inf_types, cached))
+      expect_identical(EDI:::sim_call_key(out$results_dt$request, out$results_dt$quantity), setdiff(state$inf_types, cached))
     }
   }
 })

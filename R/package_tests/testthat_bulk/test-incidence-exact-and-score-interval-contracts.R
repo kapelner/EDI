@@ -20,11 +20,13 @@ test_that("Newcombe and Miettinen-Nurminen estimate the observed risk difference
 		inf <- generator$new(des, verbose = FALSE)
 		expect_equal(inf$compute_estimate(estimate_only = TRUE), expected, tolerance = 1e-12)
 		expect_equal(inf$compute_estimate(), expected, tolerance = 1e-12)
-		ci <- inf$compute_ci(alpha = 0.1, procedure = edi_wald())
+		# v1.1.0-TODO-299: compute_asymp_*() of these classes is their own score / hybrid test (registry asymp_native),
+		# edi_asymp(test = "native"); they have no Wald SE (edi_wald() gives NA under DECISION-v1.1.0-TODO-272d).
+		ci <- edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_asymp(test = "native")))
 		expect_length(ci, 2L)
 		expect_lte(ci[[1]], expected)
 		expect_gte(ci[[2]], expected)
-		expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
+		expect_true(is.finite(inf$compute_pval(procedure = edi_asymp(test = "native"))))
 	}
 })
 

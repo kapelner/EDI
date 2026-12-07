@@ -44,10 +44,10 @@ test_that("jackknife descendants expose Bayesian bootstrap methods", {
 	# (fix_inference_hierarchy.md, per-class migration ladder, 2026-08-21). The
 	# functional contract this test actually cares about -- jackknife machinery is
 	# present -- is checked directly instead.
-	expect_true(is.function(inf$compute_jackknife_wald_two_sided_pval))
-	expect_true(is.function(inf$approximate_bayesian_bootstrap_distribution_beta_hat_T))
-	expect_true(is.function(inf$compute_bayesian_bootstrap_two_sided_pval))
-	expect_true(is.function(inf$compute_bayesian_bootstrap_confidence_interval))
+	expect_true(is.function(edi_test_removed_method(inf, "compute_jackknife_wald_two_sided_pval")))
+	expect_true(is.function(edi_test_removed_method(inf, "approximate_bayesian_bootstrap_distribution_beta_hat_T")))
+	expect_true(is.function(edi_test_removed_method(inf, "compute_bayesian_bootstrap_two_sided_pval")))
+	expect_true(is.function(edi_test_removed_method(inf, "compute_bayesian_bootstrap_confidence_interval")))
 })
 
 test_that("equal subject weights recover the original point estimate", {

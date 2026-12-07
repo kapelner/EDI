@@ -92,6 +92,7 @@ suite = InferenceSuite$new(des)
 res = suite$run_all_inference(screen = TRUE, plots = FALSE, num_cores = 1L,
                               procedures = list(edi_wald(), edi_asymp(test = "score"),
                                                 edi_asymp(test = "lik_ratio")),
+                              quantities = c("estimate", "se", "pval"),
                               max_secs_per_class = 15)
 ```
 

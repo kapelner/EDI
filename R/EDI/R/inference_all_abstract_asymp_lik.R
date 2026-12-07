@@ -17,8 +17,8 @@
 #' and Hinkley 1978) and what \code{MASS::polr()} and
 #' \code{ordinal::clm()} report; for a canonical-link GLM (logistic,
 #' Poisson) the observed and expected information coincide, so it is also
-#' what \code{glm()} reports. The information preference set with
-#' \code{set_information_preference()} affects only score (Rao) tests and
+#' what \code{glm()} reports. The information preference (the
+#' \code{information} argument of \code{edi_asymp()}) affects only score (Rao) tests and
 #' score confidence intervals; \code{"fisher"} (expected information) is
 #' the default there where the class supports it, \code{"observed"}
 #' otherwise. Exceptions: \code{InferenceIncidProbitRegr} exposes only the
@@ -36,58 +36,78 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 	lock_objects = FALSE,
 	inherit = InferenceMLEorKMSummaryTable,
 	public = list(
-		#' @description Computes an asymptotic confidence interval for the treatment
-		#'   effect using the configured likelihood-backed test. Wald intervals use
-		#'   the fitted estimate and standard error; score, likelihood-ratio,
-		#'   gradient, and Bartlett-corrected likelihood-ratio intervals are obtained
-		#'   by inverting the corresponding test. For purely Wald asymptotic dispatch,
-		#'   see \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}. Wald inference always uses the observed information; the
-		#'   information preference (\code{set_information_preference()}) applies to
-		#'   score tests and score confidence intervals only.
-		#'
-		#' @param alpha Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.
-		#'
-		#' @return A confidence interval.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
+		#' @description Gets the actual information source (\code{"fisher"},
+		#'   \code{"observed"} or \code{"legacy"}) used by the most recent score-test
+		#'   computation, or \code{NULL} before one. Wald standard errors always
+		#'   use the observed information and do not change this value.
+		#' @return A character string (\code{"fisher"}, \code{"observed"} or \code{"legacy"}), or \code{NULL} before any score-test computation.
+		get_information_source_used = function(){
+			private$information_source_used
+		}
+
+
+
+
+
+
+
+
+
+
+	),
+	private = c(InferenceExtCIInversion$private, InferenceExtInformationMatrix$private, InferenceExtLikelihoodTestMemoization$private, list(
+		# @description Computes an asymptotic confidence interval for the treatment
+		#   effect using the configured likelihood-backed test. Wald intervals use
+		#   the fitted estimate and standard error; score, likelihood-ratio,
+		#   gradient, and Bartlett-corrected likelihood-ratio intervals are obtained
+		#   by inverting the corresponding test. For purely Wald asymptotic dispatch,
+		#   see \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}. Wald inference always uses the observed information; the
+		#   information preference (\code{set_information_preference()}) applies to
+		#   score tests and score confidence intervals only.
+		#
+		# @param alpha Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.
+		#
+		# @return A confidence interval.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (should_run_asserts()) {
 				assert_open_unit_interval(alpha)
 			}
 			edi_likelihood_asymp_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha))
 		},
-		#' @description Computes an asymptotic two-sided p-value for the treatment
-		#'   effect using the configured likelihood-backed test. Depending on
-		#'   \code{testing_type}, this evaluates a Wald, score, likelihood-ratio,
-		#'   gradient, or Bartlett-corrected likelihood-ratio statistic under the
-		#'   null value \code{delta}. For count-specific likelihood families, see
-		#'   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
-		#'   Wald inference always uses the observed information; the
-		#'   information preference (\code{set_information_preference()}) applies to
-		#'   score tests and score confidence intervals only.
-		#'
-		#' @param delta Null treatment effect to test against. Default 0.
-		#'
-		#' @return The asymptotic p-value.
-		compute_asymp_two_sided_pval = function(delta = 0){
+		# @description Computes an asymptotic two-sided p-value for the treatment
+		#   effect using the configured likelihood-backed test. Depending on
+		#   \code{testing_type}, this evaluates a Wald, score, likelihood-ratio,
+		#   gradient, or Bartlett-corrected likelihood-ratio statistic under the
+		#   null value \code{delta}. For count-specific likelihood families, see
+		#   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
+		#   Wald inference always uses the observed information; the
+		#   information preference (\code{set_information_preference()}) applies to
+		#   score tests and score confidence intervals only.
+		#
+		# @param delta Null treatment effect to test against. Default 0.
+		#
+		# @return The asymptotic p-value.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
 			edi_likelihood_asymp_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta))
 		},
-		#' @description Sets the asymptotic testing method used by p-values and CIs.
-		#'
-		#' @param testing_type One of \code{"wald"}, \code{"score"}, \code{"gradient"}, \code{"lik_ratio"}, \code{"lik_ratio_bartlett_approx"}, \code{"lik_ratio_bartlett_exact"}, or \code{"lik_ratio_bartlett_approx_design_conservative"}.
-		#'   The last is offered only by classes that combine a model-based test with a
-		#'   design-based Wald test (\code{InferenceCountPoisson},
-		#'   \code{InferenceCountKKCondPoissonOneLik},
-		#'   \code{InferenceCountKKHurdlePoissonOneLik}): the larger of the
-		#'   approximate Bartlett-corrected likelihood-ratio p-value and the design
-		#'   Wald p-value, and the union of the two intervals. Each class accepts only
-		#'   the types in its \code{get_supported_testing_types()}.
-		#'
-		#' @return The inference object, invisibly.
-		set_testing_type = function(testing_type = EDI_LIKELIHOOD_TESTING_TYPES){
+		# @description Sets the asymptotic testing method used by p-values and CIs.
+		#
+		# @param testing_type One of \code{"wald"}, \code{"score"}, \code{"gradient"}, \code{"lik_ratio"}, \code{"lik_ratio_bartlett_approx"}, \code{"lik_ratio_bartlett_exact"}, or \code{"lik_ratio_bartlett_approx_design_conservative"}.
+		#   The last is offered only by classes that combine a model-based test with a
+		#   design-based Wald test (\code{InferenceCountPoisson},
+		#   \code{InferenceCountKKCondPoissonOneLik},
+		#   \code{InferenceCountKKHurdlePoissonOneLik}): the larger of the
+		#   approximate Bartlett-corrected likelihood-ratio p-value and the design
+		#   Wald p-value, and the union of the two intervals. Each class accepts only
+		#   the types in its \code{get_supported_testing_types()}.
+		#
+		# @return The inference object, invisibly.
+		set_testing_type_private = function(testing_type = EDI_LIKELIHOOD_TESTING_TYPES){
 			testing_type = private$normalize_testing_type(testing_type)
 			supported = private$get_supported_testing_types_with_bartlett()
 			if (!testing_type %in% supported) {
@@ -100,27 +120,27 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 			private$testing_type = testing_type
 			invisible(self)
 		},
-		#' @description Sets the information matrix preference used by score (Rao)
-		#'   tests and score confidence intervals. Wald standard errors, p-values and confidence intervals always
-		#'   use the observed information (the negative Hessian of the
-		#'   log-likelihood at the MLE), the usual choice for Wald inference (Efron
-		#'   and Hinkley 1978) and what \code{MASS::polr()} and
-		#'   \code{ordinal::clm()} report; for a canonical-link GLM (logistic,
-		#'   Poisson) the observed and expected information coincide, so it is also
-		#'   what \code{glm()} reports. The information preference set with
-		#'   \code{set_information_preference()} affects only score (Rao) tests and
-		#'   score confidence intervals; \code{"fisher"} (expected information) is
-		#'   the default there where the class supports it, \code{"observed"}
-		#'   otherwise. Exceptions: \code{InferenceIncidProbitRegr} exposes only the
-		#'   expected information, and the Wald standard errors of
-		#'   \code{InferenceIncidBinomialIdentityRiskDiff} and
-		#'   \code{InferenceIncidLogBinomial} come from their IRLS fits' expected
-		#'   information, as \code{glm()} reports for these non-canonical links.
-		#'
-		#' @param information_preference One of \code{"auto"}, \code{"fisher"}, or \code{"observed"}.
-		#'
-		#' @return The inference object, invisibly.
-		set_information_preference = function(information_preference = EDI_LIKELIHOOD_INFORMATION_PREFERENCES){
+		# @description Sets the information matrix preference used by score (Rao)
+		#   tests and score confidence intervals. Wald standard errors, p-values and confidence intervals always
+		#   use the observed information (the negative Hessian of the
+		#   log-likelihood at the MLE), the usual choice for Wald inference (Efron
+		#   and Hinkley 1978) and what \code{MASS::polr()} and
+		#   \code{ordinal::clm()} report; for a canonical-link GLM (logistic,
+		#   Poisson) the observed and expected information coincide, so it is also
+		#   what \code{glm()} reports. The information preference set with
+		#   \code{set_information_preference()} affects only score (Rao) tests and
+		#   score confidence intervals; \code{"fisher"} (expected information) is
+		#   the default there where the class supports it, \code{"observed"}
+		#   otherwise. Exceptions: \code{InferenceIncidProbitRegr} exposes only the
+		#   expected information, and the Wald standard errors of
+		#   \code{InferenceIncidBinomialIdentityRiskDiff} and
+		#   \code{InferenceIncidLogBinomial} come from their IRLS fits' expected
+		#   information, as \code{glm()} reports for these non-canonical links.
+		#
+		# @param information_preference One of \code{"auto"}, \code{"fisher"}, or \code{"observed"}.
+		#
+		# @return The inference object, invisibly.
+		set_information_preference_private = function(information_preference = EDI_LIKELIHOOD_INFORMATION_PREFERENCES){
 			information_preference = private$normalize_information_preference(information_preference)
 			supported = private$get_supported_information_preferences_impl()
 			if (!information_preference %in% supported) {
@@ -135,51 +155,51 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 			private$clear_likelihood_test_eval_cache()
 			invisible(self)
 		},
-		#' @description Gets the asymptotic testing method used by p-values and CIs.
-		#' @return A character string, the testing type set with \code{set_testing_type()} (e.g. \code{"wald"}, \code{"score"}, \code{"lik_ratio"}).
-		get_testing_type = function(){
+		# @description Gets the asymptotic testing method used by p-values and CIs.
+		# @return A character string, the testing type set with \code{set_testing_type()} (e.g. \code{"wald"}, \code{"score"}, \code{"lik_ratio"}).
+		get_testing_type_private = function(){
 			private$testing_type
 		},
-		#' @description Gets the score-test information matrix preference. Wald inference always uses the observed information; the
-		#'   information preference (\code{set_information_preference()}) applies to
-		#'   score tests and score confidence intervals only.
-		#' @return A character string, the information preference set with \code{set_information_preference()}.
-		get_information_preference = function(){
+		# @description Gets the score-test information matrix preference. Wald inference always uses the observed information; the
+		#   information preference (\code{set_information_preference()}) applies to
+		#   score tests and score confidence intervals only.
+		# @return A character string, the information preference set with \code{set_information_preference()}.
+		get_information_preference_private = function(){
 			private$information_preference
 		},
-		#' @description Sets the variance the score, gradient and likelihood-ratio
-		#'   tests (p-values and the confidence intervals that invert them) are
-		#'   calibrated with. \code{"model"} (the default) uses the model-based
-		#'   information and is valid when the model is correctly specified.
-		#'   \code{"robust"} uses the misspecification-robust (sandwich) variance
-		#'   of the tested coefficient, \eqn{V = A^{-1} B A^{-1}} with \eqn{A} the
-		#'   information and \eqn{B} the summed outer products of the per-subject
-		#'   score contributions (with an HC1-type \eqn{n / (n - k)} small-sample
-		#'   factor), evaluated at the null-restricted fit: the score test becomes
-		#'   the generalized score test \eqn{((A^{-1} U)_j)^2 / V_{jj}} (Kent 1982;
-		#'   Boos 1992), and the likelihood-ratio and gradient statistics are
-		#'   multiplied by \eqn{(A^{-1})_{jj} / V_{jj}}, the scalar case of Kent's
-		#'   (1982) adjusted likelihood-ratio statistic. Under correct
-		#'   specification the factor tends to 1, so the robust tests agree with
-		#'   the model-based ones asymptotically. The robust statistics are
-		#'   bounded as the null value moves away from the estimate, so on small
-		#'   samples a robust likelihood-ratio or gradient interval may not be
-		#'   obtainable by inversion; it then falls back to the Wald interval with
-		#'   an \code{edi_lik_test_wald_fallback} warning. The Wald test and the
-		#'   Bartlett-corrected likelihood-ratio tests are not affected. Only
-		#'   classes listed below support \code{"robust"}; the others accept
-		#'   \code{"model"} only. Supported: \code{InferenceCountHurdlePoisson},
-		#'   \code{InferenceCountZeroInflatedPoisson}.
-		#'
-		#' @references Kent, J. T. (1982). "Robust properties of likelihood ratio
-		#'   tests." \emph{Biometrika}, 69(1), 19-27, \doi{10.1093/biomet/69.1.19}.
-		#'   Boos, D. D. (1992). "On generalized score tests." \emph{The American
-		#'   Statistician}, 46(4), 327-333, \doi{10.1080/00031305.1992.10475921}.
-		#'
-		#' @param likelihood_test_variance One of \code{"model"} or \code{"robust"}.
-		#'
-		#' @return The inference object, invisibly.
-		set_likelihood_test_variance = function(likelihood_test_variance = EDI_LIKELIHOOD_TEST_VARIANCES){
+		# @description Sets the variance the score, gradient and likelihood-ratio
+		#   tests (p-values and the confidence intervals that invert them) are
+		#   calibrated with. \code{"model"} (the default) uses the model-based
+		#   information and is valid when the model is correctly specified.
+		#   \code{"robust"} uses the misspecification-robust (sandwich) variance
+		#   of the tested coefficient, \eqn{V = A^{-1} B A^{-1}} with \eqn{A} the
+		#   information and \eqn{B} the summed outer products of the per-subject
+		#   score contributions (with an HC1-type \eqn{n / (n - k)} small-sample
+		#   factor), evaluated at the null-restricted fit: the score test becomes
+		#   the generalized score test \eqn{((A^{-1} U)_j)^2 / V_{jj}} (Kent 1982;
+		#   Boos 1992), and the likelihood-ratio and gradient statistics are
+		#   multiplied by \eqn{(A^{-1})_{jj} / V_{jj}}, the scalar case of Kent's
+		#   (1982) adjusted likelihood-ratio statistic. Under correct
+		#   specification the factor tends to 1, so the robust tests agree with
+		#   the model-based ones asymptotically. The robust statistics are
+		#   bounded as the null value moves away from the estimate, so on small
+		#   samples a robust likelihood-ratio or gradient interval may not be
+		#   obtainable by inversion; it then falls back to the Wald interval with
+		#   an \code{edi_lik_test_wald_fallback} warning. The Wald test and the
+		#   Bartlett-corrected likelihood-ratio tests are not affected. Only
+		#   classes listed below support \code{"robust"}; the others accept
+		#   \code{"model"} only. Supported: \code{InferenceCountHurdlePoisson},
+		#   \code{InferenceCountZeroInflatedPoisson}.
+		#
+		# @references Kent, J. T. (1982). "Robust properties of likelihood ratio
+		#   tests." \emph{Biometrika}, 69(1), 19-27, \doi{10.1093/biomet/69.1.19}.
+		#   Boos, D. D. (1992). "On generalized score tests." \emph{The American
+		#   Statistician}, 46(4), 327-333, \doi{10.1080/00031305.1992.10475921}.
+		#
+		# @param likelihood_test_variance One of \code{"model"} or \code{"robust"}.
+		#
+		# @return The inference object, invisibly.
+		set_likelihood_test_variance_private = function(likelihood_test_variance = EDI_LIKELIHOOD_TEST_VARIANCES){
 			# v1.1.0-TODO-299 (plan §4c): the legal values are the edi_asymp(variance = ) schema's.
 			likelihood_test_variance = edi_match_registry_choice(likelihood_test_variance, EDI_LIKELIHOOD_TEST_VARIANCES, "likelihood_test_variance")
 			if (identical(likelihood_test_variance, "robust") && !isTRUE(private$supports_robust_likelihood_tests())) {
@@ -192,149 +212,137 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 			}
 			invisible(self)
 		},
-		#' @description Gets the variance the score, gradient and likelihood-ratio
-		#'   tests are calibrated with (\code{"model"} or \code{"robust"}); see
-		#'   \code{set_likelihood_test_variance()}.
-		#' @return A character string, \code{"model"} or \code{"robust"}.
-		get_likelihood_test_variance = function(){
+		# @description Gets the variance the score, gradient and likelihood-ratio
+		#   tests are calibrated with (\code{"model"} or \code{"robust"}); see
+		#   \code{set_likelihood_test_variance()}.
+		# @return A character string, \code{"model"} or \code{"robust"}.
+		get_likelihood_test_variance_private = function(){
 			private$likelihood_test_variance
 		},
-		#' @description Gets the actual information source (\code{"fisher"},
-		#'   \code{"observed"} or \code{"legacy"}) used by the most recent score-test
-		#'   computation, or \code{NULL} before one. Wald standard errors always
-		#'   use the observed information and do not change this value.
-		#' @return A character string (\code{"fisher"}, \code{"observed"} or \code{"legacy"}), or \code{NULL} before any score-test computation.
-		get_information_source_used = function(){
-			private$information_source_used
-		},
-		#' @description Gets the asymptotic testing methods supported by this inference object.
-		#' @return A character vector of the testing types \code{set_testing_type()} accepts for this object.
-		get_supported_testing_types = function(){
+		# @description Gets the asymptotic testing methods supported by this inference object.
+		# @return A character vector of the testing types \code{set_testing_type()} accepts for this object.
+		get_supported_testing_types_private = function(){
 			private$get_supported_testing_types_with_bartlett()
 		},
-		#' @description Gets the information matrix preferences supported by this
-		#'   inference object for score tests and score confidence intervals
-		#'   (\code{"auto"}, plus \code{"observed"} and, where the class has the
-		#'   expected information, \code{"fisher"}). Wald standard errors, p-values and confidence intervals always
-		#'   use the observed information (the negative Hessian of the
-		#'   log-likelihood at the MLE), the usual choice for Wald inference (Efron
-		#'   and Hinkley 1978) and what \code{MASS::polr()} and
-		#'   \code{ordinal::clm()} report; for a canonical-link GLM (logistic,
-		#'   Poisson) the observed and expected information coincide, so it is also
-		#'   what \code{glm()} reports. The information preference set with
-		#'   \code{set_information_preference()} affects only score (Rao) tests and
-		#'   score confidence intervals; \code{"fisher"} (expected information) is
-		#'   the default there where the class supports it, \code{"observed"}
-		#'   otherwise. Exceptions: \code{InferenceIncidProbitRegr} exposes only the
-		#'   expected information, and the Wald standard errors of
-		#'   \code{InferenceIncidBinomialIdentityRiskDiff} and
-		#'   \code{InferenceIncidLogBinomial} come from their IRLS fits' expected
-		#'   information, as \code{glm()} reports for these non-canonical links.
-		#' @return A character vector of the preferences \code{set_information_preference()} accepts for this object.
-		get_supported_information_preferences = function(){
+		# @description Gets the information matrix preferences supported by this
+		#   inference object for score tests and score confidence intervals
+		#   (\code{"auto"}, plus \code{"observed"} and, where the class has the
+		#   expected information, \code{"fisher"}). Wald standard errors, p-values and confidence intervals always
+		#   use the observed information (the negative Hessian of the
+		#   log-likelihood at the MLE), the usual choice for Wald inference (Efron
+		#   and Hinkley 1978) and what \code{MASS::polr()} and
+		#   \code{ordinal::clm()} report; for a canonical-link GLM (logistic,
+		#   Poisson) the observed and expected information coincide, so it is also
+		#   what \code{glm()} reports. The information preference set with
+		#   \code{set_information_preference()} affects only score (Rao) tests and
+		#   score confidence intervals; \code{"fisher"} (expected information) is
+		#   the default there where the class supports it, \code{"observed"}
+		#   otherwise. Exceptions: \code{InferenceIncidProbitRegr} exposes only the
+		#   expected information, and the Wald standard errors of
+		#   \code{InferenceIncidBinomialIdentityRiskDiff} and
+		#   \code{InferenceIncidLogBinomial} come from their IRLS fits' expected
+		#   information, as \code{glm()} reports for these non-canonical links.
+		# @return A character vector of the preferences \code{set_information_preference()} accepts for this object.
+		get_supported_information_preferences_private = function(){
 			private$get_supported_information_preferences_impl()
 		},
-		#' @description Computes the score two-sided p-value regardless of configured
-		#'   testing type. The score test evaluates the null-restricted fit and uses
-		#'   the configured information matrix preference (\code{"fisher"} by
-		#'   default where supported); Wald inference always uses the observed
-		#'   information instead. Compare with
-		#'   \code{compute_asymp_two_sided_pval()} for configured-test dispatch.
-		#' @param delta Null treatment effect.
-		#' @template return-asymp-two-sided-pval
-		compute_score_two_sided_pval = function(delta = 0){
+		# @description Computes the score two-sided p-value regardless of configured
+		#   testing type. The score test evaluates the null-restricted fit and uses
+		#   the configured information matrix preference (\code{"fisher"} by
+		#   default where supported); Wald inference always uses the observed
+		#   information instead. Compare with
+		#   \code{compute_asymp_two_sided_pval()} for configured-test dispatch.
+		# @param delta Null treatment effect.
+		# @template return-asymp-two-sided-pval
+		compute_score_two_sided_pval_private = function(delta = 0){
 			# v1.0.7-TODO-221: a Wald-only instance refuses instead of computing the test.
 			if (edi_testing_type_refuse(private, "score")) return(edi_testing_type_unsupported_na(self, private, "score", 1L))
 			private$compute_score_two_sided_pval_impl(delta)
 		},
-		#' @description Computes the score confidence interval regardless of configured
-		#'   testing type by inverting score-test p-values over candidate treatment
-		#'   effects, each with the configured information matrix preference
-		#'   (\code{"fisher"} by default where supported; Wald inference always
-		#'   uses the observed information). Compare with
-		#'   \code{compute_asymp_confidence_interval()} for configured-test
-		#'   dispatch.
-		#' @param alpha Significance level. Default 0.05.
-		#' @template return-asymp-confidence-interval
-		compute_score_confidence_interval = function(alpha = 0.05){
+		# @description Computes the score confidence interval regardless of configured
+		#   testing type by inverting score-test p-values over candidate treatment
+		#   effects, each with the configured information matrix preference
+		#   (\code{"fisher"} by default where supported; Wald inference always
+		#   uses the observed information). Compare with
+		#   \code{compute_asymp_confidence_interval()} for configured-test
+		#   dispatch.
+		# @param alpha Significance level. Default 0.05.
+		# @template return-asymp-confidence-interval
+		compute_score_confidence_interval_private = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assert_open_unit_interval(alpha)
 			}
 			if (edi_testing_type_refuse(private, "score")) return(edi_name_ci(edi_testing_type_unsupported_na(self, private, "score", 2L), alpha))
 			edi_name_ci(private$compute_score_confidence_interval_impl(alpha), alpha)
 		},
-
-		#' @description Computes the likelihood-ratio two-sided p-value regardless of
-		#'   configured testing type. This compares unrestricted and null-restricted
-		#'   fits at \code{delta}; subclasses may use a full, partial, quasi-, or
-		#'   composite likelihood as described in
-		#'   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}.
-		#' @param delta Null treatment effect.
-		#' @template return-asymp-two-sided-pval
-		compute_lik_ratio_two_sided_pval = function(delta = 0){
+		# @description Computes the likelihood-ratio two-sided p-value regardless of
+		#   configured testing type. This compares unrestricted and null-restricted
+		#   fits at \code{delta}; subclasses may use a full, partial, quasi-, or
+		#   composite likelihood as described in
+		#   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}.
+		# @param delta Null treatment effect.
+		# @template return-asymp-two-sided-pval
+		compute_lik_ratio_two_sided_pval_private = function(delta = 0){
 			if (edi_testing_type_refuse(private, "lik_ratio")) return(edi_testing_type_unsupported_na(self, private, "lik_ratio", 1L))
 			private$compute_lik_ratio_two_sided_pval_impl(delta)
 		},
-
-		#' @description Computes the likelihood-ratio confidence interval regardless of
-		#'   configured testing type by inverting likelihood-ratio p-values over
-		#'   candidate treatment effects. Compare with score and gradient intervals
-		#'   in this class.
-		#' @param alpha Significance level. Default 0.05.
-		#' @template return-asymp-confidence-interval
-		compute_lik_ratio_confidence_interval = function(alpha = 0.05){
+		# @description Computes the likelihood-ratio confidence interval regardless of
+		#   configured testing type by inverting likelihood-ratio p-values over
+		#   candidate treatment effects. Compare with score and gradient intervals
+		#   in this class.
+		# @param alpha Significance level. Default 0.05.
+		# @template return-asymp-confidence-interval
+		compute_lik_ratio_confidence_interval_private = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assert_open_unit_interval(alpha)
 			}
 			if (edi_testing_type_refuse(private, "lik_ratio")) return(edi_name_ci(edi_testing_type_unsupported_na(self, private, "lik_ratio", 2L), alpha))
 			edi_name_ci(private$compute_lik_ratio_confidence_interval_impl(alpha), alpha)
 		},
-
-		#' @description Computes the approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio
-		#' two-sided p-value regardless of configured testing type. Raises an error of class
-		#' \code{edi_unsupported_procedure_error} for subclasses that do not implement an approximate
-		#' Bartlett correction factor.
-		#'
-		#' The approximate Bartlett factor is estimated by Monte Carlo (e.g. the generic
-		#' \code{InferenceParamBootstrap} factor): \code{B} datasets are simulated under
-		#' the null-restricted fit at \code{delta} and refit to approximate
-		#' \code{E[LR | H0]}, the quantity a classical analytic Bartlett correction
-		#' targets exactly. The Monte-Carlo draws are seeded from this object's own
-		#' \code{seed} (see \code{set_seed()}), so repeated calls at the same
-		#' \code{delta} with the same \code{B} are reproducible; there is no separate
-		#' seed argument here.
-		#'
-		#' See \code{compute_lik_ratio_bartlett_exact_two_sided_pval()} for the
-		#' closed-form analytic counterpart (no simulation, no \code{B}).
-		#'
-		#' @param delta Null treatment effect. Default 0.
-		#' @param B Number of Monte-Carlo replicates used to estimate the Bartlett
-		#'   factor. Default 99.
-		#' @template return-asymp-two-sided-pval
-		compute_lik_ratio_bartlett_approx_two_sided_pval = function(delta = 0, B = 99){
+		# @description Computes the approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio
+		# two-sided p-value regardless of configured testing type. Raises an error of class
+		# \code{edi_unsupported_procedure_error} for subclasses that do not implement an approximate
+		# Bartlett correction factor.
+		#
+		# The approximate Bartlett factor is estimated by Monte Carlo (e.g. the generic
+		# \code{InferenceParamBootstrap} factor): \code{B} datasets are simulated under
+		# the null-restricted fit at \code{delta} and refit to approximate
+		# \code{E[LR | H0]}, the quantity a classical analytic Bartlett correction
+		# targets exactly. The Monte-Carlo draws are seeded from this object's own
+		# \code{seed} (see \code{set_seed()}), so repeated calls at the same
+		# \code{delta} with the same \code{B} are reproducible; there is no separate
+		# seed argument here.
+		#
+		# See \code{compute_lik_ratio_bartlett_exact_two_sided_pval()} for the
+		# closed-form analytic counterpart (no simulation, no \code{B}).
+		#
+		# @param delta Null treatment effect. Default 0.
+		# @param B Number of Monte-Carlo replicates used to estimate the Bartlett
+		#   factor. Default 99.
+		# @template return-asymp-two-sided-pval
+		compute_lik_ratio_bartlett_approx_two_sided_pval_private = function(delta = 0, B = 99){
 			# v1.0.7-TODO-138: say why instead of running into an unexplained NA.
 			if (edi_bartlett_refuse_up_front(private, "lik_ratio_bartlett_approx")) {
 				return(edi_bartlett_unsupported_na(self, private, "lik_ratio_bartlett_approx", 1L))
 			}
 			private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta, B = B)
 		},
-
-		#' @description Computes the approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio
-		#' confidence interval regardless of configured testing type. Returns
-		#' \code{c(NA_real_, NA_real_)} for subclasses that do not implement an
-		#' approximate Bartlett correction factor.
-		#'
-		#' See \code{compute_lik_ratio_bartlett_approx_two_sided_pval()} for what
-		#' \code{B} controls and how the Monte-Carlo seed is inherited from this
-		#' object's own \code{seed}. Each p-value evaluation during the
-		#' confidence-interval search re-simulates \code{B} replicates, so this can
-		#' be substantially more expensive than the p-value alone.
-		#'
-		#' @param alpha Significance level. Default 0.05.
-		#' @param B Number of Monte-Carlo replicates used to estimate the Bartlett
-		#'   factor. Default 99.
-		#' @template return-asymp-confidence-interval
-		compute_lik_ratio_bartlett_approx_confidence_interval = function(alpha = 0.05, B = 99){
+		# @description Computes the approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio
+		# confidence interval regardless of configured testing type. Returns
+		# \code{c(NA_real_, NA_real_)} for subclasses that do not implement an
+		# approximate Bartlett correction factor.
+		#
+		# See \code{compute_lik_ratio_bartlett_approx_two_sided_pval()} for what
+		# \code{B} controls and how the Monte-Carlo seed is inherited from this
+		# object's own \code{seed}. Each p-value evaluation during the
+		# confidence-interval search re-simulates \code{B} replicates, so this can
+		# be substantially more expensive than the p-value alone.
+		#
+		# @param alpha Significance level. Default 0.05.
+		# @param B Number of Monte-Carlo replicates used to estimate the Bartlett
+		#   factor. Default 99.
+		# @template return-asymp-confidence-interval
+		compute_lik_ratio_bartlett_approx_confidence_interval_private = function(alpha = 0.05, B = 99){
 			if (should_run_asserts()) {
 				assert_open_unit_interval(alpha)
 			}
@@ -343,35 +351,33 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 			}
 			edi_name_ci(private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha, B = B), alpha)
 		},
-
-		#' @description Computes the exact (closed-form analytic) Bartlett-corrected
-		#' likelihood-ratio two-sided p-value regardless of configured testing type.
-		#' Raises an error of class \code{edi_unsupported_procedure_error}, naming the
-		#' reason, for subclasses that do not implement an exact, bespoke analytic
-		#' Bartlett correction factor. Concrete families opt in
-		#' through \code{get_bartlett_factor_exact()}.
-		#'
-		#' Unlike \code{compute_lik_ratio_bartlett_approx_two_sided_pval()}, this path
-		#' involves no simulation and no Monte-Carlo replicate count.
-		#'
-		#' @param delta Null treatment effect. Default 0.
-		#' @template return-asymp-two-sided-pval
-		compute_lik_ratio_bartlett_exact_two_sided_pval = function(delta = 0){
+		# @description Computes the exact (closed-form analytic) Bartlett-corrected
+		# likelihood-ratio two-sided p-value regardless of configured testing type.
+		# Raises an error of class \code{edi_unsupported_procedure_error}, naming the
+		# reason, for subclasses that do not implement an exact, bespoke analytic
+		# Bartlett correction factor. Concrete families opt in
+		# through \code{get_bartlett_factor_exact()}.
+		#
+		# Unlike \code{compute_lik_ratio_bartlett_approx_two_sided_pval()}, this path
+		# involves no simulation and no Monte-Carlo replicate count.
+		#
+		# @param delta Null treatment effect. Default 0.
+		# @template return-asymp-two-sided-pval
+		compute_lik_ratio_bartlett_exact_two_sided_pval_private = function(delta = 0){
 			# v1.0.7-TODO-138: say why instead of running into an unexplained NA.
 			if (edi_bartlett_refuse_up_front(private, "lik_ratio_bartlett_exact")) {
 				return(edi_bartlett_unsupported_na(self, private, "lik_ratio_bartlett_exact", 1L))
 			}
 			private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta)
 		},
-
-		#' @description Computes the exact (closed-form analytic) Bartlett-corrected
-		#' likelihood-ratio confidence interval regardless of configured testing type.
-		#' Raises an error of class \code{edi_unsupported_procedure_error} for subclasses that do not
-		#' implement an exact, bespoke analytic Bartlett correction factor.
-		#'
-		#' @param alpha Significance level. Default 0.05.
-		#' @template return-asymp-confidence-interval
-		compute_lik_ratio_bartlett_exact_confidence_interval = function(alpha = 0.05){
+		# @description Computes the exact (closed-form analytic) Bartlett-corrected
+		# likelihood-ratio confidence interval regardless of configured testing type.
+		# Raises an error of class \code{edi_unsupported_procedure_error} for subclasses that do not
+		# implement an exact, bespoke analytic Bartlett correction factor.
+		#
+		# @param alpha Significance level. Default 0.05.
+		# @template return-asymp-confidence-interval
+		compute_lik_ratio_bartlett_exact_confidence_interval_private = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assert_open_unit_interval(alpha)
 			}
@@ -380,78 +386,72 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 			}
 			edi_name_ci(private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha), alpha)
 		},
-
-		#' @description Computes "the best available" Bartlett-corrected likelihood-ratio
-		#' two-sided p-value regardless of configured testing type: uses the exact
-		#' (closed-form analytic) factor if this class implements one, otherwise
-		#' falls back to the approximate (Monte-Carlo) factor. Errors if the class
-		#' supports neither (see \code{supports_bartlett_likelihood_ratio_exact()}/
-		#' \code{supports_bartlett_likelihood_ratio_approx()}).
-		#'
-		#' This is a convenience entry point for callers who want a Bartlett-corrected
-		#' p-value without caring which mechanism produced it. \strong{Because exact and
-		#' approximate factors are computed differently} (deterministic closed form vs.
-		#' seeded Monte-Carlo simulation), \strong{the same call can silently start
-		#' returning different numeric results on a future package version} once a
-		#' family gains an exact implementation where previously only the
-		#' approximate path existed. Callers who need results stable across package
-		#' versions (e.g. for reproducibility or regression tests) should call
-		#' \code{compute_lik_ratio_bartlett_approx_two_sided_pval()} or
-		#' \code{compute_lik_ratio_bartlett_exact_two_sided_pval()} directly instead.
-		#'
-		#' @param delta Null treatment effect. Default 0.
-		#' @param B Number of Monte-Carlo replicates, used only when the exact factor
-		#'   is unavailable and the approximate factor is used instead. If explicitly
-		#'   supplied but the exact factor is used (so \code{B} has no effect), a
-		#'   warning is issued; \code{B} left at its default is silently ignored in
-		#'   that case. Default 99.
-		#' @template return-asymp-two-sided-pval
-		compute_lik_ratio_bartlett_two_sided_pval = function(delta = 0, B = 99){
+		# @description Computes "the best available" Bartlett-corrected likelihood-ratio
+		# two-sided p-value regardless of configured testing type: uses the exact
+		# (closed-form analytic) factor if this class implements one, otherwise
+		# falls back to the approximate (Monte-Carlo) factor. Errors if the class
+		# supports neither (see \code{supports_bartlett_likelihood_ratio_exact()}/
+		# \code{supports_bartlett_likelihood_ratio_approx()}).
+		#
+		# This is a convenience entry point for callers who want a Bartlett-corrected
+		# p-value without caring which mechanism produced it. \strong{Because exact and
+		# approximate factors are computed differently} (deterministic closed form vs.
+		# seeded Monte-Carlo simulation), \strong{the same call can silently start
+		# returning different numeric results on a future package version} once a
+		# family gains an exact implementation where previously only the
+		# approximate path existed. Callers who need results stable across package
+		# versions (e.g. for reproducibility or regression tests) should call
+		# \code{compute_lik_ratio_bartlett_approx_two_sided_pval()} or
+		# \code{compute_lik_ratio_bartlett_exact_two_sided_pval()} directly instead.
+		#
+		# @param delta Null treatment effect. Default 0.
+		# @param B Number of Monte-Carlo replicates, used only when the exact factor
+		#   is unavailable and the approximate factor is used instead. If explicitly
+		#   supplied but the exact factor is used (so \code{B} has no effect), a
+		#   warning is issued; \code{B} left at its default is silently ignored in
+		#   that case. Default 99.
+		# @template return-asymp-two-sided-pval
+		compute_lik_ratio_bartlett_two_sided_pval_private = function(delta = 0, B = 99){
 			private$compute_lik_ratio_bartlett_two_sided_pval_impl(delta, B = B, B_missing = missing(B))
 		},
-
-		#' @description Computes "the best available" Bartlett-corrected likelihood-ratio
-		#' confidence interval regardless of configured testing type: uses the exact
-		#' (closed-form analytic) factor if this class implements one, otherwise
-		#' falls back to the approximate (Monte-Carlo) factor. Errors if the class
-		#' supports neither.
-		#'
-		#' See \code{compute_lik_ratio_bartlett_two_sided_pval()} for the exact-over-approx
-		#' selection rule, the \code{B}-ignored warning behavior, and why callers who
-		#' need version-to-version reproducibility should prefer the explicit
-		#' \code{_approx}/\code{_exact} methods instead.
-		#'
-		#' @param alpha Significance level. Default 0.05.
-		#' @param B Number of Monte-Carlo replicates, used only when the exact factor
-		#'   is unavailable and the approximate factor is used instead. Default 99.
-		#' @template return-asymp-confidence-interval
-		compute_lik_ratio_bartlett_confidence_interval = function(alpha = 0.05, B = 99){
+		# @description Computes "the best available" Bartlett-corrected likelihood-ratio
+		# confidence interval regardless of configured testing type: uses the exact
+		# (closed-form analytic) factor if this class implements one, otherwise
+		# falls back to the approximate (Monte-Carlo) factor. Errors if the class
+		# supports neither.
+		#
+		# See \code{compute_lik_ratio_bartlett_two_sided_pval()} for the exact-over-approx
+		# selection rule, the \code{B}-ignored warning behavior, and why callers who
+		# need version-to-version reproducibility should prefer the explicit
+		# \code{_approx}/\code{_exact} methods instead.
+		#
+		# @param alpha Significance level. Default 0.05.
+		# @param B Number of Monte-Carlo replicates, used only when the exact factor
+		#   is unavailable and the approximate factor is used instead. Default 99.
+		# @template return-asymp-confidence-interval
+		compute_lik_ratio_bartlett_confidence_interval_private = function(alpha = 0.05, B = 99){
 			if (should_run_asserts()) {
 				assert_open_unit_interval(alpha)
 			}
 			private$compute_lik_ratio_bartlett_confidence_interval_impl(alpha, B = B, B_missing = missing(B))
 		},
-
-		#' @description Computes the gradient two-sided p-value regardless of configured testing type.
-		#' @param delta Null treatment effect.
-		#' @template return-asymp-two-sided-pval
-		compute_gradient_two_sided_pval = function(delta = 0){
+		# @description Computes the gradient two-sided p-value regardless of configured testing type.
+		# @param delta Null treatment effect.
+		# @template return-asymp-two-sided-pval
+		compute_gradient_two_sided_pval_private = function(delta = 0){
 			if (edi_testing_type_refuse(private, "gradient")) return(edi_testing_type_unsupported_na(self, private, "gradient", 1L))
 			private$compute_gradient_two_sided_pval_impl(delta)
 		},
-
-		#' @description Computes the gradient confidence interval regardless of configured testing type.
-		#' @param alpha Significance level. Default 0.05.
-		#' @template return-asymp-confidence-interval
-		compute_gradient_confidence_interval = function(alpha = 0.05){
+		# @description Computes the gradient confidence interval regardless of configured testing type.
+		# @param alpha Significance level. Default 0.05.
+		# @template return-asymp-confidence-interval
+		compute_gradient_confidence_interval_private = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assert_open_unit_interval(alpha)
 			}
 			if (edi_testing_type_refuse(private, "gradient")) return(edi_name_ci(edi_testing_type_unsupported_na(self, private, "gradient", 2L), alpha))
 			edi_name_ci(private$compute_gradient_confidence_interval_impl(alpha), alpha)
-		}
-	),
-	private = c(InferenceExtCIInversion$private, InferenceExtInformationMatrix$private, InferenceExtLikelihoodTestMemoization$private, list(
+		},
 		likelihood_ci_max_abs = 10,
 		testing_type = "wald",
 		information_preference = "auto",
@@ -636,7 +636,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		# do not compose MarginalEstimand pay no cost and see no behavior change.
 		get_supported_testing_types_with_bartlett = function(){
 			if (isTRUE(self$supports("marginal_estimand")) &&
-					!identical(self$get_estimand(), "conditional")) {
+					!identical(edi_effective_estimand(private), "conditional")) {
 				return("wald")
 			}
 			types = private$get_supported_testing_types_impl()

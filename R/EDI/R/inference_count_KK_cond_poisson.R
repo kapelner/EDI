@@ -260,7 +260,7 @@ kk_cpoisson_glm_fallback_spec = function(ctx){
 	se_design = private$cached_values$s_beta_hat_T
 	df_design = private$cached_values$df
 	ci_design = private$compute_z_or_t_ci_from_s_and_df(alpha)
-	ci_model = tryCatch(self$compute_lik_ratio_bartlett_approx_confidence_interval(alpha = alpha, B = B), error = function(e) c(NA_real_, NA_real_))
+	ci_model = tryCatch(private$compute_lik_ratio_bartlett_approx_confidence_interval_private(alpha = alpha, B = B), error = function(e) c(NA_real_, NA_real_))
 	private$cached_values$beta_hat_T = beta_design
 	private$cached_values$s_beta_hat_T = se_design
 	private$cached_values$df = df_design
@@ -274,7 +274,7 @@ kk_cpoisson_glm_fallback_spec = function(ctx){
 	se_design = private$cached_values$s_beta_hat_T
 	df_design = private$cached_values$df
 	p_design = private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-	p_model = tryCatch(self$compute_lik_ratio_bartlett_approx_two_sided_pval(delta = delta, B = B), error = function(e) NA_real_)
+	p_model = tryCatch(private$compute_lik_ratio_bartlett_approx_two_sided_pval_private(delta = delta, B = B), error = function(e) NA_real_)
 	private$cached_values$beta_hat_T = beta_design
 	private$cached_values$s_beta_hat_T = se_design
 	private$cached_values$df = df_design
@@ -385,14 +385,12 @@ CountKKHurdlePoissonIVWCSource = list(
 		#' @param verbose A flag indicating whether messages should be displayed.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertFlag(use_rcpp)
 			}
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			# Unconditional: ensure_matching_structure_computed() is a no-op by default
 			# (DesignMatching's base implementation) and only DesignFixedBinaryMatch
 			# overrides it with real (lazy) work, so calling it here for every
@@ -424,33 +422,6 @@ CountKKHurdlePoissonIVWCSource = list(
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
-		},
-		#' @description Compute the IVWC hurdle-Poisson asymptotic confidence interval
-		#'   from the combined treatment estimate and standard error; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald
-		#'   interval semantics.
-		#' @param alpha The significance level (default 0.05); the interval has level 1 - alpha.
-		#' @template return-asymp-confidence-interval
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			edi_asymp_ci_from_shared_s_and_df(private, alpha)
-		},
-		#' @description Compute the IVWC hurdle-Poisson asymptotic two-sided p-value
-		#'   from the combined treatment estimate and standard error; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald
-		#'   p-value semantics.
-		#' @param delta The null treatment effect (default 0).
-		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the treatment effect equals \code{delta}, or \code{NA_real_} when it cannot be computed.
-		#'   Any finite \code{delta} is tested on the log-rate-ratio scale.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			# v1.1.0-TODO-291: the Wald statistic is (beta_hat_T - delta) / s_beta_hat_T for any delta; this used to
-			# refuse a nonzero delta (an error with assertions on, a bare NA with them off).
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		},
 		#' @description Recomputes the class-specific treatment estimate for a bootstrap sample; see
 		#'   \code{\link[EDI:InferenceNonParamBootstrap]{InferenceNonParamBootstrap}}.
@@ -673,6 +644,10 @@ CountKKHurdlePoissonIVWCSource = list(
 				if (is.finite(res$beta_hat) && is.finite(res$se) && res$se > 0) {
 					return(res)
 				}
+				# v1.1.0-TODO-304 (owner ruling 2026-12-06, DECISION-v1.1.0-TODO-304): no glmmTMB fallback when the
+				# C++ fit fails; the result stays NA. Weighted fits still use glmmTMB (no C++ variant;
+				# DECISION-v1.1.0-TODO-302b).
+				return(list(beta_hat = NA_real_, se = NA_real_, reason = "kk_glmm_fit_failed"))
 			}
 			private$fit_hurdle_for_matched_pairs_glmm_tmb(
 				X_fit = X_fit,
@@ -792,6 +767,33 @@ CountKKHurdlePoissonIVWCSource = list(
 			ssq_hat = as.numeric(mod$ssq_b_j)
 			if (!is.finite(beta_hat) || !is.finite(ssq_hat) || ssq_hat <= 0) return(list(beta_hat = NA_real_, ssq_hat = NA_real_))
 			list(beta_hat = beta_hat, ssq_hat = ssq_hat)
+		},
+		# @description Compute the IVWC hurdle-Poisson asymptotic confidence interval
+		#   from the combined treatment estimate and standard error; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald
+		#   interval semantics.
+		# @param alpha The significance level (default 0.05); the interval has level 1 - alpha.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
+		},
+		# @description Compute the IVWC hurdle-Poisson asymptotic two-sided p-value
+		#   from the combined treatment estimate and standard error; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald
+		#   p-value semantics.
+		# @param delta The null treatment effect (default 0).
+		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the treatment effect equals \code{delta}, or \code{NA_real_} when it cannot be computed.
+		#   Any finite \code{delta} is tested on the log-rate-ratio scale.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared()
+			# v1.1.0-TODO-291: the Wald statistic is (beta_hat_T - delta) / s_beta_hat_T for any delta; this used to
+			# refuse a nonzero delta (an error with assertions on, a bare NA with them off).
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	)
 )
@@ -832,23 +834,25 @@ InferenceCountKKHurdlePoissonIVWC = define_inference_class(
 		"CountKKHurdlePoissonIVWC"
 	),
 	public = list(
+	),
+	private = list(
 		# Pinned from InferenceRand for the same flattened-super$ reason as
 		# InferenceSurvivalKKWeibullMarginal/InferenceSurvivalCoxPHRegr; RandCI's
 		# incidence-only Zhang dispatch never applies to count data.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_estimate_with_bootstrap_weights",
-			"approximate_bootstrap_distribution_beta_hat_T"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -866,16 +870,8 @@ InferenceCountKKHurdlePoissonIVWC = define_inference_class(
 	)
 )
 
-#' @R6method InferenceCountKKHurdlePoissonIVWC$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceCountKKHurdlePoissonIVWC$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceCountKKHurdlePoissonIVWC$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
 NULL
 
 #' KK Hurdle Poisson Combined-Likelihood Inference for Count Responses
@@ -931,9 +927,7 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 		#' @param verbose A flag indicating whether messages should be displayed.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertFlag(use_rcpp)
 				# Same KK-design guard as InferenceCountKKCondPoisson /
@@ -943,7 +937,7 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 				# discovery and construction disagreed.
 			}
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			private$use_rcpp = use_rcpp
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
@@ -987,118 +981,6 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
 			private$compute_weighted_combined_hurdle_estimate(row_weights, estimate_only = estimate_only)
-		},
-		#' @description Compute the configured asymptotic confidence interval for the
-		#'   one-likelihood hurdle-Poisson treatment coefficient, delegating to Wald,
-		#'   score, likelihood-ratio, gradient, model-only Bartlett-corrected
-		#'   likelihood-ratio (\code{"lik_ratio_bartlett_approx"}) or
-		#'   design-conservative Bartlett
-		#'   (\code{"lik_ratio_bartlett_approx_design_conservative"}) paths; see
-		#'   \code{\link[EDI:InferenceCountKKHurdlePoissonOneLik]{InferenceCountKKHurdlePoissonOneLik}}.
-		#' @param alpha Significance level; the interval has confidence level 1 - alpha.
-		#' @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), the interval from the procedure chosen with \code{set_testing_type()} (Wald, score, likelihood-ratio,
-		#'   gradient, Bartlett-corrected likelihood-ratio, or its design-conservative variant). Both bounds are \code{NA} when that procedure's interval is unavailable.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			kk_count_onelik_asymptotic(self, private, alpha, interval = TRUE)
-		},
-		#' @description Computes a design-conservative score confidence interval.
-		#' @param alpha Significance level.
-		#' @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names): the union of the model-based score interval and the design-based Wald interval (the smaller lower bound and the larger upper bound).
-		#'   If only one of the two is available that one is returned; both bounds are \code{NA} when neither is.
-		compute_score_confidence_interval = function(alpha = 0.05){
-			private$shared_combined_hurdle()
-			.kk_count_conservative_ci(self, private, alpha,
-				private$compute_score_confidence_interval_generic(alpha = alpha), "score")
-		},
-		#' @description Computes a design-conservative likelihood-ratio confidence interval.
-		#' @param alpha Significance level.
-		#' @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names): the union of the model-based likelihood-ratio interval and the design-based Wald interval (the smaller lower bound and the larger upper bound).
-		#'   If only one of the two is available that one is returned; both bounds are \code{NA} when neither is.
-		compute_lik_ratio_confidence_interval = function(alpha = 0.05){
-			private$shared_combined_hurdle()
-			.kk_count_conservative_ci(self, private, alpha,
-				private$compute_lik_ratio_confidence_interval_generic(alpha = alpha), "lik_ratio")
-		},
-		#' @description Computes a design-conservative gradient confidence interval.
-		#' @param alpha Significance level.
-		#' @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names): the union of the model-based gradient interval and the design-based Wald interval (the smaller lower bound and the larger upper bound).
-		#'   If only one of the two is available that one is returned; both bounds are \code{NA} when neither is.
-		compute_gradient_confidence_interval = function(alpha = 0.05){
-			private$shared_combined_hurdle()
-			.kk_count_conservative_ci(self, private, alpha,
-				private$compute_gradient_confidence_interval_generic(alpha = alpha), "gradient")
-		},
-		#' @description Compute the configured asymptotic two-sided p-value for the
-		#'   one-likelihood hurdle-Poisson treatment coefficient, delegating to the
-		#'   same paths as \code{compute_asymp_confidence_interval()}; see
-		#'   \code{\link[EDI:InferenceCountKKHurdlePoissonOneLik]{InferenceCountKKHurdlePoissonOneLik}}.
-		#' @param delta Null treatment effect value.
-		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with \code{set_testing_type()},
-		#'   or \code{NA_real_} when that procedure's p-value is unavailable.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			kk_count_onelik_asymptotic(self, private, delta, interval = FALSE)
-		},
-		#' @description Computes a design-conservative score p-value.
-		#' @param delta Null treatment effect value.
-		#' @return A numeric scalar p-value in \eqn{[0, 1]}: the larger of the model-based score p-value and the design-based Wald p-value.
-		#'   If only one of the two is available that one is returned; \code{NA_real_} when neither is.
-		compute_score_two_sided_pval = function(delta = 0){
-			private$shared_combined_hurdle()
-			.kk_count_conservative_pval(self, private, delta,
-				private$compute_score_two_sided_pval_generic(delta = delta), "score")
-		},
-		#' @description Computes a design-conservative likelihood-ratio p-value.
-		#' @param delta Null treatment effect value.
-		#' @return A numeric scalar p-value in \eqn{[0, 1]}: the larger of the model-based likelihood-ratio p-value and the design-based Wald p-value.
-		#'   If only one of the two is available that one is returned; \code{NA_real_} when neither is.
-		compute_lik_ratio_two_sided_pval = function(delta = 0){
-			private$shared_combined_hurdle()
-			.kk_count_conservative_pval(self, private, delta,
-				private$compute_lik_ratio_two_sided_pval_generic(delta = delta), "lik_ratio")
-		},
-		#' @description Computes a design-conservative gradient p-value.
-		#' @param delta Null treatment effect value.
-		#' @return A numeric scalar p-value in \eqn{[0, 1]}: the larger of the model-based gradient p-value and the design-based Wald p-value.
-		#'   If only one of the two is available that one is returned; \code{NA_real_} when neither is.
-		compute_gradient_two_sided_pval = function(delta = 0){
-			private$shared_combined_hurdle()
-			.kk_count_conservative_pval(self, private, delta,
-				private$compute_gradient_two_sided_pval_generic(delta = delta), "gradient")
-		},
-		#' @description Compute the Wald confidence interval for the one-likelihood
-		#'   hurdle-Poisson treatment coefficient. When the model standard error is
-		#'   unavailable the interval is \code{NA}, with the reason recorded and an
-		#'   \code{edi_wald_unavailable_warning}; no other procedure is substituted
-		#'   (call \code{compute_bootstrap_confidence_interval()} for a bootstrap
-		#'   interval). See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param alpha Significance level; the interval has confidence level 1 - alpha.
-		#' @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), the Wald interval. Both bounds are \code{NA} (reason recorded, with an \code{edi_wald_unavailable_warning}) when the model standard error is unavailable.
-		compute_wald_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
-			private$shared_combined_hurdle()
-			if (!is.finite(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0){
-				# v1.0.6-TODO-225: was a bootstrap fallback; a Wald request gets Wald or NA.
-				return(edi_wald_unavailable_na(self, private, alpha = alpha))
-			}
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Compute the Wald two-sided p-value for the one-likelihood
-		#'   hurdle-Poisson treatment coefficient: \code{NA} (reason recorded, with an
-		#'   \code{edi_wald_unavailable_warning}) when the model standard error is
-		#'   unavailable, never a bootstrap p-value. See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param delta Null treatment effect value.
-		#' @return A numeric scalar Wald two-sided p-value in \eqn{[0, 1]}, or \code{NA_real_} (reason recorded, with an \code{edi_wald_unavailable_warning}) when the model standard error is unavailable.
-		compute_wald_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
-			private$shared_combined_hurdle()
-			if (!is.finite(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0){
-				# v1.0.6-TODO-225: see compute_wald_confidence_interval().
-				return(edi_wald_unavailable_na(self, private))
-			}
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 		# approximate_bootstrap_distribution_beta_hat_T's old eval(body(
 		# InferenceMixinKKPassThrough$public$approximate_bootstrap_distribution_
@@ -1115,12 +997,12 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 		# see this Source's header comment. Called by this class's own
 		# "design-conservative" compute_score/lik_ratio/gradient_* overrides
 		# below in place of the `super$...()` calls the old R6 ladder used.
-		compute_score_confidence_interval_generic = InferenceAsympLik$public_methods$compute_score_confidence_interval,
-		compute_lik_ratio_confidence_interval_generic = InferenceAsympLik$public_methods$compute_lik_ratio_confidence_interval,
-		compute_gradient_confidence_interval_generic = InferenceAsympLik$public_methods$compute_gradient_confidence_interval,
-		compute_score_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_score_two_sided_pval,
-		compute_lik_ratio_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_lik_ratio_two_sided_pval,
-		compute_gradient_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_gradient_two_sided_pval,
+		compute_score_confidence_interval_generic = InferenceAsympLik$private_methods$compute_score_confidence_interval_private,
+		compute_lik_ratio_confidence_interval_generic = InferenceAsympLik$private_methods$compute_lik_ratio_confidence_interval_private,
+		compute_gradient_confidence_interval_generic = InferenceAsympLik$private_methods$compute_gradient_confidence_interval_private,
+		compute_score_two_sided_pval_generic = InferenceAsympLik$private_methods$compute_score_two_sided_pval_private,
+		compute_lik_ratio_two_sided_pval_generic = InferenceAsympLik$private_methods$compute_lik_ratio_two_sided_pval_private,
+		compute_gradient_two_sided_pval_generic = InferenceAsympLik$private_methods$compute_gradient_two_sided_pval_private,
 		cached_mod = NULL,
 		use_rcpp = TRUE,
 		max_abs_reasonable_coef = 1e4,
@@ -1284,7 +1166,7 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 			beta_full = rep(NA_real_, length(model_names))
 			names(beta_full) = model_names
 			beta_full[match(fit_names, model_names)] = beta_fit[seq_along(fit_names)]
-			
+
 			se_full = rep(NA_real_, length(model_names))
 			names(se_full) = model_names
 			vcov_fit = tryCatch({
@@ -1302,7 +1184,7 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 					se_log_sigma = sqrt(max(0, as.numeric(diag_v[length(fit_names) + 1L])))
 				}
 			}
-			
+
 			log_sigma = as.numeric(fit$log_sigma %||% fit$params[length(fit$params)] %||% NA_real_)[1L]
 			coef_all = c(beta_full, log_sigma = log_sigma)
 			se_all = c(se_full, log_sigma = se_log_sigma)
@@ -1679,6 +1561,118 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 					as.numeric(fit$neg_loglik %||% private$combined_hurdle_neg_loglik(as.numeric(fit$params), dat))
 				}
 			)
+		},
+		# @description Compute the configured asymptotic confidence interval for the
+		#   one-likelihood hurdle-Poisson treatment coefficient, delegating to Wald,
+		#   score, likelihood-ratio, gradient, model-only Bartlett-corrected
+		#   likelihood-ratio (\code{"lik_ratio_bartlett_approx"}) or
+		#   design-conservative Bartlett
+		#   (\code{"lik_ratio_bartlett_approx_design_conservative"}) paths; see
+		#   \code{\link[EDI:InferenceCountKKHurdlePoissonOneLik]{InferenceCountKKHurdlePoissonOneLik}}.
+		# @param alpha Significance level; the interval has confidence level 1 - alpha.
+		# @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), the interval from the procedure chosen with \code{set_testing_type()} (Wald, score, likelihood-ratio,
+		#   gradient, Bartlett-corrected likelihood-ratio, or its design-conservative variant). Both bounds are \code{NA} when that procedure's interval is unavailable.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			kk_count_onelik_asymptotic(self, private, alpha, interval = TRUE)
+		},
+		# @description Computes a design-conservative score confidence interval.
+		# @param alpha Significance level.
+		# @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names): the union of the model-based score interval and the design-based Wald interval (the smaller lower bound and the larger upper bound).
+		#   If only one of the two is available that one is returned; both bounds are \code{NA} when neither is.
+		compute_score_confidence_interval_private = function(alpha = 0.05){
+			private$shared_combined_hurdle()
+			.kk_count_conservative_ci(self, private, alpha,
+				private$compute_score_confidence_interval_generic(alpha = alpha), "score")
+		},
+		# @description Computes a design-conservative likelihood-ratio confidence interval.
+		# @param alpha Significance level.
+		# @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names): the union of the model-based likelihood-ratio interval and the design-based Wald interval (the smaller lower bound and the larger upper bound).
+		#   If only one of the two is available that one is returned; both bounds are \code{NA} when neither is.
+		compute_lik_ratio_confidence_interval_private = function(alpha = 0.05){
+			private$shared_combined_hurdle()
+			.kk_count_conservative_ci(self, private, alpha,
+				private$compute_lik_ratio_confidence_interval_generic(alpha = alpha), "lik_ratio")
+		},
+		# @description Computes a design-conservative gradient confidence interval.
+		# @param alpha Significance level.
+		# @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names): the union of the model-based gradient interval and the design-based Wald interval (the smaller lower bound and the larger upper bound).
+		#   If only one of the two is available that one is returned; both bounds are \code{NA} when neither is.
+		compute_gradient_confidence_interval_private = function(alpha = 0.05){
+			private$shared_combined_hurdle()
+			.kk_count_conservative_ci(self, private, alpha,
+				private$compute_gradient_confidence_interval_generic(alpha = alpha), "gradient")
+		},
+		# @description Compute the configured asymptotic two-sided p-value for the
+		#   one-likelihood hurdle-Poisson treatment coefficient, delegating to the
+		#   same paths as \code{compute_asymp_confidence_interval()}; see
+		#   \code{\link[EDI:InferenceCountKKHurdlePoissonOneLik]{InferenceCountKKHurdlePoissonOneLik}}.
+		# @param delta Null treatment effect value.
+		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with \code{set_testing_type()},
+		#   or \code{NA_real_} when that procedure's p-value is unavailable.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			kk_count_onelik_asymptotic(self, private, delta, interval = FALSE)
+		},
+		# @description Computes a design-conservative score p-value.
+		# @param delta Null treatment effect value.
+		# @return A numeric scalar p-value in \eqn{[0, 1]}: the larger of the model-based score p-value and the design-based Wald p-value.
+		#   If only one of the two is available that one is returned; \code{NA_real_} when neither is.
+		compute_score_two_sided_pval_private = function(delta = 0){
+			private$shared_combined_hurdle()
+			.kk_count_conservative_pval(self, private, delta,
+				private$compute_score_two_sided_pval_generic(delta = delta), "score")
+		},
+		# @description Computes a design-conservative likelihood-ratio p-value.
+		# @param delta Null treatment effect value.
+		# @return A numeric scalar p-value in \eqn{[0, 1]}: the larger of the model-based likelihood-ratio p-value and the design-based Wald p-value.
+		#   If only one of the two is available that one is returned; \code{NA_real_} when neither is.
+		compute_lik_ratio_two_sided_pval_private = function(delta = 0){
+			private$shared_combined_hurdle()
+			.kk_count_conservative_pval(self, private, delta,
+				private$compute_lik_ratio_two_sided_pval_generic(delta = delta), "lik_ratio")
+		},
+		# @description Computes a design-conservative gradient p-value.
+		# @param delta Null treatment effect value.
+		# @return A numeric scalar p-value in \eqn{[0, 1]}: the larger of the model-based gradient p-value and the design-based Wald p-value.
+		#   If only one of the two is available that one is returned; \code{NA_real_} when neither is.
+		compute_gradient_two_sided_pval_private = function(delta = 0){
+			private$shared_combined_hurdle()
+			.kk_count_conservative_pval(self, private, delta,
+				private$compute_gradient_two_sided_pval_generic(delta = delta), "gradient")
+		},
+		# @description Compute the Wald confidence interval for the one-likelihood
+		#   hurdle-Poisson treatment coefficient. When the model standard error is
+		#   unavailable the interval is \code{NA}, with the reason recorded and an
+		#   \code{edi_wald_unavailable_warning}; no other procedure is substituted
+		#   (call \code{compute_bootstrap_confidence_interval()} for a bootstrap
+		#   interval). See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param alpha Significance level; the interval has confidence level 1 - alpha.
+		# @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), the Wald interval. Both bounds are \code{NA} (reason recorded, with an \code{edi_wald_unavailable_warning}) when the model standard error is unavailable.
+		compute_wald_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
+			private$shared_combined_hurdle()
+			if (!is.finite(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0){
+				# v1.0.6-TODO-225: was a bootstrap fallback; a Wald request gets Wald or NA.
+				return(edi_wald_unavailable_na(self, private, alpha = alpha))
+			}
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Compute the Wald two-sided p-value for the one-likelihood
+		#   hurdle-Poisson treatment coefficient: \code{NA} (reason recorded, with an
+		#   \code{edi_wald_unavailable_warning}) when the model standard error is
+		#   unavailable, never a bootstrap p-value. See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param delta Null treatment effect value.
+		# @return A numeric scalar Wald two-sided p-value in \eqn{[0, 1]}, or \code{NA_real_} (reason recorded, with an \code{edi_wald_unavailable_warning}) when the model standard error is unavailable.
+		compute_wald_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
+			private$shared_combined_hurdle()
+			if (!is.finite(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0){
+				# v1.0.6-TODO-225: see compute_wald_confidence_interval().
+				return(edi_wald_unavailable_na(self, private))
+			}
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	)
 )
@@ -1710,30 +1704,30 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 #'
 #' \strong{Likelihood tier.} \code{likelihood_tier = "full"}: Wald, score,
 #' likelihood-ratio, and gradient testing types are all available (see
-#' \code{get_testing_type()}). Because a hurdle-Poisson combined likelihood
+#' \code{get_supported_values("asymp", "test")}). Because a hurdle-Poisson combined likelihood
 #' does not by itself encode the KK design's finite-sample matched-pair
 #' randomization distribution, the score/likelihood-ratio/gradient
 #' confidence intervals and p-values are computed twice — once from this
 #' class's design-aware asymptotic variance (the same Wald-type calculation
-#' used by \code{compute_wald_confidence_interval()}) and once from the
+#' used by \code{compute_ci(procedure = edi_wald())}) and once from the
 #' generic likelihood-based calculation inherited from
 #' \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}} — and the wider
 #' interval / larger p-value of the two is returned (see
 #' \code{.conservative_kk_onelik_ci()}/\code{.conservative_kk_onelik_pval()}),
 #' so the model-based test is never anti-conservative relative to the design.
 #' The Bartlett-corrected likelihood-ratio test
-#' (\code{set_testing_type("lik_ratio_bartlett_approx")}) is not combined this
+#' (\code{edi_asymp(test = "lik_ratio_bartlett_approx")}) is not combined this
 #' way: it is the model-only Bartlett-corrected test, so its interval can be
 #' narrower than the design-conservative \code{"lik_ratio"} one. Its
 #' design-conservative version is a separate testing type,
-#' \code{set_testing_type("lik_ratio_bartlett_approx_design_conservative")}: the
+#' \code{edi_asymp(test = "lik_ratio_bartlett_approx_design_conservative")}: the
 #' larger of the model-only Bartlett p-value and the design Wald p-value, and the
 #' union of the two intervals.
 #' When the model-based standard error is unavailable or non-finite (e.g. a
 #' boundary/separation fit) the Wald confidence interval and p-value are
 #' \code{NA}, with the reason recorded and an \code{edi_wald_unavailable_warning};
 #' no other procedure is substituted. Call
-#' \code{compute_bootstrap_confidence_interval()} for a bootstrap interval.
+#' \code{compute_ci(procedure = edi_bootstrap())} for a bootstrap interval.
 #'
 #' \strong{Assumptions.} Independence across matched pairs and reservoir
 #' subjects conditional on covariates; correct specification of the
@@ -1792,31 +1786,34 @@ InferenceCountKKHurdlePoissonOneLik = define_inference_class(
 		"CountKKHurdlePoissonOneLikLikelihood"
 	),
 	public = list(
+	),
+	private = list(
 		# Pinned from InferenceRand -- same flattened-super$ rationale as every
 		# other survival/count/continuous KK migration this stretch.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_score_confidence_interval",
-			"compute_lik_ratio_confidence_interval",
-			"compute_gradient_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_score_two_sided_pval",
-			"compute_lik_ratio_two_sided_pval",
-			"compute_gradient_two_sided_pval",
-			"compute_wald_confidence_interval",
-			"compute_wald_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type",
-			"approximate_bootstrap_distribution_beta_hat_T"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"set_testing_type_private",
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_score_confidence_interval_private",
+			"compute_lik_ratio_confidence_interval_private",
+			"compute_gradient_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"compute_score_two_sided_pval_private",
+			"compute_lik_ratio_two_sided_pval_private",
+			"compute_gradient_two_sided_pval_private",
+			"compute_wald_confidence_interval_private",
+			"compute_wald_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"compute_gradient_two_sided_pval_generic",
 			"compute_lik_ratio_two_sided_pval_generic",
 			"compute_score_two_sided_pval_generic",
@@ -1847,16 +1844,8 @@ InferenceCountKKHurdlePoissonOneLik = define_inference_class(
 	)
 )
 
-#' @R6method InferenceCountKKHurdlePoissonOneLik$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceCountKKHurdlePoissonOneLik$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceCountKKHurdlePoissonOneLik$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
 NULL
 
 #' Conditional-Poisson Inference for KK Designs with Combined Likelihood
@@ -1890,10 +1879,8 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 		#' @param verbose A flag indicating whether messages should be displayed.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
-			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
-			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -1931,95 +1918,6 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 			private$cached_values$beta_hat_T = private$compute_weighted_combined_estimate(row_weights)
 			private$cached_values$s_beta_hat_T = NA_real_
 			private$cached_values$beta_hat_T
-		},
-		#' @description Uses the shared asymptotic confidence-interval contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param alpha Numeric. Significance level (default 0.05).
-		#' @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), the interval from the procedure chosen with \code{set_testing_type()} (Wald, score, likelihood-ratio,
-		#'   gradient, Bartlett-corrected likelihood-ratio, or its design-conservative variant). Both bounds are \code{NA} when that procedure's interval is unavailable.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			kk_count_onelik_asymptotic(self, private, alpha, interval = TRUE)
-		},
-		#' @description Uses the shared asymptotic two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param delta Numeric. Null treatment effect value (default 0).
-		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with \code{set_testing_type()},
-		#'   or \code{NA_real_} when that procedure's p-value is unavailable.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			kk_count_onelik_asymptotic(self, private, delta, interval = FALSE)
-		},
-		#' @description Uses the shared Wald confidence-interval contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param alpha Numeric. Significance level (default 0.05).
-		#' @template return-asymp-confidence-interval
-		compute_wald_confidence_interval = function(alpha = 0.05){
-			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
-			private$shared_combined_cpoisson(estimate_only = FALSE)
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Computes a Wald two-sided p-value.
-		#' @param delta Numeric. Null treatment effect value (default 0).
-		#' @template return-asymp-two-sided-pval
-		compute_wald_two_sided_pval = function(delta = 0){
-			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
-			private$shared_combined_cpoisson(estimate_only = FALSE)
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-		},
-		#' @description Computes a design-adjusted score confidence interval.
-		#' @param alpha Numeric. Significance level (default 0.05).
-		#' @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names): the union of the model-based score interval and the design-based Wald interval (the smaller lower bound and the larger upper bound).
-		#'   If only one of the two is available that one is returned; both bounds are \code{NA} when neither is.
-		compute_score_confidence_interval = function(alpha = 0.05){
-			private$shared_combined_cpoisson(estimate_only = FALSE)
-			.kk_count_conservative_ci(self, private, alpha,
-				private$compute_score_confidence_interval_generic(alpha = alpha), "score")
-		},
-		#' @description Computes a design-adjusted likelihood-ratio confidence interval.
-		#' @param alpha Numeric. Significance level (default 0.05).
-		#' @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names): the union of the model-based likelihood-ratio interval and the design-based Wald interval (the smaller lower bound and the larger upper bound).
-		#'   If only one of the two is available that one is returned; both bounds are \code{NA} when neither is.
-		compute_lik_ratio_confidence_interval = function(alpha = 0.05){
-			private$shared_combined_cpoisson(estimate_only = FALSE)
-			.kk_count_conservative_ci(self, private, alpha,
-				private$compute_lik_ratio_confidence_interval_generic(alpha = alpha), "lik_ratio")
-		},
-		#' @description Computes a design-adjusted gradient confidence interval.
-		#' @param alpha Numeric. Significance level (default 0.05).
-		#' @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names): the union of the model-based gradient interval and the design-based Wald interval (the smaller lower bound and the larger upper bound).
-		#'   If only one of the two is available that one is returned; both bounds are \code{NA} when neither is.
-		compute_gradient_confidence_interval = function(alpha = 0.05){
-			private$shared_combined_cpoisson(estimate_only = FALSE)
-			.kk_count_conservative_ci(self, private, alpha,
-				private$compute_gradient_confidence_interval_generic(alpha = alpha), "gradient")
-		},
-		#' @description Computes a design-adjusted score p-value.
-		#' @param delta Numeric. Null treatment effect value (default 0).
-		#' @return A numeric scalar p-value in \eqn{[0, 1]}: the larger of the model-based score p-value and the design-based Wald p-value.
-		#'   If only one of the two is available that one is returned; \code{NA_real_} when neither is.
-		compute_score_two_sided_pval = function(delta = 0){
-			private$shared_combined_cpoisson(estimate_only = FALSE)
-			.kk_count_conservative_pval(self, private, delta,
-				private$compute_score_two_sided_pval_generic(delta = delta), "score")
-		},
-		#' @description Computes a design-adjusted likelihood-ratio p-value.
-		#' @param delta Numeric. Null treatment effect value (default 0).
-		#' @return A numeric scalar p-value in \eqn{[0, 1]}: the larger of the model-based likelihood-ratio p-value and the design-based Wald p-value.
-		#'   If only one of the two is available that one is returned; \code{NA_real_} when neither is.
-		compute_lik_ratio_two_sided_pval = function(delta = 0){
-			private$shared_combined_cpoisson(estimate_only = FALSE)
-			.kk_count_conservative_pval(self, private, delta,
-				private$compute_lik_ratio_two_sided_pval_generic(delta = delta), "lik_ratio")
-		},
-		#' @description Computes a design-adjusted gradient p-value.
-		#' @param delta Numeric. Null treatment effect value (default 0).
-		#' @return A numeric scalar p-value in \eqn{[0, 1]}: the larger of the model-based gradient p-value and the design-based Wald p-value.
-		#'   If only one of the two is available that one is returned; \code{NA_real_} when neither is.
-		compute_gradient_two_sided_pval = function(delta = 0){
-			private$shared_combined_cpoisson(estimate_only = FALSE)
-			.kk_count_conservative_pval(self, private, delta,
-				private$compute_gradient_two_sided_pval_generic(delta = delta), "gradient")
 		}
 		# approximate_bootstrap_distribution_beta_hat_T's old eval(body(...))
 		# restatement dropped as a verified no-op (same argument as
@@ -2028,12 +1926,12 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 	private = list(
 		# Generic-`self$`-aliased overrides -- see this Source's header
 		# comment (same pattern as CountKKHurdlePoissonOneLikLikelihoodSource).
-		compute_score_confidence_interval_generic = InferenceAsympLik$public_methods$compute_score_confidence_interval,
-		compute_lik_ratio_confidence_interval_generic = InferenceAsympLik$public_methods$compute_lik_ratio_confidence_interval,
-		compute_gradient_confidence_interval_generic = InferenceAsympLik$public_methods$compute_gradient_confidence_interval,
-		compute_score_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_score_two_sided_pval,
-		compute_lik_ratio_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_lik_ratio_two_sided_pval,
-		compute_gradient_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_gradient_two_sided_pval,
+		compute_score_confidence_interval_generic = InferenceAsympLik$private_methods$compute_score_confidence_interval_private,
+		compute_lik_ratio_confidence_interval_generic = InferenceAsympLik$private_methods$compute_lik_ratio_confidence_interval_private,
+		compute_gradient_confidence_interval_generic = InferenceAsympLik$private_methods$compute_gradient_confidence_interval_private,
+		compute_score_two_sided_pval_generic = InferenceAsympLik$private_methods$compute_score_two_sided_pval_private,
+		compute_lik_ratio_two_sided_pval_generic = InferenceAsympLik$private_methods$compute_lik_ratio_two_sided_pval_private,
+		compute_gradient_two_sided_pval_generic = InferenceAsympLik$private_methods$compute_gradient_two_sided_pval_private,
 		cached_mod = NULL,
 		max_abs_reasonable_coef = 1e4,
 		# Lesson 5 (see CountKKHurdlePoissonOneLikLikelihoodSource): this
@@ -2522,6 +2420,95 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 					as.numeric(fit$neg_loglik)
 				}
 			)
+		},
+		# @description Uses the shared asymptotic confidence-interval contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param alpha Numeric. Significance level (default 0.05).
+		# @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), the interval from the procedure chosen with \code{set_testing_type()} (Wald, score, likelihood-ratio,
+		#   gradient, Bartlett-corrected likelihood-ratio, or its design-conservative variant). Both bounds are \code{NA} when that procedure's interval is unavailable.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			kk_count_onelik_asymptotic(self, private, alpha, interval = TRUE)
+		},
+		# @description Uses the shared asymptotic two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param delta Numeric. Null treatment effect value (default 0).
+		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with \code{set_testing_type()},
+		#   or \code{NA_real_} when that procedure's p-value is unavailable.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			kk_count_onelik_asymptotic(self, private, delta, interval = FALSE)
+		},
+		# @description Uses the shared Wald confidence-interval contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param alpha Numeric. Significance level (default 0.05).
+		# @template return-asymp-confidence-interval
+		compute_wald_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
+			private$shared_combined_cpoisson(estimate_only = FALSE)
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Computes a Wald two-sided p-value.
+		# @param delta Numeric. Null treatment effect value (default 0).
+		# @template return-asymp-two-sided-pval
+		compute_wald_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
+			private$shared_combined_cpoisson(estimate_only = FALSE)
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+		},
+		# @description Computes a design-adjusted score confidence interval.
+		# @param alpha Numeric. Significance level (default 0.05).
+		# @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names): the union of the model-based score interval and the design-based Wald interval (the smaller lower bound and the larger upper bound).
+		#   If only one of the two is available that one is returned; both bounds are \code{NA} when neither is.
+		compute_score_confidence_interval_private = function(alpha = 0.05){
+			private$shared_combined_cpoisson(estimate_only = FALSE)
+			.kk_count_conservative_ci(self, private, alpha,
+				private$compute_score_confidence_interval_generic(alpha = alpha), "score")
+		},
+		# @description Computes a design-adjusted likelihood-ratio confidence interval.
+		# @param alpha Numeric. Significance level (default 0.05).
+		# @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names): the union of the model-based likelihood-ratio interval and the design-based Wald interval (the smaller lower bound and the larger upper bound).
+		#   If only one of the two is available that one is returned; both bounds are \code{NA} when neither is.
+		compute_lik_ratio_confidence_interval_private = function(alpha = 0.05){
+			private$shared_combined_cpoisson(estimate_only = FALSE)
+			.kk_count_conservative_ci(self, private, alpha,
+				private$compute_lik_ratio_confidence_interval_generic(alpha = alpha), "lik_ratio")
+		},
+		# @description Computes a design-adjusted gradient confidence interval.
+		# @param alpha Numeric. Significance level (default 0.05).
+		# @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names): the union of the model-based gradient interval and the design-based Wald interval (the smaller lower bound and the larger upper bound).
+		#   If only one of the two is available that one is returned; both bounds are \code{NA} when neither is.
+		compute_gradient_confidence_interval_private = function(alpha = 0.05){
+			private$shared_combined_cpoisson(estimate_only = FALSE)
+			.kk_count_conservative_ci(self, private, alpha,
+				private$compute_gradient_confidence_interval_generic(alpha = alpha), "gradient")
+		},
+		# @description Computes a design-adjusted score p-value.
+		# @param delta Numeric. Null treatment effect value (default 0).
+		# @return A numeric scalar p-value in \eqn{[0, 1]}: the larger of the model-based score p-value and the design-based Wald p-value.
+		#   If only one of the two is available that one is returned; \code{NA_real_} when neither is.
+		compute_score_two_sided_pval_private = function(delta = 0){
+			private$shared_combined_cpoisson(estimate_only = FALSE)
+			.kk_count_conservative_pval(self, private, delta,
+				private$compute_score_two_sided_pval_generic(delta = delta), "score")
+		},
+		# @description Computes a design-adjusted likelihood-ratio p-value.
+		# @param delta Numeric. Null treatment effect value (default 0).
+		# @return A numeric scalar p-value in \eqn{[0, 1]}: the larger of the model-based likelihood-ratio p-value and the design-based Wald p-value.
+		#   If only one of the two is available that one is returned; \code{NA_real_} when neither is.
+		compute_lik_ratio_two_sided_pval_private = function(delta = 0){
+			private$shared_combined_cpoisson(estimate_only = FALSE)
+			.kk_count_conservative_pval(self, private, delta,
+				private$compute_lik_ratio_two_sided_pval_generic(delta = delta), "lik_ratio")
+		},
+		# @description Computes a design-adjusted gradient p-value.
+		# @param delta Numeric. Null treatment effect value (default 0).
+		# @return A numeric scalar p-value in \eqn{[0, 1]}: the larger of the model-based gradient p-value and the design-based Wald p-value.
+		#   If only one of the two is available that one is returned; \code{NA_real_} when neither is.
+		compute_gradient_two_sided_pval_private = function(delta = 0){
+			private$shared_combined_cpoisson(estimate_only = FALSE)
+			.kk_count_conservative_pval(self, private, delta,
+				private$compute_gradient_two_sided_pval_generic(delta = delta), "gradient")
 		}
 	)
 )
@@ -2599,6 +2586,23 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 #' inf = InferenceCountKKCondPoissonOneLik$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here the null fit is the class's combined model (conditional Poisson within
+#' pairs plus Poisson for the reservoir) with \eqn{\beta_T = 0} on the observed
+#' pairs: a pair's two units get \eqn{\pm(y_a - n_k \hat p_a)} (\eqn{n_k} the pair
+#' total, \eqn{\hat p_a} unit \eqn{a}'s fitted share) and a reservoir unit its
+#' Poisson residual. Exact on designs whose redraws keep the observed pairs
+#' (KK14, and KK21 / KK21stepwise with \code{condition_on_ws_for_rand_tests =
+#' TRUE}, which is approximate for KK21stepwise exactly as the default statistic
+#' is); refused on replay designs that form new pairs per redraw.
 #' @eval rd_small_sample_section("InferenceCountKKCondPoissonOneLik")
 #' @export
 # Migrated 2026-08-19 (fix_inference_hierarchy.md "Full-Likelihood
@@ -2615,31 +2619,38 @@ InferenceCountKKCondPoissonOneLik = define_inference_class(
 		"CountKKCondPoissonOneLikLikelihood"
 	),
 	public = list(
+	),
+	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-5): the score randomization hook read by
+		# the shared compute_score_rand_pval(): the combined conditional-Poisson + reservoir-Poisson model with
+		# beta_T = 0 on the observed pairs in a fixed orientation (kk_cpoisson_rand_score_residuals()).
+		rand_score_residuals = function() count_rand_score_cached(private, "kk_cpoisson", function() kk_cpoisson_rand_score_residuals(private)),
 		# Pinned from InferenceRand -- same flattened-super$ rationale as every
 		# other survival/count/continuous KK migration this stretch.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_score_confidence_interval",
-			"compute_lik_ratio_confidence_interval",
-			"compute_gradient_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_score_two_sided_pval",
-			"compute_lik_ratio_two_sided_pval",
-			"compute_gradient_two_sided_pval",
-			"compute_wald_confidence_interval",
-			"compute_wald_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type",
-			"approximate_bootstrap_distribution_beta_hat_T"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"set_testing_type_private",
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_score_confidence_interval_private",
+			"compute_lik_ratio_confidence_interval_private",
+			"compute_gradient_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"compute_score_two_sided_pval_private",
+			"compute_lik_ratio_two_sided_pval_private",
+			"compute_gradient_two_sided_pval_private",
+			"compute_wald_confidence_interval_private",
+			"compute_wald_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"compute_gradient_two_sided_pval_generic",
 			"compute_lik_ratio_two_sided_pval_generic",
 			"compute_score_two_sided_pval_generic",
@@ -2670,16 +2681,8 @@ InferenceCountKKCondPoissonOneLik = define_inference_class(
 	)
 )
 
-#' @R6method InferenceCountKKCondPoissonOneLik$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceCountKKCondPoissonOneLik$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceCountKKCondPoissonOneLik$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
 NULL
 
 # Evaluate only the fitted matched contribution. The reservoir formulas differ by statistic.
@@ -2698,18 +2701,18 @@ kk_hurdle_matched_contribution = function(accumulator, params, dat, p, unweighte
 }
 
 kk_count_onelik_asymptotic = function(self, private, value, interval) {
-	testing_type = self$get_testing_type()
+	testing_type = private$get_testing_type_private()
 	if (identical(testing_type, "lik_ratio_bartlett_approx_design_conservative")) {
 		if (interval) return(.kk_onelik_bartlett_design_conservative_ci(self, private, alpha = value))
 		return(.kk_onelik_bartlett_design_conservative_pval(self, private, delta = value))
 	}
 	procedure = switch(testing_type, wald = "wald", score = "score", lik_ratio = "lik_ratio",
 		gradient = "gradient", lik_ratio_bartlett_approx = "lik_ratio_bartlett_approx",
-		stop("Unsupported testing_type: ", self$get_testing_type()))
+		stop("Unsupported testing_type: ", private$get_testing_type_private()))
 	if (is.null(procedure)) return(NULL)
 	if (interval) {
-		self[[paste0("compute_", procedure, "_confidence_interval")]](alpha = value)
+		private[[paste0("compute_", procedure, "_confidence_interval_private")]](alpha = value)
 	} else {
-		self[[paste0("compute_", procedure, "_two_sided_pval")]](delta = value)
+		private[[paste0("compute_", procedure, "_two_sided_pval_private")]](delta = value)
 	}
 }

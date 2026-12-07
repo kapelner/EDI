@@ -37,7 +37,7 @@ test_that("harden = TRUE: an extreme raw bootstrap distribution caches 'bootstra
 	ci <- inf$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 50L), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.na(ci)))
 	expect_false(inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
-	expect_identical(unname(unlist(inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "bootstrap_extreme_finite_estimates")
+	expect_identical(unname(unlist(attr(ci, "diagnostics")$procedure_failure_reason)), "bootstrap_extreme_finite_estimates")
 })
 
 test_that("harden = FALSE: the same extreme raw bootstrap distribution raises the raw error instead", {

@@ -12,6 +12,9 @@ library(EDI)
 # never this raw error-to-warning-and-NA conversion. Reached by stubbing the two underlying private
 # computation methods directly to force an arbitrary error, independent of any real numerical failure
 # mode of the g-computation fit itself (already tested elsewhere).
+# v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299ac): through the verbs. The class's default procedure is its
+# own (native) asymptotic sandwich Wald again, so compute_ci() / compute_pval() with procedure = "auto"
+# run compute_asymp_*() and its error-to-warning-and-NA wrapper, as 1.0.x did.
 
 prop_gcomp_fixture <- function(seed = 1L, n = 60L) {
 	set.seed(seed)
@@ -32,7 +35,7 @@ test_that("an error from compute_effect_confidence_interval() is caught, warned 
 	priv$compute_effect_confidence_interval <- function(alpha) stop("forced failure")
 
 	expect_warning(
-		ci <- inf$compute_ci(procedure = edi_wald()),
+		ci <- inf$compute_ci(),
 		"G-computation mean difference: forced failure",
 		fixed = TRUE
 	)
@@ -46,7 +49,7 @@ test_that("an error from compute_effect_pvalue() is caught, warned about with th
 	priv$compute_effect_pvalue <- function(delta) stop("forced failure2")
 
 	expect_warning(
-		pv <- inf$compute_pval(procedure = edi_wald()),
+		pv <- inf$compute_pval(),
 		"G-computation mean difference: forced failure2",
 		fixed = TRUE
 	)
@@ -55,6 +58,9 @@ test_that("an error from compute_effect_pvalue() is caught, warned about with th
 
 test_that("a well-behaved fit never triggers either warning", {
 	inf <- prop_gcomp_fixture(3L)
-	expect_no_warning(inf$compute_ci(procedure = edi_wald()))
-	expect_no_warning(inf$compute_pval(procedure = edi_wald()))
+	expect_no_warning(ci <- inf$compute_ci())
+	expect_no_warning(pv <- inf$compute_pval())
+	expect_identical(procedure_used(ci)$args$test, "native")
+	expect_true(all(is.finite(ci)))
+	expect_true(is.finite(pv))
 })

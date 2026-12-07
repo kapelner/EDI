@@ -22,7 +22,7 @@ assertBootstrapArgs = function(B, min_number_usable_samples = NULL, type = NULL,
 		if (as.integer(min_number_usable_samples) > as.integer(B)) {
 			stop(
 				"min_number_usable_samples must be less than or equal to B for ",
-				context,
+				edi_procedure_display(context),
 				", but min_number_usable_samples = ",
 				as.integer(min_number_usable_samples),
 				" and B = ",

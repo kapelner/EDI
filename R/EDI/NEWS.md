@@ -8,6 +8,138 @@
 
 ## Breaking changes
 
+* **The per-procedure methods are removed; the four verbs replace them**
+  (v1.1.0-TODO-299, no deprecation period: DECISION-v1.1.0-TODO-299b). Every
+  inference class now offers `compute_estimate()`, `compute_se()`,
+  `compute_pval()`, `compute_ci()` and `get_summary()`, each taking a
+  procedure spec (`edi_wald()`, `edi_asymp()`, `edi_param_bootstrap()`,
+  `edi_bootstrap()`, `edi_subsampling()`, `edi_randomization()`,
+  `edi_rand_bootstrap()`, `edi_exact()`, `edi_jackknife()`), an
+  `estimate_type`, an `estimand` (`edi_estimand()`) and a `fit` (`edi_ml()`)
+  per call. Removed, each replaced by a stub that computes nothing and stops
+  with an error of class `edi_defunct_procedure_method` (also `defunctError`)
+  naming the call that replaces it (fields `method`, `replacement`):
+  - every `compute_asymp_*`, `compute_wald_*`, `compute_score_*`,
+    `compute_gradient_*`, `compute_lik_ratio_*` (with the Bartlett and
+    bootstrap variants), `compute_param_bootstrap_*`, `compute_bootstrap_*`
+    (with `_basic`, `_bca`, `_studentized`), `compute_bayesian_bootstrap_*`,
+    `compute_m_out_of_n_bootstrap_*`, `compute_subsampling_*`,
+    `compute_rand_*`, `compute_rand_bootstrap_*`, `compute_exact_*`,
+    `compute_jackknife_*` and `compute_asymp_log_rank_*` method, and
+    `compute_subsampling_sensitivity()` (now `get_subsampling_sensitivity()`);
+  - the public `approximate_*_distribution_beta_hat_T()` methods: a resampling
+    result carries its draws, read with `resampled_draws()`;
+  - the stored switches and their getters: `set_testing_type()` /
+    `get_testing_type()`, `set_information_preference()` /
+    `get_information_preference()`, `set_estimate_type()` /
+    `get_estimate_type()`, `set_estimand()` / `get_estimand()`,
+    `set_likelihood_test_variance()` / `get_likelihood_test_variance()` (the
+    variance is `edi_asymp(variance = )` per call), and the
+    `get_supported_testing_types()`, `get_supported_information_preferences()`
+    and `get_supported_*bootstrap*_types()` getters, replaced by one accessor,
+    `inf$get_supported_values(family, arg, verb, ...)` (below);
+  - the constructors' `estimate_type` argument (`$new(estimate_type = )` is now
+    an unused-argument error; pass `estimate_type =` to each verb call);
+  - the old `type`, `bootstrap_type`, `weighting_unit_type`,
+    `subsampling_type`, `args_for_type` and `transform_responses` arguments,
+    which became spec arguments (`edi_bootstrap(type = , resample = )`,
+    `edi_exact(combination = )`, ...). `edi_randomization()` and
+    `edi_rand_bootstrap()` take no `shift`: the sharp-null shift is the call's
+    estimand's scale, and `shift =` (or `transform_responses =`) is an error of
+    class `edi_defunct_argument` (DECISION-v1.1.0-TODO-299t (c));
+  - the list-valued `m` / `b` selector form of the m-out-of-n bootstrap and
+    subsampling: the specs take `"auto"` or a number;
+    `select_optimal_m_out_of_n_bootstrap()` / `select_optimal_b_subsampling()`
+    stay public as the two-step replacement (DECISION-v1.1.0-TODO-299ad (c));
+  - parametric-bootstrap runs without a seed: under the verbs every resampling
+    call is seeded (`seed = "auto"`: the object's, else the design's seed;
+    DECISION-v1.1.0-TODO-299ae).
+
+  The full map from each 1.0.x call to its replacement (generated from
+  `inst/extdata/unified_api_migration_map.csv`, the table the stubs read):
+
+<!-- unified-api-migration-table:start -->
+
+| 1.0.x call | 1.1.0 call |
+|---|---|
+| `$compute_asymp_confidence_interval()` | `compute_ci(procedure = edi_wald())` |
+| `$compute_asymp_two_sided_pval()` | `compute_pval(procedure = edi_wald())` |
+| `$compute_wald_confidence_interval()` | `compute_ci(procedure = edi_wald())` |
+| `$compute_wald_two_sided_pval()` | `compute_pval(procedure = edi_wald())` |
+| `$compute_score_confidence_interval()` | `compute_ci(procedure = edi_asymp(test = "score"))` |
+| `$compute_score_two_sided_pval()` | `compute_pval(procedure = edi_asymp(test = "score"))` |
+| `$compute_gradient_confidence_interval()` | `compute_ci(procedure = edi_asymp(test = "gradient"))` |
+| `$compute_gradient_two_sided_pval()` | `compute_pval(procedure = edi_asymp(test = "gradient"))` |
+| `$compute_lik_ratio_confidence_interval()` | `compute_ci(procedure = edi_asymp(test = "lik_ratio"))` |
+| `$compute_lik_ratio_two_sided_pval()` | `compute_pval(procedure = edi_asymp(test = "lik_ratio"))` |
+| `$compute_lik_ratio_bartlett_confidence_interval()` | `compute_ci(procedure = edi_asymp(test = "lik_ratio_bartlett"))` |
+| `$compute_lik_ratio_bartlett_two_sided_pval()` | `compute_pval(procedure = edi_asymp(test = "lik_ratio_bartlett"))` |
+| `$compute_lik_ratio_bartlett_approx_confidence_interval()` | `compute_ci(procedure = edi_asymp(test = "lik_ratio_bartlett_approx"))` |
+| `$compute_lik_ratio_bartlett_approx_two_sided_pval()` | `compute_pval(procedure = edi_asymp(test = "lik_ratio_bartlett_approx"))` |
+| `$compute_lik_ratio_bartlett_exact_confidence_interval()` | `compute_ci(procedure = edi_asymp(test = "lik_ratio_bartlett_exact"))` |
+| `$compute_lik_ratio_bartlett_exact_two_sided_pval()` | `compute_pval(procedure = edi_asymp(test = "lik_ratio_bartlett_exact"))` |
+| `$compute_asymp_log_rank_two_sided_pval_for_treatment_effect()` | `compute_pval(procedure = edi_asymp(test = "log_rank"))` |
+| `$compute_lik_ratio_bootstrap_confidence_interval()` | `compute_ci(procedure = edi_param_bootstrap())` |
+| `$compute_lik_ratio_bootstrap_two_sided_pval()` | `compute_pval(procedure = edi_param_bootstrap())` |
+| `$compute_param_bootstrap_confidence_interval()` | `compute_ci(procedure = edi_param_bootstrap(statistic = "estimate"))` |
+| `$compute_param_bootstrap_pval()` | `compute_pval(procedure = edi_param_bootstrap(statistic = "estimate"))` |
+| `$compute_param_bootstrap_estimate()` | `compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate"))` |
+| `$compute_exact_confidence_interval()` | `compute_ci(procedure = edi_exact())` |
+| `$compute_exact_two_sided_pval_for_treatment_effect()` | `compute_pval(procedure = edi_exact())` |
+| `$compute_exact_two_sided_pval_for_treatment_effect()` on `InferenceOrdinalJonckheereTerpstraTest` | `compute_pval(procedure = edi_exact(type = "Jonckheere_Terpstra"))` |
+| `$compute_rand_two_sided_pval()` | `compute_pval(procedure = edi_randomization())` |
+| `$compute_rand_confidence_interval()` | `compute_ci(procedure = edi_randomization())` |
+| `$approximate_randomization_distribution_beta_hat_T()` | `resampled_draws(compute_pval(procedure = edi_randomization()))` |
+| `$compute_rand_bootstrap_confidence_interval()` | `compute_ci(procedure = edi_rand_bootstrap())` |
+| `$compute_rand_bootstrap_two_sided_pval()` | `compute_pval(procedure = edi_rand_bootstrap())` |
+| `$approximate_rand_bootstrap_distribution_beta_hat_T()` | `resampled_draws(compute_pval(procedure = edi_rand_bootstrap()))` |
+| `$compute_bootstrap_confidence_interval()` | `compute_ci(procedure = edi_bootstrap())` |
+| `$compute_bootstrap_two_sided_pval()` | `compute_pval(procedure = edi_bootstrap())` |
+| `$compute_bootstrap_confidence_interval_basic()` | `compute_ci(procedure = edi_bootstrap(type = "basic"))` |
+| `$compute_bootstrap_confidence_interval_bca()` | `compute_ci(procedure = edi_bootstrap(type = "bca"))` |
+| `$compute_bootstrap_confidence_interval_studentized()` | `compute_ci(procedure = edi_bootstrap(type = "studentized"))` |
+| `$approximate_bootstrap_distribution_beta_hat_T()` | `resampled_draws(compute_se(procedure = edi_bootstrap()))` |
+| `$compute_bayesian_bootstrap_confidence_interval()` | `compute_ci(procedure = edi_bootstrap(weights = "bayesian"))` |
+| `$compute_bayesian_bootstrap_two_sided_pval()` | `compute_pval(procedure = edi_bootstrap(weights = "bayesian"))` |
+| `$approximate_bayesian_bootstrap_distribution_beta_hat_T()` | `resampled_draws(compute_se(procedure = edi_bootstrap(weights = "bayesian")))` |
+| `$compute_m_out_of_n_bootstrap_confidence_interval()` | `compute_ci(procedure = edi_bootstrap(m = "auto"))` |
+| `$compute_m_out_of_n_bootstrap_two_sided_pval()` | `compute_pval(procedure = edi_bootstrap(m = "auto"))` |
+| `$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()` | `resampled_draws(compute_pval(procedure = edi_bootstrap(m = "auto")))` |
+| `$compute_subsampling_confidence_interval()` | `compute_ci(procedure = edi_subsampling())` |
+| `$compute_subsampling_two_sided_pval()` | `compute_pval(procedure = edi_subsampling())` |
+| `$approximate_subsampling_distribution_beta_hat_T()` | `resampled_draws(compute_pval(procedure = edi_subsampling()))` |
+| `$compute_subsampling_sensitivity()` | `get_subsampling_sensitivity(procedure = edi_subsampling())` |
+| `$compute_jackknife_std_error()` | `compute_se(procedure = edi_jackknife())` |
+| `$compute_jackknife_estimate()` | `compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())` |
+| `$compute_jackknife_bias_estimate()` | `estimated_bias(compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife()))` |
+| `$compute_jackknife_wald_confidence_interval()` | `compute_ci(procedure = edi_wald(se = edi_jackknife()))` |
+| `$compute_jackknife_wald_two_sided_pval()` | `compute_pval(procedure = edi_wald(se = edi_jackknife()))` |
+| `$approximate_jackknife_distribution_beta_hat_T()` | `resampled_draws(compute_se(procedure = edi_jackknife()))` |
+| `$set_testing_type()` | procedure = edi_asymp(test = <testing_type>) (or edi_wald() for "wald") on each call |
+| `$get_testing_type()` | `procedure_used(result)$args$test` |
+| `$get_supported_testing_types()` | `get_supported_values("asymp", "test")` |
+| `$set_information_preference()` | `edi_wald(information = ) / edi_asymp(information = ) on each call` |
+| `$get_information_preference()` | `procedure_used(result)$args$information` |
+| `$get_supported_information_preferences()` | `get_supported_values("asymp", "information")` |
+| `$set_estimate_type()` | estimate_type = on each call |
+| `$get_estimate_type()` | `attr(result, "estimate_type")` |
+| `$set_estimand()` | estimand = on each call |
+| `$get_estimand()` | `attr(result, "estimand")` |
+| `$set_likelihood_test_variance()` | `edi_asymp(variance = "model" \| "robust") on each call` |
+| `$get_likelihood_test_variance()` | `procedure_used(result)$args$variance` |
+| `$get_supported_bootstrap_ci_types()` | `get_supported_values("bootstrap", "type", "ci")` |
+| `$get_supported_bootstrap_pval_types()` | `get_supported_values("bootstrap", "type", "pval")` |
+| `$get_supported_bayesian_bootstrap_ci_types()` | `get_supported_values("bootstrap", "type", "ci", weights = "bayesian")` |
+| `$get_supported_bayesian_bootstrap_pval_types()` | `get_supported_values("bootstrap", "type", "pval", weights = "bayesian")` |
+| `$get_supported_rand_bootstrap_ci_types()` | `get_supported_values("rand_bootstrap", "type", "ci")` |
+| `$get_supported_rand_bootstrap_pval_types()` | `get_supported_values("rand_bootstrap", "type", "pval")` |
+| `$new(estimate_type = )` | estimate_type = on each verb call |
+| `delta (InferenceIncidGCompRiskRatio, InferenceIncidKKGCompRiskRatio)` | delta = 0 (no effect, RR = 1) |
+| `edi_bootstrap(na_policy = ) / na.rm` | `edi_control(na.rm = )` |
+| `transform_responses / edi_randomization(shift = ) / edi_rand_bootstrap(shift = )` | removed; set by the estimand |
+
+<!-- unified-api-migration-table:end -->
+
 * Asking a class for a procedure it never supports is now an error, not a
   warning and `NA`. The inference registry declares these opt-outs
   (`EDI_INFERENCE_EXCLUDED_CAPABILITIES`), so the classes no longer advertise
@@ -208,7 +340,125 @@
   survival timings were measured on synthetic fixtures whose covariates were
   dropped as perfect predictors; run the tuner again (v1.0.6-TODO-153).
 
+* `edi_randomization()` and `edi_rand_bootstrap()` no longer take a `shift`
+  argument (the 1.0.x `transform_responses`). The sharp null is shifted by response
+  type as in 1.0.x, whatever the call's estimand: count and survival
+  responses shift additively after the log transform (counts rounded),
+  proportions after the logit transform, continuous responses additively;
+  incidence keeps its 1.0.x refusal of a nonzero `delta`, and an ordinal
+  response has no shift (see "Changes that alter results"). Another shift has no replacement,
+  and `shift =` is an error of class `edi_defunct_argument`
+  (DECISION-v1.1.0-TODO-299ah,
+  DECISION-v1.1.0-TODO-299t (c), v1.1.0-TODO-299).
+
 ## Changes that alter results
+
+* Randomization and bootstrap-randomization tests on an ordinal response now
+  refuse a nonzero `delta`, and their intervals are refused, with an
+  `edi_unsupported_procedure` error (reason
+  `rand_shift_undefined_for_response_type`): ordinal levels have no sharp-null
+  shift, and 1.0.x shifted them additively as if they were numbers
+  (DECISION-v1.1.0-TODO-299ah; v1.1.0-TODO-299). `delta = 0` p-values are
+  unchanged. Every other response type keeps the 1.0.x shift.
+
+* `compute_ci(procedure = edi_wald())` and `compute_pval(procedure = edi_wald())`
+  now use the same standard error as `compute_se(procedure = edi_wald())` on
+  two classes where they did not (v1.1.0-TODO-305). The 1.0.x
+  `compute_wald_confidence_interval()` / `compute_wald_two_sided_pval()` change
+  with them and now agree with `compute_asymp_confidence_interval()` /
+  `compute_asymp_two_sided_pval()`.
+  - `InferencePropZeroOneInflatedBetaRegr` under
+    `estimand = "marginal_mean_diff"`: the interval and p-value used the
+    conditional treatment coefficient's standard error instead of the
+    delta-method standard error of the marginal mean difference (on one
+    simulated trial, [-0.073, 0.315] and p = 0.22 instead of [0.048, 0.194] and
+    p = 0.0012). Where the delta-method standard error is unavailable (for
+    example, no responses at 0 or 1) the interval and p-value are now `NA` with
+    that reason instead of being formed from the conditional standard error.
+  - `InferenceSurvivalCoxPHRegr` with a diverged nuisance coefficient: when the
+    treatment variance is not stable, the Wald interval and p-value are now
+    `NA` with the reason `coxph_treatment_variance_unstable`, as
+    `compute_asymp_confidence_interval()` already was (DECISION-v1.0.7-TODO-188),
+    instead of a finite interval from the plain inverse of the near-singular
+    information matrix.
+
+* Under the unified verbs (`compute_se()`, `compute_pval()`, `compute_ci()`),
+  a Wald-type quantity whose standard error is missing, zero or not finite is
+  now an `NA` result whose `attr(, "nonestimable_reason")` says why (for
+  example `"standard error is zero (no_outcome_variation_within_arms)"`), in
+  every family: `edi_wald()` with the class SE or the jackknife SE,
+  `edi_jackknife()` and the class's own asymptotic test
+  (`edi_asymp(test = "native")`). Classes whose Wald interval or p-value used
+  to stop with "must implement get_standard_error() to support Wald-type
+  inference" (or the partial proportional-odds "could not compute a finite
+  model-based standard error") now return `NA` with that reason, among them
+  `InferenceIncidNewcombeRiskDiff`, `InferenceOrdinalKKCondAdjCatLogitRegr`,
+  `InferenceContinKKOLSIVWC`, `InferenceOrdinalRidit` and
+  `InferenceSurvivalRestrictedMeanDiff` on data where the SE is unavailable.
+  A zero standard error from `compute_se()` is also `NA` with a reason.
+  Argument errors and refusals still raise (DECISION-v1.1.0-TODO-272d).
+
+* `compute_se()` (and `compute_se(edi_wald())`) now returns the standard error
+  the class's own Wald interval and p-value use for `InferenceIncidWald` (the
+  unpooled two-proportion SE; it returned the Welch SE with n - 1 variances, so
+  the interval's half-width was about 1.92, not 1.96, times `compute_se()`),
+  and for `InferenceIncidCMH` and `InferenceIncidExtendedRobins` (their block
+  SE; on a fresh object `compute_se()` returned the Welch SE, and the class SE
+  only after a Wald interval or p-value had run). The Wald intervals and
+  p-values themselves are unchanged; on `InferenceIncidWald` a Wald interval
+  or p-value with an explicit `df` now uses the unpooled SE (v1.1.0-TODO-294).
+
+* Under the unified verbs, `seed = "auto"` (the default of every resampling
+  spec: `edi_bootstrap()`, `edi_subsampling()`, `edi_randomization()`,
+  `edi_rand_bootstrap()`, `edi_param_bootstrap()`, `edi_asymp()`) resolves to
+  the inference object's seed (`set_seed()` or its constructor's `seed`), else
+  the design's `seed`, else one integer drawn from the session RNG the first
+  time the object needs it and reused by every later call on that object. A
+  seeded design therefore reproduces its bootstrap, subsampling and
+  randomization results whatever the global RNG state, and the call leaves
+  `.Random.seed` unchanged, as randomization already did in 1.0.x
+  (v1.0.5-TODO-112). Bootstrap and subsampling results on a seeded design with
+  no inference seed change from 1.0.x, which drew them from the global stream
+  (DECISION-v1.1.0-TODO-299ag).
+
+* Under the unified verbs, data warnings that 1.0.x raised once per object
+  (estimate on the boundary, cluster independence, a dropped covariate column,
+  no zero inflation, high dimension for the randomization bootstrap) are raised
+  once per resampling call (`edi_bootstrap()`, `edi_jackknife()` bias
+  correction, `edi_randomization()`, `edi_param_bootstrap()`), because each
+  such call runs on an isolated copy of the object; a repeated call answered
+  from the memo raises the original call's warnings again. The estimate,
+  `edi_wald()` and `edi_asymp()` calls still warn once per object, and no
+  warning repeats per draw (DECISION-v1.1.0-TODO-299af).
+
+* Every verb (`compute_estimate()`, `compute_se()`, `compute_pval()`,
+  `compute_ci()`, `get_summary()`) takes a `fit` argument naming how the model
+  is fitted, as a spec object. `edi_ml()` (plain maximum likelihood) is the
+  default and the only fit in this release; it changes no result. Penalized
+  and adjusted-score fits follow later (DECISION-v1.1.0-TODO-5i).
+
+* The KK GEE and KK GLMM classes no longer fall back to `geepack` or
+  `glmmTMB` when their internal C++ fit does not converge; the estimate is
+  `NA` (reasons `"kk_gee_fit_failed"`, `"kk_glmm_fit_failed"`). This covers
+  `InferenceCountPoissonKKGEE`, `InferenceIncidKKGEE`, `InferencePropKKGEE`,
+  `InferenceContinKKGLMM`, `InferenceCountKKGLMM` and the unweighted fits of the KK
+  conditional-Poisson classes, on the observed data and in every randomization,
+  bootstrap and jackknife refit. Results change only where a fallback used to
+  rescue a fit. Under logistic separation the KK GEE estimate is now `NA` (it was
+  the huge coefficient where geepack stopped), still with one
+  `edi_logistic_separation_warning` and reason `"kk_gee_logistic_separation"`
+  (jackknife: `"jackknife_full_data_separation"`). The fallbacks could hang the
+  R session (geepack loops forever on some near-separated data; no `maxit` bounds
+  it) or cost about a second per randomization draw while mostly failing to
+  converge (v1.1.0-TODO-302, v1.1.0-TODO-304). `use_rcpp = FALSE` still fits with
+  `geepack` / `glmmTMB`.
+
+* When a randomization confidence interval's search cannot bracket the interval
+  and falls back to the Wald (or asymptotic) interval, that interval is now
+  computed at the requested level. It used to reuse the search's internal
+  starting interval, computed with `2 * alpha`, so a 95% request returned a 90%
+  interval. Results change only where the fallback fires; the result's
+  diagnostics say when it did (DECISION-v1.1.0-TODO-299r).
 
 * The affected survival, count, ordinal and proportion models now reject
   unusable final fits after search over smaller designs, including treatment-only
@@ -1593,6 +1843,23 @@
 
 ## New features
 
+* `inf$get_supported_values(family, arg, verb, ...)` lists the values of a
+  procedure spec's choice argument that the object accepts for a verb, e.g.
+  `inf$get_supported_values("bootstrap", "type", "ci")`: exactly what the verbs'
+  argument check accepts, from the class registry and the object's design and
+  data. It replaces the removed `get_supported_testing_types()`,
+  `get_supported_information_preferences()` and `get_supported_*bootstrap*_types()`
+  getters (DECISION-v1.1.0-TODO-299ai, v1.1.0-TODO-299).
+
+* `edi_estimand(name, ...)` specifies the estimand of a unified verb call
+  (`compute_estimate()`, `compute_se()`, `compute_pval()`, `compute_ci()`,
+  `get_summary()`); a bare string such as `estimand = "marginal_mean_diff"` is
+  shorthand for it, and `"auto"` is the class's default estimand. The package's
+  estimand registry records each estimand's scale, no-effect value, `delta` rule
+  and whether a randomization interval can target it; the resolved estimand is
+  part of every result's cache key and is printed by
+  `print(procedure_used(result))` (v1.1.0-TODO-299).
+
 * `get_inference_procedure_validity()` and `$get_procedure_validity()` now
   return measured values in their `measured` element: the null size, interval
   coverage, and bias and SD of the estimate from the complete calibration
@@ -1600,6 +1867,19 @@
   the campaign ran. Each value comes with an exact 95% interval and the campaign
   id and commit. Values measured before a later estimator fix do not reflect
   that fix (v1.0.7-TODO-16).
+
+* The measured values now also appear next to the expected rate. In
+  `run_all_inference()` results (long and wide), new columns follow `n_eff`:
+  `measured_n`, `measured_size` and `measured_coverage`, each with exact 95%
+  bounds (`_lower` / `_upper`), and `measured_campaign` (campaign id and EDI
+  commit). They are filled on estimate rows from the campaign cell with the same
+  design, response type, class, procedure and covariate formula (`~1` without
+  covariates, `~.` with any), at the largest campaign `n` not above the number
+  of subjects. They are `NA` where the campaign has no such cell. Each inference
+  class's "Small-sample behaviour" help section gains a table of the median and
+  range of the measured null size and coverage per procedure, at the smallest
+  and largest campaign `n`. All values are null-effect Monte Carlo estimates
+  (v1.0.7-TODO-16).
 
 * `compute_rand_two_sided_pval()` now returns the draw-based randomization p-value
   for incidence responses at `delta = 0` on every design that can redraw its

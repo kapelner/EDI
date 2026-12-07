@@ -24,7 +24,9 @@ estimated_bias(x, ...)
 See Description.
 }
 \description{
-\code{procedure_used()} returns the resolved procedure specification (every \code{"auto"} filled in);
+\code{procedure_used()} returns the resolved procedure specification (every \code{"auto"} filled in),
+carrying the resolved estimand spec (\code{edi_estimand()}, arguments included) as its \code{"estimand"}
+attribute, which \code{print()} shows;
 \code{resampled_draws()} the resampling draws the result was computed from (drawn first with the result's
 seed and reused by the procedure; for a studentized bootstrap type, the first-level replicate estimates;
 not offered yet for second-level bootstrap types or where a class's own implementation records none); \code{test_statistic()} the test
@@ -39,4 +41,16 @@ result from a procedure that does not record them yet keeps a reference to its i
 \code{resampled_draws()} is first called (the draws are computed from it on demand), so \code{saveRDS()}
 of such a result also saves the object; call \code{resampled_draws()} first, or keep
 \code{as.numeric(result)}, to store only the numbers.
+
+\code{attr(result, "diagnostics")} is a list of what the computation recorded, with these stable fields
+where they apply: \code{procedure_failure_reason} (named by procedure, why a resampling or test procedure
+returned NA), \code{usable_replicates}, \code{draws_note}, \code{ci_search_fallback}, \code{ci_bound_source}
+and \code{bound_note} (the parametric-bootstrap LR interval), and for parametric-bootstrap calls
+(DECISION-v1.1.0-TODO-299ad (b)) \code{param_bootstrap} (the likelihood-ratio replicate run: \code{B},
+\code{n_success}, \code{n_failure}, \code{success_fraction}, \code{mean_attempts}, \code{reason_counts}, the
+\code{prop_*} failure shares, \code{replicate_results}, \code{used_reusable_worker},
+\code{used_deterministic_mode}) and \code{param_bootstrap_estimate} (the replicate-estimate run: \code{B},
+\code{raw_estimate}, \code{replicate_estimates}, \code{n_success}, \code{n_failure}, \code{n_extreme},
+\code{used_deterministic_mode}). A nonestimable result carries its reason in
+\code{attr(result, "nonestimable_reason")}.
 }

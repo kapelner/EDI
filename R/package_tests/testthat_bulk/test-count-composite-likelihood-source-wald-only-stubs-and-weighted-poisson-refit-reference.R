@@ -20,7 +20,7 @@ f <- mk()
 test_that("Wald is the only supported testing type and likelihood-based tests are disabled", {
 	expect_false(f$p$supports_likelihood_tests()); expect_false(f$p$supports_lik_ratio_param_bootstrap())
 	expect_identical(f$p$get_supported_testing_types_impl(), "wald")
-	expect_identical(f$inf$get_supported_testing_types(), "wald")
+	expect_identical(edi_test_removed_method(f$inf, "get_supported_testing_types")(), "wald")
 })
 
 test_that("score and gradient inference stop with class-named messages", {

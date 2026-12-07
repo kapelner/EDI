@@ -36,7 +36,7 @@ test_that("alpha below 2 / (199 + 1) errors before fitting, naming the minimum B
 	suite = suite_fixture_210()
 	err = expect_error(
 		suite$run_all_inference(screen = TRUE, plots = FALSE, classes = "InferenceContinLin",
-			procedures = list(edi_param_bootstrap()), compute_conf_intervals = TRUE, alpha = 0.005),
+			procedures = list(edi_param_bootstrap()), alpha = 0.005),
 		"B must be at least 399 for alpha = 0.005", fixed = TRUE)
 	expect_match(conditionMessage(err), "the method default is B = 199 for InferenceContinLin", fixed = TRUE)
 	expect_match(conditionMessage(err), "Pass B >= 399 to run_all_inference()", fixed = TRUE)
@@ -46,7 +46,7 @@ test_that("a user B is the effective B: below the minimum errors naming it, at t
 	suite = suite_fixture_210()
 	err = expect_error(
 		suite$run_all_inference(screen = TRUE, plots = FALSE, classes = "InferenceContinLin",
-			procedures = list(edi_param_bootstrap()), compute_conf_intervals = TRUE, B = 38L),
+			procedures = list(edi_param_bootstrap()), B = 38L),
 		"B must be at least 39 for alpha = 0.05", fixed = TRUE)
 	expect_match(conditionMessage(err), "got B = 38 for InferenceContinLin", fixed = TRUE)
 	expect_match(conditionMessage(err), "Pass B >= 39 to run_all_inference()", fixed = TRUE)
@@ -64,6 +64,9 @@ test_that("the check covers the boundary and skips runs without the LR-bootstrap
 	expect_null(check(tasks, alpha = 0.01, compute_conf_intervals = TRUE))   # B = 199 is exactly the minimum
 	expect_error(check(tasks, alpha = 0.0099, compute_conf_intervals = TRUE), "B must be at least 202", fixed = TRUE)
 	expect_null(check(tasks, alpha = 0.001, compute_conf_intervals = FALSE))
+	# A task whose quantities leave out the CI is not checked.
+	no_ci = list(list(cls_name = "InferenceContinLin", method = "param_boot", type = NA_character_, quantities = c("estimate", "pval")))
+	expect_null(check(no_ci, alpha = 0.001, compute_conf_intervals = TRUE))
 	other = list(list(cls_name = "InferenceContinLin", method = "param_boot_direct", type = NA_character_))
 	expect_null(check(other, alpha = 0.001, compute_conf_intervals = TRUE))
 	# A spec's own B is its effective B.
@@ -71,13 +74,15 @@ test_that("the check covers the boundary and skips runs without the LR-bootstrap
 	expect_null(check(own, alpha = 0.005, compute_conf_intervals = TRUE, B = 38L))
 
 	suite = suite_fixture_210()
-	# CIs off: the p-value has no alpha floor, so no error.
+	# CIs off (DECISION-v1.1.0-TODO-299aa (b): no "ci" quantity): the p-value has no alpha floor, so no error.
 	expect_no_error(run_quiet_210(suite, classes = "InferenceContinLin", procedures = list(edi_wald(), edi_param_bootstrap()),
-		compute_conf_intervals = FALSE, alpha = 0.005))
+		quantities = c("estimate", "se", "pval"), alpha = 0.005))
+	# The same with the CI turned off for the param_boot request only.
+	expect_no_error(run_quiet_210(suite, classes = "InferenceContinLin", procedures = list(edi_wald(), edi_param_bootstrap()),
+		quantities = list(param_boot = c("estimate", "pval")), alpha = 0.005))
 	# "param_boot" not requested.
-	expect_no_error(run_quiet_210(suite, classes = "InferenceContinLin", procedures = list(edi_wald()),
-		compute_conf_intervals = TRUE, alpha = 0.005))
-	# A class without the LR-bootstrap CI: no param_boot task is built.
+	expect_no_error(run_quiet_210(suite, classes = "InferenceContinLin", procedures = list(edi_wald()), alpha = 0.005))
+	# A class without the LR-bootstrap CI: its param_boot request is refused, never run, so no B floor applies.
 	expect_no_error(run_quiet_210(suite, classes = "InferenceAllSimpleAverageDiff", procedures = list(edi_wald(), edi_param_bootstrap()),
-		compute_conf_intervals = TRUE, alpha = 0.005))
+		alpha = 0.005))
 })
