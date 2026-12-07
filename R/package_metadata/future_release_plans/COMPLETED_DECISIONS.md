@@ -125,6 +125,7 @@ Last updated 2026-12-07.
 | [DECISION-v1.0.5-TODO-207](#DECISION-v1.0.5-TODO-207) | [v1.0.5-TODO-207](release_v1_0_5.md) | option 2: A/B with a host-tuned Python build; explained rows allowlisted, the rest in v1.0.7-TODO-188 | 2026-12-06 |
 | [DECISION-v1.0.5-TODO-206](#DECISION-v1.0.5-TODO-206) | [v1.0.5-TODO-206](release_v1_0_5.md) | option 1: allowlist slow-path, warned and harness-refusal rows; v1.0.7-TODO-189-206 for silent NAs and unexplained removals | 2026-12-06 |
 | [DECISION-v1.0.5-TODO-205](#DECISION-v1.0.5-TODO-205) | [v1.0.5-TODO-205](release_v1_0_5.md) | option 2: write the baseline from the release results, plus v1.0.7-TODO-187 for the 99 cells with type-I error 0.07-0.10 | 2026-12-06 |
+| [DECISION-v1.0.5-TODO-204](#DECISION-v1.0.5-TODO-204) | [v1.0.5-TODO-204](release_v1_0_5.md) | option 1: keep skip-after-K = 3 timeouts, counted across the wave, no row for skipped calls | 2026-12-07 |
 | [DECISION-v1.0.5-TODO-192](#DECISION-v1.0.5-TODO-192) | [v1.0.5-TODO-192](release_v1_0_5.md) | analysis scripts from `main` (TODO-200); acceptance list from the pinned commit (2026-11-17) | 2026-11-10 |
 | [DECISION-v1.0.5-TODO-174](#DECISION-v1.0.5-TODO-174) | [v1.0.5-TODO-174](release_v1_0_5.md) | (c) leave the shared code alone; unapproved jump guard (67347569) reverted in 42361aa5 | 2026-11-23 |
 | [DECISION-v1.0.5-TODO-189](#DECISION-v1.0.5-TODO-189) | [v1.0.5-TODO-189](release_v1_0_5.md) | accept the score oversize as a documented finite-sample property; bootstrap score p in v1.1.0-TODO-166 | 2026-11-09 |
@@ -1856,6 +1857,53 @@ Last updated 2026-12-07.
   and the clone's `R/package_tests/`; it lands on `main` with the step 3e commit. Finding-to-TODO list updated:
   [`v1_0_5_release_cut_audit_new_findings.csv`](../audits/v1_0_5_release_cut_audit_new_findings.csv) (1,111 rows now
   under this decision only).
+
+<a id="DECISION-v1.0.5-TODO-204"></a>
+### DECISION-v1.0.5-TODO-204: Regeneration: skip a class/method/dataset/design after K = 3 timeouts, counted across the wave, with no row for skipped calls?
+
+- **TODO:** [v1.0.5-TODO-204](release_v1_0_5.md): **Comprehensive regeneration: harness fixes before the re-freeze.**
+- **Context:** release-cut wave 1 at 912c61aa hit the 120 s per-call limit about 6,600 times in 12 h. The hits sit in a
+  few class x method x dataset x design combinations that time out on nearly every rep (InferenceIncidLogRegr
+  `compute_lik_ratio_bootstrap_confidence_interval` on cancer / FixediBCRD: 308 hits; lik-ratio bootstrap and
+  Bartlett CIs for InferenceOrdinalStereotypeLogitRegr on diamonds and InferenceCountNegBin on abalone; Bayesian
+  bootstrap CIs for InferenceIncidBinomialIdentityRiskDiff on cancer / SPBR). Each hit costs up to 135 s plus a worker
+  restart; ordinal calls ran 21x and count calls 5x the planner's estimates, putting wave 1 at 1-2.5 weeks. On
+  2026-11-25 the owner chose to skip a combination once it has timed out K times rather than add classes to
+  `is_skipped_inference_label()` (which would drop every method of a class on every dataset).
+- **What was implemented (agent, 2026-11-25, for the owner to confirm):**
+  - K = 3 (`run_comprehensive_shard.R --skip-after-timeouts 3`; `COMPREHENSIVE_SKIP_REPEAT_AFTER_TIMEOUT=K`;
+    0 turns it off, 1 is the old skip-after-one behavior).
+  - The combination key is dataset, response type, design, inference label (class plus its model formula) and
+    method; each timeout counts once per full result key (rep, beta_T, prob_T).
+  - Counts are shared by every call of a wave (`<wave dir>/timeout_counts/`), so the one-rep shard calls of a slow
+    combination stop paying it too. Which later reps get skipped then depends on the order the parallel calls run
+    in; the rows that do run are unchanged (fork=FALSE restores the RNG state around every call). Counts reset at
+    each wave.
+  - A skipped call writes no result row; the attempt manifest records it as `skipped_confirmed_timeout`. Those
+    combinations therefore have fewer than 50 reps in the results tables (they had timeout rows, with no estimate,
+    for those reps before).
+- **Options:**
+  1. Keep it as implemented. Consequence: wave 1 should come close to the planner's estimate; the step 3d audit
+     must report skipped reps per combination so the tables don't silently show fewer than 50 reps.
+  2. As implemented, but write a timeout-like row for each skipped call ("Skipped after K timeouts"). Consequence:
+     every combination keeps 50 rows; the attempt-manifest and provenance checks must accept a row for a skipped
+     attempt (they do not today), so more harness change before the re-freeze.
+  3. Change K (larger K keeps more reps of methods that time out only sometimes, at more cost).
+  4. Count per call instead of per wave (deterministic, but the one-rep calls never reach K, so InferenceIncidLogRegr
+     on cancer keeps paying every timeout).
+- **Evidence:** a harness run on cancer / Bernoulli / InferenceIncidLogRegr, Bayesian bootstrap family, 4 reps, 1 s
+  limit, K = 2 (2026-11-25): 201 calls, 41 timeouts and 140 skips; 20 combinations stopped at exactly 2 timeouts and 1
+  timed out once, with no duplicate keys in the count files.
+- **Recommendation (agent):** option 1.
+- **Raised:** 2026-11-25, agent (Claude), at the owner's request.
+- **Ruling:** option 1, 2026-12-07, owner: keep it as implemented (K = 3, counted across the wave, no row for a
+  skipped call).
+- **Why:** No reason recorded.
+- **Rejected:** option 2 (a timeout-like row per skipped call); option 3 (a different K); option 4 (count per call).
+- **Revisit if:** a later regeneration needs every combination at a fixed rep count, or the skipped reps hide a method
+  that times out only on some reps.
+- **Applied:** the release regeneration at f4eb9cd2 already ran this way (waves 1-2, 2026-11-25 to 2026-12-05); the
+  step 3c / 3d checks accounted for the skipped reps.
 
 <a id="DECISION-v1.0.5-TODO-192"></a>
 ### DECISION-v1.0.5-TODO-192: Calibration publish job: run the gate scripts from the campaign's pinned commit or from `main`?

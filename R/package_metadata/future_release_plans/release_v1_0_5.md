@@ -2251,7 +2251,7 @@ range, since the plan files' internal numbering did not change.
   - Decided 2026-10-22 (owner via G6 #28): approve the release-wide 720-evaluation bit-for-bit sweep, after G1; see [DECISION-v1.0.5-TODO-12](COMPLETED_DECISIONS.md#DECISION-v1.0.5-TODO-12).
   - Committed in 97db828d (2026-11-15: the fixture changes to `test-reused-worker-resampling-nondegenerate.R`) (checked 2026-11-23). Left: G4 rows.
   - Ticked 2026-12-07 (release cut, step 8; owner approved 2026-12-07): 50-rep regeneration at f4eb9cd2, EDI.so 520e7745 (contains the fix and the 97db828d fixtures); rep-variation audit 0 cells; InferenceContinRobustRegr rand / rand-bootstrap p-values on all four formula labels, reps 1-50, null rejection 0.039-0.064, no constant null cell (687 cells); audit findings accepted under DECISION-v1.0.5-TODO-205.
-- [ ] TODO-13 (added 2026-09-22, surfaced as a `KNOWN_BROKEN` entry in
+- [x] TODO-13 (CLOSED 2026-12-07 by owner decision: deferred; remedy tracked in `release_v1_0_6.md → TODO-237`; added 2026-09-22, surfaced as a `KNOWN_BROKEN` entry in
   TODO-9's regression test, root-caused same day on user request):
   **`InferencePropGCompMeanDiff` randomization distribution all-NA in
   production** — `../bug_fix_plans/v1_0_5/prop_gcomp_sample_usable_gating.md → TODO-1..6`.
@@ -2798,6 +2798,7 @@ range, since the plan files' internal numbering did not change.
     expected. The regeneration target is the two `rand` p-value calls only (28,800
     keys, as in the G4 slice note); prune the 988 stale 2026-09-09 rand-CI rows with
     `prune_stale_result_rows.R`. Still gated on G4/G7 only.
+  - Release-cut check 2026-12-07 (step 8), f4eb9cd2, EDI.so 520e7745: the 988 stale rand-CI rows are gone (0 GComp `compute_rand_confidence_interval` rows; prune dry run "no stale error rows"), but the target rows were not generated: `InferencePropGCompMeanDiff` is on `ADDITIONAL_TEST_SLOW_PATHS$rand` / `$rand_pval` and the release grid ran without `COMPREHENSIVE_FORCE_SLOW_PATHS`, so 0 `compute_rand_two_sided_pval` and 0 `(delta=0.5)` rows exist. Only `(custom)` ran (4,800 rows, all finite, null rejection 0.037-0.045). Deferred by the owner 2026-12-07 to [v1.0.6-TODO-237](release_v1_0_6.md#todo-237).
 - [x] TODO-14 (added 2026-09-22, surfaced the same way as TODO-13 — the
   new KK-design fixture arm was the first thing to exercise
   `estimate_only = TRUE` on this class with both components simultaneously
@@ -9599,7 +9600,7 @@ baseline as expected/benign.
   `test-dep-cens-transform-bootstrap-ci-validation-zero-exclusion-width-guard-and-wald-fallback-reference.R`,
   `test-dep-cens-transform-studentized-bootstrap-ci-unstable-guard-reference.R`.
 
-- [ ] TODO-76 (added 2026-10-09, user decision; algorithm-sweep
+- [x] TODO-76 (CLOSED 2026-12-07 by owner decision: deferred; remedy tracked in `release_v1_0_6.md → TODO-238`; added 2026-10-09, user decision; algorithm-sweep
   verification F13): **Ordinal KK random-effects Bayesian bootstrap fits a fixed-effects model** —
   `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-7`.
   BB is centred near 0.39 vs the reported conditional 0.583. KKGLMM is documented only as a "fast approximation"; CLMM is undocumented. CLMM is masked today by TODO-31's σ collapse, so land with or after TODO-31. (Corrected 2026-10-22: there was no σ collapse. The cloglog BB mismatch was `ordinal::clmm`'s cloglog/loglog name swap. It is fixed by TODO-31's plan TODO-2: the unit-weight BB estimate now equals the native one on all four links.)
@@ -9849,8 +9850,9 @@ baseline as expected/benign.
     rerun all ten Bayesian-bootstrap procedures with commit, package, and DLL
     provenance; classify every skipped/error row by `skip_reason`, and
     reconcile exact keys against canonical results before updating the audit.
+  - Release-cut check 2026-12-07 (step 8), f4eb9cd2, EDI.so 520e7745: all ten Bayesian-bootstrap procedures present for KKGLMM (`~1` only) and the four KKCLMM links, but in `(model_formula=~1) [design_formula=~1]` on KK21stepwise the percentile CI excludes the class's own point estimate in 153/351 (logit), 234/400 (probit), 141/287 (KKGLMM) and 4/5 (cloglog) rows (0 in every other cell; midpoint - estimate +0.62..+0.91 at beta 0.5; coverage 0.45-0.57 at beta 0); Cauchit 0/8,633 usable (7,687 timeouts; see v1.0.7-TODO-232). Deferred by the owner 2026-12-07 to [v1.0.6-TODO-238](release_v1_0_6.md#todo-238).
 
-- [ ] TODO-77 (added 2026-10-09, user decision; algorithm-sweep
+- [x] TODO-77 (CLOSED 2026-12-07 by owner decision: deferred; remedy tracked in `release_v1_0_6.md → TODO-239`; added 2026-10-09, user decision; algorithm-sweep
   verification F14): **KK clogit+GLMM Bayesian bootstrap fits glmmTMB/Laplace on all rows** —
   `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-8`.
   The point estimate is clogit + 20-node GH; replicates are shifted ~0.35 log-OR. The IVWC sibling shares the distribution. The similarly named proportion-only GLMM test does not cover this joint estimator.
@@ -9995,6 +9997,7 @@ baseline as expected/benign.
     across all ten Bayesian-bootstrap p-value and confidence-interval
     procedures; reconcile every affected result key/status against canonical
     outputs before accepting the fix.
+  - Release-cut check 2026-12-07 (step 8), f4eb9cd2, EDI.so 520e7745: 0 of the 80 keys exist. `InferenceIncidKKCondLogitGLMMOneLik` has 162,200 rows but no Bayesian-bootstrap row (`comprehensive_slow_paths.R` skips every BB call for it); `InferenceIncidKKCondLogitGLMMIVWC` has no rows (`is_skipped_inference_label` drops IVWC since 2026-11-07). Deferred by the owner 2026-12-07 to [v1.0.6-TODO-239](release_v1_0_6.md#todo-239).
 
 - [x] TODO-78 (added 2026-10-09, user decision; closed after installed validation 2026-10-14; algorithm-sweep
   verification F2): **`.cox_simulate_stratified` hazard mis-scaling** —
@@ -14116,7 +14119,7 @@ The four TODOs below were added 2026-10-27 (owner) from the R4B rerun audit (`~/
   - Null baseline, DesignFixedBinaryMatch, n = 200, 300 reps, `~.`: size 0.140, coverage 0.860. The CI and test
     agree, so the SE itself is too small (does it use an independent-arms variance or ignore the pairing?).
   - NEWS written 2026-11-06.
-- [ ] TODO-169 (added 2026-10-28, owner; found by the calibration checks): **`InferenceCountZeroInflatedPoisson` /
+- [x] TODO-169 (CLOSED 2026-12-07 by owner decision: deferred; remedy tracked in `release_v1_0_6.md → TODO-240`; added 2026-10-28, owner; found by the calibration checks): **`InferenceCountZeroInflatedPoisson` /
   `InferenceCountZeroInflatedNegBin` LR (and ZIP score) CIs not inverted from their tests.**
   Current state: DONE 2026-10-28 (owner approved both; uncommitted). `inference_count_zero_augmented_poisson_abstract.R`:
   vcov whitelist + theta dropped at the Poisson boundary (L389-401); `fit_null` two-start (L954-1003; the first fit
@@ -14156,6 +14159,7 @@ The four TODOs below were added 2026-10-27 (owner) from the R4B rerun audit (`~/
   - Low yield in the same baseline (reported, not gated): ZINB wald/gradient ~15% finite.
   - NEWS written 2026-11-06.
   - Committed in 9c9b2cab (checked 2026-11-23).
+  - Release-cut check 2026-12-07 (step 8), f4eb9cd2 (contains 9c9b2cab), EDI.so 520e7745: ZIP LR / score CIs agree with their tests (LR disagreement at beta 0: `~1` 4/1,739, `~.` 2/933) and ZINB `~1` agrees (LR 2/1,764, coverage 0.950). ZINB `~.` does not: the LR CI is not the inversion of its test in 159/845 beta-0 rows (18.8%; score 99/1,038, gradient 37/1,053), coverage 0.846; e.g. CI [0.135, 0.514] with p = 1.000; about half the suite's 528 LR CI / test disagreements. Deferred by the owner 2026-12-07 to [v1.0.6-TODO-240](release_v1_0_6.md#todo-240).
 - [x] TODO-170 (added 2026-10-28, owner; found by the calibration pre-push check): **`InferenceAllSimpleWilcox` CI
   doesn't match its test.** Current state: DONE 2026-10-28 (owner approved; uncommitted). Line 81 now
   `wilcox.test(yT, yC, mu = delta, exact = FALSE)`; verified with load_all(compile = FALSE): wald-routing test passes,
@@ -15072,7 +15076,7 @@ The four TODOs below were added 2026-10-27 (owner) from the R4B rerun audit (`~/
   2. Three FixedBinaryMatch c2 calls failed writing the provenance sidecar, "File name too long" (258 bytes with a `rep-37_..._50` suffix). Fixed: the results-file filter suffix is capped at 110 characters instead of 150 (`comprehensive_tests.R`).
   3. About 6,600 hits of the 120 s per-call limit in 12 h, concentrated in a few class x method x dataset x design combinations (InferenceIncidLogRegr `compute_lik_ratio_bootstrap_confidence_interval` on cancer / FixediBCRD alone: 308; the 17-class ordinal-diamonds-FixedBinaryMatch call: 985), each costing up to 135 s plus a worker restart. Ordinal calls ran 21x and count calls 5x the planner's estimates, putting wave 1 at 1-2.5 weeks. Change: `COMPREHENSIVE_SKIP_REPEAT_AFTER_TIMEOUT` now takes K, and `run_comprehensive_shard.R` (`--skip-after-timeouts`, default 3) skips a combination after K timeouts across the whole wave through a shared count directory (`COMPREHENSIVE_TIMEOUT_COUNTS_DIR`, `<wave dir>/timeout_counts/`). Skipped calls write no result row and are recorded as `skipped_confirmed_timeout` in the attempt manifest.
   - Then: push with the freeze bypass, re-freeze at the new main tip, rebuild with `--preclean` (owner), re-point the clone and `build.txt`, clear the wave-1 work dirs, and restart from wave 1.
-  - Owner decision pending: [DECISION-v1.0.5-TODO-204](PENDING_DECISIONS.md#DECISION-v1.0.5-TODO-204) (skip a class/method/dataset/design after K = 3 timeouts in the regeneration: confirm K, the wave-wide count, and no row for skipped calls?).
+  - Decided 2026-12-07 (owner): option 1, keep skip-after-K = 3 timeouts as implemented; see [DECISION-v1.0.5-TODO-204](COMPLETED_DECISIONS.md#DECISION-v1.0.5-TODO-204).
 - [ ] TODO-205 (added 2026-12-06, agent, owner request; found in release-cut step 3d at f4eb9cd2): **Results audit of the 50-rep regeneration: 1,534 new findings, 747 resolved.** `audit_comprehensive_results.R --force` on `$W/results` exits 1: 3,842 findings, of which 1,534 are not in `comprehensive_results_audit_baseline.csv`, and 747 baseline findings no longer occur. With 50 reps each cell has 1,500-3,650 rows, so the audit now detects small deviations; 160a0dcc also changed every randomization p-value and CI. Triage (owner chose "triage + TODOs", 2026-12-06), every new finding listed with its TODO in [`v1_0_5_release_cut_audit_new_findings.csv`](../audits/v1_0_5_release_cut_audit_new_findings.csv):
   - 324 serious findings filed in v1.0.7: [v1.0.7-TODO-182](release_v1_0_7.md#todo-182) (custom-statistic randomization CI covers 0%, 13), [TODO-183](release_v1_0_7.md#todo-183) (ordinal KK CLMM `.staticInstance` errors and 0% CIs, 59), [TODO-184](release_v1_0_7.md#todo-184) (type-I error above 0.10, 61), [TODO-185](release_v1_0_7.md#todo-185) (coverage below 0.90, 146), [TODO-186](release_v1_0_7.md#todo-186) (bias 35, degenerate CIs 10).
   - 1,210 moderate findings: 849 `pval_miscalibration` with type-I error at most 0.10 (median 0.045; 101 conservative, below 0.03), 248 `low_coverage` between 0.90 and 0.95 or above 0.95 (93 over-cover), 113 `low_power`.
@@ -15272,14 +15276,12 @@ left), G9 drift CSVs, G10 manifest. Every G6 question is answered (the last four
 
 | TODO | Class | Gates left | What remains (exactly) |
 |---|---|---|---|
-| 13 | gated | G4 | Proportion `rand` p-value family (28,800 keys); prune 988 stale GComp rand-CI rows (`prune_stale_result_rows.R --apply`, separately approved) |
 | 38 | gated | G4, sanitizer legs | Last green ASAN/UBSAN + valgrind legs: 41621753618 (41696739, 2026-11-03; run cancelled, both legs success) and 41085170825 (e3e165fa, 2026-10-30). Since 2026-11-14 the legs run only in the weekly / dispatch full run: 44358518303 (4ce2b712, 2026-11-18) and 44903905332 (8d8c5f78, 2026-11-21) failed both legs on test failures (v1.0.6-TODO-126, open; v1.0.6-TODO-127, fixed 2026-11-21), no memory errors reported. Left: plan TODO-5 `EDI_UNITY=0` equivalence (with TODO-63); confirm in a green leg's log that the malformed-start tests ran; row reconciliation (G4) |
 | 63 | gated | G5 recheck | G1 `EDI_UNITY=0` build 2026-10-23; ASAN/UBSAN + valgrind last green on 41621753618 (41696739, 2026-11-03). `R/EDI/src` changed since (last: f73607bf, 2026-11-23). Both full runs since the 2026-11-14 weekly-only change failed the two legs on tests (v1.0.6-TODO-126), no memory errors reported. Left: green sanitizer + valgrind legs at a commit after the last `src` change, with per-wrapper results saved |
-| 76 | gated | G4 | KKGLMM + four KKCLMM links, ten BB procedures (after TODO-31) |
-| 77 | gated | G4 | Both KK clogit+GLMM classes, ten BB procedures (80 keys) |
-| 169 | gated | G4 | vcov whitelist + two-start null fit committed 9c9b2cab (2026-10-29); NEWS written 2026-11-06. Left: G4 |
 
 Closed 2026-12-07 (release-cut step 8, owner approved; rows dropped): 9, 10, 12, 16, 18, 19, 23, 50, 55, 67, 99, 127, 128, 129, 165, 172, 173, 175, 176, 177, 179, 180, 181, 188, 8, 14, 26, 31, 68, 119, 131, 178, 184 (the last nine by owner ruling). Evidence notes on each TODO.
+
+Deferred 2026-12-07 (owner; rows dropped): 13, 76, 77, 169 -> v1.0.6-TODO-237..240.
 
 Closed 2026-11-23 (G5 satisfied; rows dropped): 109, 112, 120, 125, 130, by R-CMD-check run 45131875338 at 38d1b90a and test-bulk-non-cran run 44072918156 at 92c44b8c (each entry has the note). Rows also dropped because their boxes were ticked before this refresh: 189, 190, 191. Closed 2026-11-23 (owner ruling (c), row dropped): 174, its unapproved jump guard reverted in 42361aa5. Every "uncommitted" claim in the open entries was checked against git on 2026-11-23: all of the described code is on HEAD, and each entry now ends with a dated "Committed in <sha>" note.
 
