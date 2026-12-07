@@ -1725,6 +1725,7 @@ R/EDI/tests/testthat/test-negbin-gemv-gradient.R,coverage,1,measured_with_30_per
 R/EDI/tests/testthat/test-negbin-std-lgamma-likelihoods.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-negbin-weighted.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-new-kernel-smoke.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-newcombe-edi-wald-refused-names-native-test.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-newton-stall-false-nonconvergence.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-null-refit-history-independence-hurdle-negbin-dep-cens.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-observational-design-resampling-capabilities.R,coverage,1,measured_with_30_percent_headroom
