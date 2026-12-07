@@ -1602,7 +1602,7 @@
 "InferenceAllKKMeanDiffIVWC","r6_public_method","InferenceAllKKMeanDiffIVWC","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceAllKKMeanDiffIVWC","r6_public_method","InferenceAllKKMeanDiffIVWC","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceAllKKMeanDiffIVWC","r6_public_method","InferenceAllKKMeanDiffIVWC","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
-"InferenceAllKKMeanDiffIVWC","r6_public_method","InferenceAllKKMeanDiffIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",FALSE
+"InferenceAllKKMeanDiffIVWC","r6_public_method","InferenceAllKKMeanDiffIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceAllKKMeanDiffIVWC","r6_public_method","InferenceAllKKMeanDiffIVWC","get_treatment","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceAllKKMeanDiffIVWC","r6_public_method","InferenceAllKKMeanDiffIVWC","initialize","InferenceAllKKMeanDiffIVWC","class_local",5,"des_obj;harden;model_formula;smart_cold_start_default;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceAllKKMeanDiffIVWC","r6_public_method","InferenceAllKKMeanDiffIVWC","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -1638,7 +1638,7 @@
 "InferenceAllKKWilcoxIVWC","r6_public_method","InferenceAllKKWilcoxIVWC","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceAllKKWilcoxIVWC","r6_public_method","InferenceAllKKWilcoxIVWC","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceAllKKWilcoxIVWC","r6_public_method","InferenceAllKKWilcoxIVWC","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
-"InferenceAllKKWilcoxIVWC","r6_public_method","InferenceAllKKWilcoxIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",FALSE
+"InferenceAllKKWilcoxIVWC","r6_public_method","InferenceAllKKWilcoxIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceAllKKWilcoxIVWC","r6_public_method","InferenceAllKKWilcoxIVWC","get_treatment","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceAllKKWilcoxIVWC","r6_public_method","InferenceAllKKWilcoxIVWC","initialize","InferenceAllKKWilcoxIVWC","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceAllKKWilcoxIVWC","r6_public_method","InferenceAllKKWilcoxIVWC","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -1675,7 +1675,7 @@
 "InferenceAllSimpleAverageDiff","r6_public_method","InferenceAllSimpleAverageDiff","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceAllSimpleAverageDiff","r6_public_method","InferenceAllSimpleAverageDiff","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceAllSimpleAverageDiff","r6_public_method","InferenceAllSimpleAverageDiff","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceAllSimpleAverageDiff","r6_public_method","InferenceAllSimpleAverageDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceAllSimpleAverageDiff","r6_public_method","InferenceAllSimpleAverageDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceAllSimpleAverageDiff","r6_public_method","InferenceAllSimpleAverageDiff","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceAllSimpleAverageDiff","r6_public_method","InferenceAllSimpleAverageDiff","initialize","InferenceAllSimpleAverageDiff","class_local",5,"des_obj;max_resample_attempts;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceAllSimpleAverageDiff","r6_public_method","InferenceAllSimpleAverageDiff","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -1712,7 +1712,7 @@
 "InferenceAllSimpleMeanDiffPooledVar","r6_public_method","InferenceAllSimpleMeanDiffPooledVar","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceAllSimpleMeanDiffPooledVar","r6_public_method","InferenceAllSimpleMeanDiffPooledVar","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceAllSimpleMeanDiffPooledVar","r6_public_method","InferenceAllSimpleMeanDiffPooledVar","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceAllSimpleMeanDiffPooledVar","r6_public_method","InferenceAllSimpleMeanDiffPooledVar","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceAllSimpleMeanDiffPooledVar","r6_public_method","InferenceAllSimpleMeanDiffPooledVar","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceAllSimpleMeanDiffPooledVar","r6_public_method","InferenceAllSimpleMeanDiffPooledVar","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceAllSimpleMeanDiffPooledVar","r6_public_method","InferenceAllSimpleMeanDiffPooledVar","initialize","InferenceAllSimpleMeanDiffPooledVar","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceAllSimpleMeanDiffPooledVar","r6_public_method","InferenceAllSimpleMeanDiffPooledVar","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -1748,7 +1748,7 @@
 "InferenceAllSimpleWilcox","r6_public_method","InferenceAllSimpleWilcox","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceAllSimpleWilcox","r6_public_method","InferenceAllSimpleWilcox","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceAllSimpleWilcox","r6_public_method","InferenceAllSimpleWilcox","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceAllSimpleWilcox","r6_public_method","InferenceAllSimpleWilcox","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceAllSimpleWilcox","r6_public_method","InferenceAllSimpleWilcox","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceAllSimpleWilcox","r6_public_method","InferenceAllSimpleWilcox","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceAllSimpleWilcox","r6_public_method","InferenceAllSimpleWilcox","initialize","InferenceAllSimpleWilcox","class_local",5,"des_obj;max_resample_attempts;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceAllSimpleWilcox","r6_public_method","InferenceAllSimpleWilcox","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -1785,7 +1785,7 @@
 "InferenceBaiAdjustedTKK14","r6_public_method","InferenceBaiAdjustedTKK14","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceBaiAdjustedTKK14","r6_public_method","InferenceBaiAdjustedTKK14","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceBaiAdjustedTKK14","r6_public_method","InferenceBaiAdjustedTKK14","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
-"InferenceBaiAdjustedTKK14","r6_public_method","InferenceBaiAdjustedTKK14","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",FALSE
+"InferenceBaiAdjustedTKK14","r6_public_method","InferenceBaiAdjustedTKK14","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceBaiAdjustedTKK14","r6_public_method","InferenceBaiAdjustedTKK14","get_treatment","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceBaiAdjustedTKK14","r6_public_method","InferenceBaiAdjustedTKK14","initialize","InferenceBaiAdjustedTKK14","class_local",4,"convex_flag;des_obj;model_formula;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceBaiAdjustedTKK14","r6_public_method","InferenceBaiAdjustedTKK14","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -1822,7 +1822,7 @@
 "InferenceBaiAdjustedTKK21","r6_public_method","InferenceBaiAdjustedTKK21","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceBaiAdjustedTKK21","r6_public_method","InferenceBaiAdjustedTKK21","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceBaiAdjustedTKK21","r6_public_method","InferenceBaiAdjustedTKK21","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
-"InferenceBaiAdjustedTKK21","r6_public_method","InferenceBaiAdjustedTKK21","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",FALSE
+"InferenceBaiAdjustedTKK21","r6_public_method","InferenceBaiAdjustedTKK21","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceBaiAdjustedTKK21","r6_public_method","InferenceBaiAdjustedTKK21","get_treatment","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceBaiAdjustedTKK21","r6_public_method","InferenceBaiAdjustedTKK21","initialize","InferenceBaiAdjustedTKK21","class_local",4,"convex_flag;des_obj;model_formula;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceBaiAdjustedTKK21","r6_public_method","InferenceBaiAdjustedTKK21","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -1862,7 +1862,7 @@
 "InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","initialize","InferenceContinKKGLMM","class_local",8,"des_obj;model_formula;optimization_alg;smart_cold_start_default;use_gls_fast_path;use_gls_fast_path_bootstrap;use_rcpp;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -1899,7 +1899,7 @@
 "InferenceContinKKOLSIVWC","r6_public_method","InferenceContinKKOLSIVWC","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceContinKKOLSIVWC","r6_public_method","InferenceContinKKOLSIVWC","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceContinKKOLSIVWC","r6_public_method","InferenceContinKKOLSIVWC","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
-"InferenceContinKKOLSIVWC","r6_public_method","InferenceContinKKOLSIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",FALSE
+"InferenceContinKKOLSIVWC","r6_public_method","InferenceContinKKOLSIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceContinKKOLSIVWC","r6_public_method","InferenceContinKKOLSIVWC","get_treatment","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceContinKKOLSIVWC","r6_public_method","InferenceContinKKOLSIVWC","initialize","InferenceContinKKOLSIVWC","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinKKOLSIVWC","r6_public_method","InferenceContinKKOLSIVWC","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -1940,7 +1940,7 @@
 "InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","initialize","InferenceContinKKOLSOneLik","class_local",3,"des_obj;model_formula;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -1977,7 +1977,7 @@
 "InferenceContinKKQuantileRegrIVWC","r6_public_method","InferenceContinKKQuantileRegrIVWC","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceContinKKQuantileRegrIVWC","r6_public_method","InferenceContinKKQuantileRegrIVWC","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceContinKKQuantileRegrIVWC","r6_public_method","InferenceContinKKQuantileRegrIVWC","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
-"InferenceContinKKQuantileRegrIVWC","r6_public_method","InferenceContinKKQuantileRegrIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",FALSE
+"InferenceContinKKQuantileRegrIVWC","r6_public_method","InferenceContinKKQuantileRegrIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceContinKKQuantileRegrIVWC","r6_public_method","InferenceContinKKQuantileRegrIVWC","get_treatment","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceContinKKQuantileRegrIVWC","r6_public_method","InferenceContinKKQuantileRegrIVWC","initialize","InferenceContinKKQuantileRegrIVWC","class_local",4,"des_obj;model_formula;tau;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinKKQuantileRegrIVWC","r6_public_method","InferenceContinKKQuantileRegrIVWC","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2014,7 +2014,7 @@
 "InferenceContinKKQuantileRegrOneLik","r6_public_method","InferenceContinKKQuantileRegrOneLik","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinKKQuantileRegrOneLik","r6_public_method","InferenceContinKKQuantileRegrOneLik","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKQuantileRegrOneLik","r6_public_method","InferenceContinKKQuantileRegrOneLik","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceContinKKQuantileRegrOneLik","r6_public_method","InferenceContinKKQuantileRegrOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceContinKKQuantileRegrOneLik","r6_public_method","InferenceContinKKQuantileRegrOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinKKQuantileRegrOneLik","r6_public_method","InferenceContinKKQuantileRegrOneLik","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKQuantileRegrOneLik","r6_public_method","InferenceContinKKQuantileRegrOneLik","initialize","InferenceContinKKQuantileRegrOneLik","class_local",4,"des_obj;model_formula;tau;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinKKQuantileRegrOneLik","r6_public_method","InferenceContinKKQuantileRegrOneLik","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2051,7 +2051,7 @@
 "InferenceContinKKRobustRegrIVWC","r6_public_method","InferenceContinKKRobustRegrIVWC","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceContinKKRobustRegrIVWC","r6_public_method","InferenceContinKKRobustRegrIVWC","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceContinKKRobustRegrIVWC","r6_public_method","InferenceContinKKRobustRegrIVWC","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
-"InferenceContinKKRobustRegrIVWC","r6_public_method","InferenceContinKKRobustRegrIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",FALSE
+"InferenceContinKKRobustRegrIVWC","r6_public_method","InferenceContinKKRobustRegrIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceContinKKRobustRegrIVWC","r6_public_method","InferenceContinKKRobustRegrIVWC","get_treatment","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceContinKKRobustRegrIVWC","r6_public_method","InferenceContinKKRobustRegrIVWC","initialize","InferenceContinKKRobustRegrIVWC","class_local",9,"acc;des_obj;maxit;method;model_formula;smart_cold_start_default;start_with_ols;use_rcpp;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinKKRobustRegrIVWC","r6_public_method","InferenceContinKKRobustRegrIVWC","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2088,7 +2088,7 @@
 "InferenceContinKKRobustRegrOneLik","r6_public_method","InferenceContinKKRobustRegrOneLik","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinKKRobustRegrOneLik","r6_public_method","InferenceContinKKRobustRegrOneLik","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKRobustRegrOneLik","r6_public_method","InferenceContinKKRobustRegrOneLik","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceContinKKRobustRegrOneLik","r6_public_method","InferenceContinKKRobustRegrOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceContinKKRobustRegrOneLik","r6_public_method","InferenceContinKKRobustRegrOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinKKRobustRegrOneLik","r6_public_method","InferenceContinKKRobustRegrOneLik","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKRobustRegrOneLik","r6_public_method","InferenceContinKKRobustRegrOneLik","initialize","InferenceContinKKRobustRegrOneLik","class_local",8,"acc;des_obj;maxit;method;model_formula;start_with_ols;use_rcpp;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinKKRobustRegrOneLik","r6_public_method","InferenceContinKKRobustRegrOneLik","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2128,7 +2128,7 @@
 "InferenceContinLin","r6_public_method","InferenceContinLin","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinLin","r6_public_method","InferenceContinLin","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinLin","r6_public_method","InferenceContinLin","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceContinLin","r6_public_method","InferenceContinLin","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceContinLin","r6_public_method","InferenceContinLin","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinLin","r6_public_method","InferenceContinLin","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinLin","r6_public_method","InferenceContinLin","initialize","InferenceContinLin","class_local",5,"des_obj;harden;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinLin","r6_public_method","InferenceContinLin","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2168,7 +2168,7 @@
 "InferenceContinOLS","r6_public_method","InferenceContinOLS","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinOLS","r6_public_method","InferenceContinOLS","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinOLS","r6_public_method","InferenceContinOLS","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceContinOLS","r6_public_method","InferenceContinOLS","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceContinOLS","r6_public_method","InferenceContinOLS","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinOLS","r6_public_method","InferenceContinOLS","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinOLS","r6_public_method","InferenceContinOLS","initialize","InferenceContinOLS","class_local",6,"des_obj;harden;max_resample_attempts;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinOLS","r6_public_method","InferenceContinOLS","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2205,7 +2205,7 @@
 "InferenceContinQuantileRegr","r6_public_method","InferenceContinQuantileRegr","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinQuantileRegr","r6_public_method","InferenceContinQuantileRegr","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinQuantileRegr","r6_public_method","InferenceContinQuantileRegr","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceContinQuantileRegr","r6_public_method","InferenceContinQuantileRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceContinQuantileRegr","r6_public_method","InferenceContinQuantileRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinQuantileRegr","r6_public_method","InferenceContinQuantileRegr","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinQuantileRegr","r6_public_method","InferenceContinQuantileRegr","initialize","InferenceContinQuantileRegr","class_local",4,"des_obj;model_formula;tau;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinQuantileRegr","r6_public_method","InferenceContinQuantileRegr","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2242,7 +2242,7 @@
 "InferenceContinRobustRegr","r6_public_method","InferenceContinRobustRegr","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinRobustRegr","r6_public_method","InferenceContinRobustRegr","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinRobustRegr","r6_public_method","InferenceContinRobustRegr","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceContinRobustRegr","r6_public_method","InferenceContinRobustRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceContinRobustRegr","r6_public_method","InferenceContinRobustRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinRobustRegr","r6_public_method","InferenceContinRobustRegr","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinRobustRegr","r6_public_method","InferenceContinRobustRegr","initialize","InferenceContinRobustRegr","class_local",6,"des_obj;method;model_formula;smart_cold_start_default;use_rcpp;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinRobustRegr","r6_public_method","InferenceContinRobustRegr","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2282,7 +2282,7 @@
 "InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","initialize","InferenceCountHurdleNegBin","class_local",5,"des_obj;model_formula;model_formula_hurdle;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2322,7 +2322,7 @@
 "InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","get_supported_estimands","InferenceCountHurdlePoisson","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","initialize","InferenceCountHurdlePoisson","class_local",7,"des_obj;model_formula;model_formula_hurdle;optimization_alg;smart_cold_start_default;use_rcpp;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2362,7 +2362,7 @@
 "InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","initialize","InferenceCountKKCondPoissonOneLik","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2402,7 +2402,7 @@
 "InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","initialize","InferenceCountKKGLMM","class_local",6,"des_obj;model_formula;optimization_alg;smart_cold_start_default;use_rcpp;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2439,7 +2439,7 @@
 "InferenceCountKKHurdlePoissonIVWC","r6_public_method","InferenceCountKKHurdlePoissonIVWC","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceCountKKHurdlePoissonIVWC","r6_public_method","InferenceCountKKHurdlePoissonIVWC","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceCountKKHurdlePoissonIVWC","r6_public_method","InferenceCountKKHurdlePoissonIVWC","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
-"InferenceCountKKHurdlePoissonIVWC","r6_public_method","InferenceCountKKHurdlePoissonIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",FALSE
+"InferenceCountKKHurdlePoissonIVWC","r6_public_method","InferenceCountKKHurdlePoissonIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceCountKKHurdlePoissonIVWC","r6_public_method","InferenceCountKKHurdlePoissonIVWC","get_treatment","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceCountKKHurdlePoissonIVWC","r6_public_method","InferenceCountKKHurdlePoissonIVWC","initialize","InferenceCountKKHurdlePoissonIVWC","class_local",6,"des_obj;model_formula;optimization_alg;smart_cold_start_default;use_rcpp;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountKKHurdlePoissonIVWC","r6_public_method","InferenceCountKKHurdlePoissonIVWC","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2479,7 +2479,7 @@
 "InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","initialize","InferenceCountKKHurdlePoissonOneLik","class_local",6,"des_obj;model_formula;optimization_alg;smart_cold_start_default;use_rcpp;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2519,7 +2519,7 @@
 "InferenceCountNegBin","r6_public_method","InferenceCountNegBin","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountNegBin","r6_public_method","InferenceCountNegBin","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountNegBin","r6_public_method","InferenceCountNegBin","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountNegBin","r6_public_method","InferenceCountNegBin","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceCountNegBin","r6_public_method","InferenceCountNegBin","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountNegBin","r6_public_method","InferenceCountNegBin","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountNegBin","r6_public_method","InferenceCountNegBin","initialize","InferenceCountNegBin","class_local",5,"des_obj;model_formula;optimization_alg;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountNegBin","r6_public_method","InferenceCountNegBin","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2559,7 +2559,7 @@
 "InferenceCountPoisson","r6_public_method","InferenceCountPoisson","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountPoisson","r6_public_method","InferenceCountPoisson","get_supported_estimands","InferenceCountPoisson","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountPoisson","r6_public_method","InferenceCountPoisson","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountPoisson","r6_public_method","InferenceCountPoisson","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceCountPoisson","r6_public_method","InferenceCountPoisson","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountPoisson","r6_public_method","InferenceCountPoisson","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountPoisson","r6_public_method","InferenceCountPoisson","initialize","InferenceCountPoisson","class_local",5,"des_obj;harden;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountPoisson","r6_public_method","InferenceCountPoisson","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2596,7 +2596,7 @@
 "InferenceCountPoissonKKGEE","r6_public_method","InferenceCountPoissonKKGEE","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountPoissonKKGEE","r6_public_method","InferenceCountPoissonKKGEE","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountPoissonKKGEE","r6_public_method","InferenceCountPoissonKKGEE","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountPoissonKKGEE","r6_public_method","InferenceCountPoissonKKGEE","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceCountPoissonKKGEE","r6_public_method","InferenceCountPoissonKKGEE","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountPoissonKKGEE","r6_public_method","InferenceCountPoissonKKGEE","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountPoissonKKGEE","r6_public_method","InferenceCountPoissonKKGEE","initialize","InferenceCountPoissonKKGEE","class_local",5,"des_obj;model_formula;smart_cold_start_default;use_rcpp;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountPoissonKKGEE","r6_public_method","InferenceCountPoissonKKGEE","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2633,7 +2633,7 @@
 "InferenceCountQuasiPoisson","r6_public_method","InferenceCountQuasiPoisson","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountQuasiPoisson","r6_public_method","InferenceCountQuasiPoisson","get_supported_estimands","InferenceCountQuasiPoisson","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountQuasiPoisson","r6_public_method","InferenceCountQuasiPoisson","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountQuasiPoisson","r6_public_method","InferenceCountQuasiPoisson","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceCountQuasiPoisson","r6_public_method","InferenceCountQuasiPoisson","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountQuasiPoisson","r6_public_method","InferenceCountQuasiPoisson","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountQuasiPoisson","r6_public_method","InferenceCountQuasiPoisson","initialize","InferenceCountQuasiPoisson","class_local",5,"des_obj;harden;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountQuasiPoisson","r6_public_method","InferenceCountQuasiPoisson","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2670,7 +2670,7 @@
 "InferenceCountRobustPoisson","r6_public_method","InferenceCountRobustPoisson","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountRobustPoisson","r6_public_method","InferenceCountRobustPoisson","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountRobustPoisson","r6_public_method","InferenceCountRobustPoisson","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountRobustPoisson","r6_public_method","InferenceCountRobustPoisson","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceCountRobustPoisson","r6_public_method","InferenceCountRobustPoisson","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountRobustPoisson","r6_public_method","InferenceCountRobustPoisson","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountRobustPoisson","r6_public_method","InferenceCountRobustPoisson","initialize","InferenceCountRobustPoisson","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountRobustPoisson","r6_public_method","InferenceCountRobustPoisson","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2710,7 +2710,7 @@
 "InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","initialize","InferenceCountZeroInflatedNegBin","class_local",7,"des_obj;model_formula;model_formula_zero;optimization_alg;smart_cold_start_default;use_rcpp;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2750,7 +2750,7 @@
 "InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","get_supported_estimands","InferenceCountZeroInflatedPoisson","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","initialize","InferenceCountZeroInflatedPoisson","class_local",7,"des_obj;model_formula;model_formula_zero;optimization_alg;smart_cold_start_default;use_rcpp;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2790,7 +2790,7 @@
 "InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","get_supported_estimands","InferenceIncidBinomialIdentityRiskDiff","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","initialize","InferenceIncidBinomialIdentityRiskDiff","class_local",3,"des_obj;model_formula;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2827,7 +2827,7 @@
 "InferenceIncidCMH","r6_public_method","InferenceIncidCMH","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidCMH","r6_public_method","InferenceIncidCMH","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidCMH","r6_public_method","InferenceIncidCMH","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidCMH","r6_public_method","InferenceIncidCMH","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidCMH","r6_public_method","InferenceIncidCMH","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidCMH","r6_public_method","InferenceIncidCMH","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidCMH","r6_public_method","InferenceIncidCMH","initialize","InferenceIncidCMH","class_local",4,"des_obj;model_formula;se_est_num_vectors;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidCMH","r6_public_method","InferenceIncidCMH","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2863,7 +2863,7 @@
 "InferenceIncidExactBinomial","r6_public_method","InferenceIncidExactBinomial","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidExactBinomial","r6_public_method","InferenceIncidExactBinomial","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidExactBinomial","r6_public_method","InferenceIncidExactBinomial","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidExactBinomial","r6_public_method","InferenceIncidExactBinomial","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidExactBinomial","r6_public_method","InferenceIncidExactBinomial","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidExactBinomial","r6_public_method","InferenceIncidExactBinomial","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidExactBinomial","r6_public_method","InferenceIncidExactBinomial","initialize","InferenceIncidExactBinomial","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidExactBinomial","r6_public_method","InferenceIncidExactBinomial","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2896,7 +2896,7 @@
 "InferenceIncidExactFisher","r6_public_method","InferenceIncidExactFisher","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidExactFisher","r6_public_method","InferenceIncidExactFisher","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidExactFisher","r6_public_method","InferenceIncidExactFisher","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidExactFisher","r6_public_method","InferenceIncidExactFisher","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidExactFisher","r6_public_method","InferenceIncidExactFisher","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidExactFisher","r6_public_method","InferenceIncidExactFisher","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidExactFisher","r6_public_method","InferenceIncidExactFisher","initialize","InferenceIncidExactFisher","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidExactFisher","r6_public_method","InferenceIncidExactFisher","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2929,7 +2929,7 @@
 "InferenceIncidExactZhang","r6_public_method","InferenceIncidExactZhang","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidExactZhang","r6_public_method","InferenceIncidExactZhang","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidExactZhang","r6_public_method","InferenceIncidExactZhang","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidExactZhang","r6_public_method","InferenceIncidExactZhang","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidExactZhang","r6_public_method","InferenceIncidExactZhang","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidExactZhang","r6_public_method","InferenceIncidExactZhang","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidExactZhang","r6_public_method","InferenceIncidExactZhang","initialize","InferenceIncidExactZhang","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidExactZhang","r6_public_method","InferenceIncidExactZhang","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2963,7 +2963,7 @@
 "InferenceIncidExtendedRobins","r6_public_method","InferenceIncidExtendedRobins","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidExtendedRobins","r6_public_method","InferenceIncidExtendedRobins","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidExtendedRobins","r6_public_method","InferenceIncidExtendedRobins","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidExtendedRobins","r6_public_method","InferenceIncidExtendedRobins","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidExtendedRobins","r6_public_method","InferenceIncidExtendedRobins","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidExtendedRobins","r6_public_method","InferenceIncidExtendedRobins","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidExtendedRobins","r6_public_method","InferenceIncidExtendedRobins","initialize","InferenceIncidExtendedRobins","class_local",3,"des_obj;model_formula;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidExtendedRobins","r6_public_method","InferenceIncidExtendedRobins","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3000,7 +3000,7 @@
 "InferenceIncidGCompRiskDiff","r6_public_method","InferenceIncidGCompRiskDiff","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidGCompRiskDiff","r6_public_method","InferenceIncidGCompRiskDiff","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidGCompRiskDiff","r6_public_method","InferenceIncidGCompRiskDiff","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidGCompRiskDiff","r6_public_method","InferenceIncidGCompRiskDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidGCompRiskDiff","r6_public_method","InferenceIncidGCompRiskDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidGCompRiskDiff","r6_public_method","InferenceIncidGCompRiskDiff","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidGCompRiskDiff","r6_public_method","InferenceIncidGCompRiskDiff","initialize","InferenceIncidGCompRiskDiff","class_local",5,"des_obj;model_formula;prob_clip_eps;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidGCompRiskDiff","r6_public_method","InferenceIncidGCompRiskDiff","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3037,7 +3037,7 @@
 "InferenceIncidGCompRiskRatio","r6_public_method","InferenceIncidGCompRiskRatio","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidGCompRiskRatio","r6_public_method","InferenceIncidGCompRiskRatio","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidGCompRiskRatio","r6_public_method","InferenceIncidGCompRiskRatio","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidGCompRiskRatio","r6_public_method","InferenceIncidGCompRiskRatio","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidGCompRiskRatio","r6_public_method","InferenceIncidGCompRiskRatio","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidGCompRiskRatio","r6_public_method","InferenceIncidGCompRiskRatio","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidGCompRiskRatio","r6_public_method","InferenceIncidGCompRiskRatio","initialize","InferenceIncidGCompRiskRatio","class_local",5,"des_obj;model_formula;prob_clip_eps;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidGCompRiskRatio","r6_public_method","InferenceIncidGCompRiskRatio","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3077,7 +3077,7 @@
 "InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
-"InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",FALSE
+"InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","get_treatment","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","initialize","InferenceIncidKKCondLogitGLMMIVWC","class_local",9,"des_obj;max_abs_log_sigma;max_abs_reasonable_coef;max_abs_reasonable_se;max_abs_reasonable_treatment_coef;model_formula;optimization_alg;smart_cold_start_default;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3117,7 +3117,7 @@
 "InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","initialize","InferenceIncidKKCondLogitGLMMOneLik","class_local",9,"des_obj;max_abs_log_sigma;max_abs_reasonable_coef;max_abs_reasonable_se;max_abs_reasonable_treatment_coef;model_formula;optimization_alg;smart_cold_start_default;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3154,7 +3154,7 @@
 "InferenceIncidKKCondLogitIVWC","r6_public_method","InferenceIncidKKCondLogitIVWC","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceIncidKKCondLogitIVWC","r6_public_method","InferenceIncidKKCondLogitIVWC","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceIncidKKCondLogitIVWC","r6_public_method","InferenceIncidKKCondLogitIVWC","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
-"InferenceIncidKKCondLogitIVWC","r6_public_method","InferenceIncidKKCondLogitIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",FALSE
+"InferenceIncidKKCondLogitIVWC","r6_public_method","InferenceIncidKKCondLogitIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceIncidKKCondLogitIVWC","r6_public_method","InferenceIncidKKCondLogitIVWC","get_treatment","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceIncidKKCondLogitIVWC","r6_public_method","InferenceIncidKKCondLogitIVWC","initialize","InferenceIncidKKCondLogitIVWC","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitIVWC","r6_public_method","InferenceIncidKKCondLogitIVWC","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3194,7 +3194,7 @@
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","initialize","InferenceIncidKKCondLogitOneLik","class_local",5,"des_obj;max_abs_reasonable_treatment_coef;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3231,7 +3231,7 @@
 "InferenceIncidKKGCompRiskDiff","r6_public_method","InferenceIncidKKGCompRiskDiff","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGCompRiskDiff","r6_public_method","InferenceIncidKKGCompRiskDiff","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGCompRiskDiff","r6_public_method","InferenceIncidKKGCompRiskDiff","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidKKGCompRiskDiff","r6_public_method","InferenceIncidKKGCompRiskDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidKKGCompRiskDiff","r6_public_method","InferenceIncidKKGCompRiskDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGCompRiskDiff","r6_public_method","InferenceIncidKKGCompRiskDiff","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGCompRiskDiff","r6_public_method","InferenceIncidKKGCompRiskDiff","initialize","InferenceIncidKKGCompRiskDiff","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGCompRiskDiff","r6_public_method","InferenceIncidKKGCompRiskDiff","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3268,7 +3268,7 @@
 "InferenceIncidKKGCompRiskRatio","r6_public_method","InferenceIncidKKGCompRiskRatio","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGCompRiskRatio","r6_public_method","InferenceIncidKKGCompRiskRatio","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGCompRiskRatio","r6_public_method","InferenceIncidKKGCompRiskRatio","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidKKGCompRiskRatio","r6_public_method","InferenceIncidKKGCompRiskRatio","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidKKGCompRiskRatio","r6_public_method","InferenceIncidKKGCompRiskRatio","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGCompRiskRatio","r6_public_method","InferenceIncidKKGCompRiskRatio","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGCompRiskRatio","r6_public_method","InferenceIncidKKGCompRiskRatio","initialize","InferenceIncidKKGCompRiskRatio","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGCompRiskRatio","r6_public_method","InferenceIncidKKGCompRiskRatio","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3305,7 +3305,7 @@
 "InferenceIncidKKGEE","r6_public_method","InferenceIncidKKGEE","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGEE","r6_public_method","InferenceIncidKKGEE","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGEE","r6_public_method","InferenceIncidKKGEE","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidKKGEE","r6_public_method","InferenceIncidKKGEE","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidKKGEE","r6_public_method","InferenceIncidKKGEE","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGEE","r6_public_method","InferenceIncidKKGEE","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGEE","r6_public_method","InferenceIncidKKGEE","initialize","InferenceIncidKKGEE","class_local",5,"des_obj;model_formula;smart_cold_start_default;use_rcpp;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGEE","r6_public_method","InferenceIncidKKGEE","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3342,7 +3342,7 @@
 "InferenceIncidKKModifiedPoisson","r6_public_method","InferenceIncidKKModifiedPoisson","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKModifiedPoisson","r6_public_method","InferenceIncidKKModifiedPoisson","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKModifiedPoisson","r6_public_method","InferenceIncidKKModifiedPoisson","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidKKModifiedPoisson","r6_public_method","InferenceIncidKKModifiedPoisson","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidKKModifiedPoisson","r6_public_method","InferenceIncidKKModifiedPoisson","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKModifiedPoisson","r6_public_method","InferenceIncidKKModifiedPoisson","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKModifiedPoisson","r6_public_method","InferenceIncidKKModifiedPoisson","initialize","InferenceIncidKKModifiedPoisson","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKModifiedPoisson","r6_public_method","InferenceIncidKKModifiedPoisson","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3379,7 +3379,7 @@
 "InferenceIncidKKNewcombeRiskDiff","r6_public_method","InferenceIncidKKNewcombeRiskDiff","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKNewcombeRiskDiff","r6_public_method","InferenceIncidKKNewcombeRiskDiff","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKNewcombeRiskDiff","r6_public_method","InferenceIncidKKNewcombeRiskDiff","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidKKNewcombeRiskDiff","r6_public_method","InferenceIncidKKNewcombeRiskDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidKKNewcombeRiskDiff","r6_public_method","InferenceIncidKKNewcombeRiskDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKNewcombeRiskDiff","r6_public_method","InferenceIncidKKNewcombeRiskDiff","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKNewcombeRiskDiff","r6_public_method","InferenceIncidKKNewcombeRiskDiff","initialize","InferenceIncidKKNewcombeRiskDiff","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKNewcombeRiskDiff","r6_public_method","InferenceIncidKKNewcombeRiskDiff","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3419,7 +3419,7 @@
 "InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","initialize","InferenceIncidLogBinomial","class_local",6,"des_obj;harden;max_abs_reasonable_coef;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3459,7 +3459,7 @@
 "InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","get_supported_estimands","InferenceIncidLogRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","initialize","InferenceIncidLogRegr","class_local",7,"des_obj;harden;max_abs_reasonable_coef;model_formula;optimization_alg;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3496,7 +3496,7 @@
 "InferenceIncidMiettinenNurminenRiskDiff","r6_public_method","InferenceIncidMiettinenNurminenRiskDiff","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidMiettinenNurminenRiskDiff","r6_public_method","InferenceIncidMiettinenNurminenRiskDiff","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidMiettinenNurminenRiskDiff","r6_public_method","InferenceIncidMiettinenNurminenRiskDiff","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidMiettinenNurminenRiskDiff","r6_public_method","InferenceIncidMiettinenNurminenRiskDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidMiettinenNurminenRiskDiff","r6_public_method","InferenceIncidMiettinenNurminenRiskDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidMiettinenNurminenRiskDiff","r6_public_method","InferenceIncidMiettinenNurminenRiskDiff","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidMiettinenNurminenRiskDiff","r6_public_method","InferenceIncidMiettinenNurminenRiskDiff","initialize","InferenceIncidMiettinenNurminenRiskDiff","class_local",3,"des_obj;model_formula;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidMiettinenNurminenRiskDiff","r6_public_method","InferenceIncidMiettinenNurminenRiskDiff","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3536,7 +3536,7 @@
 "InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","initialize","InferenceIncidModifiedPoisson","class_local",7,"des_obj;harden;max_abs_reasonable_coef;max_abs_reasonable_linear_predictor;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3573,7 +3573,7 @@
 "InferenceIncidNewcombeRiskDiff","r6_public_method","InferenceIncidNewcombeRiskDiff","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidNewcombeRiskDiff","r6_public_method","InferenceIncidNewcombeRiskDiff","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidNewcombeRiskDiff","r6_public_method","InferenceIncidNewcombeRiskDiff","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidNewcombeRiskDiff","r6_public_method","InferenceIncidNewcombeRiskDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidNewcombeRiskDiff","r6_public_method","InferenceIncidNewcombeRiskDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidNewcombeRiskDiff","r6_public_method","InferenceIncidNewcombeRiskDiff","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidNewcombeRiskDiff","r6_public_method","InferenceIncidNewcombeRiskDiff","initialize","InferenceIncidNewcombeRiskDiff","class_local",3,"des_obj;model_formula;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidNewcombeRiskDiff","r6_public_method","InferenceIncidNewcombeRiskDiff","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3613,7 +3613,7 @@
 "InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","initialize","InferenceIncidProbitRegr","class_local",7,"des_obj;harden;max_abs_reasonable_coef;model_formula;optimization_alg;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3650,7 +3650,7 @@
 "InferenceIncidRiskDiff","r6_public_method","InferenceIncidRiskDiff","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidRiskDiff","r6_public_method","InferenceIncidRiskDiff","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidRiskDiff","r6_public_method","InferenceIncidRiskDiff","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidRiskDiff","r6_public_method","InferenceIncidRiskDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidRiskDiff","r6_public_method","InferenceIncidRiskDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidRiskDiff","r6_public_method","InferenceIncidRiskDiff","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidRiskDiff","r6_public_method","InferenceIncidRiskDiff","initialize","InferenceIncidRiskDiff","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidRiskDiff","r6_public_method","InferenceIncidRiskDiff","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3687,7 +3687,7 @@
 "InferenceIncidWald","r6_public_method","InferenceIncidWald","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidWald","r6_public_method","InferenceIncidWald","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidWald","r6_public_method","InferenceIncidWald","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidWald","r6_public_method","InferenceIncidWald","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceIncidWald","r6_public_method","InferenceIncidWald","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidWald","r6_public_method","InferenceIncidWald","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidWald","r6_public_method","InferenceIncidWald","initialize","InferenceIncidWald","class_local",3,"des_obj;model_formula;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidWald","r6_public_method","InferenceIncidWald","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3727,7 +3727,7 @@
 "InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","initialize","InferenceOrdinalAdjCatLogitRegr","class_local",5,"des_obj;harden;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3767,7 +3767,7 @@
 "InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","initialize","InferenceOrdinalCauchitRegr","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3807,7 +3807,7 @@
 "InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","initialize","InferenceOrdinalCloglogRegr","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3847,7 +3847,7 @@
 "InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","initialize","InferenceOrdinalContRatioRegr","class_local",5,"des_obj;harden;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3884,7 +3884,7 @@
 "InferenceOrdinalGCompMeanDiff","r6_public_method","InferenceOrdinalGCompMeanDiff","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalGCompMeanDiff","r6_public_method","InferenceOrdinalGCompMeanDiff","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalGCompMeanDiff","r6_public_method","InferenceOrdinalGCompMeanDiff","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalGCompMeanDiff","r6_public_method","InferenceOrdinalGCompMeanDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalGCompMeanDiff","r6_public_method","InferenceOrdinalGCompMeanDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalGCompMeanDiff","r6_public_method","InferenceOrdinalGCompMeanDiff","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalGCompMeanDiff","r6_public_method","InferenceOrdinalGCompMeanDiff","initialize","InferenceOrdinalGCompMeanDiff","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalGCompMeanDiff","r6_public_method","InferenceOrdinalGCompMeanDiff","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3921,7 +3921,7 @@
 "InferenceOrdinalJonckheereTerpstraTest","r6_public_method","InferenceOrdinalJonckheereTerpstraTest","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalJonckheereTerpstraTest","r6_public_method","InferenceOrdinalJonckheereTerpstraTest","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalJonckheereTerpstraTest","r6_public_method","InferenceOrdinalJonckheereTerpstraTest","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalJonckheereTerpstraTest","r6_public_method","InferenceOrdinalJonckheereTerpstraTest","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalJonckheereTerpstraTest","r6_public_method","InferenceOrdinalJonckheereTerpstraTest","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalJonckheereTerpstraTest","r6_public_method","InferenceOrdinalJonckheereTerpstraTest","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalJonckheereTerpstraTest","r6_public_method","InferenceOrdinalJonckheereTerpstraTest","initialize","InferenceOrdinalJonckheereTerpstraTest","class_local",3,"des_obj;model_formula;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalJonckheereTerpstraTest","r6_public_method","InferenceOrdinalJonckheereTerpstraTest","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3958,7 +3958,7 @@
 "InferenceOrdinalKKCLMM","r6_public_method","InferenceOrdinalKKCLMM","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCLMM","r6_public_method","InferenceOrdinalKKCLMM","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCLMM","r6_public_method","InferenceOrdinalKKCLMM","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalKKCLMM","r6_public_method","InferenceOrdinalKKCLMM","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalKKCLMM","r6_public_method","InferenceOrdinalKKCLMM","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCLMM","r6_public_method","InferenceOrdinalKKCLMM","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCLMM","r6_public_method","InferenceOrdinalKKCLMM","initialize","InferenceOrdinalKKCLMM","class_local",5,"des_obj;model_formula;smart_cold_start_default;use_rcpp;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCLMM","r6_public_method","InferenceOrdinalKKCLMM","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3995,7 +3995,7 @@
 "InferenceOrdinalKKCLMMCauchit","r6_public_method","InferenceOrdinalKKCLMMCauchit","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCLMMCauchit","r6_public_method","InferenceOrdinalKKCLMMCauchit","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCLMMCauchit","r6_public_method","InferenceOrdinalKKCLMMCauchit","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalKKCLMMCauchit","r6_public_method","InferenceOrdinalKKCLMMCauchit","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalKKCLMMCauchit","r6_public_method","InferenceOrdinalKKCLMMCauchit","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCLMMCauchit","r6_public_method","InferenceOrdinalKKCLMMCauchit","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCLMMCauchit","r6_public_method","InferenceOrdinalKKCLMMCauchit","initialize","InferenceOrdinalKKCLMMCauchit","class_local",5,"des_obj;model_formula;smart_cold_start_default;use_rcpp;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCLMMCauchit","r6_public_method","InferenceOrdinalKKCLMMCauchit","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4032,7 +4032,7 @@
 "InferenceOrdinalKKCLMMCloglog","r6_public_method","InferenceOrdinalKKCLMMCloglog","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCLMMCloglog","r6_public_method","InferenceOrdinalKKCLMMCloglog","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCLMMCloglog","r6_public_method","InferenceOrdinalKKCLMMCloglog","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalKKCLMMCloglog","r6_public_method","InferenceOrdinalKKCLMMCloglog","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalKKCLMMCloglog","r6_public_method","InferenceOrdinalKKCLMMCloglog","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCLMMCloglog","r6_public_method","InferenceOrdinalKKCLMMCloglog","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCLMMCloglog","r6_public_method","InferenceOrdinalKKCLMMCloglog","initialize","InferenceOrdinalKKCLMMCloglog","class_local",5,"des_obj;model_formula;smart_cold_start_default;use_rcpp;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCLMMCloglog","r6_public_method","InferenceOrdinalKKCLMMCloglog","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4069,7 +4069,7 @@
 "InferenceOrdinalKKCLMMProbit","r6_public_method","InferenceOrdinalKKCLMMProbit","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCLMMProbit","r6_public_method","InferenceOrdinalKKCLMMProbit","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCLMMProbit","r6_public_method","InferenceOrdinalKKCLMMProbit","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalKKCLMMProbit","r6_public_method","InferenceOrdinalKKCLMMProbit","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalKKCLMMProbit","r6_public_method","InferenceOrdinalKKCLMMProbit","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCLMMProbit","r6_public_method","InferenceOrdinalKKCLMMProbit","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCLMMProbit","r6_public_method","InferenceOrdinalKKCLMMProbit","initialize","InferenceOrdinalKKCLMMProbit","class_local",5,"des_obj;model_formula;smart_cold_start_default;use_rcpp;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCLMMProbit","r6_public_method","InferenceOrdinalKKCLMMProbit","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4106,7 +4106,7 @@
 "InferenceOrdinalKKCondAdjCatLogitRegr","r6_public_method","InferenceOrdinalKKCondAdjCatLogitRegr","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCondAdjCatLogitRegr","r6_public_method","InferenceOrdinalKKCondAdjCatLogitRegr","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCondAdjCatLogitRegr","r6_public_method","InferenceOrdinalKKCondAdjCatLogitRegr","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalKKCondAdjCatLogitRegr","r6_public_method","InferenceOrdinalKKCondAdjCatLogitRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalKKCondAdjCatLogitRegr","r6_public_method","InferenceOrdinalKKCondAdjCatLogitRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCondAdjCatLogitRegr","r6_public_method","InferenceOrdinalKKCondAdjCatLogitRegr","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCondAdjCatLogitRegr","r6_public_method","InferenceOrdinalKKCondAdjCatLogitRegr","initialize","InferenceOrdinalKKCondAdjCatLogitRegr","class_local",5,"des_obj;harden;model_formula;smart_cold_start_default;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCondAdjCatLogitRegr","r6_public_method","InferenceOrdinalKKCondAdjCatLogitRegr","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4143,7 +4143,7 @@
 "InferenceOrdinalKKGEE","r6_public_method","InferenceOrdinalKKGEE","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKGEE","r6_public_method","InferenceOrdinalKKGEE","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKGEE","r6_public_method","InferenceOrdinalKKGEE","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalKKGEE","r6_public_method","InferenceOrdinalKKGEE","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalKKGEE","r6_public_method","InferenceOrdinalKKGEE","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKGEE","r6_public_method","InferenceOrdinalKKGEE","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKGEE","r6_public_method","InferenceOrdinalKKGEE","initialize","InferenceOrdinalKKGEE","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKGEE","r6_public_method","InferenceOrdinalKKGEE","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4183,7 +4183,7 @@
 "InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","initialize","InferenceOrdinalKKGLMM","class_local",5,"des_obj;model_formula;smart_cold_start_default;use_rcpp;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4223,7 +4223,7 @@
 "InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","initialize","InferenceOrdinalOrderedProbitRegr","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4260,7 +4260,7 @@
 "InferenceOrdinalPairedSignTest","r6_public_method","InferenceOrdinalPairedSignTest","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPairedSignTest","r6_public_method","InferenceOrdinalPairedSignTest","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPairedSignTest","r6_public_method","InferenceOrdinalPairedSignTest","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalPairedSignTest","r6_public_method","InferenceOrdinalPairedSignTest","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalPairedSignTest","r6_public_method","InferenceOrdinalPairedSignTest","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPairedSignTest","r6_public_method","InferenceOrdinalPairedSignTest","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPairedSignTest","r6_public_method","InferenceOrdinalPairedSignTest","initialize","InferenceOrdinalPairedSignTest","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPairedSignTest","r6_public_method","InferenceOrdinalPairedSignTest","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4298,7 +4298,7 @@
 "InferenceOrdinalPartialProportionalOddsRegr","r6_public_method","InferenceOrdinalPartialProportionalOddsRegr","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPartialProportionalOddsRegr","r6_public_method","InferenceOrdinalPartialProportionalOddsRegr","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPartialProportionalOddsRegr","r6_public_method","InferenceOrdinalPartialProportionalOddsRegr","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalPartialProportionalOddsRegr","r6_public_method","InferenceOrdinalPartialProportionalOddsRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalPartialProportionalOddsRegr","r6_public_method","InferenceOrdinalPartialProportionalOddsRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPartialProportionalOddsRegr","r6_public_method","InferenceOrdinalPartialProportionalOddsRegr","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPartialProportionalOddsRegr","r6_public_method","InferenceOrdinalPartialProportionalOddsRegr","initialize","InferenceOrdinalPartialProportionalOddsRegr","class_local",6,"des_obj;harden;model_formula;nonparallel;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPartialProportionalOddsRegr","r6_public_method","InferenceOrdinalPartialProportionalOddsRegr","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4338,7 +4338,7 @@
 "InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","initialize","InferenceOrdinalPropOddsRegr","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4377,7 +4377,7 @@
 "InferenceOrdinalRidit","r6_public_method","InferenceOrdinalRidit","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalRidit","r6_public_method","InferenceOrdinalRidit","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalRidit","r6_public_method","InferenceOrdinalRidit","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalRidit","r6_public_method","InferenceOrdinalRidit","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalRidit","r6_public_method","InferenceOrdinalRidit","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalRidit","r6_public_method","InferenceOrdinalRidit","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalRidit","r6_public_method","InferenceOrdinalRidit","initialize","InferenceOrdinalRidit","class_local",5,"des_obj;max_resample_attempts;model_formula;reference;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalRidit","r6_public_method","InferenceOrdinalRidit","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4417,7 +4417,7 @@
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","initialize","InferenceOrdinalStereotypeLogitRegr","class_local",5,"des_obj;harden;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4457,7 +4457,7 @@
 "InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","get_supported_estimands","InferencePropBetaRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","initialize","InferencePropBetaRegr","class_local",5,"des_obj;model_formula;optimization_alg;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4495,7 +4495,7 @@
 "InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","initialize","InferencePropFractionalLogit","class_local",5,"des_obj;harden;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4532,7 +4532,7 @@
 "InferencePropGCompMeanDiff","r6_public_method","InferencePropGCompMeanDiff","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropGCompMeanDiff","r6_public_method","InferencePropGCompMeanDiff","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropGCompMeanDiff","r6_public_method","InferencePropGCompMeanDiff","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferencePropGCompMeanDiff","r6_public_method","InferencePropGCompMeanDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferencePropGCompMeanDiff","r6_public_method","InferencePropGCompMeanDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropGCompMeanDiff","r6_public_method","InferencePropGCompMeanDiff","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropGCompMeanDiff","r6_public_method","InferencePropGCompMeanDiff","initialize","InferencePropGCompMeanDiff","class_local",9,"des_obj;harden;max_resample_attempts;model_formula;prob_clip_eps;prob_clip_strong_eps;smart_cold_start_default;variance_fallback_methods;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropGCompMeanDiff","r6_public_method","InferencePropGCompMeanDiff","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4569,7 +4569,7 @@
 "InferencePropKKGEE","r6_public_method","InferencePropKKGEE","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropKKGEE","r6_public_method","InferencePropKKGEE","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropKKGEE","r6_public_method","InferencePropKKGEE","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferencePropKKGEE","r6_public_method","InferencePropKKGEE","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferencePropKKGEE","r6_public_method","InferencePropKKGEE","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropKKGEE","r6_public_method","InferencePropKKGEE","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropKKGEE","r6_public_method","InferencePropKKGEE","initialize","InferencePropKKGEE","class_local",5,"des_obj;model_formula;smart_cold_start_default;use_rcpp;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropKKGEE","r6_public_method","InferencePropKKGEE","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4609,7 +4609,7 @@
 "InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","initialize","InferencePropKKGLMM","class_local",8,"des_obj;max_abs_log_sigma;max_abs_reasonable_coef;max_abs_reasonable_treatment_coef;model_formula;optimization_alg;smart_cold_start_default;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4646,7 +4646,7 @@
 "InferencePropKKQuantileRegrIVWC","r6_public_method","InferencePropKKQuantileRegrIVWC","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferencePropKKQuantileRegrIVWC","r6_public_method","InferencePropKKQuantileRegrIVWC","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferencePropKKQuantileRegrIVWC","r6_public_method","InferencePropKKQuantileRegrIVWC","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
-"InferencePropKKQuantileRegrIVWC","r6_public_method","InferencePropKKQuantileRegrIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",FALSE
+"InferencePropKKQuantileRegrIVWC","r6_public_method","InferencePropKKQuantileRegrIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferencePropKKQuantileRegrIVWC","r6_public_method","InferencePropKKQuantileRegrIVWC","get_treatment","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferencePropKKQuantileRegrIVWC","r6_public_method","InferencePropKKQuantileRegrIVWC","initialize","InferencePropKKQuantileRegrIVWC","class_local",5,"des_obj;model_formula;smart_cold_start_default;tau;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropKKQuantileRegrIVWC","r6_public_method","InferencePropKKQuantileRegrIVWC","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4683,7 +4683,7 @@
 "InferencePropKKQuantileRegrOneLik","r6_public_method","InferencePropKKQuantileRegrOneLik","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropKKQuantileRegrOneLik","r6_public_method","InferencePropKKQuantileRegrOneLik","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropKKQuantileRegrOneLik","r6_public_method","InferencePropKKQuantileRegrOneLik","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferencePropKKQuantileRegrOneLik","r6_public_method","InferencePropKKQuantileRegrOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferencePropKKQuantileRegrOneLik","r6_public_method","InferencePropKKQuantileRegrOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropKKQuantileRegrOneLik","r6_public_method","InferencePropKKQuantileRegrOneLik","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropKKQuantileRegrOneLik","r6_public_method","InferencePropKKQuantileRegrOneLik","initialize","InferencePropKKQuantileRegrOneLik","class_local",4,"des_obj;model_formula;tau;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropKKQuantileRegrOneLik","r6_public_method","InferencePropKKQuantileRegrOneLik","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4720,7 +4720,7 @@
 "InferencePropQuantileRegr","r6_public_method","InferencePropQuantileRegr","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropQuantileRegr","r6_public_method","InferencePropQuantileRegr","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropQuantileRegr","r6_public_method","InferencePropQuantileRegr","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferencePropQuantileRegr","r6_public_method","InferencePropQuantileRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferencePropQuantileRegr","r6_public_method","InferencePropQuantileRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropQuantileRegr","r6_public_method","InferencePropQuantileRegr","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropQuantileRegr","r6_public_method","InferencePropQuantileRegr","initialize","InferencePropQuantileRegr","class_local",4,"des_obj;model_formula;tau;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropQuantileRegr","r6_public_method","InferencePropQuantileRegr","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4760,7 +4760,7 @@
 "InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","get_supported_estimands","InferencePropZeroOneInflatedBetaRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","initialize","InferencePropZeroOneInflatedBetaRegr","class_local",5,"des_obj;model_formula;model_formula_zero_one;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4796,7 +4796,7 @@
 "InferenceRandCustom","r6_public_method","InferenceRandCustom","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceRandCustom","r6_public_method","InferenceRandCustom","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceRandCustom","r6_public_method","InferenceRandCustom","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceRandCustom","r6_public_method","InferenceRandCustom","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceRandCustom","r6_public_method","InferenceRandCustom","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceRandCustom","r6_public_method","InferenceRandCustom","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceRandCustom","r6_public_method","InferenceRandCustom","initialize","InferenceRandCustom","class_local",4,"custom_randomization_statistic_cpp;custom_randomization_statistic_function;des_obj;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceRandCustom","r6_public_method","InferenceRandCustom","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4839,7 +4839,7 @@
 "InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","initialize","InferenceSurvivalCoxPHRegr","class_local",5,"des_obj;model_formula;smart_cold_start_default;use_rcpp;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4879,7 +4879,7 @@
 "InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","initialize","InferenceSurvivalDepCensTransformRegr","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4916,7 +4916,7 @@
 "InferenceSurvivalGehanWilcox","r6_public_method","InferenceSurvivalGehanWilcox","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGehanWilcox","r6_public_method","InferenceSurvivalGehanWilcox","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGehanWilcox","r6_public_method","InferenceSurvivalGehanWilcox","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalGehanWilcox","r6_public_method","InferenceSurvivalGehanWilcox","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalGehanWilcox","r6_public_method","InferenceSurvivalGehanWilcox","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGehanWilcox","r6_public_method","InferenceSurvivalGehanWilcox","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGehanWilcox","r6_public_method","InferenceSurvivalGehanWilcox","initialize","InferenceSurvivalGehanWilcox","class_local",3,"des_obj;model_formula;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGehanWilcox","r6_public_method","InferenceSurvivalGehanWilcox","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4953,7 +4953,7 @@
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC","initialize","InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4993,7 +4993,7 @@
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","initialize","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5030,7 +5030,7 @@
 "InferenceSurvivalGLMMWeibullFrailtyNormalIVWC","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalIVWC","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyNormalIVWC","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalIVWC","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyNormalIVWC","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalIVWC","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
-"InferenceSurvivalGLMMWeibullFrailtyNormalIVWC","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",FALSE
+"InferenceSurvivalGLMMWeibullFrailtyNormalIVWC","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyNormalIVWC","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalIVWC","get_treatment","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyNormalIVWC","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalIVWC","initialize","InferenceSurvivalGLMMWeibullFrailtyNormalIVWC","class_local",4,"des_obj;model_formula;optimization_alg;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyNormalIVWC","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalIVWC","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5070,7 +5070,7 @@
 "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","initialize","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","class_local",6,"des_obj;model_formula;optimization_alg;smart_cold_start_default;use_rcpp;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5107,7 +5107,7 @@
 "InferenceSurvivalKKLWACoxPHIVWC","r6_public_method","InferenceSurvivalKKLWACoxPHIVWC","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceSurvivalKKLWACoxPHIVWC","r6_public_method","InferenceSurvivalKKLWACoxPHIVWC","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceSurvivalKKLWACoxPHIVWC","r6_public_method","InferenceSurvivalKKLWACoxPHIVWC","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
-"InferenceSurvivalKKLWACoxPHIVWC","r6_public_method","InferenceSurvivalKKLWACoxPHIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",FALSE
+"InferenceSurvivalKKLWACoxPHIVWC","r6_public_method","InferenceSurvivalKKLWACoxPHIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceSurvivalKKLWACoxPHIVWC","r6_public_method","InferenceSurvivalKKLWACoxPHIVWC","get_treatment","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceSurvivalKKLWACoxPHIVWC","r6_public_method","InferenceSurvivalKKLWACoxPHIVWC","initialize","InferenceSurvivalKKLWACoxPHIVWC","class_local",3,"des_obj;model_formula;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKLWACoxPHIVWC","r6_public_method","InferenceSurvivalKKLWACoxPHIVWC","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5147,7 +5147,7 @@
 "InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","initialize","InferenceSurvivalKKLWACoxPHOneLik","class_local",3,"des_obj;model_formula;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5184,7 +5184,7 @@
 "InferenceSurvivalKKRankRegrIVWC","r6_public_method","InferenceSurvivalKKRankRegrIVWC","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceSurvivalKKRankRegrIVWC","r6_public_method","InferenceSurvivalKKRankRegrIVWC","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceSurvivalKKRankRegrIVWC","r6_public_method","InferenceSurvivalKKRankRegrIVWC","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
-"InferenceSurvivalKKRankRegrIVWC","r6_public_method","InferenceSurvivalKKRankRegrIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",FALSE
+"InferenceSurvivalKKRankRegrIVWC","r6_public_method","InferenceSurvivalKKRankRegrIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceSurvivalKKRankRegrIVWC","r6_public_method","InferenceSurvivalKKRankRegrIVWC","get_treatment","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceSurvivalKKRankRegrIVWC","r6_public_method","InferenceSurvivalKKRankRegrIVWC","initialize","InferenceSurvivalKKRankRegrIVWC","class_local",3,"des_obj;model_formula;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKRankRegrIVWC","r6_public_method","InferenceSurvivalKKRankRegrIVWC","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5221,7 +5221,7 @@
 "InferenceSurvivalKKStratCoxPHIVWC","r6_public_method","InferenceSurvivalKKStratCoxPHIVWC","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceSurvivalKKStratCoxPHIVWC","r6_public_method","InferenceSurvivalKKStratCoxPHIVWC","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceSurvivalKKStratCoxPHIVWC","r6_public_method","InferenceSurvivalKKStratCoxPHIVWC","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
-"InferenceSurvivalKKStratCoxPHIVWC","r6_public_method","InferenceSurvivalKKStratCoxPHIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",FALSE
+"InferenceSurvivalKKStratCoxPHIVWC","r6_public_method","InferenceSurvivalKKStratCoxPHIVWC","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceSurvivalKKStratCoxPHIVWC","r6_public_method","InferenceSurvivalKKStratCoxPHIVWC","get_treatment","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceSurvivalKKStratCoxPHIVWC","r6_public_method","InferenceSurvivalKKStratCoxPHIVWC","initialize","InferenceSurvivalKKStratCoxPHIVWC","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKStratCoxPHIVWC","r6_public_method","InferenceSurvivalKKStratCoxPHIVWC","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5261,7 +5261,7 @@
 "InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","initialize","InferenceSurvivalKKStratCoxPHOneLik","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5298,7 +5298,7 @@
 "InferenceSurvivalKKWeibullMarginal","r6_public_method","InferenceSurvivalKKWeibullMarginal","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKWeibullMarginal","r6_public_method","InferenceSurvivalKKWeibullMarginal","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKWeibullMarginal","r6_public_method","InferenceSurvivalKKWeibullMarginal","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalKKWeibullMarginal","r6_public_method","InferenceSurvivalKKWeibullMarginal","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalKKWeibullMarginal","r6_public_method","InferenceSurvivalKKWeibullMarginal","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKWeibullMarginal","r6_public_method","InferenceSurvivalKKWeibullMarginal","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKWeibullMarginal","r6_public_method","InferenceSurvivalKKWeibullMarginal","initialize","InferenceSurvivalKKWeibullMarginal","class_local",3,"des_obj;model_formula;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKWeibullMarginal","r6_public_method","InferenceSurvivalKKWeibullMarginal","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5335,7 +5335,7 @@
 "InferenceSurvivalKMDiff","r6_public_method","InferenceSurvivalKMDiff","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKMDiff","r6_public_method","InferenceSurvivalKMDiff","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKMDiff","r6_public_method","InferenceSurvivalKMDiff","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalKMDiff","r6_public_method","InferenceSurvivalKMDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalKMDiff","r6_public_method","InferenceSurvivalKMDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKMDiff","r6_public_method","InferenceSurvivalKMDiff","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKMDiff","r6_public_method","InferenceSurvivalKMDiff","initialize","InferenceSurvivalKMDiff","class_local",4,"des_obj;model_formula;smart_cold_start_default;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKMDiff","r6_public_method","InferenceSurvivalKMDiff","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5372,7 +5372,7 @@
 "InferenceSurvivalLogRank","r6_public_method","InferenceSurvivalLogRank","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalLogRank","r6_public_method","InferenceSurvivalLogRank","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalLogRank","r6_public_method","InferenceSurvivalLogRank","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalLogRank","r6_public_method","InferenceSurvivalLogRank","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalLogRank","r6_public_method","InferenceSurvivalLogRank","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalLogRank","r6_public_method","InferenceSurvivalLogRank","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalLogRank","r6_public_method","InferenceSurvivalLogRank","initialize","InferenceSurvivalLogRank","class_local",3,"des_obj;model_formula;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalLogRank","r6_public_method","InferenceSurvivalLogRank","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5409,7 +5409,7 @@
 "InferenceSurvivalRestrictedMeanDiff","r6_public_method","InferenceSurvivalRestrictedMeanDiff","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalRestrictedMeanDiff","r6_public_method","InferenceSurvivalRestrictedMeanDiff","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalRestrictedMeanDiff","r6_public_method","InferenceSurvivalRestrictedMeanDiff","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalRestrictedMeanDiff","r6_public_method","InferenceSurvivalRestrictedMeanDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalRestrictedMeanDiff","r6_public_method","InferenceSurvivalRestrictedMeanDiff","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalRestrictedMeanDiff","r6_public_method","InferenceSurvivalRestrictedMeanDiff","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalRestrictedMeanDiff","r6_public_method","InferenceSurvivalRestrictedMeanDiff","initialize","InferenceSurvivalRestrictedMeanDiff","class_local",5,"des_obj;model_formula;smart_cold_start_default;tau;verbose",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalRestrictedMeanDiff","r6_public_method","InferenceSurvivalRestrictedMeanDiff","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5449,7 +5449,7 @@
 "InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","initialize","InferenceSurvivalStratCoxPHRegr","class_local",6,"des_obj;model_formula;optimization_alg;smart_cold_start_default;use_rcpp;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5489,7 +5489,7 @@
 "InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","get_summary","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","get_supported_estimands","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","get_supported_estimate_types","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","initialize","InferenceSurvivalWeibullRegr","class_local",5,"des_obj;model_formula;optimization_alg;smart_cold_start_default;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
