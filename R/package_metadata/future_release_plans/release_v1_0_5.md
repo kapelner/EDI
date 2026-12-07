@@ -15523,7 +15523,10 @@ HEAD `fe6ccc4b`); nothing here was run except the planner dry runs (base R + dat
        v1.0.7 TODO (182-187) or is accepted under that decision.
      - (e) Done in the clone (`$W/steps_3e_4.sh`, log `$W/steps_3e_4.log`): rows and attempt summary copied in,
        `analyze_comprehensive_tests.R` exit 0 (it needed `pacman`, installed from CRAN), NA digest 5,680 rows, prune
-       dry run "no stale error rows". Not yet copied back or committed: held for DECISION-v1.0.5-TODO-205/206.
+       dry run "no stale error rows". Copied back and committed 2026-12-07 after DECISION-v1.0.5-TODO-205/-206/-207:
+       the four tables, attempt summary, NA audit, audit baseline, step 4's `path_audits.html` and defaults CSV, and the
+       step 5 reports (Python: the quiet-host portable run). The six canonical CSVs (gitignored, 15 GB) copied into
+       `R/package_tests/`; `$W/provenance.tar.xz` holds the sidecars and `c/logs/`.
      - Step 4: passed by ruling 2026-12-06 (DECISION-v1.0.5-TODO-206, option 1): compare `RESULT: PASS` with the new
        allowlist rows, unfiltered and restricted to the baseline's cells; silent NAs in v1.0.7-TODO-189-206.
      - Step 5: passed by ruling 2026-12-06 (DECISION-v1.0.5-TODO-207, option 2): both compares `RESULT: PASS` with
