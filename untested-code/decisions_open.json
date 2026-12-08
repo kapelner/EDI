@@ -1,16 +1,1 @@
-{
- "untested-code-d3a851b63": {
-  "first_seen": "2026-12-02T07:29:30+00:00",
-  "key": "intended",
-  "last_seen": "2026-12-02T07:29:30+00:00",
-  "text": "Intentionally untested? `R/EDI/R/simulations_framework.R:980-1002` (run) [unt-46538ab7ff44]: This is SimulationFramework$run()'s mirai backend set-up. It starts mirai daemons with ensure_mirai_daemons(), sizes the pool and on exit either restores or shuts down the pool (mirai::daemons(0)). It runs only when num_cores > 1 and either the platform is not unix or mirai was already used in the session. On Linux CI that means a real daemon pool, and the audit policy forbids starting one (CI ski If so, add `unt-46538ab7ff44` to `R/package_metadata/audits/untested_code_allowlist.csv` with a reason that starts with an open release TODO.",
-  "unit": "unt-46538ab7ff44"
- },
- "untested-code-d47d60611": {
-  "first_seen": "2026-12-02T07:29:30+00:00",
-  "key": "intended",
-  "last_seen": "2026-12-02T07:29:30+00:00",
-  "text": "Intentionally untested? `R/EDI/R/simulations_framework.R:1586-1619` (run) [unt-579c3fb5f764]: This block pushes the simulation cell states to live mirai daemons, and on exit removes them from those daemons. It only runs when use_mirai_backend is TRUE. On unix that needs num_cores > 1, an earlier mirai use in the session (otherwise the fork-cluster path is taken), mirai installed and real daemons started. The audit policy forbids starting mirai daemons and CI skips real-daemon tests, so thi If so, add `unt-579c3fb5f764` to `R/package_metadata/audits/untested_code_allowlist.csv` with a reason that starts with an open release TODO.",
-  "unit": "unt-579c3fb5f764"
- }
-}
+{}

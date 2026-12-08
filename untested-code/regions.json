@@ -37,22 +37,6 @@
   "last_attempt": "2026-12-02T07:23:15+00:00",
   "status": "intended"
  },
- "unt-5fbb4e08e81c": {
-  "attempts": 1,
-  "file": "R/EDI/R/design_abstract.R",
-  "fn": "initialize",
-  "last_attempt": "2026-12-02T07:23:15+00:00",
-  "status": "proposed",
-  "test_file": "R/package_tests/testthat_bulk/test-design-ordinal-levels-constructor-validation-contracts.R"
- },
- "unt-653ce189bfd5": {
-  "attempts": 1,
-  "file": "R/EDI/R/inference_all_abstract.R",
-  "fn": "get_summary",
-  "last_attempt": "2026-12-02T07:23:15+00:00",
-  "status": "proposed",
-  "test_file": "R/package_tests/testthat_bulk/test-get-summary-prints-fitted-model-summary-reference.R"
- },
  "unt-7c160aef4915": {
   "attempts": 1,
   "file": "R/EDI/R/inference_all_simple_mean_diff_pooled_var.R",
@@ -60,38 +44,6 @@
   "last_attempt": "2026-12-02T07:23:15+00:00",
   "last_reason": "an expectation failed (a wrong test, or a bug to report as `bug`): Expected `priv$cached_values$beta_hat_T` to be identical to NA_real_. Differences: target is NULL, current is numeric",
   "status": "failed"
- },
- "unt-9c058494cc6e": {
-  "attempts": 1,
-  "file": "R/EDI/R/inference_all_abstract_rand.R",
-  "fn": "approximate_randomization_distribution_beta_hat_T",
-  "last_attempt": "2026-12-02T07:23:15+00:00",
-  "status": "proposed",
-  "test_file": "R/package_tests/testthat_bulk/test-rand-fast-path-failure-rethrows-or-warns-once-and-falls-back-reference.R"
- },
- "unt-a41ea5821d23": {
-  "attempts": 1,
-  "file": "R/EDI/R/inference_all_abstract_non_param_boot.R",
-  "fn": "approximate_bootstrap_distribution_beta_hat_T",
-  "last_attempt": "2026-12-02T07:23:15+00:00",
-  "status": "proposed",
-  "test_file": "R/package_tests/testthat_bulk/test-nonparam-bootstrap-warmup-guard-reusable-worker-falls-back-to-serial-reference.R"
- },
- "unt-b1180b80dcf6": {
-  "attempts": 1,
-  "file": "R/EDI/R/globals.R",
-  "fn": "unset_num_cores",
-  "last_attempt": "2026-12-02T07:23:15+00:00",
-  "status": "proposed",
-  "test_file": "R/package_tests/testthat_bulk/test-unset-num-cores-clears-mirai-state-contracts.R"
- },
- "unt-eb34e4ff823f": {
-  "attempts": 1,
-  "file": "R/EDI/R/inference_survival_gehan_wilcox.R",
-  "fn": "compute_asymp_two_sided_pval",
-  "last_attempt": "2026-12-02T07:23:15+00:00",
-  "status": "proposed",
-  "test_file": "R/package_tests/testthat_bulk/test-gehan-wilcox-zero-score-variance-survdiff-fallback-reference.R"
  },
  "unt-ec09e6abae20": {
   "file": "R/EDI/R/simulations_framework.R",
