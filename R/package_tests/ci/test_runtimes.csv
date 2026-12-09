@@ -66,6 +66,7 @@ R/package_tests/testthat_bulk/test-beta-regression-fisher-information-is-observe
 R/package_tests/testthat_bulk/test-beta-regression-likelihood-spec-exact-field-lookup.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-beta-regression-with-var-kernel-betareg-vcov-information-fixed-coefficients-and-flags-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-beta-weighted-constrained-likelihood-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-betareg-calls-fit-without-partial-start.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-binary-match-structure-singular-covariance-mahalanobis-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-binomial-and-kk-glmm-standard-error-paths-match-wald-interval.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-binomial-identity-intercept-only-resampling-boundary-hypothesis-reference.R,correctness,120,bootstrap
@@ -162,7 +163,9 @@ R/package_tests/testthat_bulk/test-comprehensive-rand-ci-eligibility-reference.R
 R/package_tests/testthat_bulk/test-comprehensive-rand-pvalue-eligibility-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-results-output-directory-override-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-slow-path-rules-naming-schema-and-unknown-class-guards-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-comprehensive-study-merge-replaces-wave-ledger-rows.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-study-planner-reference.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-comprehensive-study-rep-variation-check-allows-lattice-estimates.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-survival-ivwc-rand-selection-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-timeout-resume-cache-classification-contracts.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-watchdog-restart-cap-counts-only-stalls.R,correctness,120,bootstrap
@@ -393,6 +396,7 @@ R/package_tests/testthat_bulk/test-fast-weibull-regression-survreg-intercept-onl
 R/package_tests/testthat_bulk/test-fast-weibull-survreg-fallback-error-message-contracts.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-fast-zero-augmented-poisson-failed-fit-diagnostic-result-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-fast-zero-one-inflated-beta-cpp-input-validation-guards-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-filter-results-to-baseline-cells.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-fixed-and-adaptive-design-contracts.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-fixed-design-add-all-subjects-wrong-row-count-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-fixed-design-constructor-two-arm-and-blocking-validation-guards-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -763,6 +767,7 @@ R/package_tests/testthat_bulk/test-kk21-design-survival-weight-survreg-fallback-
 R/package_tests/testthat_bulk/test-kk21-ordinal-weight-kernel-gc-safety.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-kk21-proportion-speedup-boundary-response-clamped.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-kk21-proportion-speedup-boundary-response-logit.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-kk21-replay-pairs-depend-only-on-responses-and-cutoff.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-kk21-stepwise-beta-negbin-weight-kernel-contract-and-collinearity-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk21-stepwise-constant-response-zero-weight-normalisation.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-kk21-stepwise-continuous-and-logistic-weight-kernels-greedy-forward-selection-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -937,6 +942,7 @@ R/package_tests/testthat_bulk/test-ordinal-cloglog-with-var-kernel-polr-covarian
 R/package_tests/testthat_bulk/test-ordinal-cond-clogit-shared-multi-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-ordinal-continuation-ratio-randomization-estimate-refit-no-covariates-and-fit-failure-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-ordinal-cumulative-link-and-adjcat-likelihood-tests-available.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-ordinal-cumulative-link-fits-reach-clm-mle-and-ppo-breakdown-keeps-cache.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-cumulative-link-kernels-return-observed-information-only.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-fast-solver-uncentred-covariates-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-fixed-link-kernels-edge-cases-agree.R,correctness,120,bootstrap
@@ -1742,6 +1748,7 @@ R/EDI/tests/testthat/test-onelik-lik-test-wald-fallback.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-openmp-region-time-limit.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-optimal-design-hoisted-allocs.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-optimal-design-search-cpp.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-optimizer-design-exact-tie-one-ulp-invariance.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-ordinal-adj-cat-logit-migration-golden.R,coverage,1.3,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-ordinal-cauchit-fast-atan.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-ordinal-cauchit-level-cache.R,coverage,1,measured_with_30_percent_headroom
@@ -2021,6 +2028,7 @@ R/package_tests/testthat_bulk/test-beta-regression-fisher-information-is-observe
 R/package_tests/testthat_bulk/test-beta-regression-likelihood-spec-exact-field-lookup.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-beta-regression-with-var-kernel-betareg-vcov-information-fixed-coefficients-and-flags-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-beta-weighted-constrained-likelihood-reference.R,coverage,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-betareg-calls-fit-without-partial-start.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-binary-match-structure-singular-covariance-mahalanobis-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-binomial-and-kk-glmm-standard-error-paths-match-wald-interval.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-binomial-identity-intercept-only-resampling-boundary-hypothesis-reference.R,coverage,240,bootstrap
@@ -2117,7 +2125,9 @@ R/package_tests/testthat_bulk/test-comprehensive-rand-ci-eligibility-reference.R
 R/package_tests/testthat_bulk/test-comprehensive-rand-pvalue-eligibility-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-results-output-directory-override-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-slow-path-rules-naming-schema-and-unknown-class-guards-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-comprehensive-study-merge-replaces-wave-ledger-rows.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-study-planner-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-comprehensive-study-rep-variation-check-allows-lattice-estimates.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-survival-ivwc-rand-selection-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-timeout-resume-cache-classification-contracts.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-watchdog-restart-cap-counts-only-stalls.R,coverage,240,bootstrap
@@ -2348,6 +2358,7 @@ R/package_tests/testthat_bulk/test-fast-weibull-regression-survreg-intercept-onl
 R/package_tests/testthat_bulk/test-fast-weibull-survreg-fallback-error-message-contracts.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-fast-zero-augmented-poisson-failed-fit-diagnostic-result-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-fast-zero-one-inflated-beta-cpp-input-validation-guards-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-filter-results-to-baseline-cells.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-fixed-and-adaptive-design-contracts.R,coverage,1.4,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-fixed-design-add-all-subjects-wrong-row-count-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-fixed-design-constructor-two-arm-and-blocking-validation-guards-reference.R,coverage,240,bootstrap
@@ -2718,6 +2729,7 @@ R/package_tests/testthat_bulk/test-kk21-design-survival-weight-survreg-fallback-
 R/package_tests/testthat_bulk/test-kk21-ordinal-weight-kernel-gc-safety.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk21-proportion-speedup-boundary-response-clamped.R,coverage,30,bootstrap
 R/package_tests/testthat_bulk/test-kk21-proportion-speedup-boundary-response-logit.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-kk21-replay-pairs-depend-only-on-responses-and-cutoff.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk21-stepwise-beta-negbin-weight-kernel-contract-and-collinearity-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk21-stepwise-constant-response-zero-weight-normalisation.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk21-stepwise-continuous-and-logistic-weight-kernels-greedy-forward-selection-reference.R,coverage,240,bootstrap
@@ -2892,6 +2904,7 @@ R/package_tests/testthat_bulk/test-ordinal-cloglog-with-var-kernel-polr-covarian
 R/package_tests/testthat_bulk/test-ordinal-cond-clogit-shared-multi-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-continuation-ratio-randomization-estimate-refit-no-covariates-and-fit-failure-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-cumulative-link-and-adjcat-likelihood-tests-available.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-ordinal-cumulative-link-fits-reach-clm-mle-and-ppo-breakdown-keeps-cache.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-cumulative-link-kernels-return-observed-information-only.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-fast-solver-uncentred-covariates-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-fixed-link-kernels-edge-cases-agree.R,coverage,240,bootstrap

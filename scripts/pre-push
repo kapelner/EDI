@@ -20,6 +20,14 @@ cd "$repo_root"
 # Tests of the tuning import set this variable themselves (withr::local_envvar).
 export EDI_SKIP_LOCAL_TUNING=1
 
+# fast_roxygenize.R's @eval blocks read non-ASCII text (the em dash in the references). Under a
+# non-UTF-8 locale they fail, and the run quietly deletes sections such as "Small-sample behaviour"
+# from the help pages, which this hook would then report as uncommitted docs. Use a UTF-8 locale.
+case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in
+	*UTF-8*|*utf-8*|*UTF8*|*utf8*) ;;
+	*) export LC_ALL=C.UTF-8 LANG=C.UTF-8 ;;
+esac
+
 zero_sha="0000000000000000000000000000000000000000"
 empty_tree_sha="4b825dc642cb6eb9a060e54bf8d69288fbee4904"  # git's canonical empty-tree object, always valid
 changed_files_file="$(mktemp)"      # changes that count: comment/whitespace-only source edits dropped
