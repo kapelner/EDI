@@ -155,7 +155,9 @@ R/package_tests/testthat_bulk/test-comprehensive-rand-ci-eligibility-reference.R
 R/package_tests/testthat_bulk/test-comprehensive-rand-pvalue-eligibility-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-results-output-directory-override-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-slow-path-rules-naming-schema-and-unknown-class-guards-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-comprehensive-study-merge-replaces-wave-ledger-rows.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-study-planner-reference.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-comprehensive-study-rep-variation-check-allows-lattice-estimates.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-survival-ivwc-rand-selection-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-timeout-resume-cache-classification-contracts.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-watchdog-restart-cap-counts-only-stalls.R,correctness,120,bootstrap
@@ -382,6 +384,7 @@ R/package_tests/testthat_bulk/test-fast-weibull-regression-survreg-intercept-onl
 R/package_tests/testthat_bulk/test-fast-weibull-survreg-fallback-error-message-contracts.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-fast-zero-augmented-poisson-failed-fit-diagnostic-result-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-fast-zero-one-inflated-beta-cpp-input-validation-guards-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-filter-results-to-baseline-cells.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-fixed-and-adaptive-design-contracts.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-fixed-design-add-all-subjects-wrong-row-count-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-fixed-design-constructor-two-arm-and-blocking-validation-guards-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1975,7 +1978,9 @@ R/package_tests/testthat_bulk/test-comprehensive-rand-ci-eligibility-reference.R
 R/package_tests/testthat_bulk/test-comprehensive-rand-pvalue-eligibility-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-results-output-directory-override-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-slow-path-rules-naming-schema-and-unknown-class-guards-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-comprehensive-study-merge-replaces-wave-ledger-rows.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-study-planner-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-comprehensive-study-rep-variation-check-allows-lattice-estimates.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-survival-ivwc-rand-selection-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-timeout-resume-cache-classification-contracts.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-comprehensive-watchdog-restart-cap-counts-only-stalls.R,coverage,240,bootstrap
@@ -2202,6 +2207,7 @@ R/package_tests/testthat_bulk/test-fast-weibull-regression-survreg-intercept-onl
 R/package_tests/testthat_bulk/test-fast-weibull-survreg-fallback-error-message-contracts.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-fast-zero-augmented-poisson-failed-fit-diagnostic-result-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-fast-zero-one-inflated-beta-cpp-input-validation-guards-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-filter-results-to-baseline-cells.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-fixed-and-adaptive-design-contracts.R,coverage,1.4,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-fixed-design-add-all-subjects-wrong-row-count-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-fixed-design-constructor-two-arm-and-blocking-validation-guards-reference.R,coverage,240,bootstrap

@@ -341,6 +341,9 @@ test_that("exact incidence migration baseline pins current golden outputs", {
 			alpha = 0.10,
 			pval_epsilon = NULL,
 			estimate = 0.385034429779156,
+			# stats::fisher.test() computes the conditional MLE via uniroot(), whose
+			# tolerance tightened in R-devel (observed drift ~2.2e-5 vs R 4.5).
+			estimate_tolerance = 1e-4,
 			pval = 1,
 			ci = c(-1.40296790485226, 2.22290783523223)
 		),
@@ -368,7 +371,8 @@ test_that("exact incidence migration baseline pins current golden outputs", {
 			inf$compute_exact_confidence_interval(alpha = spec$alpha, pval_epsilon = spec$pval_epsilon)
 		}
 
-		expect_equal(inf$compute_estimate(), spec$estimate, tolerance = 1e-12, info = class_name)
+		estimate_tol = if (is.null(spec$estimate_tolerance)) 1e-12 else spec$estimate_tolerance
+		expect_equal(inf$compute_estimate(), spec$estimate, tolerance = estimate_tol, info = class_name)
 		expect_equal(
 			inf$compute_exact_two_sided_pval_for_treatment_effect(delta = 0),
 			spec$pval,
@@ -502,7 +506,10 @@ test_that("exact Fisher migration matches legacy outputs across supported fixtur
 	for (fixture_name in names(specs)) {
 		spec = specs[[fixture_name]]
 		inf = EDI:::InferenceIncidExactFisher$new(spec$design, verbose = FALSE)
-		expect_equal(inf$compute_estimate(), spec$estimate, tolerance = 1e-12, info = fixture_name)
+		# stats::fisher.test() computes the conditional MLE and CI endpoints via
+		# uniroot(), whose tolerance tightened in R-devel (observed drift ~2.2e-5
+		# on estimate and ~6.5e-5 on CI vs R 4.5); legacy parity below stays 1e-12.
+		expect_equal(inf$compute_estimate(), spec$estimate, tolerance = 1e-4, info = fixture_name)
 		expect_equal(
 			inf$compute_exact_two_sided_pval_for_treatment_effect(delta = 0),
 			spec$pval,
@@ -512,7 +519,7 @@ test_that("exact Fisher migration matches legacy outputs across supported fixtur
 		expect_equal(
 			as.numeric(inf$compute_exact_confidence_interval(alpha = spec$alpha)),
 			spec$ci,
-			tolerance = 1e-12,
+			tolerance = 1e-4,
 			info = fixture_name
 		)
 		expect_silent(expect_inference_migration_outputs_equal(
