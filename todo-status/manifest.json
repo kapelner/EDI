@@ -1,6 +1,7 @@
 {
- "last_run": "2026-12-03T07:11:08+00:00",
- "open_pr": 94,
+ "issue_hash": "676b561587366b3b",
+ "last_run": "2026-12-09T20:44:56+00:00",
+ "open_pr": null,
  "units": {
   "R/package_metadata/bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md::TODO-8": {
    "audited_at": "2026-11-17T19:55:48+00:00",
@@ -2624,7 +2625,7 @@
    "audited_at": "2026-12-03T07:11:08+00:00",
    "deps": "c68c468a1d54bff9",
    "hash": "3aeef9fb971bb176",
-   "open_findings": 1,
+   "open_findings": 0,
    "run": "47054396269"
   },
   "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-151": {
@@ -3002,7 +3003,7 @@
    "audited_at": "2026-12-03T07:11:08+00:00",
    "deps": "5adc7c7bff2d6150",
    "hash": "73b2fb1512adf859",
-   "open_findings": 1,
+   "open_findings": 0,
    "run": "47054396269"
   },
   "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-37": {
@@ -3016,7 +3017,7 @@
    "audited_at": "2026-12-03T07:11:08+00:00",
    "deps": "9463ddfde13c7be9",
    "hash": "201a5794fbdf3f8e",
-   "open_findings": 1,
+   "open_findings": 0,
    "run": "47054396269"
   },
   "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-39": {
