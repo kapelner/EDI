@@ -92,7 +92,9 @@ test_that("inference intervals and p-values reject missing test arguments", {
 				res = na_arg_call(inf, m, arg, names(formals(method)))
 				context = paste0(cn, "$", m, "(", arg, " = NA)")
 				expect_identical(res$outcome, "error", info = context)
-				expect_match(res$msg, paste0("Argument '", arg, "' contains missing values"), fixed = TRUE,
+				# checkmate words it "Argument '<arg>' contains missing values"; the unified verbs' argument check
+				# (v1.1.0-TODO-299) words it "invalid `<arg>` = NA. May not be NA". Either names the argument.
+				expect_match(res$msg, paste0("Argument '", arg, "' contains missing values|invalid `", arg, "` = NA"),
 					info = context)
 				n_checked = n_checked + 1L
 			}

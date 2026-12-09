@@ -162,7 +162,7 @@ test_that("an LR-bootstrap CI whose B cannot reach alpha errors up front instead
 	# lik_ratio_bootstrap_ci_bound_not_found; it now errors before any bootstrap work.
 	inf = lin_fixture()
 	expect_error(inf$compute_ci(procedure = edi_param_bootstrap(B = 29), control = edi_control(numerics = edi_numerics(max_root_iterations = 2L))),
-		"B must be at least 39 for alpha = 0.05", fixed = TRUE)
+		"for compute_ci(alpha = 0.05) needs B >= 39", fixed = TRUE)
 	expect_null(inf$get_last_param_bootstrap_diagnostics())
 })
 

@@ -49,9 +49,9 @@ test_that("the minimum B is the smallest B with 2 / (B + 1) <= alpha", {
 test_that("B below the minimum errors up front, naming the minimum; B at the minimum runs", {
 	inf = lin_fixture_210()
 	expect_error(inf$compute_ci(procedure = edi_param_bootstrap(B = 38), control = edi_control(numerics = edi_numerics(max_root_iterations = 0L))),
-		"B must be at least 39 for alpha = 0.05", fixed = TRUE)
+		"for compute_ci(alpha = 0.05) needs B >= 39", fixed = TRUE)
 	expect_error(inf$compute_ci(alpha = 0.2, procedure = edi_param_bootstrap(B = 8L), control = edi_control(numerics = edi_numerics(max_root_iterations = 0L))),
-		"B must be at least 9 for alpha = 0.2", fixed = TRUE)
+		"for compute_ci(alpha = 0.2) needs B >= 9", fixed = TRUE)
 	# The error comes before any bootstrap work.
 	expect_null(inf$get_last_param_bootstrap_diagnostics())
 
@@ -83,10 +83,10 @@ test_that("the count-likelihood wrappers error up front too, before their nonest
 	des$add_all_subject_responses(rpois(n, exp(0.5 + 0.3 * des$get_w())))
 	pois = InferenceCountPoisson$new(des, verbose = FALSE)
 	expect_error(pois$compute_ci(procedure = edi_param_bootstrap(B = 29L)),
-		"B must be at least 39 for alpha = 0.05", fixed = TRUE)
+		"for compute_ci(alpha = 0.05) needs B >= 39", fixed = TRUE)
 	nb = InferenceCountNegBin$new(des, verbose = FALSE)
 	expect_error(nb$compute_ci(procedure = edi_param_bootstrap(B = 29L)),
-		"B must be at least 39 for alpha = 0.05", fixed = TRUE)
+		"for compute_ci(alpha = 0.05) needs B >= 39", fixed = TRUE)
 })
 
 expect_recorded_ci_reason_210 = function(inf, res, reason){
