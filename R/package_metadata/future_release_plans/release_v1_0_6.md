@@ -6372,3 +6372,31 @@ Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 
     (the CI question is v1.0.7-TODO-226).
 
 Historical move: pre-split entry 8 moved back on 2026-11-11 to `release_v1_1_0.md → TODO-170`; no bug was found at n = 1000, and the remaining small-sample excess belongs in v1.1.0.
+
+### Deferred from the v1.0.5 release cut, 2026-12-07
+
+Owner ruling 2026-12-07 at release-cut step 8: these v1.0.5 TODOs could not be ticked on the f4eb9cd2 release rows and move here; numbered past dev-1.0.6's TODO-236.
+
+<a id="todo-237"></a>
+
+- [ ] TODO-237 (added 2026-12-07, agent; owner ruling 2026-12-07, deferred from v1.0.5-TODO-13, original: `InferencePropGCompMeanDiff` randomization distribution all-NA in   production): **`InferencePropGCompMeanDiff` default randomization p-values have no regenerated rows (v1.0.5-TODO-13's G4 gate).**
+  - Release-cut check 2026-12-07 (step 8), f4eb9cd2, EDI.so 520e7745: the 988 stale rand-CI rows are gone (0 GComp `compute_rand_confidence_interval` rows; prune dry run "no stale error rows"), but the target rows were not generated: `InferencePropGCompMeanDiff` is on `ADDITIONAL_TEST_SLOW_PATHS$rand` / `$rand_pval` and the release grid ran without `COMPREHENSIVE_FORCE_SLOW_PATHS`, so 0 `compute_rand_two_sided_pval` and 0 `(delta=0.5)` rows exist. Only `(custom)` ran (4,800 rows, all finite, null rejection 0.037-0.045).
+  - Done when: Run a forced class-filtered pass (`COMPREHENSIVE_FORCE_SLOW_PATHS=1`, `InferencePropGCompMeanDiff`, `compute_rand_two_sided_pval` and `(delta=0.5)`) on a release build, merge it, and check the null rejection; or take the class off `ADDITIONAL_TEST_SLOW_PATHS$rand` / `$rand_pval` if it is fast enough now.
+
+<a id="todo-238"></a>
+
+- [ ] TODO-238 (added 2026-12-07, agent; owner ruling 2026-12-07, deferred from v1.0.5-TODO-76, original: Ordinal KK random-effects Bayesian bootstrap fits a fixed-effects model): **Ordinal KK random-effects Bayesian bootstrap CI excludes the point estimate in the `~1` / `~1` KK21stepwise cell (v1.0.5-TODO-76 not closed).**
+  - Release-cut check 2026-12-07 (step 8), f4eb9cd2, EDI.so 520e7745: all ten Bayesian-bootstrap procedures present for KKGLMM (`~1` only) and the four KKCLMM links, but in `(model_formula=~1) [design_formula=~1]` on KK21stepwise the percentile CI excludes the class's own point estimate in 153/351 (logit), 234/400 (probit), 141/287 (KKGLMM) and 4/5 (cloglog) rows (0 in every other cell; midpoint - estimate +0.62..+0.91 at beta 0.5; coverage 0.45-0.57 at beta 0); Cauchit 0/8,633 usable (7,687 timeouts; see v1.0.7-TODO-232).
+  - Done when: Find why the KK21stepwise `(model_formula=~1) [design_formula=~1]` bootstrap is centred 0.6-0.9 away from the estimate (logit, probit, KKGLMM, cloglog) while every other cell is fine; fix and rerun that cell; the Cauchit timeouts are v1.0.7-TODO-232.
+
+<a id="todo-239"></a>
+
+- [ ] TODO-239 (added 2026-12-07, agent; owner ruling 2026-12-07, deferred from v1.0.5-TODO-77, original: KK clogit+GLMM Bayesian bootstrap fits glmmTMB/Laplace on all rows): **KK clogit + GLMM Bayesian bootstrap (v1.0.5-TODO-77): none of the 80 gate keys exist in the release rows.**
+  - Release-cut check 2026-12-07 (step 8), f4eb9cd2, EDI.so 520e7745: 0 of the 80 keys exist. `InferenceIncidKKCondLogitGLMMOneLik` has 162,200 rows but no Bayesian-bootstrap row (`comprehensive_slow_paths.R` skips every BB call for it); `InferenceIncidKKCondLogitGLMMIVWC` has no rows (`is_skipped_inference_label` drops IVWC since 2026-11-07).
+  - Done when: Either run a forced filtered pass of the 80-key slice (OneLik; IVWC is dropped by `is_skipped_inference_label`), or restate the gate as OneLik-only and close it on the focused tests.
+
+<a id="todo-240"></a>
+
+- [ ] TODO-240 (added 2026-12-07, agent; owner ruling 2026-12-07, deferred from v1.0.5-TODO-169, original: `InferenceCountZeroInflatedPoisson` / `InferenceCountZeroInflatedNegBin` LR (and ZIP score) CIs not inverted from thei): **`InferenceCountZeroInflatedNegBin` `~.` LR / score / gradient CIs are not the inversion of their own tests (v1.0.5-TODO-169 left open for ZINB `~.`).**
+  - Release-cut check 2026-12-07 (step 8), f4eb9cd2 (contains 9c9b2cab), EDI.so 520e7745: ZIP LR / score CIs agree with their tests (LR disagreement at beta 0: `~1` 4/1,739, `~.` 2/933) and ZINB `~1` agrees (LR 2/1,764, coverage 0.950). ZINB `~.` does not: the LR CI is not the inversion of its test in 159/845 beta-0 rows (18.8%; score 99/1,038, gradient 37/1,053), coverage 0.846; e.g. CI [0.135, 0.514] with p = 1.000; about half the suite's 528 LR CI / test disagreements.
+  - Done when: Make the ZINB `~.` LR (then score, gradient) CI the inversion of its test, as 9c9b2cab did for ZIP and ZINB `~1`; check on the beta-0 rows (disagreement under 1%, coverage near 0.95).

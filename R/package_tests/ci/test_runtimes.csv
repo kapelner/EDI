@@ -14,6 +14,7 @@ R/package_tests/testthat_bulk/test-adjacent-category-randomization-reference.R,c
 R/package_tests/testthat_bulk/test-aftgee-and-glmnet-package-required-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-annealing-design-search-kernel-objective-guards-and-quadratic-l1-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-annealing-design-search-kernel-ratio-objective-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-annealing-ratio-infeasible-start-allocation.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-annealing-ratio-infeasible-start-not-returned.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-annealing-solve-kernel-brute-force-optimum-metadata-and-argument-plumbing-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-apply-treatment-and-noise-cpp-length-mismatch-guard-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -260,7 +261,9 @@ R/package_tests/testthat_bulk/test-coxph-kernels-fixed-fit-and-breslow-derivativ
 R/package_tests/testthat_bulk/test-coxph-likelihood-spec-null-simulation-and-weighted-extreme-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-coxph-r-fallback-kernel-convergence-flag.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-coxph-rand-bootstrap-parallel-kernel-with-covariates-survival-coxph-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-coxph-robust-vcov-dominant-risk-score-cancellation.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-cpoisson-combined-and-beta-regression-score-hessian-fit-kernels-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-cpoisson-combined-convergence-large-counts-absolute-gradient-tolerance.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-cpoisson-combined-fixed-parameter-convergence-flag.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-cr2-cluster-robust-variance-scale-equivariant.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-cr2-cluster-robust-variance-small-scale-response.R,correctness,120,bootstrap
@@ -346,6 +349,7 @@ R/package_tests/testthat_bulk/test-design-spbr-block-size-integer-treatment-coun
 R/package_tests/testthat_bulk/test-design-supports-unequal-allocation-registry-capability.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-design-transform-y-accessors-and-assertions-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-dispatch-policy-resolution-core-count-hierarchy-and-dead-pattern-audit-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-dnbinom-mu-kernel-large-size-precision.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-drop-highly-correlated-cols-greedy-order-threshold-and-index-mapping-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-drop-linearly-dependent-cols-and-create-model-matrix-rank-cleanup-and-passthrough-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-edi-rebind-lazy-components-after-clone-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -740,6 +744,7 @@ R/package_tests/testthat_bulk/test-kk-weighted-gee-with-fallback-reservoir-retry
 R/package_tests/testthat_bulk/test-kk-wilcox-ivwc-design-compatibility-incidence-and-censored-survival-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk-wilcox-ivwc-hl-variance-and-bootstrap-ci-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-kk-wilcox-ivwc-jackknife-always-nonestimable-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-kk-wilcox-reservoir-large-arm-variance-overflow.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-kk-wilcox-statistic-edge-contracts.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk14-design-matching-threshold-early-phase-and-pair-invariants-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk21-beta-negbin-weight-kernel-contract-and-degenerate-cases-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1964,6 +1969,7 @@ R/package_tests/testthat_bulk/test-adjacent-category-randomization-reference.R,c
 R/package_tests/testthat_bulk/test-aftgee-and-glmnet-package-required-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-annealing-design-search-kernel-objective-guards-and-quadratic-l1-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-annealing-design-search-kernel-ratio-objective-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-annealing-ratio-infeasible-start-allocation.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-annealing-ratio-infeasible-start-not-returned.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-annealing-solve-kernel-brute-force-optimum-metadata-and-argument-plumbing-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-apply-treatment-and-noise-cpp-length-mismatch-guard-reference.R,coverage,240,bootstrap
@@ -2210,7 +2216,9 @@ R/package_tests/testthat_bulk/test-coxph-kernels-fixed-fit-and-breslow-derivativ
 R/package_tests/testthat_bulk/test-coxph-likelihood-spec-null-simulation-and-weighted-extreme-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-coxph-r-fallback-kernel-convergence-flag.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-coxph-rand-bootstrap-parallel-kernel-with-covariates-survival-coxph-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-coxph-robust-vcov-dominant-risk-score-cancellation.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-cpoisson-combined-and-beta-regression-score-hessian-fit-kernels-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-cpoisson-combined-convergence-large-counts-absolute-gradient-tolerance.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-cpoisson-combined-fixed-parameter-convergence-flag.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-cr2-cluster-robust-variance-scale-equivariant.R,coverage,30,bootstrap
 R/package_tests/testthat_bulk/test-cr2-cluster-robust-variance-small-scale-response.R,coverage,240,bootstrap
@@ -2296,6 +2304,7 @@ R/package_tests/testthat_bulk/test-design-spbr-block-size-integer-treatment-coun
 R/package_tests/testthat_bulk/test-design-supports-unequal-allocation-registry-capability.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-design-transform-y-accessors-and-assertions-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-dispatch-policy-resolution-core-count-hierarchy-and-dead-pattern-audit-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-dnbinom-mu-kernel-large-size-precision.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-drop-highly-correlated-cols-greedy-order-threshold-and-index-mapping-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-drop-linearly-dependent-cols-and-create-model-matrix-rank-cleanup-and-passthrough-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-edi-rebind-lazy-components-after-clone-reference.R,coverage,240,bootstrap
@@ -2690,6 +2699,7 @@ R/package_tests/testthat_bulk/test-kk-weighted-gee-with-fallback-reservoir-retry
 R/package_tests/testthat_bulk/test-kk-wilcox-ivwc-design-compatibility-incidence-and-censored-survival-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-wilcox-ivwc-hl-variance-and-bootstrap-ci-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-wilcox-ivwc-jackknife-always-nonestimable-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-kk-wilcox-reservoir-large-arm-variance-overflow.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-wilcox-statistic-edge-contracts.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk14-design-matching-threshold-early-phase-and-pair-invariants-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk21-beta-negbin-weight-kernel-contract-and-degenerate-cases-reference.R,coverage,240,bootstrap

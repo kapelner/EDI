@@ -12,14 +12,17 @@
     "stopping ratio model",
     "grouped data / covariate-pattern frequency weights ordinal logit",
     "Poisson trick / Poisson log-linear equivalence for adjacent-categories logit",
-    "frequency weights (f-weights) data compression lossless GLM"
+    "frequency weights (f-weights) data compression lossless GLM",
+    "MLE existence / separation (overlap) linear-program check in categorical response models",
+    "sequential logit model"
    ],
    "software": [
     "brglm2::bracl",
     "VGAM acat/cratio/sratio",
     "ordinalNet",
     "GLMcat (R, JSS 2025; adjacent/sequential ratio GLMs via Fisher scoring, RcppEigen)",
-    "glmpathcr"
+    "glmpathcr",
+    "divoRce (R, separation diagnostics for ordinal/categorical models)"
    ]
   },
   "atkinson-optimal-biased-coin": {
@@ -32,6 +35,9 @@
     "sequential optimal design allocation",
     "rank-one update inverse",
     "sequential D-optimal design Sherman-Morrison greedy"
+   ],
+   "software": [
+    "CARM"
    ]
   },
   "balanced-allocation-optimization": {
@@ -49,7 +55,8 @@
     "vector balancing / discrepancy minimization",
     "Gram-Schmidt walk design",
     "k-cluster / densest k-subgraph (cardinality-constrained BQP)",
-    "distributional discrepancy minimization"
+    "distributional discrepancy minimization",
+    "market split problem (multidimensional subset sum)"
    ],
    "software": [
     "QOBLIB (QUBO benchmark library)"
@@ -82,7 +89,9 @@
    ],
    "software": [
     "BetaRegression.jl",
-    "gkwreg (TMB, Kumaraswamy/beta regression)"
+    "gkwreg (TMB, Kumaraswamy/beta regression)",
+    "betaregscale (C++ beta regression, interval-censored)",
+    "glmmTMB ordbeta / ordbetareg"
    ]
   },
   "binary-glm-mle": {
@@ -106,7 +115,8 @@
     "logistf",
     "brglm2",
     "maxLik",
-    "divoRce"
+    "divoRce",
+    "firthmodels (Python)"
    ]
   },
   "blocking-partition": {
@@ -171,7 +181,8 @@
     "clmm ordinal package",
     "random effects proportional odds",
     "ordinal GLMM quadrature",
-    "existence of maximum likelihood estimate cumulative link separation linear program"
+    "existence of maximum likelihood estimate cumulative link separation linear program",
+    "number of quadrature points large random-effect variance"
    ],
    "software": [
     "rms::orm (cluster random intercept, AGQ)",
@@ -203,7 +214,8 @@
     "conditional maximum likelihood matched pairs",
     "1:1 matched case-control",
     "discordant pairs logistic",
-    "log-F penalized conditional logistic regression"
+    "log-F penalized conditional logistic regression",
+    "Bayesian bootstrap weighted conditional logistic"
    ],
    "software": [
     "bclogit",
@@ -223,7 +235,8 @@
     "boundary MLE log-binomial",
     "COPY method log-binomial",
     "EM algorithm for log-binomial",
-    "exponential cone log-binomial"
+    "exponential cone log-binomial",
+    "exact method log-binomial boundary"
    ],
    "software": [
     "riskdiff"
@@ -247,7 +260,9 @@
     "fastglm",
     "geesmv",
     "fixest / ppmlhdfe",
-    "Rfast qpois.reg"
+    "Rfast qpois.reg",
+    "irls (CRAN)",
+    "statsmodels GLM Poisson"
    ]
   },
   "covariance-from-information": {
@@ -279,13 +294,15 @@
     "fast Cox regression large n",
     "risk set computation",
     "spectral survival analysis",
-    "Pike-Halley estimator"
+    "Pike-Halley estimator",
+    "exact partial likelihood ties Poisson-binomial"
    ],
    "software": [
     "coxdev",
     "Cyclops",
     "coxstream",
-    "FastSurvival (CRAN, coxph_fast)"
+    "FastSurvival (CRAN, coxph_fast)",
+    "survivalGPU"
    ]
   },
   "cumulative-link-ordinal-mle": {
@@ -303,6 +320,9 @@
     "cumulative probability model big data",
     "multinomial link models feasible MLE",
     "separation overlap ordinal regression existence of MLE"
+   ],
+   "software": [
+    "fastglm_ordinal_batch"
    ]
   },
   "design-matrix-preprocessing": {
@@ -356,7 +376,8 @@
     "vectorized lgamma"
    ],
    "software": [
-    "boostmath (CRAN)"
+    "boostmath (CRAN)",
+    "pxfm (Rust)"
    ]
   },
   "gauss-hermite-nodes": {
@@ -387,7 +408,8 @@
     "lme4 lmer algorithm",
     "balanced one-way random effects",
     "sufficient statistics linear mixed model",
-    "unbalanced error components model"
+    "unbalanced error components model",
+    "Baltagi-Chang unbalanced one-way random effects"
    ],
    "software": [
     "MixedModels.jl",
@@ -409,7 +431,8 @@
     "Margins.jl / FormulaCompiler.jl",
     "risks (margstd_delta)",
     "RobinCar / RobinCar2",
-    "beeca"
+    "beeca",
+    "gcomputation (CRAN)"
    ]
   },
   "gee-fit": {
@@ -428,7 +451,8 @@
     "fastFGEE",
     "multgee",
     "geer",
-    "solow-gee"
+    "solow-gee",
+    "repolr"
    ]
   },
   "generic-smooth-mle-optimization": {
@@ -440,7 +464,8 @@
     "damped Newton method",
     "maximum likelihood optimizer comparison",
     "optim vs nlminb",
-    "line search methods"
+    "line search methods",
+    "Migrad vs BFGS vs Newton fit benchmark"
    ],
    "software": [
     "optimflex"
@@ -461,7 +486,11 @@
     "Poisson-lognormal",
     "fixed-effect Poisson conditional likelihood (Hausman-Hall-Griliches)",
     "random intercept probit bivariate normal CDF clusters of size two",
-    "closed-form cluster mode Lambert W Poisson random intercept"
+    "closed-form cluster mode Lambert W Poisson random intercept",
+    "comparison of R packages for GLMM estimation"
+   ],
+   "software": [
+    "fastglmm (Rust glmm crate)"
    ]
   },
   "gram-matrix-accumulation": {
@@ -486,7 +515,8 @@
     "2-opt local search binary",
     "local search balanced partition",
     "Krieger Azriel Kapelner",
-    "BRAIN rerandomization metaheuristic"
+    "BRAIN rerandomization metaheuristic",
+    "variable neighborhood searching rerandomization (VNSRR)"
    ],
    "edi_original": "Krieger, Azriel & Kapelner (2019), Nearly random designs with greatly improved balance, Biometrika 106(3), doi:10.1093/biomet/asz026",
    "software": [
@@ -504,7 +534,8 @@
     "radix sort grouping",
     "statistical mode computation",
     "contiguous group layout",
-    "hash-based vs sort-based group-by aggregate"
+    "hash-based vs sort-based group-by aggregate",
+    "per-group which() anti-pattern"
    ]
   },
   "hodges-lehmann-estimation": {
@@ -535,7 +566,8 @@
     "left-truncated interval-censored NPMLE algorithm"
    ],
    "software": [
-    "FHtest"
+    "FHtest",
+    "gte"
    ]
   },
   "jackknife-replicates": {
@@ -547,7 +579,8 @@
     "jackknife bias correction",
     "infinitesimal jackknife",
     "BCa acceleration constant",
-    "cluster jackknife"
+    "cluster jackknife",
+    "Neyman jackknife design-based variance"
    ],
    "software": [
     "bcaboot"
@@ -565,7 +598,8 @@
     "weighted Kaplan-Meier"
    ],
    "software": [
-    "FastSurvival"
+    "FastSurvival",
+    "km.ci"
    ]
   },
   "kk-sequential-matching": {
@@ -585,7 +619,8 @@
    ],
    "edi_original": "Kapelner & Krieger (2014), Matching on-the-fly: sequential allocation with higher power and efficiency, Biometrics 70(2), doi:10.1111/biom.12148; Kapelner & Krieger (2021), A matching procedure for sequential experiments that iteratively learns which covariates improve power, Biometrics, doi:10.1111/biom.13561",
    "software": [
-    "SeqExpMatch"
+    "SeqExpMatch",
+    "CARM"
    ]
   },
   "kk21-covariate-weights": {
@@ -639,7 +674,9 @@
    ],
    "software": [
     "mdscore",
-    "likelihoodAsy"
+    "likelihoodAsy",
+    "glmglrt",
+    "likelihood.model"
    ]
   },
   "link-function-evaluation": {
@@ -668,7 +705,8 @@
    ],
    "software": [
     "clinfun permlogrank; mdir.logrank",
-    "FHtest"
+    "FHtest",
+    "exactRankTests; weightedsurv; nphRCT"
    ]
   },
   "matched-pair-reservoir-estimators": {
@@ -727,6 +765,9 @@
     "warm start optimization",
     "method of moments initial values",
     "moment estimator start Weibull"
+   ],
+   "software": [
+    "logbin (CRAN)"
    ]
   },
   "monte-carlo-test-inversion-ci": {
@@ -745,7 +786,8 @@
    ],
    "software": [
     "ri2 ri_ci / blockTools invertRIconfInt",
-    "exactci / exact2x2 (Fay)"
+    "exactci / exact2x2 (Fay)",
+    "randomizationInference (CRAN)"
    ]
   },
   "negbin-glm-mle": {
@@ -761,7 +803,9 @@
    ],
    "software": [
     "brglm2::brnb",
-    "countreg::nbreg"
+    "countreg::nbreg",
+    "statmod::glmnb.fit",
+    "aod::negbin"
    ]
   },
   "non-bipartite-matching": {
@@ -774,6 +818,9 @@
     "optimal nonbipartite matching nbpMatching",
     "Blossom V",
     "pair matching experiments"
+   ],
+   "software": [
+    "PairedRand"
    ]
   },
   "nonparametric-bootstrap-distribution": {
@@ -831,7 +878,8 @@
     "closed-form randomization-based covariate-adjusted confidence interval"
    ],
    "software": [
-    "nptest (CRAN)"
+    "nptest (CRAN)",
+    "collapse::flm (CRAN)"
    ]
   },
   "ols-fit": {
@@ -850,7 +898,8 @@
    ],
    "software": [
     "estimatr lm_lin / lm_robust (try_cholesky)",
-    "fastglm (CRAN)"
+    "fastglm (CRAN)",
+    "collapse::flm (CRAN collapse)"
    ]
   },
   "pairwise-distance-matrix": {
@@ -875,7 +924,8 @@
     "makespan minimization",
     "work stealing",
     "non-clairvoyant scheduling with predictions",
-    "learning-augmented scheduling smoothness"
+    "learning-augmented scheduling smoothness",
+    "robust optimization with predictions makespan"
    ]
   },
   "parametric-bootstrap-simulation": {
@@ -901,7 +951,8 @@
     "rank-one QR update"
    ],
    "software": [
-    "CARM"
+    "CARM",
+    "carat (CRAN; JSS v107i02)"
    ]
   },
   "performance-autotuning": {
@@ -939,6 +990,9 @@
     "marginal balance minimization",
     "Taves minimization",
     "number of repetitions in re-randomization tests"
+   ],
+   "software": [
+    "trialMinRand"
    ]
   },
   "pvalue-combination": {
@@ -951,7 +1005,8 @@
     "Cauchy combination test",
     "harmonic mean p-value",
     "combining dependent tests",
-    "combining discrete p-values"
+    "combining discrete p-values",
+    "heavy-tailed combination test calibration"
    ]
   },
   "quantile-rank-regression": {
@@ -965,7 +1020,8 @@
     "rank-based estimation accelerated failure time",
     "least absolute deviations",
     "coordinate descent least absolute deviations",
-    "quantile treatment effect difference of sample quantiles"
+    "quantile treatment effect difference of sample quantiles",
+    "weighted quantile regression Bayesian bootstrap refit"
    ]
   },
   "random-number-generation": {
@@ -979,7 +1035,8 @@
     "counter-based RNG",
     "seeding parallel RNG",
     "Philox Xoshiro PCG",
-    "ziggurat normal generator"
+    "ziggurat normal generator",
+    "RNG implementation fidelity reproducibility"
    ],
    "software": [
     "Randompack"
@@ -1011,7 +1068,8 @@
     "constrained randomization",
     "sampling balanced allocations",
     "rerandomization asymptotic acceptance",
-    "covariate-constrained randomization"
+    "covariate-constrained randomization",
+    "best-choice rerandomization"
    ],
    "software": [
     "cvcrand",
@@ -1028,7 +1086,8 @@
     "reusing factorization across resamples",
     "one-step bootstrap",
     "fast permutation refits",
-    "k-step bootstrap"
+    "k-step bootstrap",
+    "linear bootstrap / infinitesimal jackknife approximation to refits"
    ]
   },
   "ridit-mann-whitney": {
@@ -1046,7 +1105,10 @@
    ],
    "software": [
     "rankFD",
-    "BuyseTest"
+    "BuyseTest",
+    "WinRatio",
+    "WINS",
+    "auRoc"
    ]
   },
   "risk-difference-ci": {
@@ -1060,7 +1122,8 @@
     "difference of two proportions CI",
     "paired proportions difference interval",
     "Elliptically Optimal confidence interval",
-    "z-standard / profile score interval for rate difference"
+    "z-standard / profile score interval for rate difference",
+    "combined unilateral and bilateral data risk difference"
    ]
   },
   "robust-m-regression": {
@@ -1077,7 +1140,8 @@
    "software": [
     "pyinit",
     "robustreg",
-    "pylmrob"
+    "pylmrob",
+    "robustbase-py-optimized"
    ]
   },
   "sandwich-variance": {
@@ -1104,11 +1168,13 @@
     "response-adaptive randomization simulation",
     "restricted randomization",
     "biased-coin minimization power evaluation",
-    "design stability adaptive experiments"
+    "design stability adaptive experiments",
+    "re-randomization test number of repetitions"
    ],
    "software": [
     "RARfreq",
-    "grouprar"
+    "grouprar",
+    "covadap"
    ]
   },
   "sequential-mc-pvalue-stopping": {
@@ -1122,7 +1188,9 @@
     "anytime-valid Monte Carlo test",
     "truncated sequential probability ratio test",
     "risk of overestimated significance",
-    "Monte Carlo confidence interval inversion common sample"
+    "Monte Carlo confidence interval inversion common sample",
+    "confidence sequence method Monte Carlo test (Ding–Gandy–Hahn)",
+    "QUICK-STOP permutation"
    ]
   },
   "simulation-study-engine": {
@@ -1134,14 +1202,16 @@
     "Monte Carlo standard error",
     "coverage probability estimation",
     "simulation study framework",
-    "number of replications Monte Carlo study"
+    "number of replications Monte Carlo study",
+    "ADEMP simulation study planning"
    ],
    "software": [
     "simhelpers",
     "SimDesign",
     "rsimsum",
     "SimEngine",
-    "simsalapar"
+    "simsalapar",
+    "batchtools"
    ]
   },
   "stacked-design-construction": {
@@ -1165,13 +1235,17 @@
     "bilinear multinomial logit",
     "reduced-rank multinomial logit",
     "rank-one multinomial regression",
-    "ordered stereotype model (OSM)"
+    "ordered stereotype model (OSM)",
+    "multinomial canonical decomposition model",
+    "latent polyhedral categorical response models (existence of MLE, overlap)"
    ],
    "software": [
     "clustord::osm",
     "gnm (Mult term, eliminate)",
     "VGAM::rrvglm",
-    "ordinalgmifs"
+    "ordinalgmifs",
+    "Stata slogit",
+    "logmult::rc (gnm-based RC association models, SVD starts)"
    ]
   },
   "stratified-rd-variance": {
@@ -1183,7 +1257,8 @@
     "stratified risk difference",
     "design-based variance randomized blocks",
     "Cochran-Mantel-Haenszel",
-    "sparse-stratum asymptotics risk difference"
+    "sparse-stratum asymptotics risk difference",
+    "CMH test as AIPW average treatment effect"
    ]
   },
   "subsampling-m-out-of-n": {
@@ -1209,12 +1284,15 @@
     "dependent censoring copula",
     "bivariate survival model fitting",
     "parfm frailtypack",
-    "log-normal shared frailty proportional hazards"
+    "log-normal shared frailty proportional hazards",
+    "common-shock dependent censoring copula"
    ],
    "software": [
     "mexhaz",
     "CopulaCenR",
-    "MultiFrailty"
+    "MultiFrailty",
+    "Copula.surv",
+    "frailtyEM"
    ]
   },
   "weibull-aft-mle": {
@@ -1230,7 +1308,8 @@
    ],
    "software": [
     "icenReg ic_par",
-    "eha aftreg"
+    "eha aftreg",
+    "SAS PROC LIFEREG"
    ]
   },
   "zero-inflated-count-mle": {
@@ -1247,7 +1326,8 @@
     "fastglm_zi fastglm_hurdle fastglm_truncated"
    ],
    "software": [
-    "fasthurdle (R, C++ BFGS hurdle with hurdle_scan)"
+    "fasthurdle (R, C++ BFGS hurdle with hurdle_scan)",
+    "mcount / mzim (marginalized zero-inflated models)"
    ]
   },
   "dense-linear-algebra": {
@@ -1275,7 +1355,9 @@
     "Matrix (R)",
     "batched BLAS / MAGMA",
     "Intel MKL compact batched routines (mkl_?potrf_compact)",
-    "batmat (batched SIMD small-matrix BLAS/LAPACK, LGPL-3)"
+    "batmat (batched SIMD small-matrix BLAS/LAPACK, LGPL-3)",
+    "sanic (CRAN, Eigen direct solvers with reusable factorizations)",
+    "RcppEigen 0.5.x (bundles Eigen 5.0.x)"
    ],
    "collects_methods": [
     "cholesky-ldlt",
@@ -1295,7 +1377,8 @@
     "A/B benchmark",
     "interleaved timing",
     "median timing rule",
-    "randomized multiple interleaved trials (RMIT)"
+    "randomized multiple interleaved trials (RMIT)",
+    "duet benchmarking"
    ],
    "broader": [
     "benchmarking methodology",
@@ -1306,14 +1389,16 @@
     "paired interleaving",
     "Mann-Whitney on timings",
     "paired log-ratio t-interval",
-    "A/A self-check"
+    "A/A self-check",
+    "anytime-valid confidence sequence / betting e-process (band null)"
    ],
    "software": [
     "bench",
     "microbenchmark",
     "Google Benchmark",
     "hyperfine",
-    "perfgate-paired"
+    "perfgate-paired",
+    "AdapBench"
    ],
    "trivial": true,
    "trivial_reason": "developer tooling, not in a user-facing path"
@@ -1325,7 +1410,8 @@
     "projected Newton step",
     "feasible-direction method",
     "Fisher-metric projection",
-    "line-search Newton with active-set strategy for linear inequality constraints (Forsgren–Murray)"
+    "line-search Newton with active-set strategy for linear inequality constraints (Forsgren–Murray)",
+    "constrained iteratively reweighted least squares (CIRLS)"
    ],
    "broader": [
     "constrained optimization",
@@ -1346,7 +1432,8 @@
     "quadprog",
     "OSQP",
     "nloptr",
-    "BSW (R package)"
+    "BSW (R package)",
+    "cirls (CRAN)"
    ]
   },
   "adaptive-quadrature": {
@@ -1429,7 +1516,8 @@
     "analytic Hessian",
     "expected Fisher information",
     "observed information closed form",
-    "Louis missing-information identity"
+    "Louis missing-information identity",
+    "Oakes identity observed information"
    ],
    "broader": [
     "likelihood evaluation",
@@ -1441,7 +1529,9 @@
     "expected vs observed information",
     "vectorized NLL evaluation",
     "exact-width cell probability difference (celldiff)",
-    "FD Hessian restricted to free (non-fixed) coordinates"
+    "FD Hessian restricted to free (non-fixed) coordinates",
+    "Hessian reuse across post-fit steps (avoid rebuilding the observed information)",
+    "log-space interval probability (log1mexp / tail-switched S or F difference)"
    ],
    "software": [
     "TMB",
@@ -1449,7 +1539,8 @@
     "CppAD",
     "JAX",
     "nabla (R, dual-number AD)",
-    "pnd (R, parallel numerical derivatives)"
+    "pnd (R, parallel numerical derivatives)",
+    "acopula (JAX Taylor-mode AD for censored Archimedean copulas)"
    ]
   },
   "asymptotic-series-recurrence": {
@@ -1501,7 +1592,8 @@
     "carat",
     "randomizeR",
     "covadap",
-    "strucchange recresid"
+    "strucchange recresid",
+    "caratOMP"
    ]
   },
   "balanced-clustering": {
@@ -1576,7 +1668,9 @@
     "per-replicate weighted refits",
     "Bayesian BCa",
     "generative bootstrap sampler / amortized weighted M-estimation",
-    "Bayesian jackknife acceleration (BCa)"
+    "Bayesian jackknife acceleration (BCa)",
+    "cheap bootstrap interval on weighted replicates",
+    "one-step / quadratic bootstrap (Claeskens-Aerts-Molenberghs)"
    ],
    "software": [
     "bayesboot",
@@ -1603,7 +1697,8 @@
    "software": [
     "boot::boot.ci",
     "bcaboot",
-    "scipy.stats.bootstrap BCa"
+    "scipy.stats.bootstrap BCa",
+    "bootBCa"
    ]
   },
   "bernoulli-coin-flips": {
@@ -1652,10 +1747,12 @@
     "within-pair flips",
     "Kernighan-Lin",
     "tabu search",
-    "bichromatic maximum inner product search"
+    "bichromatic maximum inner product search",
+    "Cauchy-Schwarz / leverage-based prune bound (|P_ij| <= sqrt(P_ii P_jj))"
    ],
    "software": [
-    "GreedyExperimentalDesign"
+    "GreedyExperimentalDesign",
+    "FEXIPRO"
    ]
   },
   "bfgs": {
@@ -1685,7 +1782,8 @@
     "optimx",
     "scipy.optimize BFGS",
     "ucminf",
-    "ucminf (BFGS with trust-region line-search monitoring)"
+    "ucminf (BFGS with trust-region line-search monitoring)",
+    "ucminfcpp (C++17 UCMINF reimplementation)"
    ]
   },
   "bisection": {
@@ -1694,7 +1792,8 @@
     "bisection",
     "interval halving",
     "bisection test inversion",
-    "binary search on parameter"
+    "binary search on parameter",
+    "Sterne's method / Baptista–Pike interval"
    ],
    "broader": [
     "root finding",
@@ -1709,7 +1808,8 @@
     "sequential-test bisection (STB)",
     "ITP (interpolate-truncate-project) method",
     "Klaschka–Reiczigel algorithm",
-    "TOMS 748 (Alefeld-Potra-Shi)"
+    "TOMS 748 (Alefeld-Potra-Shi)",
+    "RModAB (robust modified Anderson-Björck)"
    ],
    "software": [
     "stats::uniroot",
@@ -1747,7 +1847,9 @@
     "designmatch",
     "rustworkx max_weight_matching",
     "mwmatching (van Rantwijk, C++/Python)",
-    "X-Blossom"
+    "X-Blossom",
+    "blossom-vi (github.com/Paul566/blossom-vi)",
+    "Boost Graph maximum_weighted_matching"
    ]
   },
   "bordered-normal-equations": {
@@ -1765,7 +1867,8 @@
    "narrower": [
     "precompute X'X once, update w column per draw",
     "FWL residualization",
-    "column-pivoted QR fallback"
+    "column-pivoted QR fallback",
+    "Sherman-Morrison-Woodbury rank-2 update of (X'X)^-1 for a permuted column"
    ],
    "software": [
     "Eigen",
@@ -1822,7 +1925,10 @@
     "minimum-weight perfect non-bipartite matching (block size 2)",
     "compact linearization (Liberti / Mallach)",
     "clique-based equipartition MIP (Brixius 2025)",
-    "Blossom VI minimum weight perfect matching"
+    "Blossom VI minimum weight perfect matching",
+    "lattice basis reduction (Aardal-Hurkens-Lenstra) for 0-1 diophantine systems",
+    "orbitopal fixing (Kaibel) for partitioning symmetry",
+    "node-node vs node-cluster graph partitioning formulations (Nguyen & Minoux 2017)"
    ],
    "software": [
     "GLPK",
@@ -1834,7 +1940,8 @@
     "SCIP",
     "scip (CRAN R package, Apache-2.0)",
     "designmatch",
-    "nbpMatching"
+    "nbpMatching",
+    "solvediophant (Wassermann)"
    ]
   },
   "breakpoint-inversion": {
@@ -1855,7 +1962,8 @@
     "Garthwaite exact interval",
     "quadratic jump points for studentized statistics",
     "regression (shift) equivariance of the statistic",
-    "minlike (Sterne) p-value discontinuity points"
+    "minlike (Sterne) p-value discontinuity points",
+    "Sterne bounds by binary search over jump points (Dümbgen 2021)"
    ],
    "software": [
     "CIPerm"
@@ -1937,7 +2045,9 @@
     "early stopping",
     "sequential Monte Carlo testing by betting",
     "anytime-valid Monte Carlo p-value",
-    "multilevel splitting for small permutation p-values"
+    "multilevel splitting for small permutation p-values",
+    "ideal bootstrap p-value without Monte Carlo error (tensor-train saddlepoint)",
+    "cheap permutation testing (bin permutation)"
    ],
    "software": [
     "simctest",
@@ -1963,7 +2073,9 @@
     "KD-tree / ball tree",
     "approximate nearest neighbours",
     "Rf_eval pre-built call vs Rcpp::Function",
-    "Rcpp unwind-protect (R_UnwindProtect) callback overhead"
+    "Rcpp unwind-protect (R_UnwindProtect) callback overhead",
+    "dynamic-metric index (OASIS)",
+    "symmetric (upper-triangle) self-distance kernel"
    ],
    "software": [
     "stats::dist",
@@ -1974,7 +2086,8 @@
     "scikit-learn pairwise_distances",
     "SimSIMD / NumKong",
     "RcppXPtrUtils",
-    "dissimilarities::fastDist"
+    "dissimilarities::fastDist",
+    "rdist / proxy"
    ]
   },
   "cholesky-ldlt": {
@@ -1998,7 +2111,9 @@
     "Cholesky rank-one update/downdate",
     "pivoted Cholesky",
     "normal equations LDLT",
-    "symmetric rank-k update (SYRK / selfadjointView().rankUpdate) for the Gram matrix"
+    "symmetric rank-k update (SYRK / selfadjointView().rankUpdate) for the Gram matrix",
+    "Jacobi (diagonal) equilibration before LDLT",
+    "Bunch-Kaufman symmetric indefinite factorization (Eigen BunchKaufman)"
    ],
    "software": [
     "Eigen LDLT/LLT",
@@ -2032,7 +2147,8 @@
     "Epi::clogistic",
     "stats::glm",
     "mclogit",
-    "fastglm"
+    "fastglm",
+    "statsmodels ConditionalLogit / ConditionalPoisson"
    ]
   },
   "clopper-pearson-interval": {
@@ -2044,7 +2160,8 @@
    ],
    "broader": [
     "binomial confidence intervals",
-    "exact intervals"
+    "exact intervals",
+    "Gaffke interval (finite-support generalization of Clopper-Pearson)"
    ],
    "narrower": [
     "Clopper-Pearson band for Monte Carlo p-values",
@@ -2058,7 +2175,8 @@
     "PropCIs",
     "exactci",
     "BlakerCI",
-    "rbscCI"
+    "rbscCI",
+    "binomCI"
    ]
   },
   "closed-form": {
@@ -2075,7 +2193,9 @@
     "vectorized closed form",
     "lookup tables",
     "precomputed log-factorials",
-    "single-pass formula"
+    "single-pass formula",
+    "log-Gamma difference at close points (Languasco–Migliardi)",
+    "interior feasible start for log-binomial (Xβ<0, intercept-only point)"
    ],
    "software": [],
    "trivial": true,
@@ -2104,7 +2224,8 @@
     "clusterSEs",
     "fwildclusterboot",
     "rsample group_bootstraps",
-    "boottest"
+    "boottest",
+    "ClusterBootstrap"
    ]
   },
   "continued-fraction-lentz": {
@@ -2149,7 +2270,8 @@
     "gradient-norm acceptance threshold",
     "limit-score boundary certificate",
     "scale-free convergence certificate",
-    "relative function change tolerance"
+    "relative function change tolerance",
+    "Hessian reuse across convergence certificates"
    ],
    "software": [
     "optim reltol",
@@ -2175,7 +2297,9 @@
     "hash-set deduplication of results",
     "Boos-Zhang extrapolation of bootstrap power/coverage in 1/B",
     "sequential stopping rules for Monte Carlo",
-    "anytime-valid sequential Monte Carlo (Besag-Clifford)"
+    "anytime-valid sequential Monte Carlo (Besag-Clifford)",
+    "Test-Informed Simulation Count Algorithm (TISCA)",
+    "martingale stopping rules for Monte Carlo (Wu-Kawai)"
    ],
    "software": []
   },
@@ -2186,7 +2310,8 @@
     "structural components",
     "placement values",
     "U-statistic variance",
-    "Brunner-Munzel variance"
+    "Brunner-Munzel variance",
+    "placements (Orban-Wolfe)"
    ],
    "broader": [
     "U-statistics",
@@ -2223,7 +2348,9 @@
    "software": [
     "msm::deltamethod",
     "marginaleffects",
-    "car::deltaMethod"
+    "car::deltaMethod",
+    "smmargins (Python, statsmodels)",
+    "modmarg"
    ],
    "trivial": true,
    "trivial_reason": "closed-form gradient times covariance"
@@ -2264,7 +2391,8 @@
     "asymptotic iterated bootstrap (analytic coverage correction, Lee-Young 1995)",
     "second-level interpolation (Hall-Lee-Young 2000)",
     "reuse of inner distributions across calibration grid (common random numbers)",
-    "deterministic inner stopping rules (Nankervis 2005)"
+    "deterministic inner stopping rules (Nankervis 2005)",
+    "inner multiplier (influence-function) bootstrap in double bootstrap"
    ],
    "software": [
     "boot"
@@ -2308,7 +2436,8 @@
    "narrower": [
     "truncated eigenvalue pseudo-inverse",
     "SVD pseudo-inverse",
-    "eigen-pinv fallback"
+    "eigen-pinv fallback",
+    "G2 sweep generalized inverse"
    ],
    "software": [
     "MASS::ginv",
@@ -2334,7 +2463,9 @@
     "clamped tails",
     "log-CDF asymptotic expansion",
     "vectorized SIMD erfc",
-    "Chebyshev subinterval erfcx (Zaghloul 2024)"
+    "Chebyshev subinterval erfcx (Zaghloul 2024)",
+    "global uniform-relative-accuracy erfc approximation (Laikov 2026)",
+    "Laplace continued fraction Mills ratio"
    ],
    "software": [
     "Rmath pnorm",
@@ -2343,7 +2474,8 @@
     "scipy.special.log_ndtr",
     "Stan Math std_normal_lcdf",
     "scipy xsf log_ndtr (stats.h)",
-    "libcerf"
+    "libcerf",
+    "libcerf 2.5 erfcx"
    ]
   },
   "exact-binomial-test": {
@@ -2361,7 +2493,8 @@
    "narrower": [
     "minlike two-sided p",
     "central two-sided p",
-    "mid-p"
+    "mid-p",
+    "central two-sided p option in binom.test (R-devel)"
    ],
    "software": [
     "stats::binom.test",
@@ -2417,7 +2550,8 @@
     "FFT convolution",
     "Cheung-Klotz linked-list / tail-bounded (twoUmin, twoUmax) recursion",
     "split-up algorithm (van de Wiel 2001)",
-    "Harding (1984) generating-function algorithm"
+    "Harding (1984) generating-function algorithm",
+    "backward induction with branch-and-bound tail pruning (Senchaudhuri, Mehta & Patel 1992)"
    ],
    "software": [
     "clinfun jonckheere.test",
@@ -2429,7 +2563,9 @@
     "kSamples jt.test",
     "SAS PROC NPAR1WAY EXACT",
     "NSM3 pJCK",
-    "EDISON-WMW"
+    "EDISON-WMW",
+    "DescTools JonckheereTerpstraTest",
+    "scipy.stats.mannwhitneyu"
    ]
   },
   "exponential-bracketing": {
@@ -2474,7 +2610,9 @@
     "step-size selection",
     "hyper-dual numbers",
     "sparse Hessian graph colouring (Curtis-Powell-Reid)",
-    "forward-over-reverse AD Hessian"
+    "forward-over-reverse AD Hessian",
+    "FD Hessian fallback inside Newton-decrement convergence finish",
+    "Shamanskii / chord Hessian reuse"
    ],
    "software": [
     "numDeriv",
@@ -2488,7 +2626,8 @@
     "sparseHessianFD",
     "optimflex",
     "femtograd",
-    "RTMB"
+    "RTMB",
+    "calculus (R, JSS v104i05)"
    ]
   },
   "fisher-yates-shuffle": {
@@ -2510,7 +2649,8 @@
     "Floyd's algorithm",
     "merge shuffle parallel",
     "batched ranged random integers",
-    "randomness recycling"
+    "randomness recycling",
+    "rank recycling in Floyd's sampler"
    ],
    "software": [
     "base::sample",
@@ -2520,7 +2660,9 @@
     "randomizr complete_ra",
     "randompack",
     "randomizr block_ra (C++ since 2.0.1)",
-    "MSVC STL batched std::shuffle (microsoft/STL PR #6119)"
+    "MSVC STL batched std::shuffle (microsoft/STL PR #6119)",
+    "Apache Commons RNG ArraySampler (randomBounded2 batched shuffle)",
+    "Swift stdlib batched shuffle proposal (forums.swift.org 85503)"
    ]
   },
   "forward-stepwise-selection": {
@@ -2545,7 +2687,9 @@
     "leaps",
     "lars",
     "FWL updates",
-    "greybox::stepwise"
+    "greybox::stepwise",
+    "glmtoolbox::stepCriterion.overglm",
+    "StepReg (R Journal RJ-2026-005)"
    ]
   },
   "g-computation": {
@@ -2565,7 +2709,8 @@
     "closed-form standardization",
     "standardization with sandwich SE",
     "drop-largest-coefficient separation fallback",
-    "one-step (linearized) bootstrap"
+    "one-step (linearized) bootstrap",
+    "k-step bootstrap (Davidson-MacKinnon)"
    ],
    "software": [
     "stdReg",
@@ -2600,7 +2745,8 @@
     "cluster-weighted vs observation-weighted quadrature likelihood (case weights)",
     "clmm nAGQ negative (non-adaptive GHQ)",
     "consistency of non-adaptive quadrature MLE",
-    "Lambert-W adaptive Gauss-Hermite quadrature (LAGHQ)"
+    "Lambert-W adaptive Gauss-Hermite quadrature (LAGHQ)",
+    "coarse-to-fine quadrature (multistart on a coarse rule, refit winner on a fine rule)"
    ],
    "software": [
     "lme4 glmer nAGQ",
@@ -2612,7 +2758,9 @@
     "aghq",
     "MixedModels.jl",
     "glmmML",
-    "lamW / Boost.Math lambert_w0"
+    "lamW / Boost.Math lambert_w0",
+    "vcrpart::olmm",
+    "fastGHQuad"
    ]
   },
   "gauss-jordan-elimination": {
@@ -2680,7 +2828,8 @@
     "Newton polish + analytic weights (SciPy modified Golub-Welsch)",
     "high relative accuracy Gaussian quadrature weights",
     "modified Halley method",
-    "bidiagonal SVD for symmetric Gaussian rules (Laudadio–Mastronardi–Van Dooren)"
+    "bidiagonal SVD for symmetric Gaussian rules (Laudadio–Mastronardi–Van Dooren)",
+    "eigenvalue-only divide-and-conquer tridiagonal eigensolver"
    ],
    "software": [
     "statmod::gauss.quad",
@@ -2727,7 +2876,8 @@
     "RMST variance via Greenwood",
     "Aalen variance",
     "Xie-Liu weighted Kaplan-Meier variance",
-    "IPTW Kaplan-Meier plug-in variance"
+    "IPTW Kaplan-Meier plug-in variance",
+    "matrix-free Taylor linearization variance (survey-weighted KM)"
    ],
    "software": [
     "survival::survfit",
@@ -2891,7 +3041,9 @@
     "mets rchaz / sim_phreg",
     "simsurv",
     "simIDM (findInterval inversion of step cumulative hazard)",
-    "QRM (Clayton copula generator)"
+    "QRM (Clayton copula generator)",
+    "coxed (sim.survdata)",
+    "rsurv"
    ]
   },
   "inverse-variance-weighting": {
@@ -2957,7 +3109,10 @@
     "Newton-decrement convergence criterion",
     "Huber–Dutter H-algorithm (modified residuals, fixed (XᵀX)⁻¹)",
     "deweighting MM / Gram-matrix reuse (Heng–Zhou–Lange)",
-    "concomitant / re-estimated MAD scale fixed-point iteration"
+    "concomitant / re-estimated MAD scale fixed-point iteration",
+    "mu-space initialization (mustart = y+0.1, mu0 = (y+ybar)/2) as the first IRLS iteration",
+    "one-step penalized GEE (Jeffreys-type PGEE)",
+    "block-coordinate initial estimator for MM (ROBU, orthogonal block updates)"
    ],
    "software": [
     "stats::glm.fit",
@@ -2978,7 +3133,8 @@
     "statsmodels RLMDetS / RLMDetSMM",
     "irls (CRAN, Tsagris et al.)",
     "geeM",
-    "SQUAREM"
+    "SQUAREM",
+    "GLMcat"
    ]
   },
   "jackknife": {
@@ -3008,7 +3164,9 @@
     "summclust",
     "sandwich::vcovJK",
     "jackknife2 (Stata, Belotti & Peracchi 2020)",
-    "clusterIV"
+    "clusterIV",
+    "didjack / csdidjack (Karim, Nielsen, MacKinnon & Webb 2026)",
+    "logitjack (Stata)"
    ]
   },
   "kaplan-meier-product-limit": {
@@ -3039,7 +3197,8 @@
     "prodlim",
     "survival (Rust crate, survfitkm)",
     "weightedsurv",
-    "clinfun permlogrank"
+    "clinfun permlogrank",
+    "survey::svykm"
    ]
   },
   "kkt-boundary-analysis": {
@@ -3082,7 +3241,8 @@
     "Lanczos for x<8",
     "Stirling for x>=8",
     "log Beta via lgamma differences",
-    "lgamma differences for NB pmf"
+    "lgamma differences for NB pmf",
+    "Lanczos sum in rational (ratio-of-polynomials) form"
    ],
    "software": [
     "Rmath lgammafn",
@@ -3170,7 +3330,12 @@
     "ML degree of variance component models",
     "initial Hessian from cached observed information (warm_start_fisher_info)",
     "fingerprint resampling (start values predicted from score at original optimum)",
-    "internal column standardization with Newton polish after L-BFGS"
+    "internal column standardization with Newton polish after L-BFGS",
+    "Brent optimize() on 1-D profiled deviance",
+    "Hessian initialization strategy (exact / estimate / diagonal H0) for BFGS",
+    "Venzon-Moolgavkar nuisance predictor start for fixed-parameter refits",
+    "amortised initial Hessian reused across fits (Hessian estimate seeding)",
+    "preconditioned L-BFGS / Hessian whitening reparameterisation"
    ],
    "software": [
     "LBFGSpp",
@@ -3186,7 +3351,9 @@
     "lmm (Schafer ECME/Fisher scoring)",
     "ucminf",
     "marqLevAlg",
-    "ucminfcpp"
+    "ucminfcpp",
+    "lbfgsb3c",
+    "FastFit (HEP fitting library)"
    ]
   },
   "lemire-bounded-integer": {
@@ -3252,7 +3419,8 @@
     "early-exit scan",
     "fused gather + summary sums",
     "ID relabeling pass",
-    "scan for non-constant columns"
+    "scan for non-constant columns",
+    "match() + split() of row indices"
    ],
    "software": [
     "base::rowsum"
@@ -3300,7 +3468,8 @@
     "mirai",
     "parallel",
     "OpenMP dynamic schedule",
-    "crew"
+    "crew",
+    "parLapplyLB"
    ]
   },
   "log-sum-exp": {
@@ -3343,7 +3512,9 @@
     "hypergeometric variance accumulation",
     "Fleming-Harrington weights",
     "per-draw sort bootstrap log-rank",
-    "label-invariant pooled scores for permutation log-rank (linear rank statistic)"
+    "label-invariant pooled scores for permutation log-rank (linear rank statistic)",
+    "Ditzhaus-Friedrich computationally efficient weighted log-rank permutation",
+    "exact permutational distribution of log-rank (ExaLT, shift algorithm)"
    ],
    "software": [
     "survival::survdiff",
@@ -3412,7 +3583,8 @@
    ],
    "narrower": [
     "without-replacement subsampling",
-    "rate-adjusted subsampling"
+    "rate-adjusted subsampling",
+    "Andrews-Buchinsky choice of number of bootstrap repetitions"
    ],
    "software": [
     "boot",
@@ -3438,7 +3610,8 @@
     "direct loops",
     "incremental reservoir distances",
     "rank-one Cholesky update",
-    "approximate distance estimation (ADE) sketching"
+    "approximate distance estimation (ADE) sketching",
+    "double-sided Cholesky update of whitened operator"
    ],
    "software": [
     "stats::mahalanobis",
@@ -3512,7 +3685,8 @@
    ],
    "software": [
     "MASS::theta.mm",
-    "geepack"
+    "geepack",
+    "fastglm fastglm_nb (moment-based mu/theta seed)"
    ]
   },
   "miettinen-nurminen-score": {
@@ -3549,7 +3723,9 @@
     "minimum volatility method",
     "block size selection",
     "Kolmogorov-Smirnov subsample size selection (Jach-McElroy-Politis)",
-    "Bickel-Sakov adaptive choice of m"
+    "Bickel-Sakov adaptive choice of m",
+    "Sherman-Carlstein double-bootstrap choice of m",
+    "Dette-Kroll adaptive subsample size"
    ],
    "broader": [
     "tuning parameter selection"
@@ -3603,7 +3779,8 @@
     "Monte Carlo permutation test",
     "randomization test",
     "approximate randomization",
-    "Monte Carlo p-value"
+    "Monte Carlo p-value",
+    "non-monotone power in number of permutations"
    ],
    "broader": [
     "resampling methods",
@@ -3618,7 +3795,8 @@
     "anytime-valid Monte Carlo p-value (testing by betting)",
     "Phipson-Smyth (b+1)/(r+1) correction",
     "anytime-valid sequential estimation of Monte Carlo p-values (Stoepker-Castro confidence sequence)",
-    "GPD tail approximation of permutation p-values (permApprox)"
+    "GPD tail approximation of permutation p-values (permApprox)",
+    "choice of Monte Carlo budget B aligned with α ((B+1)α integer)"
    ],
    "software": [
     "coin",
@@ -3678,7 +3856,8 @@
     "MLE existence check via overlap linear program",
     "profiled 1-D variance-ratio search (replaces multistart for LMM null refits)",
     "variable projection over loadings (profile out linear parameters, concave inner fit)",
-    "noniterative auxiliary estimating equations (start values)"
+    "noniterative auxiliary estimating equations (start values)",
+    "rank-one SVD start from the unconstrained multinomial logit (Stata slogit initialize(svd))"
    ],
    "software": [
     "optimx",
@@ -3687,7 +3866,8 @@
     "DEoptim",
     "divoRce",
     "MixedModels.jl",
-    "ino (CRAN)"
+    "ino (CRAN)",
+    "detectseparation (CRAN)"
    ]
   },
   "newcombe-hybrid-score": {
@@ -3744,7 +3924,8 @@
     "gradient-regularized Newton (AN2C, sqrt(||g||) regularization)",
     "Newton-decrement stopping (skip confirming iteration)",
     "regularized Hessian-free inexact Newton (adaptive λ)",
-    "variable projection Newton / Levenberg-Marquardt"
+    "variable projection Newton / Levenberg-Marquardt",
+    "batched Newton across bootstrap weight vectors (shared sort)"
    ],
    "software": [
     "survival::coxph",
@@ -3766,7 +3947,9 @@
     "survival::survreg.fit",
     "RcppTrust",
     "coxstream",
-    "Rfast2::censweib.reg"
+    "Rfast2::censweib.reg",
+    "survivalGPU",
+    "survival (Rust crate, survreg6 port)"
    ]
   },
   "noncentral-hypergeometric-enumeration": {
@@ -3826,7 +4009,8 @@
     "rsample",
     "scipy.stats.bootstrap",
     "fwb",
-    "moonboot"
+    "moonboot",
+    "tidyboot"
    ]
   },
   "ols-on-transformed-response": {
@@ -3846,7 +4030,8 @@
     "OLS on empirical logit start",
     "OLS on log-time with Gumbel shift (Weibull)",
     "OLS on logit(y) beta regression start",
-    "Buckley-James / Gehan initial estimate for AFT"
+    "Buckley-James / Gehan initial estimate for AFT",
+    "Kaplan–Meier log(-log S) regression start (NAG G07BEF)"
    ],
    "software": [
     "glm mustart",
@@ -3861,7 +4046,8 @@
     "stacked binary trials",
     "data augmentation for ordinal models",
     "sequential logit / stopping ratio model",
-    "adjacent-category conditional logistic regression (ACLR)"
+    "adjacent-category conditional logistic regression (ACLR)",
+    "stage model"
    ],
    "broader": [
     "model reformulation"
@@ -3879,7 +4065,9 @@
     "ordinalNet",
     "rms",
     "GLMcat",
-    "brms cratio / Stata crreg"
+    "brms cratio / Stata crreg",
+    "ordinalgmifs",
+    "Stata gencrm"
    ]
   },
   "pairs-of-pairs-variance": {
@@ -3924,7 +4112,8 @@
     "usdm::vifcor",
     "corrselect::corrPrune",
     "coop::pcor",
-    "collinear::collinear_select"
+    "collinear::collinear_select",
+    "rvif"
    ]
   },
   "parallel-refit-loop": {
@@ -3942,7 +4131,8 @@
     "OpenMP static vs dynamic schedule",
     "thread-local workspaces",
     "parallel L-BFGS refits",
-    "parallel Newton refits"
+    "parallel Newton refits",
+    "parallel fits vs parallel events (data-parallel vs fit-parallel)"
    ],
    "software": [
     "OpenMP",
@@ -3972,7 +4162,9 @@
     "Gaussian null simulation",
     "k-step bootstrap",
     "Bartlett adjustment random-effects meta-analysis (Michael 2026, arXiv 2606.14837)",
-    "k-step bootstrap (Andrews 2002, Econometrica)"
+    "k-step bootstrap (Andrews 2002, Econometrica)",
+    "PLSBC profile-likelihood simplified Bartlett correction for GLMM meta-analysis (Biometrics 2026, arXiv 2508.08758)",
+    "anytime-valid sequential Monte Carlo p-value (Stoepker & Castro, arXiv 2409.18908)"
    ],
    "software": [
     "pbkrtest",
@@ -4026,7 +4218,8 @@
     "randomizr block_ra",
     "randomizeR",
     "carat StrPBR",
-    "randomizr strata_rs"
+    "randomizr strata_rs",
+    "randotools"
    ]
   },
   "pocock-simon": {
@@ -4044,7 +4237,8 @@
     "incremental marginal counts",
     "biased coin minimization",
     "sequential simulation for null draws",
-    "sequential Monte Carlo p-value (Besag-Clifford early stopping)"
+    "sequential Monte Carlo p-value (Besag-Clifford early stopping)",
+    "expected balance distribution minimization"
    ],
    "software": [
     "carat",
@@ -4119,7 +4313,8 @@
     "Lancaster mid-p combination",
     "truncated Cauchy combination test (TCCT)",
     "boundary-layer calibrated CCT (BL-CCT)",
-    "half-Cauchy combination test / heavily right aggregation"
+    "half-Cauchy combination test / heavily right aggregation",
+    "minimally discrete mid-p-values"
    ],
    "software": [
     "poolr",
@@ -4129,7 +4324,8 @@
     "DPComb",
     "GFisher",
     "combinationpvalues",
-    "TFisher"
+    "TFisher",
+    "metapro"
    ],
    "trivial": true,
    "trivial_reason": "closed form over a few p-values"
@@ -4141,7 +4337,8 @@
     "Householder QR",
     "column-pivoted QR",
     "rank-revealing QR",
-    "lm.fit QR"
+    "lm.fit QR",
+    "randomized QRCP (RQRCP)"
    ],
    "broader": [
     "matrix factorization",
@@ -4163,7 +4360,8 @@
     "CholeskyQR with randomization and pivoting (CQRRPT)",
     "mixed-precision randomized preconditioned CholeskyQR (MRCQR)",
     "URV/UTV updating (Stewart)",
-    "incremental condition estimation"
+    "incremental condition estimation",
+    "drop1 single-column deletion RSS increase from one factorization"
    ],
    "software": [
     "LAPACK dgeqp3",
@@ -4189,7 +4387,8 @@
    "broader": [
     "multiple imputation",
     "machine-learning imputation",
-    "mForest (blocked missForest)"
+    "mForest (blocked missForest)",
+    "adversarial random forest imputation (MissARF)"
    ],
    "narrower": [
     "predictive mean matching with RF",
@@ -4197,14 +4396,16 @@
     "incremental imputation",
     "out-of-sample imputation / imputing new observations with saved models",
     "warm-start initialization (custom x_init)",
-    "Mondrian forests (online random forests)"
+    "Mondrian forests (online random forests)",
+    "streaming random forest"
    ],
    "software": [
     "missRanger",
     "missForest",
     "mice (rf)",
     "ranger",
-    "missForestPredict"
+    "missForestPredict",
+    "miceRanger"
    ]
   },
   "random-variate-generation": {
@@ -4220,7 +4421,8 @@
     "Ziggurat normal",
     "BTPE binomial",
     "PTRS Poisson",
-    "Lehmer/MINSTD LCG + Box-Muller"
+    "Lehmer/MINSTD LCG + Box-Muller",
+    "pattern block method (generalized ziggurat)"
    ],
    "software": [
     "base R stats",
@@ -4262,7 +4464,8 @@
     "DPQ qnormAsymp",
     "CORE-MATH",
     "RLibm",
-    "Eigen generic_fast_erfc (MR !1732)"
+    "Eigen generic_fast_erfc (MR !1732)",
+    "Laikov erf (github.com/laikov/erf)"
    ]
   },
   "rejection-sampling": {
@@ -4282,7 +4485,8 @@
     "mirror allocations (complement w -> 1-w for symmetric criteria)",
     "Langevin-gradient rerandomization (LGR)",
     "exact enumeration of the acceptable set (revolving-door Gray code) then i.i.d. draws",
-    "sort-of-uniforms vs Fisher-Yates subset generation"
+    "sort-of-uniforms vs Fisher-Yates subset generation",
+    "key-only storage of accepted draws (regenerate from PRNG keys)"
    ],
    "software": [
     "rerandomization (R pkg)",
@@ -4381,7 +4585,9 @@
     "rateratio.test",
     "RobinCar",
     "RI2by2",
-    "risks (rr_rd_mantel_haenszel)"
+    "risks (rr_rd_mantel_haenszel)",
+    "sasLM (RDmn, stratified 2x2 MN/MH intervals)",
+    "epiR (epi.2by2 stratified risk difference)"
    ],
    "trivial": true,
    "trivial_reason": "closed form over strata"
@@ -4404,7 +4610,8 @@
    ],
    "software": [
     "Boost.Math newton_raphson_iterate",
-    "scipy.optimize.newton"
+    "scipy.optimize.newton",
+    "Colossus (CRAN; Venzon-Moolgavkar CI solvers)"
    ]
   },
   "sandwich-estimator": {
@@ -4434,7 +4641,8 @@
     "sandwich + delta method",
     "Satterthwaite df via r×r Gram products (no J×J matrix)",
     "CV3 / cluster jackknife (vcovJK)",
-    "CR2VE/CR3VE efficient formulas (Niccodemi et al. 2020)"
+    "CR2VE/CR3VE efficient formulas (Niccodemi et al. 2020)",
+    "bias-corrected cluster-robust variance (BCCV)"
    ],
    "software": [
     "sandwich",
@@ -4447,7 +4655,9 @@
     "coxdev",
     "CR2 (R package, CR2eff)",
     "mets",
-    "summclust"
+    "summclust",
+    "fwb (vcovFWB)",
+    "clusterSEs"
    ]
   },
   "schur-complement": {
@@ -4499,7 +4709,9 @@
     "rlecuyer",
     "sitmo",
     "vphilox",
-    "numpy SeedSequence spawn"
+    "numpy SeedSequence spawn",
+    "randompack (CRAN)",
+    "rstream / doRNG"
    ]
   },
   "selection-algorithm": {
@@ -4521,7 +4733,9 @@
     "full sort vs partial sort",
     "Floyd-Rivest",
     "median of medians",
-    "materialize-and-select pairwise differences"
+    "materialize-and-select pairwise differences",
+    "QuickselectAdaptive (Alexandrescu 2017)",
+    "streaming running argmin per group (best-of-k)"
    ],
    "software": [
     "std::nth_element",
@@ -4540,7 +4754,8 @@
     "complete separation",
     "quasi-complete separation check",
     "monotone likelihood detection",
-    "overlap condition (MLE existence)"
+    "overlap condition (MLE existence)",
+    "recession cone (separation characterization)"
    ],
    "broader": [
     "MLE existence",
@@ -4557,7 +4772,8 @@
     "safeBinaryRegression",
     "brglm2",
     "losep",
-    "ppmlhdfe"
+    "ppmlhdfe",
+    "divoRce"
    ]
   },
   "sequential-monte-carlo-stopping": {
@@ -4580,7 +4796,8 @@
     "anytime-valid confidence sequences",
     "binomial mixture betting strategy",
     "p-value buckets",
-    "induced sequential test (Doob martingale of a fixed-N test)"
+    "induced sequential test (Doob martingale of a fixed-N test)",
+    "truncated SPRT boundary (Fay–Kim–Hachey)"
    ],
    "software": [
     "simctest",
@@ -4602,7 +4819,8 @@
    ],
    "narrower": [
     "vectorized replay",
-    "batch replay across draws"
+    "batch replay across draws",
+    "forward recursion exact test (response-adaptive)"
    ],
    "software": []
   },
@@ -4668,7 +4886,8 @@
    ],
    "narrower": [
     "exact solver for small n, heuristic for large n",
-    "mirror coin flip"
+    "mirror coin flip",
+    "wall-clock time limit vs deterministic size cutoff"
    ],
    "software": [],
    "trivial": true,
@@ -4740,7 +4959,8 @@
     "binary search ranking",
     "deaths-before-censorings tie order",
     "frequency sort for low-cardinality integers",
-    "radix-backed std::stable_sort (libc++)"
+    "radix-backed std::stable_sort (libc++)",
+    "stable LSD radix sort with O(sqrt n) space (Radsort)"
    ],
    "software": [
     "std::sort",
@@ -4755,7 +4975,8 @@
     "log1p/expm1 forms",
     "branch-split evaluation",
     "stable softplus",
-    "Goldberg log1p correction"
+    "Goldberg log1p correction",
+    "HP-15C log1p trick"
    ],
    "broader": [
     "floating-point numerical stability"
@@ -4787,13 +5008,15 @@
    "narrower": [
     "stratified subsampling",
     "exchangeable-unit resampling with quantile pivot",
-    "bitset rejection sampling without replacement"
+    "bitset rejection sampling without replacement",
+    "Floyd's subset sampling algorithm"
    ],
    "software": [
     "boot(strata=)",
     "rsample",
     "resample (samp.bootstrap)",
-    "bootsurv"
+    "bootsurv",
+    "moonboot"
    ]
   },
   "streaming-moments": {
@@ -4823,7 +5046,8 @@
    "software": [
     "matrixStats",
     "RcppParallel",
-    "Eigen"
+    "Eigen",
+    "base::rowsum (hashed grouped column sums)"
    ],
    "trivial": true,
    "trivial_reason": "one or two O(n) passes, the cost of reading the input"
@@ -4835,7 +5059,8 @@
     "truncated infinite sum",
     "brute-force expected information sum",
     "trigamma-free expected information",
-    "trigamma-free information matrix"
+    "trigamma-free information matrix",
+    "Lawless (1987) expected information tail sum"
    ],
    "broader": [
     "numerical summation",
@@ -4845,7 +5070,9 @@
     "tail bound truncation",
     "Kahan summation",
     "recursive pmf summation",
-    "adaptive truncation of infinite sums"
+    "adaptive truncation of infinite sums",
+    "tail-probability series for E psi(r+Y), E psi'(r+Y) (Yu-Dousti Mousavi-Yang Theorem 1)",
+    "digamma/trigamma recurrence psi(x+1)=psi(x)+1/x"
    ],
    "software": []
   },
@@ -4868,7 +5095,9 @@
     "Sun score log-rank from NPMLE",
     "constrained Newton method (CNM / HCNM)",
     "improved EM with exchange steps (Yu 2010)",
-    "ictest initfit reuse of pooled icfit"
+    "ictest initfit reuse of pooled icfit",
+    "gradient projection (Pan & Chappell) for left-truncated interval-censored NPMLE",
+    "damped Anderson acceleration (DAAREM)"
    ],
    "software": [
     "interval",
@@ -4878,7 +5107,8 @@
     "survival survfit interval",
     "longevity np_elife",
     "SQUAREM / daarem",
-    "npsurv"
+    "npsurv",
+    "daarem"
    ]
   },
   "univariate-screening-fits": {
@@ -4903,7 +5133,9 @@
     "Rfast::score.glms",
     "Rfast::logistic_only",
     "Rfast2::mv.score.glms",
-    "bigstatsr::big_univLinReg"
+    "bigstatsr::big_univLinReg",
+    "MESS::mfastLmCpp",
+    "Rfast2::weib.regs"
    ]
   },
   "urn-design": {
@@ -4938,7 +5170,8 @@
    ],
    "broader": [
     "selection algorithms",
-    "order statistics of sums"
+    "order statistics of sums",
+    "generalized median estimators (k-SUM selection)"
    ],
    "narrower": [
     "Johnson-Mizoguchi X+Y selection",
@@ -4978,7 +5211,9 @@
    "software": [
     "stats::wilcox.test",
     "coin",
-    "exactRankTests"
+    "exactRankTests",
+    "npsm::hodges_lehmann.ci",
+    "pairwiseCI (HL.diff)"
    ]
   },
   "warm-start-continuation": {
@@ -5001,7 +5236,8 @@
     "pilot fit warm start for survival",
     "warm start across bootstrap replicates",
     "tangent predictor",
-    "exact test inversion via rational-function critical values (Xu 2025)"
+    "exact test inversion via rational-function critical values (Xu 2025)",
+    "ODE tracing of profile likelihood limits (Deville 2024)"
    ],
    "software": [
     "glmnet warm starts",
@@ -5029,7 +5265,8 @@
     "fused score + X'WX pass",
     "SIMD vectorized crossprod",
     "omp simd reduction / multiple accumulators for FP dot products",
-    "clang FP reduction vectorization (-fassociative-math, vectorize(assume_safety) does not reassociate)"
+    "clang FP reduction vectorization (-fassociative-math, vectorize(assume_safety) does not reassociate)",
+    "#pragma clang fp reassociate(on) (block-scoped FP reassociation)"
    ],
    "software": [
     "BLAS dsyrk",
@@ -5038,7 +5275,9 @@
     "Eigen selfadjointView rankUpdate",
     "base::crossprod",
     "tabmat (Quantco) dense_helpers sandwich",
-    "batmat (batched small-matrix syrk / gemm_diag)"
+    "batmat (batched small-matrix syrk / gemm_diag)",
+    "scikit-learn sandwich_dot (PR #35283 SYRK vs GEMM benchmark)",
+    "Rust gam crate xt_diag_x_dense_into"
    ]
   },
   "wilson-score-interval": {
