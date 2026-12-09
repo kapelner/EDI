@@ -479,11 +479,15 @@ Inference = R6::R6Class("Inference",
 		#'   supported). A family, argument or verb outside the schema is an error of class
 		#'   \code{edi_invalid_argument}.
 		#' @examples
-		#' \dontrun{
+		#' set.seed(1)
+		#' des = DesignFixedBernoulli$new(n = 20, response_type = "continuous")
+		#' des$add_all_subjects_to_experiment(data.frame(x = rnorm(20)))
+		#' des$assign_w_to_all_subjects()
+		#' des$add_all_subject_responses(rnorm(20))
+		#' inf = InferenceContinOLS$new(des)
 		#' inf$get_supported_values("bootstrap", "type", "ci")
 		#' inf$get_supported_values("bootstrap", "type", "pval", weights = "bayesian")
 		#' inf$get_supported_values("asymp", "test", "pval")
-		#' }
 		get_supported_values = function(family, arg, verb = NULL, ...){
 			edi_unified_get_supported_values(self, family, arg, verb, ...)
 		},

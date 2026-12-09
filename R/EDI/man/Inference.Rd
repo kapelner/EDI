@@ -85,11 +85,15 @@ result memoized before the change is returned.
 ## Method `Inference$get_supported_values()`
 ## ------------------------------------------------
 
-\dontrun{
+set.seed(1)
+des = DesignFixedBernoulli$new(n = 20, response_type = "continuous")
+des$add_all_subjects_to_experiment(data.frame(x = rnorm(20)))
+des$assign_w_to_all_subjects()
+des$add_all_subject_responses(rnorm(20))
+inf = InferenceContinOLS$new(des)
 inf$get_supported_values("bootstrap", "type", "ci")
 inf$get_supported_values("bootstrap", "type", "pval", weights = "bayesian")
 inf$get_supported_values("asymp", "test", "pval")
-}
 }
 \keyword{internal}
 \section{Active bindings}{
@@ -525,7 +529,13 @@ takes the first of these the argument applies to.}
   }
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
-    \preformatted{inf$get_supported_values("bootstrap", "type", "ci")
+    \preformatted{set.seed(1)
+des = DesignFixedBernoulli$new(n = 20, response_type = "continuous")
+des$add_all_subjects_to_experiment(data.frame(x = rnorm(20)))
+des$assign_w_to_all_subjects()
+des$add_all_subject_responses(rnorm(20))
+inf = InferenceContinOLS$new(des)
+inf$get_supported_values("bootstrap", "type", "ci")
 inf$get_supported_values("bootstrap", "type", "pval", weights = "bayesian")
 inf$get_supported_values("asymp", "test", "pval")
 }
