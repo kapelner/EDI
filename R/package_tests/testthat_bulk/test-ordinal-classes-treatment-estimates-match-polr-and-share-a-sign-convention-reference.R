@@ -15,12 +15,13 @@ fx <- function() {
 	set.seed(4)
 	n <- 200L
 	des <- DesignFixediBCRD$new(n = n, response_type = "ordinal", verbose = FALSE)
-	des$add_all_subjects_to_experiment(data.frame(x = rnorm(n)))
+	x <- rnorm(n)
+	des$add_all_subjects_to_experiment(data.frame(x = x))
 	des$assign_w_to_all_subjects()
 	w <- des$get_w()
 	y <- as.integer(cut(0.9 * w + rlogis(n), c(-Inf, -1, 0.4, 1.5, Inf)))
 	des$add_all_subject_responses(y)
-	list(des = des, w = w, y = y, X = data.frame(y = factor(y, ordered = TRUE), w = w))
+	list(des = des, w = w, y = y, X = data.frame(y = factor(y, ordered = TRUE), w = w, x = x))
 }
 new_inf <- function(cls, des, ...) get(cls, envir = asNamespace("EDI"))$new(des, verbose = FALSE, ...)
 
@@ -33,7 +34,9 @@ test_that("each cumulative-link class equals polr's treatment coefficient and ha
 		list("InferenceOrdinalCauchitRegr", "cauchit", 2e-2))
 	for (s in specs) {
 		est <- new_inf(s[[1]], f$des)$compute_estimate()
-		ref <- unname(coef(suppressWarnings(MASS::polr(y ~ w, data = f$X, method = s[[2]])))["w"])
+		# The classes fit the default formula, which keeps the covariate x, so the reference does too
+		# (v1.0.7-TODO-148: with the Newton polish they reach that MLE; y ~ w was only close by chance).
+		ref <- unname(coef(suppressWarnings(MASS::polr(y ~ w + x, data = f$X, method = s[[2]])))["w"])
 		expect_gt(est, 0)
 		expect_equal(est, ref, tolerance = s[[3]], info = s[[1]])
 	}

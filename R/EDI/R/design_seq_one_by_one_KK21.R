@@ -91,7 +91,9 @@
 #'     assignments with probability 1/2 and redrawing the reservoir, as in
 #'     \code{\link[EDI:DesignSeqOneByOneKK14]{DesignSeqOneByOneKK14}}. The test of no effect is
 #'     exact: with the responses fixed, the marginal weights and so the pairs do not depend on
-#'     the assignment. A test of a nonzero shift \code{delta}, and so a confidence interval, is
+#'     the assignment. (The pairs also depend on the matching cutoff, a quantile of
+#'     \code{num_boot} bootstrapped distances drawn with the design's random numbers; those draws
+#'     do not depend on the assignment either.) A test of a nonzero shift \code{delta}, and so a confidence interval, is
 #'     approximate: the design matched on responses that include the treatment effect, so under
 #'     that null the pairs depend on the assignment. In simulation (continuous response,
 #'     \eqn{n = 40} and \eqn{100}, effects up to 4 SD of the response, \eqn{r = 199}, 400
@@ -106,7 +108,10 @@
 #'     one full design replay per draw for each \code{delta} the interval search evaluates, and
 #'     the closed-form interval shortcut of some inference classes is not used. Not available
 #'     for a nonzero \code{delta} under interval or left censoring. A replay assumes each
-#'     earlier subject's response was known when the next subject arrived.
+#'     earlier subject's response was known when the next subject arrived. Each replay redraws
+#'     the bootstrapped matching cutoff, so even at \code{delta = 0} most replays form pairs
+#'     different from the observed ones; with the cutoff held fixed they reproduce the observed
+#'     pairs exactly whatever their assignments (v1.0.7-TODO-229).
 #' }
 #' Choosing between them:
 #' \itemize{
@@ -459,7 +464,9 @@ DesignSeqOneByOneKK21 = R6::R6Class("DesignSeqOneByOneKK21",
 		# With condition_on_ws_for_rand_tests = TRUE, KK14's paired redraw. KK21's
 		# marginal weights regress y on each covariate alone (no treatment column), so
 		# under the sharp null of NO effect (y fixed) the weights and the pairs do not
-		# depend on the assignment and conditioning on the realized pairs is exact. Under
+		# depend on the assignment and conditioning on the realized pairs is exact (the
+		# bootstrapped matching cutoff is random too, but independent of w; replays redraw it,
+		# which is why replays at delta = 0 rarely reproduce the observed pairs, v1.0.7-TODO-229). Under
 		# H0: tau = delta != 0 the design matched on y(0) + delta * w, so the pairs depend
 		# on w and the redraw is approximate (v1.0.7-TODO-226). KK21stepwise's weights
 		# also regress on w, so for it the redraw is approximate even at delta = 0.

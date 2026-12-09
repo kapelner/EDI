@@ -198,6 +198,25 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 				}
 
+				# v1.0.7-TODO-148: time a cold refit and leave the object as it was. The
+				# breakdown used to refit from the warm start, so it returned a different
+				# estimate from the public methods and wrote it into the cache.
+				saved_state = list(
+					cached_values = private$cached_values,
+					best_X_colnames = private$best_X_colnames,
+					fit_warm_start = private$fit_warm_start,
+					fit_warm_start_fisher = private$fit_warm_start_fisher,
+					fit_warm_start_type = private$fit_warm_start_type,
+					fit_warm_start_weights = private$fit_warm_start_weights
+				)
+				on.exit({
+					for (nm in names(saved_state)) private[[nm]] = saved_state[[nm]]
+				}, add = TRUE)
+				private$fit_warm_start = NULL
+				private$fit_warm_start_fisher = NULL
+				private$fit_warm_start_type = NULL
+				private$fit_warm_start_weights = NULL
+
 				t0 = proc.time()[["elapsed"]]
 				fit = private$fit_partial_proportional_odds(require_se = TRUE)
 				fit_time = round(proc.time()[["elapsed"]] - t0, 6)
@@ -443,8 +462,9 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 
 			X_fit = private$center_scale_covariates(X_fit)
 			start_len = ncol(X_fit) + nlevels(ordered(private$y)) - 1L
+			# Through ordinal_fit_scaled() for the optimizer setting and the Newton polish (v1.0.7-TODO-148).
 			res = tryCatch(
-				fast_ordinal_regression_with_var_cpp(
+				ordinal_fit_scaled(fast_ordinal_regression_with_var_cpp,
 					X = X_fit,
 					y = as.numeric(private$y),
 					warm_start_params = private$get_fit_warm_start_for_length("params", start_len),
@@ -478,7 +498,7 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 			w_fit = as.numeric(row_weights[ok])
 			start_len = ncol(X_fit) + length(sort(unique(y_fit))) - 1L
 			res = tryCatch(
-				fast_ordinal_regression_weighted_cpp(
+				ordinal_fit_scaled(fast_ordinal_regression_weighted_cpp,
 					X = X_fit,
 					y = y_fit,
 					weights = w_fit,

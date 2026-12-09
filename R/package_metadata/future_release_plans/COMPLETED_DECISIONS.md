@@ -202,6 +202,9 @@ Last updated 2026-12-07.
 | [DECISION-v1.0.7-TODO-180](#DECISION-v1.0.7-TODO-180) | [v1.0.7-TODO-180](release_v1_0_7.md#todo-180) | (a) accept: the small-arm quantile Wald cells get accepted rows citing their TODO (also covers v1.0.7-TODO-163); quantreg "nid" SE unchanged | 2026-11-27 |
 | [DECISION-v1.0.7-TODO-169](#DECISION-v1.0.7-TODO-169) | [v1.0.7-TODO-169](release_v1_0_7.md#todo-169) | (a): the calibration study gives `InferenceOrdinalCauchitRegr` (and, extended the same day, `InferenceOrdinalKKCLMMCauchit`) latent-Cauchy data (`CAL_DGP_BY_CLASS`); no package change | 2026-11-27 |
 | [DECISION-v1.0.7-TODO-156](#DECISION-v1.0.7-TODO-156) | [v1.0.7-TODO-156](release_v1_0_7.md#todo-156) | (a): keep the jackknife dropped from the six quantile classes | 2026-12-03 |
+| [DECISION-v1.0.7-TODO-148d](#DECISION-v1.0.7-TODO-148d) | [v1.0.7-TODO-148](release_v1_0_7.md#todo-148) | (a) accept; the AdjCat golden moves to a noisy fixture with a finite MLE | 2026-12-07 |
+| [DECISION-v1.0.7-TODO-148b](#DECISION-v1.0.7-TODO-148b) | [v1.0.7-TODO-148](release_v1_0_7.md#todo-148) | (a): the ordinal classes honour `set_optimization_alg()` (pass-through under TODO-148) | 2026-12-07 |
+| [DECISION-v1.0.7-TODO-148a](#DECISION-v1.0.7-TODO-148a) | [v1.0.7-TODO-148](release_v1_0_7.md#todo-148) | (e): L-BFGS at tol 1e-14 / maxit 5000, no Newton polish; `*_with_var_cpp` kernels gain `maxit` / `tol` | 2026-12-07 |
 | [DECISION-v1.0.7-TODO-145](#DECISION-v1.0.7-TODO-145) | [v1.0.7-TODO-145](release_v1_0_7.md#todo-145) | (b): new constructor argument `max_abs_reasonable_treatment_coef` (default 10) in the KK cond-logit OneLik and KK GLMM classes | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-137](#DECISION-v1.0.7-TODO-137) | [v1.0.7-TODO-137](release_v1_0_7.md#todo-137) | (b): negate HurdlePoisson's printed `hurdle:` rows so both hurdle classes print P(Y > 0) as documented | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-133](#DECISION-v1.0.7-TODO-133) | [v1.0.7-TODO-133](release_v1_0_7.md#todo-133) | (a): keep the 1e-300 lower p-value floor in the Combined Evidence Cauchy combination; upper cap stays 1 - 1e-4 | 2026-11-29 |
@@ -5635,6 +5638,99 @@ a spec object").
   cover that ground. Cost accepted: breaks anyone who called the quantile jackknife, whose results were unreliable anyway.
 - **Rejected:** (b) keep the jackknife with a quantile-specific NA reason or always-NA.
 - **Revisit if:** a delete-d jackknife for quantile classes is added as a feature.
+
+<a id="DECISION-v1.0.7-TODO-148d"></a>
+### DECISION-v1.0.7-TODO-148d: Completely separated ordinal fits under the tight L-BFGS tolerance: accept the new covariate drop, or keep the old stopping point?
+
+- **TODO:** [v1.0.7-TODO-148](release_v1_0_7.md#todo-148).
+- **Context:** with L-BFGS at `tol = 1e-14` (DECISION-v1.0.7-TODO-148a), a fit with no finite MLE runs further toward
+  infinity before it stops. On `tests/testthat/test-ordinal-adj-cat-logit-migration-golden.R`'s fixture (n = 32,
+  completely separated: the negative log-likelihood goes to 0) the adjacent-category full fit's treatment estimate
+  moves from 125.9 (tol 1e-6, SE about 4,500) to 247.7, its information matrix becomes singular, the SE is `NA`, and
+  the class drops covariate `z` with `edi_covariate_dropped_warning` and reports the reduced model. The golden's
+  `expect_silent()` fails on that warning; it passed before. No other ordinal test changed (116 files: 19,342 pass,
+  8 fail, the other 7 identical on the unchanged tree).
+- **Options:** (a) accept: the old result was a meaningless stopping point; let the golden expect the
+  covariate-dropped warning on this fixture (or use a non-separated fixture); (b) keep the old behaviour on separated
+  data: e.g. fall back to the default tolerance when the tight fit's information is singular, so the fit reports
+  what it reported before; (c) detect separation before tightening (the cumulative-link classes already have a
+  separation check; the adjacent-category class would need one) and report the fit as non-estimable.
+- **Evidence:** fixture probe on the installed `EDI_UNITY=0` build: tol 1e-6 / 1e-10 / 1e-14 give b1 125.9 / 212.0 /
+  247.7, NLL 4.9e-6 / 3e-10 / 0, ssq_b_j 2.0e7 / 3.9e11 / `NA`; all report `converged = TRUE` without hitting the cap.
+- **Recommendation (agent):** (a) for v1.0.7, with (c) as a follow-up TODO, since no MLE exists and neither stopping
+  point is a result.
+- **Raised:** 2026-12-07, by the agent implementing DECISION-v1.0.7-TODO-148a.
+- **Ruling:** 2026-12-07, owner: (a) accept; then, the same day, change the golden to a dataset that has an MLE.
+  The shared `inference_migration_complete_design("ordinal")` outcome is a deterministic cut of the covariates, so
+  it is completely separated for every seed. The AdjCat golden now builds its own design (same design class,
+  covariates, linear predictor and seed, plus logistic noise in the outcome: finite MLE, estimate 0.91) and keeps
+  its plain `expect_silent()`; 31 pass.
+- **Why:** owner asked whether the golden's point is "no MLE exists"; it is not (it checks legacy == migrated
+  outputs), so the fixture should have an MLE.
+- **Rejected:** (b) the old stopping point on separated data; (c) separation detection as part of this fix.
+- **Revisit if:** the PO / cloglog / cauchit migration goldens, which use the same separated shared fixture and
+  already failed before v1.0.7-TODO-148, are moved to a fixture with an MLE the same way.
+- **Follow-up 2026-12-07 (agent, owner request):** done. The fixture is now `inference_migration_ordinal_golden_design()`
+  in `tests/testthat/helper-inference-migration-harness.R`, used by all four ordinal migration goldens (PO 32, cauchit
+  32, cloglog 32, AdjCat 31 pass); the three that failed before v1.0.7-TODO-148 now pass.
+
+<a id="DECISION-v1.0.7-TODO-148b"></a>
+### DECISION-v1.0.7-TODO-148b: Ordinal classes still ignore `set_optimization_alg()`
+
+- **TODO:** [v1.0.7-TODO-148](release_v1_0_7.md#todo-148).
+- **Context:** the TODO's fix list includes "forward `optimization_alg`" (PO, cloglog, probit and cauchit call the kernels
+  with the L-BFGS default, so `set_optimization_alg("newton_raphson")` does nothing), but its done-when does not. The
+  agent ticked the TODO on the done-when (both repros pass) and did not forward the setting.
+- **Options:** (a) forward `private$optimization_alg` in v1.0.7, under this TODO (untick it until done); (b) a new
+  v1.0.7 or v1.1.0 TODO for it, TODO-148 stays ticked; (c) drop it: with the polish every fit already ends at the MLE,
+  so the setting changes only the path, not the result.
+- **Evidence:** after the polish, logit, probit and cloglog match `clm` to 1e-8 or better and cauchit to 7.8e-6 on the
+  checked fixtures, whatever the setting.
+- **Recommendation (agent):** (b), as a small API-consistency item for v1.1.0.
+- **Raised:** 2026-12-07, by the agent implementing v1.0.7-TODO-148.
+- **Ruling:** 2026-12-07, owner: (a) pass it through, under v1.0.7-TODO-148.
+- **Why:** "it is useful for future experiments, and the user expects the option to be there" (owner).
+- **Rejected:** (b) a separate TODO; (c) drop it.
+- **Revisit if:** Newton-Raphson chosen by a user fails where L-BFGS succeeds (the implementation falls back to
+  L-BFGS in that case; a fallback rate that matters would argue for a warning).
+
+<a id="DECISION-v1.0.7-TODO-148a"></a>
+### DECISION-v1.0.7-TODO-148a: Ordinal Newton polish acceptance rule
+
+- **TODO:** [v1.0.7-TODO-148](release_v1_0_7.md#todo-148).
+- **Context:** `ordinal_fit_newton_polish()` (`R/EDI/R/inference_ordinal_proportional_odds.R`, called from
+  `ordinal_fit_scaled()`, so every ordinal fit and null refit that uses it) refits an L-BFGS result with Newton-Raphson
+  warm-started at its solution. As built it keeps the Newton fit only when it converges, has finite parameters, does
+  not raise the negative log-likelihood, and moves no parameter by more than 1e-2 x (1 + |value|). `estimate_only`
+  fits return no log-likelihood, so for them the NLL check is skipped. Fits run with Newton-Raphson already are left
+  alone.
+- **Options:** (a) keep as built; (b) a different shift cap (the observed L-BFGS gaps are 1e-5 to 1e-3; tighter, e.g.
+  1e-3, risks skipping genuine corrections, looser lets quasi-separated fits move); (c) no shift cap, relying on the
+  existing separation guards; (d) for `estimate_only` fits, evaluate the NLL with an extra kernel call so they get the
+  same check; (e) instead of a polish, tighten the L-BFGS `tol` / `maxit` (the TODO's other option; `tol = 1e-10,
+  maxit = 500` still left 1e-6 on one fixture, and it costs every fit).
+- **Evidence:** without the shift cap, a quasi-separated golden fixture's polish moved toward infinity. With it, the
+  F5 repro matches `clm` (cauchit 2.3e-6, the rest 1e-8 or better) and 116 ordinal test files show no new failures.
+  Without the `estimate_only` polish, an `estimate_only` fit and a full fit differed by 1.75e-4
+  (`test-prop-odds-weighted-bootstrap-reference.R`). Cost: one extra Newton fit per ordinal fit, not measured; a G2
+  timing run of the ordinal benchmark sections would show it.
+- **Recommendation (agent):** (a), with a G2 timing check of `models-ordinal` before the release; after measuring,
+  revised to (e) (see Evidence added at the ruling).
+- **Raised:** 2026-12-07, by the agent implementing v1.0.7-TODO-148.
+- **Evidence added at the ruling:** on 20 well-scaled fixtures x 4 links, L-BFGS at `tol = 1e-14`, `maxit = 5000`
+  always converged, never hit the cap (at most 20 iterations) and ended within 3.7e-7 of the Newton-Raphson MLE, at
+  about 0.30 ms per fit against 0.24 ms at `tol = 1e-6` and 0.45 ms for L-BFGS plus the polish.
+- **Ruling:** 2026-12-07, owner: (e) tighten L-BFGS, with no polish, so only the chosen algorithm runs. The cauchit,
+  cloglog and probit `*_with_var_cpp` kernels hard-coded `tol = 1e-6` / `maxit = 100`; follow-up ruling the same
+  day (owner, option 1 of 2): give them `maxit` and `tol` arguments in C++ (defaults unchanged) rather than an
+  R-only two-call workaround.
+- **Why:** "doesn't the user expect just one algorithm to run? Can't we go with (e) and tighten even more?"
+  (owner).
+- **Rejected:** (a) the Newton polish as built; (b) a different shift cap; (c) no shift cap; (d) an NLL check for
+  `estimate_only` fits; a named two-stage algorithm (`"lbfgs_newton"`) as the default (owner suggestion, not
+  chosen); the R-only two-call workaround for the `*_with_var_cpp` kernels.
+- **Revisit if:** an ordinal fit on hard data (quasi-separation, sparse categories) runs to `maxit` and reports
+  `converged = FALSE` because of the tight tolerance, or a G2 timing run shows the extra iterations matter.
 
 <a id="DECISION-v1.0.7-TODO-145"></a>
 ### DECISION-v1.0.7-TODO-145: KK cond-logit GLMM / reservoir-logit: keep the fixed |treatment log OR| > 10 non-estimable cap, or make it an option?

@@ -302,11 +302,62 @@ ordinal_center_scale_M = function(plan, n_par, p){
 # linpred_sign = -1 (log p~_k = sum_{j>=k}(alpha_j - x'beta)); the
 # continuation-ratio solvers use linpred_sign = +1 (logit P(continue past j) =
 # alpha_j + x'beta).
+# DECISION-v1.0.7-TODO-148b: the ordinal classes honour set_optimization_alg().
+# ordinal_fit_scaled() takes the algorithm from its `optimization_alg` argument
+# or, when that is not given, from the calling inference object's
+# private$optimization_alg (the R6 method's enclosing environments are searched,
+# never past the package namespace, so a helper called from outside a class uses
+# the kernel default).
+ordinal_caller_optimization_alg = function(env){
+	top = topenv(env)
+	e = env
+	while (!identical(e, top) && !identical(e, emptyenv())) {
+		if (exists("private", envir = e, inherits = FALSE)) {
+			p = get("private", envir = e, inherits = FALSE)
+			if (is.environment(p) && exists("optimization_alg", envir = p, inherits = FALSE)) {
+				alg = get("optimization_alg", envir = p, inherits = FALSE)
+				if (is.character(alg) && length(alg) == 1L && !is.na(alg)) return(alg)
+			}
+			return(NULL)
+		}
+		e = parent.env(e)
+	}
+	NULL
+}
+
+# v1.0.7-TODO-148 / DECISION-v1.0.7-TODO-148a (e): at the kernels' default relative tolerance (1e-6) L-BFGS
+# stopped 1e-5 to 1e-3 short of the MLE (cauchit worst, against ordinal::clm). Ordinal L-BFGS fits now run at
+# tol = 1e-14 with up to 5000 iterations (unless the caller sets tol / maxit): on 80 well-scaled fits that ended
+# within 3.7e-7 of the Newton-Raphson MLE in at most 20 iterations. Only the chosen algorithm runs.
+ORDINAL_LBFGS_TOL = 1e-14
+ORDINAL_LBFGS_MAXIT = 5000L
+
+# Runs one ordinal fit with the chosen algorithm. A Newton-Raphson fit that errors, does not converge or returns
+# non-finite parameters (it is less robust than L-BFGS from a cold start) is redone with L-BFGS, so choosing
+# Newton-Raphson never turns a fit that L-BFGS can do into an NA.
+ordinal_fit_run = function(fit_fun, args, warm_arg){
+	alg = args$optimization_alg
+	is_nr = !is.null(alg) && identical(.normalize_optimizer_algorithm(alg, allow_irls = FALSE, default = "lbfgs"), "newton_raphson")
+	takes = names(formals(fit_fun))
+	lbfgs_args = function(a) {
+		a$optimization_alg = if (is.null(alg)) NULL else "lbfgs"
+		# Every fit_fun used here takes tol / maxit (the cauchit, cloglog and probit *_with_var_cpp kernels gained
+		# them for this); the check keeps a caller-supplied kernel without them working.
+		if ("tol" %in% takes && is.null(a$tol)) a$tol = ORDINAL_LBFGS_TOL
+		if ("maxit" %in% takes && is.null(a$maxit)) a$maxit = ORDINAL_LBFGS_MAXIT
+		a
+	}
+	if (!is_nr) return(do.call(fit_fun, lbfgs_args(args)))
+	res = tryCatch(do.call(fit_fun, args), error = function(e) NULL)
+	if (is.list(res) && isTRUE(res$converged) && !is.null(res$params) && all(is.finite(res$params))) return(res)
+	do.call(fit_fun, lbfgs_args(args))
+}
+
 # Calls `fit_fun` (one of the fast ordinal C++ solvers) on centred/scaled
 # covariates and returns its result in the original parameterization.
 ordinal_fit_scaled = function(fit_fun, X, y, warm_start_params = NULL, warm_start_fisher_info = NULL,
 		fixed_idx = NULL, fixed_values = NULL, force = FALSE, linpred_sign = -1,
-		warm_arg = "warm_start_params", ...){
+		warm_arg = "warm_start_params", optimization_alg = ordinal_caller_optimization_alg(parent.frame()), ...){
 	p = ncol(X)
 	plan = ordinal_center_scale_plan(X, force = force)
 	if (!is.null(plan)) plan$sgn = linpred_sign
@@ -320,7 +371,8 @@ ordinal_fit_scaled = function(fit_fun, X, y, warm_start_params = NULL, warm_star
 		args = list(X, y, warm_start_fisher_info = warm_start_fisher_info,
 			fixed_idx = fixed_idx, fixed_values = fixed_values, ...)
 		args[warm_arg] = list(warm_start_params)
-		return(do.call(fit_fun, args))
+		if (!is.null(optimization_alg)) args$optimization_alg = optimization_alg
+		return(ordinal_fit_run(fit_fun, args, warm_arg))
 	}
 	X_s = sweep(sweep(X, 2L, plan$m, "-"), 2L, plan$sc, "/")
 	ws = NULL
@@ -337,7 +389,8 @@ ordinal_fit_scaled = function(fit_fun, X, y, warm_start_params = NULL, warm_star
 	args = list(X_s, y, warm_start_fisher_info = wf,
 		fixed_idx = fixed_idx, fixed_values = fixed_values, ...)
 	args[warm_arg] = list(ws)
-	res = do.call(fit_fun, args)
+	if (!is.null(optimization_alg)) args$optimization_alg = optimization_alg
+	res = ordinal_fit_run(fit_fun, args, warm_arg)
 	if (is.null(res) || is.null(res$params)) return(res)
 	n_par = length(res$params)
 	n_alpha = n_par - p

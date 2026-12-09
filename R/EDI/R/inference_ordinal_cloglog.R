@@ -1,4 +1,4 @@
-.cloglog_full_data_multistart = function(X, y, primary_fit, estimate_only){
+.cloglog_full_data_multistart = function(X, y, primary_fit, estimate_only, optimization_alg = NULL){
 	params = as.numeric(primary_fit$params)
 	levels = sort(unique(as.numeric(y)))
 	n_alpha = length(levels) - 1L
@@ -40,7 +40,7 @@
 			ordinal_fit_scaled(fast_ordinal_cloglog_regression_cpp, linpred_sign = 1,
 				X, y, warm_start_params = start,
 				warm_start_fisher_info = NULL,
-				smart_cold_start = FALSE, estimate_only = TRUE
+				smart_cold_start = FALSE, estimate_only = TRUE, optimization_alg = optimization_alg
 			),
 			error = function(e) NULL
 		)
@@ -61,7 +61,7 @@
 	refit = tryCatch(
 		ordinal_fit_scaled(fast_ordinal_cloglog_regression_with_var_cpp, linpred_sign = 1,
 			X, y, warm_start_params = best$params,
-			warm_start_fisher_info = NULL, smart_cold_start = FALSE
+			warm_start_fisher_info = NULL, smart_cold_start = FALSE, optimization_alg = optimization_alg
 		),
 		error = function(e) NULL
 	)
@@ -324,7 +324,7 @@ InferenceOrdinalCloglogRegr = R6::R6Class("InferenceOrdinalCloglogRegr",
 						estimate_only = TRUE
 					)
 					if (is.null(res) || length(res) == 0) return(NULL)
-					res = .cloglog_full_data_multistart(X_fit, private$y, res, TRUE)
+					res = .cloglog_full_data_multistart(X_fit, private$y, res, TRUE, optimization_alg = private$optimization_alg)
 					list(b = res$b, ssq_b_j = NA_real_, params = res$params, observed_information = warm_fisher)
 				} else {
 					res = ordinal_fit_scaled(fast_ordinal_cloglog_regression_with_var_cpp, linpred_sign = 1,
@@ -334,7 +334,7 @@ InferenceOrdinalCloglogRegr = R6::R6Class("InferenceOrdinalCloglogRegr",
 						smart_cold_start = private$smart_cold_start_default
 					)
 					if (is.null(res) || length(res$b) == 0 || is.na(res$b[1])) return(NULL)
-					res = .cloglog_full_data_multistart(X_fit, private$y, res, FALSE)
+					res = .cloglog_full_data_multistart(X_fit, private$y, res, FALSE, optimization_alg = private$optimization_alg)
 					list(b = res$b, ssq_b_j = res$ssq_b_j, params = res$params, neg_loglik = res$neg_loglik, observed_information = res$observed_information)
 				}
 			}, negate = TRUE, link = "cloglog")

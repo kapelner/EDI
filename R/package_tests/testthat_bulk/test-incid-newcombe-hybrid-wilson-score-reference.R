@@ -146,7 +146,7 @@ test_that("Newcombe p-value rejects a missing null value", {
 	f = make_newcombe_fixture(seed = 20261002)
 	inf = InferenceIncidNewcombeRiskDiff$new(f$des)
 	# v1.1.0-TODO-299 Phase 4: the shared argument guard now also covers the private implementation
-	expect_error(inf$compute_pval(delta = NA_real_, procedure = edi_asymp(test = "native")), "Argument 'delta' contains missing values.", fixed = TRUE)
+	expect_error(inf$compute_pval(delta = NA_real_, procedure = edi_asymp(test = "native")), "invalid `delta` = NA. May not be NA", fixed = TRUE)
 })
 
 install_bb_context = function(inf, n) {

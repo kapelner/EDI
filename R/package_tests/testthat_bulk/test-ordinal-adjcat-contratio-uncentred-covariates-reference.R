@@ -102,8 +102,12 @@ test_that("well-scaled data are passed through bit-identically (AdjCat, ContRati
 	set.seed(1)
 	X <- cbind(treatment = rep(0:1, 50), x1 = rnorm(100))
 	y <- sample(1:4, 100, TRUE)
+	# No rescaling on well-scaled data: the result is the kernel's own fit at the ordinal L-BFGS tolerance
+	# ordinal_fit_scaled() uses (v1.0.7-TODO-148).
+	tol <- K("ORDINAL_LBFGS_TOL")
+	maxit <- K("ORDINAL_LBFGS_MAXIT")
 	expect_identical(fit_scaled(K("fast_adjacent_category_logit_cpp"), X, y, linpred_sign = -1),
-		K("fast_adjacent_category_logit_cpp")(X, y))
+		K("fast_adjacent_category_logit_cpp")(X, y, tol = tol, maxit = maxit))
 	expect_identical(fit_scaled(K("fast_continuation_ratio_regression_cpp"), X, y, linpred_sign = 1, warm_arg = "warm_start_beta"),
-		K("fast_continuation_ratio_regression_cpp")(X, y))
+		K("fast_continuation_ratio_regression_cpp")(X, y, tol = tol, maxit = maxit))
 })

@@ -2164,8 +2164,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // fast_ordinal_cauchit_regression_with_var_cpp
-List fast_ordinal_cauchit_regression_with_var_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, Nullable<NumericVector> warm_start_params, bool smart_cold_start, std::string optimization_alg, Nullable<IntegerVector> fixed_idx, Nullable<NumericVector> fixed_values, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info);
-RcppExport SEXP _EDI_fast_ordinal_cauchit_regression_with_var_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_paramsSEXP, SEXP smart_cold_startSEXP, SEXP optimization_algSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP warm_start_fisher_infoSEXP) {
+List fast_ordinal_cauchit_regression_with_var_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, Nullable<NumericVector> warm_start_params, bool smart_cold_start, std::string optimization_alg, Nullable<IntegerVector> fixed_idx, Nullable<NumericVector> fixed_values, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, int maxit, double tol);
+RcppExport SEXP _EDI_fast_ordinal_cauchit_regression_with_var_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_paramsSEXP, SEXP smart_cold_startSEXP, SEXP optimization_algSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP warm_start_fisher_infoSEXP, SEXP maxitSEXP, SEXP tolSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -2177,7 +2177,9 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Nullable<IntegerVector> >::type fixed_idx(fixed_idxSEXP);
     Rcpp::traits::input_parameter< Nullable<NumericVector> >::type fixed_values(fixed_valuesSEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type warm_start_fisher_info(warm_start_fisher_infoSEXP);
-    rcpp_result_gen = Rcpp::wrap(fast_ordinal_cauchit_regression_with_var_cpp(X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info));
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(fast_ordinal_cauchit_regression_with_var_cpp(X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, maxit, tol));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -2290,8 +2292,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // fast_ordinal_cloglog_regression_with_var_cpp
-List fast_ordinal_cloglog_regression_with_var_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, Nullable<NumericVector> warm_start_params, bool smart_cold_start, std::string optimization_alg, Nullable<IntegerVector> fixed_idx, Nullable<NumericVector> fixed_values, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info);
-RcppExport SEXP _EDI_fast_ordinal_cloglog_regression_with_var_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_paramsSEXP, SEXP smart_cold_startSEXP, SEXP optimization_algSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP warm_start_fisher_infoSEXP) {
+List fast_ordinal_cloglog_regression_with_var_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, Nullable<NumericVector> warm_start_params, bool smart_cold_start, std::string optimization_alg, Nullable<IntegerVector> fixed_idx, Nullable<NumericVector> fixed_values, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, int maxit, double tol);
+RcppExport SEXP _EDI_fast_ordinal_cloglog_regression_with_var_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_paramsSEXP, SEXP smart_cold_startSEXP, SEXP optimization_algSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP warm_start_fisher_infoSEXP, SEXP maxitSEXP, SEXP tolSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -2303,7 +2305,9 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Nullable<IntegerVector> >::type fixed_idx(fixed_idxSEXP);
     Rcpp::traits::input_parameter< Nullable<NumericVector> >::type fixed_values(fixed_valuesSEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type warm_start_fisher_info(warm_start_fisher_infoSEXP);
-    rcpp_result_gen = Rcpp::wrap(fast_ordinal_cloglog_regression_with_var_cpp(X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info));
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(fast_ordinal_cloglog_regression_with_var_cpp(X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, maxit, tol));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -2437,8 +2441,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // fast_ordinal_probit_regression_with_var_cpp
-List fast_ordinal_probit_regression_with_var_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, Nullable<NumericVector> warm_start_params, bool smart_cold_start, std::string optimization_alg, Nullable<IntegerVector> fixed_idx, Nullable<NumericVector> fixed_values, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info);
-RcppExport SEXP _EDI_fast_ordinal_probit_regression_with_var_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_paramsSEXP, SEXP smart_cold_startSEXP, SEXP optimization_algSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP warm_start_fisher_infoSEXP) {
+List fast_ordinal_probit_regression_with_var_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, Nullable<NumericVector> warm_start_params, bool smart_cold_start, std::string optimization_alg, Nullable<IntegerVector> fixed_idx, Nullable<NumericVector> fixed_values, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, int maxit, double tol);
+RcppExport SEXP _EDI_fast_ordinal_probit_regression_with_var_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_paramsSEXP, SEXP smart_cold_startSEXP, SEXP optimization_algSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP warm_start_fisher_infoSEXP, SEXP maxitSEXP, SEXP tolSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -2450,7 +2454,9 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Nullable<IntegerVector> >::type fixed_idx(fixed_idxSEXP);
     Rcpp::traits::input_parameter< Nullable<NumericVector> >::type fixed_values(fixed_valuesSEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type warm_start_fisher_info(warm_start_fisher_infoSEXP);
-    rcpp_result_gen = Rcpp::wrap(fast_ordinal_probit_regression_with_var_cpp(X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info));
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(fast_ordinal_probit_regression_with_var_cpp(X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, maxit, tol));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -5870,14 +5876,14 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_get_ordinal_cauchit_regression_score_cpp", (DL_FUNC) &_EDI_get_ordinal_cauchit_regression_score_cpp, 5},
     {"_EDI_get_ordinal_cauchit_regression_hessian_cpp", (DL_FUNC) &_EDI_get_ordinal_cauchit_regression_hessian_cpp, 5},
     {"_EDI_fast_ordinal_cauchit_regression_cpp", (DL_FUNC) &_EDI_fast_ordinal_cauchit_regression_cpp, 11},
-    {"_EDI_fast_ordinal_cauchit_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_ordinal_cauchit_regression_with_var_cpp, 8},
+    {"_EDI_fast_ordinal_cauchit_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_ordinal_cauchit_regression_with_var_cpp, 10},
     {"_EDI_fast_ordinal_clmm_unit_scores_cpp", (DL_FUNC) &_EDI_fast_ordinal_clmm_unit_scores_cpp, 9},
     {"_EDI_fast_ordinal_clmm_cpp", (DL_FUNC) &_EDI_fast_ordinal_clmm_cpp, 17},
     {"_EDI_fast_cloglog_link_eval_cpp", (DL_FUNC) &_EDI_fast_cloglog_link_eval_cpp, 1},
     {"_EDI_get_ordinal_cloglog_regression_score_cpp", (DL_FUNC) &_EDI_get_ordinal_cloglog_regression_score_cpp, 5},
     {"_EDI_get_ordinal_cloglog_regression_hessian_cpp", (DL_FUNC) &_EDI_get_ordinal_cloglog_regression_hessian_cpp, 5},
     {"_EDI_fast_ordinal_cloglog_regression_cpp", (DL_FUNC) &_EDI_fast_ordinal_cloglog_regression_cpp, 11},
-    {"_EDI_fast_ordinal_cloglog_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_ordinal_cloglog_regression_with_var_cpp, 8},
+    {"_EDI_fast_ordinal_cloglog_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_ordinal_cloglog_regression_with_var_cpp, 10},
     {"_EDI_get_ordinal_glmm_score_cpp", (DL_FUNC) &_EDI_get_ordinal_glmm_score_cpp, 7},
     {"_EDI_get_ordinal_glmm_hessian_cpp", (DL_FUNC) &_EDI_get_ordinal_glmm_hessian_cpp, 7},
     {"_EDI_get_ordinal_glmm_neg_loglik_cpp", (DL_FUNC) &_EDI_get_ordinal_glmm_neg_loglik_cpp, 7},
@@ -5885,7 +5891,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_get_ordinal_probit_regression_score_cpp", (DL_FUNC) &_EDI_get_ordinal_probit_regression_score_cpp, 5},
     {"_EDI_get_ordinal_probit_regression_hessian_cpp", (DL_FUNC) &_EDI_get_ordinal_probit_regression_hessian_cpp, 5},
     {"_EDI_fast_ordinal_probit_regression_cpp", (DL_FUNC) &_EDI_fast_ordinal_probit_regression_cpp, 11},
-    {"_EDI_fast_ordinal_probit_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_ordinal_probit_regression_with_var_cpp, 8},
+    {"_EDI_fast_ordinal_probit_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_ordinal_probit_regression_with_var_cpp, 10},
     {"_EDI_get_ordinal_regression_score_cpp", (DL_FUNC) &_EDI_get_ordinal_regression_score_cpp, 3},
     {"_EDI_get_ordinal_regression_hessian_cpp", (DL_FUNC) &_EDI_get_ordinal_regression_hessian_cpp, 3},
     {"_EDI_fast_ordinal_regression_cpp", (DL_FUNC) &_EDI_fast_ordinal_regression_cpp, 11},

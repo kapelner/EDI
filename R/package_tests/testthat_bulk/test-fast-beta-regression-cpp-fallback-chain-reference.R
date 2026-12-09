@@ -35,7 +35,8 @@ test_that("a primary-fit failure falls back to betareg::betareg(), with the docu
 						"fast_beta_regression_cpp failed, falling back to betareg. Error: forced cpp failure",
 						fixed = TRUE
 					)
-					expect_equal(res$b, stub_coefs)
+					# b holds the mean coefficients only; phi is reported separately (v1.0.7-TODO-55).
+					expect_equal(res$b, unname(stub_coefs[1:2]))
 					expect_equal(res$phi, 12.3)
 				}
 			)

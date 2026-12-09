@@ -287,12 +287,13 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 				if (check_package_installed("betareg")) {
 					df_mid = as.data.frame(X_mid[, -1, drop = FALSE])
 					df_mid$y = y_mid
+					# No `start` (v1.0.7-TODO-55): betareg >= 3.2-6 needs the full parameter
+					# vector there, and a bare list(phi = 10) made every replicate fail.
 					suppressWarnings(
 						betareg::betareg(
 							y ~ .,
 							data = df_mid,
-							weights = w_mid,
-							control = betareg::betareg.control(start = list(phi = 10))
+							weights = w_mid
 						)
 					)
 				} else {

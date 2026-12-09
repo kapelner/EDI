@@ -1061,6 +1061,16 @@
 
 ### Bootstrap, jackknife and other resampling
 
+* `InferencePropZeroOneInflatedBetaRegr`: every Bayesian-bootstrap replicate of
+  the conditional estimate was OLS on `logit(y)` for the interior rows, not the
+  weighted beta regression of the point estimate. The `betareg` call passed a
+  partial `start` (`phi` only), which `betareg` (>= 3.2-6) rejects, and the error
+  was caught silently. The replicates now fit `betareg` without a `start`. The
+  same partial `start` made the `betareg` fallback of `fast_beta_regression()`
+  and `fast_beta_regression_with_var()` always fail through to OLS on
+  `logit(y)`; the fallback now fits, and its `b` holds the mean coefficients
+  only (`phi` is reported separately) (v1.0.7-TODO-55).
+
 * `InferenceOrdinalCloglogRegr`: `compute_param_bootstrap_estimate()` and
   `compute_param_bootstrap_confidence_interval()` returned the negated
   estimate and the mirrored interval, and `compute_param_bootstrap_pval(delta)`
@@ -1713,6 +1723,25 @@
   instead of the optimizer's stopping point (v1.0.6-TODO-140).
 
 ### Ordinal responses
+
+* The ordinal regression fits (proportional odds, ordered probit, cloglog,
+  cauchit, adjacent-category and continuation-ratio, and the likelihood-test
+  null refits that share their fitter) now run L-BFGS to a relative tolerance
+  of 1e-14 (up to 5000 iterations) instead of 1e-6 (100). At 1e-6 L-BFGS
+  stopped 1e-5 to 1e-3 short of the maximum-likelihood estimate, so treatment
+  estimates differed from `ordinal::clm` in the 3rd to 5th significant digit
+  (cauchit worst), and Wald intervals and p-values moved with them. They now
+  match `clm` to 1e-5. `fast_ordinal_cauchit_regression_with_var_cpp()`,
+  `fast_ordinal_cloglog_regression_with_var_cpp()` and
+  `fast_ordinal_probit_regression_with_var_cpp()` gained `maxit` and `tol`
+  arguments (defaults 100 and 1e-6, as before) for this. These classes,
+  `InferenceOrdinalPartialProportionalOddsRegr` included, now also honour
+  `set_optimization_alg()`: `"newton_raphson"` fits with Newton-Raphson only,
+  falling back to L-BFGS if that fit fails. Before, the setting was ignored.
+  `InferenceOrdinalPartialProportionalOddsRegr`'s
+  `benchmark_asymp_two_sided_pval_breakdown()` now times a cold refit and leaves
+  the object's cache and warm start as they were; it used to refit from the warm
+  start, report a slightly different estimate and store it (v1.0.7-TODO-148).
 
 * `InferenceOrdinalKKCondAdjCatLogitRegr` now returns `NA` (reason
   `ordinal_cond_clogit_fit_unavailable`) for a quasi-separated conditional-logit

@@ -48,13 +48,17 @@ Last updated 2026-12-07.
 | [DECISION-v1.1.0-TODO-262](#DECISION-v1.1.0-TODO-262) | [v1.1.0-TODO-262](release_v1_1_0.md) | `InferenceSurvivalKKStratCoxPHOneLik` gradient test 0.12 at n = 50 `~.` (confirmed, not a bug): accept as small-sample with an accepted row, or document / restrict the test? |
 | [DECISION-v1.1.0-TODO-218](#DECISION-v1.1.0-TODO-218) | [v1.1.0-TODO-218](release_v1_1_0.md) | Should the stratified delete-1 jackknife replace leave-one-stratum-out for every `"block"` unit? |
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
+| [DECISION-v1.0.7-TODO-229](#DECISION-v1.0.7-TODO-229) | [v1.0.7-TODO-229](release_v1_0_7.md#todo-229) | KK21 replay pairs are explained (random cutoff, not w): revisit DECISION-v1.1.0-TODO-300e and allow pair-free score randomization on KK21 replay designs? |
 | [DECISION-v1.0.7-TODO-219](#DECISION-v1.0.7-TODO-219) | [v1.0.7-TODO-219](release_v1_0_7.md#todo-219) | Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor? |
 | [DECISION-v1.0.7-TODO-218](#DECISION-v1.0.7-TODO-218) | [v1.0.7-TODO-218](release_v1_0_7.md#todo-218) | Wilcox (Hodges-Lehmann) on count / ordinal responses: how should the calibration study treat its lattice-valued truth? |
 | [DECISION-v1.0.7-TODO-253](#DECISION-v1.0.7-TODO-253) | [v1.0.7-TODO-253](release_v1_0_7.md#todo-253) | Add native tolerance for inference QR first, or change the rank policy of the two design kernels in the same change? |
 | [DECISION-v1.0.7-TODO-244](#DECISION-v1.0.7-TODO-244) | [v1.0.7-TODO-244](release_v1_0_7.md#todo-244) | Extend the count mixed-model max(model, jackknife) Wald SE rule to ordinal, including missing-SE cases? |
 | [DECISION-v1.0.7-TODO-177](#DECISION-v1.0.7-TODO-177) | [v1.0.7-TODO-177](release_v1_0_7.md#todo-177) | Preserve support for mixed-model groups above two rows with adaptive quadrature, or restrict those fits? |
 | [DECISION-v1.0.7-TODO-159](#DECISION-v1.0.7-TODO-159) | [v1.0.7-TODO-159](release_v1_0_7.md#todo-159) | Weibull `~1` model-based tests oversized from omitted covariates: accept the rows as interim until the v1.1.0 robust defaults (DECISION-v1.1.0-TODO-294d) land? |
+| [DECISION-v1.0.7-TODO-148c](#DECISION-v1.0.7-TODO-148c) | [v1.0.7-TODO-148](release_v1_0_7.md#todo-148) | Confirm the two test expectations changed with the ordinal L-BFGS tolerance (polr reference now `y ~ w + x`; pass-through test at the ordinal tolerance)? |
 | [DECISION-v1.0.7-TODO-64b](#DECISION-v1.0.7-TODO-64b) | [v1.1.0-TODO-303](release_v1_1_0.md#todo-303) | Real Newcombe intervals for the KK risk difference: which combination method, and does DECISION-v1.0.7-TODO-22 wait for it? |
+| [DECISION-v1.0.7-TODO-55](#DECISION-v1.0.7-TODO-55) | [v1.0.7-TODO-55](release_v1_0_7.md#todo-55) | `betareg` calls: drop `start` (as built) or pass a complete start; and may the fallbacks' `b` drop `(phi)` (as built)? |
+| [DECISION-v1.0.7-TODO-41](#DECISION-v1.0.7-TODO-41) | [v1.0.7-TODO-41](release_v1_0_7.md#todo-41) | Option matrix: three strong-effect cells fail for fixture reasons (separation, 10 clusters): change the fixture, skip on separated fits, or accept? |
 | [DECISION-v1.0.7-TODO-40b](#DECISION-v1.0.7-TODO-40b) | [v1.0.7-TODO-40](release_v1_0_7.md#todo-40) | Which Python result keys should be standardized, and how should distinct matrices be named? |
 | [DECISION-v1.0.7-TODO-40a](#DECISION-v1.0.7-TODO-40a) | [v1.0.7-TODO-40](release_v1_0_7.md#todo-40) | How should Python callers explicitly opt into zero-based indices during the migration release? |
 | [DECISION-v1.0.7-TODO-32](#DECISION-v1.0.7-TODO-32) | [v1.0.7-TODO-32](release_v1_0_7.md#todo-32) | KK mixed-model Bayesian bootstrap: weight observations inside the random-effect integral, or weight the integrated pair likelihood? |
@@ -685,6 +689,30 @@ Last updated 2026-12-07.
 
 ## v1.0.7
 
+<a id="DECISION-v1.0.7-TODO-229"></a>
+### DECISION-v1.0.7-TODO-229: KK21 replay pairs are now explained: revisit DECISION-v1.1.0-TODO-300e (score randomization refused on KK21 replay designs)?
+
+- **TODO:** [v1.0.7-TODO-229](release_v1_0_7.md#todo-229): **KK21 exact-replay draws do not reproduce the observed
+  pairs, though at no effect they should.**
+- **Context:** [DECISION-v1.1.0-TODO-300e](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-300e) (2026-12-06) refuses the
+  score randomization statistic on `DesignSeqOneByOneKK21` and `KK21stepwise` replay designs for every class. It was
+  first ruled "allow KK21", then revised to refuse on the evidence that KK21 replays reproduced the observed pairs in
+  only 15-55% of draws ("15-55% is too low"), with the cause recorded as not yet explained. v1.0.7-TODO-229 explains
+  it: each replay redraws the bootstrapped matching cutoff (`num_boot` random pairs); the pairs never depend on the
+  assignment. With the cutoff made deterministic, every replay at delta = 0 reproduced the observed pairs, though its
+  assignments differed (20/20 on 3 seeds and both response timings). So for KK21 the low reproduction rate is the
+  design's own randomization, not an approximation. KK21stepwise is different: its weights regress on w, so its
+  pairs do depend on the assignment.
+- **Options:** (a) keep 300e as ruled (refuse on both replay designs); (b) revisit for KK21 only: allow pair-free
+  classes (score residuals that read y and X only, e.g. `InferenceContinOLS`) on KK21 replay designs, where
+  `T(w) = sum w_i r_i` is a fixed function of w and the replay test is exact; keep refusing pair-reading classes and
+  KK21stepwise (300e's option (b), restricted to KK21); (c) revisit with 300e's option (c) for KK21 (refit the null per
+  distinct pairing).
+- **Evidence:** `testthat_bulk/test-kk21-replay-pairs-depend-only-on-responses-and-cutoff.R` (67 pass); the
+  deterministic-cutoff probe above. No code changed for 300e.
+- **Recommendation (agent):** (b): the reason for the revision no longer holds for KK21.
+- **Raised:** 2026-12-07, by the agent working v1.0.7-TODO-229.
+
 <a id="DECISION-v1.0.7-TODO-219"></a>
 ### DECISION-v1.0.7-TODO-219: Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor?
 
@@ -832,6 +860,27 @@ existing cost while qualifying the adaptive path.
   until the v1.1.0 robust defaults land, then prune them (option (c)'s first half), or leave them failing until then.
   **Recommendation (Claude, 2026-12-04):** accept them as interim, with that pruning condition in the reason text.
 
+<a id="DECISION-v1.0.7-TODO-148c"></a>
+### DECISION-v1.0.7-TODO-148c: Confirm the two test expectations changed with the ordinal L-BFGS tolerance
+
+- **TODO:** [v1.0.7-TODO-148](release_v1_0_7.md#todo-148): **Cumulative-link R6 classes stop short of the MLE, and the PPO
+  breakdown benchmark refits and overwrites the cache.**
+- **Context:** `ordinal_fit_scaled()` now runs L-BFGS at `tol = 1e-14` (DECISION-v1.0.7-TODO-148a), and two existing
+  tests failed; the agent changed them:
+  (1) `testthat_bulk/test-ordinal-classes-treatment-estimates-match-polr-and-share-a-sign-convention-reference.R` compared
+  the classes (default formula, which keeps covariate `x`) with `MASS::polr(y ~ w)`; it now uses `polr(y ~ w + x)`.
+  (2) `testthat_bulk/test-ordinal-adjcat-contratio-uncentred-covariates-reference.R` "well-scaled data are passed through
+  bit-identically" now compares with the kernel called at the ordinal tolerance (`ORDINAL_LBFGS_TOL`,
+  `ORDINAL_LBFGS_MAXIT`) instead of its default one. (A third change, to the continuation-ratio multistart mock, was
+  needed only for the Newton polish and was reverted with it.)
+- **Options:** (a) keep both changes; (b) revert some and change the code instead (e.g. exempt pass-through fits from
+  the tight tolerance, which keeps (2) as it was but leaves those fits short of the MLE).
+- **Evidence:** (1) on the test's fixture the MLE of the model the class fits is `clm(y ~ w + x)` = 0.8265462;
+  `polr(y ~ w)` is 0.8315814; the old EDI value 0.8266124 was within the test's 5e-3 tolerance of the wrong reference
+  by chance. (2) test mechanics, not results. Both pass with the changes.
+- **Recommendation (agent):** (a).
+- **Raised:** 2026-12-07, by the agent implementing v1.0.7-TODO-148.
+
 <a id="DECISION-v1.0.7-TODO-64b"></a>
 ### DECISION-v1.0.7-TODO-64b: Real Newcombe intervals for the KK risk difference: which combination method, and does DECISION-v1.0.7-TODO-22 wait for it?
 
@@ -852,6 +901,55 @@ existing cost while qualifying the adaptive path.
 - **Recommendation (Claude):** Choice 2 (b), with (a) and (d) as
   comparison rows in the calibration step and (c) as the fallback; Choice 3 yes.
 - **Raised:** 2026-12-04, by Claude, writing the plan at the owner's request.
+
+<a id="DECISION-v1.0.7-TODO-55"></a>
+### DECISION-v1.0.7-TODO-55: `betareg` calls: how to start, and what the fallbacks return
+
+- **TODO:** [v1.0.7-TODO-55](release_v1_0_7.md#todo-55): **Every `betareg` call in EDI fails, so the beta fits silently
+  fall back to OLS on logit(y).**
+- **Context:** the TODO offered "drop `start`, or pass a complete start". The agent dropped `start` at all three
+  call sites (`betareg` then uses its own default start). It also found that the two `helper_glm_fit.R` fallbacks
+  returned `b = coef(fit)`, which includes `(phi)`, so `b` had one entry more than `ncol(X)`; `b` is now the mean
+  coefficients only (`phi` was already returned separately). The existing test
+  `test-fast-beta-regression-cpp-fallback-chain-reference.R` was changed to expect that.
+- **Options:** (a) keep as built; (b) pass a complete start (mean coefficients from the logit-OLS fit, then `phi`) so
+  the EDI start value `start_phi` still has an effect in the fallback; (c) keep `(phi)` in `b` as before (the old
+  test asserted it, but the path never ran, because every call failed).
+- **Evidence:** on betareg 3.2.6 a bare `start = list(phi = 10)` stops with "initial value in 'vmmin' is not finite";
+  without `start` the fits match a direct `betareg` call (new test, 10 pass). `DESCRIPTION` requires betareg >= 3.2-6.
+  The `start_phi` argument of `fast_beta_regression()` / `fast_beta_regression_with_var()` now reaches the C++ fit only,
+  not the fallback.
+- **Recommendation (agent):** (a).
+- **Raised:** 2026-12-07, by the agent fixing v1.0.7-TODO-55.
+
+<a id="DECISION-v1.0.7-TODO-41"></a>
+### DECISION-v1.0.7-TODO-41: Option matrix: three strong-effect cells fail for fixture reasons, not wrong output: change the fixture, skip the check on separated fits, or accept?
+
+- **TODO:** [v1.0.7-TODO-41](release_v1_0_7.md#todo-41): **Option-matrix (data-shape) tests.** Its last step before the
+  nightly matrix step can gate is triaging four `strong_effect_detected` cells (a finite p-value not below 0.05 on the
+  "strong" fixture).
+- **Context (triage 2026-12-07, current tree, `load_all(compile = FALSE)`):** one cell is a defect, filed as
+  v1.0.7-TODO-258 and listed as a known issue (`InferenceCountKKCondPoissonOneLik`, KK21, randomization: diverged
+  draw fits). The other three give a correct answer for their data:
+  (1) `InferenceIncidLogRegr`, `fixed_blocking` incidence, default (Wald) p = 0.998: the fixture is quasi-completely
+  separated (20 of 40 fitted probabilities 0 or 1, estimate 30.7; the class warns that Wald is not meaningful).
+  Randomization p = 0.002 and bootstrap p = 0.004 on the same data. Hauck-Donner.
+  (2) `InferenceOrdinalPropOddsRegr`, `fixed_blocked_cluster` ordinal, randomization p = 0.31 (r = 101) / 0.19
+  (r = 999): the observed fit is separated (estimate 34.5), so the statistic diverges.
+  (3) `InferenceContinLin`, `fixed_cluster` continuous, randomization p = 0.078 / 0.056: the estimate is right (3.01,
+  true 3), but the design has only 10 clusters (5 treated, 252 assignments, smallest p about 0.01) and the exact
+  cluster test is underpowered.
+- **Options:** (a) change the fixture: a "strong" effect that does not separate (e.g. incidence 0.8 / 0.2 instead of
+  0.9 / 0.1, ordinal shift 2 instead of 3) and more clusters for the cluster designs (e.g. 16); results of every
+  strong cell move; (b) skip `strong_effect_detected` when the fit warned about separation (cells 1-2), and allowlist
+  cell 3 as a power limit; (c) accept all three with known-issue rows (each needs an open TODO under the
+  calibration-acceptance rule, so a new "accepted limitation" TODO or this decision); (d) a mix, e.g. (a) for the
+  separation cells and (c) for the cluster cell.
+- **Evidence:** the per-cell numbers above; `run_public_argument_data_shape_matrix.R` reruns of the four cells (all
+  reproduce); KK21 cell draws in v1.0.7-TODO-258.
+- **Recommendation (agent):** (a): the check exists to catch real power loss, which these cells do not show; a
+  fixture that separates or has 10 clusters makes the check fail for the wrong reason.
+- **Raised:** 2026-12-07, by the agent triaging v1.0.7-TODO-41.
 
 <a id="DECISION-v1.0.7-TODO-40b"></a>
 ### DECISION-v1.0.7-TODO-40b: Which Python result keys should be standardized?

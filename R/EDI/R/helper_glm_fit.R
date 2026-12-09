@@ -1207,10 +1207,12 @@ fast_beta_regression = function(X, y, start_phi = 10, optimization_alg = "lbfgs"
 	# fit model with control to suppress precision parameter warning
 	tryCatch({
 		suppressWarnings({
-		fit <- betareg::betareg(y ~ ., data = data_df,
-								control = betareg::betareg.control(start = list(phi = start_phi)))
+		# No `start`: betareg >= 3.2-6 needs the full parameter vector there, and a bare
+		# list(phi = ...) made every fallback fail (v1.0.7-TODO-55).
+		fit <- betareg::betareg(y ~ ., data = data_df)
 		})
-		list(b = coef(fit), phi = as.numeric(coef(fit)["(phi)"]))
+		cf <- coef(fit)
+		list(b = unname(cf[names(cf) != "(phi)"]), phi = as.numeric(cf["(phi)"]))
 	}, error = function(e2) {
 		warning("betareg fallback failed, using OLS on logit(y). Error: ", e2$message)
 		list(b = fast_ols_cpp(X, logit(y))$b)
@@ -1300,12 +1302,13 @@ fast_beta_regression_with_var = function(X, y, start_phi = 10, j = 2, optimizati
 	# fit model with control to suppress precision parameter warning
 	tryCatch({
 		suppressWarnings({
-		fit <- betareg::betareg(y ~ ., data = data_df,
-								control = betareg::betareg.control(start = list(phi = start_phi)))
+		# No `start` (v1.0.7-TODO-55; see fast_beta_regression()).
+		fit <- betareg::betareg(y ~ ., data = data_df)
 		})
 		# Get the variance of the j-th coefficient
 		vcov_matrix <- vcov(fit)
-		list(b = coef(fit), phi = as.numeric(coef(fit)["(phi)"]), ssq_b_j = vcov_matrix[j, j], ssq_b_2 = if (nrow(vcov_matrix) >= 2) vcov_matrix[2, 2] else NA_real_)
+		cf <- coef(fit)
+		list(b = unname(cf[names(cf) != "(phi)"]), phi = as.numeric(cf["(phi)"]), ssq_b_j = vcov_matrix[j, j], ssq_b_2 = if (nrow(vcov_matrix) >= 2) vcov_matrix[2, 2] else NA_real_)
 	}, error = function(e2) {
 		warning("betareg fallback failed, using OLS on logit(y). Error: ", e2$message)
 		mod = fast_ols_with_var_cpp(X, logit(y), j = as.integer(j))

@@ -15,7 +15,7 @@ make_ordinal_cauchit_legacy_generator <- function(){
 
 test_that("InferenceOrdinalCauchitRegr migration preserves deterministic likelihood outputs", {
 	legacy_class = make_ordinal_cauchit_legacy_generator()
-	des = inference_migration_complete_design("ordinal", n = 32L, seed = 20260817L)
+	des = inference_migration_ordinal_golden_design()
 	method_calls = inference_migration_method_calls[c(
 		"estimate",
 		"asymp_ci",
@@ -38,7 +38,7 @@ test_that("InferenceOrdinalCauchitRegr migration preserves deterministic likelih
 
 test_that("InferenceOrdinalCauchitRegr migration preserves seeded resampling outputs", {
 	legacy_class = make_ordinal_cauchit_legacy_generator()
-	des = inference_migration_complete_design("ordinal", n = 32L, seed = 20260817L)
+	des = inference_migration_ordinal_golden_design()
 	legacy = legacy_class$new(des)
 	migrated = InferenceOrdinalCauchitRegr$new(des)
 	method_calls = list(

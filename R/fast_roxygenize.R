@@ -1,5 +1,9 @@
 options(keep.source = TRUE)
 
+# Run this under a UTF-8 locale (e.g. LANG=C.UTF-8 LC_ALL=C.UTF-8 Rscript fast_roxygenize.R). Without it, the
+# @eval blocks fail on non-ASCII text in the references (the em dash) and the run quietly deletes sections, such
+# as "Small-sample behaviour", from the help pages.
+
 # The committed man/*.Rd files come from one exact roxygen2 commit, pinned as
 # ROXYGEN2_REF in .github/workflows/audit.yml (the single record of it). Any
 # other roxygen2, CRAN or upstream included, rewrites many Rd files while

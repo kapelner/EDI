@@ -95,7 +95,9 @@ depend on them. Randomization tests and intervals use \code{condition_on_ws_for_
     assignments with probability 1/2 and redrawing the reservoir, as in
     \code{\link[EDI:DesignSeqOneByOneKK14]{DesignSeqOneByOneKK14}}. The test of no effect is
     exact: with the responses fixed, the marginal weights and so the pairs do not depend on
-    the assignment. A test of a nonzero shift \code{delta}, and so a confidence interval, is
+    the assignment. (The pairs also depend on the matching cutoff, a quantile of
+    \code{num_boot} bootstrapped distances drawn with the design's random numbers; those draws
+    do not depend on the assignment either.) A test of a nonzero shift \code{delta}, and so a confidence interval, is
     approximate: the design matched on responses that include the treatment effect, so under
     that null the pairs depend on the assignment. In simulation (continuous response,
     \eqn{n = 40} and \eqn{100}, effects up to 4 SD of the response, \eqn{r = 199}, 400
@@ -110,7 +112,10 @@ depend on them. Randomization tests and intervals use \code{condition_on_ws_for_
     one full design replay per draw for each \code{delta} the interval search evaluates, and
     the closed-form interval shortcut of some inference classes is not used. Not available
     for a nonzero \code{delta} under interval or left censoring. A replay assumes each
-    earlier subject's response was known when the next subject arrived.
+    earlier subject's response was known when the next subject arrived. Each replay redraws
+    the bootstrapped matching cutoff, so even at \code{delta = 0} most replays form pairs
+    different from the observed ones; with the cutoff held fixed they reproduce the observed
+    pairs exactly whatever their assignments (v1.0.7-TODO-229).
 }
 Choosing between them:
 \itemize{

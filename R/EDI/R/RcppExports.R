@@ -2560,6 +2560,8 @@ fast_ordinal_cauchit_regression_cpp <- function(X, y, warm_start_params = NULL, 
 #' @param fixed_idx Optional 1-indexed positions (into \eqn{[\alpha,\beta]}) of parameters to hold fixed.
 #' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 #' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
+#' @param maxit Maximum number of optimizer iterations (default 100).
+#' @param tol Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value, v1.0.7-TODO-148).
 #'
 #' @return The same list as \code{\link{fast_ordinal_cauchit_regression_cpp}} with
 #'   \code{estimate_only = FALSE}: \code{b}, \code{alpha}, \code{params}, \code{n_params},
@@ -2577,8 +2579,8 @@ fast_ordinal_cauchit_regression_cpp <- function(X, y, warm_start_params = NULL, 
 #'   variant and the full model documentation.
 #' @export
 #' @keywords internal
-fast_ordinal_cauchit_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL) {
-    .Call(`_EDI_fast_ordinal_cauchit_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info)
+fast_ordinal_cauchit_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, maxit = 100L, tol = 1e-6) {
+    .Call(`_EDI_fast_ordinal_cauchit_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, maxit, tol)
 }
 
 fast_ordinal_clmm_unit_scores_cpp <- function(X, y, group_id, K, j_T, params, link = "logit", n_gh = 20L, max_abs_log_sigma = 8.0) {
@@ -2703,6 +2705,8 @@ fast_ordinal_cloglog_regression_cpp <- function(X, y, warm_start_params = NULL, 
 #' @param fixed_idx Optional 1-indexed positions (into \eqn{[\alpha,\beta]}) of parameters to hold fixed.
 #' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 #' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
+#' @param maxit Maximum number of optimizer iterations (default 100).
+#' @param tol Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value, v1.0.7-TODO-148).
 #'
 #' @return A list with components \code{b}, \code{alpha}, \code{params}, \code{n_params},
 #'   \code{neg_loglik}, \code{converged}, \code{num_iter}, \code{hit_iteration_cap},
@@ -2719,8 +2723,8 @@ fast_ordinal_cloglog_regression_cpp <- function(X, y, warm_start_params = NULL, 
 #'   variant and the full model documentation.
 #' @export
 #' @keywords internal
-fast_ordinal_cloglog_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL) {
-    .Call(`_EDI_fast_ordinal_cloglog_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info)
+fast_ordinal_cloglog_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, maxit = 100L, tol = 1e-6) {
+    .Call(`_EDI_fast_ordinal_cloglog_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, maxit, tol)
 }
 
 get_ordinal_glmm_score_cpp <- function(X, y, group_id, params, K, n_gh = 20L, max_abs_log_sigma = 8.0) {
@@ -2942,6 +2946,8 @@ fast_ordinal_probit_regression_cpp <- function(X, y, warm_start_params = NULL, s
 #' @param fixed_idx Optional 1-indexed positions (into \eqn{[\alpha,\beta]}) of parameters to hold fixed.
 #' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 #' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
+#' @param maxit Maximum number of optimizer iterations (default 100).
+#' @param tol Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value, v1.0.7-TODO-148).
 #'
 #' @return A list with components \code{b}, \code{alpha}, \code{params}, \code{n_params},
 #'   \code{neg_loglik}, \code{converged}, \code{num_iter}, \code{hit_iteration_cap},
@@ -2957,8 +2963,8 @@ fast_ordinal_probit_regression_cpp <- function(X, y, warm_start_params = NULL, s
 #'   variant and the full model documentation.
 #' @export
 #' @keywords internal
-fast_ordinal_probit_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL) {
-    .Call(`_EDI_fast_ordinal_probit_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info)
+fast_ordinal_probit_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, maxit = 100L, tol = 1e-6) {
+    .Call(`_EDI_fast_ordinal_probit_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, maxit, tol)
 }
 
 #' Proportional-Odds Ordinal Regression Score, Standalone (C++)

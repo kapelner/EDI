@@ -279,3 +279,22 @@ expect_inference_migration_outputs_equal = function(
 	}
 	invisible(TRUE)
 }
+
+# Ordinal migration goldens (PO, cauchit, cloglog, adjacent-category). The shared
+# inference_migration_complete_design("ordinal") outcome is a deterministic cut of the covariates, so it is
+# completely separated for every seed and has no finite MLE: a fit there reports only where the optimizer
+# stopped, and the classes warn about separation or drop a covariate. These goldens check legacy == migrated, so
+# they use the same design class, covariates, linear predictor and seed with logistic noise in the outcome, which
+# has a finite MLE for all four links (v1.0.7-TODO-148, DECISION-v1.0.7-TODO-148d).
+inference_migration_ordinal_golden_design = function(n = 32L, seed = 20260817L) {
+	ns = asNamespace("EDI")
+	ns$inference_migration_with_seed(seed, {
+		x = data.frame(x = seq(-1.1, 1.1, length.out = n), z = rep(c(0L, 1L, 1L, 0L), length.out = n))
+		des = DesignSeqOneByOneBernoulli$new(n = n, response_type = "ordinal", verbose = FALSE)
+		ns$inference_migration_add_subjects(des, x)
+		w01 = as.integer(des$.__enclos_env__$private$w == 1L)
+		latent = -0.2 + 0.55 * w01 + 0.25 * x$x - 0.15 * x$z + stats::rlogis(n, scale = 0.5)
+		ns$add_all_subject_responses_seq(des, as.integer(cut(latent, breaks = c(-Inf, -0.5, 0, 0.5, Inf), labels = FALSE)))
+		des
+	})
+}
