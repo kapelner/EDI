@@ -25,6 +25,9 @@
 "DesignFixedGreedyDOptimal::add_all_subject_responses","r6_public_method","DesignFixedGreedyDOptimal","add_all_subject_responses",3,TRUE,TRUE,3,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "DesignFixedGreedyDOptimal::add_one_subject_response","r6_public_method","DesignFixedGreedyDOptimal","add_one_subject_response",4,TRUE,TRUE,4,6,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "DesignFixedGreedyDOptimal::transform_y","r6_public_method","DesignFixedGreedyDOptimal","transform_y",3,TRUE,TRUE,2,7,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
+"DesignFixediBCRD::add_all_subject_responses","r6_public_method","DesignFixediBCRD","add_all_subject_responses",3,TRUE,TRUE,3,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
+"DesignFixediBCRD::add_one_subject_response","r6_public_method","DesignFixediBCRD","add_one_subject_response",4,TRUE,TRUE,4,6,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
+"DesignFixediBCRD::transform_y","r6_public_method","DesignFixediBCRD","transform_y",3,TRUE,TRUE,2,7,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "DesignFixedMatchingGreedyPairSwitching::add_all_subject_responses","r6_public_method","DesignFixedMatchingGreedyPairSwitching","add_all_subject_responses",3,TRUE,TRUE,3,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "DesignFixedMatchingGreedyPairSwitching::add_one_subject_response","r6_public_method","DesignFixedMatchingGreedyPairSwitching","add_one_subject_response",4,TRUE,TRUE,4,6,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "DesignFixedMatchingGreedyPairSwitching::transform_y","r6_public_method","DesignFixedMatchingGreedyPairSwitching","transform_y",3,TRUE,TRUE,2,7,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
@@ -38,9 +41,6 @@
 "DesignFixedRerandomization::add_all_subject_responses","r6_public_method","DesignFixedRerandomization","add_all_subject_responses",3,TRUE,TRUE,3,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "DesignFixedRerandomization::add_one_subject_response","r6_public_method","DesignFixedRerandomization","add_one_subject_response",4,TRUE,TRUE,4,6,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "DesignFixedRerandomization::transform_y","r6_public_method","DesignFixedRerandomization","transform_y",3,TRUE,TRUE,2,7,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
-"DesignFixediBCRD::add_all_subject_responses","r6_public_method","DesignFixediBCRD","add_all_subject_responses",3,TRUE,TRUE,3,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
-"DesignFixediBCRD::add_one_subject_response","r6_public_method","DesignFixediBCRD","add_one_subject_response",4,TRUE,TRUE,4,6,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
-"DesignFixediBCRD::transform_y","r6_public_method","DesignFixediBCRD","transform_y",3,TRUE,TRUE,2,7,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "DesignSeqOneByOneAtkinson::add_all_subject_responses","r6_public_method","DesignSeqOneByOneAtkinson","add_all_subject_responses",3,TRUE,TRUE,3,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "DesignSeqOneByOneAtkinson::add_one_subject","r6_public_method","DesignSeqOneByOneAtkinson","add_one_subject",2,TRUE,TRUE,1,1,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "DesignSeqOneByOneAtkinson::add_one_subject_response","r6_public_method","DesignSeqOneByOneAtkinson","add_one_subject_response",4,TRUE,TRUE,4,6,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
@@ -53,6 +53,11 @@
 "DesignSeqOneByOneEfron::add_one_subject","r6_public_method","DesignSeqOneByOneEfron","add_one_subject",2,TRUE,TRUE,1,1,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "DesignSeqOneByOneEfron::add_one_subject_response","r6_public_method","DesignSeqOneByOneEfron","add_one_subject_response",4,TRUE,TRUE,4,6,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "DesignSeqOneByOneEfron::transform_y","r6_public_method","DesignSeqOneByOneEfron","transform_y",3,TRUE,TRUE,2,7,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
+"DesignSeqOneByOneiBCRD::add_all_subject_responses","r6_public_method","DesignSeqOneByOneiBCRD","add_all_subject_responses",3,TRUE,TRUE,3,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
+"DesignSeqOneByOneiBCRD::add_one_subject","r6_public_method","DesignSeqOneByOneiBCRD","add_one_subject",2,TRUE,TRUE,1,1,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
+"DesignSeqOneByOneiBCRD::add_one_subject_response","r6_public_method","DesignSeqOneByOneiBCRD","add_one_subject_response",4,TRUE,TRUE,4,6,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
+"DesignSeqOneByOneiBCRD::initialize","r6_public_method","DesignSeqOneByOneiBCRD","initialize",10,TRUE,TRUE,1,2,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
+"DesignSeqOneByOneiBCRD::transform_y","r6_public_method","DesignSeqOneByOneiBCRD","transform_y",3,TRUE,TRUE,2,7,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "DesignSeqOneByOneKK14::add_all_subject_responses","r6_public_method","DesignSeqOneByOneKK14","add_all_subject_responses",3,TRUE,TRUE,3,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "DesignSeqOneByOneKK14::add_one_subject","r6_public_method","DesignSeqOneByOneKK14","add_one_subject",2,TRUE,TRUE,1,1,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "DesignSeqOneByOneKK14::add_one_subject_response","r6_public_method","DesignSeqOneByOneKK14","add_one_subject_response",4,TRUE,TRUE,4,6,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
@@ -84,11 +89,6 @@
 "DesignSeqOneByOneUrn::add_one_subject","r6_public_method","DesignSeqOneByOneUrn","add_one_subject",2,TRUE,TRUE,1,1,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "DesignSeqOneByOneUrn::add_one_subject_response","r6_public_method","DesignSeqOneByOneUrn","add_one_subject_response",4,TRUE,TRUE,4,6,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "DesignSeqOneByOneUrn::transform_y","r6_public_method","DesignSeqOneByOneUrn","transform_y",3,TRUE,TRUE,2,7,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
-"DesignSeqOneByOneiBCRD::add_all_subject_responses","r6_public_method","DesignSeqOneByOneiBCRD","add_all_subject_responses",3,TRUE,TRUE,3,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
-"DesignSeqOneByOneiBCRD::add_one_subject","r6_public_method","DesignSeqOneByOneiBCRD","add_one_subject",2,TRUE,TRUE,1,1,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
-"DesignSeqOneByOneiBCRD::add_one_subject_response","r6_public_method","DesignSeqOneByOneiBCRD","add_one_subject_response",4,TRUE,TRUE,4,6,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
-"DesignSeqOneByOneiBCRD::initialize","r6_public_method","DesignSeqOneByOneiBCRD","initialize",10,TRUE,TRUE,1,2,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
-"DesignSeqOneByOneiBCRD::transform_y","r6_public_method","DesignSeqOneByOneiBCRD","transform_y",3,TRUE,TRUE,2,7,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceAllSimpleAverageDiff::initialize","r6_public_method","InferenceAllSimpleAverageDiff","initialize",5,TRUE,TRUE,1,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceAllSimpleWilcox::initialize","r6_public_method","InferenceAllSimpleWilcox","initialize",5,TRUE,TRUE,1,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceContinKKGLMM::initialize","r6_public_method","InferenceContinKKGLMM","initialize",8,TRUE,TRUE,4,10,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
@@ -137,10 +137,10 @@
 "ObservationalDesignMatching::add_one_subject_response","r6_public_method","ObservationalDesignMatching","add_one_subject_response",4,TRUE,TRUE,4,6,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "ObservationalDesignMatching::initialize","r6_public_method","ObservationalDesignMatching","initialize",7,TRUE,TRUE,1,2,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "ObservationalDesignMatching::transform_y","r6_public_method","ObservationalDesignMatching","transform_y",3,TRUE,TRUE,2,7,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
-"SimulationFramework::initialize","r6_public_method","SimulationFramework","initialize",51,TRUE,TRUE,1,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "set_cold_start_dispatch_policy","function","","",2,TRUE,TRUE,2,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "set_num_cores","function","","",2,TRUE,TRUE,2,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "set_optimization_dispatch_policy","function","","",2,TRUE,TRUE,2,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "set_parallel_dispatch_policy","function","","",2,TRUE,TRUE,2,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "set_warm_start_dispatch_policy","function","","",2,TRUE,TRUE,2,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
+"SimulationFramework::initialize","r6_public_method","SimulationFramework","initialize",51,TRUE,TRUE,1,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "tune_EDI_for_this_machine","function","","",10,TRUE,TRUE,7,11,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
