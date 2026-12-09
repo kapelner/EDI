@@ -189,7 +189,7 @@ InferenceAsympLikStdModCacheNoParamBootstrap = R6::R6Class("InferenceAsympLikStd
 # v1.0.7-TODO-145: the full-data treatment estimate is not estimable. One
 # classed warning (edi_nonestimable_estimate_warning, also an
 # edi_procedure_na_warning; v1.0.6-TODO-191 convention) naming the reason, so
-# the NA estimate is never silent. DECISION-v1.0.7-TODO-182 (a): on every public
+# the NA estimate is never silent. DECISION-v1.0.7-TODO-234 (a): on every public
 # call that reaches it, once per call (edi_warn_procedure_na()), with no
 # per-object flag. Silent inside resampling, and a no-op when self is NULL.
 #' @keywords internal
@@ -207,7 +207,7 @@ edi_warn_nonestimable_estimate_once = function(self, private, reason = NULL, det
 	invisible(warned)
 }
 
-# The cache-hit half of DECISION-v1.0.7-TODO-182 (a) for classes with their own shared(): warns when
+# The cache-hit half of DECISION-v1.0.7-TODO-234 (a) for classes with their own shared(): warns when
 # the cached estimate is a recorded non-estimable NA (a no-op otherwise, and once per public call).
 #' @keywords internal
 #' @noRd
@@ -265,7 +265,7 @@ standard_model_cache_shared = function(private, estimate_only = FALSE, self = NU
 	if ((estimate_only && !is.null(private$cached_values$beta_hat_T)) ||
 			(!estimate_only && !is.null(private$cached_values$s_beta_hat_T)) ||
 			isTRUE(!is.null(private$cached_values$beta_hat_T) && (estimate_only || has_cached_se))) {
-		# DECISION-v1.0.7-TODO-182 (a): a cached non-estimable fit warned when it was fitted; a later public
+		# DECISION-v1.0.7-TODO-234 (a): a cached non-estimable fit warned when it was fitted; a later public
 		# call that hands back the same cached NA says why again (once per call, silent inside resampling).
 		if (!is.null(self) && !is.finite(private$cached_values$beta_hat_T %||% NA_real_) && isTRUE(private$cached_values$nonestimable)) {
 			edi_warn_nonestimable_estimate_once(self, private)
@@ -315,7 +315,7 @@ standard_model_cache_shared = function(private, estimate_only = FALSE, self = NU
 		private$cached_values$s_beta_hat_T = sqrt(ssq)
 		private$clear_nonestimable_state()
 	} else {
-		# A fit may name why its SE is NA (e.g. CoxPH icenReg, DECISION-v1.0.7-TODO-188b).
+		# A fit may name why its SE is NA (e.g. CoxPH icenReg, DECISION-v1.0.7-TODO-240b).
 		private$cache_nonestimable_se(model_output$se_na_reason %||% "model_standard_error_unavailable")
 	}
 }

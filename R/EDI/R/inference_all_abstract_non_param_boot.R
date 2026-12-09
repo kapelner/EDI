@@ -152,7 +152,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#'   Not available when the inference's covariate matrix differs from the design's.
 		#'   See \code{compute_ci(procedure = edi_bootstrap())}.
 		select_optimal_m_out_of_n_bootstrap = function(B = 251, alpha = 0.05, m_pow_of_n_grid = seq(0.5, 0.9, by = 0.05), m_grid = NULL, objective = "ci_width", target = "ci", volatility_window = 3L, bootstrap_type = NULL, scaling = "sqrt_n", show_progress = TRUE, min_finite_fraction = 0.8, reimpute_missing_vals_each_resample = FALSE){
-			# v1.0.7-TODO-190: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
+			# v1.0.7-TODO-242: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
 			if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
@@ -192,7 +192,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#'   Not available when the inference's covariate matrix differs from the design's.
 		#'   See \code{compute_ci(procedure = edi_bootstrap())}.
 		select_optimal_b_subsampling = function(B = 251, alpha = 0.05, b_pow_of_n_grid = seq(0.5, 0.9, by = 0.05), b_grid = NULL, objective = "ci_width", target = "ci", volatility_window = 3L, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, min_finite_fraction = 0.8, reimpute_missing_vals_each_resample = FALSE){
-			# v1.0.7-TODO-190: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
+			# v1.0.7-TODO-242: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
 			if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
@@ -690,7 +690,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				base_fit_warm_start_fisher = private$fit_warm_start_fisher,
 				base_Xraw = if (!is.null(source_des_priv$Xraw)) bootstrap_subset_source(source_des_priv$Xraw) else NULL,
 				base_Ximp = if (!is.null(source_des_priv$Ximp)) bootstrap_subset_source(source_des_priv$Ximp) else NULL,
-				# v1.0.7-TODO-190: whether the draws' covariates hold imputed values at all.
+				# v1.0.7-TODO-242: whether the draws' covariates hold imputed values at all.
 				base_covariates_missing = isTRUE(edi_bootstrap_covariates_have_missingness(private)),
 				base_X = base_X,
 				base_des_X = base_des_X,
@@ -730,7 +730,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			stop("Reusable bootstrap workers are not implemented for this class.")
 		},
 		load_bootstrap_sample_into_design_backed_worker = function(worker_state, indices){
-			# v1.0.7-TODO-190: a draw may carry its rows already re-imputed (`reimputed_Ximp`,
+			# v1.0.7-TODO-242: a draw may carry its rows already re-imputed (`reimputed_Ximp`,
 			# the bootstrap-randomization test's once-per-draw imputation).
 			pre_imputed_Ximp = NULL
 			if (is.list(indices)) {
@@ -768,7 +768,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 					bootstrap_qr_rank_certificate = list(mode = "unweighted", X = X_rank)
 				}
 			}
-			# v1.0.7-TODO-190: reimpute_missing_vals_each_resample = TRUE re-runs the missing-data
+			# v1.0.7-TODO-242: reimpute_missing_vals_each_resample = TRUE re-runs the missing-data
 			# step on every draw, so no draw may reuse the full-data (imputed) matrix directly.
 			reimpute_draw = is.null(pre_imputed_Ximp) && isTRUE(worker_state$base_covariates_missing) &&
 				isTRUE(private$cached_values$bootstrap_reimpute_active) &&
@@ -869,7 +869,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				}
 				des_priv$Xraw = subset_field(worker_state$base_Xraw)
 				des_priv$Ximp = if (!is.null(pre_imputed_Ximp)) pre_imputed_Ximp else subset_field(worker_state$base_Ximp)
-				# v1.0.7-TODO-190: by default a draw that needs its model matrix rebuilt (a
+				# v1.0.7-TODO-242: by default a draw that needs its model matrix rebuilt (a
 				# rank-deficient resample) rebuilds it from these resampled imputed rows, as a
 				# full-rank draw uses them, instead of imputing the resample again. A draw that
 				# carries its own re-imputed rows rebuilds from those.
@@ -1190,7 +1190,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			if (is.list(boot_draw)){
 				indices = as.integer(boot_draw$i_b)
 				m_vec_b = boot_draw$m_vec_b
-				# v1.0.7-TODO-190: rows already re-imputed for this draw (see
+				# v1.0.7-TODO-242: rows already re-imputed for this draw (see
 				# edi_rand_bootstrap_attach_reimputed()).
 				pre_imputed_Ximp = boot_draw[["reimputed_Ximp"]]
 			} else {
@@ -1211,7 +1211,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			}
 			if (!is.null(orig_des_priv$Xraw)) sub_des_priv$Xraw = subset_field(orig_des_priv$Xraw)
 			if (!is.null(orig_des_priv$Ximp)) sub_des_priv$Ximp = subset_field(orig_des_priv$Ximp)
-			# v1.0.7-TODO-190: missing covariates. By default the subset keeps the resampled rows
+			# v1.0.7-TODO-242: missing covariates. By default the subset keeps the resampled rows
 			# of the original imputation, also if its matrix is rebuilt; with
 			# reimpute_missing_vals_each_resample = TRUE it re-runs the missing-data step.
 			reimpute_draw = is.null(pre_imputed_Ximp) && isTRUE(private$cached_values$bootstrap_reimpute_active) && edi_bootstrap_reimputes(private)
@@ -1478,7 +1478,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			if (n_draws <= 1L) return(numeric(0))
 			actual_cores = private$effective_parallel_cores("jackknife", self$num_cores)
 			cache_key = paste0(unit, "::", as.character(n_draws))
-			# v1.0.7-TODO-190: a jackknife run inside a reimpute_missing_vals_each_resample = TRUE bootstrap (BCa)
+			# v1.0.7-TODO-242: a jackknife run inside a reimpute_missing_vals_each_resample = TRUE bootstrap (BCa)
 			# re-imputes each leave-out; keep it apart from the default jackknife's reuse of the full-data imputation.
 			if (isTRUE(edi_bootstrap_reimputes(private))) cache_key = paste0(cache_key, "::reimpute")
 			if (!is.null(private$cached_values$jack_distr_cache[[cache_key]])) {
@@ -1767,7 +1767,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#   Not available when the inference's covariate matrix differs from the design's.
 		#   See \code{compute_bootstrap_confidence_interval()}.
 		approximate_m_out_of_n_bootstrap_distribution_beta_hat_T_private = function(B = 501, m = NULL, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL, scaling = "sqrt_n", center = "full_estimate", reimpute_missing_vals_each_resample = FALSE){
-			# v1.0.7-TODO-190: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
+			# v1.0.7-TODO-242: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
 			if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
@@ -1827,7 +1827,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#   (v1.1.0-TODO-299, plan §4b).
 		compute_m_out_of_n_bootstrap_two_sided_pval_private = function(delta = 0, B = 501, m = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"){
 			edi_estimate_type_gate(self, private, "other", "compute_m_out_of_n_bootstrap_two_sided_pval")
-			# v1.0.7-TODO-190: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
+			# v1.0.7-TODO-242: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
 			if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
@@ -1885,7 +1885,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#   See \code{compute_bootstrap_confidence_interval()}.
 		compute_m_out_of_n_bootstrap_confidence_interval_private = function(alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE){
 			edi_estimate_type_gate(self, private, "other", "compute_m_out_of_n_bootstrap_confidence_interval")
-			# v1.0.7-TODO-190: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
+			# v1.0.7-TODO-242: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
 			if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
@@ -1935,7 +1935,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#   Not available when the inference's covariate matrix differs from the design's.
 		#   See \code{compute_bootstrap_confidence_interval()}.
 		approximate_subsampling_distribution_beta_hat_T_private = function(B = 501, b = NULL, show_progress = TRUE, debug = FALSE, subsampling_type = NULL, scaling = "sqrt_n", center = "full_estimate", reimpute_missing_vals_each_resample = FALSE){
-			# v1.0.7-TODO-190: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
+			# v1.0.7-TODO-242: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
 			if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
@@ -1995,7 +1995,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#   (v1.1.0-TODO-299, plan §4b).
 		compute_subsampling_two_sided_pval_private = function(delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"){
 			edi_estimate_type_gate(self, private, "other", "compute_subsampling_two_sided_pval")
-			# v1.0.7-TODO-190: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
+			# v1.0.7-TODO-242: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
 			if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
@@ -2054,7 +2054,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#   See \code{compute_bootstrap_confidence_interval()}.
 		compute_subsampling_confidence_interval_private = function(alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE){
 			edi_estimate_type_gate(self, private, "other", "compute_subsampling_confidence_interval")
-			# v1.0.7-TODO-190: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
+			# v1.0.7-TODO-242: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
 			if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
@@ -2090,7 +2090,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#   Not available when the inference's covariate matrix differs from the design's.
 		#   See \code{compute_bootstrap_confidence_interval()}.
 		compute_subsampling_sensitivity_private = function(B = 251, alpha = 0.05, b_pow_of_n_grid = seq(0.5, 0.9, by = 0.05), b_grid = NULL, objective = "ci_width", target = "ci", volatility_window = 3L, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, min_finite_fraction = 0, reimpute_missing_vals_each_resample = FALSE){
-			# v1.0.7-TODO-190: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
+			# v1.0.7-TODO-242: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
 			if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
@@ -2942,7 +2942,7 @@ bootstrap_bca_jackknife_inputs = function(private) {
 	list(jack_all = jack_all, jack = jack, strata = jack_strata, reason = reason)
 }
 
-# v1.0.7-TODO-190: missing covariate values in nonparametric bootstrap resamples. By default
+# v1.0.7-TODO-242: missing covariate values in nonparametric bootstrap resamples. By default
 # (reimpute_missing_vals_each_resample = FALSE) every resample analyses its rows of the
 # design's original imputation, whichever path fits it; TRUE re-runs the design's missing-data
 # step on each resample's raw covariates. Without missing covariates the flag changes nothing.

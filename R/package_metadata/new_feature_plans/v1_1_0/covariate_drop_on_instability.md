@@ -20,13 +20,13 @@
 >   the no-intercept endpoint and the per-draw re-walk; the `tanf` corpus timeouts stay cited to v1.1.0-TODO-277.
 >
 > **Depends on / related:**
-> - v1.0.7-TODO-199 / v1.0.7-TODO-203 / DECISION-v1.0.7-TODO-203: exact rank deficiency already goes through one
+> - v1.0.7-TODO-251 / v1.0.7-TODO-254 / DECISION-v1.0.7-TODO-254: exact rank deficiency already goes through one
 >   helper, `edi_reduce_preserve_cols()` (`R/EDI/R/helper_model_matrix.R`), in design order. This plan is about the
 >   other kind of drop: the fit runs but fails, diverges or does not converge.
-> - DECISION-v1.0.7-TODO-183 (RobustPoisson point fit drops covariates through the hardened routine, warns on every
->   call) and DECISION-v1.0.7-TODO-188 (CoxPH: a diverged *nuisance* coefficient does not make the treatment effect
+> - DECISION-v1.0.7-TODO-235 (RobustPoisson point fit drops covariates through the hardened routine, warns on every
+>   call) and DECISION-v1.0.7-TODO-240 (CoxPH: a diverged *nuisance* coefficient does not make the treatment effect
 >   NA). Both are rulings this plan must keep.
-> - v1.0.7-TODO-202 (a `tol` for the rank kernel) is independent.
+> - v1.0.7-TODO-253 (a `tol` for the rank kernel) is independent.
 
 ## 1. What the audit found, in one paragraph
 
@@ -81,7 +81,7 @@ Read-off:
   call, so the fast path's full fit and the regular first fit repeat. One wasted fit per failing call.
 - The count families (Poisson, robust Poisson, negbin, modified Poisson) did not trigger on this design (a continuous
   zero region is not separation for a log link), so no count row is given; the laryngoscope corpus case of
-  DECISION-v1.0.7-TODO-183 is the count example (13 of 19 covariates dropped by the walk).
+  DECISION-v1.0.7-TODO-235 is the count example (13 of 19 covariates dropped by the walk).
 
 ## 3. Inventory
 
@@ -126,7 +126,7 @@ Reached from 53 call sites in 37 files. Classes: every class in the tables below
 | inference_count_quasipoisson.R:138 / :292 | BB / gm | 2L / **none (1L)** | BB: finite b[2]; gm: + converged, SE > eps | accepted as is |
 | inference_count_negbin.R:138 / :497 | BB / gm | 2L | fit_fun returns NULL on non-convergence; finite treatment coef; gm SE > 0 | BB: unhardened weighted Poisson `glm`; gm: accepted |
 | inference_count_robust_poisson.R:97 | BB (on `point_fit_cols`) | c(1,2) | finite b[2] only | NA |
-| inference_count_robust_poisson.R:364 | point refit (DECISION-v1.0.7-TODO-183, landed 2026-11-29), only when the full point fit gives a non-finite b[2] | c(1,2) | finite b[2] and no \|b\| > 15 (`POISSON_WARM_START_COEF_EDGE`, a new trigger) | NULL, NA keeps its reason. Keep set stored as `point_fit_cols` and inherited by Wald, Rand, bootstrap workers and BB; warns on **every call** (`every_call = TRUE`) |
+| inference_count_robust_poisson.R:364 | point refit (DECISION-v1.0.7-TODO-235, landed 2026-11-29), only when the full point fit gives a non-finite b[2] | c(1,2) | finite b[2] and no \|b\| > 15 (`POISSON_WARM_START_COEF_EDGE`, a new trigger) | NULL, NA keeps its reason. Keep set stored as `point_fit_cols` and inherited by Wald, Rand, bootstrap workers and BB; warns on **every call** (`every_call = TRUE`) |
 | inference_continuous_ols.R:370 | gm | 2L | finite b[2] only | NA |
 | inference_continuous_robust_regr.R:315 | gm, first fit only | treatment | finite treatment coef, SE > 0; later fits reuse the columns | accepted |
 | inference_proportion_beta.R:248 / :562 | BB / gm | 2L | finite b[2]; gm also max \|b\| <= 100 (literal) | BB: `lm.wfit` on logit(y); gm: accepted |
@@ -175,7 +175,7 @@ Reached from 53 call sites in 37 files. Classes: every class in the tables below
 
 ### 3.5 Classes with no instability drop (NA, or an engine fallback, on failure)
 
-`InferenceSurvivalCoxPHRegr` (C++ then `survival::coxph`; nuisance divergence handled per DECISION-v1.0.7-TODO-188),
+`InferenceSurvivalCoxPHRegr` (C++ then `survival::coxph`; nuisance divergence handled per DECISION-v1.0.7-TODO-240),
 `InferenceSurvivalStratCoxPHRegr`, the KK CLMM classes on the default `use_rcpp = TRUE` path, the KK cond-logit GLMM
 classes (NA with warning), `InferenceOrdinalGCompMeanDiff`, all quantile-regression classes, zero-inflated /
 zero-augmented Poisson, the KK strat-Cox matched half, the loggamma Clayton matched half.
@@ -221,7 +221,7 @@ zero-augmented Poisson, the KK strat-Cox matched half, the loggamma Clayton matc
    has. Nonparametric bootstrap draws rerun the full walk on each resample (28.8 fits per draw in section 2 vs 0.9
    clean) and may land on a different model than the point fit; randomization draws reuse `best_X_colnames`, except
    when the point fit failed, when each draw runs the whole walk (`tanf`). RobustPoisson now pins draws to
-   `point_fit_cols` (DECISION-v1.0.7-TODO-183); no other class does.
+   `point_fit_cols` (DECISION-v1.0.7-TODO-235); no other class does.
 5. **No caching, no budget.** The walk has no fit cap. With p removable covariates it costs up to p + 1 fits per call
    and per draw (44 on `tanf`, v1.0.7-TODO-200). The rank certificate makes a failing call fit the full design twice.
    The GLMM mixin rebuilds its candidates (a full glmmTMB fit) on every draw.
@@ -269,7 +269,7 @@ edi_fit_with_covariate_drop(
 
 It does, in order:
 
-1. **Rank step:** `edi_reduce_preserve_cols(X_full, required_cols, ...)`, unchanged (DECISION-v1.0.7-TODO-203).
+1. **Rank step:** `edi_reduce_preserve_cols(X_full, required_cols, ...)`, unchanged (DECISION-v1.0.7-TODO-254).
    Rank drops stay silent and are not counted against `max_dropped`.
 2. **Cache step** (section 5.5): if a keep set is cached and still valid, fit it first.
 3. **Full fit** on the rank set; `diagnose()` it.
@@ -300,7 +300,7 @@ information failure, the columns with the largest diagonal of the inverse inform
 Classes keep a hook for family-specific checks, composed with the default, never replacing it:
 `diagnose = edi_fit_diagnose_default + private$fit_extra_diagnostic` (for example the Poisson separation boundary,
 `POISSON_WARM_START_COEF_EDGE = 15`, which becomes the Poisson family's default `max_abs_coef` instead of a separate
-trigger; or the CoxPH rule of DECISION-v1.0.7-TODO-188 that only the treatment coefficient decides estimability,
+trigger; or the CoxPH rule of DECISION-v1.0.7-TODO-240 that only the treatment coefficient decides estimability,
 expressed as `coef_scope = "treatment"`).
 
 Thresholds: today the cap is 10 (probit, KK cond-logit ordinal), 15 (Poisson boundary), 25 (modified Poisson,
@@ -324,7 +324,7 @@ Why:
   moving one column).
 - It is what the g-computation loops already do (`gcomp_select_covariate_to_drop()`, `helper_gcomp.R` L34), so one
   family's results do not move.
-- Design order (DECISION-v1.0.7-TODO-203) is the right rule for *exact* rank deficiency, where every column of a
+- Design order (DECISION-v1.0.7-TODO-254) is the right rule for *exact* rank deficiency, where every column of a
   dependent set is equally redundant and the user's order is the only principled tie-break. Divergence is different:
   one column causes it.
 
@@ -342,7 +342,7 @@ style).
 - **Caps:** `max_dropped` (default `Inf`, i.e. down to the required columns) and `max_fits` (default 10). The fit
   budget bounds every draw; it is the "bounded number of fits" of v1.0.7-TODO-200's Done-when (now in v1.1.0-TODO-277).
 - **Endpoint:** the required-columns fit (intercept plus treatment, plus strata or random-effect structure the class
-  requires), as DECISION-v1.0.7-TODO-183 ruled for RobustPoisson. `fallback = "required_only"` (default) or
+  requires), as DECISION-v1.0.7-TODO-235 ruled for RobustPoisson. `fallback = "required_only"` (default) or
   `fallback = "na"` (return NA with reason `covariate_drop_exhausted` instead of a treatment-only fit). If the
   required-only fit also fails, the result is NA with the last `reason`, never an error under `harden = TRUE`.
 - **The intercept is always required** when the design has one: `required_cols = 2L` stops being accepted (assert),
@@ -361,9 +361,9 @@ The point fit's final keep set is stored on the object (`private$covariate_drop_
 4. If the point fit itself failed (no keep set), draws use the required-only set directly instead of re-walking the
    full design every draw (the `tanf` randomization cost).
 
-This also makes point and draws use the same model, which DECISION-v1.0.7-TODO-183 already requires for
+This also makes point and draws use the same model, which DECISION-v1.0.7-TODO-235 already requires for
 RobustPoisson (`point_fit_cols`) and the logit / probit randomization path does through `best_X_colnames`. The
-existing `hardened_qr_keep_hint` (rank sets, v1.0.7-TODO-199) stays separate; the two caches answer different
+existing `hardened_qr_keep_hint` (rank sets, v1.0.7-TODO-251) stays separate; the two caches answer different
 questions.
 
 `control$cache_in_draws = TRUE` (default). `FALSE` gives the "each draw re-selects its model" bootstrap, which
@@ -372,9 +372,9 @@ some users may want for a bootstrap that includes model selection; it then still
 ### 5.6 Warning convention
 
 One `edi_covariate_dropped_warning` (class unchanged, fields `dropped`, `reason`, `diverged`, plus new `n_fits`,
-`order`) **once per public call** (the `every_call = TRUE` mode DECISION-v1.0.7-TODO-183 introduced), silent inside
+`order`) **once per public call** (the `every_call = TRUE` mode DECISION-v1.0.7-TODO-235 introduced), silent inside
 resampling. Draws that had to drop beyond the cached set are counted and reported once per call as a field of that
-warning (`n_draws_reduced`), not as separate warnings. Rank drops stay silent (DECISION-v1.0.7-TODO-203's not-identified
+warning (`n_draws_reduced`), not as separate warnings. Rank drops stay silent (DECISION-v1.0.7-TODO-254's not-identified
 warning is unchanged). `control$warn = FALSE` turns the warning off for users who set the policy deliberately.
 
 RobustPoisson today suppresses the routine's own once-per-object warning by temporarily setting
@@ -394,7 +394,7 @@ RobustPoisson today suppresses the routine's own once-per-object warning by temp
 
 EDI's convention (checked 2026-11-29): robustness settings are **constructor arguments** of the inference class
 (`harden`, `max_abs_reasonable_coef`, `max_abs_reasonable_se`, `optimization_alg`, `smart_cold_start_default`), and
-the v1.0.7-TODO-185 owner ruling moved `sequential_imputation` from a global option to constructor arguments with a
+the v1.0.7-TODO-237 owner ruling moved `sequential_imputation` from a global option to constructor arguments with a
 `c("a", "b")` choice vector and `assertChoice` validation. There is no package-option mechanism for model behaviour
 (the only `options()` are asserts, contracts and CI timeouts). The proposal follows that.
 

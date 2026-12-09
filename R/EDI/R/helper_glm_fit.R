@@ -1487,7 +1487,7 @@ fast_negbin_regression <- function(X, y, optimization_alg = "lbfgs", warm_start_
 	}
 
 	if (ncol(X_full) > 2L) {
-		# v1.0.7-TODO-199: shared kernel with columns 1 and 2 required (the old
+		# v1.0.7-TODO-251: shared kernel with columns 1 and 2 required (the old
 		# covariates-only qr() missed covariates aliased with the intercept or treatment).
 		reduced = edi_reduce_preserve_cols(X_full, c(1L, 2L))
 		if (isTRUE(reduced$rank_deficient)) X_fit = X_full[, sort(unique(c(1L, 2L, reduced$keep))), drop = FALSE]
@@ -1566,7 +1566,7 @@ fast_negbin_regression_with_var <- function(X, y, j = 2, optimization_alg = "lbf
 	X_full = as.matrix(X)
 	X_curr = X_full
 	if (ncol(X_full) > 2L) {
-		# v1.0.7-TODO-199: shared kernel with columns 1 and 2 required (the old
+		# v1.0.7-TODO-251: shared kernel with columns 1 and 2 required (the old
 		# covariates-only qr() missed covariates aliased with the intercept or treatment).
 		reduced = edi_reduce_preserve_cols(X_full, c(1L, 2L))
 		if (isTRUE(reduced$rank_deficient)) X_curr = X_full[, sort(unique(c(1L, 2L, reduced$keep))), drop = FALSE]

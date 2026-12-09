@@ -31,7 +31,7 @@ test_that("NA p-value from non-finite replicates warns on every call, values unc
 		p <- inf$compute_pval(procedure = edi_bootstrap(B = 101, type = "percentile"), control = edi_control(show_progress = FALSE)),
 		class = "edi_bootstrap_nonfinite_na_warning")
 	expect_true(is.na(p))
-	# DECISION-v1.0.7-TODO-182 (a): a second NA p-value warns again (once per call)
+	# DECISION-v1.0.7-TODO-234 (a): a second NA p-value warns again (once per call)
 	expect_warning(p2 <- inf$compute_pval(procedure = edi_bootstrap(B = 101, type = "percentile"), control = edi_control(show_progress = FALSE)),
 		class = "edi_bootstrap_nonfinite_na_warning")
 	expect_true(is.na(p2))

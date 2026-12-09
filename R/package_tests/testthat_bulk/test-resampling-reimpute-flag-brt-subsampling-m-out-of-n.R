@@ -1,4 +1,4 @@
-# v1.0.7-TODO-190 (extension, owner request 2026-11-26): reimpute_missing_vals_each_resample on the
+# v1.0.7-TODO-242 (extension, owner request 2026-11-26): reimpute_missing_vals_each_resample on the
 # bootstrap-randomization test (distribution, p-value, CI), the m-out-of-n bootstrap and PRW
 # subsampling (distribution, p-value, CI), and InferenceSurvivalDepCensTransformRegr's
 # _basic / _bca / _studentized bootstrap CIs. Every exported class must accept the argument

@@ -349,7 +349,7 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 				draw$w_rng_kind = rng_kind
 				draw
 			})
-			# v1.0.7-TODO-190: with reimpute_missing_vals_each_resample = TRUE each draw's rows are
+			# v1.0.7-TODO-242: with reimpute_missing_vals_each_resample = TRUE each draw's rows are
 			# imputed here, once, before its fresh assignment is drawn on them.
 			reimputed_draws = edi_bootstrap_reimputes(private)
 			if (reimputed_draws) draws = edi_rand_bootstrap_attach_reimputed(private, draws)
@@ -513,7 +513,7 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 			sub_draws = draws[new_idxs]
 			attr(sub_draws, "draws_id") = if (!is.null(draws_id)) paste0(draws_id, "_smc") else NULL
 			has_custom = !is.null(private[["custom_randomization_statistic_function"]]) || !is.null(private[["compiled_cpp_stat_fn"]])
-			# v1.0.7-TODO-190: the batch kernel cannot use re-imputed draws.
+			# v1.0.7-TODO-242: the batch kernel cannot use re-imputed draws.
 			has_fast_kernel = !has_custom && !edi_bootstrap_reimputes(private) && private$has_private_method("compute_fast_rand_bootstrap_distr")
 			new_vals = NULL
 			if (has_fast_kernel) {
@@ -817,7 +817,7 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 			prev_resampling_operation = private$active_resampling_operation
 			private$active_resampling_operation = "rand_bootstrap"
 			on.exit(private$active_resampling_operation <- prev_resampling_operation, add = TRUE)
-			# v1.0.7-TODO-190: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
+			# v1.0.7-TODO-242: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
 			reimpute = edi_bootstrap_reimputes(private)
@@ -1161,7 +1161,7 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 					alternative = "Use type = \"studentized\" or \"percentile\" for a one-sided p-value.")
 			}
 			if (identical(tolower(type), "smoothed")) assert_rand_bootstrap_smoothing_supported(self, private$des_obj_priv_int$response_type)
-			# v1.0.7-TODO-190: the methods this one calls inherit the setting (they are called
+			# v1.0.7-TODO-242: the methods this one calls inherit the setting (they are called
 			# without the argument). Supplied draws get their once-per-draw imputation here, so
 			# every branch below (studentized, smoothed, sequential, plain) uses it.
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
@@ -1459,7 +1459,7 @@ edi_prepare_rand_bootstrap_subset = function(private, draw, delta, transform_res
 	sub_inf
 }
 
-# v1.0.7-TODO-190: reimpute_missing_vals_each_resample = TRUE for the bootstrap-randomization
+# v1.0.7-TODO-242: reimpute_missing_vals_each_resample = TRUE for the bootstrap-randomization
 # test. Each draw's resampled rows are imputed once, when the draw is made (or when supplied
 # draws first reach a TRUE call), and the imputed rows travel with the draw as
 # `reimputed_Ximp`. Both row loaders (the reused worker's and bootstrap_subset_inference())

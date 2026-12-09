@@ -47,7 +47,7 @@ subject from them, keeps earlier subjects' imputed values, and refits in full on
 has grown by \code{imputation_refit_proportion} (default 0.25) since the last fit, or when the
 columns or factor levels change. \code{sequential_imputation = "full"} re-imputes all
 \code{t} rows at every arrival: exact but about one imputation per arrival, which made these
-designs very slow on data with missing covariates (v1.0.7-TODO-185). The two settings give
+designs very slow on data with missing covariates (v1.0.7-TODO-237). The two settings give
 different imputed values and so can give different assignments; with complete covariates
 they are identical. Stratified designs (Pocock-Simon, SPBR, RandomBlockSize) read only the
 raw strata and never impute per arrival.

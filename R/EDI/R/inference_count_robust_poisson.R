@@ -97,7 +97,7 @@ InferenceCountRobustPoisson = define_inference_class(
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			robust_poisson_warn_point_fit_drop(self, private)
-			# v1.0.7-TODO-183: an NA estimate says why, on every call.
+			# v1.0.7-TODO-235: an NA estimate says why, on every call.
 			edi_estimate_na_explained(self, private, private$cached_values$beta_hat_T,
 				reason = private$cached_values$estimate_na_reason)
 		},
@@ -117,7 +117,7 @@ InferenceCountRobustPoisson = define_inference_class(
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
 			attempt = private$fit_with_hardened_qr_column_dropping(
-				# DECISION-v1.0.7-TODO-183: the point fit's (possibly reduced) design, so the
+				# DECISION-v1.0.7-TODO-235: the point fit's (possibly reduced) design, so the
 				# resamples and the point estimate are fit on the same columns.
 				X_full = robust_poisson_point_fit_design(private),
 				required_cols = c(1L, 2L),
@@ -188,7 +188,7 @@ InferenceCountRobustPoisson = define_inference_class(
 		# edi_poisson_warm_start_on_boundary()).
 		warm_start_on_separation_boundary = function(start) edi_poisson_warm_start_on_boundary(start),
 		best_X_colnames = NULL,
-		# DECISION-v1.0.7-TODO-183: the columns of the point fit's design after the hardened
+		# DECISION-v1.0.7-TODO-235: the columns of the point fit's design after the hardened
 		# column drop (NULL when the full design converged), and the covariates it dropped.
 		# Private fields, not cached_values, so clones (bootstrap workers) keep them.
 		point_fit_cols = NULL,
@@ -243,7 +243,7 @@ InferenceCountRobustPoisson = define_inference_class(
 				list(X = as.matrix(X), keep = seq_len(ncol(X)), j_treat = 2L)
 			X_fit = reduced$X
 			j_treat = reduced$j_treat
-			# v1.0.7-TODO-183: why the fit gave no estimate, for compute_estimate()'s warning.
+			# v1.0.7-TODO-235: why the fit gave no estimate, for compute_estimate()'s warning.
 			private$cached_values$estimate_na_reason = NULL
 			if (is.null(X_fit) || !is.finite(j_treat) || nrow(X_fit) <= ncol(X_fit)){
 				private$cached_values$estimate_na_reason = "robust_poisson_design_unusable"
@@ -315,7 +315,7 @@ InferenceCountRobustPoisson = define_inference_class(
 			X_full = private$build_design_matrix()
 			X_point = robust_poisson_point_fit_design(private, X_full)
 			model_output = private$fit_count_model_with_var(X_point, estimate_only = estimate_only)
-			# DECISION-v1.0.7-TODO-183 (owner 2026-11-29, option (b) ending in (c)): when the
+			# DECISION-v1.0.7-TODO-235 (owner 2026-11-29, option (b) ending in (c)): when the
 			# covariate-adjusted point fit does not give a finite treatment coefficient, refit
 			# through the same hardened column drop the weighted (bootstrap) refit uses, dropping
 			# covariates one at a time (last first) down to the treatment-only fit; the intercept
@@ -392,7 +392,7 @@ InferenceCountRobustPoisson = define_inference_class(
 		)
 	)
 
-# DECISION-v1.0.7-TODO-183: the design the point fit uses, the full design or its
+# DECISION-v1.0.7-TODO-235: the design the point fit uses, the full design or its
 # hardened-drop columns.
 robust_poisson_point_fit_design = function(private, X_full = private$build_design_matrix()) {
 	cols = private$point_fit_cols
@@ -400,7 +400,7 @@ robust_poisson_point_fit_design = function(private, X_full = private$build_desig
 	X_full[, cols, drop = FALSE]
 }
 
-# DECISION-v1.0.7-TODO-183b: TRUE when a Poisson fit sits on the zero-rate boundary,
+# DECISION-v1.0.7-TODO-235b: TRUE when a Poisson fit sits on the zero-rate boundary,
 # i.e. some fitted mean is below 1e-8 times the mean count. When a covariate pattern has
 # no events the MLE is at infinity, yet IRLS stops there and reports convergence with
 # fitted rates ~0 (`laryngoscope`: an 11-column fit with intercept 70). Checking the fitted
@@ -415,7 +415,7 @@ robust_poisson_fit_on_zero_rate_boundary = function(private, b, X_fit, rel_tol =
 	min(mu) < rel_tol * y_bar
 }
 
-# DECISION-v1.0.7-TODO-183: the hardened column-drop refit of the point fit. Runs
+# DECISION-v1.0.7-TODO-235: the hardened column-drop refit of the point fit. Runs
 # fit_with_hardened_qr_column_dropping() (the weighted refit's routine; required columns
 # intercept and treatment) on the unweighted fit; a candidate is accepted when its treatment
 # coefficient is finite and no fitted mean sits on the zero-rate boundary. On success records the kept columns and
@@ -434,7 +434,7 @@ robust_poisson_hardened_point_refit = function(self, private, X_full, estimate_o
 		required_cols = c(1L, 2L),
 		fit_fun = function(X_fit) private$fit_count_model_with_var(X_fit, estimate_only = estimate_only, reduce = FALSE),
 		# A converged fit still on the zero-rate boundary (some fitted mean ~0) is no
-		# estimate either: keep dropping (DECISION-v1.0.7-TODO-183b).
+		# estimate either: keep dropping (DECISION-v1.0.7-TODO-235b).
 		fit_ok = function(mod, X_fit, keep) !is.null(mod) && length(mod$b) >= 2L && is.finite(mod$b[2L]) &&
 			!robust_poisson_fit_on_zero_rate_boundary(private, mod$b, X_fit)
 	)
@@ -454,7 +454,7 @@ robust_poisson_hardened_point_refit = function(self, private, X_full, estimate_o
 	fit
 }
 
-# DECISION-v1.0.7-TODO-183: every public call on a point fit that dropped covariates says
+# DECISION-v1.0.7-TODO-235: every public call on a point fit that dropped covariates says
 # so (once per call, silent inside resampling).
 robust_poisson_warn_point_fit_drop = function(self, private) {
 	dropped = private$point_fit_dropped

@@ -213,7 +213,7 @@ InferenceExtMOutOfNBootstrap = list(
 		}
 		,
 		m_out_of_n_bootstrap_cache_key = function(B, m, bootstrap_type = NULL, scaling = "sqrt_n", center = "full_estimate"){
-			# v1.0.7-TODO-190: re-imputed resamples are cached apart from the default ones.
+			# v1.0.7-TODO-242: re-imputed resamples are cached apart from the default ones.
 			paste(as.integer(B), as.integer(m), bootstrap_type %||% "NULL", private$resampling_scaling_key(scaling), center,
 				if (edi_bootstrap_reimputes(private)) "reimpute" else NULL, sep = "|")
 		},

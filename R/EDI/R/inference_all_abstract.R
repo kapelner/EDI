@@ -1114,7 +1114,7 @@ Inference = R6::R6Class("Inference",
 		reduced_design_keep_cache = NULL,
 		fixed_covariate_keep_cache = NULL,
 		# fit_with_hardened_qr_column_dropping()'s last rank-deficient keep set
-		# (v1.0.7-TODO-199); revalidated on every use, so it never goes stale.
+		# (v1.0.7-TODO-251); revalidated on every use, so it never goes stale.
 		hardened_qr_keep_hint = NULL,
 		cached_design_matrix = NULL,
 		cached_w_for_design_matrix = NULL,
@@ -1656,8 +1656,8 @@ Inference = R6::R6Class("Inference",
 			}
 			
 			if (isTRUE(private$harden) && ncol(X_full) > 2L){
-				# v1.0.7-TODO-199: the shared kernel, intercept and treatment required;
-				# warns once if the treatment is not identified (DECISION-v1.0.7-TODO-203).
+				# v1.0.7-TODO-251: the shared kernel, intercept and treatment required;
+				# warns once if the treatment is not identified (DECISION-v1.0.7-TODO-254).
 				X_full = edi_reduce_preserve_cols(X_full, c(1L, 2L), treatment_col = 2L, self = self, private = private)$X
 			}
 			private$cached_design_matrix = X_full
@@ -1736,7 +1736,7 @@ Inference = R6::R6Class("Inference",
 			if (!is.null(fast)) return(fast)
 			cached = private$try_cached_reduced_design_keep(X_full)
 			if (!is.null(cached)) return(cached)
-			# DECISION-v1.0.7-TODO-203: the shared helper (design order, treatment check).
+			# DECISION-v1.0.7-TODO-254: the shared helper (design order, treatment check).
 			reduced = edi_reduce_preserve_cols(as.matrix(X_full), c(1L, 2L), treatment_col = 2L, self = self, private = private)
 			keep = as.integer(reduced$keep)
 			if (!(2L %in% keep)) return(list(X = NULL, keep = keep, j_treat = NA_integer_))
@@ -1908,7 +1908,7 @@ Inference = R6::R6Class("Inference",
 					private$bootstrap_qr_rank_certificate = list(mode = "unweighted", X = X_mat)
 				}
 			}
-			# v1.0.7-TODO-199 (owner request 2026-11-29): the rank set comes from the
+			# v1.0.7-TODO-251 (owner request 2026-11-29): the rank set comes from the
 			# shared kernel via edi_reduce_preserve_cols(), with the required columns
 			# kept. Full rank skips it (keep = every column, as before). A rank-deficient
 			# set is remembered and revalidated on the next call (one qr()), so
@@ -1920,7 +1920,7 @@ Inference = R6::R6Class("Inference",
 				hint = if (can_hint) private$hardened_qr_keep_hint else NULL
 				hint_keep = if (is.list(hint) && identical(hint$p, ncol(X_mat)) && identical(hint$required, required_cols) &&
 						identical(hint$implicit, isTRUE(implicit_intercept))) hint$keep else NULL
-				# The treatment column, for the not-identified warning (DECISION-v1.0.7-TODO-203):
+				# The treatment column, for the not-identified warning (DECISION-v1.0.7-TODO-254):
 				# the required column named treatment / w, else the only required column,
 				# else the second of c(1, 2) (column 1 is then the intercept).
 				req_names = colnames(X_mat)[required_cols]

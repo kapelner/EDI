@@ -118,7 +118,7 @@ ExactFisherIncidenceSource = list(
 			if (!is.finite(est)) {
 				private$cache_nonestimable_estimate("exact_fisher_conditional_mle_infinite")
 				# v1.0.6-TODO-191: say so instead of a bare NA; on every call, once per call
-				# (DECISION-v1.0.7-TODO-182 (a); edi_warn_procedure_na() dedups within the call).
+				# (DECISION-v1.0.7-TODO-234 (a); edi_warn_procedure_na() dedups within the call).
 				y = private$y; w = private$w
 				why = if (sum(y[w == 0] == 1, na.rm = TRUE) == 0) {
 					"the control arm has no events"

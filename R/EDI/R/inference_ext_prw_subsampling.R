@@ -250,7 +250,7 @@ InferenceExtPRWSubsampling = list(
 		}
 		,
 		subsampling_cache_key = function(B, b, subsampling_type = NULL, scaling = "sqrt_n", center = "full_estimate"){
-			# v1.0.7-TODO-190: re-imputed subsamples are cached apart from the default ones.
+			# v1.0.7-TODO-242: re-imputed subsamples are cached apart from the default ones.
 			paste(as.integer(B), as.integer(b), subsampling_type %||% "NULL", private$resampling_scaling_key(scaling), center,
 				if (edi_bootstrap_reimputes(private)) "reimpute" else NULL, sep = "|")
 		},

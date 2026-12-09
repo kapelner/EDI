@@ -31,7 +31,7 @@ test_that("an absurd warm start no longer reports convergence at the saturated p
 test_that("the same saturated start is not reported as converged by the LBFGS path or the weighted kernel", {
 	d <- todo181_probit_fixture()
 	f <- fast_probit_regression_cpp(d$X, d$y, warm_start_beta = c(460900, 0, 0), optimization_alg = "lbfgs")
-	# Since v1.0.7-TODO-198 the L-BFGS gradient is taken in log space, so it is no longer exactly 0
+	# Since v1.0.7-TODO-250 the L-BFGS gradient is taken in log space, so it is no longer exactly 0
 	# on the plateau and L-BFGS can walk back from this start to the MLE. Either outcome is right;
 	# what must never happen is "converged" anywhere but the MLE.
 	if (isTRUE(f$converged)) {

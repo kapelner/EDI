@@ -50,8 +50,8 @@ Last updated 2026-12-07.
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
 | [DECISION-v1.0.7-TODO-219](#DECISION-v1.0.7-TODO-219) | [v1.0.7-TODO-219](release_v1_0_7.md#todo-219) | Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor? |
 | [DECISION-v1.0.7-TODO-218](#DECISION-v1.0.7-TODO-218) | [v1.0.7-TODO-218](release_v1_0_7.md#todo-218) | Wilcox (Hodges-Lehmann) on count / ordinal responses: how should the calibration study treat its lattice-valued truth? |
-| [DECISION-v1.0.7-TODO-202](#DECISION-v1.0.7-TODO-202) | [v1.0.7-TODO-202](release_v1_0_7.md#todo-202) | Add native tolerance for inference QR first, or change the rank policy of the two design kernels in the same change? |
-| [DECISION-v1.0.7-TODO-192](#DECISION-v1.0.7-TODO-192) | [v1.0.7-TODO-192](release_v1_0_7.md#todo-192) | Extend the count mixed-model max(model, jackknife) Wald SE rule to ordinal, including missing-SE cases? |
+| [DECISION-v1.0.7-TODO-253](#DECISION-v1.0.7-TODO-253) | [v1.0.7-TODO-253](release_v1_0_7.md#todo-253) | Add native tolerance for inference QR first, or change the rank policy of the two design kernels in the same change? |
+| [DECISION-v1.0.7-TODO-244](#DECISION-v1.0.7-TODO-244) | [v1.0.7-TODO-244](release_v1_0_7.md#todo-244) | Extend the count mixed-model max(model, jackknife) Wald SE rule to ordinal, including missing-SE cases? |
 | [DECISION-v1.0.7-TODO-177](#DECISION-v1.0.7-TODO-177) | [v1.0.7-TODO-177](release_v1_0_7.md#todo-177) | Preserve support for mixed-model groups above two rows with adaptive quadrature, or restrict those fits? |
 | [DECISION-v1.0.7-TODO-159](#DECISION-v1.0.7-TODO-159) | [v1.0.7-TODO-159](release_v1_0_7.md#todo-159) | Weibull `~1` model-based tests oversized from omitted covariates: accept the rows as interim until the v1.1.0 robust defaults (DECISION-v1.1.0-TODO-294d) land? |
 | [DECISION-v1.0.7-TODO-64b](#DECISION-v1.0.7-TODO-64b) | [v1.1.0-TODO-303](release_v1_1_0.md#todo-303) | Real Newcombe intervals for the KK risk difference: which combination method, and does DECISION-v1.0.7-TODO-22 wait for it? |
@@ -746,7 +746,7 @@ Last updated 2026-12-07.
 - **Raised:** 2026-12-01, by the agent triaging campaign 2026-11-15-e36c7710.
 
 <a id="DECISION-v1.0.7-TODO-159"></a>
-### DECISION-v1.0.7-TODO-202: Scope of the native QR tolerance change
+### DECISION-v1.0.7-TODO-253: Scope of the native QR tolerance change
 
 The common R path now checks rank on a centred and scaled copy. The native inference selector
 still uses the machine-precision cutoff plus an R prune to enforce the inference tolerance.
@@ -761,7 +761,7 @@ change designs and regenerated randomization assignments on near-collinear input
 
 Recommendation: A. The inference and design-side changes have different compatibility consequences.
 
-### DECISION-v1.0.7-TODO-192: Standard errors for KK mixed models
+### DECISION-v1.0.7-TODO-244: Standard errors for KK mixed models
 
 Count uses the larger finite model and delete-pair jackknife SE for Wald inference. If only the
 model or jackknife SE is usable, count uses that SE when it has a finite treatment estimate.

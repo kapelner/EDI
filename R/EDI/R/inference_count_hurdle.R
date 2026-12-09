@@ -878,7 +878,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 				reduced = list(X = X_treat_only, keep = 1:2, j_treat = 2L)
 			}
 			if (is.null(fit)){
-				# v1.0.7-TODO-183: name the cause (the positive counts do not identify the count-part
+				# v1.0.7-TODO-235: name the cause (the positive counts do not identify the count-part
 				# treatment effect, e.g. one arm has no positive counts) rather than a generic failure.
 				private$cache_nonestimable_estimate(if (identified) "hurdle_negbin_fit_unavailable" else "hurdle_negbin_count_treatment_unidentified")
 				return(NULL)

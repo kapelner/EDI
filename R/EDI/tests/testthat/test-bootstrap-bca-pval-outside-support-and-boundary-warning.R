@@ -69,7 +69,7 @@ test_that("BCa p-value NA on the adjustment boundary warns once, like the CI, an
 	expect_identical(got[[1]]$what, "p-value")
 	expect_identical(got[[1]]$reason, "bootstrap_bca_adjustment_on_boundary")
 	expect_match(conditionMessage(got[[1]]), "The returned p-value is NA")
-	# DECISION-v1.0.7-TODO-182 (a): a repeated p-value call warns again, once
+	# DECISION-v1.0.7-TODO-234 (a): a repeated p-value call warns again, once
 	withCallingHandlers(inf$compute_pval(procedure = edi_bootstrap(B = 101), control = edi_control(show_progress = FALSE)),
 		edi_bootstrap_bca_boundary_warning = h)
 	expect_length(got, 2L)

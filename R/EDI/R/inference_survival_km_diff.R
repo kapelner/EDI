@@ -134,7 +134,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			n0 = private$km_median_warn_count()
 			private$shared(estimate_only = estimate_only)
-			# v1.0.7-TODO-182: a repeated call returns the cached NA; explain it again.
+			# v1.0.7-TODO-234: a repeated call returns the cached NA; explain it again.
 			private$explain_median_na(n0)
 			private$cached_values$beta_hat_T
 		},
@@ -206,7 +206,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 			private$jackknife_wald_with_reason(function() private$jackknife_wald_pval_core(delta = delta, unit = unit, alternative = alternative), unit)
 		},
 		rand_pval_impl = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
-		# v1.0.7-TODO-182: how many edi_km_median_not_reached_warnings this fit has raised, so a
+		# v1.0.7-TODO-234: how many edi_km_median_not_reached_warnings this fit has raised, so a
 		# public method can tell whether shared() just explained the NA it is about to return.
 		km_median_warn_count = function() private$cached_values$km_median_warn_count %||% 0L,
 		# Re-raise the median warning for a public result that is NA because the estimate is,
@@ -711,10 +711,10 @@ InferenceSurvivalKMDiff = define_inference_class(
 			# v1.0.6-TODO-225: right-censored data used to fall back to the bootstrap here;
 			# a Wald request gets Wald or NA. A median that is not reached keeps its own
 			# edi_km_median_not_reached_warning, so it gets no second warning.
-			# v1.0.7-TODO-182: every call that returns NA says why. The median warning fires once
+			# v1.0.7-TODO-234: every call that returns NA says why. The median warning fires once
 			# per fit inside shared(), so a second call (or an estimate computed first) returned a
 			# silent NA; explain_median_na() re-raises it. The Wald-unavailable warning has no
-			# per-object flag (DECISION-v1.0.7-TODO-182 (a)).
+			# per-object flag (DECISION-v1.0.7-TODO-234 (a)).
 			if (!is.finite(private$cached_values$beta_hat_T)) {
 				private$explain_median_na(n0)
 				ci = edi_na_ci(alpha)
@@ -762,7 +762,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 				# usable-fraction guard), since this method takes no na.rm (v1.0.6-TODO-193).
 				return(private$compute_bootstrap_two_sided_pval_private(delta = delta, na.rm = TRUE))
 			}
-			# v1.0.7-TODO-182: explain the NA on every call (see compute_asymp_confidence_interval()).
+			# v1.0.7-TODO-234: explain the NA on every call (see compute_asymp_confidence_interval()).
 			if (!is.finite(private$cached_values$beta_hat_T)) {
 				private$explain_median_na(n0)
 				return(NA_real_)

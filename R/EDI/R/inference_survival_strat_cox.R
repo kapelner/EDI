@@ -25,7 +25,7 @@ cox_partial_likelihood_reduce_covariates = function(w, y, X_covars) {
 		return(matrix(numeric(0), nrow = nrow(X_covars), ncol = 0))
 	}
 	full_design = cbind(w = w, X_covars)
-	# v1.0.7-TODO-199: shared kernel, treatment required. The baseline hazard
+	# v1.0.7-TODO-251: shared kernel, treatment required. The baseline hazard
 	# absorbs a constant, so the intercept is implicit: a covariate set summing to
 	# a constant (both dummies of a factor) is dropped too.
 	X_keep = edi_reduce_preserve_cols(full_design, 1L, implicit_intercept = TRUE)$X

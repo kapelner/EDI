@@ -2079,7 +2079,7 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 			}
 			X_stack = rbind(pairs_part, reservoir_part)
 			if (nrow(X_stack) == 0L) return(integer(0))
-			# v1.0.7-TODO-199: shared kernel, intercept and treatment required.
+			# v1.0.7-TODO-251: shared kernel, intercept and treatment required.
 			reduced = edi_reduce_preserve_cols(X_stack, c(1L, 2L), treatment_col = 2L, self = self, private = private)
 			if (isTRUE(reduced$rank_deficient)){
 				keep = sort(unique(c(1L, 2L, reduced$keep)))
@@ -2179,7 +2179,7 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 			X_fit = X_full
 			j_treat = 2L
 			if (ncol(X_full) > 2L){
-				# v1.0.7-TODO-199: shared kernel, intercept and treatment required.
+				# v1.0.7-TODO-251: shared kernel, intercept and treatment required.
 				reduced = edi_reduce_preserve_cols(X_full, c(1L, 2L), treatment_col = 2L, self = self, private = private)
 				if (isTRUE(reduced$rank_deficient)){
 					keep = sort(unique(c(2L, reduced$keep)))

@@ -90,7 +90,7 @@ resolve_randomization_pval_transform = function(transform_responses, private){
 }
 
 # The NA a randomization p-value returns when the observed statistic is NA, explained
-# (v1.0.7-TODO-183; DECISION-v1.0.7-TODO-182: every call that returns it warns, once
+# (v1.0.7-TODO-235; DECISION-v1.0.7-TODO-234: every call that returns it warns, once
 # per call, silent inside resampling). The reason is the fit's recorded one when the
 # estimate is non-estimable, else "randomization_observed_statistic_unavailable". No
 # second warning when this call already explained an NA (e.g. the fit's own warning).

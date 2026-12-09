@@ -55,7 +55,7 @@ test_that("bootstrap BCa CI and p-value NA from an unstable acceleration each wa
 	expect_identical(r$warnings[[1]]$what, "p-value")
 	expect_match(conditionMessage(r$warnings[[1]]), "The returned p-value is NA", fixed = TRUE)
 
-	# DECISION-v1.0.7-TODO-182 (a): repeating either call warns again, once per call
+	# DECISION-v1.0.7-TODO-234 (a): repeating either call warns again, once per call
 	r = collect_unstable(function() edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 201), control = edi_control(show_progress = FALSE))))
 	expect_length(r$warnings, 1L)
 	r = collect_unstable(function() edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 201), control = edi_control(show_progress = FALSE))))
@@ -81,7 +81,7 @@ test_that("Bayesian bootstrap BCa CI and p-value NA from an unstable acceleratio
 	expect_length(r$warnings, 1L)
 	expect_identical(r$warnings[[1]]$what, "p-value")
 
-	# repeating the call warns again, once (DECISION-v1.0.7-TODO-182 (a))
+	# repeating the call warns again, once (DECISION-v1.0.7-TODO-234 (a))
 	r = collect_unstable(function() edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 201, type = "bca"), control = edi_control(show_progress = FALSE))))
 	expect_length(r$warnings, 1L)
 })

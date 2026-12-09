@@ -818,7 +818,7 @@ Status:
 - 2026-12-06 (coordinator): v1.1.0-TODO-305 accepted. 3 ZOIB marginal golden cases (90670a00a343debe,
   b53f8e2e164042b5, e020abb95796ceec) added to `accepted_golden_exceptions.csv` (now NA with reason; the old value used
   the conditional SE). `test-zoib-uncentred-covariate-ones-without-zeros-ci-and-flag.R` expectation updated to the
-  DECISION-v1.0.7-TODO-182 warn-every-call rule (50 pass). Residue suspected_bug rows: 0.
+  DECISION-v1.0.7-TODO-234 warn-every-call rule (50 pass). Residue suspected_bug rows: 0.
 - 2026-12-06: **Phase 4 R1 / R4 / R5 done** (one agent; no old method or generator input deleted). **R1:** the
   class-support table is declared per class in `R/EDI/R/unified_api_class_support.R` (replaces
   `unified_api_class_support_generated.R`; DESCRIPTION Collate updated): 103 `edi_declare_class_support("<class>",

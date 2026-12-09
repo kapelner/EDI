@@ -1051,11 +1051,11 @@ Design = R6::R6Class("Design",
 		},
 		edi_version_created = NULL,
 		model_matrix_stale = FALSE,
-		# v1.0.7-TODO-190: set only on a bootstrap draw's worker / subset design. TRUE makes a
+		# v1.0.7-TODO-242: set only on a bootstrap draw's worker / subset design. TRUE makes a
 		# model-matrix rebuild start from the design's current Ximp (the resampled rows of the
 		# original imputation) instead of re-running the missing-data step on Xraw.
 		rebuild_model_matrix_from_ximp = FALSE,
-		# v1.0.7-TODO-185: a sequential design with sequential_imputation = "incremental" keeps its last missRanger
+		# v1.0.7-TODO-237: a sequential design with sequential_imputation = "incremental" keeps its last missRanger
 		# fit here (see edi_sequential_missranger()); NULL otherwise.
 		seq_imputation_state = NULL,
 		assignment_rule_reads_model_matrix = TRUE,
@@ -1192,7 +1192,7 @@ Design = R6::R6Class("Design",
 			#and this function's data.table `..` syntax below requires a data.table;
 			#as.data.table copies either way, so behavior is unchanged for the
 			#ordinary data.table path)
-			# v1.0.7-TODO-190: a bootstrap draw's design keeps the original imputation (its Ximp
+			# v1.0.7-TODO-242: a bootstrap draw's design keeps the original imputation (its Ximp
 			# holds the resampled imputed rows); only the model matrix below is rebuilt.
 			reuse_ximp = isTRUE(private$rebuild_model_matrix_from_ximp) && !is.null(private$Ximp) &&
 				NROW(private$Ximp) == NROW(Xraw_current)
@@ -1431,7 +1431,7 @@ assert_overwritten_w_always = function(w, t){
 	invisible(NULL)
 }
 
-# v1.0.7-TODO-185: the "impute" step of covariate_impute_if_necessary_and_then_create_model_matrix().
+# v1.0.7-TODO-237: the "impute" step of covariate_impute_if_necessary_and_then_create_model_matrix().
 # A fixed design, or a sequential design built with sequential_imputation = "full", makes the historical
 # call: missRanger on all t current rows, every time. A sequential design with "incremental" (the default
 # since the owner ruling of 2026-11-27) keeps the forests of its last full fit and imputes only the newly

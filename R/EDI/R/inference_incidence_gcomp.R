@@ -129,7 +129,7 @@ incidence_gcomp_generic_alias_overrides = list(
 	# Documented via @R6method (see gcomp-subsampling-two-sided-pval template).
 	compute_subsampling_two_sided_pval_private = function(delta = NULL, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"){
 		edi_estimate_type_gate(self, private, "other", "compute_subsampling_two_sided_pval")
-		# v1.0.7-TODO-190: both branches reach the base resampling methods, which inherit this.
+		# v1.0.7-TODO-242: both branches reach the base resampling methods, which inherit this.
 		prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 		on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
 		if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
@@ -149,7 +149,7 @@ incidence_gcomp_generic_alias_overrides = list(
 	# Documented via @R6method (see gcomp-subsampling-confidence-interval template).
 	compute_subsampling_confidence_interval_private = function(alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE){
 		edi_estimate_type_gate(self, private, "other", "compute_subsampling_confidence_interval")
-		# v1.0.7-TODO-190: both branches reach the base resampling methods, which inherit this.
+		# v1.0.7-TODO-242: both branches reach the base resampling methods, which inherit this.
 		prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 		on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
 		if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
@@ -164,7 +164,7 @@ incidence_gcomp_generic_alias_overrides = list(
 	# Documented via @R6method (see gcomp-m-out-of-n-bootstrap-two-sided-pval template).
 	compute_m_out_of_n_bootstrap_two_sided_pval_private = function(delta = NULL, B = 501, m = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"){
 		edi_estimate_type_gate(self, private, "other", "compute_m_out_of_n_bootstrap_two_sided_pval")
-		# v1.0.7-TODO-190: both branches reach the base resampling methods, which inherit this.
+		# v1.0.7-TODO-242: both branches reach the base resampling methods, which inherit this.
 		prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 		on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
 		if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
@@ -184,7 +184,7 @@ incidence_gcomp_generic_alias_overrides = list(
 	# Documented via @R6method (see gcomp-m-out-of-n-bootstrap-confidence-interval template).
 	compute_m_out_of_n_bootstrap_confidence_interval_private = function(alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE){
 		edi_estimate_type_gate(self, private, "other", "compute_m_out_of_n_bootstrap_confidence_interval")
-		# v1.0.7-TODO-190: both branches reach the base resampling methods, which inherit this.
+		# v1.0.7-TODO-242: both branches reach the base resampling methods, which inherit this.
 		prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 		on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
 		if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)

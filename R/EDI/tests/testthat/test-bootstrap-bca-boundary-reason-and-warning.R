@@ -33,7 +33,7 @@ test_that("BCa boundary NA keeps bootstrap_bca_adjustment_on_boundary and warns 
 	expect_true(all(is.na(ci)))
 	expect_identical(pf_101(ci), "bootstrap_bca_adjustment_on_boundary")
 	expect_identical(n_warn, 1L)
-	# second call on the same object: same reason, and it warns again (DECISION-v1.0.7-TODO-182 (a): once per call)
+	# second call on the same object: same reason, and it warns again (DECISION-v1.0.7-TODO-234 (a): once per call)
 	expect_warning(ci2 <- inf$compute_ci(procedure = edi_bootstrap(B = 101), control = edi_control(show_progress = FALSE)),
 		class = "edi_bootstrap_bca_boundary_warning")
 	expect_true(all(is.na(ci2)))

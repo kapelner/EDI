@@ -174,7 +174,7 @@ KKQuantileRegrIVWCSource = list(
 		reduce_full_rank_matrix = function(X, n_rows){
 			X_orig = private$matrix_with_n_rows(X, n_rows)
 			if (ncol(X_orig) == 0L) return(list(X = X_orig, keep = integer(0)))
-			# v1.0.7-TODO-199: shared kernel. Xd holds pair differences and rq() adds
+			# v1.0.7-TODO-251: shared kernel. Xd holds pair differences and rq() adds
 			# the intercept (the treatment effect), so the intercept is implicit and
 			# a difference column constant across pairs is dropped.
 			reduced = edi_reduce_preserve_cols(X_orig, integer(0), implicit_intercept = TRUE)
@@ -183,7 +183,7 @@ KKQuantileRegrIVWCSource = list(
 		reduce_preserve_cols_matrix = function(X, required_cols){
 			X_orig = as.matrix(X)
 			if (ncol(X_orig) == 0L) return(list(X = X_orig, keep = integer(0)))
-			# DECISION-v1.0.7-TODO-203: the shared helper (design order, treatment check).
+			# DECISION-v1.0.7-TODO-254: the shared helper (design order, treatment check).
 			reduced = edi_reduce_preserve_cols(X_orig, required_cols, treatment_col = required_cols[1L], self = self, private = private)
 			list(X = reduced$X, keep = reduced$keep)
 		},

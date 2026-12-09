@@ -66,7 +66,7 @@ test_that("an arm whose positive counts all equal 1 gives NA, a reason and one w
 			expect_true(is.na(est), info = paste(cls, arm))
 			expect_identical(inf$.__enclos_env__$private$cached_values$nonestimable_reason, hurdle_ones_classes[[cls]])
 			expect_true(is.na(suppressWarnings(inf$compute_ci(procedure = edi_wald()))[1L]), info = paste(cls, arm))
-			# DECISION-v1.0.7-TODO-182 (a): a later call that returns the NA warns again
+			# DECISION-v1.0.7-TODO-234 (a): a later call that returns the NA warns again
 			expect_warning(inf$compute_estimate(), class = "edi_procedure_na_warning")
 		}
 	}

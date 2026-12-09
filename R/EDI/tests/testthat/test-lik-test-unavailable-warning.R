@@ -4,7 +4,7 @@ library(EDI)
 # TODO-115 (general guard): when a likelihood test (score / LR / gradient /
 # Bartlett) comes back NA although the Wald result is finite, the shared
 # likelihood-test machinery warns (classed edi_lik_test_unavailable_warning,
-# on every call, once per call and testing type (DECISION-v1.0.7-TODO-182 (a)), quoting the swallowed error), without
+# on every call, once per call and testing type (DECISION-v1.0.7-TODO-234 (a)), quoting the swallowed error), without
 # changing the returned NA. It must stay silent for healthy objects and inside
 # resampling workers.
 
@@ -74,7 +74,7 @@ for (case in c("KKCondLogitOneLik", "LogRegr")) {
 		expect_identical(r$conds[[1L]]$testing_type, "score")
 		expect_match(r$conds[[1L]]$reason, "forced null-fit failure", fixed = TRUE)
 		expect_match(conditionMessage(r$conds[[1L]]), "forced null-fit failure", fixed = TRUE)
-		# second call: warns again, once (DECISION-v1.0.7-TODO-182 (a))
+		# second call: warns again, once (DECISION-v1.0.7-TODO-234 (a))
 		r2 = collect_unavailable(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score"))))
 		expect_true(is.na(r2$value))
 		expect_length(r2$conds, 1L)

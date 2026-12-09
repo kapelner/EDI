@@ -83,7 +83,7 @@ test_that("percentile and smoothed: na.rm = FALSE is NA with one nonfinite warni
 		expect_length(res$nonfinite, 1L)
 		expect_identical(res$nonfinite[[1L]]$n_nonfinite, 1L)
 		expect_identical(res$nonfinite[[1L]]$n_total, B)
-		# DECISION-v1.0.7-TODO-182 (a): a repeated call warns again, once
+		# DECISION-v1.0.7-TODO-234 (a): a repeated call warns again, once
 		res2 = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B, type = type), control = edi_control(na.rm = FALSE, show_progress = FALSE))))
 		expect_true(is.na(res2$value))
 		expect_length(res2$nonfinite, 1L)

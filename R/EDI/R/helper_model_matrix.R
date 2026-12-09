@@ -97,7 +97,7 @@ edi_all_missing_covariates = function(data, columns){
 }
 
 # The one R entry point for dropping design-matrix columns for exact or numerical
-# rank deficiency (owner request 2026-11-29, v1.0.7-TODO-199): every inference path
+# rank deficiency (owner request 2026-11-29, v1.0.7-TODO-251): every inference path
 # that reduces a matrix to a full-rank column set calls this, and it calls the
 # shared kernel qr_reduce_preserve_cols_cpp(), so the required columns (intercept,
 # treatment) are kept whenever they add rank and every path keeps a set spanning
@@ -111,7 +111,7 @@ edi_all_missing_covariates = function(data, columns){
 # * Otherwise the kernel picks the set, greedily in priority order (below). Its Eigen rank threshold is stricter than
 #   `tol`; when it keeps more columns than qr(X, tol) has rank (near-collinear
 #   columns), its set is pruned with qr(, tol), required columns first, so a
-#   near-collinear column is still dropped as before (v1.0.7-TODO-202: give the
+#   near-collinear column is still dropped as before (v1.0.7-TODO-253: give the
 #   kernel a tol argument).
 # * implicit_intercept = TRUE: the model has an intercept that X does not carry
 #   (threshold models, AFT frailty fits, regressions on pair differences). A
@@ -120,7 +120,7 @@ edi_all_missing_covariates = function(data, columns){
 # * treatment_col (an index into X): when the treatment is kept but lies in the span
 #   of the other columns (a covariate set aliased with the treatment, e.g.
 #   xw = w + x1), beta_T is not identified and the kept set (design order, owner
-#   ruling DECISION-v1.0.7-TODO-203) decides it. The result says so
+#   ruling DECISION-v1.0.7-TODO-254) decides it. The result says so
 #   (treatment_not_identified) and, given the Inference object's self/private,
 #   warns once per object, never inside a resampling operation. Checked only on
 #   rank-deficient input (one more qr()), so full-rank input costs nothing extra.
@@ -177,7 +177,7 @@ edi_reduce_preserve_cols = function(X, required_cols = integer(0), tol = 1e-7, i
 	finish(keep_chk)
 }
 
-# Warn-once for edi_reduce_preserve_cols() (DECISION-v1.0.7-TODO-203): once per
+# Warn-once for edi_reduce_preserve_cols() (DECISION-v1.0.7-TODO-254): once per
 # Inference object, silent inside a resampling operation; the estimate is still
 # returned. Classed edi_treatment_not_identified_warning (field dropped).
 edi_warn_treatment_not_identified_once = function(self, private, dropped){

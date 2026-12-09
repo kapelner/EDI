@@ -43,7 +43,7 @@ List qr_reduce_full_rank_cpp( const Eigen::Map<Eigen::MatrixXd>& X) {
 
 namespace {
 
-// Incremental rank test for qr_reduce_preserve_cols_cpp (v1.0.7-TODO-199).
+// Incremental rank test for qr_reduce_preserve_cols_cpp (v1.0.7-TODO-251).
 //
 // The kernel used to decide each candidate column by building X_trial = [kept
 // columns, candidate] and running a fresh ColPivHouseholderQR on it: keep the
@@ -69,7 +69,7 @@ namespace {
 // below 1e-12 relative, far under the tol = 1e-7 that edi_reduce_preserve_cols()
 // uses to set the rank, so nothing it would keep is lost.
 //
-// A tolerance argument (v1.0.7-TODO-202) would replace eps * max(n, k + 1) by
+// A tolerance argument (v1.0.7-TODO-253) would replace eps * max(n, k + 1) by
 // tol, compared against ||r|| / max_norm (or ||r|| / ||x|| to match R's qr(),
 // which tests each column against its own norm), and would set the same value
 // with setThreshold() on the residual QR of the second phase.

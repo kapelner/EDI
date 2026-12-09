@@ -5,7 +5,7 @@
 #  - InferencePropZeroOneInflatedBetaRegr under estimand = "marginal_mean_diff" used the conditional
 #    coefficient's SE instead of the delta-method SE of the marginal mean difference;
 #  - InferenceSurvivalCoxPHRegr with a diverged nuisance coefficient and an unstable treatment variance
-#    (DECISION-v1.0.7-TODO-188) gave a finite interval from the plain inverse of the near-singular
+#    (DECISION-v1.0.7-TODO-240) gave a finite interval from the plain inverse of the near-singular
 #    information instead of NA with the reason coxph_treatment_variance_unstable.
 # Each verb interval is now estimate +/- q * compute_se() of the same call, or NA with the SE's reason.
 

@@ -109,7 +109,7 @@ HC matrices; checked 2026-12-03). For NB, θ is held at its estimate (the
   block analogue). On cluster designs they are refused with a reason.
 
 **Leverage of 1.** If any hᵢᵢ = 1, HC2 to HC5 are undefined for that unit. Return NA with the classed reason
-`"leverage_one"`, mirroring the existing NA-warning contract (DECISION-v1.0.7-TODO-182); never divide by zero.
+`"leverage_one"`, mirroring the existing NA-warning contract (DECISION-v1.0.7-TODO-234); never divide by zero.
 
 ## Which classes get which types
 

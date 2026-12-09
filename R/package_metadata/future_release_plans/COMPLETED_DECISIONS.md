@@ -188,17 +188,17 @@ Last updated 2026-12-06.
 | [DECISION-v1.1.0-TODO-1a](#DECISION-v1.1.0-TODO-1a) | [v1.1.0-TODO-1](release_v1_1_0.md) | Cox-family randomization CI: refuse, like the stratified class | 2026-09-06 |
 | [DECISION-v1.0.7-TODO-226](#DECISION-v1.0.7-TODO-226) | [v1.0.7-TODO-226](release_v1_0_7.md#todo-226) | (b): exact per-delta replay as an opt-in, `condition_on_ws_for_rand_tests = FALSE`, now also on KK21; conditional default `TRUE` kept, not deleted | 2026-12-03 |
 | [DECISION-v1.0.7-TODO-213](#DECISION-v1.0.7-TODO-213) | [v1.1.0-TODO-277](release_v1_1_0.md#todo-277) | every recommendation (one `covariate_drop` control argument, `"diagnostic"` order, defaults may change results); all of M1-M7 in v1.1.0 | 2026-11-29 |
-| [DECISION-v1.0.7-TODO-203](#DECISION-v1.0.7-TODO-203) | [v1.0.7-TODO-203](release_v1_0_7.md#todo-203) | (a) design order at every column-reduction site, plus a once-per-object warning when the treatment is not identified from the covariates | 2026-11-29 |
-| [DECISION-v1.0.7-TODO-201](#DECISION-v1.0.7-TODO-201) | [v1.0.7-TODO-201](release_v1_0_7.md#todo-201) | (b): refuse DepCensTransform up front, with a named reason, when the likelihood provably has no maximum | 2026-11-30 |
-| [DECISION-v1.0.7-TODO-190](#DECISION-v1.0.7-TODO-190) | [v1.0.7-TODO-190](release_v1_0_7.md#todo-190) | new bootstrap flag `reimpute_missing_vals_each_resample`, default FALSE (resamples keep the original imputation) | 2026-11-26 |
-| [DECISION-v1.0.7-TODO-190b](#DECISION-v1.0.7-TODO-190b) | [v1.0.7-TODO-190](release_v1_0_7.md#todo-190) | (a): the BCa jackknife re-imputes each leave-out under `reimpute_missing_vals_each_resample = TRUE` (current behaviour) | 2026-11-29 |
-| [DECISION-v1.0.7-TODO-188b](#DECISION-v1.0.7-TODO-188b) | [v1.0.7-TODO-188](release_v1_0_7.md#todo-188) | (c): on the icenReg path a diverged nuisance coefficient keeps the treatment estimate with the warning; the SE is NA | 2026-11-30 |
-| [DECISION-v1.0.7-TODO-188](#DECISION-v1.0.7-TODO-188) | [v1.0.7-TODO-188](release_v1_0_7.md#todo-188) | (b) plus a warning: only the treatment coefficient decides estimability; a diverged nuisance coefficient gets the estimate, a generalized-inverse Wald SE (NA if unstable) and `edi_coxph_nuisance_diverged_warning` | 2026-11-29 |
-| [DECISION-v1.0.7-TODO-185](#DECISION-v1.0.7-TODO-185) | [v1.0.7-TODO-185](release_v1_0_7.md#todo-185) | incremental imputation is the sequential designs' default; `sequential_imputation` / `imputation_refit_proportion` (0.25) constructor arguments | 2026-11-27 |
-| [DECISION-v1.0.7-TODO-182](#DECISION-v1.0.7-TODO-182) | [v1.0.7-TODO-182](release_v1_0_7.md#todo-182) | (a): once per call everywhere; every public call that returns a procedure NA warns, no per-object "already warned" flag; resampling inner loops stay silent | 2026-11-29 |
-| [DECISION-v1.0.7-TODO-184](#DECISION-v1.0.7-TODO-184) | [v1.0.7-TODO-184](release_v1_0_7.md#todo-184) | (b): real-data crash corpus per-case limit 120 s; `--n-max` stays 2,000 | 2026-11-29 |
-| [DECISION-v1.0.7-TODO-183b](#DECISION-v1.0.7-TODO-183b) | [v1.0.7-TODO-183](release_v1_0_7.md#todo-183) | (c): the RobustPoisson hardened point refit rejects a fit whose smallest fitted mean is below 1e-8 times the mean count, not one with a coefficient beyond |15| | 2026-11-30 |
-| [DECISION-v1.0.7-TODO-183](#DECISION-v1.0.7-TODO-183) | [v1.0.7-TODO-183](release_v1_0_7.md#todo-183) | (b) ending in (c): a non-converged `InferenceCountRobustPoisson` point fit is refit through the bootstrap refit's hardened column drop, down to treatment-only; every public call warns which covariates were dropped | 2026-11-29 |
+| [DECISION-v1.0.7-TODO-254](#DECISION-v1.0.7-TODO-254) | [v1.0.7-TODO-254](release_v1_0_7.md#todo-254) | (a) design order at every column-reduction site, plus a once-per-object warning when the treatment is not identified from the covariates | 2026-11-29 |
+| [DECISION-v1.0.7-TODO-252](#DECISION-v1.0.7-TODO-252) | [v1.0.7-TODO-252](release_v1_0_7.md#todo-252) | (b): refuse DepCensTransform up front, with a named reason, when the likelihood provably has no maximum | 2026-11-30 |
+| [DECISION-v1.0.7-TODO-242](#DECISION-v1.0.7-TODO-242) | [v1.0.7-TODO-242](release_v1_0_7.md#todo-242) | new bootstrap flag `reimpute_missing_vals_each_resample`, default FALSE (resamples keep the original imputation) | 2026-11-26 |
+| [DECISION-v1.0.7-TODO-242b](#DECISION-v1.0.7-TODO-242b) | [v1.0.7-TODO-242](release_v1_0_7.md#todo-242) | (a): the BCa jackknife re-imputes each leave-out under `reimpute_missing_vals_each_resample = TRUE` (current behaviour) | 2026-11-29 |
+| [DECISION-v1.0.7-TODO-240b](#DECISION-v1.0.7-TODO-240b) | [v1.0.7-TODO-240](release_v1_0_7.md#todo-240) | (c): on the icenReg path a diverged nuisance coefficient keeps the treatment estimate with the warning; the SE is NA | 2026-11-30 |
+| [DECISION-v1.0.7-TODO-240](#DECISION-v1.0.7-TODO-240) | [v1.0.7-TODO-240](release_v1_0_7.md#todo-240) | (b) plus a warning: only the treatment coefficient decides estimability; a diverged nuisance coefficient gets the estimate, a generalized-inverse Wald SE (NA if unstable) and `edi_coxph_nuisance_diverged_warning` | 2026-11-29 |
+| [DECISION-v1.0.7-TODO-237](#DECISION-v1.0.7-TODO-237) | [v1.0.7-TODO-237](release_v1_0_7.md#todo-237) | incremental imputation is the sequential designs' default; `sequential_imputation` / `imputation_refit_proportion` (0.25) constructor arguments | 2026-11-27 |
+| [DECISION-v1.0.7-TODO-234](#DECISION-v1.0.7-TODO-234) | [v1.0.7-TODO-234](release_v1_0_7.md#todo-234) | (a): once per call everywhere; every public call that returns a procedure NA warns, no per-object "already warned" flag; resampling inner loops stay silent | 2026-11-29 |
+| [DECISION-v1.0.7-TODO-236](#DECISION-v1.0.7-TODO-236) | [v1.0.7-TODO-236](release_v1_0_7.md#todo-236) | (b): real-data crash corpus per-case limit 120 s; `--n-max` stays 2,000 | 2026-11-29 |
+| [DECISION-v1.0.7-TODO-235b](#DECISION-v1.0.7-TODO-235b) | [v1.0.7-TODO-235](release_v1_0_7.md#todo-235) | (c): the RobustPoisson hardened point refit rejects a fit whose smallest fitted mean is below 1e-8 times the mean count, not one with a coefficient beyond |15| | 2026-11-30 |
+| [DECISION-v1.0.7-TODO-235](#DECISION-v1.0.7-TODO-235) | [v1.0.7-TODO-235](release_v1_0_7.md#todo-235) | (b) ending in (c): a non-converged `InferenceCountRobustPoisson` point fit is refit through the bootstrap refit's hardened column drop, down to treatment-only; every public call warns which covariates were dropped | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-180](#DECISION-v1.0.7-TODO-180) | [v1.0.7-TODO-180](release_v1_0_7.md#todo-180) | (a) accept: the small-arm quantile Wald cells get accepted rows citing their TODO (also covers v1.0.7-TODO-163); quantreg "nid" SE unchanged | 2026-11-27 |
 | [DECISION-v1.0.7-TODO-169](#DECISION-v1.0.7-TODO-169) | [v1.0.7-TODO-169](release_v1_0_7.md#todo-169) | (a): the calibration study gives `InferenceOrdinalCauchitRegr` (and, extended the same day, `InferenceOrdinalKKCLMMCauchit`) latent-Cauchy data (`CAL_DGP_BY_CLASS`); no package change | 2026-11-27 |
 | [DECISION-v1.0.7-TODO-156](#DECISION-v1.0.7-TODO-156) | [v1.0.7-TODO-156](release_v1_0_7.md#todo-156) | (a): keep the jackknife dropped from the six quantile classes | 2026-12-03 |
@@ -5267,7 +5267,7 @@ a spec object").
 - **TODO:** [v1.1.0-TODO-277](release_v1_1_0.md#todo-277) (filed as v1.0.7-TODO-213, moved by this ruling): **The "fit unstable -> drop covariates and refit" step has
   no single implementation.** Plan:
   [`covariate_drop_on_instability.md`](../new_feature_plans/v1_1_0/covariate_drop_on_instability.md).
-- **Context:** exact rank drops are unified (`edi_reduce_preserve_cols()`, DECISION-v1.0.7-TODO-203). Instability drops
+- **Context:** exact rank drops are unified (`edi_reduce_preserve_cols()`, DECISION-v1.0.7-TODO-254). Instability drops
   are not: the shared `fit_with_hardened_qr_column_dropping()` (53 sites) gets its trigger from each caller and walks
   columns in reverse design order, one per refit, with no fit budget and no cache; at least six hand-rolled loops use
   other orders (largest |coef| in g-computation, reverse QR pivot in the negbin wrappers, all-at-once treatment-only in
@@ -5282,7 +5282,7 @@ a spec object").
   (a) One constructor argument on every inference class, `covariate_drop = edi_covariate_drop_control(drop, order,
   step, max_dropped, max_fits, max_abs_coef, max_abs_se, min_rcond, fallback, cache_in_draws, warn)`, also accepting
   `FALSE`; plus `get_covariate_drop_info()`. Follows how EDI exposes `harden`, `max_abs_reasonable_coef` and (per
-  DECISION-v1.0.7-TODO-185) `sequential_imputation`. One edit per initializer (~100 of them).
+  DECISION-v1.0.7-TODO-237) `sequential_imputation`. One edit per initializer (~100 of them).
   (b) Flat constructor arguments (`covariate_drop_order`, `max_covariates_dropped`, ...). Five-plus arguments on ~100
   signatures; each later field is another signature change.
   (c) A package option (`options(EDI.covariate_drop = ...)`). Cheapest, but EDI has no options for model behaviour and
@@ -5304,8 +5304,8 @@ a spec object").
   routine, `diagnostic` for g-computation, `all` for hurdle), make (a) opt-in, revisit in v1.1.0.
 - **Choice 4, release.** (a) All of M1-M7 in v1.0.7 as an owner exception to the entry rule (as TODO-185 got).
   (b) M1-M2 (bug fixes) in v1.0.7; M3-M7 (refactor, new API, default change) in v1.1.0.
-- **Constraints any option keeps:** DECISION-v1.0.7-TODO-183 (RobustPoisson ends at treatment-only, warns every call,
-  draws use the point fit's columns) and DECISION-v1.0.7-TODO-188 (CoxPH: only the treatment coefficient decides
+- **Constraints any option keeps:** DECISION-v1.0.7-TODO-235 (RobustPoisson ends at treatment-only, warns every call,
+  draws use the point fit's columns) and DECISION-v1.0.7-TODO-240 (CoxPH: only the treatment coefficient decides
   estimability) become settings of the helper, not exceptions to it.
 - **Recommendation at the time (agent):** Choice 1 (a); Choice 2 (a), with (b) available as `order = "reverse_design"`; Choice 3
   (a) for the GLM / incidence / count families first, since today's order picks the model by column position; Choice 4
@@ -5323,16 +5323,16 @@ a spec object").
 - **Consequence for v1.0.7:** it ships today's walk, including the no-intercept endpoint at the 26 `required_cols = 2L`
   sites and the per-draw re-walk; the `tanf` crash-corpus timeouts stay, cited to v1.1.0-TODO-277.
 
-<a id="DECISION-v1.0.7-TODO-203"></a>
-### DECISION-v1.0.7-TODO-203: Shared column reduction: which columns to keep when the treatment effect is not identified (design order, residual norm, or refuse)?
+<a id="DECISION-v1.0.7-TODO-254"></a>
+### DECISION-v1.0.7-TODO-254: Shared column reduction: which columns to keep when the treatment effect is not identified (design order, residual norm, or refuse)?
 
-- **TODO:** [v1.0.7-TODO-203](release_v1_0_7.md#todo-203): **The sites that call `qr_reduce_preserve_cols_cpp` with only the intercept and treatment required pick the other columns by residual norm, so when a covariate is aliased with the treatment plus other covariates, beta_T depends on that choice.**
-- **Question:** after v1.0.7-TODO-199 the migrated sites keep columns in design order (the old `qr()$pivot` choice),
+- **TODO:** [v1.0.7-TODO-254](release_v1_0_7.md#todo-254): **The sites that call `qr_reduce_preserve_cols_cpp` with only the intercept and treatment required pick the other columns by residual norm, so when a covariate is aliased with the treatment plus other covariates, beta_T depends on that choice.**
+- **Question:** after v1.0.7-TODO-251 the migrated sites keep columns in design order (the old `qr()$pivot` choice),
   while the older kernel callers kept the covariates with the largest residual norm. The two agree except when a
   covariate set is aliased with the treatment (xw = w + x1), where beta_T is not identified and each rule reports a
   different number. Which rule, and should the case be flagged?
 - **Options on the table:** (a) design order everywhere (route the older callers through `edi_reduce_preserve_cols()`);
-  (b) residual norm everywhere (changes the classes migrated under v1.0.7-TODO-199 in this case, e.g. QuasiPoisson
+  (b) residual norm everywhere (changes the classes migrated under v1.0.7-TODO-251 in this case, e.g. QuasiPoisson
   0.330 to 0.114 on the fixture); (c) detect the case and refuse with a non-estimable reason, or warn and use (a).
   Agent recommendation: (a) plus the warning from (c).
 - **Ruling:** 2026-11-29, owner: (a), design order everywhere, plus the warning from (c): a classed
@@ -5340,10 +5340,10 @@ a spec object").
 - **Why:** No reason recorded (agent recommendation accepted).
 - **Rejected:** (b) residual norm everywhere; refusing the fit in the non-identified case.
 
-<a id="DECISION-v1.0.7-TODO-201"></a>
-### DECISION-v1.0.7-TODO-201: DepCensTransform has no MLE when the censored log-times are fit exactly: rule the NA correct, refuse up front, or fit something else?
+<a id="DECISION-v1.0.7-TODO-252"></a>
+### DECISION-v1.0.7-TODO-252: DepCensTransform has no MLE when the censored log-times are fit exactly: rule the NA correct, refuse up front, or fit something else?
 
-- **TODO:** [v1.0.7-TODO-201](release_v1_0_7.md#todo-201): **`InferenceSurvivalDepCensTransformRegr` no longer fits `Sleuth3::ex0431`.**
+- **TODO:** [v1.0.7-TODO-252](release_v1_0_7.md#todo-252): **`InferenceSurvivalDepCensTransformRegr` no longer fits `Sleuth3::ex0431`.**
 - **Question:** in ex0431 the 3 censored subjects are all treated and censored at 122, so `[1, w]` fits the censored
   log-times exactly and the likelihood rises without bound as sigma_cens -> 0. The old `ok` came from the clamped
   `fast_log_pnorm()` stopping LBFGS early (removed by v1.0.7-TODO-60). Rule the NA correct (a), refuse up front even
@@ -5359,10 +5359,10 @@ a spec object").
   check). It runs on each design the column-drop walk tries, so a covariate design can fall back to a smaller one.
 - **Revisit if:** a real dataset is refused whose fit the owner considers meaningful.
 
-<a id="DECISION-v1.0.7-TODO-190b"></a>
-### DECISION-v1.0.7-TODO-190b: Should the BCa acceleration's jackknife re-impute when `reimpute_missing_vals_each_resample = TRUE`?
+<a id="DECISION-v1.0.7-TODO-242b"></a>
+### DECISION-v1.0.7-TODO-242b: Should the BCa acceleration's jackknife re-impute when `reimpute_missing_vals_each_resample = TRUE`?
 
-- **TODO:** [v1.0.7-TODO-190](release_v1_0_7.md#todo-190): **Every rank-deficient bootstrap draw re-runs the covariate imputation.**
+- **TODO:** [v1.0.7-TODO-242](release_v1_0_7.md#todo-242): **Every rank-deficient bootstrap draw re-runs the covariate imputation.**
 - **Question:** a bootstrap CI of type `"bca"` runs a jackknife for its acceleration constant. Under
   `reimpute_missing_vals_each_resample = TRUE` that jackknife inherits the setting and re-imputes each leave-out
   (BCa, B = 12, n = 80: 80 imputations); a standalone jackknife always reuses the full-data imputation. Raised as an
@@ -5375,10 +5375,10 @@ a spec object").
 - **Why:** No reason recorded.
 - **Rejected:** (b).
 
-<a id="DECISION-v1.0.7-TODO-190"></a>
-### DECISION-v1.0.7-TODO-190: Bootstrap resamples with missing covariates: keep the original imputation, or re-impute each resample?
+<a id="DECISION-v1.0.7-TODO-242"></a>
+### DECISION-v1.0.7-TODO-242: Bootstrap resamples with missing covariates: keep the original imputation, or re-impute each resample?
 
-- **TODO:** [v1.0.7-TODO-190](release_v1_0_7.md#todo-190): **Every rank-deficient bootstrap draw re-runs the random-forest covariate imputation.**
+- **TODO:** [v1.0.7-TODO-242](release_v1_0_7.md#todo-242): **Every rank-deficient bootstrap draw re-runs the random-forest covariate imputation.**
 - **Question:** a rank-deficient bootstrap draw re-ran `missRanger` on the resample (~125 s per draw on `opt`), while
   full-rank draws kept the original imputed values. Which is intended?
 - **Options on the table:** (a) every resample keeps the original imputation (the cheap fix); (b) re-impute every
@@ -5388,11 +5388,11 @@ a spec object").
 - **Why:** No reason recorded.
 - **Rejected:** keeping today's mix (re-imputation on rank-deficient draws only).
 
-<a id="DECISION-v1.0.7-TODO-188b"></a>
-### DECISION-v1.0.7-TODO-188b: CoxPH on left- / interval-censored data (icenReg path): apply the treatment-only divergence rule there too?
+<a id="DECISION-v1.0.7-TODO-240b"></a>
+### DECISION-v1.0.7-TODO-240b: CoxPH on left- / interval-censored data (icenReg path): apply the treatment-only divergence rule there too?
 
-- **TODO:** [v1.0.7-TODO-188](release_v1_0_7.md#todo-188): **`InferenceSurvivalCoxPHRegr` returns NA for the treatment effect when only a nuisance covariate's coefficient diverges.**
-- **Question:** [DECISION-v1.0.7-TODO-188](#DECISION-v1.0.7-TODO-188) was implemented for the partial-likelihood path.
+- **TODO:** [v1.0.7-TODO-240](release_v1_0_7.md#todo-240): **`InferenceSurvivalCoxPHRegr` returns NA for the treatment effect when only a nuisance covariate's coefficient diverges.**
+- **Question:** [DECISION-v1.0.7-TODO-240](#DECISION-v1.0.7-TODO-240) was implemented for the partial-likelihood path.
   The left- / interval-censored path (`generate_mod_icen()`, `icenReg::ic_sp(model = "ph")`) has no information
   matrix (its SE is icenReg's internal bootstrap), so the generalized-inverse stability check does not carry over.
   Leave it (a), the full treatment-only rule with icenReg's SE (b), or the rule with an NA SE (c)?
@@ -5405,10 +5405,10 @@ a spec object").
 - **Revisit if:** [v1.4.0-TODO-6](release_v1_4_0.md)'s sub-item moves this path to the native interval-censored PH
   engine; its information-matrix SE would allow the 188 rule in full.
 
-<a id="DECISION-v1.0.7-TODO-188"></a>
-### DECISION-v1.0.7-TODO-188: CoxPH: report the treatment estimate when only a nuisance coefficient diverges?
+<a id="DECISION-v1.0.7-TODO-240"></a>
+### DECISION-v1.0.7-TODO-240: CoxPH: report the treatment estimate when only a nuisance coefficient diverges?
 
-- **TODO:** [v1.0.7-TODO-188](release_v1_0_7.md#todo-188): **`InferenceSurvivalCoxPHRegr` returns NA for the treatment effect when only a nuisance covariate's coefficient diverges.**
+- **TODO:** [v1.0.7-TODO-240](release_v1_0_7.md#todo-240): **`InferenceSurvivalCoxPHRegr` returns NA for the treatment effect when only a nuisance covariate's coefficient diverges.**
 - **Question:** `cox_partial_likelihood_coefficients_extreme()` marked the whole fit non-estimable when any coefficient
   was non-finite or beyond |20|. A covariate whose level has no events (a rare factor level, a missingness indicator)
   has a monotone partial likelihood in its own coefficient, while the treatment coefficient stays well defined. The
@@ -5435,10 +5435,10 @@ a spec object").
 - **Why:** the owner: "CoxPH: still report the treatment estimate. Maybe we should issue a warning?"
 - **Rejected:** (a) NA for any diverged coefficient; (c) drop the diverging covariate(s) and refit.
 
-<a id="DECISION-v1.0.7-TODO-185"></a>
-### DECISION-v1.0.7-TODO-185: Sequential designs with missing covariates: make the incremental imputation the default?
+<a id="DECISION-v1.0.7-TODO-237"></a>
+### DECISION-v1.0.7-TODO-237: Sequential designs with missing covariates: make the incremental imputation the default?
 
-- **TODO:** [v1.0.7-TODO-185](release_v1_0_7.md#todo-185): **Sequential designs are ~350x slower when covariates have missing values.**
+- **TODO:** [v1.0.7-TODO-237](release_v1_0_7.md#todo-237): **Sequential designs are ~350x slower when covariates have missing values.**
 - **Question:** Atkinson, KK14, KK21 and KK21stepwise re-ran `missRanger` on all t enrolled subjects at every arrival
   once t > p + 2. No bit-identical speedup exists, because the imputation at t depends on all t rows. An opt-in
   incremental mode was built: impute new arrivals from the last full fit's forests and refit on a growth schedule.
@@ -5453,14 +5453,14 @@ a spec object").
   changed; `indo_rct` (n = 602, 3.3% missing): 28.2 / 26.6 s vs 8.5 / 9.1 s (Atkinson / KK14), 23 and 38 of 602
   assignments changed.
 
-<a id="DECISION-v1.0.7-TODO-182"></a>
-### DECISION-v1.0.7-TODO-182: NA warnings: once per call package-wide, or once per fit outside InferenceSurvivalKMDiff?
+<a id="DECISION-v1.0.7-TODO-234"></a>
+### DECISION-v1.0.7-TODO-234: NA warnings: once per call package-wide, or once per fit outside InferenceSurvivalKMDiff?
 
-- **TODO:** [v1.0.7-TODO-182](release_v1_0_7.md#todo-182): **`InferenceSurvivalKMDiff` returns silent NAs on 29 real survival outcomes.**
+- **TODO:** [v1.0.7-TODO-234](release_v1_0_7.md#todo-234): **`InferenceSurvivalKMDiff` returns silent NAs on 29 real survival outcomes.**
 - **Question:** the shared helper `edi_wald_unavailable_na()` (`helper_robust_sandwich.R`, flag
   `wald_unavailable_warned`) and several class-specific NA warnings warned once per fit, so a second call on the same
   object returned the same `NA` with no warning; the real-data crash corpus (v1.0.7-TODO-102) counted those as silent
-  NAs. The v1.0.7-TODO-182 fix made `InferenceSurvivalKMDiff` warn on every call that returns the NA; every other
+  NAs. The v1.0.7-TODO-234 fix made `InferenceSurvivalKMDiff` warn on every call that returns the NA; every other
   class kept once per fit. Which convention package-wide?
 - **Options on the table:** (a) once per call everywhere: drop `wald_unavailable_warned` and the per-object flags of
   the other procedure-NA warnings, so any NA is explained by the call that returns it; scripts that call several
@@ -5468,37 +5468,37 @@ a spec object").
   reads the recorded `procedure_failure_reason` to tell an explained NA from a silent one. (c) leave it as it was
   (KMDiff per call, the rest per fit). Agent recommendation: (a).
 - **Evidence at the time:** all 29 KMDiff outcomes in the corpus's first run were silent only because of warn-once;
-  v1.0.7-TODO-183's `InferenceIncidLogBinomial` Wald CI rows (8) and `InferenceSurvivalCoxPHRegr` follow-up calls were
+  v1.0.7-TODO-235's `InferenceIncidLogBinomial` Wald CI rows (8) and `InferenceSurvivalCoxPHRegr` follow-up calls were
   the same.
 - **Ruling:** 2026-11-29, owner: (a), once per call everywhere. Every public call that returns an NA estimate, CI,
   p-value or SE because a procedure is unavailable or failed warns on that call, every time; no per-object
   "already warned" flag. Resampling inner loops (bootstrap, randomization, jackknife, subsampling draws,
   `active_resampling_operation`) stay silent, and one public call does not repeat the same warning when its internals
   hit the NA twice (a call-scoped guard, `edi_na_warning_first_in_call()`). Warn-once flags that are not about an NA
-  result (treatment not identified per DECISION-v1.0.7-TODO-203, separation and boundary diagnostics, dropped
+  result (treatment not identified per DECISION-v1.0.7-TODO-254, separation and boundary diagnostics, dropped
   covariates, cluster independence, Wald substitutions, deprecation and informational notices) are unchanged.
 - **Why:** No reason recorded (agent recommendation accepted).
 - **Rejected:** (b) once per fit package-wide, reverting KMDiff; (c) the mixed state (KMDiff per call, the rest per fit).
 
-<a id="DECISION-v1.0.7-TODO-184"></a>
-### DECISION-v1.0.7-TODO-184: Real-data crash corpus: raise the per-case limit from 60 s to 120 s once the imputation warm-up is in?
+<a id="DECISION-v1.0.7-TODO-236"></a>
+### DECISION-v1.0.7-TODO-236: Real-data crash corpus: raise the per-case limit from 60 s to 120 s once the imputation warm-up is in?
 
-- **TODO:** [v1.0.7-TODO-184](release_v1_0_7.md#todo-184): **107 real-data cases take over 60 s.**
+- **TODO:** [v1.0.7-TODO-236](release_v1_0_7.md#todo-236): **107 real-data cases take over 60 s.**
 - **Context:** most small-trial timeouts come from re-running the covariate imputation (once per class in the corpus's
-  forked children, and once per rank-deficient bootstrap draw, v1.0.7-TODO-190). With the runner warming the imputation
-  in the parent and v1.0.7-TODO-190 fixed, what remains is per-fit cost of a few slow estimators at r = B = 49:
+  forked children, and once per rank-deficient bootstrap draw, v1.0.7-TODO-242). With the runner warming the imputation
+  in the parent and v1.0.7-TODO-242 fixed, what remains is per-fit cost of a few slow estimators at r = B = 49:
   `InferenceIncidBinomialIdentityRiskDiff` ~88 s and `InferenceIncidLogBinomial` ~52 s at n = 2,000 (JC),
   `InferenceSurvivalDepCensTransformRegr` ~60 s at n = 113, `InferenceOrdinalStereotypeLogitRegr` ~45 s at n = 233,
   all measured alone on one core; a loaded CI runner adds noise, which already pushed 1-5 s cases past 60 s.
-- **Options:** (a) keep 60 s: these classes stay `timeout` rows citing v1.0.7-TODO-184 and the gate never sees their
+- **Options:** (a) keep 60 s: these classes stay `timeout` rows citing v1.0.7-TODO-236 and the gate never sees their
   rand / boot results on the big trials; (b) 120 s: they finish, at a cost of at most ~1 extra CPU-minute per such case
   (a few dozen cases, so ~20-40 CPU-min over the ~166 CPU-min corpus, ~3-6 min wall across the 7 shards); (c) 120 s
   plus a lower `--n-max` (e.g. 1,000) for the trials above 5,000 rows: halves the slow incidence fits again, but the
   ruling of 2026-11-26 set 2,000.
-- **Evidence:** v1.0.7-TODO-184's timing note (2026-11-26); the coordinator's re-run of the trials above 5,000 rows at the
+- **Evidence:** v1.0.7-TODO-236's timing note (2026-11-26); the coordinator's re-run of the trials above 5,000 rows at the
   2,000 cap: 19 timeouts, all at n = 2,000).
 - **Recommendation at the time (agent):** (b), after the warm-up lands; keep `--n-max 2000`.
-- **Raised:** 2026-11-26, by the agent on v1.0.7-TODO-184.
+- **Raised:** 2026-11-26, by the agent on v1.0.7-TODO-236.
 - **Ruling:** 2026-11-29, owner: (b), a 120 s per-case limit; `--n-max` stays 2,000.
 - **Why:** No reason recorded. The owner also asked for the timeouts of fast classes (`InferenceContinLin` on STAR,
   `InferenceIncidLogRegr` / `ProbitRegr` / `ModifiedPoisson` / GComp on `tanf`) to be root-caused before the baseline
@@ -5529,10 +5529,10 @@ a spec object").
 - **Revisit if:** a later campaign shows the prob_T 0.2 quantile Wald cells failing their accepted levels, or the SE
   helper is changed for another reason.
 
-<a id="DECISION-v1.0.7-TODO-183b"></a>
-### DECISION-v1.0.7-TODO-183b: RobustPoisson hardened point refit: keep rejecting any fit with a coefficient beyond |15|, or detect the zero-cell boundary directly?
+<a id="DECISION-v1.0.7-TODO-235b"></a>
+### DECISION-v1.0.7-TODO-235b: RobustPoisson hardened point refit: keep rejecting any fit with a coefficient beyond |15|, or detect the zero-cell boundary directly?
 
-- **TODO:** [v1.0.7-TODO-183](release_v1_0_7.md#todo-183): RobustPoisson point fit (ruled in [DECISION-v1.0.7-TODO-183](#DECISION-v1.0.7-TODO-183)).
+- **TODO:** [v1.0.7-TODO-235](release_v1_0_7.md#todo-235): RobustPoisson point fit (ruled in [DECISION-v1.0.7-TODO-235](#DECISION-v1.0.7-TODO-235)).
 - **Question:** the hardened point refit rejected a candidate with any coefficient beyond `POISSON_WARM_START_COEF_EDGE`
   = 15, to catch fits that "converge" on the zero-rate boundary (`laryngoscope`: intercept 70, fitted rates ~0). That
   rule depends on the covariates' units. Keep it (a), apply it to the intercept and treatment only (b), check the
@@ -5543,10 +5543,10 @@ a spec object").
 - **Scope:** only the hardened point refit. The warm-start guard of v1.0.6-TODO-216 (`edi_poisson_warm_start_on_boundary()`,
   Poisson / QuasiPoisson / RobustPoisson) keeps its |15| rule.
 
-<a id="DECISION-v1.0.7-TODO-183"></a>
-### DECISION-v1.0.7-TODO-183: `InferenceCountRobustPoisson`: when the covariate-adjusted fit does not converge, keep the (now explained) NA, or drop covariates as its bootstrap refit already does?
+<a id="DECISION-v1.0.7-TODO-235"></a>
+### DECISION-v1.0.7-TODO-235: `InferenceCountRobustPoisson`: when the covariate-adjusted fit does not converge, keep the (now explained) NA, or drop covariates as its bootstrap refit already does?
 
-- **TODO:** [v1.0.7-TODO-183](release_v1_0_7.md#todo-183): **Silent NAs on real data, other classes.**
+- **TODO:** [v1.0.7-TODO-235](release_v1_0_7.md#todo-235): **Silent NAs on real data, other classes.**
 - **Question:** on `laryngoscope` `failures` (n = 99, 19 covariates) the Poisson fit with all covariates does not
   converge (quasi-separation: `glm.fit` reports fitted rates numerically 0, coefficients to -26), and the class had no
   fallback, so the estimate, Wald CI / p-value and bootstrap CI were NA (explained since 2026-11-29 with reason
@@ -5788,10 +5788,10 @@ a spec object").
 - **Recommendation (agent):** (c), or (b) if (c) is out of scope for v1.0.7. A warning on every routine aliasing
   drop is noise, and the dangerous drop (an innocent column lost to scale) is what the fix removed.
 - **Raised:** 2026-12-03, by the agent working v1.0.7-TODO-52.
-- **Ruling:** 2026-12-04, owner: (b), stay silent: no warning when the rank check drops a linearly dependent column. Added by the owner: the documentation must say that such columns are dropped without warning. Done the same day: a section "Linearly dependent covariate columns are dropped without warning" in the `Inference` base-class help (`inference_all_abstract.R`), a short section in the package help `?EDI` (`EDI.R`), and the internal `create_model_matrix_from_features` doc updated for the scaled rank test. The existing `edi_treatment_not_identified_warning` (treatment in the span of the covariates, DECISION-v1.0.7-TODO-203) is not a column-drop warning and stays.
+- **Ruling:** 2026-12-04, owner: (b), stay silent: no warning when the rank check drops a linearly dependent column. Added by the owner: the documentation must say that such columns are dropped without warning. Done the same day: a section "Linearly dependent covariate columns are dropped without warning" in the `Inference` base-class help (`inference_all_abstract.R`), a short section in the package help `?EDI` (`EDI.R`), and the internal `create_model_matrix_from_features` doc updated for the scaled rank test. The existing `edi_treatment_not_identified_warning` (treatment in the span of the covariates, DECISION-v1.0.7-TODO-254) is not a column-drop warning and stays.
 - **Why:** owner's words: "do not throw a warning for dropping a column" and "it should be indicated in the docs that columns are dropped without warning".
 - **Rejected:** (a) a classed warning on every drop; (c) recording the dropped columns on the object (not asked for; could be revisited separately).
-- **Applies also to:** the direct callers of `edi_reduce_preserve_cols()` / `qr_reduce_preserve_cols_cpp()` listed under v1.0.7-TODO-202.
+- **Applies also to:** the direct callers of `edi_reduce_preserve_cols()` / `qr_reduce_preserve_cols_cpp()` listed under v1.0.7-TODO-253.
 
 <a id="DECISION-v1.0.7-TODO-23"></a>
 ### DECISION-v1.0.7-TODO-23: Log-binomial `~.` likelihood tests oversized because the study feeds it logistic data: give it log-link data, or accept the rows?

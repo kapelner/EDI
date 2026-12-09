@@ -1,4 +1,4 @@
-# v1.0.7-TODO-187: the incidence GLM randomization p-value (LogRegr, ProbitRegr,
+# v1.0.7-TODO-239: the incidence GLM randomization p-value (LogRegr, ProbitRegr,
 # ModifiedPoisson) must not depend on whether compute_estimate() ran first. On
 # quasi-separated data the full fit stores a near-singular Fisher warm start,
 # and the observed-statistic refit started from it blew past the

@@ -1745,7 +1745,7 @@ za_poisson_estimand_estimate = function(self, private, estimate_only) {
 		return(private$compute_marginal_estimand_estimate(estimand, estimate_only = estimate_only))
 	}
 	# Restore the conditional cache after a marginal estimate without refitting.
-	# v1.0.7-TODO-183: an NA estimate says why, on every call (the fit's recorded reason).
+	# v1.0.7-TODO-235: an NA estimate says why, on every call (the fit's recorded reason).
 	edi_estimate_na_explained(self, private, za_cached_conditional_estimate(private, estimate_only))
 }
 
@@ -2039,7 +2039,7 @@ zero_augmented_count_mle_infinite = function(X_fit, y, j_treat = 2L, weights = N
 # estimate is NA because its MLE is not finite (see
 # zero_augmented_count_mle_infinite_arms()). One edi_procedure_na_warning of
 # class edi_hurdle_count_mle_not_finite_warning, procedure "estimate", on every
-# public call that refits it, once per call (DECISION-v1.0.7-TODO-182 (a)).
+# public call that refits it, once per call (DECISION-v1.0.7-TODO-234 (a)).
 edi_warn_hurdle_count_mle_not_finite = function(self, private, arms, reason = "hurdle_count_mle_not_finite", kk_reservoir = FALSE) {
 	if (!is.null(private$active_resampling_operation)) return(invisible(FALSE))
 	arms = as.numeric(arms)

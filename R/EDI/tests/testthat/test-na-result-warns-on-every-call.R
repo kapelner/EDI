@@ -1,6 +1,6 @@
-# DECISION-v1.0.7-TODO-182 (owner ruling 2026-11-29, option (a)): every public call that returns an NA
+# DECISION-v1.0.7-TODO-234 (owner ruling 2026-11-29, option (a)): every public call that returns an NA
 # estimate, CI, p-value or SE because a procedure is unavailable or failed warns on that call, every
-# time. No per-object "already warned" flag may silence the second call (v1.0.7-TODO-182 found 29 real
+# time. No per-object "already warned" flag may silence the second call (v1.0.7-TODO-234 found 29 real
 # survival outcomes whose NA was silent only because of such a flag). One call still raises a given
 # warning at most once, and resampling draws (bootstrap, randomization, jackknife inner fits) never warn.
 #
@@ -9,7 +9,7 @@
 # degenerate trial of its response type, and compute_estimate(), compute_asymp_confidence_interval() and
 # compute_asymp_two_sided_pval() are each called twice on the same object.
 #
-# v1.0.7-TODO-183: an NA from any of them must be explained on the first call too. The sweep used to
+# v1.0.7-TODO-235: an NA from any of them must be explained on the first call too. The sweep used to
 # skip a first call that returned a silent NA, so the classes that never warned (SimpleAverageDiff /
 # SimpleMeanDiffPooledVar on incidence, count and ordinal, HurdleNegBin, the hurdle / zero-inflated
 # estimates, GCompRiskDiff / GCompRiskRatio, IncidRiskDiff, IncidWald, OrdinalRidit, PropQuantileRegr)
@@ -44,7 +44,7 @@ na_every_call_design = function(response_type) {
 	des
 }
 
-# Warnings that are not about an NA result keep their once-per-object flags (DECISION-v1.0.7-TODO-203's
+# Warnings that are not about an NA result keep their once-per-object flags (DECISION-v1.0.7-TODO-254's
 # treatment-not-identified warning, data diagnostics, Wald substitutions), so they are not compared.
 na_every_call_not_na_warning_classes = c(
 	"edi_treatment_not_identified_warning", "edi_logistic_separation_warning", "edi_zero_part_separation_warning",
@@ -102,7 +102,7 @@ test_that("every registry class explains an NA result on the first call and agai
 				"| second:", paste(second$classes, collapse = ","))
 			n_explained = n_explained + 1L
 			explained_classes = union(explained_classes, case$class)
-			# the first call explains its NA (v1.0.7-TODO-183: no silent NA) ...
+			# the first call explains its NA (v1.0.7-TODO-235: no silent NA) ...
 			expect_gt(length(first$na_classes), 0L, label = info)
 			expect_true(all(is.na(second$value)), info = info)
 			# ... the second call explains its NA too ...
@@ -112,10 +112,10 @@ test_that("every registry class explains an NA result on the first call and agai
 			expect_false(anyDuplicated(second$classes) > 0L, info = info)
 		}
 	}
-	# the degenerate trials must keep exercising the rule (31 explained NA cases when v1.0.7-TODO-182 was
-	# written; 63 after v1.0.7-TODO-183 also required the first call to explain)
+	# the degenerate trials must keep exercising the rule (31 explained NA cases when v1.0.7-TODO-234 was
+	# written; 63 after v1.0.7-TODO-235 also required the first call to explain)
 	expect_gte(n_explained, 50L)
-	# and must keep reaching the classes that v1.0.7-TODO-183 found silent, so a fixture change that stops
+	# and must keep reaching the classes that v1.0.7-TODO-235 found silent, so a fixture change that stops
 	# them returning NA is noticed (this checks the fixtures, not which classes warn)
 	expect_true(all(c("InferenceAllSimpleAverageDiff", "InferenceAllSimpleMeanDiffPooledVar", "InferenceCountHurdleNegBin",
 		"InferenceCountHurdlePoisson", "InferenceCountZeroInflatedPoisson", "InferenceCountZeroInflatedNegBin",
@@ -124,7 +124,7 @@ test_that("every registry class explains an NA result on the first call and agai
 		info = paste(explained_classes, collapse = ", "))
 })
 
-test_that("the NAs v1.0.7-TODO-183 found silent name their cause", {
+test_that("the NAs v1.0.7-TODO-235 found silent name their cause", {
 	reason_of = function(expr) {
 		reason = NA_character_
 		withCallingHandlers(suppressMessages(expr), warning = function(cnd) {

@@ -1,4 +1,4 @@
-# DECISION-v1.0.7-TODO-183 (owner ruling 2026-11-29, option (b) ending in (c)): when
+# DECISION-v1.0.7-TODO-235 (owner ruling 2026-11-29, option (b) ending in (c)): when
 # InferenceCountRobustPoisson's covariate-adjusted point fit does not converge, it is refit
 # through the hardened column drop its bootstrap refit uses (covariates dropped one at a time,
 # last first, down to the treatment-only fit; intercept and treatment never dropped). The

@@ -284,7 +284,7 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 					if (ncol(X) > 0){
 						M = cbind(M, X)
 					}
-					# v1.0.7-TODO-199: shared kernel, treatment required; the AFT intercept is
+					# v1.0.7-TODO-251: shared kernel, treatment required; the AFT intercept is
 					# implicit, so a covariate set aliased with it is dropped too.
 					reduced = edi_reduce_preserve_cols(M, 1L, implicit_intercept = TRUE, treatment_col = 1L, self = self, private = private)
 					if (isTRUE(reduced$rank_deficient)) M = M[, sort(unique(c(1L, reduced$keep))), drop = FALSE]
@@ -362,7 +362,7 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 					if (ncol(X) > 0){
 						M = cbind(M, X)
 					}
-					# v1.0.7-TODO-199: shared kernel, treatment required; the AFT intercept is
+					# v1.0.7-TODO-251: shared kernel, treatment required; the AFT intercept is
 					# implicit, so a covariate set aliased with it is dropped too.
 					reduced = edi_reduce_preserve_cols(M, 1L, implicit_intercept = TRUE, treatment_col = 1L, self = self, private = private)
 					if (isTRUE(reduced$rank_deficient)) M = M[, sort(unique(c(1L, reduced$keep))), drop = FALSE]
@@ -789,7 +789,7 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 						M = matrix(private$w, ncol = 1)
 						colnames(M) = "w"
 						M = cbind(M, X_cov)
-						# v1.0.7-TODO-199: shared kernel, treatment required; the AFT intercept is
+						# v1.0.7-TODO-251: shared kernel, treatment required; the AFT intercept is
 						# implicit, so a covariate set aliased with it is dropped too.
 						reduced = edi_reduce_preserve_cols(M, 1L, implicit_intercept = TRUE, treatment_col = 1L, self = self, private = private)
 						if (isTRUE(reduced$rank_deficient)) M = M[, sort(unique(c(1L, reduced$keep))), drop = FALSE]

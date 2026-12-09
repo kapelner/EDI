@@ -110,7 +110,7 @@ DesignSeqOneByOneSPBR = define_design_class(
 			private$strata_cols = strata_cols
 			private$block_size = as.integer(block_size)
 			private$uses_covariates = TRUE
-			# v1.0.7-TODO-185: the rule reads the raw strata (Xraw), never the imputed model matrix, so arrivals
+			# v1.0.7-TODO-237: the rule reads the raw strata (Xraw), never the imputed model matrix, so arrivals
 			# skip the per-arrival covariate imputation (as Pocock-Simon does); assignments are unchanged.
 			private$assignment_rule_reads_model_matrix = FALSE
 			private$sequential_bootstrap_whole_group = TRUE

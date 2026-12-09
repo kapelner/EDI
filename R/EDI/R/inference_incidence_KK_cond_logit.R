@@ -232,7 +232,7 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared_combined_likelihood(estimate_only = estimate_only)
-			# DECISION-v1.0.7-TODO-182 (a): re-warn when handing back a cached non-estimable NA.
+			# DECISION-v1.0.7-TODO-234 (a): re-warn when handing back a cached non-estimable NA.
 			edi_warn_cached_nonestimable_estimate(self, private)
 			private$cached_values$beta_hat_T
 		},
@@ -910,7 +910,7 @@ IncidKKCondLogitIVWCSource = list(
 				# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
 				if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 				private$shared(estimate_only = estimate_only)
-				# DECISION-v1.0.7-TODO-182 (a): a cached non-estimable fit warned when it was fitted; a later public
+				# DECISION-v1.0.7-TODO-234 (a): a cached non-estimable fit warned when it was fitted; a later public
 				# call that hands back the same cached NA says why again (once per call, silent inside resampling).
 				edi_warn_cached_nonestimable_estimate(self, private)
 				private$cached_values$beta_hat_T

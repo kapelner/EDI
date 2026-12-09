@@ -50,7 +50,7 @@ InferenceMixinKKPassThroughCompound = list(
 				if (is.null(keep)) return(list(X = X, j_treat = j_treat))
 				return(list(X = X[, keep, drop = FALSE], j_treat = which(keep == j_treat)))
 			}
-			# v1.0.7-TODO-199: shared kernel; column 1 (intercept, or the treatment
+			# v1.0.7-TODO-251: shared kernel; column 1 (intercept, or the treatment
 			# effect on pair differences) and the treatment are required.
 			reduced = edi_reduce_preserve_cols(X, unique(c(1L, j_treat)), treatment_col = j_treat, self = self, private = private)
 			keep = NULL

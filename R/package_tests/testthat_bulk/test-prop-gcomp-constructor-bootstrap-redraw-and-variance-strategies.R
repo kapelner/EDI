@@ -5,7 +5,7 @@ library(EDI)
 # - max_resample_attempts must be a positive integer; exhausted redraws record the replicate as NA; per-call
 #   override in approximate_bootstrap_distribution_beta_hat_T (inference_proportion_gcomp.R:114);
 # - compute_bootstrap_two_sided_pval(na.rm = FALSE): a non-finite replicate gives NA with one
-#   edi_bootstrap_nonfinite_na_warning per call (DECISION-v1.0.7-TODO-182 (a)), through this class's screening wrapper (:258);
+#   edi_bootstrap_nonfinite_na_warning per call (DECISION-v1.0.7-TODO-234 (a)), through this class's screening wrapper (:258);
 # - des_obj must have a proportion response (:71);
 # - model_based covariance caps the binomial weight mu(1 - mu) at 0.25 (:93);
 # - _fd strategies use a central-difference gradient (h_j = eps^(1/3)(|beta_j| + 1)); strong_clip

@@ -441,7 +441,7 @@
   - `InferenceSurvivalCoxPHRegr` with a diverged nuisance coefficient: when the
     treatment variance is not stable, the Wald interval and p-value are now
     `NA` with the reason `coxph_treatment_variance_unstable`, as
-    `compute_asymp_confidence_interval()` already was (DECISION-v1.0.7-TODO-188),
+    `compute_asymp_confidence_interval()` already was (DECISION-v1.0.7-TODO-240),
     instead of a finite interval from the plain inverse of the near-singular
     information matrix.
 
@@ -684,14 +684,14 @@
   used: covariates are dropped one at a time (last first) until a fit
   converges with a finite treatment coefficient and no fitted mean near zero
   (below 1e-8 times the mean count, the sign of a fit stuck where a covariate
-  pattern has no events; DECISION-v1.0.7-TODO-183b), ending at the
+  pattern has no events; DECISION-v1.0.7-TODO-235b), ending at the
   treatment-only model if none does. The estimate, Wald
   interval and p-value, randomization p-value and bootstrap all use that
   reduced design, and each public call raises one
   `edi_covariate_dropped_warning` naming the dropped covariates (silent in
   resampling draws). Fits that converge are unchanged. On the real trial
   `laryngoscope` (`failures`) the estimate is now 0.078 (13 of 19 covariates
-  dropped) instead of `NA` (DECISION-v1.0.7-TODO-183).
+  dropped) instead of `NA` (DECISION-v1.0.7-TODO-235).
 
 * `InferenceSurvivalCoxPHRegr` now reports the treatment effect when only a
   nuisance coefficient diverges (beyond |20|, typically a covariate level or a
@@ -709,13 +709,13 @@
   contribute their treatment estimate instead of being dropped, so bootstrap
   intervals can change (on two `udca` outcomes the interval, previously built
   from a few non-diverged draws, now exceeds the stability cap and is `NA`)
-  (DECISION-v1.0.7-TODO-188).
+  (DECISION-v1.0.7-TODO-240).
   On left- and interval-censored data (the `icenReg::ic_sp()` path) the same
   rule applies, but the standard error is `NA` (reason
   `coxph_icenreg_nuisance_diverged`), since icenReg's bootstrap standard error
   has no stability check; before, a finite diverged nuisance coefficient
   passed silently with that standard error, and a non-finite one made the fit
-  non-estimable (DECISION-v1.0.7-TODO-188b).
+  non-estimable (DECISION-v1.0.7-TODO-240b).
 
 * When a covariate set is aliased with the treatment (for example a covariate
   equal to the treatment plus another covariate, or, in `InferenceContinLin`, a
@@ -725,18 +725,18 @@
   covariates as given, dropping each that adds no rank) and raises one
   `edi_treatment_not_identified_warning` per object naming the dropped columns;
   resampling draws stay silent and the estimate is still returned
-  (DECISION-v1.0.7-TODO-203). Before, `reduce_design_matrix_preserving_treatment()`
+  (DECISION-v1.0.7-TODO-254). Before, `reduce_design_matrix_preserving_treatment()`
   callers (Lin, the g-computation classes, hurdle, KK marginal and others), the
   KK quantile classes and `InferenceSurvivalCoxPHRegr` kept the covariates with
   the largest residual norm instead, so their estimates change in this case
   only. `InferenceOrdinalGCompMeanDiff`'s point estimate now uses the same
   reduced design as its bootstrap: it used to fit the unreduced matrix, so an
   aliased covariate set, such as both dummies of a factor, also moved its
-  estimate (v1.0.7-TODO-205).
+  estimate (v1.0.7-TODO-256).
 
 * Every path that drops design-matrix columns for rank deficiency now uses one
   shared routine built on `qr_reduce_preserve_cols_cpp()`, which keeps the
-  intercept and treatment (v1.0.7-TODO-199). On full-rank designs nothing
+  intercept and treatment (v1.0.7-TODO-251). On full-rank designs nothing
   changes, and on rank-deficient designs the same columns are kept as before,
   so estimates are unchanged, with these exceptions, where an aliased column
   used to stay in the fit: `fast_negbin_regression()` and
@@ -763,7 +763,7 @@
   MLE. The estimate is NA with reason `dep_cens_censoring_times_fit_exactly`
   (or `dep_cens_event_times_fit_exactly`); with covariates the model first
   falls back to a smaller design. Before the v1.0.7-TODO-60 log-CDF fix such
-  data could return an estimate, e.g. `Sleuth3::ex0431` (v1.0.7-TODO-201).
+  data could return an estimate, e.g. `Sleuth3::ex0431` (v1.0.7-TODO-252).
 
 * KK21’s beta-regression weights now handle exact 0 and 1 proportion responses
   through the same interior clamp as the stepwise path. This can change future
@@ -814,7 +814,7 @@
 ### Designs
 
 * Sequential designs impute missing covariates incrementally by default
-  (owner ruling, v1.0.7-TODO-185). Every `DesignSeqOneByOne*` constructor has
+  (owner ruling, v1.0.7-TODO-237). Every `DesignSeqOneByOne*` constructor has
   two new arguments: `sequential_imputation = c("incremental", "full")` and
   `imputation_refit_proportion = 0.25`.
   - With missing covariate values, Atkinson, KK14, KK21 and KK21stepwise used
@@ -1089,7 +1089,7 @@
   `approximate_bootstrap_distribution_beta_hat_T()` (default `FALSE`) keeps
   this; `TRUE` re-imputes every resample, so the bootstrap includes the
   imputation's variability, at one imputation per resample. Results without
-  missing covariates are unchanged (v1.0.7-TODO-190). The classes that override
+  missing covariates are unchanged (v1.0.7-TODO-242). The classes that override
   these methods (the g-computation, zero-augmented, dependent-censoring and KK
   classes) take the argument too; `InferencePropGCompMeanDiff` and the KK
   matched-pair bootstrap, which run their own resampling, refuse `TRUE` when
@@ -2183,7 +2183,7 @@
   49 bootstrap draws). It also fixes a defect at large n: rounding error in an
   exactly dependent column could clear the old per-QR rank threshold, the
   column was kept, and every later independent column was then dropped,
-  silently losing real covariates (v1.0.7-TODO-199).
+  silently losing real covariates (v1.0.7-TODO-251).
 
 * An R time limit (`setTimeLimit()`, as used by `R.utils::withTimeout()`) or a
   user interrupt that arrived while a resampling kernel was inside an OpenMP
@@ -2548,7 +2548,7 @@
   independence, likelihood-to-Wald substitutions) still fire once per object.
   Values are unchanged. Scripts that call several methods on one degenerate
   object see more warnings; each message names the class to pass to
-  `suppressWarnings(expr, classes = ...)` (DECISION-v1.0.7-TODO-182).
+  `suppressWarnings(expr, classes = ...)` (DECISION-v1.0.7-TODO-234).
 
 * More classes no longer return a silent `NA`; each such call now warns with
   a reason. A Wald interval or p-value with no usable standard error raises
@@ -2567,7 +2567,7 @@
   `InferenceIncidGCompRiskDiff` / `GCompRiskRatio`
   (`gcomp_outcome_model_fit_unavailable`). A randomization p-value whose
   observed estimate is `NA` warns too, for every class. Values are unchanged
-  (v1.0.7-TODO-183).
+  (v1.0.7-TODO-235).
 
 * `InferenceSurvivalKMDiff` no longer returns a silent `NA`. Its warnings
   used to fire once per object, so a second call returned the same `NA` with
@@ -2577,7 +2577,7 @@
   unavailable. Every call that returns that `NA` now raises its
   `edi_km_median_not_reached_warning` or `edi_wald_unavailable_warning`,
   once per call. Values are unchanged. Found on 29 real survival trials by the
-  real-data crash corpus (v1.0.7-TODO-182).
+  real-data crash corpus (v1.0.7-TODO-234).
 
 * `InferenceContinLin`, `InferenceContinOLS` and `InferenceContinQuantileRegr`
   no longer return a silent `NA` when the fit is saturated (as many columns as
@@ -2594,8 +2594,8 @@
   once with class `edi_estimate_unavailable_warning` (reason
   `coxph_extreme_coefficients`) and names the diverged column(s). Values are
   unchanged: the estimate is still `NA` (whether to report the treatment
-  estimate when only a covariate diverges is v1.0.7-TODO-188). Found on 9 real
-  survival outcomes by the real-data crash corpus (v1.0.7-TODO-183).
+  estimate when only a covariate diverges is v1.0.7-TODO-240). Found on 9 real
+  survival outcomes by the real-data crash corpus (v1.0.7-TODO-235).
 
 * `InferenceIncidExactFisher$compute_estimate()` now warns (class
   `edi_procedure_na_warning`) when it returns `NA` because an arm has no events
@@ -3102,7 +3102,7 @@ methods.
 
 ## Performance
 
-* Sequential designs with missing covariates are much faster (v1.0.7-TODO-185).
+* Sequential designs with missing covariates are much faster (v1.0.7-TODO-237).
   - With the new incremental default, 50 STAR subjects (30 covariates, 28%
     missing) take 16-21 s instead of 64-84 s for Atkinson, KK14 and KK21.
   - `indo_rct` (602 subjects) takes 16-24 s instead of 51-53 s.

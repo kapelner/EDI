@@ -1,6 +1,6 @@
-# v1.0.7-TODO-183: InferenceSurvivalCoxPHRegr returned a silent NA when a
+# v1.0.7-TODO-235: InferenceSurvivalCoxPHRegr returned a silent NA when a
 # partial-likelihood coefficient diverged (found by the real-data crash corpus on
-# cgd, udca, supraclavicular, frailtypack::reduce). Since DECISION-v1.0.7-TODO-188
+# cgd, udca, supraclavicular, frailtypack::reduce). Since DECISION-v1.0.7-TODO-240
 # (owner ruling 2026-11-29) only a diverged TREATMENT coefficient makes the fit
 # non-estimable; it stays NA, says why and names the column. A diverged nuisance
 # coefficient is covered by test-coxph-nuisance-divergence-reports-treatment-estimate.R.

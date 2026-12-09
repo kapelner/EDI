@@ -1159,7 +1159,7 @@ edi_log_binomial_wald_unavailable_at_boundary = function(self, private) {
 	private$cache_procedure_failure("wald", "wald_mle_on_parameter_space_boundary")
 	private$cached_values$wald_unavailable_reason = reason
 	if (!is.null(private$active_resampling_operation)) return(TRUE)
-	# DECISION-v1.0.7-TODO-182 (a): every call that returns this NA warns, once per call.
+	# DECISION-v1.0.7-TODO-234 (a): every call that returns this NA warns, once per call.
 	if (!edi_na_warning_first_in_call(self, "edi_wald_mle_boundary_unavailable")) return(TRUE)
 	warning(structure(
 		class = c("edi_wald_mle_boundary_unavailable", "warning", "condition"),

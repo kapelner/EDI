@@ -150,7 +150,7 @@ IncidenceLogisticLikelihoodSource = list(
 			warm_beta = private$get_fit_warm_start_for_length("beta", ncol(X))
 			warm_fisher = private$get_fit_warm_start_fisher(ncol(X))
 			res = fit_observed(warm_beta, warm_fisher)
-			# v1.0.7-TODO-187: the Fisher matrix a prior compute_estimate() stores
+			# v1.0.7-TODO-239: the Fisher matrix a prior compute_estimate() stores
 			# can be near-singular (separated data), and starting from it pushes
 			# the refit past the reasonableness cap, so the randomization p-value
 			# was NA only when the estimate had been computed first. Retry without

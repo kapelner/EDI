@@ -1,4 +1,4 @@
-# v1.0.7-TODO-201: InferenceSurvivalDepCensTransformRegr with no covariates (design [1, w]).
+# v1.0.7-TODO-252: InferenceSurvivalDepCensTransformRegr with no covariates (design [1, w]).
 # Sleuth3::ex0431 (embedded below): 58 subjects, every control subject dead, and the only censored
 # subjects are in the treatment arm, all censored at the same (largest) time. The design then
 # fits the censored log-times exactly, so the censoring scale has no positive MLE (the
@@ -54,7 +54,7 @@ test_that("DepCensTransform names the reason when the censored times are fit exa
 	expect_identical(inf$get_nonestimable_reason(), "dep_cens_censoring_times_fit_exactly")
 })
 
-# DECISION-v1.0.7-TODO-201 (b): the fit is refused up front when the likelihood provably has no
+# DECISION-v1.0.7-TODO-252 (b): the fit is refused up front when the likelihood provably has no
 # maximum, even if some start would stop and report convergence. The check must not refuse a
 # design whose censored log-times are fit exactly but whose MLE still exists, which happens when
 # a dead subject outlives the exactly fitted censoring line.

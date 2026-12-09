@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# v1.0.7-TODO-198: fast_probit_regression_cpp(optimization_alg = "lbfgs") gave
+# v1.0.7-TODO-250: fast_probit_regression_cpp(optimization_alg = "lbfgs") gave
 # neg_ll = NaN, converged = FALSE and slope 0.91 (glm: 0.676) when misfit
 # observations sit in the far tails. The L-BFGS objective now takes the inverse
 # Mills ratios (gradient) and the Fisher weight (Hessian) in log space, so they

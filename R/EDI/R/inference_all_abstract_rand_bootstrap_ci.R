@@ -283,7 +283,7 @@ InferenceRandBootstrapCI = R6::R6Class("InferenceRandBootstrapCI",
 		#   necessary) when the p-value inversion cannot be completed within the search radius.
 		compute_rand_bootstrap_confidence_interval_private = function(alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, max_expansions = 7L, bootstrap_type = NULL, zero_one_logit_clamp = .Machine$double.eps, type = "percentile", reimpute_missing_vals_each_resample = FALSE){
 			edi_estimate_type_gate(self, private, "other", "compute_rand_bootstrap_confidence_interval")
-			# v1.0.7-TODO-190: the p-values and distributions evaluated below inherit the setting;
+			# v1.0.7-TODO-242: the p-values and distributions evaluated below inherit the setting;
 			# the draws generated below carry their once-per-draw imputation.
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)

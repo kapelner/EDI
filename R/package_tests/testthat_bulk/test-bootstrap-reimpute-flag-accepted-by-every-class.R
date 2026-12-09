@@ -1,4 +1,4 @@
-# v1.0.7-TODO-190: every inference class's nonparametric bootstrap methods accept
+# v1.0.7-TODO-242: every inference class's nonparametric bootstrap methods accept
 # reimpute_missing_vals_each_resample, including the classes that override them (g-computation,
 # zero-augmented, dependent censoring, the KK passthrough). Before, those overrides failed with
 # "unused argument". With complete covariates both values must run; with missing covariates TRUE

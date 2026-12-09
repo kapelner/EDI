@@ -139,7 +139,7 @@ SurvivalDepCensTransformSource = list(
 			private$set_fit_warm_start(res$b, "params", fisher = res$fisher_information)
 			as.numeric(res$b[2])
 		},
-		# v1.0.7-TODO-201 (DECISION (b)). Returns a nonestimable reason when the
+		# v1.0.7-TODO-252 (DECISION (b)). Returns a nonestimable reason when the
 		# likelihood on design X has no maximum, else NULL. Sufficient condition,
 		# checked for the censoring model (status 0) and the event model (status 1):
 		# (i) X fits the log-times of the rows with that status exactly, and
@@ -370,7 +370,7 @@ SurvivalDepCensTransformSource = list(
 				# SurvivalGLMMWeibullFrailtyNormalOneLikSource.
 				required_cols = c(1L, 2L),
 				fit_fun = function(X_fit){
-					# v1.0.7-TODO-201 (DECISION (b)): refuse a design on which the
+					# v1.0.7-TODO-252 (DECISION (b)): refuse a design on which the
 					# likelihood provably has no maximum, before any start can stop
 					# at an arbitrary point and call it converged.
 					unbounded = private$dep_cens_unbounded_likelihood_reason(X_fit)
@@ -427,7 +427,7 @@ SurvivalDepCensTransformSource = list(
 				private$cached_values$likelihood_test_context = list(X = attempt$X)
 			} else {
 				private$cached_values$likelihood_test_context = NULL
-				# v1.0.7-TODO-201: name the reason when the fit was refused because
+				# v1.0.7-TODO-252: name the reason when the fit was refused because
 				# the likelihood has no maximum on the design the walk ended on.
 				if (!is.null(unbounded_reason))
 					private$cached_values$generate_mod_nonestimable_reason = unbounded_reason
@@ -727,7 +727,7 @@ SurvivalDepCensTransformSource = list(
 		#   bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
 		#   the interval is not finite.
 		compute_bootstrap_confidence_interval_basic_private = function(alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE, na.rm = TRUE, reimpute_missing_vals_each_resample = FALSE){
-			# v1.0.7-TODO-190: NULL when the caller left it out, so an enclosing call's setting holds.
+			# v1.0.7-TODO-242: NULL when the caller left it out, so an enclosing call's setting holds.
 			reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
 			# `super$compute_bootstrap_confidence_interval_basic_private()`/`_bca()` were
 			# pre-existing, genuinely broken calls: no class anywhere in the
@@ -772,7 +772,7 @@ SurvivalDepCensTransformSource = list(
 		#   bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
 		#   the interval is not finite.
 		compute_bootstrap_confidence_interval_bca_private = function(alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE, na.rm = TRUE, reimpute_missing_vals_each_resample = FALSE){
-			# v1.0.7-TODO-190: NULL when the caller left it out, so an enclosing call's setting holds.
+			# v1.0.7-TODO-242: NULL when the caller left it out, so an enclosing call's setting holds.
 			reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
 			private$dep_cens_validate_bootstrap_ci(
 				private$compute_bootstrap_confidence_interval_private(
@@ -797,7 +797,7 @@ SurvivalDepCensTransformSource = list(
 		#   bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
 		#   the interval is not finite.
 		compute_bootstrap_confidence_interval_studentized_private = function(alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE, na.rm = TRUE, reimpute_missing_vals_each_resample = FALSE){
-			# v1.0.7-TODO-190: NULL when the caller left it out, so an enclosing call's setting holds.
+			# v1.0.7-TODO-242: NULL when the caller left it out, so an enclosing call's setting holds.
 			reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
 			# The tryCatch below turns errors into NA; a refused TRUE must still reach the caller.
 			if (isTRUE(reimpute) && !identical(private$des_obj_priv_int$missingness_method, "error") &&

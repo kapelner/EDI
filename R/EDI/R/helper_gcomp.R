@@ -972,7 +972,7 @@ gcomp_incid_compute_effect_confidence_interval = function(self, private, alpha, 
 		est = private$cached_values$rd
 		se = private$cached_values$se_rd
 		if (!is.finite(est) || !is.finite(se) || se <= 0){
-			# v1.0.7-TODO-183: an NA interval says why, on every call.
+			# v1.0.7-TODO-235: an NA interval says why, on every call.
 			return(edi_wald_na_explained(self, private, est, se, alpha = alpha, reason = private$cached_values$estimate_na_reason))
 		}
 		ci = est + c(-1, 1) * z * se
@@ -1004,7 +1004,7 @@ gcomp_incid_compute_effect_pvalue = function(self, private, delta) {
 		est = private$cached_values$rd
 		se = private$cached_values$se_rd
 		if (!is.finite(est) || !is.finite(se) || se <= 0){
-			# v1.0.7-TODO-183: an NA p-value says why, on every call.
+			# v1.0.7-TODO-235: an NA p-value says why, on every call.
 			return(edi_wald_na_explained(self, private, est, se, reason = private$cached_values$estimate_na_reason))
 		}
 		z_stat = (est - delta) / se
@@ -1051,7 +1051,7 @@ gcomp_incid_fit_and_cache_effects = function(self, private, estimate_only) {
 	}
 	if (is.null(fit) || is.null(effects) || !private$effects_are_usable(effects, estimate_only)){
 		private$set_failed_fit_cache(inference_ready = !estimate_only)
-		# v1.0.7-TODO-183: remember why, so the NA estimate / CI / p-value can say it on every call.
+		# v1.0.7-TODO-235: remember why, so the NA estimate / CI / p-value can say it on every call.
 		private$cached_values$estimate_na_reason = if (is.null(fit)) {
 			"gcomp_outcome_model_fit_unavailable"
 		} else if (is.null(effects)) {

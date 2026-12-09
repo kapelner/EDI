@@ -1,14 +1,14 @@
 library(testthat)
 library(EDI)
 
-# v1.0.7-TODO-199, owner request 2026-11-29: every inference path that drops design-matrix
+# v1.0.7-TODO-251, owner request 2026-11-29: every inference path that drops design-matrix
 # columns for exact or numerical rank deficiency goes through the shared kernel
 # qr_reduce_preserve_cols_cpp() (via edi_reduce_preserve_cols()), keeping the intercept and
 # treatment. This file (1) runs each migrated site on rank-deficient input with the kernel
 # mocked to count calls, checks the treatment survives and beta_T matches the full-matrix
 # least-squares fit, and (2) scans the R sources so a new ad-hoc qr()$pivot reduction
 # cannot appear outside the allowlist below. Owner ruling 2026-11-29
-# (DECISION-v1.0.7-TODO-203): every site keeps columns in design order, and a treatment
+# (DECISION-v1.0.7-TODO-254): every site keeps columns in design order, and a treatment
 # that is not identified from the covariates (xw = w + x1) warns once per object.
 
 ns = asNamespace("EDI")
@@ -232,7 +232,7 @@ test_that("no R source outside the allowlist picks columns from a QR pivot, and 
 	expect_identical(offenders, character(), info = paste(offenders, collapse = "\n"))
 })
 
-# --- design order and the non-identified-treatment warning (DECISION-v1.0.7-TODO-203) ---
+# --- design order and the non-identified-treatment warning (DECISION-v1.0.7-TODO-254) ---
 
 rank_fixture_design = function(kind, n = 80L) {
 	set.seed(11)

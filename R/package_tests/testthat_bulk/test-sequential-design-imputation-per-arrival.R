@@ -1,4 +1,4 @@
-# v1.0.7-TODO-185: sequential designs re-ran missRanger on every arrival once t > p + 2 whenever covariates
+# v1.0.7-TODO-237: sequential designs re-ran missRanger on every arrival once t > p + 2 whenever covariates
 # had missing values (33 s for 50 STAR subjects with Atkinson, vs 0.09 s with the NAs pre-filled).
 # Pins: (1) SPBR and RandomBlockSize, whose rules read only the raw strata, no longer impute per arrival and
 # assign exactly as before; (2) sequential_imputation = "full" re-imputes all t rows at every arrival; (3) the default "incremental" imputes only

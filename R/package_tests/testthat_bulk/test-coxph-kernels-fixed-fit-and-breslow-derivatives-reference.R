@@ -144,7 +144,7 @@ test_that("finite-difference score and information match closed-form Breslow sum
 	expect_true(all(is.na(EDI:::.cox_information_breslow_fd_r(d$X, d$y, d$dead, bad))))
 })
 
-# DECISION-v1.0.7-TODO-188 (owner ruling 2026-11-29): only the treatment coefficient (the first)
+# DECISION-v1.0.7-TODO-240 (owner ruling 2026-11-29): only the treatment coefficient (the first)
 # decides; a diverged nuisance coefficient is reported by cox_partial_likelihood_diverged_coefficients().
 test_that("extreme-coefficient predicate flags a non-finite or beyond-threshold treatment coefficient only", {
 	f <- EDI:::cox_partial_likelihood_coefficients_extreme

@@ -178,7 +178,7 @@ SimpleMeanDifferencePooledVarSource = list(
 				assert_open_unit_interval(alpha)
 			}
 			pooled_stats = private$compute_direct_pooled_t_components()
-			# v1.0.7-TODO-183: an NA interval says why, on every call.
+			# v1.0.7-TODO-235: an NA interval says why, on every call.
 			if (!is.finite(pooled_stats$estimate) || !is.finite(pooled_stats$se) || pooled_stats$se <= 0) {
 				return(edi_wald_na_explained(self, private, pooled_stats$estimate, pooled_stats$se, alpha = alpha, df = pooled_stats$df))
 			}

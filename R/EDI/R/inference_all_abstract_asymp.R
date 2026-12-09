@@ -50,7 +50,7 @@ InferenceAsymp = R6::R6Class("InferenceAsymp",
 			edi_warn_cluster_independence_once(self, private, "wald")
 			df = private$get_degrees_of_freedom()
 			
-			# v1.0.7-TODO-183: an NA interval says why, on every call.
+			# v1.0.7-TODO-235: an NA interval says why, on every call.
 			if (length(est) != 1L || length(se) != 1L || !is.finite(est) || !is.finite(se) || se <= 0) {
 				return(edi_wald_na_explained(self, private, est, se, alpha = alpha, df = df))
 			}
@@ -67,7 +67,7 @@ InferenceAsymp = R6::R6Class("InferenceAsymp",
 			edi_warn_cluster_independence_once(self, private, "wald")
 			df = private$get_degrees_of_freedom()
 			
-			# v1.0.7-TODO-183: an NA p-value says why, on every call.
+			# v1.0.7-TODO-235: an NA p-value says why, on every call.
 			if (length(est) != 1L || length(se) != 1L || !is.finite(est) || !is.finite(se) || se <= 0) {
 				return(edi_wald_na_explained(self, private, est, se, df = df))
 			}
@@ -104,7 +104,7 @@ InferenceAsymp = R6::R6Class("InferenceAsymp",
 			df = private$cached_values$df
 			if (is.null(df)) df = NA_real_
 			
-			# v1.0.7-TODO-183: an NA interval says why, on every call.
+			# v1.0.7-TODO-235: an NA interval says why, on every call.
 			if (length(beta_hat_T) != 1L || length(s_beta_hat_T) != 1L ||
 				!is.finite(beta_hat_T) || !is.finite(s_beta_hat_T) || s_beta_hat_T <= 0) {
 				return(edi_wald_na_explained(self, private, beta_hat_T, s_beta_hat_T, alpha = alpha, df = df))
@@ -122,7 +122,7 @@ InferenceAsymp = R6::R6Class("InferenceAsymp",
 			df = private$cached_values$df
 			if (is.null(df)) df = NA_real_
 			
-			# v1.0.7-TODO-183: an NA p-value says why, on every call.
+			# v1.0.7-TODO-235: an NA p-value says why, on every call.
 			if (length(beta_hat_T) != 1L || length(s_beta_hat_T) != 1L ||
 				!is.finite(beta_hat_T) || !is.finite(s_beta_hat_T) || s_beta_hat_T <= 0) {
 				return(edi_wald_na_explained(self, private, beta_hat_T, s_beta_hat_T, df = df))

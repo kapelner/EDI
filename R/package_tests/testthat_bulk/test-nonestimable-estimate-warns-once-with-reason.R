@@ -5,7 +5,7 @@ library(EDI)
 # diverged estimate) with no warning. Each case below must now return NA, have
 # is_nonestimable() TRUE with the named reason, and raise exactly one
 # edi_nonestimable_estimate_warning (an edi_procedure_na_warning) per public
-# call that returns the NA (DECISION-v1.0.7-TODO-182 (a): once per call, no
+# call that returns the NA (DECISION-v1.0.7-TODO-234 (a): once per call, no
 # per-object flag); the CI and p-value calls may explain it with their own NA warning.
 # The InferenceOrdinalRidit case is the Ridit piece of v1.0.7-TODO-109.
 
@@ -23,7 +23,7 @@ expect_one_nonestimable_warning <- function(inf, reason) {
 	is_na_warning <- function(w) inherits(w, "edi_procedure_na_warning")
 	first <- collect_warnings(inf$compute_estimate())
 	ne <- Filter(is_ne, first$warnings)
-	# DECISION-v1.0.7-TODO-182 (a): every later public call that returns the NA explains it again
+	# DECISION-v1.0.7-TODO-234 (a): every later public call that returns the NA explains it again
 	# (the CI and p-value may do so with their own edi_procedure_na_warning subclass, e.g. Wald-unavailable),
 	# and an estimate call repeats the non-estimable warning itself.
 	for (call in list(function() edi_result_strip(inf$compute_ci(procedure = edi_wald())), function() edi_result_strip(inf$compute_pval(procedure = edi_wald())))) {

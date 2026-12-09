@@ -208,7 +208,7 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 						private$clear_nonestimable_state()
 					} else {
 						private$cache_nonestimable_se("model_standard_error_unavailable")
-						# v1.0.7-TODO-152: say so instead of a silent NA. DECISION-v1.0.7-TODO-182 (a): on every
+						# v1.0.7-TODO-152: say so instead of a silent NA. DECISION-v1.0.7-TODO-234 (a): on every
 						# public call, once per call (no per-fit flag); silent inside resampling.
 						if (is.null(private$active_resampling_operation) &&
 								edi_na_warning_first_in_call(self, "zoib_model_standard_error_unavailable")) {

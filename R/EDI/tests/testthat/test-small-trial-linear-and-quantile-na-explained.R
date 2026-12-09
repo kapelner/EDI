@@ -2,7 +2,7 @@
 # R/package_tests/real_data_crash_corpus.R) InferenceContinLin, InferenceContinOLS and
 # InferenceContinQuantileRegr returned NA estimates / Wald results with no warning. A
 # saturated fit cannot do better, but every call that returns the NA must say why
-# (edi_procedure_na_warning), as InferenceSurvivalKMDiff does (v1.0.7-TODO-182).
+# (edi_procedure_na_warning), as InferenceSurvivalKMDiff does (v1.0.7-TODO-234).
 
 small_trial_design = function(n_levels) {
 	# Shaped like asbio::potash: 6 plots in 3 blocks, a block factor as the only covariate.

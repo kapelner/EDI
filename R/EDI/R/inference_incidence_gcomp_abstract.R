@@ -56,7 +56,7 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
-			# v1.0.7-TODO-183: an NA estimate says why, on every call.
+			# v1.0.7-TODO-235: an NA estimate says why, on every call.
 			edi_estimate_na_explained(self, private, private$get_effect_estimate(),
 				reason = private$cached_values$estimate_na_reason)
 		},

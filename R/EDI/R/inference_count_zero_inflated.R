@@ -525,7 +525,7 @@ InferenceCountZeroInflatedNegBin = R6::R6Class("InferenceCountZeroInflatedNegBin
 			# Keep the point estimate when the native ZINB fit is usable but its
 			# guarded covariance is not. This mirrors the ZIP/Hurdle-Poisson
 			# wrappers and records typed SE nonestimability for the public API.
-			# v1.0.7-TODO-183: an NA estimate says why, on every call (the fit's recorded reason).
+			# v1.0.7-TODO-235: an NA estimate says why, on every call (the fit's recorded reason).
 			edi_estimate_na_explained(self, private, za_cached_conditional_estimate(private, estimate_only))
 		}
 	),

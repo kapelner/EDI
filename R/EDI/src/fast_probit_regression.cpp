@@ -19,7 +19,7 @@ namespace {
 // with -fno-math-errno (the owner's R flags; CRAN's default -O2 keeps
 // math-errno) miscompiles that branch once both are inlined into the
 // objective loop: log(1 - Phi) came out wrong by 0.9 at eta = 4.06, so L-BFGS
-// left the MLE and ended at NaN (v1.0.7-TODO-198). clang, -O1, -fno-builtin and
+// left the MLE and ended at NaN (v1.0.7-TODO-250). clang, -O1, -fno-builtin and
 // -fsanitize=undefined all compute it correctly. fast_log_pnorm() alone is
 // exact to ~3e-14 relative over |x| <= 30 under those same flags (and more
 // accurate than the old log(1 - small) form for x >= 0), so call it directly.
@@ -45,7 +45,7 @@ inline double log_dnorm_std(double x) {
 }
 
 // Generalized residual for Probit: y*phi/Phi - (1-y)*phi/(1-Phi), with the
-// inverse Mills ratios taken in log space (v1.0.7-TODO-198): pnorm_fast()
+// inverse Mills ratios taken in log space (v1.0.7-TODO-250): pnorm_fast()
 // clamps at |eta| >= 8, so 1 - Phi was 0 there and phi/(1-Phi) was
 // Inf/NaN for a y = 0 observation in the far upper tail (and phi/Phi likewise
 // in the far lower tail), which sent L-BFGS to NaN neg_ll / a wrong slope.
@@ -116,7 +116,7 @@ public:
         for (int i = 0; i < m_n; ++i) {
             const double ei = eta[i];
             const double wi = m_use_weights ? m_weights[i] : 1.0;
-            // phi^2 / (Phi (1 - Phi)) in log space (v1.0.7-TODO-198): the old
+            // phi^2 / (Phi (1 - Phi)) in log space (v1.0.7-TODO-250): the old
             // max(1e-15, Phi (1 - Phi)) floor made the weight ~phi^2 * 1e15,
             // which is wrong once 1 - Phi underflows. The exact weight tends
             // to |eta| phi in either tail and stays finite.

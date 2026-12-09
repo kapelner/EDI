@@ -33,7 +33,7 @@ test_that("KMDiff warns, naming the treated arm, when its median is not reached"
 	inf = InferenceSurvivalKMDiff$new(des)
 	expect_warning(est <- inf$compute_estimate(), class = "edi_km_median_not_reached_warning")
 	expect_true(is.na(est))
-	# v1.0.7-TODO-182: every later call that returns NA explains it again (was once per object,
+	# v1.0.7-TODO-234: every later call that returns NA explains it again (was once per object,
 	# which left the second call's NA silent)
 	expect_warning(inf$compute_pval(procedure = edi_asymp(test = "native")), class = "edi_km_median_not_reached_warning")
 

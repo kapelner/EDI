@@ -38,7 +38,7 @@
 #' has grown by \code{imputation_refit_proportion} (default 0.25) since the last fit, or when the
 #' columns or factor levels change. \code{sequential_imputation = "full"} re-imputes all
 #' \code{t} rows at every arrival: exact but about one imputation per arrival, which made these
-#' designs very slow on data with missing covariates (v1.0.7-TODO-185). The two settings give
+#' designs very slow on data with missing covariates (v1.0.7-TODO-237). The two settings give
 #' different imputed values and so can give different assignments; with complete covariates
 #' they are identical. Stratified designs (Pocock-Simon, SPBR, RandomBlockSize) read only the
 #' raw strata and never impute per arrival.
@@ -97,7 +97,7 @@ DesignSeqOneByOne = R6::R6Class("DesignSeqOneByOne",
 				...
 			) {
 			super$initialize(response_type, prob_T, include_is_missing_as_a_new_feature, n, verbose, missingness_method, design_formula, seed = seed, ...)
-			# v1.0.7-TODO-185 (owner ruling 2026-11-27): constructor arguments, always validated.
+			# v1.0.7-TODO-237 (owner ruling 2026-11-27): constructor arguments, always validated.
 			if (identical(sequential_imputation, c("incremental", "full"))) sequential_imputation = "incremental"
 			assertChoice(sequential_imputation, c("incremental", "full"))
 			assertNumber(imputation_refit_proportion, finite = TRUE)
@@ -344,7 +344,7 @@ DesignSeqOneByOne = R6::R6Class("DesignSeqOneByOne",
 		}
 	),
 	private = list(
-		# v1.0.7-TODO-185: see initialize(); read by edi_sequential_missranger() in design_abstract.R.
+		# v1.0.7-TODO-237: see initialize(); read by edi_sequential_missranger() in design_abstract.R.
 		sequential_imputation = "incremental",
 		imputation_refit_proportion = 0.25,
 		equal_block_sizes = FALSE,

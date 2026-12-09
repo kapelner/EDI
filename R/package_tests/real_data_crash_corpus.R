@@ -12,7 +12,7 @@
 #     --response-types t,u   outcome response types (the CI shards by these)
 #     --out FILE             results CSV (default $TMPDIR/real_data_crash_corpus/results.csv,
 #                            /tmp when TMPDIR is unset; _skips.csv and _summary.md go beside it)
-#     --timeout SECS         per-case wall-clock limit (default 120; v1.0.7-TODO-184)
+#     --timeout SECS         per-case wall-clock limit (default 120; v1.0.7-TODO-236)
 #     --r N, --B N           randomization redraws / bootstrap resamples (default 49 / 49)
 #     --subsample-above N    subsample trials above N rows (default 5000) ...
 #     --n-max N              ... to N rows, per arm, seeded (default 2000)
@@ -185,7 +185,7 @@ run_unit <- function(trial, k, opt) {
 		n = nrow(s$X), p = ncol(s$X), stringsAsFactors = FALSE)
 	des <- NULL
 	# get_X() builds the design's imputed covariate matrix once, here, before the per-class forks; otherwise every
-	# forked case re-imputes (missRanger), ~125 s per class on `opt` (v1.0.7-TODO-184).
+	# forked case re-imputes (missRanger), ~125 s per class on `opt` (v1.0.7-TODO-236).
 	built <- run_call(function() { des <<- rdc_new_design(trial, s, rt); rdc_add_responses(des, s); des$get_X(); 0 })
 	if (!built$status %in% CRASH_VALUED) {
 		return(cbind(row0, class = "<design>", call = "design", status = built$status, message = built$message,

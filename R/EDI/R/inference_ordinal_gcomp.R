@@ -206,7 +206,7 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 			if (!estimate_only && !is.null(private$cached_values$s_beta_hat_T)) return(invisible(NULL))
 			if (estimate_only && !is.null(private$cached_values$md)) return(invisible(NULL))
 			X_full = private$build_design_matrix()
-			# v1.0.7-TODO-205: reduce like the weighted path below (shared helper,
+			# v1.0.7-TODO-256: reduce like the weighted path below (shared helper,
 			# design order, not-identified warning); the full fit used to run on the
 			# unreduced, possibly aliased matrix.
 			reduced = private$reduce_design_matrix_preserving_treatment(X_full)

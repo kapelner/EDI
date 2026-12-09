@@ -1,4 +1,4 @@
-# DECISION-v1.0.7-TODO-188 (owner ruling 2026-11-29, option (b) plus a warning):
+# DECISION-v1.0.7-TODO-240 (owner ruling 2026-11-29, option (b) plus a warning):
 # when only a nuisance coefficient of InferenceSurvivalCoxPHRegr diverges (a
 # covariate level with no events), the treatment estimate and its Wald SE are
 # reported, as survival::coxph() does, with an edi_coxph_nuisance_diverged_warning

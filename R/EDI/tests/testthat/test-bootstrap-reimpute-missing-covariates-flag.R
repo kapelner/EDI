@@ -1,4 +1,4 @@
-# v1.0.7-TODO-190: nonparametric bootstrap resamples with missing covariate values.
+# v1.0.7-TODO-242: nonparametric bootstrap resamples with missing covariate values.
 # reimpute_missing_vals_each_resample = FALSE (default) keeps every resample on the rows of
 # the design's original imputation, including a resample whose model matrix has to be
 # rebuilt (a rare covariate level goes constant); TRUE re-runs the imputation per resample.

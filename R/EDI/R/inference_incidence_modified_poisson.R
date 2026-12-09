@@ -164,7 +164,7 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 			warm_beta = private$get_fit_warm_start_for_length("beta", ncol(X))
 			warm_fisher = private$get_fit_warm_start_fisher(ncol(X))
 			res = fit_observed(warm_beta, warm_fisher)
-			# v1.0.7-TODO-187: retry without the stored Fisher (the state a fresh
+			# v1.0.7-TODO-239: retry without the stored Fisher (the state a fresh
 			# object has), then cold; see InferenceIncidLogRegr's identical step.
 			if (!fit_usable(res) && !is.null(warm_fisher)) res = fit_observed(warm_beta, NULL)
 			if (!fit_usable(res) && !is.null(warm_beta)) res = fit_observed(NULL, NULL)
