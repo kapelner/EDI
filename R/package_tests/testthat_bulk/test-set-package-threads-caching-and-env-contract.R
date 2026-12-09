@@ -58,3 +58,30 @@ test_that("set_package_threads() coerces a non-integer num_cores and treats the 
 	EDI:::set_package_threads(2L)
 	expect_equal(Sys.getenv("OMP_NUM_THREADS"), "999")
 })
+
+test_that("set_package_threads() keeps BLAS pinned to 1 thread across fork teardown to avoid OpenBLAS thread-pool spin", {
+	on.exit(EDI:::set_package_threads(1L), add = TRUE)
+
+	# Ensure BLAS is pinned to 1 thread even when num_cores > 1 (when the active
+	# BLAS reports a controllable thread count via RhpcBLASctl).
+	EDI:::set_package_threads(3L)
+	blas_procs = tryCatch(as.integer(RhpcBLASctl::blas_get_num_procs()), error = function(e) NA_integer_)
+	if (length(blas_procs) == 1L && is.finite(blas_procs)) {
+		expect_identical(blas_procs, 1L)
+	}
+
+	# On Unix, verify set_num_cores(2); unset_num_cores() does not leave OpenBLAS
+	# worker threads spinning in the parent process immediately after teardown.
+	if (identical(.Platform$OS.type, "unix") && !isTRUE(EDI:::edi_env$mirai_has_been_used)) {
+		on.exit(unset_num_cores(), add = TRUE)
+		set_num_cores(2L)
+		unset_num_cores()
+		t0 = proc.time()
+		Sys.sleep(0.15)
+		dt = proc.time() - t0
+		cpu_after = sum(dt[c(1L, 2L)], na.rm = TRUE)
+		# Idle sleep must not burn >= 0.5s of parent CPU (before the fix, OpenBLAS
+		# respawned nproc spinning threads and burned > 5s CPU in 0.15s on 48 cores).
+		expect_lt(cpu_after, 0.5)
+	}
+})

@@ -1967,9 +1967,22 @@ set_package_threads = function(num_cores) {
   # Direct C++ control for OpenMP and Eigen (more robust than env vars after startup)
   try(set_omp_num_threads_cpp(num_cores), silent = TRUE)
   .edi_spt_step("after set_omp_num_threads_cpp")
-  # BLAS and OpenMP control via RhpcBLASctl (now a required dependency)
+  # BLAS and OpenMP control via RhpcBLASctl (now a required dependency).
+  # Pin BLAS to 1 thread and skip redundant setter calls once already at 1:
+  # EDI's parallelism lives in its fork/mirai worker pools and OpenMP C++
+  # kernels, while small-p R matrix ops do not benefit from multi-threaded BLAS.
+  # On OpenBLAS-pthreads, fork() (parallel::makeForkCluster()) shuts down the
+  # BLAS thread pool via pthread_atfork; calling blas_set_num_threads() afterward
+  # (even with 1L) re-initializes the full nproc-sized OpenBLAS thread pool,
+  # whose worker threads busy-spin for ~100-150ms (burning several CPU seconds
+  # in the parent process and tripping CRAN's CPU/elapsed > 2.5x check on
+  # subsequent examples). Keeping BLAS at 1L and skipping no-op setter calls
+  # avoids both worker oversubscription and post-fork OpenBLAS thread respawn.
   try({
-    RhpcBLASctl::blas_set_num_threads(num_cores)
+    cur_blas = tryCatch(as.integer(RhpcBLASctl::blas_get_num_procs()), error = function(e) NA_integer_)
+    if (!identical(cur_blas, 1L)) {
+      RhpcBLASctl::blas_set_num_threads(1L)
+    }
     .edi_spt_step("after RhpcBLASctl::blas_set_num_threads")
     RhpcBLASctl::omp_set_num_threads(num_cores)
     .edi_spt_step("after RhpcBLASctl::omp_set_num_threads")
