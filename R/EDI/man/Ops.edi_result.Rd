@@ -7,6 +7,9 @@ spec describes the number the verb returned, not a number derived from it (1 - p
 \usage{
 \method{Ops}{edi_result}(e1, e2)
 }
+\arguments{
+\item{e1, e2}{The operands; either may be an \code{edi_result} (\code{e2} is missing for a unary operator).}
+}
 \description{
 Arithmetic, comparisons and math on an edi_result give plain numerics / logicals: the result's
 spec describes the number the verb returned, not a number derived from it (1 - p, ci - est).

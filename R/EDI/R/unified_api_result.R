@@ -160,6 +160,7 @@ edi_result_strip = function(x) {
 
 #' Arithmetic, comparisons and math on an edi_result give plain numerics / logicals: the result's
 #' spec describes the number the verb returned, not a number derived from it (1 - p, ci - est).
+#' @param e1,e2 The operands; either may be an \code{edi_result} (\code{e2} is missing for a unary operator).
 #' @export
 Ops.edi_result = function(e1, e2) {
 	f = get(.Generic, envir = baseenv())
