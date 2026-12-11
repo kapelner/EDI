@@ -4224,6 +4224,13 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
     scalar binomial/Fisher, Zhang p-value/CI, vector bound, and exact Jonckheere–Terpstra reference
     files passed. Updated row R's review date and confirmed that the offline drift report no
     longer lists row R.
+  - **Reviewed 2026-12-09 (owner approved):** inspected `8d8c5f78` (2026-11-20) plus the two follow-up Row R commits
+    `297cae6d` and `83e092b7` (2026-11-21), all in `inference_helpers_zhang.R` and `zhang_exact_speedups.cpp`
+    (`v1.0.6-TODO-285`). All three are bit-identical speedups to the Zhang exact CI hull scan (C++ minimum-likelihood
+    vectorized scan + exact tail-bound cutoff `t_cut`, FMA-fusion guard for `-march=native` parity with R rounding, and
+    exact post-mode `long double` no-op tail truncation + C++ tail-bound combiner). Algorithm, estimand, and comparator
+    agreement are unchanged. Updated Row R's `reviewed` date to `2026-12-09` in `algorithm_audit_row_map.json`, closed
+    issue #55, and verified `algorithm_audit_drift.py --offline` lists no commits for Row R and `--release-gate` passes.
 
 <a id="todo-167"></a>
 <!-- pre-split-id: 1.0.6/384; 2026-11-25 -->

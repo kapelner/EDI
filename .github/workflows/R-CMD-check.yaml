@@ -1254,8 +1254,14 @@ jobs:
       - name: Install valgrind and libuv (libuv is a system dependency of the 'fs' package, itself a transitive dependency of testthat via pkgload -- rocker/r-devel is a bare-bones image that doesn't include it, see the sanitizers job's Install libuv step for the failure this causes if skipped)
         run: |
           apt-get update
-          libc6_version="$(dpkg-query -W -f='${Version}' libc6)"
-          apt-get install -y --allow-downgrades "libc6-dbg=${libc6_version}" valgrind libuv1-dev
+          # Pin libc6 and libc6-dbg to the version the mirror offers for libc6-dbg. Pinning libc6-dbg to the
+          # image's installed libc6 broke on 2026-12-11: the image had libc6 2.43-7, but the Debian mirror only
+          # carries libc6-dbg at its current libc6 version, so apt said "Version '2.43-7' for 'libc6-dbg' was
+          # not found". Installing both at the candidate version upgrades libc6 instead of downgrading it, and
+          # still never asks apt to downgrade anything.
+          dbg_version="$(apt-cache policy libc6-dbg | sed -n 's/^ *Candidate: //p')"
+          echo "libc6-dbg candidate: ${dbg_version}; installed libc6: $(dpkg-query -W -f='${Version}' libc6)"
+          apt-get install -y --allow-downgrades "libc6=${dbg_version}" "libc6-dbg=${dbg_version}" valgrind libuv1-dev
 
       # Matrix is listed explicitly (even though it's not a direct EDI
       # dependency) because survival Imports it, and rocker/r-devel doesn't

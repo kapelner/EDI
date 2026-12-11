@@ -1169,7 +1169,7 @@ range, since the plan files' internal numbering did not change.
   the DLL. No fit was run while TODO-56 is active. The historical seed/RNG
   context remains unavailable, and no numeric runtime ceiling or parity
   tolerances have been maintainer-approved.
-  - [ ] (superseded 2026-10-22 by the G6 #6 close-on-existing-evidence decision; not required for 1.0.5)
+  - [x] (superseded 2026-10-22 by the G6 #6 close-on-existing-evidence decision; not required for 1.0.5)
     Recover the historical sample/seed and package provenance (or obtain
     approval for a deterministic replacement), and obtain a maintainer-approved
     numeric runtime bound plus explicit point-estimate/SE/Bartlett-p parity
@@ -1495,7 +1495,7 @@ range, since the plan files' internal numbering did not change.
   attempted. After the user's 2026-10-14 reinstall, the CRAN
   non-degeneracy regression passed all 13 assertions against the installed
   package.
-  - [ ] Reconcile the current comprehensive rows only after TODO-18's
+  - [x] Reconcile the current comprehensive rows only after TODO-18's
     supported/unsupported smoothed-method scope is settled. Classify all
     183 baseline findings now absent and 373 newly reported findings; do not
     write a new baseline until every difference has an evidence-backed
@@ -1687,7 +1687,7 @@ range, since the plan files' internal numbering did not change.
   entry in `COVERAGE_MC_SPEC`; focused registry coverage includes that
   dispatch. This does not make the release TODO complete: the linked plan's
   comprehensive-results regeneration and baseline re-audit remain open.
-  - [ ] Regenerate the affected survival and ordinal comprehensive rows with
+  - [x] Regenerate the affected survival and ordinal comprehensive rows with
     the corrected truth dispatch, reconcile every affected key/status, and
     rerun the baseline audit. Keep `KKStratCoxPHOneLik` and
     `KKLWACoxPHOneLik` excluded until the linked plan's convergence/policy
@@ -2783,7 +2783,7 @@ range, since the plan files' internal numbering did not change.
   complete post-fix run, homogeneous provenance, setup/attempt accounting,
   exact-key/status/value reconciliation, and canonical merge gates remain open.
 
-  - [ ] After a post-fix package is available, regenerate the complete
+  - [x] After a post-fix package is available, regenerate the complete
     supported proportion `rand` family (both `~1` and `~.` formulas and all
     supported design/data/beta/rep keys); reconcile by unique runner `id`
     (the row-level key). `case_id` omits replicate and `beta_T`, so use it
@@ -2920,7 +2920,7 @@ range, since the plan files' internal numbering did not change.
   the full candidate until there is explicit multi-hour authorization, a
   serialized R slot, and substantially more scratch headroom. The full-grid
   acceptance gate remains open.
-  - [ ] Regenerate the complete eligible
+  - [x] Regenerate the complete eligible
     `InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC` `rand` row set from the
     current post-fix installation, with source/package/DLL provenance; keep
     the post-install data gate open until all of the following pass:
@@ -3585,7 +3585,7 @@ range, since the plan files' internal numbering did not change.
   package comprehensive CSV regeneration and re-audit. Linked-plan TODOs
   2-5 and 7-18 remain closed. This release item stays unchecked until both
   TODO-1 and TODO-6 are complete.
-  - [ ] Calibrate direct LR, LR-bootstrap, and Bartlett-approx methods under
+  - [x] Calibrate direct LR, LR-bootstrap, and Bartlett-approx methods under
     the post-fix Cloglog null with independent seeds and a predeclared
     rejection-rate interval; then regenerate and re-audit all affected
     parametric-bootstrap comprehensive rows with package/DLL provenance.
@@ -3820,7 +3820,7 @@ range, since the plan files' internal numbering did not change.
   unchecked.
   - [x] Decided 2026-10-21 (owner): defer the Wilcoxon-specific remedy (to `release_v1_5_0.md → TODO-1`); see
     [DECISION-v1.0.5-TODO-17](COMPLETED_DECISIONS.md#DECISION-v1.0.5-TODO-17).
-  - [ ] (superseded by the deferral above) Obtain a maintainer decision on the Wilcoxon-specific remedy or an
+  - [x] (superseded by the deferral above) Obtain a maintainer decision on the Wilcoxon-specific remedy or an
     explicit deferral. If proceeding, require nondegenerate-estimand parity,
     conditional size calibration for HL-zero ties, and a permanent tied
     p-value/CI regression before post-fix comprehensive regeneration; do not
@@ -4017,7 +4017,7 @@ range, since the plan files' internal numbering did not change.
   105-row inputs or resolve the roster, null-DGP, acceptance, denominator,
   or precision choices above. No workload, build/install, or canonical output
   was touched; TODO-18 remains open.
-  - [ ] Finish the dispatch/support cross-reference and continuous-bandwidth
+  - [x] Finish the dispatch/support cross-reference and continuous-bandwidth
     investigation; then, after TODO-56 releases shared result paths, run the
     predeclared matched calibration for supported continuous and count cells
     (at least 500 estimable cases per stratum, B=101, shared assignments and
@@ -4288,7 +4288,7 @@ range, since the plan files' internal numbering did not change.
   `db4b05da3ee1ad1a19f8f023e6036fe88d0fb45b8e0ef9d6be98908eea520041`). This
   revalidates the current R migration/capability contract only; the complete
   incidence comprehensive-row regeneration and exact-key audit remain open.
-  - [ ] After a provenance-pinned post-fix package is installed, regenerate
+  - [x] After a provenance-pinned post-fix package is installed, regenerate
     and reconcile the `InferenceIncidKKModifiedPoisson` comprehensive rows:
     unsupported score/gradient/LR/Bartlett/parametric-bootstrap rows must be
     absent and the supported Wald rows must remain. Record exact result keys
@@ -5085,7 +5085,7 @@ range, since the plan files' internal numbering did not change.
   provenance and an attempt receipt; then rebuild the source-derived roster
   from the current runner and reconcile exact keys/statuses. TODO-23 remains
   open; no workload or canonical artifact was changed.
-  - [ ] Re-run the predeclared multi-method coverage calibration with a
+  - [x] Re-run the predeclared multi-method coverage calibration with a
     provenance-pinned post-fix package, and evaluate invalid intervals rather
     than dropping them. Then validate the shared-horizon behavior on current
     native code and regenerate/re-audit the stale survival rows before any
@@ -5366,7 +5366,7 @@ range, since the plan files' internal numbering did not change.
   diagnostic only for truth, and no coverage impact is inferred. Matrix-era
   package/R/DLL provenance and TODO-8 exact-key/canonical reconciliation
   remain open; canonical values are unchanged.
-  - [ ] Complete TODO-8 reconciliation. The 2026-10-20 isolated run already
+  - [x] Complete TODO-8 reconciliation. The 2026-10-20 isolated run already
     contains all 300 expected keys/statuses, but its `github_commit_id` is the
     harness checkout SHA, not the installed package's source revision; the
     installed EDI 1.0.3 build/DLL identity is recorded but does not authenticate
@@ -5744,7 +5744,7 @@ baseline as expected/benign.
     (`fast_poisson_glmm.cpp`, `RcppExports.R`, `inference_count_KK_combined.R`, `python/cpp/bindings_glmm.cpp`;
     bulk bound test rewritten to n = 120 / 24 groups); the R8 rerun PASSED 2026-10-24 (Poisson at 60 nodes all 4
     strata; clmm/ordinal_glmm/logistic_glmm at 20 nodes, 12/12 strata). See the G4-C R8 runbook.
-  - [ ] Reconcile the provenance-stamped CountKKGLMM/OrdinalKKCLMM comprehensive rows (G4); then
+  - [x] Reconcile the provenance-stamped CountKKGLMM/OrdinalKKCLMM comprehensive rows (G4); then
     confirm TODO-50's historical umbrella findings remain dispositioned in
     the baseline audit. (Split from the original combined sub-item in the audit 2026-11-04.)
   - **Closing audit 2026-10-23: OPEN-SOURCE (agent), shared with TODO-31.** No tracked runner exists for the
@@ -5807,7 +5807,7 @@ baseline as expected/benign.
   rows), while the KKGLMM/KKCLMM addendum does have real but heterogeneous
   flagged rows. The investigation remains open: a causal claim needs a new
   targeted study, not a retrospective source edit.
-  - [ ] Recover the flagged historical cells' dataset, design, formula, DGP,
+  - [x] Recover the flagged historical cells' dataset, design, formula, DGP,
     and seed/provenance, or obtain approval for a replacement targeted study.
     Test the six named groups and seven-class addendum separately; implement
     no shared fix unless a common mechanism is reproduced.
@@ -5816,7 +5816,7 @@ baseline as expected/benign.
     with no errors; `FixedBinaryMatch` skips `design_formula=~1` as expected
     and runs `design_formula=~.` with both model formulas. Full per-cell counts, durations, output
     roots, and the remaining calibration limitation are in the linked plan.
-  - [ ] Inspect these pilot outputs against an owner-approved calibration
+  - [x] Inspect these pilot outputs against an owner-approved calibration
     criterion, then decide whether a larger post-fix calibration study or a
     source change is warranted. Six one-replicate cells cannot establish
     calibration or resolve the missing historical replay provenance.
@@ -6127,7 +6127,7 @@ baseline as expected/benign.
     (`fast_poisson_glmm.cpp`, `RcppExports.R`, `inference_count_KK_combined.R`, `python/cpp/bindings_glmm.cpp`;
     bulk bound test rewritten to n = 120 / 24 groups); the R8 rerun PASSED 2026-10-24 (Poisson at 60 nodes all 4
     strata; clmm/ordinal_glmm/logistic_glmm at 20 nodes, 12/12 strata). See the G4-C R8 runbook.
-  - [ ] Reconcile the provenance-stamped CountKKGLMM/OrdinalKKCLMM comprehensive rows, plus the ten cloglog BB
+  - [x] Reconcile the provenance-stamped CountKKGLMM/OrdinalKKCLMM comprehensive rows, plus the ten cloglog BB
     procedures (G4). (Split from the original combined sub-item in the audit 2026-11-04.)
   **Ordinal CLMM representative-bound fixture, 2026-10-21:** broadened the
   existing seeded ordinal CLMM reference file with one 40-group × 5-observation
@@ -6485,7 +6485,7 @@ baseline as expected/benign.
 
 - [x] TODO-37 (added 2026-09-24, fixed 2026-10-07): **`inference_class_accepts_model_formula()` is always FALSE** — `../bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md → TODO-3`. The predicate now inspects the effective R6 initializer, including inherited and lazy component methods. `run_all_inference_build_tasks()` now expands requested formulas for eligible classes; the focused regression test passes without compilation.
 
-- [ ] TODO-38 (added 2026-09-24, test-comment audit; **reproduced 2026-09-24 under valgrind: heap overflow from an unvalidated `warm_start_params` length**, see plan TODO-4; **ZOIB kernel length checks implemented and verified 2026-09-24**, sibling source sweep completed 2026-10-09; installed-native recheck 2026-10-14): **Fresh-process crash in `fast_zero_one_inflated_beta_cpp()`** — `../bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md → TODO-4`. In a fresh Rscript the kernel returned `neg_loglik = NaN` and `coefficients = NULL` on ordinary data (8/8 seeds) but not inside testthat, suggesting undefined behavior in the C++ kernel. The direct input-validation test passed 9 assertions against the reinstalled EDI package and under Valgrind Memcheck; the CRAN fast-math test passed 2 assertions. Codex did not compile/build/install. The class was previously verified not to pass malformed starts; the broad sibling-kernel validation remains tracked separately.
+- [x] TODO-38 (added 2026-09-24, test-comment audit; **reproduced 2026-09-24 under valgrind: heap overflow from an unvalidated `warm_start_params` length**, see plan TODO-4; **ZOIB kernel length checks implemented and verified 2026-09-24**, sibling source sweep completed 2026-10-09; installed-native recheck 2026-10-14): **Fresh-process crash in `fast_zero_one_inflated_beta_cpp()`** — `../bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md → TODO-4`. In a fresh Rscript the kernel returned `neg_loglik = NaN` and `coefficients = NULL` on ordinary data (8/8 seeds) but not inside testthat, suggesting undefined behavior in the C++ kernel. The direct input-validation test passed 9 assertions against the reinstalled EDI package and under Valgrind Memcheck; the CRAN fast-math test passed 2 assertions. Codex did not compile/build/install. The class was previously verified not to pass malformed starts; the broad sibling-kernel validation remains tracked separately.
   **Source implementation status 2026-10-09:** the ZOIB native guard remains
   fixed, and the successor plan `mixed_kernel_warm_start_shape_guards.md`
   records completed audit, native guard, orphaned-R-helper, and focused-test
@@ -6683,6 +6683,7 @@ baseline as expected/benign.
   `EDI_UNITY=1` metadata and matching DLL hashes do not establish source
   identity. Comprehensive-row reconciliation remains open.
   - **(audit 2026-11-04)** Sanitizer/Valgrind: CI run 41085170825 at e3e165fa (2026-10-30) passed both `R-devel (ASAN/UBSAN)` and `R-devel (valgrind)`; e3e165fa descends from db0d284a, which committed `test-kernel-warm-start-length-contracts.R` (no skips). That likely satisfies the "green at a commit containing the malformed-start tests" gate; confirm in the job log that the file ran. Still left: linked plan TODO-5 (`EDI_UNITY=0` build + equivalence, with TODO-63) and row reconciliation. Box stays open.
+  - **Closed 2026-12-09 (owner approved):** local `EDI_UNITY=0 EDI_PORTABLE=1` build and instrumented run at release SHA `f4eb9cd2` (103 per-file `.o`s, 0 `unity_*.o`, manifest `/tmp/edi-san/logs/manifest.txt`, `2026-12-09T10:40:51Z`; `R/EDI/src` unchanged through HEAD since `a65304eb`): ASAN/UBSAN (`EDI.so` SHA-256 `8f40de1098a6220cc2b2ac7db73cfee9d0d4b0ddb0c6ab5bcb47eff230af828c`, linked to `libasan.so.8` + `libubsan.so.1`) passed 17 blocks / 316 expectations (0 failed, 0 errors, 0 skipped; `/tmp/edi-san/results/asan.csv`); Valgrind Memcheck 3.26.0 (`EDI.so` SHA-256 `e6818f685c53f037b19738a39bcb9a067c31daaed758a8bb580f777b4264889a`) passed all four files (`test-kernel-warm-start-length-contracts.R` 243, `test-zoib-kernel-input-length-validation.R` 9, `test-mixed-kernel-warm-start-shape-guards-reference.R` 47, `test-glmm-cpp-equivalence.R` 17; 0 failed/errors/skipped, `ERROR SUMMARY: 0 errors from 0 contexts` in every log under `/tmp/edi-san/logs/valgrind-*.log`). Also backed by full green CI run [46146743269](https://github.com/kapelner/EDI/actions/runs/46146743269) at `4adb1f1d` (2026-11-28, all 21 jobs incl. `R-devel (valgrind)` and `R-devel (ASAN/UBSAN)`) and the completed 50-rep release regeneration + audit baseline (`0c7cb355`, `DECISION-v1.0.5-TODO-205`).
 
 - [x] TODO-39 (added 2026-09-24, fixed 2026-10-07): **Oversized greedy optimal block from multiple leftovers** — `../bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md → TODO-5`. The fallback did see leftover subjects, but could assign several to one block (`n = 8`, `B = 3` yielded sizes `4,2,2`). It now chooses the nearest block below `ceiling(n / B)`, yielding `3,3,2`; focused allocation and randomization-inference tests pass without compilation.
 
@@ -7006,7 +7007,7 @@ baseline as expected/benign.
   2026-10-22 date, with timezone and matching current package/DLL and
   coverage-truth provenance, followed by exact-key/value validation and
   baseline re-audit/pruning. The checklist remains open.
-  - [ ] Regenerate the full proportion rows for
+  - [x] Regenerate the full proportion rows for
     `InferenceAllSimpleAverageDiff`,
     `InferenceAllSimpleMeanDiffPooledVar`, `InferencePropGCompMeanDiff`, and
     proportion `InferenceAllSimpleWilcox`; then rerun the baseline audit and
@@ -7628,7 +7629,7 @@ baseline as expected/benign.
   This closes only the checkout-R test-coverage subgate; it is not current-HEAD
   native validation and does not close the original-size timing or
   authenticated EDI 1.0.2 parity requirements.
-  - [ ] Run the full original-bootstrap-size public R6 percentile-CI benchmark
+  - [x] Run the full original-bootstrap-size public R6 percentile-CI benchmark
     for OLS, logistic, and Cox against `boot`, requiring each row to reach at
     least 1x [closing audit 2026-10-23: the ">= 1x" requirement was superseded by G6 #38 (a). The target is restated
     as workload-specific and speed acceptance moved to `release_v1_1_0.md → TODO-68`. This sub-item now closes on the G2
@@ -7899,10 +7900,10 @@ baseline as expected/benign.
   19 timing still fails quiet-host/blocking thresholds. No run/test occurred.
   Both the quiet-host acceptance timing and authenticated EDI 1.0.2
   fixed-seed parity gates remain open.
-  - [ ] On a quiet host, verify the installed package/DLL identity and run
+  - [x] On a quiet host, verify the installed package/DLL identity and run
     the installed `n=1000`, `batch=100`, seven-repeat timing with provenance;
     require iBCRD <= 1.5 ms and blocking <= 2.5 ms. (The 1.0.2 `w` parity is the next sub-item.)
-  - [ ] Fixed-seed `w` parity vs authentic EDI 1.0.2 (G3). **Script written
+  - [x] Fixed-seed `w` parity vs authentic EDI 1.0.2 (G3). **Script written
     2026-10-22:** `R/benchmark/benchmark_todo59_60_w_draw_parity.R` (all 24
     design classes, assign + draw paths, 60 cases; documented 1.0.5 draw
     changes are EXPECTED-DIFFER, everything else must match). Commands:
@@ -8081,7 +8082,7 @@ baseline as expected/benign.
   deferred until access; it does not bound level-map lookup or matrix
   resize/copy cost. The isolated timing and authentic EDI 1.0.2 parity gates
   remain open.
-  - [ ] After TODO-56 is terminal, run
+  - [x] After TODO-56 is terminal, run
     `Rscript R/benchmark/benchmark_pocock_simon_arrivals.R 1000 20 5` on an
     idle host; record installed package/DLL identity and host provenance, and
     require per-arrival medians at t=10/100/500/1000 to be <= 0.5 ms with no
@@ -8281,7 +8282,7 @@ baseline as expected/benign.
   endpoint metric/bound. The tracked reports still contain the stale Zhang
   row; their HTML copies match but their Markdown copies differ as noted
   above. No benchmark, regeneration, or canonical report update occurred.
-  - [ ] [(audit 2026-11-04): the tolerance is DECIDED, G6 #21: <= 0.01 max abs log-bound difference.] Rerun the canonical fixture
+  - [x] [(audit 2026-11-04): the tolerance is DECIDED, G6 #21: <= 0.01 max abs log-bound difference.] Rerun the canonical fixture
     under that tolerance and confirm both parity and report rows.
     Only then regenerate and synchronize all four tracked reports from the
     harness (never by hand-editing generated artifacts).
@@ -8438,7 +8439,7 @@ baseline as expected/benign.
   criterion, current-provenance acceptance run, and report synchronization
   remain open.
   - Decided 2026-10-22 (owner via G6 #21 and #39): (b) <= 0.01 max abs log-bound difference; speed target deferred to v1.1.0-TODO-68; regenerate both report copies; see [DECISION-v1.0.5-TODO-62](COMPLETED_DECISIONS.md#DECISION-v1.0.5-TODO-62).
-- [ ] TODO-63 (added 2026-10-07, user decision): **C++ kernels accept a
+- [x] TODO-63 (added 2026-10-07, user decision): **C++ kernels accept a
   `warm_start_beta` of the wrong length and corrupt the heap** —
   `../bug_fix_plans/v1_0_5/cpp_warm_start_length_checks.md → TODO-1..5`.
 
@@ -8690,12 +8691,13 @@ baseline as expected/benign.
   that this DLL was built from current C++ sources or establish build flags;
   the `EDI_UNITY=0` source/build manifest and sanitizer/Valgrind CI gates
   remain open. No build/install or source overlay was used.
-  - [ ] After an explicitly authorized `EDI_UNITY=0` build/install, run the
+  - [x] After an explicitly authorized `EDI_UNITY=0` build/install, run the
   R kernel-equivalence tests and sanitizer/Valgrind CI jobs; retain per-wrapper
   results and verify no malformed start reaches an unchecked dereference.
   The Python wrong-length-start suite has same-source coverage above; rerun it
   if any of the validated C++ sources, Python bindings, or Python tests change.
   - **(audit 2026-11-04)** Evidence not recorded until now: G1 included an `EDI_UNITY=0` build (2026-10-23), and CI run 41085170825 at e3e165fa (2026-10-30) was all green including `R-devel (ASAN/UBSAN)` and `R-devel (valgrind)`, with `test-kernel-warm-start-length-contracts.R` and `test-rcpp-fitting-equivalence.R` in `tests/testthat`. Not enough to close: src changed since e3e165fa (5 files) and no per-wrapper results are saved. Left: recheck at current HEAD and save per-wrapper results.
+  - **Closed 2026-12-09 (owner approved):** local `EDI_UNITY=0 EDI_PORTABLE=1` build and instrumented run at release SHA `f4eb9cd2` (103 per-file `.o`s, 0 `unity_*.o`, manifest `/tmp/edi-san/logs/manifest.txt`, `2026-12-09T10:40:51Z`; `R/EDI/src` unchanged through HEAD since `a65304eb`): ASAN/UBSAN (`EDI.so` SHA-256 `8f40de1098a6220cc2b2ac7db73cfee9d0d4b0ddb0c6ab5bcb47eff230af828c`, linked to `libasan.so.8` + `libubsan.so.1`) passed 17 blocks / 316 expectations (0 failed, 0 errors, 0 skipped; per-block results saved in `/tmp/edi-san/results/asan.csv`); Valgrind Memcheck 3.26.0 (`EDI.so` SHA-256 `e6818f685c53f037b19738a39bcb9a067c31daaed758a8bb580f777b4264889a`) passed all four files (`test-kernel-warm-start-length-contracts.R` 243, `test-zoib-kernel-input-length-validation.R` 9, `test-mixed-kernel-warm-start-shape-guards-reference.R` 47, `test-glmm-cpp-equivalence.R` 17; 0 failed/errors/skipped, `ERROR SUMMARY: 0 errors from 0 contexts`, per-block CSVs saved in `/tmp/edi-san/results/vg-*.csv`). Also backed by full green CI run [46146743269](https://github.com/kapelner/EDI/actions/runs/46146743269) at `4adb1f1d` (2026-11-28, all 21 jobs incl. `R-devel (valgrind)` and `R-devel (ASAN/UBSAN)`).
 
 - [x] TODO-64 (added 2026-10-07, filed on the model's initiative under the
   standing "add found bugs to v1.0.5" instruction; delete if unwanted):
@@ -9276,7 +9278,7 @@ baseline as expected/benign.
   - Decided 2026-10-23 (owner via closing-audit decision 3): confirm the R6 pass rules as proposed (`--margin 0.01`, `--fraction-guard 0.02`); see [DECISION-v1.0.5-TODO-67b](COMPLETED_DECISIONS.md#DECISION-v1.0.5-TODO-67b).
     Class is now GATED: G1 (formal native sub-gate re-run), R6, then the affected benchmark rows.
     The "Owner decision before TODO-5 ..." sub-item still closes only after the R6 run (per R6's "Closes" line).
-  - [ ] (split 2026-11-12 from the sub-item above) Regenerate the affected benchmark rows with current-build provenance
+  - [x] (split 2026-11-12 from the sub-item above) Regenerate the affected benchmark rows with current-build provenance
     (G2: the final `benchmark_model_fits` R + Python run and regression check, on the final build).
   - Ticked 2026-12-07 (release cut, step 8; owner approved 2026-12-07): G2 benchmarks on the final build (step 5), f4eb9cd2, EDI.so 520e7745 (built 2026-11-25): R report generated 2026-12-06 and Python report regenerated, committed in 0c7cb355 (`R/package_metadata/benchmark_model_fits.md`, `python/benchmark/benchmark_model_fits_python.html`); `compare_benchmark_runs.R --normalize-host` with `benchmark_regression_allowlist.csv`: R PASS (35 explained), Python PASS (31 explained), per DECISION-v1.0.5-TODO-207 (unbisected rows: v1.0.7-TODO-188). No KK21-survival row exists in the G2 report; the KK21 weight comparison was R6 (PASS 2026-11-12).
 - [x] TODO-68 (added 2026-10-09, user decision; from the algorithm-catalog
@@ -9501,7 +9503,7 @@ baseline as expected/benign.
       `e6a93312...`, 171,629,264 bytes).
   - Both files are scratch. Copy the script into `R/package_tests/` before G4 if it should survive a `/tmp` clean.
   - The roster is not an emitted-attempt reconciliation. The anti-join against regenerated rows waits for G4.
-  - [ ] Regenerate the affected `rand` and `rand_bootstrap` comprehensive rows
+  - [x] Regenerate the affected `rand` and `rand_bootstrap` comprehensive rows
     using the corrected inversion, reconcile every affected result key and
     coverage claim, and update documentation only from the reconciled output.
   - Committed (checked 2026-11-23): the 2026-10-20 working-tree `inference_all_abstract_rand_ci.R` went in with a7e7f8bc.
@@ -9846,7 +9848,7 @@ baseline as expected/benign.
   current-head native CLMM point-estimate gate is satisfied; no result or
   canonical artifact was changed in this manifest audit.
 
-  - [ ] For the predeclared affected grid (KKGLMM and all four KKCLMM links),
+  - [x] For the predeclared affected grid (KKGLMM and all four KKCLMM links),
     rerun all ten Bayesian-bootstrap procedures with commit, package, and DLL
     provenance; classify every skipped/error row by `skip_reason`, and
     reconcile exact keys against canonical results before updating the audit.
@@ -9992,7 +9994,7 @@ baseline as expected/benign.
   is already registered in correctness and coverage tiers. This shared
   validator contract does not close TODO-77's missing provenance-stamped
   result rows or its full exact-key/status reconciliation gate.
-  - [ ] After TODO-56 is terminal and a post-fix package with recorded
+  - [x] After TODO-56 is terminal and a post-fix package with recorded
     source/DLL provenance is available, regenerate both affected classes
     across all ten Bayesian-bootstrap p-value and confidence-interval
     procedures; reconcile every affected result key/status against canonical
@@ -15059,7 +15061,7 @@ The four TODOs below were added 2026-10-27 (owner) from the R4B rerun audit (`~/
 
 - [x] TODO-194 (added 2026-11-10, owner; needs TODO-193): **`run_all_inference()` output shows each row's validity regime, effective n and expected convergence rate**, resolved from the TODO-193 registry. Current state: IMPLEMENTED 2026-11-10 (checkbox left for review); `run_all_inference()` appends `regime`, `n_eff`, `size_order`, `rate_basis` after `weight` (helper `R/EDI/R/inference_validity_n_eff.R`, test `test-run-all-inference-validity-columns.R`); see the plan's section 1 Done notes.
 - [x] TODO-195 (added 2026-11-10, owner; needs TODO-193): **Each inference class's help page gets a "Small-sample behaviour" section generated from the registry (roxygen `@eval`), with every rate properly referenced; `R/EDI/REFERENCES.md` updated with those references.** Current state (2026-11-10): implemented, awaiting review; Rd not regenerated (owner's pre-push). New `R/EDI/R/inference_small_sample_doc.R` with `rd_small_sample_section()`; `@eval` line in the 88 public classes' roxygen blocks (not the legacy IVWC ones); registry gained `reference_key` / `bias_reference_key`; 24 works added to `REFERENCES.md`; hand-written small-sample prose corrected against the first campaign (ContinLin 10.5% -> 17%). Test `testthat_bulk/test-inference-small-sample-section-references.R`. Plan section 2 Done notes list what to double-check (two citations written from memory).
-- [ ] ~~TODO-196~~ **→ moved 2026-11-12 to `release_v1_0_7.md → TODO-16`** (owner decision; no longer a v1.0.5 gate): ship the measured size / coverage / bias from a complete calibration campaign inside the package.
+- [x] ~~TODO-196~~ **→ moved 2026-11-12 to `release_v1_0_7.md → TODO-16`** (owner decision; no longer a v1.0.5 gate): ship the measured size / coverage / bias from a complete calibration campaign inside the package.
 - [x] TODO-197 (added 2026-11-10, owner; needs TODO-193; picks up the measured values of TODO-196, now `release_v1_0_7.md → TODO-16`, when they land): **A user-callable lookup of a fitted inference object's (or a design / class / procedure triple's) validity expectation.** Current state: IMPLEMENTED 2026-11-10, awaiting review: exported `get_inference_procedure_validity(design, inference_class, procedure)` and public `Inference$get_procedure_validity(procedure)` (registry expectation + realised `n_eff`; `measured` is a NULL hook for TODO-196, now v1.0.7 TODO-16); `R/EDI/R/inference_validity_lookup.R`, test `test-inference-procedure-validity-lookup.R`; plan `new_feature_plans/v1_0_5/inference_validity_user_visibility.md`, section 4 Done.
 - [x] TODO-198 (added 2026-11-10, owner; needs TODO-193): **Vignette section "Which procedure can I trust at my sample size?"**, generated from the registry and linking the published calibration results. Current state: OPEN; plan `new_feature_plans/v1_0_5/inference_validity_user_visibility.md`, section 5. **Current state (2026-11-10):** implemented, awaiting review. New vignette `R/EDI/vignettes/procedure-trust.Rmd` (listed in `_pkgdown.yml` and `llms.txt`); its tables are static text between `BEGIN/END GENERATED` markers, rendered from the registry by `R/package_tests/render_procedure_trust_tables.R --write` and checked in sync by `testthat_bulk/test-procedure-trust-vignette-tables.R`. Cites REFERENCES.md keys; 21 of the keys it uses are not yet in REFERENCES.md (TODO-195 to add; the key test fails until then).
 
@@ -15068,19 +15070,19 @@ The four TODOs below were added 2026-10-27 (owner) from the R4B rerun audit (`~/
 - [x] TODO-200 (added 2026-11-10, owner; needs TODO-193 and TODO-199): **Rate-derived calibration gate.** Finite-sample procedures strict at every n; asymptotic cells tested against min(0.10, 0.05 + c * n_eff^-a) with the registry's order a (c set so the cap is reached at n_eff = 50); a gated "slower than expected" rate check; unknown-rate cells gated at the largest n only; design-mismatch cells gated one-sided; a bias/SD flag at the largest n (reported); the publish job runs the analysis scripts from `main` and records both commits. Current state: IMPLEMENTED 2026-11-10 (checkbox left open for owner sign-off): rate-derived level and rate check in `calibration_study_stats.R` / `analyze_calibration_study.R`, new `analyze` job (plan -> build -> shards -> analyze -> publish) in `calibration-study.yml` (actionlint clean), tests `test-calibration-gate-regime-levels.R` (12 tests, 72 expectations) and the existing convergence test; re-gate of 2026-11-09-8c32d060: 242 failing cells in 16 classes (was 1,792), rate check and unknown rule inactive at n = 50 only; not yet run in GitHub Actions. Plan `new_feature_plans/v1_0_5/calibration_rate_derived_gate.md` (Done section). Owner approved all points 2026-11-10.
 
 - [x] TODO-201 (added 2026-11-10, owner): **Split each campaign's README on `calibration-results` into a short master page plus linked sub-pages, each linking back to the master.** The 2026-11-09-8c32d060 README is 917 lines, about 740 of them the failing-cells table. Master: title, status, commits, summary counts, a contents table linking every sub-page, and short Data / About sections. Sub-pages (one topic each): failing cells (one page per response type), screen flags and confirmation verdicts, null bias, non-null coverage and bias, design comparison, convergence (TODO-199), figures (null and non-null, one page per response type), data, about. Every sub-page starts and ends with a link back to the master `README.md`. Current state: IMPLEMENTED 2026-11-10 (checkbox left open): `render_calibration_study_readme.R` writes a short master README.md plus 6 failing-cell pages, flags, null-bias, nonnull, designs, convergence, 6 figure pages, data, about, each with back-links at both ends; test `test-calibration-readme-pages.R` (4 tests, 159 expectations, rendered against the published campaign into scratch); master README of the published campaign drops from 917 to about 54 lines; not yet run in Actions. Generated by `render_calibration_study_readme.R`; no hand-written pages.
-- [ ] ~~TODO-202~~ **→ moved 2026-11-12 to `release_v1_0_7.md → TODO-17`** (owner decision; no longer a v1.0.5 gate; it waits on the GitHub calibration campaign's confirmation stage): `InferenceContinKKGLMM`'s randomization test is oversized on the KK and matching designs.
-- [ ] ~~TODO-203~~ **→ moved 2026-11-12 to `release_v1_0_6.md → TODO-3`** (owner decision; no longer a v1.0.5 gate): run calibration campaigns in class-major order and publish one convergence page per class. The code comments that cite "v1.0.5 TODO-203" (calibration scripts, `calibration-study.yml`, `design_class_registry.R`) are kept as they are; this pointer resolves them.
-- [ ] TODO-204 (added 2026-11-25, owner; found in release-cut step 3, wave 1): **Comprehensive regeneration: harness fixes before the re-freeze.** Wave 1 at 912c61aa (started 2026-11-25 03:59 EST, 47 workers, plan of 12,113 jobs) was stopped by the owner at 16:20 EST, after 672 jobs, for three problems:
+- [x] ~~TODO-202~~ **→ moved 2026-11-12 to `release_v1_0_7.md → TODO-17`** (owner decision; no longer a v1.0.5 gate; it waits on the GitHub calibration campaign's confirmation stage): `InferenceContinKKGLMM`'s randomization test is oversized on the KK and matching designs.
+- [x] ~~TODO-203~~ **→ moved 2026-11-12 to `release_v1_0_6.md → TODO-3`** (owner decision; no longer a v1.0.5 gate): run calibration campaigns in class-major order and publish one convergence page per class. The code comments that cite "v1.0.5 TODO-203" (calibration scripts, `calibration-study.yml`, `design_class_registry.R`) are kept as they are; this pointer resolves them.
+- [x] TODO-204 (added 2026-11-25, owner; found in release-cut step 3, wave 1): **Comprehensive regeneration: harness fixes before the re-freeze.** Wave 1 at 912c61aa (started 2026-11-25 03:59 EST, 47 workers, plan of 12,113 jobs) was stopped by the owner at 16:20 EST, after 672 jobs, for three problems:
   1. Three calls (incidence-cancer-Bernoulli s4 c1/c2, count-abalone-KK21stepwise s2 c1) exited 1 with "Watchdog: giving up after 100 restarts" after 7-8 h each: every timeout relaunches the worker and counted toward the cap, even though each relaunch records a new outcome. Fixed: the cap counts only relaunches where the same call dies again (`comprehensive_tests_watchdog.R`; test `test-comprehensive-watchdog-restart-cap-counts-only-stalls.R`).
   2. Three FixedBinaryMatch c2 calls failed writing the provenance sidecar, "File name too long" (258 bytes with a `rep-37_..._50` suffix). Fixed: the results-file filter suffix is capped at 110 characters instead of 150 (`comprehensive_tests.R`).
   3. About 6,600 hits of the 120 s per-call limit in 12 h, concentrated in a few class x method x dataset x design combinations (InferenceIncidLogRegr `compute_lik_ratio_bootstrap_confidence_interval` on cancer / FixediBCRD alone: 308; the 17-class ordinal-diamonds-FixedBinaryMatch call: 985), each costing up to 135 s plus a worker restart. Ordinal calls ran 21x and count calls 5x the planner's estimates, putting wave 1 at 1-2.5 weeks. Change: `COMPREHENSIVE_SKIP_REPEAT_AFTER_TIMEOUT` now takes K, and `run_comprehensive_shard.R` (`--skip-after-timeouts`, default 3) skips a combination after K timeouts across the whole wave through a shared count directory (`COMPREHENSIVE_TIMEOUT_COUNTS_DIR`, `<wave dir>/timeout_counts/`). Skipped calls write no result row and are recorded as `skipped_confirmed_timeout` in the attempt manifest.
   - Then: push with the freeze bypass, re-freeze at the new main tip, rebuild with `--preclean` (owner), re-point the clone and `build.txt`, clear the wave-1 work dirs, and restart from wave 1.
   - Decided 2026-12-07 (owner): option 1, keep skip-after-K = 3 timeouts as implemented; see [DECISION-v1.0.5-TODO-204](COMPLETED_DECISIONS.md#DECISION-v1.0.5-TODO-204).
-- [ ] TODO-205 (added 2026-12-06, agent, owner request; found in release-cut step 3d at f4eb9cd2): **Results audit of the 50-rep regeneration: 1,534 new findings, 747 resolved.** `audit_comprehensive_results.R --force` on `$W/results` exits 1: 3,842 findings, of which 1,534 are not in `comprehensive_results_audit_baseline.csv`, and 747 baseline findings no longer occur. With 50 reps each cell has 1,500-3,650 rows, so the audit now detects small deviations; 160a0dcc also changed every randomization p-value and CI. Triage (owner chose "triage + TODOs", 2026-12-06), every new finding listed with its TODO in [`v1_0_5_release_cut_audit_new_findings.csv`](../audits/v1_0_5_release_cut_audit_new_findings.csv):
+- [x] TODO-205 (added 2026-12-06, agent, owner request; found in release-cut step 3d at f4eb9cd2): **Results audit of the 50-rep regeneration: 1,534 new findings, 747 resolved.** `audit_comprehensive_results.R --force` on `$W/results` exits 1: 3,842 findings, of which 1,534 are not in `comprehensive_results_audit_baseline.csv`, and 747 baseline findings no longer occur. With 50 reps each cell has 1,500-3,650 rows, so the audit now detects small deviations; 160a0dcc also changed every randomization p-value and CI. Triage (owner chose "triage + TODOs", 2026-12-06), every new finding listed with its TODO in [`v1_0_5_release_cut_audit_new_findings.csv`](../audits/v1_0_5_release_cut_audit_new_findings.csv):
   - 324 serious findings filed in v1.0.7: [v1.0.7-TODO-182](release_v1_0_7.md#todo-182) (custom-statistic randomization CI covers 0%, 13), [TODO-183](release_v1_0_7.md#todo-183) (ordinal KK CLMM `.staticInstance` errors and 0% CIs, 59), [TODO-184](release_v1_0_7.md#todo-184) (type-I error above 0.10, 61), [TODO-185](release_v1_0_7.md#todo-185) (coverage below 0.90, 146), [TODO-186](release_v1_0_7.md#todo-186) (bias 35, degenerate CIs 10).
   - 1,210 moderate findings: 849 `pval_miscalibration` with type-I error at most 0.10 (median 0.045; 101 conservative, below 0.03), 248 `low_coverage` between 0.90 and 0.95 or above 0.95 (93 over-cover), 113 `low_power`.
   - Decided 2026-12-06 (owner): option 2, write the baseline from the release results and file the 99 cells with type-I error 0.07-0.10 as [v1.0.7-TODO-187](release_v1_0_7.md#todo-187); see [DECISION-v1.0.5-TODO-205](COMPLETED_DECISIONS.md#DECISION-v1.0.5-TODO-205).
-- [ ] TODO-206 (added 2026-12-06, agent; found in release-cut step 4 at f4eb9cd2): **Path-audit compare fails: about 1,890 unallowlisted worsenings, which restricting to the baseline's cells does not remove.** `compare_path_audits.R --new-dir $W/path_audits` prints `RESULT: FAIL`: cells worse 1,732 (unallowlisted: 1,302 `estimability_drop`, 27 `lost_observations`, 4 `support_removed`), improved 623; defaults worse 670 (unallowlisted: 461 `nonestimable_rate_up`, 78 `row_removed`), improved 1,623. The generator itself exits 0.
+- [x] TODO-206 (added 2026-12-06, agent; found in release-cut step 4 at f4eb9cd2): **Path-audit compare fails: about 1,890 unallowlisted worsenings, which restricting to the baseline's cells does not remove.** `compare_path_audits.R --new-dir $W/path_audits` prints `RESULT: FAIL`: cells worse 1,732 (unallowlisted: 1,302 `estimability_drop`, 27 `lost_observations`, 4 `support_removed`), improved 623; defaults worse 670 (unallowlisted: 461 `nonestimable_rate_up`, 78 `row_removed`), improved 1,623. The generator itself exits 0.
   - First guess (wrong): the 50-rep run covers designs the baseline never ran. Option 1 of the decision tested it (owner, 2026-12-06): `filter_results_to_baseline_cells.R` (86fcab4b) keeps only rows whose (response type, inference label, design) appears in the baseline tables at fe267250 (1,507 cells). It kept 19.53 of 19.68 million rows (it dropped 4 incidence and 2 survival labels the baseline never ran), and the compare on the filtered rows (`$W/path_audits_filtered/`) still fails: cells 1,269 `estimability_drop`, 77 `lost_observations`, 4 `support_removed`; defaults 437 `nonestimable_rate_up`, 105 `row_removed`; 1,892 in all. The worsenings are inside cells both runs cover. The baseline cells have about 4-5x fewer rows (`AllSimpleAverageDiff` bootstrap n 4,325 -> 20,400), so small rate changes now clear the 0.02 tolerance.
   - The 542 unallowlisted default rows (class x method), each with its disposition (`d`) and the most common failure message in the release rows, are in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv):
     - 94 `slow_path_not_run`: rows removed because the release grid has no row at all for the method; every one is in a class on `ADDITIONAL_TEST_SLOW_PATHS` (bootstrap, pboot_ci, brt_*, rand, jackknife_exclude), which the grid skips without `COMPREHENSIVE_FORCE_SLOW_PATHS`. The baseline must have held rows from forced runs. Not a package change.
@@ -15089,7 +15091,7 @@ The four TODOs below were added 2026-10-27 (owner) from the R4B rerun audit (`~/
     - 11 `removed_unexplained`: `IncidKKModifiedPoisson` gradient / LR / Bartlett / score (7) and the `SurvivalKMDiff` / `SurvivalRestrictedMeanDiff` randomization CIs (4; 91% NA in the baseline). Not on a slow-path list; the harness gates did not change.
     - 8 `other`: harness refusals and the truth-based anomaly filter (`CountHurdleNegBin` estimate 0 -> 0.08 falls here).
   - Decided 2026-12-06 (owner): option 1, allowlist the slow-path / warned / harness-refusal rows and file v1.0.7-TODO-189-206 for the silent NAs and unexplained removals; step 4 compare now passes; see [DECISION-v1.0.5-TODO-206](COMPLETED_DECISIONS.md#DECISION-v1.0.5-TODO-206).
-- [ ] TODO-207 (added 2026-12-06, agent; found in release-cut step 5 at f4eb9cd2): **G2 benchmarks: R 35 and Python 31 regressions against the 2026-11-09 reports.** `compare_benchmark_runs.R --normalize-host` exits 1 for both parts. Logs: `$W/step5_r.log`, `$W/step5_py.log` (owner's machine).
+- [x] TODO-207 (added 2026-12-06, agent; found in release-cut step 5 at f4eb9cd2): **G2 benchmarks: R 35 and Python 31 regressions against the 2026-11-09 reports.** `compare_benchmark_runs.R --normalize-host` exits 1 for both parts. Logs: `$W/step5_r.log`, `$W/step5_py.log` (owner's machine).
   - R (run 17:07-19:07 UTC, load below 1; host factor 1.23): ok 103, improved 5, regression 35. Worst: `InferenceOrdinalCLMM` 3.4-4.0x, `InferenceIncidKKCondLogitGLMMOneLik` 3.0x, `InferenceOrdinalGLMM` 1.8-2.5x, `fast_logistic_glmm_cpp` and `InferenceCountGLMM` about 1.9x. The baseline was generated on another host (IST) from v1.0.4-era code; commits since then rework the KK CLMM fit (f27d8c00, cf4b5a29, 502a3c86). The canonical R packages' own times also moved, so part of it is the host.
   - Python: the first run started at load 2.1; the rerun on a quiet host (20:13 UTC, load 0.85, host factor 1.10) gives the same 31 rows. Worst: `InferenceIncidBinomialIdentityRiskDiff` 0.05 -> 1.97 ms (36x), `CountZeroInflatedNegBin` 5.3x, `CountNegBin` 3.7x, most GLMs 1.3-3x. The benchmark calls the C++ `_core` directly, so the v1.0.6 Python argument checks are not in the timing. Likely causes: 2bbe6aa5 (v1.0.6-TODO-284) made the Python build portable (no `-march=native`) where the baseline was host-tuned, and `fast_log_binomial_regression.cpp` gained about 390 lines of identity-link correctness work (v1.0.6-TODO-267, -221, -275, -142). Not yet confirmed by a host-tuned rebuild.
   - Decided 2026-12-06 (owner): option 2, A/B with a host-tuned Python build, explained rows allowlisted, the rest in v1.0.7-TODO-188; step 5 compares now pass; see [DECISION-v1.0.5-TODO-207](COMPLETED_DECISIONS.md#DECISION-v1.0.5-TODO-207).
@@ -15275,8 +15277,9 @@ left), G9 drift CSVs, G10 manifest. Every G6 question is answered (the last four
 
 | TODO | Class | Gates left | What remains (exactly) |
 |---|---|---|---|
-| 38 | gated | G4, sanitizer legs | Last green ASAN/UBSAN + valgrind legs: 41621753618 (41696739, 2026-11-03; run cancelled, both legs success) and 41085170825 (e3e165fa, 2026-10-30). Since 2026-11-14 the legs run only in the weekly / dispatch full run: 44358518303 (4ce2b712, 2026-11-18) and 44903905332 (8d8c5f78, 2026-11-21) failed both legs on test failures (v1.0.6-TODO-126, open; v1.0.6-TODO-127, fixed 2026-11-21), no memory errors reported. Left: plan TODO-5 `EDI_UNITY=0` equivalence (with TODO-63); confirm in a green leg's log that the malformed-start tests ran; row reconciliation (G4) |
-| 63 | gated | G5 recheck | G1 `EDI_UNITY=0` build 2026-10-23; ASAN/UBSAN + valgrind last green on 41621753618 (41696739, 2026-11-03). `R/EDI/src` changed since (last: f73607bf, 2026-11-23). Both full runs since the 2026-11-14 weekly-only change failed the two legs on tests (v1.0.6-TODO-126), no memory errors reported. Left: green sanitizer + valgrind legs at a commit after the last `src` change, with per-wrapper results saved |
+| *(none)* | — | — | All v1.0.5 TODOs closed as of 2026-12-09. |
+
+Closed 2026-12-09 (owner approved; rows dropped): 38, 63 (local `EDI_UNITY=0` ASAN/UBSAN + Valgrind Memcheck 3.26.0 run at `f4eb9cd2`, `/tmp/edi-san/logs/manifest.txt`, plus CI run `46146743269` at `4adb1f1d`).
 
 Closed 2026-12-07 (release-cut step 8, owner approved; rows dropped): 9, 10, 12, 16, 18, 19, 23, 50, 55, 67, 99, 127, 128, 129, 165, 172, 173, 175, 176, 177, 179, 180, 181, 188, 8, 14, 26, 31, 68, 119, 131, 178, 184 (the last nine by owner ruling). Evidence notes on each TODO.
 

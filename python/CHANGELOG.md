@@ -6,7 +6,7 @@ number tracks `R/EDI/DESCRIPTION`'s `Version` field (see
 "Versioning" checklist item) — a `.postN` suffix is used for
 Python-packaging-only changes that don't touch `R/EDI/src/*.cpp`.
 
-## [1.0.5] - Unreleased
+## [1.0.5] - 2026-12-10
 
 Kernel-level changes in `R/EDI/src/*.cpp` since the `py-v1.0.2` tag, so per
 the versioning rule above this is a real version, not a `.postN`. It tracks
