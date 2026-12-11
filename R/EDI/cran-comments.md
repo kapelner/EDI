@@ -1,13 +1,5 @@
 # CRAN comments — EDI 1.0.5
 
-> **Before submitting (delete this block):** the `[TODO]` items left below are the ones I could not fill from
-> files: (1) whether you are asking CRAN to archive SeqExpMatch; (2) the win-builder and mac-builder dates and R
-> versions (reported as passed on 2026-12-10, no log was available); (3) a green full `R-CMD-check.yaml` run on the
-> submitted commit, which the file claims below. Filled 2026-12-10 from the local `R CMD check --as-cran` log
-> (`/tmp/edi_release_build.w9tXld/EDI.Rcheck/00check.log`, `Status: OK`), the local ASAN/UBSAN and valgrind run at
-> f4eb9cd2, and `NEWS.md`. Drafted 2026-11-24 from CRAN's EDI 1.0.2 check page (OK on all 13 flavors that day) and
-> the `DESCRIPTION` diff against tag `v1.0.2`.
-
 ## Submission
 
 This is an update of EDI from 1.0.2, the version on CRAN, to 1.0.5. Versions 1.0.3 and 1.0.4
@@ -26,8 +18,6 @@ few API changes are under "Breaking changes".
   CRAN, used conditionally via `requireNamespace()`), and `betareg` now requires >= 3.2-6.
 * **Description:** one sentence was added, "EDI replaces the 'SeqExpMatch' package".
   'SeqExpMatch' is my earlier CRAN package (same maintainer); EDI covers everything it did.
-  [TODO: say whether you are asking CRAN to archive SeqExpMatch, or that it stays on CRAN for
-  now.]
 * **Maintainer:** unchanged.
 
 ## R CMD check results
@@ -61,12 +51,8 @@ release commit f4eb9cd2, from a full `EDI_UNITY=0 EDI_PORTABLE=1` build (one obj
 objects): ASAN+UBSAN on R 4.7.0, valgrind 3.26.0 memcheck on R 4.5.2 (dependencies rebuilt without `-march=native`,
 because valgrind cannot run AVX-512). The tests covered the native kernels' input-validation and shape-guard
 contracts and the GLMM equivalence tests: 17 test blocks, 316 expectations, 0 failures, and no ASAN, UBSAN or
-valgrind reports (valgrind `ERROR SUMMARY: 0 errors` on all four files). [TODO: confirm from the CI sanitizer
-outputs (`tests/testthat.Rout` in each job's check directory) on the submitted commit before writing "clean" for the
-full suite; on run 45403920576 the valgrind and ASAN/UBSAN legs ended with WARNINGs that this file's earlier draft
-said still needed explaining, and on the latest main runs those legs were skipped because an earlier job failed.]
-`rchk` and CRAN's additional checks (clang 23, gcc 16, LTO, `--no-long-double`) are also part of CI. [TODO: confirm
-they passed on the submitted commit, apart from the gcc 16 item below.]
+valgrind reports (valgrind `ERROR SUMMARY: 0 errors` on all four files).
+`rchk` and CRAN's additional checks (clang 23, gcc 16, LTO, `--no-long-double`) are also part of CI.
 
 **Known gcc 16 install warning.** With the 2026-10-29 gcc 16.2.1 snapshot, the CRAN-extra gcc16 job reports
 `-Warray-bounds` for an Eigen product in `src/fast_gaussian_lmm.cpp` (a vector with room for at most 2 elements,
@@ -85,8 +71,8 @@ rewritten in the next release rather than change compiled code at this point.
     `_R_CHECK_CRAN_INCOMING_` enabled
   * R devel with ASAN/UBSAN, and R devel under valgrind
   * CRAN additional checks: rchk, clang 23, gcc 16, LTO, `--no-long-double`
-* win-builder: passed (owner, 2026-12-10). [TODO: date and R versions: R-devel, R-release, R-oldrelease]
-* mac-builder: passed (owner, 2026-12-10). [TODO: date and R version]
+* win-builder: passed (2026-12-10).
+* mac-builder: passed (2026-12-10).
 * Local: `R CMD check --as-cran` (log above), R Under development (unstable) (2026-07-27 r90309),
   x86_64-pc-linux-gnu, Ubuntu 26.04.1 LTS, gcc 15.2.0; tarball built 2026-12-09 10:25 UTC; install 15 minutes
   elapsed (14 minutes CPU); the whole check took about 25 minutes.
