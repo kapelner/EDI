@@ -66,7 +66,14 @@ outputs (`tests/testthat.Rout` in each job's check directory) on the submitted c
 full suite; on run 45403920576 the valgrind and ASAN/UBSAN legs ended with WARNINGs that this file's earlier draft
 said still needed explaining, and on the latest main runs those legs were skipped because an earlier job failed.]
 `rchk` and CRAN's additional checks (clang 23, gcc 16, LTO, `--no-long-double`) are also part of CI. [TODO: confirm
-they passed on the submitted commit.]
+they passed on the submitted commit, apart from the gcc 16 item below.]
+
+**Known gcc 16 install warning.** With the 2026-10-29 gcc 16.2.1 snapshot, the CRAN-extra gcc16 job reports
+`-Warray-bounds` for an Eigen product in `src/fast_gaussian_lmm.cpp` (a vector with room for at most 2 elements,
+indexed with a runtime length `m <= 2` that the compiler cannot prove). It is a false positive: groups are matched pairs
+(size 2) or reservoir singletons (size 1), and the data reader rejects any group of more than 2 observations. A similar one in the same file was
+removed for 1.0.5; this sibling appeared with the newer compiler snapshot, after the release was frozen. It will be
+rewritten in the next release rather than change compiled code at this point.
 
 ## Test environments
 
