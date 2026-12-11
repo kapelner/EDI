@@ -3,7 +3,7 @@
 > **Scope (owner ruling 2026-11-25):** retain implemented fixes awaiting CI, build, result refresh,
 > or release verification. Unfinished implementation and investigations moved to
 > [v1.0.7](release_v1_0_7.md). Checked entries remain here as completion history; entries checked
-> before the v1.0.5 release commit shipped in v1.0.5, as recorded in that release's release cut.
+> before the v1.0.5 release commit (a9f81bd5, tag `v1.0.5`) shipped in v1.0.5, as recorded in that release's release cut.
 >
 > **Counts at the split:** 235 TODOs, numbered 1–235: 198 checked and 37 unchecked.
 > **Depends on:** v1.0.5 shipped to CRAN.
