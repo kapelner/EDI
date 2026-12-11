@@ -1,4 +1,4 @@
-# EDI (development version)
+# EDI 1.0.5
 
 ## Breaking changes
 

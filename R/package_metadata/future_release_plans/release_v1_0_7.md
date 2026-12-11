@@ -2799,12 +2799,19 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
 <a id="todo-166"></a>
 <!-- pre-split-id: 1.0.6/383; 2026-11-25 -->
 
-- [ ] TODO-166 (added 2026-11-21, owner request; from the algorithm-audit drift report, issue #55): **Re-look at
+- [x] TODO-166 (added 2026-11-21, owner request; from the algorithm-audit drift report, issue #55): **Re-look at
   algorithm-audit row R (exact discrete nulls and enumeration), reviewed 2026-10-22.** Commit `8d8c5f78` (2026-11-20)
   changed its kernels (`R/EDI/R/inference_helpers_zhang.R`, `R/EDI/src/zhang_exact_speedups.cpp`). Follow
   `R/package_metadata/new_feature_plans/v1_0_5/algorithm_audit_runbook.md` for the row: check the change keeps the
   row's chosen algorithm and its comparator agreement, then update the row's `reviewed` date. Done when: the drift
   report lists no commits for row R.
+  - **Reviewed 2026-12-09 (owner approved):** inspected `8d8c5f78` (2026-11-20) plus the two follow-up Row R commits
+    `297cae6d` and `83e092b7` (2026-11-21), all in `inference_helpers_zhang.R` and `zhang_exact_speedups.cpp`
+    (`v1.0.6-TODO-285`). All three are bit-identical speedups to the Zhang exact CI hull scan (C++ minimum-likelihood
+    vectorized scan + exact tail-bound cutoff `t_cut`, FMA-fusion guard for `-march=native` parity with R rounding, and
+    exact post-mode `long double` no-op tail truncation + C++ tail-bound combiner). Algorithm, estimand, and comparator
+    agreement are unchanged. Updated Row R's `reviewed` date to `2026-12-09` in `algorithm_audit_row_map.json`, closed
+    issue #55, and verified `algorithm_audit_drift.py --offline` lists no commits for Row R and `--release-gate` passes.
 
 <a id="todo-167"></a>
 <!-- pre-split-id: 1.0.6/384; 2026-11-25 -->
