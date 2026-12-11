@@ -160,6 +160,8 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
+			# DECISION-v1.0.7-TODO-234 (a): re-warn when handing back a cached non-estimable NA (v1.0.7-TODO-230).
+			edi_warn_cached_nonestimable_estimate(self, private)
 			private$cached_values$beta_hat_T
 		},
 		#' @description Refits the linear mixed model with subject/block-level
@@ -354,12 +356,12 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 			# v1.1.0-TODO-304 (owner ruling 2026-12-06, DECISION-v1.1.0-TODO-304): no glmmTMB fallback when the C++ fit
 			# fails; glmmTMB is not stable enough to rescue it (slow, often unconverged, ~1 s per randomization draw).
 			if (is.null(fit) || !isTRUE(fit$converged)) {
-				private$cache_nonestimable_estimate("kk_glmm_fit_failed")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_glmm_fit_failed")
 				return(invisible(NULL))
 			}
 			beta_hat_T = as.numeric(fit$b[j_T_r])
 			if (!is.finite(beta_hat_T) || abs(beta_hat_T) > private$max_abs_reasonable_coef) {
-				private$cache_nonestimable_estimate("kk_glmm_fit_failed")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_glmm_fit_failed")
 				return(invisible(NULL))
 			}
 			private$cached_mod = fit

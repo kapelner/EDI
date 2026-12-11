@@ -6398,6 +6398,14 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     `~/edi_release_1.0.5/work/results/` (owner's machine).
   - Done when: the custom-statistic randomization CI either covers near 0.95 for these classes or is refused for
     them, with a test; the comprehensive rows regenerated.
+  - Cause found 2026-12-07 (agent): a harness scale mismatch, already fixed on dev-1.0.6. At f4eb9cd2 (and on main)
+    `comprehensive_tests.R` ran `compute_rand_confidence_interval(custom)` for every response type; its statistic is a
+    mean difference (`mean_diff_stat_cpp`), but coverage is scored against the class's estimand (log rate ratio,
+    logit effect), so it covers 0% by construction. dev-1.0.6's harness runs the custom CI for continuous and survival
+    only (07b4e391, kept by the merge with main), and `InferenceRandCustom` refuses the randomization CI for count and
+    proportion responses (`supports("randomization_ci")` FALSE, a message naming the log / logit shift). New test
+    `testthat_bulk/test-rand-custom-ci-refused-for-count-and-proportion.R` (7 pass). Left: the comprehensive rows
+    regenerated with this harness (owner's results machine), which drops these 13 findings.
 
 <a id="todo-183"></a>
 
@@ -6410,6 +6418,19 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Rows: `todo = "v1.0.7-TODO-183"` in [`v1_0_5_release_cut_audit_new_findings.csv`](../audits/v1_0_5_release_cut_audit_new_findings.csv).
   - Done when: the error is reproduced and fixed (or traced to the harness), the CIs' coverage explained or fixed,
     with tests.
+  - Triage 2026-12-07 (agent; dev-1.0.6 tree, `load_all(compile = FALSE)`), not fixed:
+    - ".staticInstance" is not in EDI (R or compiled), nor in the R functions or compiled libraries of any installed
+      package (methods, Rcpp, ordinal, ucminf, R6, mirai, processx, callr, parallel, lme4, Matrix, data.table,
+      survival, glmmTMB, TMB, ...). So it does not come from code on this machine; the harness side (v1.0.7-TODO-181's
+      watchdog relaunch) stays the lead. Reproducing it needs the release-cut run's environment.
+    - Coverage: the 30 rows are mixed (Wald 0.897; Bayesian bootstrap 0.49-0.81; studentized Bayesian 0.000 over 140
+      rows), so more than one cause. One is the truth: of the four KK CLMM links only Cauchit has a
+      `COVERAGE_MC_SPEC` entry; the others are graded against the raw additive shift beta_T. With a true latent
+      logistic shift of 0.6 (DesignFixedBinaryMatch, 2 seeds), the fits settle near 0.6 for logit (0.42-1.07) but near
+      0.3 for probit (0.26-0.65, about 0.6/1.7) and cloglog (0.28-0.70), so probit and cloglog are graded on the wrong
+      scale. The harness comment that KKCLMMCloglog "converges cleanly to the true 0.6" does not hold here. Next: add
+      MC truths for KKCLMMProbit and KKCLMMCloglog (and check logit) through the R7 convergence runbook, then re-grade;
+      the studentized 0.000 cells need their own look (likely a degenerate studentized interval).
 
 <a id="todo-184"></a>
 
@@ -6479,6 +6500,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_gradient_confidence_interval; warnings=none".
   - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
   - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+  - Probe 2026-12-07 (agent; dev-1.0.6 merged tree, `load_all(compile = FALSE)`; the release grid's datasets diamonds
+    / ionosphere / abalone (`_dataset_load.R`), `~.` and `~1`, estimate plus Wald (exact for ExactBinomial) CI and
+    p-value, on the class's designs): finite 18, warned_na 18; no silent NA (every NA carries a classed warning under
+    DECISION-v1.0.7-TODO-234 (a) on this tree). Not reproduced here: the release grid's higher NA rate (different reps
+    and effects). Left: rerun the release grid on this tree; drop the allowlist row if its NAs are now warned or gone,
+    else bisect as written.
 
 <a id="todo-190"></a>
 
@@ -6488,6 +6515,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_asymp_confidence_interval; warnings=none".
   - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
   - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+  - Probe 2026-12-07 (agent; dev-1.0.6 merged tree, `load_all(compile = FALSE)`; the release grid's datasets diamonds
+    / ionosphere / abalone (`_dataset_load.R`), `~.` and `~1`, estimate plus Wald (exact for ExactBinomial) CI and
+    p-value, on the class's designs): finite 24, warned_na 12; no silent NA (every NA carries a classed warning under
+    DECISION-v1.0.7-TODO-234 (a) on this tree). Not reproduced here: the release grid's higher NA rate (different reps
+    and effects). Left: rerun the release grid on this tree; drop the allowlist row if its NAs are now warned or gone,
+    else bisect as written.
 
 <a id="todo-191"></a>
 
@@ -6496,6 +6529,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_bayesian_bootstrap_two_sided_pval_bca; warnings=none".
   - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
   - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+  - Probe 2026-12-07 (agent; dev-1.0.6 merged tree, `load_all(compile = FALSE)`; the release grid's datasets diamonds
+    / ionosphere / abalone (`_dataset_load.R`), `~.` and `~1`, estimate plus Wald (exact for ExactBinomial) CI and
+    p-value, on the class's designs): error 12, finite 36; no silent NA (every NA carries a classed warning under
+    DECISION-v1.0.7-TODO-234 (a) on this tree). Not reproduced here: the release grid's higher NA rate (different reps
+    and effects). Left: rerun the release grid on this tree; drop the allowlist row if its NAs are now warned or gone,
+    else bisect as written.
 
 <a id="todo-192"></a>
 
@@ -6505,6 +6544,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_asymp_confidence_interval; warnings=none".
   - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
   - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+  - Probe 2026-12-07 (agent; dev-1.0.6 merged tree, `load_all(compile = FALSE)`; the release grid's datasets diamonds
+    / ionosphere / abalone (`_dataset_load.R`), `~.` and `~1`, estimate plus Wald (exact for ExactBinomial) CI and
+    p-value, on the class's designs): finite 21, warned_na 15; no silent NA (every NA carries a classed warning under
+    DECISION-v1.0.7-TODO-234 (a) on this tree). Not reproduced here: the release grid's higher NA rate (different reps
+    and effects). Left: rerun the release grid on this tree; drop the allowlist row if its NAs are now warned or gone,
+    else bisect as written.
 
 <a id="todo-193"></a>
 
@@ -6514,6 +6559,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_estimate; warnings=none".
   - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
   - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+  - Probe 2026-12-07 (agent; dev-1.0.6 merged tree, `load_all(compile = FALSE)`; the release grid's datasets diamonds
+    / ionosphere / abalone (`_dataset_load.R`), `~.` and `~1`, estimate plus Wald (exact for ExactBinomial) CI and
+    p-value, on the class's designs): finite 30, warned_na 6; no silent NA (every NA carries a classed warning under
+    DECISION-v1.0.7-TODO-234 (a) on this tree). Not reproduced here: the release grid's higher NA rate (different reps
+    and effects). Left: rerun the release grid on this tree; drop the allowlist row if its NAs are now warned or gone,
+    else bisect as written.
 
 <a id="todo-194"></a>
 
@@ -6522,6 +6573,16 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_lik_ratio_confidence_interval; warnings=none".
   - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
   - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+  - Probe 2026-12-07 (agent; dev-1.0.6 merged tree, `load_all(compile = FALSE)`; the release grid's datasets diamonds
+    / ionosphere / abalone (`_dataset_load.R`), `~.` and `~1`, estimate plus Wald (exact for ExactBinomial) CI and
+    p-value, on BinaryMatch and KK21stepwise): finite 33, silent_na 1, warned_na 2. Fixed: the one silent NA (diamonds,
+    KK21stepwise, `~.`, estimate: the native fit fails, reason `kk_glmm_rcpp_failed`) came from the fit-failure paths in
+    `inference_ordinal_KK_combined.R` calling `cache_nonestimable_estimate()` alone. They now use
+    `edi_cache_nonestimable_estimate_and_warn()`, and `compute_estimate()` re-warns a cached non-estimable NA
+    (DECISION-v1.0.7-TODO-234 (a)), so the NA carries `edi_nonestimable_estimate_warning` on every call. Test
+    `testthat_bulk/test-ordinal-kk-glmm-failed-fit-warns-on-every-call.R` (7 pass); the ordinal KK GLMM / GEE files pass
+    (316). Left: the NA-rate increase itself (release grid, bisect) and dropping the allowlist row after a release-grid
+    rerun.
 
 <a id="todo-195"></a>
 
@@ -6530,6 +6591,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_bayesian_bootstrap_two_sided_pval_studentized; warnings=none".
   - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
   - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+  - Probe 2026-12-07 (agent; dev-1.0.6 merged tree, `load_all(compile = FALSE)`; the release grid's datasets diamonds
+    / ionosphere / abalone (`_dataset_load.R`), `~.` and `~1`, estimate plus Wald (exact for ExactBinomial) CI and
+    p-value, on the class's designs): finite 27, warned_na 9; no silent NA (every NA carries a classed warning under
+    DECISION-v1.0.7-TODO-234 (a) on this tree). Not reproduced here: the release grid's higher NA rate (different reps
+    and effects). Left: rerun the release grid on this tree; drop the allowlist row if its NAs are now warned or gone,
+    else bisect as written.
 
 <a id="todo-196"></a>
 
@@ -6538,6 +6605,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_bayesian_bootstrap_two_sided_pval_symmetric; warnings=none".
   - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
   - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+  - Probe 2026-12-07 (agent; dev-1.0.6 merged tree, `load_all(compile = FALSE)`; the release grid's datasets diamonds
+    / ionosphere / abalone (`_dataset_load.R`), `~.` and `~1`, estimate plus Wald (exact for ExactBinomial) CI and
+    p-value, on the class's designs): finite 36; no silent NA (every NA carries a classed warning under
+    DECISION-v1.0.7-TODO-234 (a) on this tree). Not reproduced here: the release grid's higher NA rate (different reps
+    and effects). Left: rerun the release grid on this tree; drop the allowlist row if its NAs are now warned or gone,
+    else bisect as written.
 
 <a id="todo-197"></a>
 
@@ -6546,6 +6619,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_estimate; warnings=none".
   - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
   - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+  - Probe 2026-12-07 (agent; dev-1.0.6 merged tree, `load_all(compile = FALSE)`; the release grid's datasets diamonds
+    / ionosphere / abalone (`_dataset_load.R`), `~.` and `~1`, estimate plus Wald (exact for ExactBinomial) CI and
+    p-value, on the class's designs): finite 36; no silent NA (every NA carries a classed warning under
+    DECISION-v1.0.7-TODO-234 (a) on this tree). Not reproduced here: the release grid's higher NA rate (different reps
+    and effects). Left: rerun the release grid on this tree; drop the allowlist row if its NAs are now warned or gone,
+    else bisect as written.
 
 <a id="todo-198"></a>
 
@@ -6554,6 +6633,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_gradient_confidence_interval; warnings=none".
   - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
   - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+  - Probe 2026-12-07 (agent; dev-1.0.6 merged tree, `load_all(compile = FALSE)`; the release grid's datasets diamonds
+    / ionosphere / abalone (`_dataset_load.R`), `~.` and `~1`, estimate plus Wald (exact for ExactBinomial) CI and
+    p-value, on the class's designs): error 6, finite 18; no silent NA (every NA carries a classed warning under
+    DECISION-v1.0.7-TODO-234 (a) on this tree). Not reproduced here: the release grid's higher NA rate (different reps
+    and effects). Left: rerun the release grid on this tree; drop the allowlist row if its NAs are now warned or gone,
+    else bisect as written.
 
 <a id="todo-199"></a>
 
@@ -6562,6 +6647,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_asymp_confidence_interval; warnings=none".
   - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
   - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+  - Probe 2026-12-07 (agent; dev-1.0.6 merged tree, `load_all(compile = FALSE)`; the release grid's datasets diamonds
+    / ionosphere / abalone (`_dataset_load.R`), `~.` and `~1`, estimate plus Wald (exact for ExactBinomial) CI and
+    p-value, on the class's designs): finite 36; no silent NA (every NA carries a classed warning under
+    DECISION-v1.0.7-TODO-234 (a) on this tree). Not reproduced here: the release grid's higher NA rate (different reps
+    and effects). Left: rerun the release grid on this tree; drop the allowlist row if its NAs are now warned or gone,
+    else bisect as written.
 
 <a id="todo-200"></a>
 
@@ -6570,6 +6661,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_asymp_two_sided_pval; warnings=none".
   - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
   - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+  - Probe 2026-12-07 (agent; dev-1.0.6 merged tree, `load_all(compile = FALSE)`; the release grid's datasets diamonds
+    / ionosphere / abalone (`_dataset_load.R`), `~.` and `~1`, estimate plus Wald (exact for ExactBinomial) CI and
+    p-value, on the class's designs): finite 36; no silent NA (every NA carries a classed warning under
+    DECISION-v1.0.7-TODO-234 (a) on this tree). Not reproduced here: the release grid's higher NA rate (different reps
+    and effects). Left: rerun the release grid on this tree; drop the allowlist row if its NAs are now warned or gone,
+    else bisect as written.
 
 <a id="todo-201"></a>
 
@@ -6578,6 +6675,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_asymp_confidence_interval; warnings=none".
   - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
   - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+  - Probe 2026-12-07 (agent; dev-1.0.6 merged tree, `load_all(compile = FALSE)`; the release grid's datasets diamonds
+    / ionosphere / abalone (`_dataset_load.R`), `~.` and `~1`, estimate plus Wald (exact for ExactBinomial) CI and
+    p-value, on the class's designs): finite 36; no silent NA (every NA carries a classed warning under
+    DECISION-v1.0.7-TODO-234 (a) on this tree). Not reproduced here: the release grid's higher NA rate (different reps
+    and effects). Left: rerun the release grid on this tree; drop the allowlist row if its NAs are now warned or gone,
+    else bisect as written.
 
 <a id="todo-202"></a>
 
@@ -6587,6 +6690,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Most common message in the release rows: "Truth-based anomaly filter in compute_asymp_confidence_interval".
   - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
   - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+  - Probe 2026-12-07 (agent; dev-1.0.6 merged tree, `load_all(compile = FALSE)`; the release grid's datasets diamonds
+    / ionosphere / abalone (`_dataset_load.R`), `~.` and `~1`, estimate plus Wald (exact for ExactBinomial) CI and
+    p-value, on the class's designs): finite 24, warned_na 12; no silent NA (every NA carries a classed warning under
+    DECISION-v1.0.7-TODO-234 (a) on this tree). Not reproduced here: the release grid's higher NA rate (different reps
+    and effects). Left: rerun the release grid on this tree; drop the allowlist row if its NAs are now warned or gone,
+    else bisect as written.
 
 <a id="todo-203"></a>
 
@@ -6595,6 +6704,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_rand_bootstrap_two_sided_pval_studentized; warnings=none".
   - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
   - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+  - Probe 2026-12-07 (agent; dev-1.0.6 merged tree, `load_all(compile = FALSE)`; the release grid's datasets diamonds
+    / ionosphere / abalone (`_dataset_load.R`), `~.` and `~1`, estimate plus Wald (exact for ExactBinomial) CI and
+    p-value, on the class's designs): finite 34, warned_na 2; no silent NA (every NA carries a classed warning under
+    DECISION-v1.0.7-TODO-234 (a) on this tree). Not reproduced here: the release grid's higher NA rate (different reps
+    and effects). Left: rerun the release grid on this tree; drop the allowlist row if its NAs are now warned or gone,
+    else bisect as written.
 
 <a id="todo-204"></a>
 
@@ -6603,6 +6718,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_estimate; warnings=none".
   - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
   - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+  - Probe 2026-12-07 (agent; dev-1.0.6 merged tree, `load_all(compile = FALSE)`; the release grid's datasets diamonds
+    / ionosphere / abalone (`_dataset_load.R`), `~.` and `~1`, estimate plus Wald (exact for ExactBinomial) CI and
+    p-value, on the class's designs): finite 36; no silent NA (every NA carries a classed warning under
+    DECISION-v1.0.7-TODO-234 (a) on this tree). Not reproduced here: the release grid's higher NA rate (different reps
+    and effects). Left: rerun the release grid on this tree; drop the allowlist row if its NAs are now warned or gone,
+    else bisect as written.
 
 <a id="todo-205"></a>
 
@@ -6611,6 +6732,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_exact_confidence_interval; warnings=none".
   - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
   - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+  - Probe 2026-12-07 (agent; dev-1.0.6 merged tree, `load_all(compile = FALSE)`; the release grid's datasets diamonds
+    / ionosphere / abalone (`_dataset_load.R`), `~.` and `~1`, estimate plus Wald (exact for ExactBinomial) CI and
+    p-value, on the class's designs): error 18, finite 42; no silent NA (every NA carries a classed warning under
+    DECISION-v1.0.7-TODO-234 (a) on this tree). Not reproduced here: the release grid's higher NA rate (different reps
+    and effects). Left: rerun the release grid on this tree; drop the allowlist row if its NAs are now warned or gone,
+    else bisect as written.
 
 <a id="todo-206"></a>
 
@@ -6826,11 +6953,36 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Largest (silent NA results): `CountZeroInflatedNegBin` 15,346, `CountHurdlePoisson` 2,519, `OrdinalKKCLMMCauchit` 1,423, `ContinKKRobustRegrOneLik` 684, `OrdinalKKCLMM` 568, `CountNegBin` 469; 22,230 in all.
   - Allowlisted per class (`kind = "todo"`, `scope = "comprehensive"`, only the flagged functions) at the top of `R/package_tests/na_audit_allowlist.csv`, above the generic BCa "intentional" rows so the 10 BCa groups that also returned NA silently are covered. The TODO-189 to -205 classes got rows citing their own TODO there too.
   - Done when: each class either returns a finite result or warns with a classed warning (`edi_procedure_na_warning` or a specific one) and records a reason; then drop its allowlist row. Per class, the gate artifact `comprehensive_suite_quality_gates.csv` (nightly run 47810153627) lists the functions and designs.
+  - Worked 2026-12-07 (agent, uncommitted; dev-1.0.6 tree, `load_all(compile = FALSE)`). Probe of the 21 classes on the
+    release grid's diamonds and abalone data (the harness's `_dataset_load.R`), their designs, `~.` and `~1`, with
+    estimate, default / Wald / score / LR / gradient CIs, score p-value and bootstrap, Bayesian-bootstrap and
+    studentized randomization-bootstrap p-values (B = 49; bootstraps skipped for the KK CLMM classes, see
+    v1.0.7-TODO-232): every NA warned except three sources, now fixed:
+    - `InferenceContinKKGLMM`: a failed fit (`kk_glmm_fit_failed`) cached the NA estimate silently, and every procedure
+      built on it followed. Now `edi_cache_nonestimable_estimate_and_warn()` plus the cache-hit re-warn in
+      `compute_estimate()`.
+    - `compute_pval(procedure = edi_rand_bootstrap())` (all classes): its two early NA returns (fit non-estimable;
+      observed statistic not finite) now warn (seen on `InferenceCountHurdlePoisson`, abalone).
+    - `finalize_inverted_ci()` (all classes): an inverted score / LR / gradient interval with no usable Wald fallback
+      recorded its reason but did not warn (seen on `InferenceSurvivalKKStratCoxPHOneLik`, abalone `~.`); it now warns
+      (`edi_procedure_na_warning`).
+    Test `testthat_bulk/test-silent-na-kk-glmm-and-rand-bootstrap-nonestimable-warn.R`; the randomization-bootstrap (19
+    files) and CI-inversion (30 files) tests show no new failures (six inversion files fail identically without the
+    change). The other 18 classes explained every NA, and their errors are clear refusals of unsupported procedures.
+    Left: the grid rerun on this tree; drop each class's allowlist row once its rows show no silent NA (the release
+    grid's largest counts, e.g. ZINB bootstrap p-values, were not reproduced here at B = 49).
 <a id="todo-231"></a>
 
 - [ ] TODO-231 (added 2026-12-07, agent; owner ruling on v1.0.5-TODO-26, 2026-12-07; numbered 231-233 because dev-1.0.6's file runs to TODO-229 and main has TODO-230; first found by the release-cut step 8 check of v1.0.5-TODO-26 at f4eb9cd2, 50-rep regeneration, EDI.so 520e7745): **`InferenceSurvivalKKWeibullMarginal` `~.` still gives outlying estimates on diamonds / FixedBinaryMatch.**
   - At beta 0: jackknife estimates 40.2, -20.2, -10.8 and full-sample estimates 23.7, 22.1; class `~.` RMSE 1.87 / 2.71 against 0.078 on `~1`. v1.0.5-TODO-26's target slice (diamonds / KK21stepwise) is clean (max error 0.150), so the remaining outliers sit on the matched-pair design. Not in the audit baseline or any other TODO.
   - Done when: the cause is found (one failing rep on diamonds / FixedBinaryMatch `~.`) and the fit either converges to a sane value or is refused with a classed warning.
+  - Not reproduced 2026-12-07 (agent; dev-1.0.6 merged tree, `load_all(compile = FALSE)`): diamonds (the harness's
+    `_dataset_load.R`, n = 148, 24 columns), FixedBinaryMatch, beta 0, the harness's survival DGP (15% random censoring
+    plus everything above the 95th percentile, censored at a uniform fraction; lognormal noise SD 0.25): 60 reps, every
+    estimate finite, `~.` RMSE 0.068 (max |estimate| 0.20), `~1` RMSE 0.093; no warning. The release cut ran main's
+    code at f4eb9cd2; dev-1.0.6 has since changed the shared column reductions (v1.0.7-TODO-52 / -253 scale-invariant
+    rank checks), a plausible but unconfirmed cause. Left: confirm on the release grid's diamonds / FixedBinaryMatch
+    `~.` cells after a rerun on this tree, then close.
 
 <a id="todo-232"></a>
 
@@ -6840,11 +6992,26 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Related: v1.0.7-TODO-183 (".staticInstance" errors, 0% CIs). Upstream clmm report: owner action.
   - Done when: the Bayesian bootstrap finishes within the per-call limit (or is refused for these links with a classed warning) and the Cauchit estimate NAs carry a reason or are fixed.
 
+  - Silent NAs fixed 2026-12-07 (agent, uncommitted): every non-estimable path in `inference_ordinal_KK_clmm_abstract.R`
+    cached its reason with `cache_nonestimable_estimate()` alone. They now use `edi_cache_nonestimable_estimate_and_warn()`,
+    and `compute_estimate()` re-warns a cached non-estimable NA (DECISION-v1.0.7-TODO-234 (a)), so all four links' NA
+    estimates carry `edi_nonestimable_estimate_warning` on every call. Test
+    `testthat_bulk/test-ordinal-kk-clmm-nonestimable-estimate-warns-on-every-call.R` (20 pass); the KK CLMM test files
+    pass except `test-calibration-kk-clmm-score-randomization-procedure.R` (2 failures, identical on the unchanged file).
+  - Bootstrap half: the weighted refits run through `ordinal`'s CLMM in R (the native kernel takes no weights); Cauchit
+    0.46 s per replicate with non-finite results, Cloglog 0.15 s (n = 100). See the decision below.
+  - Owner decision pending: [DECISION-v1.0.7-TODO-232](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-232) (native weighted CLMM, or refuse the Bayesian bootstrap for these links?).
 <a id="todo-233"></a>
 
 - [ ] TODO-233 (added 2026-12-07, agent; owner ruling on v1.0.5-TODO-119, 2026-12-07; first found by the release-cut step 8 check of v1.0.5-TODO-119 at f4eb9cd2, 50-rep regeneration, EDI.so 520e7745): **ZIP and HurdlePoisson `~1` randomization CI excludes the point estimate on abalone.**
   - `compute_rand_confidence_interval` excludes the estimate in 332 of 1,817 (ZIP) and 208 of 1,502 (HurdlePoisson) abalone rows; the lower bound sits at the -8 search limit. Every other class contains the estimate in at least 0.98 of rows.
   - Done when: the CI search brackets the estimate (wider or adaptive bracket, or a refusal when the test cannot reject at the limit), checked on the abalone `~1` cells.
+  - Cause found 2026-12-07 (agent; dev-1.0.6 tree, `load_all(compile = FALSE)`): not the search limit. The harness's
+    abalone count response is 0 or 1 only (130 zeros, 18 ones), where the zero-inflated Poisson is not identified (only
+    P(y = 1) is; the inflation probability and the rate trade off), so the ZIP `~1` estimate is arbitrary (-0.75 to 0.53
+    over 12 seeds, no warning) and its randomization CI is not centred on it (estimate above the upper bound in 3 of 12).
+    HurdlePoisson already refuses these data (NA, `edi_hurdle_count_mle_not_finite_warning`, v1.0.6-TODO-140).
+  - Owner decision pending: [DECISION-v1.0.7-TODO-233](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-233) (refuse the ZIP estimate when no count exceeds 1, as the hurdle classes do?).
 
 <a id="todo-258"></a>
 

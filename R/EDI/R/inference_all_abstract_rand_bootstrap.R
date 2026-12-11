@@ -1213,11 +1213,19 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 				transform_responses = "none"
 			}
 			t = private$compute_treatment_estimate_during_randomization_inference()
-			if (is.function(self$is_nonestimable) && isTRUE(self$is_nonestimable("estimate"))) return(NA_real_)
+			# DECISION-v1.0.7-TODO-234 (a): both early NA returns below warn on every call (v1.0.7-TODO-230:
+			# CountHurdlePoisson's randomization-bootstrap p-values were NA with no warning).
+			if (is.function(self$is_nonestimable) && isTRUE(self$is_nonestimable("estimate"))) {
+				edi_warn_nonestimable_estimate_once(self, private)
+				return(NA_real_)
+			}
 			if (is.list(t) && "b" %in% names(t)) t = t$b[1]
 			t = as.numeric(t)[1]
 			if (length(t) != 1 || !is.finite(t)) {
 				if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "rand_bootstrap_observed_statistic_unavailable", "estimate")
+				edi_warn_procedure_na(self, private, procedure = "randomization-bootstrap p-value",
+					reason = "rand_bootstrap_observed_statistic_unavailable",
+					detail = "The treatment statistic could not be computed on the observed data.")
 				return(NA_real_)
 			}
 			type_lc = tolower(type)

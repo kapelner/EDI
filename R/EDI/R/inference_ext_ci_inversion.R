@@ -78,6 +78,13 @@ InferenceExtCIInversion = list(
 					# procedure_failure_reason[[testing_type]] and keep the Wald state
 					# (falls back to cache_nonestimable_se when Wald itself is invalid).
 					edi_record_procedure_failure(self, private, unavailable_reason, stage = "se", procedure = procedure)
+					# DECISION-v1.0.7-TODO-234 (a): the NA interval warns on every call (v1.0.7-TODO-230:
+					# InferenceSurvivalKKStratCoxPHOneLik's score / LR / gradient intervals were NA with no warning).
+					edi_warn_procedure_na(self, private,
+						procedure = paste0(testing_type %||% "likelihood-test", " confidence interval"),
+						reason = unavailable_reason,
+						detail = paste0("Inverting the test did not give a usable interval (", bad_reason,
+							"), and the Wald interval cannot stand in for it."))
 					ci = edi_na_ci(alpha)
 				}
 				names(ci) = edi_ci_names(alpha)

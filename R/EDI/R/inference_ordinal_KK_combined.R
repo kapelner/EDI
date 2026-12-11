@@ -260,7 +260,7 @@ InferenceOrdinalKKGEE = define_inference_class(
 			# into a silent NA fit. Retry from a cold start before giving up.
 			if (is.null(mod) && !is.null(bstart)) mod = private$fit_ordinal_gee_mod_with_fallback(bstart = NULL)
 			if (is.null(mod)){
-				private$cache_nonestimable_estimate("ordinal_kk_gee_fit_unavailable")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "ordinal_kk_gee_fit_unavailable")
 				return(invisible(NULL))
 			}
 			beta = stats::coef(mod)
@@ -505,6 +505,8 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
+			# DECISION-v1.0.7-TODO-234 (a): re-warn when handing back a cached non-estimable NA (v1.0.7-TODO-194).
+			edi_warn_cached_nonestimable_estimate(self, private)
 			private$cached_values$beta_hat_T
 		},
 		#' @description Refits the ordinal random-intercept model with
@@ -585,7 +587,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 				link = "logit", nAGQ = 20L, estimate_only = estimate_only
 			)
 			if (!is.finite(fit$beta)) {
-				private$cache_nonestimable_estimate("kk_glmm_clmm_fit_failed")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_glmm_clmm_fit_failed")
 				return(invisible(NULL))
 			}
 			private$cached_values$beta_hat_T = fit$beta
@@ -665,7 +667,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 			)
 			if (is.null(fit) || !isTRUE(fit$converged) ||
 				!isFALSE(fit$hit_iteration_cap) || !is.finite(as.numeric(fit$gradient_norm)[1L])) {
-				private$cache_nonestimable_estimate("kk_glmm_rcpp_failed")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_glmm_rcpp_failed")
 				return(invisible(NULL))
 			}
 			# b is the beta vector (no cutpoints); treatment is at index j_T+1 (1-based R)
@@ -675,7 +677,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 				fit$log_sigma >= 8.0 - 1e-4
 			if (any(!is.finite(fit_params)) || !is.finite(beta_hat_T) ||
 				abs(beta_hat_T) > private$max_abs_reasonable_coef || upper_variance_boundary) {
-				private$cache_nonestimable_estimate("kk_glmm_rcpp_nonestimable")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_glmm_rcpp_nonestimable")
 				return(invisible(NULL))
 			}
 			private$cached_mod = fit
@@ -712,7 +714,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 			if (!is.finite(private$cached_values$s_beta_hat_T) ||
 				private$cached_values$s_beta_hat_T <= 0 ||
 				private$cached_values$s_beta_hat_T > private$max_abs_reasonable_coef) {
-				private$cache_nonestimable_estimate("kk_glmm_rcpp_variance_nonestimable")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_glmm_rcpp_variance_nonestimable")
 				return(invisible(NULL))
 			}
 		},

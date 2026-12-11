@@ -120,6 +120,8 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
+			# DECISION-v1.0.7-TODO-234 (a): re-warn when handing back a cached non-estimable NA (v1.0.7-TODO-232).
+			edi_warn_cached_nonestimable_estimate(self, private)
 			private$cached_values$beta_hat_T
 		},
 		#' @description Recomputes the KK ordinal CLMM treatment estimate under
@@ -403,11 +405,11 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 			y_levels = sort(unique(private$y))
 			K        = length(y_levels)
 			if (K < 2L) {
-				private$cache_nonestimable_estimate("kk_clmm_too_few_levels")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_clmm_too_few_levels")
 				return(invisible(NULL))
 			}
 			if (K > 20L) {
-				private$cache_nonestimable_estimate("kk_clmm_too_many_levels")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_clmm_too_many_levels")
 				return(invisible(NULL))
 			}
 			y    = as.integer(match(private$y, y_levels))
@@ -431,7 +433,7 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 			accepted = private$clmm_accept_fit(fit, call_args)
 			fit = accepted$fit
 			if (is.null(fit)) {
-				private$cache_nonestimable_estimate(accepted$reason)
+				edi_cache_nonestimable_estimate_and_warn(self, private, accepted$reason)
 				return(invisible(NULL))
 			}
 			# Diagnostic (TODO-31): the variance sits at the lower boundary (sigma -> 0). With
@@ -439,7 +441,7 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 			private$cached_values$clmm_variance_boundary = isTRUE(fit$log_sigma <= -4.5)
 			beta_hat_T = as.numeric(fit$b[j_T + 1L])
 			if (!is.finite(beta_hat_T) || abs(beta_hat_T) > private$max_abs_reasonable_coef) {
-				private$cache_nonestimable_estimate("kk_clmm_rcpp_nonestimable")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_clmm_rcpp_nonestimable")
 				return(invisible(NULL))
 			}
 			private$cached_mod = fit
@@ -491,7 +493,7 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 				private$best_X_colnames = setdiff(colnames(attempt$X), c("(Intercept)", "treatment"))
 			}
 			if (is.null(mod) || is.null(summ)){
-				private$cache_nonestimable_estimate("kk_clmm_fit_unavailable")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_clmm_fit_unavailable")
 				if (estimate_only) return(invisible(NULL))
 				private$cached_values$s_beta_hat_T = NA_real_
 				return(invisible(NULL))
@@ -500,7 +502,7 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 			private$cached_values$s_beta_hat_T = if (is.finite(se) && se > 0) se else NA_real_
 			if (!is.finite(private$cached_values$beta_hat_T) ||
 			    abs(private$cached_values$beta_hat_T) > private$max_abs_reasonable_coef) {
-				private$cache_nonestimable_estimate("kk_clmm_nonestimable")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_clmm_nonestimable")
 				return(invisible(NULL))
 			}
 			if (!estimate_only &&
