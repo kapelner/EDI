@@ -1627,6 +1627,7 @@ R/EDI/tests/testthat/test-gcomp-weighted-refit-rejects-diverged-warm-start.R,cov
 R/EDI/tests/testthat/test-gee-warm-start.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-gehan-wilcox-fused-martingale.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-get-summary-all-classes.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-get-summary-default-robust-se-every-row.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-glm-fitters-sandwich-parts.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-glmm-cpp-equivalence.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-greedy-d-optimal-merged.R,coverage,1,measured_with_30_percent_headroom
@@ -1678,6 +1679,8 @@ R/EDI/tests/testthat/test-inference-suite-r-and-B-reach-resampling-procedures.R,
 R/EDI/tests/testthat/test-information-inverse-edge-cases.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-information-inverse-guard.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-information-inverse-inference-typed-guards.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-information-policy-registry-single-source.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-information-provenance-labels.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-jackknife-api.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-jackknife-too-few-deletion-units-na-warns.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-kernel-warm-start-length-contracts.R,coverage,30,bootstrap
@@ -1821,6 +1824,7 @@ R/EDI/tests/testthat/test-rcpp-fitting-equivalence.R,coverage,1.4,measured_with_
 R/EDI/tests/testthat/test-rcpp-fitting-real-data.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-rd-component-methods-linked.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rd-exported-class-constructor-documented.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-rd-wald-se-section-matches-registry.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-recorded-na-reason-warns.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-reference-parity.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-registry-component-drift.R,coverage,30,bootstrap
@@ -1846,6 +1850,7 @@ R/EDI/tests/testthat/test-robust-post-fit-sandwich-golden.R,coverage,30,bootstra
 R/EDI/tests/testthat/test-robust-regression-mad.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-robust-regression-xtx-cache.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-robust-sandwich-engine-parity.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-robust-se-default-is-ruled-robust-type.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-se-df-parity-glm.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-se-df-parity-linear.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-se-glm-per-call-selection-and-refusals.R,coverage,30,bootstrap
@@ -1908,6 +1913,7 @@ R/EDI/tests/testthat/test-unified-api-family-randomization-shift-one-sided-and-d
 R/EDI/tests/testthat/test-unified-api-family-wald-asymp-one-sided-pvalues.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-family-wald-asymp-variance-and-registry.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-fit-argument-ml-default.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-unified-api-get-coefficients-and-vcov-contracts.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-get-supported-values-matches-the-validator.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-jackknife-unit-design-requirements.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-lazy-draws-refuse-changed-model-state.R,coverage,30,bootstrap
@@ -1919,7 +1925,10 @@ R/EDI/tests/testthat/test-unified-api-param-bootstrap-run-diagnostics.R,coverage
 R/EDI/tests/testthat/test-unified-api-refusal-reasons-and-subclass-support.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-removed-methods-are-defunct-stubs.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-schema-and-registry-refusals.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-unified-api-summary-beta-rows-bootstrap-same-resamples.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-unified-api-summary-beta-rows-wald-sandwich-and-corrected.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-summary-se-uses-only-se-arguments.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-unified-api-summary-treatment-row-matches-the-verbs.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-supports-agrees-with-verb-refusals.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-verb-argument-refusals-are-classed.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-verbs-dispatch-to-existing-procedures.R,coverage,30,bootstrap
@@ -1934,6 +1943,7 @@ R/EDI/tests/testthat/test-wald-ci-uses-class-se-and-nonestimable-reason.R,covera
 R/EDI/tests/testthat/test-wald-explicit-df-with-class-or-jackknife-se.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-wald-nuisance-estimated-negbin-full-m-estimator.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-wald-pval-nonzero-delta.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-wald-result-print-shows-resolved-se-df-and-nuisance.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-warm-start-dispatch-policy-refactor.R,coverage,1.7,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-warm-start-weights.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-weibull-aft-buffer-reuse.R,coverage,1,measured_with_30_percent_headroom
