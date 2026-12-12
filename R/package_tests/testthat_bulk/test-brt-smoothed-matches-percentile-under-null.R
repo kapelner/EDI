@@ -32,11 +32,9 @@ brt_paired_null_pvals = function(response_type, n_case = 100L, n = 60L, B = 51L)
 		inf = InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
 		set.seed(9000000L + i)
 		draws = inf$.__enclos_env__$private$generate_rand_bootstrap_draws(B, materialize_w = TRUE)
-		out[i, "percentile"] = inf$compute_rand_bootstrap_two_sided_pval(B = B, rand_bootstrap_draws = draws,
-			type = "percentile", show_progress = FALSE)
+		out[i, "percentile"] = edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B, type = "percentile"), control = edi_control(show_progress = FALSE)))
 		set.seed(20000000L + i)
-		out[i, "smoothed"] = inf$compute_rand_bootstrap_two_sided_pval(B = B, rand_bootstrap_draws = draws,
-			type = "smoothed", show_progress = FALSE)
+		out[i, "smoothed"] = edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B, type = "smoothed"), control = edi_control(show_progress = FALSE)))
 	}
 	out
 }

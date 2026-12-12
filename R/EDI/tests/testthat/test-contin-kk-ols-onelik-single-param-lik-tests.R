@@ -33,16 +33,14 @@ test_that("KKOLSOneLik score/LR/Wald are finite and match the pair-difference re
 	inf = InferenceContinKKOLSOneLik$new(s$des, verbose = FALSE)
 	expect_equal(inf$compute_estimate(), mean(d), tolerance = 1e-8)
 	for (type in c("score", "lik_ratio")) {
-		inf$set_testing_type(type)
-		expect_equal(inf$compute_asymp_two_sided_pval(delta = 0), chisq_p(0), tolerance = 1e-6, info = type)
-		ci = inf$compute_asymp_confidence_interval()
+		expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = type)), chisq_p(0), tolerance = 1e-6, info = type)
+		ci = edi_result_strip(inf$compute_ci(procedure = type))
 		expect_true(all(is.finite(ci)), info = type)
 		expect_lt(ci[[1L]], inf$compute_estimate()); expect_gt(ci[[2L]], inf$compute_estimate())
 		expect_equal(unname(ci), ref_ci, tolerance = 1e-4, info = type)
 		# non-zero null
-		expect_equal(inf$compute_asymp_two_sided_pval(delta = 0.3), chisq_p(0.3), tolerance = 1e-6, info = type)
+		expect_equal(edi_result_strip(inf$compute_pval(delta = 0.3, procedure = type)), chisq_p(0.3), tolerance = 1e-6, info = type)
 	}
-	inf$set_testing_type("wald")
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval(delta = 0)))
-	expect_true(all(is.finite(inf$compute_asymp_confidence_interval())))
+	expect_true(is.finite(inf$compute_pval(delta = 0, procedure = edi_wald())))
+	expect_true(all(is.finite(inf$compute_ci(procedure = edi_wald()))))
 })

@@ -62,26 +62,26 @@ test_that("the score p-value is the +1 randomization p-value of sum(w * r) on th
 	t0 <- drop(crossprod(perms$w_mat, r)); t <- sum(p$w * r)
 	tol <- EDI:::rand_tie_tolerance(t0, t)
 	ge <- sum(t0 >= t - tol); le <- sum(t0 <= t + tol); B <- length(t0)
-	expect_equal(inf$compute_rand_two_sided_pval(r = 199L, type = "score"), min(1, 2 * (1 + min(ge, le)) / (1 + B)))
-	expect_equal(inf$compute_rand_two_sided_pval(r = 199L, type = "score", alternative = "greater"), (1 + ge) / (1 + B))
-	expect_equal(inf$compute_rand_two_sided_pval(r = 199L, type = "score", alternative = "less"), (1 + le) / (1 + B))
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 199L, statistic = "score"))), min(1, 2 * (1 + min(ge, le)) / (1 + B)))
+	expect_equal(edi_result_strip(inf$compute_pval(alternative = "greater", procedure = edi_randomization(r = 199L, statistic = "score"))), (1 + ge) / (1 + B))
+	expect_equal(edi_result_strip(inf$compute_pval(alternative = "less", procedure = edi_randomization(r = 199L, statistic = "score"))), (1 + le) / (1 + B))
 	# Supplied draws give the same answer as the design's own.
-	expect_equal(inf$compute_rand_two_sided_pval(r = 199L, type = "score", permutations = perms),
-		inf$compute_rand_two_sided_pval(r = 199L, type = "score"))
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 199L, statistic = "score", permutations = perms))),
+		edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 199L, statistic = "score"))))
 })
 
-test_that("score p-values are seeded, cached under their own key, and leave the default statistic unchanged", {
+test_that("score p-values are seeded, cached under their own key, and leave the refit statistic unchanged", {
 	des <- gen(3)
 	a <- InferenceOrdinalKKCLMM$new(des, verbose = FALSE); a$set_seed(9)
 	b <- InferenceOrdinalKKCLMM$new(des, verbose = FALSE); b$set_seed(9)
-	p_default_before <- a$compute_rand_two_sided_pval(r = 41L, show_progress = FALSE)
-	p_score <- a$compute_rand_two_sided_pval(r = 41L, type = "score")
-	expect_identical(a$compute_rand_two_sided_pval(r = 41L, show_progress = FALSE), p_default_before)
-	expect_identical(b$compute_rand_two_sided_pval(r = 41L, type = "score"), p_score)
+	p_default_before <- edi_result_strip(a$compute_pval(procedure = edi_randomization(r = 41L, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
+	p_score <- edi_result_strip(a$compute_pval(procedure = edi_randomization(r = 41L, statistic = "score")))
+	expect_identical(edi_result_strip(a$compute_pval(procedure = edi_randomization(r = 41L, statistic = "estimate"), control = edi_control(show_progress = FALSE))), p_default_before)
+	expect_identical(edi_result_strip(b$compute_pval(procedure = edi_randomization(r = 41L, statistic = "score"))), p_score)
 	keys <- names(a$.__enclos_env__$private$cached_values$resampling_distribution_cache$rand %||% list())
 	if (length(keys)) expect_true(any(startsWith(keys, "type=score|")) && any(!startsWith(keys, "type=score|")))
 	fresh <- InferenceOrdinalKKCLMM$new(des, verbose = FALSE); fresh$set_seed(9)
-	expect_identical(fresh$compute_rand_two_sided_pval(r = 41L, show_progress = FALSE), p_default_before)
+	expect_identical(edi_result_strip(fresh$compute_pval(procedure = edi_randomization(r = 41L, statistic = "estimate"), control = edi_control(show_progress = FALSE))), p_default_before)
 })
 
 test_that("every KK CLMM link offers type = 'score'; other types, delta != 0 and other classes refuse it", {
@@ -89,16 +89,19 @@ test_that("every KK CLMM link offers type = 'score'; other types, delta != 0 and
 	for (cls in c("InferenceOrdinalKKCLMM", "InferenceOrdinalKKCLMMProbit", "InferenceOrdinalKKCLMMCauchit",
 			"InferenceOrdinalKKCLMMCloglog")) {
 		inf <- get(cls)$new(des, verbose = FALSE); inf$set_seed(1)
-		pv <- inf$compute_rand_two_sided_pval(r = 99L, type = "score")
+		pv <- inf$compute_pval(procedure = edi_randomization(r = 99L, statistic = "score"))
 		expect_true(is.finite(pv) && pv > 0 && pv <= 1, info = cls)
 	}
 	inf <- InferenceOrdinalKKCLMM$new(des, verbose = FALSE)
-	expect_error(inf$compute_rand_two_sided_pval(type = "score", delta = 0.5), "delta = 0")
-	# DECISION-v1.1.0-TODO-267b (d): the default statistic also refuses delta != 0 (the level shift would
+	expect_error(inf$compute_pval(delta = 0.5, procedure = edi_randomization(statistic = "score")), "delta = 0")
+	# DECISION-v1.1.0-TODO-267b (d): the refit statistic also refuses delta != 0 (the level shift would
 	# test a different hypothesis than "log-odds coefficient = delta").
-	expect_error(inf$compute_rand_two_sided_pval(r = 99L, delta = 0.5), "only delta = 0")
-	expect_error(inf$compute_rand_two_sided_pval(type = "score", transform_responses = "log"), "transform_responses")
-	expect_error(inf$compute_rand_two_sided_pval(type = "Zhang"))
-	other <- InferenceOrdinalPropOddsRegr$new(des, verbose = FALSE)
-	expect_error(other$compute_rand_two_sided_pval(type = "score"))
+	expect_error(inf$compute_pval(delta = 0.5, procedure = edi_randomization(r = 99L, statistic = "estimate")), "only delta = 0")
+	# v1.1.0-TODO-299 Phase 4 item R2 (DECISION-v1.1.0-TODO-299t (c)): no `shift` argument to combine with the score
+	# statistic any more (1.0.x refused transform_responses with type = "score"); the shift is the estimand's.
+	expect_error(edi_randomization(statistic = "score", shift = "multiplicative"))
+	expect_error(inf$compute_pval(procedure = edi_randomization(type = "Zhang")))
+	# v1.1.0-TODO-300 plan TODO-6: the ordinal model classes offer the score now; a rank class refuses it (-300d).
+	other <- InferenceOrdinalRidit$new(des, verbose = FALSE)
+	expect_error(other$compute_pval(procedure = edi_randomization(statistic = "score")))
 })

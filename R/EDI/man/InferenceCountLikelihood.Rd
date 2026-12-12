@@ -13,12 +13,5 @@ count-based likelihood families (Poisson, Negative Binomial, Zero-Inflated,
 Hurdle): centralizes count-specific parameter packing, warm starts, and
 likelihood dispatch. Composed by every count class through the registered
 \code{CountLikelihoodPlumbing} component.
-
-Computes the treatment-effect estimate using the underlying
-  count likelihood model. Concrete subclasses fit a Poisson, negative
-  binomial, zero-inflated, hurdle, or combined likelihood model and cache
-  the treatment coefficient for related
-  \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}
-  p-value and confidence-interval methods.
 }
 \keyword{internal}

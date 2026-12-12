@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-286 (audit ids ds-custom-statistic-44358267779-f1, -f5, -f6):
+# v1.0.6-TODO-207 (audit ids ds-custom-statistic-44358267779-f1, -f5, -f6):
 # InferenceRandCustom's fast randomization path re-added the null shift to every
 # draw additively (y + delta * w), although y_delta had delta removed on the
 # transform_responses scale (log for count/survival, logit for proportion under
@@ -14,7 +14,7 @@ library(EDI)
 # A custom statistic that reproduces a built-in class's statistic must now give
 # that class's draws, p-values and survival CI.
 
-rand_custom_shift_fixture = function(response_type, seed = 5L, n = 60L) {
+rand_custom_shift_fixture = function(response_type, seed = 5L, n = 60L, positive_counts = FALSE) {
 	set.seed(seed)
 	X = data.frame(x1 = rnorm(n))
 	d = DesignFixedBernoulli$new(n = n, response_type = response_type, verbose = FALSE)
@@ -27,7 +27,9 @@ rand_custom_shift_fixture = function(response_type, seed = 5L, n = 60L) {
 		cz = et > fu
 		d$add_all_subject_responses(ys = ifelse(cz, NA, et), y_Ls = ifelse(cz, fu, NA), y_Rs = ifelse(cz, Inf, NA))
 	} else if (response_type == "count") {
-		d$add_all_subject_responses(rpois(n, exp(1 + 0.5 * w)))
+		y = rpois(n, exp(1 + 0.5 * w))
+		if (positive_counts) y = pmax(1L, y)
+		d$add_all_subject_responses(y)
 	} else if (response_type == "proportion") {
 		d$add_all_subject_responses(plogis(rnorm(n, 0.5 * w)))
 	} else {
@@ -64,15 +66,16 @@ for (response_type in names(rand_custom_shift_cases)) local({
 	case = rand_custom_shift_cases[[rt]]
 	test_that(paste0("InferenceRandCustom nonzero-delta draws and p-values match the built-in class on ", rt), {
 		if (rt == "survival") skip_if_not_installed("survival")
-		fx = rand_custom_shift_fixture(rt)
+		# An explicit log transform requires strictly positive responses.
+		fx = rand_custom_shift_fixture(rt, positive_counts = rt == "count")
 		b = case$builtin()$new(fx$des)
 		cu = InferenceRandCustom$new(fx$des, custom_randomization_statistic_function = case$stat(fx$x1))
 		expect_equal(cu$compute_estimate(), b$compute_estimate(), tolerance = case$tol)
 		b$set_seed(3)
 		perms = b$.__enclos_env__$private$generate_permutations(20L)
-		db = b$approximate_randomization_distribution_beta_hat_T(r = 20L, delta = 0.3,
+		db = edi_test_removed_method(b, "approximate_randomization_distribution_beta_hat_T")(r = 20L, delta = 0.3,
 			transform_responses = case$transform, permutations = perms, show_progress = FALSE)
-		dc = cu$approximate_randomization_distribution_beta_hat_T(r = 20L, delta = 0.3,
+		dc = edi_test_removed_method(cu, "approximate_randomization_distribution_beta_hat_T")(r = 20L, delta = 0.3,
 			transform_responses = case$transform, permutations = perms, show_progress = FALSE)
 		# Before the fix: max |difference| 0.14 (survival), 0.21 (count); proportion
 		# draws left [0, 1] and the statistic errored.
@@ -81,10 +84,49 @@ for (response_type in names(rand_custom_shift_cases)) local({
 		b$set_seed(1)
 		cu$set_seed(1)
 		expect_equal(
-			cu$compute_rand_two_sided_pval(r = 49L, delta = 0.3, show_progress = FALSE),
-			b$compute_rand_two_sided_pval(r = 49L, delta = 0.3, show_progress = FALSE)
+			edi_result_strip(cu$compute_pval(delta = 0.3, procedure = edi_randomization(r = 49L), control = edi_control(show_progress = FALSE))),
+			edi_result_strip(b$compute_pval(delta = 0.3, procedure = edi_randomization(r = 49L, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 		)
 	})
+})
+
+test_that("the default custom count shift preserves zeros and rounds each multiplicative step", {
+	fx = rand_custom_shift_fixture("count")
+	y = fx$des$get_y()
+	y[1L] = 0L
+	fx$des$add_all_subject_responses(y)
+	w = fx$des$get_w()
+	delta = 0.6
+	stat = function(y, w, dead) mean(y[w == 1]) - mean(y[w == 0])
+	inf = InferenceRandCustom$new(fx$des, custom_randomization_statistic_function = stat)
+	set.seed(38)
+	draws = replicate(30L, sample(w))
+	null_counts = round(y / exp(delta * w))
+	reference = apply(draws, 2L, function(assignment) {
+		stat(round(null_counts * exp(delta * assignment)), assignment, NULL)
+	})
+	observed = stat(y, w, NULL)
+	expected = min(1, 2 * (1 + min(sum(reference >= observed), sum(reference <= observed))) / (length(reference) + 1))
+	# v1.1.0-TODO-299 Phase 4 item R2 (DECISION-v1.1.0-TODO-299t (c)): no `shift` argument; the count estimand's
+	# shift is the zero-preserving multiplicative one (1.0.x refused an explicit transform_responses = "log" on a zero
+	# count; the rand_shift_domain predicate allows zeros for a count multiplicative shift).
+	p = edi_result_strip(inf$compute_pval(delta = delta,
+		procedure = edi_randomization(r = ncol(draws), permutations = draws), control = edi_control(show_progress = FALSE)))
+	expect_equal(p, expected)
+	expect_true(get("rand_shift_domain", envir = EDI:::EDI_UNIFIED_PREDICATES)$fn(inf, "multiplicative"))
+})
+
+test_that("custom count and proportion randomization CIs explain the estimand-scale refusal", {
+	topics = c(count = "InferenceCountPoisson", proportion = "InferencePropFractionalLogit")
+	for (response_type in names(topics)) {
+		fx = rand_custom_shift_fixture(response_type)
+		stat = function(y, w, dead) mean(y[w == 1]) - mean(y[w == 0])
+		inf = InferenceRandCustom$new(fx$des, custom_randomization_statistic_function = stat)
+		expect_error(
+			inf$compute_ci(procedure = edi_randomization(r = 41L), control = edi_control(show_progress = FALSE)),
+			paste0("InferenceRandCustom with ", response_type, " responses: .*raw response scale.*[?]", topics[[response_type]])
+		)
+	}
 })
 
 test_that("InferenceRandCustom survival randomization CI matches the built-in Weibull class", {
@@ -101,13 +143,13 @@ test_that("InferenceRandCustom survival randomization CI matches the built-in We
 		mean(log(y[w == 1])) - mean(log(y[w == 0]))
 	})
 	cu_watch$set_seed(1)
-	ci_watch = cu_watch$compute_rand_confidence_interval(r = 39L, show_progress = FALSE)
+	ci_watch = cu_watch$compute_ci(procedure = edi_randomization(r = 39L), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.finite(ci_watch)))
 	expect_gt(seen_min, 0)
 	b$set_seed(1)
 	cu$set_seed(1)
-	ci_b = b$compute_rand_confidence_interval(r = 49L, pval_epsilon = 0.0005, show_progress = FALSE)
-	ci_c = cu$compute_rand_confidence_interval(r = 49L, pval_epsilon = 0.0005, show_progress = FALSE)
+	ci_b = edi_result_strip(b$compute_ci(procedure = edi_randomization(r = 49L, pval_epsilon = 0.0005, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
+	ci_c = edi_result_strip(cu$compute_ci(procedure = edi_randomization(r = 49L, pval_epsilon = 0.0005), control = edi_control(show_progress = FALSE)))
 	expect_true(all(is.finite(ci_c)))
 	# The p-value is a step function of delta, so the two bisections can stop at
 	# different points inside the same flat region.
@@ -127,11 +169,10 @@ test_that("InferenceRandCustom continuous \"none\" stays an additive shift", {
 		wj = perms$w_mat[, j]
 		md(y - 0.5 * w + 0.5 * wj, wj, NULL)
 	}, numeric(1L))
-	got = cu$approximate_randomization_distribution_beta_hat_T(r = 15L, delta = 0.5,
-		transform_responses = "none", permutations = perms, show_progress = FALSE)
+	got = resampled_draws(cu$compute_pval(delta = 0.5, procedure = edi_randomization(r = 15L, permutations = perms), control = edi_control(show_progress = FALSE)))
 	expect_equal(got, expected, tolerance = 1e-12)
 	# Pinned values from before the fix (same seed and r). v1.2.0-TODO-207: no draw is as extreme,
 	# so the smallest two-sided value 2 / (99 + 1); before the observed draw was counted it was 2 / 99.
 	cu$set_seed(1)
-	expect_equal(cu$compute_rand_two_sided_pval(r = 99L, delta = 0.5, show_progress = FALSE), 2 / 100, tolerance = 1e-12)
+	expect_equal(edi_result_strip(cu$compute_pval(delta = 0.5, procedure = edi_randomization(r = 99L), control = edi_control(show_progress = FALSE))), 2 / 100, tolerance = 1e-12)
 })

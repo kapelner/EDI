@@ -50,7 +50,7 @@ test_that("randomization test correctly rejects ObservationalDesign with a clear
 	des = build_observational_design()
 	inf = InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)
 	expect_error(
-		inf$compute_rand_two_sided_pval(r = 21),
+		inf$compute_pval(procedure = edi_randomization(r = 21)),
 		"Randomization inference is not available for this design"
 	)
 })
@@ -59,7 +59,7 @@ test_that("bootstrap randomization test (BRT) correctly rejects ObservationalDes
 	des = build_observational_design()
 	inf = InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)
 	expect_error(
-		inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 21),
+		resampled_draws(inf$compute_pval(procedure = edi_rand_bootstrap(B = 21))),
 		"Bootstrap randomization inference is not available for this design"
 	)
 })
@@ -67,12 +67,12 @@ test_that("bootstrap randomization test (BRT) correctly rejects ObservationalDes
 test_that("plain nonparametric and Bayesian bootstrap remain available for ObservationalDesign", {
 	des = build_observational_design()
 	inf1 = InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)
-	boot_distr = inf1$approximate_bootstrap_distribution_beta_hat_T(B = 21, show_progress = FALSE)
+	boot_distr = resampled_draws(inf1$compute_se(procedure = edi_bootstrap(B = 21), control = edi_control(show_progress = FALSE)))
 	expect_length(boot_distr, 21)
 	expect_true(all(is.finite(boot_distr)))
 
 	inf2 = InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)
-	bayes_distr = inf2$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 21, show_progress = FALSE)
+	bayes_distr = resampled_draws(inf2$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 21), control = edi_control(show_progress = FALSE)))
 	expect_length(bayes_distr, 21)
 	expect_true(all(is.finite(bayes_distr)))
 })

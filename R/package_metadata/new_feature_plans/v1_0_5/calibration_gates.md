@@ -65,14 +65,15 @@ the working tree (`load_all(compile = FALSE)` via `R_PROFILE_USER`) after TODO-1
 
 ## CI fast tier (`.github/workflows/calibration-fast-tier.yml`)
 
-Owner decisions: scheduled monitor, never a required check; red runs are
+Owner decisions: scheduled monitor (until 2026-11-09; now dispatch only), never a required check; red runs are
 triaged by hand; first version opens no issues; exact one-sided binomial tests
 of size > 5% and coverage < 95% (anti-conservative only), Bonferroni
 0.01 / K with K = number of size tests + number of coverage tests; a cell
 accepted as honest small-sample behaviour reopens when it gets materially
 worse than the accepted level.
 
-* Nightly n = 50 and 200 (20 shards); Saturdays n = 1000 (39 shards);
+* Historical (until 2026-11-09; now dispatch only, see "Published monthly study" below): Nightly
+  n = 50 and 200 (20 shards); Saturdays n = 1000 (39 shards);
   `workflow_dispatch` takes ns / reps / groups. 1000 null replicates per cell.
 * `plan_calibration_fast_tier.R` sizes shards from
   `calibration_fast_tier_timings.csv` (single-core seconds per replicate;
@@ -120,6 +121,46 @@ fast tier:
   asymptotic cell vs n_eff against the registry's expected order (noise-aware power-law fit + log-log regression); reported, never gated.
 * Rate-derived gate (v1.0.5 TODO-200, plan `calibration_rate_derived_gate.md`, replaces TODO-192's step schedule): size min(0.10, 0.05 + c n_eff^-a) with the registry's order a (cap reached at n_eff = 50), strict for finite-sample procedures, cap / regular level for unknown rates, one-sided for design mismatch, a gated rate check on `slower` cells; runs in the `analyze` job (the only red is its `Gate verdict` step); each campaign's README is a master page plus sub-pages (TODO-201).
 * Class-major campaigns (v1.0.5 TODO-203, plan `calibration_class_major_campaign_order.md`): a campaign runs null before power, then by response type, class, design, n, then the class's confirmation, so verdicts are final class by class. The screen is Benjamini-Hochberg over all `m_total` tests of the plan (`plan.csv`; a test enters with its p-value when its cell's screening replicates are all in, p = 1 until then), which is monotone, so a flag is never withdrawn and only "not flagged" is provisional; the confirmation level is 0.01 / `m_total`, fixed in advance (a failure is final when made; 5,000 replicates still detect a size of about 0.065). The "largest n" of the unknown-rate rule and the bias flag is the plan's. The README gets a Classes index and one page with a figure per class.
+
+## Two-look null screening prototype
+
+v1.0.7 TODO-14 qualifies stopping on simulated campaigns before changing the live planner. At 500 of 1,000
+screening replicates, stop a null unit only if every eligible test is at least the candidate margin inside
+its adverse-rate bound (rejection for size, noncoverage for coverage). Omit unsupported tests from the
+stop calculation and continue screening when a planned, eligible test has insufficient usable results.
+A stopped test contributes p = 1 to the full planned BH family. Confirmation uses fresh replicates and
+the existing cutoff of 0.01 / the full planned family. Power units keep fixed screening.
+
+From the repository root, run:
+
+```sh
+Rscript R/package_tests/calibration/simulate_calibration_two_look.R /tmp/edi-two-look
+```
+
+The simulation uses 120 paired synthetic campaigns, a full BH family of 129,978, 500 and 1,000
+screening looks, and 5,000 independent confirmation draws. Size and noncoverage are binomial adverse events
+with bounds 0.05, 0.075 or 0.10. The prespecified target is to retain at least 99% of fixed-design detections
+at each stage in scenarios where that stage has at least 80% fixed-design power. Weaker alternatives
+are reported separately. These are synthetic qualification settings, so the work savings describe the simulated mix.
+
+| First-look margin | Synthetic null replicate work saved | Minimum observed detection retention in target scenarios |
+|---|---:|---:|
+| 0.005 | 34.0% | 100% |
+| 0.010 | 28.1% | 100% |
+| 0.015 | 16.9% | 100% |
+
+Select 0.005 for further validation. At that margin the paired simulations lost no detections across the tested
+alternatives. The fixed design itself had roughly 0.8–2.1% screening power for a one-percentage-point excess.
+In the mixed scenarios both designs produced 41 false screens and zero false confirmations. Three of the
+120 separate all-null campaigns had a screen flag under both rules. Every paired two-look flag was also a
+fixed-design flag, as expected when stopped p-values only increase and the BH denominator stays fixed.
+
+The prototype writes `summary.csv`, `power.csv` and `example-screening-estimates.csv`. The last file includes
+`replicates_run`, `stopped`, event counts, the observed rate and the screening p-value. In live campaign reports,
+publish the actual replicate count, metric-specific finite denominator and stopped flag. Label early-stop
+estimates as selected by the screening rule. Use achieved precision for convergence summaries and assess
+selection effects before combining stopped and full-length estimates. Validate the rule with campaign-like
+within-unit dependence, low yields and the short confirmation tier before workflow activation.
 
 ## Findings at build time (2026-10-26)
 

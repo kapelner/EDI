@@ -44,25 +44,25 @@ for (case in todo180_cases) {
 		new_inf = function() suppressWarnings(gen$new(des, model_formula = case$fml, verbose = FALSE))
 
 		inf = new_inf()
-		score_ci = suppressWarnings(inf$compute_score_confidence_interval())
-		lr_ci = suppressWarnings(inf$compute_lik_ratio_confidence_interval())
+		score_ci = suppressWarnings(inf$compute_ci(procedure = edi_asymp(test = "score")))
+		lr_ci = suppressWarnings(inf$compute_ci(procedure = edi_asymp(test = "lik_ratio")))
 		expect_true(all(is.finite(score_ci)))
 		expect_true(all(is.finite(lr_ci)))
 
 		for (d in c(unname(score_ci), 0)) {
-			p_same = suppressWarnings(inf$compute_score_two_sided_pval(d))
-			p_fresh = suppressWarnings(new_inf()$compute_score_two_sided_pval(d))
+			p_same = suppressWarnings(edi_result_strip(inf$compute_pval(delta = d, procedure = edi_asymp(test = "score"))))
+			p_fresh = suppressWarnings(edi_result_strip(new_inf()$compute_pval(delta = d, procedure = edi_asymp(test = "score"))))
 			expect_true(is.finite(p_same))
 			expect_equal(p_same, p_fresh, tolerance = 1e-8)
 		}
 		for (d in c(unname(lr_ci), 0)) {
-			p_same = suppressWarnings(inf$compute_lik_ratio_two_sided_pval(d))
-			p_fresh = suppressWarnings(new_inf()$compute_lik_ratio_two_sided_pval(d))
+			p_same = suppressWarnings(edi_result_strip(inf$compute_pval(delta = d, procedure = edi_asymp(test = "lik_ratio"))))
+			p_fresh = suppressWarnings(edi_result_strip(new_inf()$compute_pval(delta = d, procedure = edi_asymp(test = "lik_ratio"))))
 			expect_true(is.finite(p_same))
 			expect_equal(p_same, p_fresh, tolerance = 1e-8)
 		}
 		# The score CI is a real root of its own test at both endpoints.
-		p_end = vapply(unname(score_ci), function(d) suppressWarnings(new_inf()$compute_score_two_sided_pval(d)), numeric(1))
+		p_end = vapply(unname(score_ci), function(d) suppressWarnings(edi_result_strip(new_inf()$compute_pval(delta = d, procedure = edi_asymp(test = "score")))), numeric(1))
 		expect_true(all(abs(p_end - 0.05) < 0.002))
 	})
 }

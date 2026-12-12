@@ -26,115 +26,12 @@ built from Hodges-Lehmann/Wilcoxon estimators rather than sample means, this
 method is robust to outliers and does not assume a specific parametric
 distribution for the response — but it does not currently support censored
 survival data or incidence (binary) responses (see \code{$initialize()}), and
-its jackknife methods all report explicit non-estimability rather than
-computing a (statistically unreliable) delete-1 jackknife of the
-Hodges-Lehmann functional.
-
-Initialize KK inverse-variance combined Wilcoxon inference
-  and prepare matched/reservoir rank-based components used by
-  \code{\link[EDI:InferenceAllKKWilcoxIVWC]{InferenceAllKKWilcoxIVWC}}.
-  Requires \code{des_obj} to be a KK matching-on-the-fly-capable design
-  (\code{des_obj$is_a_kk_matching_capable()}); errors otherwise. Also
-  rejects \code{response_type = "incidence"} (a message-and-error
-  recommends a compound mean-difference or conditional-logistic estimator
-  instead — rank-based methods are not well suited to binary outcomes)
-  and rejects censored survival data (recommends a restricted-mean or
-  Cox-based method instead, since this estimator has no censoring
-  handling). Legal \code{response_type} values are \code{"continuous"},
-  \code{"count"}, \code{"proportion"}, \code{"survival"} (uncensored
-  only), and \code{"ordinal"}.
-
-Returns the estimated treatment effect: an inverse-variance-weighted
-  compound (IVWC) of two Hodges-Lehmann median-shift estimates.
-
-Computes a \eqn{1-\alpha} level confidence interval for the
-  compound Hodges-Lehmann treatment effect estimator. Although each
-  sub-estimate is itself derived from a non-parametric rank test, the
-  inverse-variance-weighted \strong{combination} \eqn{\hat\beta_T} (see
-  \code{$compute_estimate()} for the full formula) is treated as
-  asymptotically normal, so the interval is
-  \eqn{\hat\beta_T \pm z_{1-\alpha/2}\sqrt{\widehat{\mathrm{Var}}(\hat\beta_T)}}
-  (or a \eqn{t}-based critical value, depending on
-  \code{private$compute_z_or_t_ci_from_s_and_df}'s degrees-of-freedom
-  resolution).
-
-Compute the KK Wilcoxon compound two-sided p-value testing
-  \eqn{H_0: \beta_T = \code{delta}}, from the same asymptotically-normal
-  compound estimate/variance (\eqn{z = (\hat\beta_T -
-  \code{delta})/\widehat{\mathrm{SE}}(\hat\beta_T)}) that
-  \code{$compute_asymp_confidence_interval()} inverts to form its
-  interval — see that method's documentation, and
-  \code{$compute_estimate()}, for the compound Hodges-Lehmann estimator's
-  full formula. Only \code{delta = 0} is currently supported: a non-zero
-  null shift raises an error (when assertions are enabled) rather than
-  testing it, because the underlying Wilcoxon tests' null-shift handling
-  has not been extended to the compound combined estimator. See related
-  simple Wilcoxon behavior in
-  \code{\link[EDI:InferenceAllSimpleWilcox]{InferenceAllSimpleWilcox}}.
-
-Reports the jackknife point-estimate as explicitly
-  non-estimable for this compound Hodges-Lehmann estimator, rather than
-  computing a leave-one-out jackknife. Deletion-based (jackknife)
-  resampling of a Hodges-Lehmann/Wilcoxon-derived statistic is known to
-  behave poorly — the median-of-Walsh-averages functional is not smooth
-  enough for the delete-1 jackknife's linear-approximation machinery to
-  be reliable at the small matched-pair/reservoir sample sizes typical of
-  KK designs, and combining two already-jackknife-unstable sub-estimates
-  compounds the problem. This method exists purely to record that
-  unavailability (via \code{private$cache_nonestimable_estimate()}) rather
-  than silently returning a misleading number; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-  jackknife contract this method participates in.
-
-Reports the jackknife bias-correction estimate as
-  non-estimable for this Wilcoxon compound estimator, for the same
-  reason as \code{$compute_jackknife_estimate()} (the Hodges-Lehmann
-  functional is not smooth enough for the delete-1 jackknife); see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-  jackknife contract.
-
-Reports the jackknife standard error as non-estimable for
-  this Wilcoxon compound estimator, for the same reason as
-  \code{$compute_jackknife_estimate()}; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-  jackknife contract.
-
-Reports the jackknife-Wald p-value as non-estimable here,
-  for the same reason as \code{$compute_jackknife_estimate()}; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-
-Reports the jackknife-Wald confidence interval as
-  non-estimable here, for the same reason as
-  \code{$compute_jackknife_estimate()}; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
+it does not support the jackknife (a delete-1 jackknife of the
+Hodges-Lehmann functional is statistically unreliable): its jackknife methods
+raise an error of class \code{edi_unsupported_procedure_error}.
 }
 \details{
 \strong{Legacy class.} Not fully tested in \code{comprehensive_tests.R}.
-
-For matched pairs, \eqn{\hat\beta_m} is the Hodges-Lehmann
-  estimate from a Wilcoxon \strong{signed-rank} test on the within-pair
-  differences (\code{stats::wilcox.test(diffs, conf.int = TRUE)}'s
-  \code{estimate}, the median of the Walsh averages
-  \eqn{(d_i + d_j)/2}), with normal-model calibrated variance
-  \eqn{(2\pi/3)\operatorname{Var}(\text{Walsh})/m}. For
-  reservoir (unmatched) subjects, \eqn{\hat\beta_r} is the
-  Hodges-Lehmann estimate from a Wilcoxon \strong{rank-sum} test between
-  treated and control reservoir responses (median of all pairwise
-  differences \eqn{y_{T,i} - y_{C,j}}), with normal-model calibrated
-  variance \eqn{\pi\operatorname{Var}(Y_T-Y_C)(n_T+n_C)/(6n_Tn_C)}.
-  When both sub-estimates
-  are usable, the compound estimate is the inverse-variance-weighted
-  combination
-  \deqn{\hat\beta_T = w^* \hat\beta_m + (1-w^*)\, \hat\beta_r, \qquad
-  w^* = \frac{\widehat{\mathrm{Var}}(\hat\beta_r)}{\widehat{\mathrm{Var}}(\hat\beta_r)
-  + \widehat{\mathrm{Var}}(\hat\beta_m)},}
-  with combined variance \eqn{\widehat{\mathrm{Var}}(\hat\beta_r)\,
-  \widehat{\mathrm{Var}}(\hat\beta_m) / (\widehat{\mathrm{Var}}(\hat\beta_r) +
-  \widehat{\mathrm{Var}}(\hat\beta_m))} — the same combination scheme as
-  \code{\link[EDI:InferenceAllKKMeanDiffIVWC]{InferenceAllKKMeanDiffIVWC}},
-  but applied to rank-based rather than mean-based sub-estimates. If
-  only one sub-estimate is usable (e.g. no matched pairs, or a degenerate
-  reservoir), \eqn{\hat\beta_T} falls back to that sub-estimate alone.
 }
 \examples{
 \donttest{
@@ -165,27 +62,22 @@ Hodges, J. L., and Lehmann, E. L. (1963). "Estimates of Location
   \itemize{
     \item \href{#method-InferenceAllKKWilcoxIVWC-initialize}{\code{InferenceAllKKWilcoxIVWC$new()}}
     \item \href{#method-InferenceAllKKWilcoxIVWC-compute_estimate}{\code{InferenceAllKKWilcoxIVWC$compute_estimate()}}
-    \item \href{#method-InferenceAllKKWilcoxIVWC-compute_asymp_confidence_interval}{\code{InferenceAllKKWilcoxIVWC$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceAllKKWilcoxIVWC-compute_asymp_two_sided_pval}{\code{InferenceAllKKWilcoxIVWC$compute_asymp_two_sided_pval()}}
-    \item \href{#method-InferenceAllKKWilcoxIVWC-compute_jackknife_estimate}{\code{InferenceAllKKWilcoxIVWC$compute_jackknife_estimate()}}
-    \item \href{#method-InferenceAllKKWilcoxIVWC-compute_jackknife_bias_estimate}{\code{InferenceAllKKWilcoxIVWC$compute_jackknife_bias_estimate()}}
-    \item \href{#method-InferenceAllKKWilcoxIVWC-compute_jackknife_std_error}{\code{InferenceAllKKWilcoxIVWC$compute_jackknife_std_error()}}
-    \item \href{#method-InferenceAllKKWilcoxIVWC-compute_jackknife_wald_two_sided_pval}{\code{InferenceAllKKWilcoxIVWC$compute_jackknife_wald_two_sided_pval()}}
-    \item \href{#method-InferenceAllKKWilcoxIVWC-compute_jackknife_wald_confidence_interval}{\code{InferenceAllKKWilcoxIVWC$compute_jackknife_wald_confidence_interval()}}
     \item \href{#method-InferenceAllKKWilcoxIVWC-clone}{\code{InferenceAllKKWilcoxIVWC$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -193,20 +85,51 @@ Hodges, J. L., and Lehmann, E. L. (1963). "Estimates of Location
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceAllKKWilcoxIVWC-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllKKWilcoxIVWC-initialize}{}}}
 \subsection{\code{InferenceAllKKWilcoxIVWC$new()}}{
+  Initialize KK inverse-variance combined Wilcoxon inference
+  and prepare matched/reservoir rank-based components used by
+  \code{\link[EDI:InferenceAllKKWilcoxIVWC]{InferenceAllKKWilcoxIVWC}}.
+  Requires \code{des_obj} to be a KK matching-on-the-fly-capable design
+  (\code{des_obj$is_a_kk_matching_capable()}); errors otherwise. Also
+  rejects \code{response_type = "incidence"} (a message-and-error
+  recommends a compound mean-difference or conditional-logistic estimator
+  instead — rank-based methods are not well suited to binary outcomes)
+  and rejects censored survival data (recommends a restricted-mean or
+  Cox-based method instead, since this estimator has no censoring
+  handling). Legal \code{response_type} values are \code{"continuous"},
+  \code{"count"}, \code{"proportion"}, \code{"survival"} (uncensored
+  only), and \code{"ordinal"}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllKKWilcoxIVWC$new(
@@ -230,12 +153,17 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceAllKKWilcoxIVWC-compute_estimate"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllKKWilcoxIVWC-compute_estimate}{}}}
 \subsection{\code{InferenceAllKKWilcoxIVWC$compute_estimate()}}{
+  Returns the estimated treatment effect: an inverse-variance-weighted
+  compound (IVWC) of two Hodges-Lehmann median-shift estimates.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllKKWilcoxIVWC$compute_estimate(estimate_only = FALSE)}
@@ -249,167 +177,35 @@ component variances are still fitted because they determine IVWC weights.}
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllKKWilcoxIVWC-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllKKWilcoxIVWC-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceAllKKWilcoxIVWC$compute_asymp_confidence_interval()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllKKWilcoxIVWC$compute_asymp_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
+  \subsection{Details}{
+    For matched pairs, \eqn{\hat\beta_m} is the Hodges-Lehmann
+  estimate from a Wilcoxon \strong{signed-rank} test on the within-pair
+  differences (\code{stats::wilcox.test(diffs, conf.int = TRUE)}'s
+  \code{estimate}, the median of the Walsh averages
+  \eqn{(d_i + d_j)/2}), with normal-model calibrated variance
+  \eqn{(2\pi/3)\operatorname{Var}(\text{Walsh})/m}. For
+  reservoir (unmatched) subjects, \eqn{\hat\beta_r} is the
+  Hodges-Lehmann estimate from a Wilcoxon \strong{rank-sum} test between
+  treated and control reservoir responses (median of all pairwise
+  differences \eqn{y_{T,i} - y_{C,j}}), with normal-model calibrated
+  variance \eqn{\pi\operatorname{Var}(Y_T-Y_C)(n_T+n_C)/(6n_Tn_C)}.
+  When both sub-estimates
+  are usable, the compound estimate is the inverse-variance-weighted
+  combination
+  \deqn{\hat\beta_T = w^* \hat\beta_m + (1-w^*)\, \hat\beta_r, \qquad
+  w^* = \frac{\widehat{\mathrm{Var}}(\hat\beta_r)}{\widehat{\mathrm{Var}}(\hat\beta_r)
+  + \widehat{\mathrm{Var}}(\hat\beta_m)},}
+  with combined variance \eqn{\widehat{\mathrm{Var}}(\hat\beta_r)\,
+  \widehat{\mathrm{Var}}(\hat\beta_m) / (\widehat{\mathrm{Var}}(\hat\beta_r) +
+  \widehat{\mathrm{Var}}(\hat\beta_m))} — the same combination scheme as
+  \code{\link[EDI:InferenceAllKKMeanDiffIVWC]{InferenceAllKKMeanDiffIVWC}},
+  but applied to rank-based rather than mean-based sub-estimates. If
+  only one sub-estimate is usable (e.g. no matched pairs, or a degenerate
+  reservoir), \eqn{\hat\beta_T} falls back to that sub-estimate alone.
   }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{The confidence level in the computed confidence
-interval is 1 - \code{alpha}. The default is 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllKKWilcoxIVWC-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllKKWilcoxIVWC-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceAllKKWilcoxIVWC$compute_asymp_two_sided_pval()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllKKWilcoxIVWC$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{The null difference to test against. For any
-treatment effect at all this is set to zero (the default).}
-      \item{\code{delta}}{Null treatment-effect value. Default 0.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllKKWilcoxIVWC-compute_jackknife_estimate"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllKKWilcoxIVWC-compute_jackknife_estimate}{}}}
-\subsection{\code{InferenceAllKKWilcoxIVWC$compute_jackknife_estimate()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllKKWilcoxIVWC$compute_jackknife_estimate(unit = "auto")}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllKKWilcoxIVWC-compute_jackknife_bias_estimate"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllKKWilcoxIVWC-compute_jackknife_bias_estimate}{}}}
-\subsection{\code{InferenceAllKKWilcoxIVWC$compute_jackknife_bias_estimate()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllKKWilcoxIVWC$compute_jackknife_bias_estimate(unit = "auto")}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllKKWilcoxIVWC-compute_jackknife_std_error"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllKKWilcoxIVWC-compute_jackknife_std_error}{}}}
-\subsection{\code{InferenceAllKKWilcoxIVWC$compute_jackknife_std_error()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllKKWilcoxIVWC$compute_jackknife_std_error(unit = "auto")}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllKKWilcoxIVWC-compute_jackknife_wald_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllKKWilcoxIVWC-compute_jackknife_wald_two_sided_pval}{}}}
-\subsection{\code{InferenceAllKKWilcoxIVWC$compute_jackknife_wald_two_sided_pval()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllKKWilcoxIVWC$compute_jackknife_wald_two_sided_pval(
-  delta = 0,
-  unit = "auto"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{The null difference to test against. For any
-treatment effect at all this is set to zero (the default).}
-      \item{\code{delta}}{Null treatment-effect value. Default 0.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllKKWilcoxIVWC-compute_jackknife_wald_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllKKWilcoxIVWC-compute_jackknife_wald_confidence_interval}{}}}
-\subsection{\code{InferenceAllKKWilcoxIVWC$compute_jackknife_wald_confidence_interval()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllKKWilcoxIVWC$compute_jackknife_wald_confidence_interval(
-  alpha = 0.05,
-  unit = "auto"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{The confidence level in the computed confidence
-interval is 1 - \code{alpha}. The default is 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
+  \subsection{Returns}{
+    The compound Hodges-Lehmann estimate of the treatment effect, a numeric scalar on
+  the response scale, or \code{NA_real_} when it cannot be estimated.
   }
 }
 

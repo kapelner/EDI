@@ -24,11 +24,11 @@ fx <- function() {
 	inf$num_cores <- 1L
 	list(inf = inf, y = y, w = w, x = X$x)
 }
-pval <- function(f, type, delta = 0) { f$inf$set_testing_type(type); f$inf$compute_asymp_two_sided_pval(delta) }
+pval <- function(f, type, delta = 0) { edi_result_strip(f$inf$compute_pval(delta = delta, procedure = type)) }
 
 test_that("the four testing types are advertised", {
 	f <- fx()
-	expect_true(all(c("wald", "score", "gradient", "lik_ratio") %in% f$inf$get_supported_testing_types()))
+	expect_true(all(c("wald", "score", "gradient", "lik_ratio") %in% edi_test_removed_method(f$inf, "get_supported_testing_types")()))
 })
 
 test_that("null (delta = 0) p-values match the glm Wald, Rao score and LR references", {
@@ -63,14 +63,12 @@ test_that("the LR interval equals the profile-likelihood interval; score and gra
 	f <- fx()
 	g1 <- glm(f$y ~ f$w + f$x, family = binomial())
 	prof <- suppressMessages(confint(g1))[2, ]
-	f$inf$set_testing_type("lik_ratio")
-	ci <- f$inf$compute_asymp_confidence_interval(0.05)
+	ci <- edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio")))
 	expect_equal(unname(ci), unname(prof), tolerance = 1e-3)
 	for (type in c("score", "gradient")) {
-		f$inf$set_testing_type(type)
-		ci <- f$inf$compute_asymp_confidence_interval(0.05)
+		ci <- f$inf$compute_ci(alpha = 0.05, procedure = type)
 		expect_lt(ci[1], ci[2])
-		for (b in ci) expect_equal(f$inf$compute_asymp_two_sided_pval(b), 0.05, tolerance = 1e-3, info = type)
+		for (b in ci) expect_equal(edi_result_strip(f$inf$compute_pval(delta = b, procedure = type)), 0.05, tolerance = 1e-3, info = type)
 		# The interval contains the point estimate.
 		est <- coef(g1)[2]
 		expect_true(ci[1] < est && est < ci[2])

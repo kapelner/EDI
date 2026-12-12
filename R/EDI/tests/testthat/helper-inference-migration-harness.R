@@ -33,6 +33,11 @@ inference_migration_public_methods = function(generator) {
 	current = generator
 	while (!is.null(current)) {
 		public_names = c(public_names, names(current$public_methods) %||% character())
+		# v1.1.0-TODO-299 Phase 4: the procedure methods a capability names are private (`_private`)
+		# (listed under their 1.0.x public names, so a legacy fixture's public surface compares with them)
+		public_names = c(public_names, sub("_private$", "", grep("_private$", names(current$private_methods) %||% character(), value = TRUE)))
+		public_names = c(public_names, intersect(names(current$private_methods) %||% character(),
+			unlist(EDI:::public_methods_for_capability, use.names = FALSE)))
 		current = current$get_inherit()
 	}
 	sort(unique(public_names))
@@ -64,12 +69,13 @@ inference_migration_duplicate_private_owners = function(generator) {
 
 inference_migration_expected_capability_methods = function(class_name) {
 	capabilities = EDI:::get_effective_capabilities(class_name)
-	sort(unique(as.character(unlist(
+	# v1.1.0-TODO-299 Phase 4: listed under their 1.0.x names, as inference_migration_public_methods() does
+	sort(unique(sub("_private$", "", as.character(unlist(
 		EDI:::public_methods_for_capability[
 			intersect(names(EDI:::public_methods_for_capability), capabilities)
 		],
 		use.names = FALSE
-	))))
+	)))))
 }
 
 inference_migration_method_snapshot = function(class_name) {
@@ -197,7 +203,7 @@ inference_migration_expected_warning_classes = c(
 )
 
 inference_migration_call_optional_method = function(obj, method_name, args) {
-	method = obj[[method_name]]
+	method = tryCatch(edi_test_removed_method(obj, method_name), error = function(e) NULL)
 	if (!is.function(method)) {
 		return(list(status = "absent", value = NULL))
 	}
@@ -272,4 +278,23 @@ expect_inference_migration_outputs_equal = function(
 		}
 	}
 	invisible(TRUE)
+}
+
+# Ordinal migration goldens (PO, cauchit, cloglog, adjacent-category). The shared
+# inference_migration_complete_design("ordinal") outcome is a deterministic cut of the covariates, so it is
+# completely separated for every seed and has no finite MLE: a fit there reports only where the optimizer
+# stopped, and the classes warn about separation or drop a covariate. These goldens check legacy == migrated, so
+# they use the same design class, covariates, linear predictor and seed with logistic noise in the outcome, which
+# has a finite MLE for all four links (v1.0.7-TODO-148, DECISION-v1.0.7-TODO-148d).
+inference_migration_ordinal_golden_design = function(n = 32L, seed = 20260817L) {
+	ns = asNamespace("EDI")
+	ns$inference_migration_with_seed(seed, {
+		x = data.frame(x = seq(-1.1, 1.1, length.out = n), z = rep(c(0L, 1L, 1L, 0L), length.out = n))
+		des = DesignSeqOneByOneBernoulli$new(n = n, response_type = "ordinal", verbose = FALSE)
+		ns$inference_migration_add_subjects(des, x)
+		w01 = as.integer(des$.__enclos_env__$private$w == 1L)
+		latent = -0.2 + 0.55 * w01 + 0.25 * x$x - 0.15 * x$z + stats::rlogis(n, scale = 0.5)
+		ns$add_all_subject_responses_seq(des, as.integer(cut(latent, breaks = c(-Inf, -0.5, 0, 0.5, Inf), labels = FALSE)))
+		des
+	})
 }

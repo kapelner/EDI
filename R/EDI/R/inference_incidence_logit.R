@@ -22,9 +22,9 @@ IncidenceLogisticLikelihoodSource = list(
 		#' @param harden                Whether to apply robustness measures.
 		#' @param optimization_alg  Optimization algorithm to use. Default is dispatched via policy.
 		#' @param max_abs_reasonable_coef Cap for reasonable logistic coefficients.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE, optimization_alg = NULL, max_abs_reasonable_coef = 50){
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "incidence")
 				assertFormula(model_formula, null.ok = TRUE)
 			}
 			self$set_optimization_alg(optimization_alg, allow_irls = TRUE)
@@ -47,6 +47,7 @@ IncidenceLogisticLikelihoodSource = list(
 		#'   as nonestimable and returns \code{NA}.
 		#' @param subject_or_block_weights Row weights for the bootstrap sample.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			X_full = private$build_design_matrix()
@@ -136,21 +137,37 @@ IncidenceLogisticLikelihoodSource = list(
 				X_cov = X_data[, intersect(X_cols, colnames(X_data)), drop = FALSE]
 				X = cbind(1, treatment = private$w, X_cov)
 			}
-			res = fast_logistic_regression_cpp(
-				X = X, y = as.numeric(private$y),
-				warm_start_beta = private$get_fit_warm_start_for_length("beta", ncol(X)),
-				smart_cold_start = private$smart_cold_start_default,
-				warm_start_fisher_info = private$get_fit_warm_start_fisher(ncol(X)),
-				estimate_only = TRUE,
-				optimization_alg = private$optimization_alg
-			)
+			fit_observed = function(warm_beta, warm_fisher){
+				fast_logistic_regression_cpp(
+					X = X, y = as.numeric(private$y),
+					warm_start_beta = warm_beta,
+					smart_cold_start = private$smart_cold_start_default,
+					warm_start_fisher_info = warm_fisher,
+					estimate_only = TRUE,
+					optimization_alg = private$optimization_alg
+				)
+			}
+			warm_beta = private$get_fit_warm_start_for_length("beta", ncol(X))
+			warm_fisher = private$get_fit_warm_start_fisher(ncol(X))
+			res = fit_observed(warm_beta, warm_fisher)
+			# v1.0.7-TODO-239: the Fisher matrix a prior compute_estimate() stores
+			# can be near-singular (separated data), and starting from it pushes
+			# the refit past the reasonableness cap, so the randomization p-value
+			# was NA only when the estimate had been computed first. Retry without
+			# that Fisher (the state a fresh object has), then from a cold start.
+			if (!isTRUE(private$is_logistic_fit_reasonable(res)) && !is.null(warm_fisher)){
+				res = fit_observed(warm_beta, NULL)
+			}
+			if (!isTRUE(private$is_logistic_fit_reasonable(res)) && !is.null(warm_beta)){
+				res = fit_observed(NULL, NULL)
+			}
 			if (!isTRUE(private$is_logistic_fit_reasonable(res))){
 				return(NA_real_)
 			}
 			private$set_fit_warm_start(res$b, "beta", fisher = res$fisher_information)
-			# v1.0.6-TODO-189: under a marginal estimand return the g-computed
+			# v1.0.6-TODO-135: under a marginal estimand return the g-computed
 			# functional, the scale compute_estimate() and the reused worker use.
-			estimand = self$get_estimand()
+			estimand = edi_effective_estimand(private)
 			if (identical(estimand, "conditional")) return(as.numeric(res$b[2]))
 			edi_rand_statistic_marginal_point(function() private$logistic_marginal_functional(as.numeric(res$b), X, estimand))
 		},
@@ -165,6 +182,10 @@ IncidenceLogisticLikelihoodSource = list(
 		},
 		supports_fisher_information = function(){
 			TRUE
+		},
+		param_bootstrap_estimate_refit_separated = function(spec, boot_spec){
+			n_extreme = edi_logistic_n_fitted_extreme(spec$X, boot_spec$full_fit$b, eps = 1e-6)
+			isTRUE(n_extreme > 0L) && isTRUE(edi_binary_data_separated(spec$X, boot_spec$worker_data$y))
 		},
 		simulate_under_lik_null = function(spec, delta, null_fit){
 			b_null = as.numeric(null_fit$b)
@@ -266,6 +287,13 @@ IncidenceLogisticLikelihoodSource = list(
 				}
 			)
 		},
+		# v1.1.0-TODO-294 TODO-4: the fit behind edi_wald(se = <"classical", HC, CR>): its C++ sandwich_parts and the
+		# treatment column, for the C++ sandwich engine (edi_unified_wald_glm_sandwich_fit(), helper_robust_sandwich.R).
+		# "classical" is the class's own model-based SE.
+		wald_glm_parts = function(){
+			private$shared(estimate_only = FALSE)
+			edi_wald_glm_parts_from_mod(private, private$cached_mod, classical_variance = edi_wald_glm_class_variance(private))
+		},
 		generate_mod = function(estimate_only = FALSE){
 			X_cov = private$get_X()
 			if (is.null(private$logit_X_full_cache) ||
@@ -276,7 +304,7 @@ IncidenceLogisticLikelihoodSource = list(
 				private$logit_X_cov_cache = X_cov
 			}
 			X_full = private$logit_X_full_cache
-			
+
 			if (!private$harden) {
 				ws_args = private$get_backend_warm_start_args(ncol(X_full))
 				if (estimate_only) {
@@ -434,7 +462,7 @@ IncidenceLogisticLikelihoodSource = list(
 #'
 #' \strong{Estimand.} Composes
 #' \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}}
-#' (\code{set_estimand()}/\code{get_estimand()}/\code{get_supported_estimands()}).
+#' (the verbs' \code{estimand} argument, \code{attr(result, "estimand")} and \code{get_supported_estimands()}).
 #' Under the default \code{estimand = "conditional"}, \eqn{\hat\beta_T} is the
 #' log-odds-ratio above. Under \code{estimand = "marginal_mean_diff"}, the
 #' reported quantity is instead the g-computation marginal risk difference
@@ -456,8 +484,8 @@ IncidenceLogisticLikelihoodSource = list(
 #' model's own fitted mean; no separate standardization step beyond the
 #' g-computation average is needed. Standard errors under a marginal estimand
 #' use the delta method against the model's coefficient covariance (degrees
-#' of freedom \code{Inf}); \code{testing_type} is restricted to \code{"wald"}
-#' whenever the estimand is non-conditional (\code{set_testing_type()} errors
+#' of freedom \code{Inf}); only \code{edi_wald()} is available
+#' whenever the estimand is non-conditional (an \code{edi_asymp()} test errors
 #' otherwise). The underlying model fit is identical regardless of estimand —
 #' switching \code{estimand} is a pure post-fit transform, never a refit.
 #'
@@ -467,7 +495,7 @@ IncidenceLogisticLikelihoodSource = list(
 #' standard error, p-value and confidence interval are not meaningful. The class
 #' raises one warning of class \code{edi_logistic_separation_warning} per object
 #' (silent inside resampling), as \code{glm()} does; the returned values are
-#' unchanged. Prefer a likelihood-ratio test (\code{set_testing_type("lik_ratio")}),
+#' unchanged. Prefer a likelihood-ratio test (\code{procedure = edi_asymp(test = "lik_ratio")}),
 #' a randomization test, an exact incidence method, or fewer covariates.
 #'
 #' @references McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
@@ -491,17 +519,16 @@ IncidenceLogisticLikelihoodSource = list(
 #' }
 #' \donttest{
 #' inf$set_seed(1)
-#' inf$compute_lik_ratio_bootstrap_two_sided_pval(delta = 0, B = 9, show_progress = FALSE)
+#' inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = 9))
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @section Subsampling and m-out-of-n:
-#' (v1.0.6-TODO-230.) At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
+#' At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
 #' \emph{degenerate}: a treatment arm with no events or only events, or a (quasi-)separated fit (a fitted probability numerically 0 or 1). Its log odds ratio then sits where the fitter stopped (about \eqn{\pm 20}),
 #' not in the sampling law the pivot estimates, so the draw is \code{NaN} in
-#' \code{approximate_subsampling_distribution_beta_hat_T()} and
-#' \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()} (also with \code{debug = TRUE})
-#' and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8, user-settable since
-#' v1.0.6-TODO-269) of the \code{B} draws are usable (degenerate and failed draws both count against
+#' the \code{resampled_draws()} of the \code{edi_subsampling()} and
+#' \code{edi_bootstrap(m = "auto")} procedures
+#' and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8) of the \code{B} draws are usable (degenerate and failed draws both count against
 #' it), the subsampling / m-out-of-n p-value or interval is \code{NA} with reason
 #' \code{"subsampling_too_few_usable_draws_fraction"} or \code{"m_out_of_n_too_few_usable_draws_fraction"}
 #' and one \code{edi_procedure_na_warning}. The p-value is symmetric: the share of usable pivot draws
@@ -512,6 +539,23 @@ IncidenceLogisticLikelihoodSource = list(
 #' (equal-tailed) one. Null size at \eqn{n = 80} (200 data sets, \code{B = 199}, nominal 0.05, before and
 #' after): Wald 0.060; subsampling 0.000, m-out-of-n 0.000 before and after; the intervals that were \code{NA} from the extreme-interval cap (25\% and 54\% of data sets) are now finite. These tests stay conservative because at \eqn{b = 21} the spread of the subsample log odds ratio is about 1.5 times what the \eqn{\sqrt{b}} scaling assumes. The ordinary bootstrap is the better resampling method for this estimand.
 #' @eval rd_small_sample_section("InferenceIncidLogRegr")
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here \eqn{r_i = y_i - \hat p_i}, the residuals of the logistic fit of
+#' \eqn{Y} on the intercept and covariates; the same for the marginal estimands
+#' (at \eqn{\beta_T = 0} their gradient points along \eqn{\beta_T}).
+#' Under separation (the treatment's maximum-likelihood estimate does not
+#' exist) the null fit still exists, so this p-value stays finite where the
+#' refit statistic is \code{NA}. Units the null fit separates (fitted mean
+#' numerically equal to \eqn{y}) score 0; if every unit is separated the
+#' p-value is 1.
 #' @export
 InferenceIncidLogRegr = define_inference_class(
 	classname = "InferenceIncidLogRegr",
@@ -543,15 +587,18 @@ InferenceIncidLogRegr = define_inference_class(
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval", "compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval", "get_supported_testing_types", "set_testing_type",
 			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_confidence_interval_private",
+			"get_supported_testing_types_private",
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_two_sided_pval_private",
+			"check_testing_type_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"supports_reusable_bootstrap_worker", "supports_likelihood_tests",
 			"generate_mod", "get_likelihood_test_spec",
-			"supports_lik_ratio_param_bootstrap", "simulate_under_lik_null",
+			"supports_lik_ratio_param_bootstrap", "simulate_under_lik_null", "param_bootstrap_estimate_refit_separated",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
 			"create_bootstrap_worker_state", "load_bootstrap_sample_into_worker",
@@ -569,12 +616,11 @@ InferenceIncidLogRegr = define_inference_class(
 	# as every other migrated class this stretch -- Zhang dispatch matters
 	# doubly here since this is an incidence-response class.
 	public = list(
-		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval,
 		#' @description Fits the logistic regression model by maximum
 		#'   likelihood. Under the default \code{estimand = "conditional"},
 		#'   returns \eqn{\hat\beta_T}, the treatment log-odds-ratio. Under
 		#'   \code{estimand = "marginal_mean_diff"}/\code{"marginal_ratio"}
-		#'   (set via \code{set_estimand()}), returns the g-computation
+		#'   (given by the call's \code{estimand} argument), returns the g-computation
 		#'   marginal risk difference/log-risk-ratio instead — see the
 		#'   Estimand paragraph of the class description for the formula. The
 		#'   underlying model fit is identical either way (a pure post-fit
@@ -582,13 +628,16 @@ InferenceIncidLogRegr = define_inference_class(
 		#' @param estimate_only If TRUE, skip standard-error computation and
 		#'   cache only the point estimate; used by randomization and
 		#'   bootstrap resampling paths.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
-			# v1.0.6-TODO-109: warn (once per object, never inside resampling)
+			# v1.0.6-TODO-63: warn (once per object, never inside resampling)
 			# when fitted probabilities are numerically 0 or 1, i.e. the data
 			# are (quasi-)completely separated. Warning only, no numeric change.
 			if (!is.null(private$cached_mod)) edi_warn_logistic_separation_once(self, private, private$cached_mod$X, private$cached_mod$b)
-			estimand = self$get_estimand()
+			estimand = edi_effective_estimand(private)
 			if (estimand %in% c("marginal_mean_diff", "marginal_ratio")) {
 				return(private$compute_marginal_estimand_estimate(estimand, estimate_only = estimate_only))
 			}
@@ -616,60 +665,13 @@ InferenceIncidLogRegr = define_inference_class(
 				}
 			}
 			private$cached_values$beta_hat_T
-		},
-		#' @description Wald confidence interval, dispatched by
-		#'   \code{testing_type} for the conditional estimand (score/gradient/
-		#'   likelihood-ratio/Bartlett available); under a marginal estimand
-		#'   \code{testing_type} is always \code{"wald"} (the only value
-		#'   \code{set_estimand()} permits there), so this always resolves to
-		#'   the delta-method interval. Calls \code{self$compute_estimate()}
-		#'   first (not \code{private$shared()} directly) so the
-		#'   estimand-aware cache is always current regardless of call order.
-		#' @param alpha Two-sided miscoverage rate; the returned interval
-		#'   targets \code{1 - alpha} coverage.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			self$compute_estimate(estimate_only = FALSE)
-			if (private$testing_type == "wald") {
-				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
-					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
-				}
-			}
-			switch(
-				private$testing_type,
-				wald = private$compute_wald_confidence_interval_impl(alpha),
-				score = private$compute_score_confidence_interval_impl(alpha),
-				gradient = private$compute_gradient_confidence_interval_impl(alpha),
-				lik_ratio = private$compute_lik_ratio_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha)
-			)
-		},
-		#' @description Wald two-sided p-value, dispatched by
-		#'   \code{testing_type} exactly as
-		#'   \code{compute_asymp_confidence_interval()}; see that method's
-		#'   description for the marginal-estimand always-Wald note.
-		#' @param delta Null treatment-effect value under the current estimand
-		#'   (conditional log-odds-ratio, or marginal risk difference/
-		#'   log-risk-ratio).
-		compute_asymp_two_sided_pval = function(delta = 0){
-			self$compute_estimate(estimate_only = FALSE)
-			if (private$testing_type == "wald") {
-				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
-					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
-				}
-			}
-			switch(
-				private$testing_type,
-				wald = private$compute_wald_two_sided_pval_impl(delta),
-				score = private$compute_score_two_sided_pval_impl(delta),
-				gradient = private$compute_gradient_two_sided_pval_impl(delta),
-				lik_ratio = private$compute_lik_ratio_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta)
-			)
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-4): the score randomization hook read by
+		# the shared compute_score_rand_pval(). Null fit: logistic regression of y on [1 | X] (no treatment column);
+		# r_i = y_i - expit(eta_i) (C++ incidence_null_unit_scores_cpp()). The same for the marginal estimands.
+		rand_score_residuals = function() count_rand_score_cached(private, "incid_logit", function() incidence_rand_score_glm(private, "logit")),
 		# 2026-08-24 (marginal_estimand_report.md TODO-9): declared directly
 		# on the class (not the IncidenceLogisticLikelihood Source) so this
 		# host-level definition always wins the collision against
@@ -693,7 +695,7 @@ InferenceIncidLogRegr = define_inference_class(
 		# call order.
 		get_standard_error = function(){
 			self$compute_estimate(estimate_only = FALSE)
-			if (!identical(self$get_estimand(), "conditional")) {
+			if (!identical(edi_effective_estimand(private), "conditional")) {
 				return(private$cached_values$s_beta_hat_T)
 			}
 			if (isTRUE(private$supports_information_preference())) {
@@ -755,6 +757,135 @@ InferenceIncidLogRegr = define_inference_class(
 				private$cache_nonestimable_se("logistic_marginal_se_unavailable")
 			}
 			point
+		},
+		compute_rand_two_sided_pval_private = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private,
+		# @description Wald confidence interval, dispatched by
+		#   \code{testing_type} for the conditional estimand (score/gradient/
+		#   likelihood-ratio/Bartlett available); under a marginal estimand
+		#   \code{testing_type} is always \code{"wald"} (the only value
+		#   \code{set_estimand()} permits there), so this always resolves to
+		#   the delta-method interval. Calls \code{self$compute_estimate()}
+		#   first (not \code{private$shared()} directly) so the
+		#   estimand-aware cache is always current regardless of call order.
+		# @param alpha Two-sided miscoverage rate; the returned interval
+		#   targets \code{1 - alpha} coverage.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			self$compute_estimate(estimate_only = FALSE)
+			if (edi_call_testing_type(private) == "wald") {
+				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
+					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
+				}
+			}
+			edi_likelihood_asymp_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha))
+		},
+		# @description Wald two-sided p-value, dispatched by
+		#   \code{testing_type} exactly as
+		#   \code{compute_asymp_confidence_interval()}; see that method's
+		#   description for the marginal-estimand always-Wald note.
+		# @param delta Null treatment-effect value under the current estimand
+		#   (conditional log-odds-ratio, or marginal risk difference/
+		#   log-risk-ratio).
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			self$compute_estimate(estimate_only = FALSE)
+			if (edi_call_testing_type(private) == "wald") {
+				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
+					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
+				}
+			}
+			edi_likelihood_asymp_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta))
 		}
 	)
 )
+
+# ---- v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-4): the incidence classes' score ----
+# randomization statistic. Each model class's private rand_score_residuals() hook (read by the shared
+# InferenceRand$compute_score_rand_pval()) returns the per-unit scores r_i of its treatment coefficient at the null fit,
+# so T(w) = sum_i w_i r_i. The null fit is the class's model with the treatment column removed (every model here has
+# w only in that column), on [1 | X] reduced to full column rank without looking at w (count_rand_score_null_design(),
+# shared with the count family), fitted by the class's own C++ kernel; the per-unit scores are C++
+# (incidence_null_unit_scores_cpp(), kk_clogit_null_unit_scores_cpp(); the linear probability model reuses
+# ols_null_unit_scores_cpp()). Any failure, including an export the loaded EDI.so does not have yet, returns NULL,
+# which the shared method reports as the null fit unavailable (NA with a warning); no R fallback
+# (DECISION-v1.1.0-TODO-300b). Single-index models: at beta_T = 0 the gradient of a marginal estimand (risk difference
+# or log risk ratio of the g-computation means) in the coefficients points along beta_T, so the score is the same for
+# every estimand, the g-computation classes included.
+
+# The null fit of `link` on the w-free null design and its per-unit scores (C++). The class's coefficient cap
+# (max_abs_reasonable_coef) is not applied: a null design that separates y sends some coefficients off to infinity, but
+# the separated units' scores tend to 0 and the others stay at their MLE, so a fit is accepted when it converged or
+# when it is stationary (its own score X_null' r is ~0, the units it cannot fit included); the C++ sets scores below
+# 1e-6 (the separated units, left at rounding level by a fit that stops at finite coefficients) to exactly 0, so a fully
+# separated null fit gives T = 0 for every draw and the p-value 1. detail = TRUE returns the C++ result with the null
+# design and coefficients (used by the tests).
+incidence_rand_score_glm = function(private, link, detail = FALSE) {
+	y = as.numeric(private$y)
+	X0 = count_rand_score_null_design(private, count_rand_score_covariates(private))
+	alg = private$optimization_alg %||% "irls"
+	fit = suppressWarnings(switch(link,
+		logit = fast_logistic_regression_cpp(X = X0, y = y, smart_cold_start = TRUE, estimate_only = TRUE, optimization_alg = alg),
+		probit = fast_probit_regression_cpp(X = X0, y = y, smart_cold_start = TRUE, estimate_only = TRUE, optimization_alg = alg),
+		log = fast_log_binomial_regression_cpp(X = X0, y_r = y, smart_cold_start = TRUE, estimate_only = TRUE),
+		identity = fast_identity_binomial_regression_cpp(X = X0, y_r = y, smart_cold_start = TRUE),
+		poisson = fast_poisson_regression_cpp(X = X0, y = y, smart_cold_start = TRUE, estimate_only = TRUE),
+		stop("incidence_rand_score_glm: unknown link ", link)))
+	b = as.numeric(fit$b)
+	if (length(b) != ncol(X0) || !all(is.finite(b))) return(NULL)
+	out = incidence_null_unit_scores_cpp(link, y, X0, b)
+	stationary = all(abs(as.numeric(out$null_score)) <= 1e-6 * max(1, length(y)))
+	if (!isTRUE(fit$converged) && !stationary) return(NULL)
+	if (!detail) return(as.numeric(out$unit_scores))
+	c(out, list(link = link, X_null = X0, beta = b, converged = isTRUE(fit$converged)))
+}
+
+# The linear probability model (InferenceIncidRiskDiff): r_i = the least-squares residuals of y on the null design,
+# the OLS treatment score up to the factor 1 / sigma^2 (the same for every redraw); C++ ols_null_unit_scores_cpp().
+incidence_rand_score_lpm = function(private) {
+	X0 = count_rand_score_null_design(private, count_rand_score_covariates(private))
+	as.numeric(ols_null_unit_scores_cpp(X0, as.numeric(private$y))$unit_scores)
+}
+
+# InferenceIncidKKCondLogitOneLik: the class's combined model (conditional logistic likelihood of the discordant pairs
+# plus a logistic likelihood of the reservoir, shared covariate coefficients) with beta_T = 0, on the observed pairs
+# written in a fixed orientation (kk_stacked_null_design_cpp(); a discordant pair's conditional likelihood at beta_T =
+# 0 is the same for either orientation, so the fit is w-free), fitted by the class's logistic kernel on the discordant
+# pair rows and the reservoir rows. The layout comes from the design structure (pairs present, unmatched units
+# present), never from the reservoir's arm counts (DECISION-v1.1.0-TODO-300k): reservoir intercept whenever unmatched
+# units exist, no intercept on a pairs-only design. Discordant pair units get +-(y_a - expit(eta_k)), concordant pair
+# units 0, reservoir units y_i - expit(eta_i) (kk_clogit_null_unit_scores_cpp()).
+kk_clogit_rand_score_residuals = function(private, detail = FALSE) {
+	y = as.numeric(private$y)
+	n = length(y)
+	X = private$get_X()
+	X = if (is.null(X) || length(X) == 0L) matrix(numeric(0), nrow = n, ncol = 0L) else as.matrix(X)
+	storage.mode(X) = "double"
+	if (nrow(X) != n) return(NULL)
+	d = kk_stacked_null_design_cpp(y, X, kk_rand_score_pair_ids(private))
+	has_res = d$n_reservoir > 0L
+	Xs = as.matrix(d$X)
+	ua = as.integer(d$unit_a); ub = as.integer(d$unit_b)
+	pair_row = ub > 0L
+	use = !pair_row | (y[ua] != y[pmax(ub, 1L)])
+	y_rows = y[ua]
+	beta = numeric(ncol(Xs))
+	converged = TRUE
+	if (ncol(Xs) > 0L && any(use)) {
+		keep = edi_reduce_preserve_cols(Xs[use, , drop = FALSE], required_cols = if (has_res) 1L else integer(0))$keep
+		Xs = Xs[, sort(unique(c(if (has_res) 1L, keep))), drop = FALSE]
+		fit = suppressWarnings(fast_logistic_regression_cpp(X = Xs[use, , drop = FALSE], y = y_rows[use], smart_cold_start = TRUE,
+			estimate_only = TRUE, optimization_alg = private$optimization_alg %||% "irls"))
+		beta = as.numeric(fit$b)
+		if (length(beta) != ncol(Xs) || !all(is.finite(beta))) return(NULL)
+		converged = isTRUE(fit$converged)
+	}
+	out = kk_clogit_null_unit_scores_cpp(Xs, y, d$unit_a, d$unit_b, beta)
+	if (!converged) {
+		g = if (ncol(Xs) > 0L) crossprod(Xs, as.numeric(out$row_scores)) else 0
+		if (!all(abs(g) <= 1e-6 * max(1, n))) return(NULL)
+	}
+	if (!detail) return(as.numeric(out$unit_scores))
+	c(out, list(X_stack = Xs, beta = beta, design = d, converged = converged))
+}

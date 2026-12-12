@@ -1,4 +1,4 @@
-# v1.0.6-TODO-126: zero-inflated and hurdle count classes on a rank-deficient resample.
+# v1.0.6-TODO-80: zero-inflated and hurdle count classes on a rank-deficient resample.
 # (1) The reusable bootstrap/jackknife worker restored the full-data best_X_colnames /
 #     best_Xzi_colnames on every draw. On a leave-one-block-out draw of a blocking design
 #     whose formula names the strata, the dropped stratum's dummy is constant, the hardened
@@ -78,9 +78,8 @@ for (cls in zero_augmented_rank_deficient_classes) local({
 		expect_zero_augmented_worker_equals_refit(inf, draw)
 	})
 
-	test_that(paste0(cls, ": the public jackknife still says why it returns NA"), {
+	test_that(paste0(cls, ": the public jackknife refuses with the registry's classed error"), {
 		inf = suppressWarnings(get(cls)$new(zero_augmented_strata_design(), verbose = FALSE))
-		expect_warning(se <- inf$compute_jackknife_std_error(unit = "block"), "not supported")
-		expect_true(is.na(se))
+		expect_error(inf$compute_se(procedure = edi_jackknife(unit = "block")), class = "edi_unsupported_procedure_error")
 	})
 })

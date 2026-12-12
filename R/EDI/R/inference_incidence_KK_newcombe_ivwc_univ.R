@@ -1,49 +1,8 @@
-#' KK Newcombe Risk-Difference IVWC Inference for Binary Responses
+#' KK Newcombe risk-difference IVWC component source
 #'
-#' Implements a compound risk-difference estimator for KK designs. It pools a
-#' matched-pair estimate and a reservoir estimate by inverse-variance weighted
-#' combination (IVWC). Despite the class name, the components use Wald
-#' (large-sample) variances, not Newcombe's Wilson-score intervals.
+#' Source list for the KK Newcombe risk-difference IVWC incidence component.
 #'
-#' @details
-#' The matched-pair component is the paired risk difference
-#' \eqn{\hat\theta_1 = \hat p_{10} - \hat p_{01}} over the \eqn{m} matched pairs,
-#' where \eqn{\hat p_{10}} and \eqn{\hat p_{01}} are the proportions of discordant
-#' pairs of each kind, with the Wald variance
-#' \eqn{\hat V_1 = \{\hat p_{10} + \hat p_{01} - (\hat p_{10} - \hat p_{01})^2\} / m}.
-#' The reservoir component treats the unmatched subjects as two independent
-#' binomial samples: \eqn{\hat\theta_2 = \hat p_T - \hat p_C} with
-#' \eqn{\hat V_2 = \hat p_T(1 - \hat p_T)/n_T + \hat p_C(1 - \hat p_C)/n_C}. These
-#' are the simple asymptotic variances of Newcombe (1998), not his Wilson-score
-#' (Method 10) intervals; whether to implement the real Newcombe/Wilson
-#' intervals for the components is open (see v1.0.6-TODO-228). The two estimates are combined by inverse-variance
-#' weighting, \eqn{\hat\theta = w_1 \hat\theta_1 + w_2 \hat\theta_2}, \eqn{w_j =
-#' (1/\hat V_j) / \sum_k (1/\hat V_k)}, with variance
-#' \eqn{\hat V_1 \hat V_2 / (\hat V_1 + \hat V_2)}, the IVWC framework used
-#' throughout the package's KK inference classes; the asymptotic confidence
-#' interval and p-value are Wald z procedures from that combined variance.
-#' \code{likelihood_tier = "none"}: this is a closed-form estimator, not a fitted
-#' likelihood model, so no likelihood-ratio or parametric-bootstrap methods are
-#' exposed. If a design has no matched pairs or no reservoir subjects, or one
-#' component has a zero or non-finite variance, the single usable component is
-#' used directly rather than combined.
-#'
-#' @references Newcombe, R. G. (1998). Interval Estimation for the Difference
-#'   Between Independent Proportions: Comparison of Eleven Methods.
-#'   \emph{Statistics in Medicine}, 17(8), 873-890.
-#'   \doi{10.1002/(SICI)1097-0258(19980430)17:8<873::AID-SIM779>3.0.CO;2-I}
-#'
-#' @examples
-#' \donttest{
-#' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'incidence')
-#' for (i in 1:10) {
-#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
-#' }
-#' seq_des$add_all_subject_responses(rbinom(10, 1, 0.5))
-#' inf = InferenceIncidKKNewcombeRiskDiff$new(seq_des)
-#' inf$compute_estimate()
-#' }
-#' @name InferenceIncidKKNewcombeRiskDiff
+#' @keywords internal
 KKNewcombeRiskDiffIVWCSource = list(
 	public = list(
 		#' @description Initialize KK risk-difference IVWC inference and
@@ -56,15 +15,8 @@ KKNewcombeRiskDiffIVWCSource = list(
 		#'   design's imputed covariates.
 		#' @param verbose Flag for progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL){
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "incidence")
-			}
-			if (should_run_asserts()) {
-				if (!des_obj$is_a_kk_matching_capable()){
-					stop(class(self)[1], " requires a KK matching-on-the-fly design.")
-				}
-			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			# Post-migration super$ is root Inference, so the KK match-structure
 			# setup the old ladder parent used to run (private$m, initial match
@@ -83,12 +35,15 @@ KKNewcombeRiskDiffIVWCSource = list(
 		#'   inverse-variance weighting \eqn{w_j \propto 1/\widehat{\mathrm{Var}}(\hat\theta_j)}
 		#'   (falls back to the single available component when one has zero subjects).
 		#'   Caches intermediate match/reservoir statistics for reuse by
-		#'   \code{compute_asymp_confidence_interval()} and
-		#'   \code{compute_asymp_two_sided_pval()}.
+		#'   \code{compute_ci(procedure = edi_wald())} and
+		#'   \code{compute_pval(procedure = edi_wald())}.
 		#' @param estimate_only If \code{TRUE}, skip caching the variance components
 		#'   needed for inference and return only the point estimate (cheaper for
 		#'   simulation/power-calculation callers that never request a CI or p-value).
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			est = private$cached_values$beta_hat_T
 			if (is.null(est) || length(est) != 1L) NA_real_ else est
@@ -128,7 +83,7 @@ KKNewcombeRiskDiffIVWCSource = list(
 			if (!is.finite(p_t) || !is.finite(p_c)) return(NA_real_)
 			p_t - p_c
 		},
-		# v1.0.6-TODO-217: the Bayesian-bootstrap replicate, formerly the KK compound's
+		# v1.0.6-TODO-158: the Bayesian-bootstrap replicate, formerly the KK compound's
 		# generic fallback (pair differences and reservoir means pooled with the
 		# observed data's w_star, read from a KKstats field this class does not
 		# set). Same estimator as shared_combined(): the weighted matched-pair risk
@@ -213,6 +168,58 @@ KKNewcombeRiskDiffIVWCSource = list(
 	)
 )
 
+#' KK Newcombe Risk-Difference IVWC Inference for Binary Responses
+#'
+#' Implements a compound risk-difference estimator for KK designs. It pools a
+#' matched-pair estimate and a reservoir estimate by inverse-variance weighted
+#' combination (IVWC). Despite the class name, the components use Wald
+#' (large-sample) variances, not Newcombe's Wilson-score intervals.
+#'
+#' @details
+#' The matched-pair component is the paired risk difference
+#' \eqn{\hat\theta_1 = \hat p_{10} - \hat p_{01}} over the \eqn{m} matched pairs,
+#' where \eqn{\hat p_{10}} and \eqn{\hat p_{01}} are the proportions of discordant
+#' pairs of each kind, with the Wald variance
+#' \eqn{\hat V_1 = \{\hat p_{10} + \hat p_{01} - (\hat p_{10} - \hat p_{01})^2\} / m}.
+#' The reservoir component treats the unmatched subjects as two independent
+#' binomial samples: \eqn{\hat\theta_2 = \hat p_T - \hat p_C} with
+#' \eqn{\hat V_2 = \hat p_T(1 - \hat p_T)/n_T + \hat p_C(1 - \hat p_C)/n_C}. These
+#' are the simple asymptotic variances of Newcombe (1998), not his Wilson-score
+#' (Method 10) intervals; whether to implement the real Newcombe/Wilson
+#' intervals for the components is open. The two estimates are combined by inverse-variance
+#' weighting, \eqn{\hat\theta = w_1 \hat\theta_1 + w_2 \hat\theta_2}, \eqn{w_j =
+#' (1/\hat V_j) / \sum_k (1/\hat V_k)}, with variance
+#' \eqn{\hat V_1 \hat V_2 / (\hat V_1 + \hat V_2)}, the IVWC framework used
+#' throughout the package's KK inference classes; the asymptotic confidence
+#' interval and p-value are Wald z procedures from that combined variance.
+#' \code{likelihood_tier = "none"}: this is a closed-form estimator, not a fitted
+#' likelihood model, so no likelihood-ratio or parametric-bootstrap methods are
+#' exposed. If a design has no matched pairs or no reservoir subjects, or one
+#' component has a zero or non-finite variance, the single usable component is
+#' used directly rather than combined.
+#'
+#' \strong{Small reservoirs.} In simulations with 50 subjects, KK designs
+#' often left about five reservoir subjects per treatment arm. The plug-in
+#' reservoir variance can be too small and give the reservoir estimate too
+#' much weight in the combined result. The Wald test then rejected too often
+#' and its confidence interval could undercover. These effects were smaller
+#' in the simulations with 200 subjects.
+#'
+#' @references Newcombe, R. G. (1998). Interval Estimation for the Difference
+#'   Between Independent Proportions: Comparison of Eleven Methods.
+#'   \emph{Statistics in Medicine}, 17(8), 873-890.
+#'   \doi{10.1002/(SICI)1097-0258(19980430)17:8<873::AID-SIM779>3.0.CO;2-I}
+#'
+#' @examples
+#' \donttest{
+#' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'incidence')
+#' for (i in 1:10) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+#' }
+#' seq_des$add_all_subject_responses(rbinom(10, 1, 0.5))
+#' inf = InferenceIncidKKNewcombeRiskDiff$new(seq_des)
+#' inf$compute_estimate()
+#' }
 #' @eval rd_small_sample_section("InferenceIncidKKNewcombeRiskDiff")
 #' @export
 InferenceIncidKKNewcombeRiskDiff = define_inference_class(
@@ -227,6 +234,8 @@ InferenceIncidKKNewcombeRiskDiff = define_inference_class(
 		"KKNewcombeRiskDiffIVWC"
 	),
 	public = list(
+	),
+	private = list(
 		# Pinned from InferenceRandCI (NOT InferenceRand, breaking with the
 		# continuous InferenceAllKKMeanDiffIVWC template): for incidence
 		# responses the RandCI version dispatches to the working Zhang exact
@@ -237,22 +246,22 @@ InferenceIncidKKNewcombeRiskDiff = define_inference_class(
 		# (fix_inference_hierarchy.md, "Asymptotic (Wald) No-Likelihood
 		# Migration"); all Zhang privates arrive via the composed
 		# RandomizationTest/RandomizationCI components.
-		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval
+		compute_rand_two_sided_pval_private = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "none"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
 			# KKCompound chain vs BayesianBootstrap/NonparametricBootstrap chain:
 			# the KK-aware versions win via component ordering (the estimator
 			# component's KKCompound dependency resolves last), matching the
 			# InferenceAllKKMeanDiffIVWC template and old-ladder behavior.
-			"approximate_bootstrap_distribution_beta_hat_T",
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",

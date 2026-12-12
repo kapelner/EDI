@@ -55,7 +55,7 @@ All benchmarks were performed on a synthetic clinical-trial-scale dataset genera
     *   **Count:** Integer outcomes via Poisson or Negative Binomial distributions with an exponential link.
     *   **Proportion:** Continuous outcomes in $(0, 1)$ via a Beta distribution with a logit link.
     *   **Survival:** Exponentially distributed event times with approximately 20% random censoring.
-    *   **Ordinal:** 3-level categorical outcomes generated from the same ordinal construction used elsewhere in the benchmark suite.
+    *   **Ordinal:** Three-level categorical outcomes follow a cumulative logit with cutpoints −1 and 1 in both the standard and matched-pair generators. The v1.0.7 cutpoint correction changes the seeded ordinal data and makes timings from earlier ordinal fixtures incomparable.
 *   **Stratified Cox Exception:** For `InferenceSurvivalStratCoxPHRegr`, the benchmark injects low-cardinality covariates before outcome generation so the row exercises a genuinely stratified Cox fit rather than the unstratified fallback.
 
 ### Methodology

@@ -86,8 +86,8 @@ test_that("quasi-Poisson marginal SE is the plain-Poisson marginal SE times sqrt
 	phi <- summary(glm(y ~ w + x1 + x2, data = data.frame(y, w, X), family = quasipoisson))$dispersion
 	expect_gt(phi, 1.3)
 	for (est in c("marginal_mean_diff", "marginal_ratio")) {
-		q <- mk(InferenceCountQuasiPoisson); q$inf$set_estimand(est); pq <- q$inf$compute_estimate(); se_q <- q$p$get_standard_error()
-		p <- mk(InferenceCountPoisson); p$inf$set_estimand(est); pp <- p$inf$compute_estimate(); se_p <- p$p$get_standard_error()
+		q <- mk(InferenceCountQuasiPoisson); pq <- edi_result_strip(q$inf$compute_estimate(estimand = est)); se_q <- q$p$get_standard_error()
+		p <- mk(InferenceCountPoisson); pp <- edi_result_strip(p$inf$compute_estimate(estimand = est)); se_p <- p$p$get_standard_error()
 		expect_equal(pq, pp, tolerance = 1e-6, info = est)
 		expect_gt(se_q, se_p)
 		expect_equal(se_q / se_p, sqrt(phi), tolerance = 2e-3, info = est)

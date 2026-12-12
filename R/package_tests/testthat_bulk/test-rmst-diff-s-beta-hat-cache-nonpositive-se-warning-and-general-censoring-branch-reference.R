@@ -31,9 +31,9 @@ test_that("with exact times the cached SE equals the kernel's SE of the RMST dif
 })
 
 test_that("SE is available to the asymptotic CI and p-value once cached", {
-	f <- mk("exact"); est <- f$inf$compute_estimate(); se <- f$inf$compute_asymp_confidence_interval(0.1)
+	f <- mk("exact"); est <- f$inf$compute_estimate(); se <- f$inf$compute_ci(alpha = 0.1, procedure = edi_wald())
 	expect_equal(unname(se[2] - se[1]) / 2, qnorm(0.95) * f$p$cached_values$s_beta_hat_T, tolerance = 1e-6)
-	expect_equal(f$inf$compute_asymp_two_sided_pval(0), 2 * pnorm(-abs(est / f$p$cached_values$s_beta_hat_T)), tolerance = 1e-6)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald())), 2 * pnorm(-abs(est / f$p$cached_values$s_beta_hat_T)), tolerance = 1e-6)
 })
 
 test_that("all-censored data give a zero SE from the kernel: a warning is raised and NA is cached", {

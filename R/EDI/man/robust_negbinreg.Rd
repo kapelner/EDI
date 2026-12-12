@@ -31,7 +31,9 @@ the right, callers should order \code{data_obj}'s columns from most to least
 important \emph{a priori}, or accept that this is a best-effort robustness
 measure rather than a principled model-selection procedure.
 }
-\examples{
-dat = data.frame(y = rpois(10, 2), x1 = rnorm(10), x2 = rnorm(10))
-robust_negbinreg(y ~ ., dat)
+\details{
+Deprecated. Use \code{\link{fast_negbin_regression_with_var}} for a
+  matrix-based fit. This helper's backward column-dropping retry remains
+  available until the helper is removed.
 }
+\keyword{internal}

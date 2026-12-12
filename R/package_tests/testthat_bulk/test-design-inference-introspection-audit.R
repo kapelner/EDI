@@ -217,8 +217,8 @@ test_that("run_all_inference(): randomization-dependent sentinels are never fann
 	expect_false(des$supports_randomization_draw())
 
 	suite = InferenceSuite$new(des)
-	res = suite$run_all_inference(screen = TRUE, html = FALSE, plots = FALSE, pdf = FALSE, classes = "InferenceAllSimpleAverageDiff")
-	expect_false(any(res$results_table$method %in% c("rand", "rand_bootstrap")))
+	res = suite$run_all_inference(quantities = c("estimate", "se", "pval"), screen = TRUE, html = FALSE, plots = FALSE, pdf = FALSE, classes = "InferenceAllSimpleAverageDiff")
+	expect_false(any(grepl("^rand", res$results$request)))
 })
 
 # Compute-level layer (per user request, 2026-08-21): the construction-only
@@ -232,40 +232,36 @@ test_that("run_all_inference(): randomization-dependent sentinels are never fann
 # every applicable class here was observed to run past a 280s budget.
 expect_no_silently_masked_capability = function(des, label, methods = c("wald", "exact", "rand")) {
 	suite = InferenceSuite$new(des)
-	res = suite$run_all_inference(screen = TRUE, html = FALSE, plots = FALSE, pdf = FALSE, methods = methods)
-	tbl = res$results_table
+	res = suite$run_all_inference(quantities = c("estimate", "se", "pval"), screen = TRUE, html = FALSE, plots = FALSE, pdf = FALSE, procedures = methods)
+	long = res$results
+	tbl = suite$get_results(wide = TRUE)
 	ok = tbl[tbl$status == "ok", , drop = FALSE]
 	if (nrow(ok) > 0L) {
 		expect_true(all(is.finite(ok$estimate)), info = sprintf("%s: status = 'ok' row(s) with a non-finite estimate", label))
 	}
-	# A row whose `method` names a real requested sentinel and whose
-	# estimate computed fine, yet which produced neither a finite CI bound
-	# nor a p-value, is the signature of a capability that was attempted
-	# and silently degraded (a compute-time stop() swallowed by the suite's
-	# tryCatch) rather than either succeeding or being recognized as
-	# inapplicable up front -- the InferenceIncidExactZhang shape
-	# (2026-08-21: est = 2.17, everything else NA, status "ok").
-	# Deliberately keyed on the *values* (ci_a/ci_b/pval), not on
-	# `ci_method`/`pval_method` being NA: the suite's attempted-label
-	# convention reports the sentinel label in those columns even when the
-	# call itself failed, so a label-based filter misses exactly these rows
-	# (it missed Zhang's, which said ci_method = "exact" with NA bounds).
-	# A row whose NA carries a reason the class recorded itself (TODO-116:
-	# the suite appends "unavailable (<reason>)" to `message`, e.g.
-	# InferenceIncidLogBinomial's "wald_mle_on_parameter_space_boundary"
-	# when one subject is fitted at exp(X b) = 1) is a declared refusal, not
-	# a silent one. A swallowed stop() leaves no such reason (Zhang's row
-	# only said "CI (exact) failed: ..."), so it is still flagged.
-	declared = !is.na(tbl$message) & grepl("unavailable (", tbl$message, fixed = TRUE)
-	suspicious = tbl[
-		!is.na(tbl$method) & tbl$status == "ok" & is.finite(tbl$estimate) &
-			!is.finite(tbl$ci_a) & !is.finite(tbl$ci_b) & !is.finite(tbl$pval) & !declared,
-		, drop = FALSE
-	]
+	# A request whose estimate computed fine, yet whose every p-value / CI call failed without a
+	# recorded reason, is the signature of a capability that was attempted and silently degraded (a
+	# compute-time stop() swallowed) rather than either succeeding or being recognized as inapplicable
+	# up front -- the InferenceIncidExactZhang shape (2026-08-21: est = 2.17, everything else NA,
+	# status "ok"). DECISION-v1.1.0-TODO-299y: each call is its own row, so a recognized refusal is
+	# status "refused" and a call that returned NA with a reason the class recorded (TODO-116, e.g.
+	# InferenceIncidLogBinomial's "wald_mle_on_parameter_space_boundary") is "nonest" with that reason
+	# as its message; an error, or an NA with no recorded reason, is not.
+	bad_call = long$quantity %in% c("pval", "ci") &
+		(long$status == "error" | (long$status == "nonest" & long$message %in% "the call returned a non-finite value"))
+	side = long$quantity %in% c("pval", "ci")
+	gid = EDI:::run_all_inference_long_task_ids(long)
+	task_bad = tapply(seq_along(gid), gid, function(ix) {
+		s_ix = ix[side[ix]]
+		est = ix[long$quantity[ix] == "estimate"]
+		length(s_ix) > 0L && all(bad_call[s_ix]) && length(est) == 1L && long$status[est] == "ok" && is.finite(long$value[est])
+	})
+	bad_ids = as.integer(names(task_bad)[task_bad])
+	suspicious = long[gid %in% bad_ids & long$quantity == "estimate", , drop = FALSE]
 	expect_identical(
 		nrow(suspicious), 0L,
 		info = sprintf(
-			"%s: %d row(s) attempted a sentinel that produced neither a CI nor a p-value while still status = 'ok' (%s)",
+			"%s: %d request(s) attempted a procedure that produced neither a CI nor a p-value while still status = 'ok' (%s)",
 			label, nrow(suspicious), paste(unique(suspicious$inference_class), collapse = ", ")
 		)
 	)

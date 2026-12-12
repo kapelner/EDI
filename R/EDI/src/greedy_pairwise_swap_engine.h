@@ -23,24 +23,64 @@
 //     proof, not a mechanical refactor, and a wrong bound would silently
 //     prune away real improving swaps rather than erroring).
 //
-// Both variants converge to the identical local optimum a full unpruned
-// scan would (pruning only skips pairs provably no better than the current
-// best, never an unexplored better one), so this refactor changes running
-// time, not the objective value reached for a fixed initial allocation.
+// Both variants choose the same swap for a given allocation, including the
+// subject-index rule for swaps tied within numerical tolerance.
 // RNG streams for the *initial* allocation are unaffected either way, since
 // this header only implements the post-initialization swap search.
 
 #include <vector>
 #include <algorithm>
-#include "RNG.h"
+#include <limits>
+#include <utility>
+#include "design_objective_tolerance.h"
 
 namespace edi_search {
 
-// Runs Objective's swap search to a strict local optimum: each round scans
-// every (treated, control) pair, applies the single globally best improving
-// swap (delta < -epsilon), and repeats until no swap improves. `treated`/
-// `control` are updated in place to reflect the final allocation's index
-// partition.
+// Find the numerical minimum first. Pairwise "within tolerance" comparisons
+// are not transitive; revisit a round only when it has a near tie, then pick
+// the lexicographically first (treated subject, control subject) in the window.
+template <typename Scan>
+inline std::pair<int, int> best_improving_swap(
+	const std::vector<int>& treated, const std::vector<int>& control,
+	double epsilon, Scan scan
+) {
+	const double improvement_limit = -std::max(epsilon, objective_relative_tolerance);
+	std::pair<int, int> best{-1, -1};
+	double best_delta = improvement_limit;
+	double runner_up = std::numeric_limits<double>::infinity();
+	const auto cutoff = [&]() { return std::min(improvement_limit, objective_tie_upper(best_delta)); };
+	scan(cutoff, [&](int ti, int ci, double delta) {
+		if (delta < best_delta) {
+			runner_up = best.first >= 0 ? best_delta : runner_up;
+			best_delta = delta;
+			best = {ti, ci};
+		} else if (delta < improvement_limit && delta < runner_up) {
+			runner_up = delta;
+		}
+	});
+	if (best.first >= 0 && runner_up <= cutoff()) {
+		scan(cutoff, [&](int ti, int ci, double delta) {
+			if (delta < improvement_limit && delta <= cutoff() &&
+			    std::pair{treated[ti], control[ci]} < std::pair{treated[best.first], control[best.second]}) {
+				best = {ti, ci};
+			}
+		});
+	}
+	return best;
+}
+
+template <typename Objective>
+inline void apply_improving_swap(Objective& obj, std::vector<int>& treated,
+	std::vector<int>& control, std::pair<int, int> choice) {
+	int& i = treated[choice.first];
+	int& j = control[choice.second];
+	obj.apply_swap(i, j);
+	std::swap(i, j);
+}
+
+// Each round scans every (treated, control) pair and applies the chosen swap
+// until no improvement exceeds the tolerance. The vectors retain the final
+// allocation's index partition.
 //
 // Objective must expose:
 //   double delta(int i, int j) const   -- f(swap i<->j) - f(current);
@@ -54,31 +94,17 @@ inline void exhaustive_best_improvement_search(
 	std::vector<int>& control,
 	double epsilon = 0.0
 ) {
-	bool improved = true;
-	while (improved) {
-		improved = false;
-		double best_delta = -epsilon;
-		int best_ti = -1, best_ci = -1;
+	const auto scan = [&](const auto&, const auto& visit) {
 		for (int ti = 0; ti < static_cast<int>(treated.size()); ti++) {
-			const int i = treated[static_cast<std::size_t>(ti)];
 			for (int ci = 0; ci < static_cast<int>(control.size()); ci++) {
-				const int j = control[static_cast<std::size_t>(ci)];
-				const double d = obj.delta(i, j);
-				if (d < best_delta) {
-					best_delta = d;
-					best_ti = ti;
-					best_ci = ci;
-					improved = true;
-				}
+				visit(ti, ci, obj.delta(treated[ti], control[ci]));
 			}
 		}
-		if (improved) {
-			const int i = treated[static_cast<std::size_t>(best_ti)];
-			const int j = control[static_cast<std::size_t>(best_ci)];
-			obj.apply_swap(i, j);
-			treated[static_cast<std::size_t>(best_ti)] = j;
-			control[static_cast<std::size_t>(best_ci)] = i;
-		}
+	};
+	while (true) {
+		const auto choice = best_improving_swap(treated, control, epsilon, scan);
+		if (choice.first < 0) break;
+		apply_improving_swap(obj, treated, control, choice);
 	}
 }
 
@@ -117,48 +143,32 @@ inline void exhaustive_best_improvement_search_pruned(
 	std::vector<int>& control,
 	double epsilon = 0.0
 ) {
-	bool improved = true;
-	while (improved) {
-		improved = false;
-		double best_delta = -epsilon;
-		int best_ti = -1, best_ci = -1;
-
-		std::sort(treated.begin(), treated.end(), [&](int a, int b) {
+	if (treated.empty() || control.empty()) return;
+	while (true) {
+		std::stable_sort(treated.begin(), treated.end(), [&](int a, int b) {
 			return obj.outer_bound(a) < obj.outer_bound(b);
 		});
-		std::sort(control.begin(), control.end(), [&](int a, int b) {
+		std::stable_sort(control.begin(), control.end(), [&](int a, int b) {
 			return obj.inner_bound(a) < obj.inner_bound(b);
 		});
 
 		const double inner_bound_min = obj.inner_bound(control.front());
 
-		for (int ti = 0; ti < static_cast<int>(treated.size()); ti++) {
-			const int i = treated[static_cast<std::size_t>(ti)];
-			const double outer_i = obj.outer_bound(i);
-			if (outer_i + inner_bound_min >= obj.prune_threshold(best_delta)) break;
-
-			for (int ci = 0; ci < static_cast<int>(control.size()); ci++) {
-				const int j = control[static_cast<std::size_t>(ci)];
-				const double inner_j = obj.inner_bound(j);
-				if (outer_i + inner_j >= obj.prune_threshold(best_delta)) break;
-
-				const double d = obj.delta(i, j);
-				if (d < best_delta) {
-					best_delta = d;
-					best_ti = ti;
-					best_ci = ci;
-					improved = true;
+		const auto scan = [&](const auto& cutoff, const auto& visit) {
+			for (int ti = 0; ti < static_cast<int>(treated.size()); ti++) {
+				const int i = treated[ti];
+				const double outer_i = obj.outer_bound(i);
+				if (outer_i + inner_bound_min > obj.prune_threshold(cutoff())) break;
+				for (int ci = 0; ci < static_cast<int>(control.size()); ci++) {
+					const int j = control[ci];
+					if (outer_i + obj.inner_bound(j) > obj.prune_threshold(cutoff())) break;
+					visit(ti, ci, obj.delta(i, j));
 				}
 			}
-		}
-
-		if (improved) {
-			const int i = treated[static_cast<std::size_t>(best_ti)];
-			const int j = control[static_cast<std::size_t>(best_ci)];
-			obj.apply_swap(i, j);
-			treated[static_cast<std::size_t>(best_ti)] = j;
-			control[static_cast<std::size_t>(best_ci)] = i;
-		}
+		};
+		const auto choice = best_improving_swap(treated, control, epsilon, scan);
+		if (choice.first < 0) break;
+		apply_improving_swap(obj, treated, control, choice);
 	}
 }
 

@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-165 (follow-up of v1.0.6-TODO-136 / -145): the randomization-bootstrap CI's own NA
+# v1.0.6-TODO-113 (follow-up of v1.0.6-TODO-90 / v1.0.6-TODO-97): the randomization-bootstrap CI's own NA
 # returns (every missing_ci() reason, including rand_bootstrap_ci_bisection_failed and
 # rand_bootstrap_ci_closed_form_unavailable) and the Bayesian-bootstrap BCa p-value's
 # bayesian_bootstrap_bca_pvalue_unavailable used to return a silent NA. Each now warns once
@@ -42,7 +42,7 @@ expect_one_rb_ci_warning = function(res, reason){
 	expect_true(all(is.na(res$value)))
 }
 
-rb_ci = function(inf, ...) inf$compute_rand_bootstrap_confidence_interval(B = 51, show_progress = FALSE, ...)
+rb_ci = function(inf, ...) edi_test_removed_method(inf, "compute_rand_bootstrap_confidence_interval")(B = 51, show_progress = FALSE, ...)
 
 test_that("rand-bootstrap CI with too few finite null draws warns once", {
 	des = make_cont_design()
@@ -121,7 +121,7 @@ test_that("Bayesian-bootstrap BCa p-value that is unavailable warns once", {
 	priv = inf$.__enclos_env__$private
 	stub_method(inf, "approximate_bayesian_bootstrap_distribution_beta_hat_T", function(B = 501, ...) rnorm(B, 1))
 	stub_method(priv, "pval_bayesian_bca", function(...) stop("stub failure"))
-	res = collect_na_warnings(inf$compute_bayesian_bootstrap_two_sided_pval(B = 51, type = "bca", show_progress = FALSE))
+	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 51, type = "bca"), control = edi_control(show_progress = FALSE))))
 	expect_length(res$na, 1L)
 	expect_identical(res$na[[1L]]$procedure, "Bayesian bootstrap p-value")
 	expect_identical(res$na[[1L]]$reason, "bayesian_bootstrap_bca_pvalue_unavailable")
@@ -131,7 +131,7 @@ test_that("Bayesian-bootstrap BCa p-value that is unavailable warns once", {
 	priv = inf$.__enclos_env__$private
 	stub_method(inf, "approximate_bayesian_bootstrap_distribution_beta_hat_T", function(B = 501, ...) rnorm(B, 1))
 	stub_method(priv, "pval_bayesian_bca", function(...) NA_real_)
-	res = collect_na_warnings(inf$compute_bayesian_bootstrap_two_sided_pval(B = 51, type = "bca", show_progress = FALSE))
+	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 51, type = "bca"), control = edi_control(show_progress = FALSE))))
 	expect_length(res$na, 1L)
 	expect_identical(res$na[[1L]]$reason, "bayesian_bootstrap_bca_pvalue_unavailable")
 	expect_true(is.na(res$value))
@@ -142,7 +142,7 @@ test_that("Bayesian-bootstrap BCa NA that already warned (boundary) does not war
 	inf = InferenceAllSimpleAverageDiff$new(des)
 	stub_method(inf, "approximate_bayesian_bootstrap_distribution_beta_hat_T", function(B = 501, ...) rnorm(B, 1))
 	# B = 51: the nominal BCa tail sits on the extreme draws, which already warns (boundary class)
-	res = collect_na_warnings(inf$compute_bayesian_bootstrap_two_sided_pval(B = 51, type = "bca", show_progress = FALSE))
+	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 51, type = "bca"), control = edi_control(show_progress = FALSE))))
 	expect_true(is.na(res$value))
 	expect_length(res$na, 0L)
 	expect_true(any(vapply(res$all, inherits, logical(1), "edi_bootstrap_bca_boundary_warning")))

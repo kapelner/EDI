@@ -20,8 +20,8 @@ log-likelihood at the MLE), the usual choice for Wald inference (Efron
 and Hinkley 1978) and what \code{MASS::polr()} and
 \code{ordinal::clm()} report; for a canonical-link GLM (logistic,
 Poisson) the observed and expected information coincide, so it is also
-what \code{glm()} reports. The information preference set with
-\code{set_information_preference()} affects only score (Rao) tests and
+what \code{glm()} reports. The information preference (the
+\code{information} argument of \code{edi_asymp()}) affects only score (Rao) tests and
 score confidence intervals; \code{"fisher"} (expected information) is
 the default there where the class supports it, \code{"observed"}
 otherwise. Exceptions: \code{InferenceIncidProbitRegr} exposes only the
@@ -42,27 +42,7 @@ information." \emph{Biometrika}, 65(3), 457-483. \doi{10.1093/biomet/65.3.457}
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-InferenceAsympLik-compute_asymp_confidence_interval}{\code{InferenceAsympLik$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceAsympLik-compute_asymp_two_sided_pval}{\code{InferenceAsympLik$compute_asymp_two_sided_pval()}}
-    \item \href{#method-InferenceAsympLik-set_testing_type}{\code{InferenceAsympLik$set_testing_type()}}
-    \item \href{#method-InferenceAsympLik-set_information_preference}{\code{InferenceAsympLik$set_information_preference()}}
-    \item \href{#method-InferenceAsympLik-get_testing_type}{\code{InferenceAsympLik$get_testing_type()}}
-    \item \href{#method-InferenceAsympLik-get_information_preference}{\code{InferenceAsympLik$get_information_preference()}}
     \item \href{#method-InferenceAsympLik-get_information_source_used}{\code{InferenceAsympLik$get_information_source_used()}}
-    \item \href{#method-InferenceAsympLik-get_supported_testing_types}{\code{InferenceAsympLik$get_supported_testing_types()}}
-    \item \href{#method-InferenceAsympLik-get_supported_information_preferences}{\code{InferenceAsympLik$get_supported_information_preferences()}}
-    \item \href{#method-InferenceAsympLik-compute_score_two_sided_pval}{\code{InferenceAsympLik$compute_score_two_sided_pval()}}
-    \item \href{#method-InferenceAsympLik-compute_score_confidence_interval}{\code{InferenceAsympLik$compute_score_confidence_interval()}}
-    \item \href{#method-InferenceAsympLik-compute_lik_ratio_two_sided_pval}{\code{InferenceAsympLik$compute_lik_ratio_two_sided_pval()}}
-    \item \href{#method-InferenceAsympLik-compute_lik_ratio_confidence_interval}{\code{InferenceAsympLik$compute_lik_ratio_confidence_interval()}}
-    \item \href{#method-InferenceAsympLik-compute_lik_ratio_bartlett_approx_two_sided_pval}{\code{InferenceAsympLik$compute_lik_ratio_bartlett_approx_two_sided_pval()}}
-    \item \href{#method-InferenceAsympLik-compute_lik_ratio_bartlett_approx_confidence_interval}{\code{InferenceAsympLik$compute_lik_ratio_bartlett_approx_confidence_interval()}}
-    \item \href{#method-InferenceAsympLik-compute_lik_ratio_bartlett_exact_two_sided_pval}{\code{InferenceAsympLik$compute_lik_ratio_bartlett_exact_two_sided_pval()}}
-    \item \href{#method-InferenceAsympLik-compute_lik_ratio_bartlett_exact_confidence_interval}{\code{InferenceAsympLik$compute_lik_ratio_bartlett_exact_confidence_interval()}}
-    \item \href{#method-InferenceAsympLik-compute_lik_ratio_bartlett_two_sided_pval}{\code{InferenceAsympLik$compute_lik_ratio_bartlett_two_sided_pval()}}
-    \item \href{#method-InferenceAsympLik-compute_lik_ratio_bartlett_confidence_interval}{\code{InferenceAsympLik$compute_lik_ratio_bartlett_confidence_interval()}}
-    \item \href{#method-InferenceAsympLik-compute_gradient_two_sided_pval}{\code{InferenceAsympLik$compute_gradient_two_sided_pval()}}
-    \item \href{#method-InferenceAsympLik-compute_gradient_confidence_interval}{\code{InferenceAsympLik$compute_gradient_confidence_interval()}}
     \item \href{#method-InferenceAsympLik-clone}{\code{InferenceAsympLik$clone()}}
   }
 }
@@ -73,85 +53,38 @@ information." \emph{Biometrika}, 65(3), 457-483. \doi{10.1093/biomet/65.3.457}
 </details>
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-compute_wald_confidence_interval'><code>InferenceAsymp$compute_wald_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-compute_wald_two_sided_pval'><code>InferenceAsymp$compute_wald_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceJackknife</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-approximate_jackknife_distribution_beta_hat_T'><code>InferenceJackknife$approximate_jackknife_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_bias_estimate'><code>InferenceJackknife$compute_jackknife_bias_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_estimate'><code>InferenceJackknife$compute_jackknife_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_std_error'><code>InferenceJackknife$compute_jackknife_std_error()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_wald_confidence_interval'><code>InferenceJackknife$compute_jackknife_wald_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_wald_two_sided_pval'><code>InferenceJackknife$compute_jackknife_wald_two_sided_pval()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceBayesianBootstrap</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-approximate_bayesian_bootstrap_distribution_beta_hat_T'><code>InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_confidence_interval'><code>InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_two_sided_pval'><code>InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-compute_estimate_with_bootstrap_weights'><code>InferenceBayesianBootstrap$compute_estimate_with_bootstrap_weights()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_ci_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_pval_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_pval_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandBootstrapCI</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-compute_rand_bootstrap_confidence_interval'><code>InferenceRandBootstrapCI$compute_rand_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-get_supported_rand_bootstrap_ci_types'><code>InferenceRandBootstrapCI$get_supported_rand_bootstrap_ci_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandBootstrap</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-approximate_rand_bootstrap_distribution_beta_hat_T'><code>InferenceRandBootstrap$approximate_rand_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-compute_rand_bootstrap_two_sided_pval'><code>InferenceRandBootstrap$compute_rand_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-get_supported_rand_bootstrap_pval_types'><code>InferenceRandBootstrap$get_supported_rand_bootstrap_pval_types()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_m_out_of_n_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_subsampling_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_subsampling_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_confidence_interval'><code>InferenceNonParamBootstrap$compute_subsampling_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_sensitivity'><code>InferenceNonParamBootstrap$compute_subsampling_sensitivity()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_two_sided_pval'><code>InferenceNonParamBootstrap$compute_subsampling_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_ci_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_pval_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_pval_types()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
 </ul>
 </details>
-<details><summary>+ inherited public methods from InferenceRandCI</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_confidence_interval'><code>InferenceRandCI$compute_rand_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_two_sided_pval'><code>InferenceRandCI$compute_rand_two_sided_pval()</code></a></li>
-</ul>
-</details>
 <details><summary>+ inherited public methods from InferenceRand</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-approximate_randomization_distribution_beta_hat_T'><code>InferenceRand$approximate_randomization_distribution_beta_hat_T()</code></a></li>
   <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -159,173 +92,19 @@ information." \emph{Biometrika}, 65(3), 457-483. \doi{10.1093/biomet/65.3.457}
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-initialize'><code>Inference$initialize()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
 </details>}}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAsympLik-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAsympLik-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceAsympLik$compute_asymp_confidence_interval()}}{
-  Computes an asymptotic confidence interval for the treatment
-  effect using the configured likelihood-backed test. Wald intervals use
-  the fitted estimate and standard error; score, likelihood-ratio,
-  gradient, and Bartlett-corrected likelihood-ratio intervals are obtained
-  by inverting the corresponding test. For purely Wald asymptotic dispatch,
-  see \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}. Wald inference always uses the observed information; the
-  information preference (\code{set_information_preference()}) applies to
-  score tests and score confidence intervals only.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$compute_asymp_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A confidence interval.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAsympLik-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAsympLik-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceAsympLik$compute_asymp_two_sided_pval()}}{
-  Computes an asymptotic two-sided p-value for the treatment
-  effect using the configured likelihood-backed test. Depending on
-  \code{testing_type}, this evaluates a Wald, score, likelihood-ratio,
-  gradient, or Bartlett-corrected likelihood-ratio statistic under the
-  null value \code{delta}. For count-specific likelihood families, see
-  \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
-  Wald inference always uses the observed information; the
-  information preference (\code{set_information_preference()}) applies to
-  score tests and score confidence intervals only.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect to test against. Default 0.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The asymptotic p-value.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAsympLik-set_testing_type"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAsympLik-set_testing_type}{}}}
-\subsection{\code{InferenceAsympLik$set_testing_type()}}{
-  Sets the asymptotic testing method used by p-values and CIs.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$set_testing_type(
-  testing_type = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx",
-    "lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx_design_conservative")
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{testing_type}}{One of \code{"wald"}, \code{"score"}, \code{"gradient"}, \code{"lik_ratio"}, \code{"lik_ratio_bartlett_approx"}, \code{"lik_ratio_bartlett_exact"}, or \code{"lik_ratio_bartlett_approx_design_conservative"}.
-The last is offered only by classes that combine a model-based test with a
-design-based Wald test (\code{InferenceCountPoisson},
-\code{InferenceCountKKCondPoissonOneLik},
-\code{InferenceCountKKHurdlePoissonOneLik}): the larger of the
-approximate Bartlett-corrected likelihood-ratio p-value and the design
-Wald p-value, and the union of the two intervals. Each class accepts only
-the types in its \code{get_supported_testing_types()}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The inference object, invisibly.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAsympLik-set_information_preference"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAsympLik-set_information_preference}{}}}
-\subsection{\code{InferenceAsympLik$set_information_preference()}}{
-  Sets the information matrix preference used by score (Rao)
-  tests and score confidence intervals. Wald standard errors, p-values and confidence intervals always
-  use the observed information (the negative Hessian of the
-  log-likelihood at the MLE), the usual choice for Wald inference (Efron
-  and Hinkley 1978) and what \code{MASS::polr()} and
-  \code{ordinal::clm()} report; for a canonical-link GLM (logistic,
-  Poisson) the observed and expected information coincide, so it is also
-  what \code{glm()} reports. The information preference set with
-  \code{set_information_preference()} affects only score (Rao) tests and
-  score confidence intervals; \code{"fisher"} (expected information) is
-  the default there where the class supports it, \code{"observed"}
-  otherwise. Exceptions: \code{InferenceIncidProbitRegr} exposes only the
-  expected information, and the Wald standard errors of
-  \code{InferenceIncidBinomialIdentityRiskDiff} and
-  \code{InferenceIncidLogBinomial} come from their IRLS fits' expected
-  information, as \code{glm()} reports for these non-canonical links.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$set_information_preference(
-  information_preference = c("auto", "fisher", "observed")
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{information_preference}}{One of \code{"auto"}, \code{"fisher"}, or \code{"observed"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The inference object, invisibly.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAsympLik-get_testing_type"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAsympLik-get_testing_type}{}}}
-\subsection{\code{InferenceAsympLik$get_testing_type()}}{
-  Gets the asymptotic testing method used by p-values and CIs.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$get_testing_type()}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAsympLik-get_information_preference"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAsympLik-get_information_preference}{}}}
-\subsection{\code{InferenceAsympLik$get_information_preference()}}{
-  Gets the score-test information matrix preference. Wald inference always uses the observed information; the
-  information preference (\code{set_information_preference()}) applies to
-  score tests and score confidence intervals only.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$get_information_preference()}
-    \if{html}{\out{</div>}}
-  }
-}
-
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceAsympLik-get_information_source_used"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAsympLik-get_information_source_used}{}}}
@@ -339,372 +118,8 @@ the types in its \code{get_supported_testing_types()}.}
     \preformatted{InferenceAsympLik$get_information_source_used()}
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAsympLik-get_supported_testing_types"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAsympLik-get_supported_testing_types}{}}}
-\subsection{\code{InferenceAsympLik$get_supported_testing_types()}}{
-  Gets the asymptotic testing methods supported by this inference object.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$get_supported_testing_types()}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAsympLik-get_supported_information_preferences"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAsympLik-get_supported_information_preferences}{}}}
-\subsection{\code{InferenceAsympLik$get_supported_information_preferences()}}{
-  Gets the information matrix preferences supported by this
-  inference object for score tests and score confidence intervals
-  (\code{"auto"}, plus \code{"observed"} and, where the class has the
-  expected information, \code{"fisher"}). Wald standard errors, p-values and confidence intervals always
-  use the observed information (the negative Hessian of the
-  log-likelihood at the MLE), the usual choice for Wald inference (Efron
-  and Hinkley 1978) and what \code{MASS::polr()} and
-  \code{ordinal::clm()} report; for a canonical-link GLM (logistic,
-  Poisson) the observed and expected information coincide, so it is also
-  what \code{glm()} reports. The information preference set with
-  \code{set_information_preference()} affects only score (Rao) tests and
-  score confidence intervals; \code{"fisher"} (expected information) is
-  the default there where the class supports it, \code{"observed"}
-  otherwise. Exceptions: \code{InferenceIncidProbitRegr} exposes only the
-  expected information, and the Wald standard errors of
-  \code{InferenceIncidBinomialIdentityRiskDiff} and
-  \code{InferenceIncidLogBinomial} come from their IRLS fits' expected
-  information, as \code{glm()} reports for these non-canonical links.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$get_supported_information_preferences()}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAsympLik-compute_score_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAsympLik-compute_score_two_sided_pval}{}}}
-\subsection{\code{InferenceAsympLik$compute_score_two_sided_pval()}}{
-  Computes the score two-sided p-value regardless of configured
-  testing type. The score test evaluates the null-restricted fit and uses
-  the configured information matrix preference (\code{"fisher"} by
-  default where supported); Wald inference always uses the observed
-  information instead. Compare with
-  \code{compute_asymp_two_sided_pval()} for configured-test dispatch.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$compute_score_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAsympLik-compute_score_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAsympLik-compute_score_confidence_interval}{}}}
-\subsection{\code{InferenceAsympLik$compute_score_confidence_interval()}}{
-  Computes the score confidence interval regardless of configured
-  testing type by inverting score-test p-values over candidate treatment
-  effects, each with the configured information matrix preference
-  (\code{"fisher"} by default where supported; Wald inference always
-  uses the observed information). Compare with
-  \code{compute_asymp_confidence_interval()} for configured-test
-  dispatch.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$compute_score_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAsympLik-compute_lik_ratio_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAsympLik-compute_lik_ratio_two_sided_pval}{}}}
-\subsection{\code{InferenceAsympLik$compute_lik_ratio_two_sided_pval()}}{
-  Computes the likelihood-ratio two-sided p-value regardless of
-  configured testing type. This compares unrestricted and null-restricted
-  fits at \code{delta}; subclasses may use a full, partial, quasi-, or
-  composite likelihood as described in
-  \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$compute_lik_ratio_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAsympLik-compute_lik_ratio_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAsympLik-compute_lik_ratio_confidence_interval}{}}}
-\subsection{\code{InferenceAsympLik$compute_lik_ratio_confidence_interval()}}{
-  Computes the likelihood-ratio confidence interval regardless of
-  configured testing type by inverting likelihood-ratio p-values over
-  candidate treatment effects. Compare with score and gradient intervals
-  in this class.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$compute_lik_ratio_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAsympLik-compute_lik_ratio_bartlett_approx_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAsympLik-compute_lik_ratio_bartlett_approx_two_sided_pval}{}}}
-\subsection{\code{InferenceAsympLik$compute_lik_ratio_bartlett_approx_two_sided_pval()}}{
-  Computes the approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio
-two-sided p-value regardless of configured testing type. Returns \code{NA_real_}
-for subclasses that do not implement an approximate Bartlett correction factor.
-
-The approximate Bartlett factor is estimated by Monte Carlo (e.g. the generic
-\code{InferenceParamBootstrap} factor): \code{B} datasets are simulated under
-the null-restricted fit at \code{delta} and refit to approximate
-\code{E[LR | H0]}, the quantity a classical analytic Bartlett correction
-targets exactly. The Monte-Carlo draws are seeded from this object's own
-\code{seed} (see \code{set_seed()}), so repeated calls at the same
-\code{delta} with the same \code{B} are reproducible; there is no separate
-seed argument here.
-
-See \code{compute_lik_ratio_bartlett_exact_two_sided_pval()} for the
-closed-form analytic counterpart (no simulation, no \code{B}).
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$compute_lik_ratio_bartlett_approx_two_sided_pval(
-  delta = 0,
-  B = 99
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-      \item{\code{B}}{Number of Monte-Carlo replicates used to estimate the Bartlett
-factor. Default 99.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAsympLik-compute_lik_ratio_bartlett_approx_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAsympLik-compute_lik_ratio_bartlett_approx_confidence_interval}{}}}
-\subsection{\code{InferenceAsympLik$compute_lik_ratio_bartlett_approx_confidence_interval()}}{
-  Computes the approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio
-confidence interval regardless of configured testing type. Returns
-\code{c(NA_real_, NA_real_)} for subclasses that do not implement an
-approximate Bartlett correction factor.
-
-See \code{compute_lik_ratio_bartlett_approx_two_sided_pval()} for what
-\code{B} controls and how the Monte-Carlo seed is inherited from this
-object's own \code{seed}. Each p-value evaluation during the
-confidence-interval search re-simulates \code{B} replicates, so this can
-be substantially more expensive than the p-value alone.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$compute_lik_ratio_bartlett_approx_confidence_interval(
-  alpha = 0.05,
-  B = 99
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{B}}{Number of Monte-Carlo replicates used to estimate the Bartlett
-factor. Default 99.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAsympLik-compute_lik_ratio_bartlett_exact_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAsympLik-compute_lik_ratio_bartlett_exact_two_sided_pval}{}}}
-\subsection{\code{InferenceAsympLik$compute_lik_ratio_bartlett_exact_two_sided_pval()}}{
-  Computes the exact (closed-form analytic) Bartlett-corrected
-likelihood-ratio two-sided p-value regardless of configured testing type.
-Returns \code{NA_real_} for subclasses that do not implement an exact,
-bespoke analytic Bartlett correction factor. Concrete families opt in
-through \code{get_bartlett_factor_exact()}.
-
-Unlike \code{compute_lik_ratio_bartlett_approx_two_sided_pval()}, this path
-involves no simulation and no Monte-Carlo replicate count.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$compute_lik_ratio_bartlett_exact_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAsympLik-compute_lik_ratio_bartlett_exact_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAsympLik-compute_lik_ratio_bartlett_exact_confidence_interval}{}}}
-\subsection{\code{InferenceAsympLik$compute_lik_ratio_bartlett_exact_confidence_interval()}}{
-  Computes the exact (closed-form analytic) Bartlett-corrected
-likelihood-ratio confidence interval regardless of configured testing type.
-Returns \code{c(NA_real_, NA_real_)} for subclasses that do not implement an
-exact, bespoke analytic Bartlett correction factor.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$compute_lik_ratio_bartlett_exact_confidence_interval(
-  alpha = 0.05
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAsympLik-compute_lik_ratio_bartlett_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAsympLik-compute_lik_ratio_bartlett_two_sided_pval}{}}}
-\subsection{\code{InferenceAsympLik$compute_lik_ratio_bartlett_two_sided_pval()}}{
-  Computes "the best available" Bartlett-corrected likelihood-ratio
-two-sided p-value regardless of configured testing type: uses the exact
-(closed-form analytic) factor if this class implements one, otherwise
-falls back to the approximate (Monte-Carlo) factor. Errors if the class
-supports neither (see \code{supports_bartlett_likelihood_ratio_exact()}/
-\code{supports_bartlett_likelihood_ratio_approx()}).
-
-This is a convenience entry point for callers who want a Bartlett-corrected
-p-value without caring which mechanism produced it. \strong{Because exact and
-approximate factors are computed differently} (deterministic closed form vs.
-seeded Monte-Carlo simulation), \strong{the same call can silently start
-returning different numeric results on a future package version} once a
-family gains an exact implementation where previously only the
-approximate path existed. Callers who need results stable across package
-versions (e.g. for reproducibility or regression tests) should call
-\code{compute_lik_ratio_bartlett_approx_two_sided_pval()} or
-\code{compute_lik_ratio_bartlett_exact_two_sided_pval()} directly instead.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$compute_lik_ratio_bartlett_two_sided_pval(delta = 0, B = 99)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-      \item{\code{B}}{Number of Monte-Carlo replicates, used only when the exact factor
-is unavailable and the approximate factor is used instead. If explicitly
-supplied but the exact factor is used (so \code{B} has no effect), a
-warning is issued; \code{B} left at its default is silently ignored in
-that case. Default 99.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAsympLik-compute_lik_ratio_bartlett_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAsympLik-compute_lik_ratio_bartlett_confidence_interval}{}}}
-\subsection{\code{InferenceAsympLik$compute_lik_ratio_bartlett_confidence_interval()}}{
-  Computes "the best available" Bartlett-corrected likelihood-ratio
-confidence interval regardless of configured testing type: uses the exact
-(closed-form analytic) factor if this class implements one, otherwise
-falls back to the approximate (Monte-Carlo) factor. Errors if the class
-supports neither.
-
-See \code{compute_lik_ratio_bartlett_two_sided_pval()} for the exact-over-approx
-selection rule, the \code{B}-ignored warning behavior, and why callers who
-need version-to-version reproducibility should prefer the explicit
-\code{_approx}/\code{_exact} methods instead.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$compute_lik_ratio_bartlett_confidence_interval(
-  alpha = 0.05,
-  B = 99
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{B}}{Number of Monte-Carlo replicates, used only when the exact factor
-is unavailable and the approximate factor is used instead. Default 99.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAsympLik-compute_gradient_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAsympLik-compute_gradient_two_sided_pval}{}}}
-\subsection{\code{InferenceAsympLik$compute_gradient_two_sided_pval()}}{
-  Computes the gradient two-sided p-value regardless of configured testing type.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$compute_gradient_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAsympLik-compute_gradient_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAsympLik-compute_gradient_confidence_interval}{}}}
-\subsection{\code{InferenceAsympLik$compute_gradient_confidence_interval()}}{
-  Computes the gradient confidence interval regardless of configured testing type.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$compute_gradient_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
+  \subsection{Returns}{
+    A character string (\code{"fisher"}, \code{"observed"} or \code{"legacy"}), or \code{NULL} before any score-test computation.
   }
 }
 

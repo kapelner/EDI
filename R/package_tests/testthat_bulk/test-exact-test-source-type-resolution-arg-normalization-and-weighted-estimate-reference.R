@@ -87,7 +87,7 @@ test_that("exact-only classes clearly reject bootstrap-weighted estimation witho
 	f <- fisher_fx()
 	est <- f$inf$compute_estimate()
 	expect_error(f$inf$compute_estimate_with_bootstrap_weights(rep(1, f$n)),
-		"Bootstrap-weighted estimates are not supported for exact-test inference classes")
+		class = "edi_unsupported_procedure_error")
 	expect_equal(f$inf$compute_estimate(), est)
 	expect_equal(f$p$weighted_refit_depth, 0L)
 
@@ -101,7 +101,7 @@ test_that("exact-only classes clearly reject bootstrap-weighted estimation witho
 		inf <- generator$new(des, verbose = FALSE)
 		before <- inf$compute_estimate()
 		expect_error(inf$compute_estimate_with_bootstrap_weights(rep(1, n), estimate_only = TRUE),
-			"Bootstrap-weighted estimates are not supported for exact-test inference classes")
+			class = "edi_unsupported_procedure_error")
 		expect_equal(inf$compute_estimate(), before)
 		expect_equal(inf$.__enclos_env__$private$weighted_refit_depth, 0L)
 	}

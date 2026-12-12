@@ -132,8 +132,8 @@ motivating heuristic above but, as with any bootstrap test, an asymptotically pi
 statistic improves the level's rate of convergence where the construction is valid.
 
 Users do not instantiate this class directly: every concrete inference class in the
-package inherits from it, so its methods (\code{compute_rand_bootstrap_two_sided_pval},
-\code{approximate_rand_bootstrap_distribution_beta_hat_T}) are available on any
+package inherits from it, so its procedure (\code{compute_pval(procedure = edi_rand_bootstrap())},
+with its draws from \code{resampled_draws()}) is available on any
 inference object. See \code{\link{InferenceRandBootstrapCI}} for the companion
 confidence interval.
 }
@@ -160,7 +160,7 @@ for (i in 1:20) {
 }
 seq_des$add_all_subject_responses(rnorm(20))
 seq_des_inf = InferenceAllSimpleAverageDiff$new(seq_des)
-seq_des_inf$compute_rand_bootstrap_two_sided_pval(B = 101)
+seq_des_inf$compute_pval(procedure = edi_rand_bootstrap(B = 101))
 }
 \references{
 Kallus, N. (2018), "Optimal a priori balance in the design of controlled
@@ -183,7 +183,7 @@ Kallus, N. (2018), "Optimal a priori balance in the design of controlled
   inversion (\code{\link{InferenceRandBootstrapCI}}); it does not resolve the open
   validity question.
 
-Monte Carlo randomization p-value (v1.2.0-TODO-207; see \code{[PhipsonSmyth2010]}
+Monte Carlo randomization p-value (see \code{[PhipsonSmyth2010]}
   in REFERENCES.md): Phipson, B. and Smyth, G. K. (2010). Permutation P-values should never
   be zero: calculating exact P-values when permutations are randomly drawn.
   \emph{Statistical Applications in Genetics and Molecular Biology}, 9(1), Article 39,
@@ -209,56 +209,34 @@ Monte Carlo randomization p-value (v1.2.0-TODO-207; see \code{[PhipsonSmyth2010]
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-InferenceRandBootstrap-get_supported_rand_bootstrap_pval_types}{\code{InferenceRandBootstrap$get_supported_rand_bootstrap_pval_types()}}
-    \item \href{#method-InferenceRandBootstrap-approximate_rand_bootstrap_distribution_beta_hat_T}{\code{InferenceRandBootstrap$approximate_rand_bootstrap_distribution_beta_hat_T()}}
-    \item \href{#method-InferenceRandBootstrap-compute_rand_bootstrap_two_sided_pval}{\code{InferenceRandBootstrap$compute_rand_bootstrap_two_sided_pval()}}
     \item \href{#method-InferenceRandBootstrap-clone}{\code{InferenceRandBootstrap$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_m_out_of_n_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_subsampling_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_subsampling_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_confidence_interval'><code>InferenceNonParamBootstrap$compute_subsampling_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_sensitivity'><code>InferenceNonParamBootstrap$compute_subsampling_sensitivity()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_two_sided_pval'><code>InferenceNonParamBootstrap$compute_subsampling_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_ci_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_pval_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_pval_types()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
 </ul>
 </details>
-<details><summary>+ inherited public methods from InferenceRandCI</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_confidence_interval'><code>InferenceRandCI$compute_rand_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_two_sided_pval'><code>InferenceRandCI$compute_rand_two_sided_pval()</code></a></li>
-</ul>
-</details>
 <details><summary>+ inherited public methods from InferenceRand</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-approximate_randomization_distribution_beta_hat_T'><code>InferenceRand$approximate_randomization_distribution_beta_hat_T()</code></a></li>
   <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -266,256 +244,19 @@ Monte Carlo randomization p-value (v1.2.0-TODO-207; see \code{[PhipsonSmyth2010]
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-initialize'><code>Inference$initialize()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
 </details>}}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceRandBootstrap-get_supported_rand_bootstrap_pval_types"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceRandBootstrap-get_supported_rand_bootstrap_pval_types}{}}}
-\subsection{\code{InferenceRandBootstrap$get_supported_rand_bootstrap_pval_types()}}{
-  Returns the \code{type} values
-  \code{compute_rand_bootstrap_two_sided_pval()} accepts.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceRandBootstrap$get_supported_rand_bootstrap_pval_types()}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceRandBootstrap-approximate_rand_bootstrap_distribution_beta_hat_T"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceRandBootstrap-approximate_rand_bootstrap_distribution_beta_hat_T}{}}}
-\subsection{\code{InferenceRandBootstrap$approximate_rand_bootstrap_distribution_beta_hat_T()}}{
-  Computes the bootstrap randomization null distribution of the test
-  statistic under Fisher's sharp null (shifted by \code{delta}): each draw resamples
-  subject rows with replacement and draws one fresh assignment vector from the design.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceRandBootstrap$approximate_rand_bootstrap_distribution_beta_hat_T(
-  B = 501,
-  delta = 0,
-  transform_responses = "none",
-  show_progress = TRUE,
-  debug = FALSE,
-  bootstrap_type = NULL,
-  rand_bootstrap_draws = NULL,
-  zero_one_logit_clamp = .Machine$double.eps
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{B}}{Number of bootstrap randomization draws. Default 501.}
-      \item{\code{delta}}{The null treatment effect (on the \code{transform_responses}
-scale). Default 0.}
-      \item{\code{transform_responses}}{Type of response transformation used to impose the
-sharp null shift for nonzero \code{delta}. Default "none".}
-      \item{\code{show_progress}}{A flag indicating whether a progress bar should be displayed.}
-      \item{\code{debug}}{If \code{TRUE}, return a list with the distribution values and
-per-iteration diagnostics including error messages, warning messages, counts of each,
-and summary proportions for iterations with errors, warnings, and illegal (non-finite)
-values. Runs serially. Default \code{FALSE}.}
-      \item{\code{bootstrap_type}}{Optional bootstrap-resampling scheme; see
-\code{approximate_bootstrap_distribution_beta_hat_T} for legal values. Default \code{NULL}.}
-      \item{\code{rand_bootstrap_draws}}{Optional pre-generated draws (as returned by the private
-method \code{generate_rand_bootstrap_draws}) enabling common random numbers across
-calls with different \code{delta} values (used by the CI inversion). Default \code{NULL}.}
-      \item{\code{zero_one_logit_clamp}}{Clamping distance from the 0/1 boundaries used by the
-\code{"logit"} response transform: responses are clamped to
-\code{[zero_one_logit_clamp, 1 - zero_one_logit_clamp]} before taking the logit,
-so exact 0 and 1 values stay finite. Default \code{.Machine$double.eps}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    When \code{debug = FALSE} (default), a numeric vector of length \code{B}
-  containing the null-distribution draws. When \code{debug = TRUE}, a list with:
-  \code{values}, \code{errors}, \code{warnings}, \code{num_errors}, \code{num_warnings},
-  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
-  \code{prop_illegal_values}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceRandBootstrap-compute_rand_bootstrap_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceRandBootstrap-compute_rand_bootstrap_two_sided_pval}{}}}
-\subsection{\code{InferenceRandBootstrap$compute_rand_bootstrap_two_sided_pval()}}{
-  Computes a bootstrap randomization two-sided p-value for Fisher's sharp
-  null (shifted by \code{delta}): the observed statistic (actual data, actual \code{w})
-  is compared against the null distribution generated by resampling rows and drawing
-  fresh assignments from the design.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceRandBootstrap$compute_rand_bootstrap_two_sided_pval(
-  B = 501,
-  delta = 0,
-  transform_responses = "none",
-  na.rm = TRUE,
-  show_progress = TRUE,
-  bootstrap_type = NULL,
-  rand_bootstrap_draws = NULL,
-  zero_one_logit_clamp = .Machine$double.eps,
-  type = "percentile",
-  min_fraction_usable_samples = 0.95
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{B}}{Number of bootstrap randomization draws. Default 501.}
-      \item{\code{delta}}{The sharp-null shift of the responses (on the
-\code{transform_responses} scale), not a value of the estimand. Default 0, the null
-of no effect for every class, including ratio estimands (risk ratio 1, log risk ratio
-0); the studentized types center their pivot at the estimand's no-effect value (1 for
-the raw risk-ratio g-computation classes).}
-      \item{\code{transform_responses}}{Type of response transformation for the sharp null shift.
-The default "none" resolves by response type (logit for proportion, log for count
-and survival, identity otherwise), matching \code{compute_rand_two_sided_pval}.}
-      \item{\code{na.rm}}{Remove non-finite null draws. Default \code{TRUE}, subject to
-\code{min_fraction_usable_samples}. With \code{FALSE}, any non-finite null draw (for
-the studentized types: also a missing or non-positive draw standard error) makes the
-p-value \code{NA}, with one \code{edi_bootstrap_nonfinite_na_warning} per object
-(silent inside an outer resampling operation). Under the sequential Monte Carlo
-early-stopping path (\code{brt_mc_control}) only the draws evaluated before stopping
-are checked. With \code{TRUE} that path applies \code{min_fraction_usable_samples}
-(see there).}
-      \item{\code{show_progress}}{A flag indicating whether a progress bar should be displayed.}
-      \item{\code{bootstrap_type}}{Optional bootstrap-resampling scheme; see
-\code{approximate_bootstrap_distribution_beta_hat_T} for legal values. Default \code{NULL}.}
-      \item{\code{rand_bootstrap_draws}}{Optional pre-generated draws for common random numbers
-across \code{delta} values. Default \code{NULL}.}
-      \item{\code{zero_one_logit_clamp}}{Clamping distance from the 0/1 boundaries used by the
-\code{"logit"} response transform: responses are clamped to
-\code{[zero_one_logit_clamp, 1 - zero_one_logit_clamp]} before taking the logit,
-so exact 0 and 1 values stay finite. Default \code{.Machine$double.eps}.}
-      \item{\code{type}}{Test statistic type. \code{"percentile"} (default) uses the raw
-  estimator as the BRT test statistic, giving an asymptotic p-value that inherits
-  the unconditional superpopulation validity of the BRT.
-  \code{"studentized"} divides each null draw's signed deviation from the null by its
-  per-draw standard error and doubles the smaller tail of
-  \eqn{z^0_b = (t^0_b - \delta)/\hat{s}^0_b}; yields asymmetric CI under inversion.
-  \code{"symmetric-percentile-t"} uses the absolute pivot: it counts the draws with
-  \eqn{|t^0_b - \delta|/\hat{s}^0_b \ge |t - \delta|/\hat{s}}, no doubling; CI is symmetric.
-  Every type counts the observed statistic as one of the \eqn{B} finite draws
-  (v1.2.0-TODO-207, Phipson and Smyth 2010): the doubled-tail types
-  (\code{"percentile"}, \code{"smoothed"}, \code{"studentized"}) return
-  \eqn{\min(1, 2(1 + \min(b_{\ge}, b_{\le}))/(1 + B))}{min(1, 2 (1 + min(b_ge, b_le)) / (1 + B))}
-  (smallest \eqn{2/(B + 1)}), and \code{"symmetric-percentile-t"} returns
-  \eqn{(1 + b_{|\cdot|})/(1 + B)}{(1 + b_abs) / (1 + B)}, where \eqn{b_{|\cdot|}}{b_abs}
-  counts the draws with an absolute pivot at least as large (smallest \eqn{1/(B + 1)}).
-  Neither is ever 0.
-  Both SE-based types require the class to expose \code{s_beta_hat_T}; fall back to
-  \code{"percentile"} if the SE is unavailable.
-  \code{"smoothed"} is refused (with an error) for left- or interval-censored survival
-  responses: censored subjects have no exact time to smooth (v1.0.6-TODO-146); use
-  \code{"percentile"} there.
-  \code{"smoothed"} adds kernel noise \eqn{\varepsilon_b \sim N(0, \hat{\sigma}/\sqrt{n})}
-  to each resampled draw before imposing the null shift, reducing discreteness in the
-  null distribution. Supported for real-valued statistics on coded responses and
-  for continuous, count, and survival responses. Categorical or bounded model
-  refits and ordinal Ridit/Jonckheere-Terpstra estimators reject this type because Gaussian noise
-  leaves their response support. For count responses the noisy draw is rounded and
-  floored at zero so it stays on the non-negative integer support the Poisson-family
-  likelihoods require; at the default bandwidth this makes smoothing nearly a no-op
-  for low counts.
-
-  \strong{Theoretical justification.} Order-statistic/rank-based estimators (e.g. the
-  Hodges-Lehmann pseudo-median) take only finitely many values, so their bootstrap/
-  randomization null distribution is a step function; this both coarsens p-values and
-  destabilizes the \code{uniroot}-based \code{delta} search in
-  \code{\link{InferenceRandBootstrapCI}}'s \code{compute_rand_bootstrap_confidence_interval},
-  which assumes an approximately continuous, monotone p-value curve. Restoring continuity
-  by convolving the resampling distribution with a shrinking-bandwidth kernel is the
-  classical "smoothed bootstrap" device: Silverman (1981, "Density ratios, empirical
-  likelihood and cot death", \emph{Applied Statistics} 30(2):142-145) for kernel smoothing
-  of a resampled empirical distribution; Silverman & Young (1987, "The bootstrap: To
-  smooth or not to smooth?", \emph{Biometrika} 74(3):469-479) for applying that smoothing
-  directly to the bootstrap resampling scheme; and Hall, DiCiccio & Romano (1989, "On
-  smoothing and the bootstrap", \emph{Annals of Statistics} 17(2):692-704) for the
-  bandwidth conditions under which smoothing improves, rather than degrades, coverage
-  accuracy.
-
-  \strong{Implementation caveat (ad hoc, not a certified instance of the above).} The
-  bandwidth used here, \eqn{\hat{\sigma}/\sqrt{n}} (the raw SE-of-the-mean scale of the
-  response), is a pragmatic engineering choice, not one derived from or validated against
-  the bandwidth-selection results in the sources above. Those references smooth the
-  \emph{resampling distribution itself} with a bandwidth chosen to trade off bias against
-  variance (often shrinking slower than \eqn{n^{-1/2}}, e.g. \eqn{n^{-1/5}}-type
-  KDE rates); here, noise is instead added directly to each already-resampled response at
-  a fixed \eqn{n^{-1/2}} rate. The bandwidth is not exposed as a parameter and has no
-  zero-noise escape hatch (the only way to disable smoothing is to pick a different
-  \code{type}). Treat it as a discreteness patch that is qualitatively motivated by the
-  literature above, not a certified implementation of it. A true-null simulation (nine
-  continuous and count classes, \code{n = 148}, \code{B = 101}, at least 500 data sets
-  each, smoothed and percentile p-values computed on the same draws) found the two
-  rejecting at the same rate in every class, so smoothing does not change the test's size.
-
-  \strong{Limitation: many covariates per observation.} The \code{"percentile"} and
-  \code{"smoothed"} types use the unstudentized estimator, so their null distribution is
-  only as wide as the refits on resampled rows make it. A resample of \code{n} rows holds
-  only about \eqn{0.63 n} distinct ones, so when the model has many covariates relative
-  to \code{n} each refit overfits and the null distribution comes out too narrow, which
-  makes the test anti-conservative. In the simulation above, \code{InferenceContinOLS}
-  with \code{model_formula = ~ .} (24 columns at \code{n = 148}) rejected 13-14\% at
-  nominal 5\% (the null spread was about 0.71 of the true sampling spread), and
-  \code{InferenceCountPoisson} with \code{~ .} rejected 7.6\%; with \code{~ 1} or few
-  covariates both were nominal, and OLS's Wald test on the same data rejected 4.2\%. Small
-  samples show a milder version of the same effect. With many covariates, prefer
-  \code{type = "studentized"} where the class supports it, a smaller
-  \code{model_formula}, or the class's model-based or randomization (\code{compute_rand_*})
-  tests.
-
-  \strong{Performance.} Every class with a C++ \code{compute_fast_rand_bootstrap_distr}
-  kernel that operates on real-valued responses (Wilcox HL, simple mean difference, OLS,
-  robust regression, CoxPH, Weibull marginal, log-rank, RMST, KM-diff) accepts the smoothing
-  noise directly in its kernel. This only speeds up \code{\link{InferenceRandBootstrapCI}}'s
-  \code{compute_rand_bootstrap_confidence_interval(type = "smoothed")}, since CI inversion
-  pre-materializes one set of fresh assignments up front (common random numbers reused
-  across every \code{delta} evaluated during root-finding) and the fast kernel can engage on
-  each evaluation; measured on \code{InferenceAllSimpleWilcox}, \code{n = 30}, \code{B = 99}:
-  the forced-slow-fallback CI took 25.5s, the fast-kernel CI took 0.5s (about 50x). A
-  \emph{standalone} \code{compute_rand_bootstrap_two_sided_pval(type = "smoothed")} call
-  (no CI inversion) is \strong{not} accelerated by this: it deliberately draws the fresh
-  assignment lazily per replicate (\code{materialize_w = FALSE}), so
-  \code{rand_bootstrap_draw_matrices()} cannot build the matrices the fast kernels need and
-  the R-level fallback still runs regardless of this fix. The two ordinal classes
-  (\code{InferenceOrdinalRidit}, \code{InferenceOrdinalJonckheereTerpstraTest}) still use the
-  slower R-level fallback in every case, because adding continuous Gaussian noise to integer
-  category codes is not statistically meaningful — see the response-type caveat above.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the null draws that must be
-finite when \code{na.rm = TRUE} (for the studentized types: a finite statistic and a
-positive finite standard error). A number in \eqn{[0, 1]}; default \code{0.95},
-which mirrors the 5\% cap on invalid intervals that EDI's coverage calibration
-applies to confidence intervals. Below it the p-value is \code{NA} with the recorded
-reason \code{"rand_bootstrap_too_few_valid_replicates_fraction"} and one
-\code{edi_procedure_na_warning} (silent inside an outer resampling operation). Fewer
-than \code{max(10, 10\%)} finite draws keep the existing reason
-\code{"randomization_too_few_finite_estimates"}. \code{0} turns the check off;
-\code{1} requires every draw. The sequential Monte Carlo early-stopping path
-(\code{brt_mc_control}) does not stop on a prefix of the draws with too few valid
-draws: it draws the next batch, and applies the check to all \code{B} draws when it
-gets there (v1.0.6-TODO-219). A prefix that clears the check can still stop early,
-so a run that stops early never sees the later draws. Not applied inside
-\code{compute_rand_bootstrap_confidence_interval()}, which inverts these p-values
-and has its own failure reasons.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A two-sided p-value.
-  }
-}
-
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceRandBootstrap-clone"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceRandBootstrap-clone}{}}}

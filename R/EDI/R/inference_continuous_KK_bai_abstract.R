@@ -37,6 +37,7 @@ BaiAdjustedTSource = list(
 		#'   combination of the Bai et al
 		#' matched pairs estimate with the reservoir estimate, or just the Bai et al estimate by itself.
 		#'
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, convex_flag = FALSE){
 			if (should_run_asserts()) {
 				if (!check_package_installed("nbpMatching")) {
@@ -77,6 +78,8 @@ BaiAdjustedTSource = list(
 		#'
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			if (is.null(private$cached_values$KKstats)) private$compute_basic_match_data()
 			if (is.null(private$cached_values$KKstats$d_bar)) private$compute_reservoir_and_match_statistics()
 			KKstats = private$cached_values$KKstats
@@ -106,79 +109,6 @@ BaiAdjustedTSource = list(
 					NA_real_
 				}
 			private$cached_values$beta_hat_T
-		},
-		#' @description Computes a 1-alpha level frequentist confidence interval
-		#'
-		#' The interval is a z or t interval built from the closed-form Bai adjusted
-		#' variance of the matched-pair / reservoir estimate. It is asymptotically
-		#' valid and thus approximate for any finite sample size.
-		#'
-		#' @param alpha                                   The confidence level in the computed
-		#'   confidence interval is 1 - \code{alpha}. The default is 0.05.
-		#'
-		#' @return 	A (1 - alpha)-sized frequentist confidence interval for the treatment effect
-		#'
-		#' @examples
-		#' \donttest{
-		#' # (loading the nbpMatching package alone takes a few seconds)
-		#' if (requireNamespace("nbpMatching", quietly = TRUE)) {
-		#'   seq_des = DesignSeqOneByOneKK14$new(n = 20, response_type = "continuous")
-		#'   for (i in 1:20) {
-		#'     seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
-		#'   }
-		#'   seq_des$add_all_subject_responses(rnorm(20))
-		#'   seq_des_inf = InferenceBaiAdjustedTKK14$new(seq_des)
-		#'   seq_des_inf$compute_asymp_confidence_interval()
-		#' }
-		#' }
-		#'
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			if (is.null(private$cached_values$beta_hat_T)){
-			self$compute_estimate()
-			}
-			if (is.null(private$cached_values$s_beta_hat_T)){
-			private$shared()
-			}
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Compute the Bai-adjusted two-sided p-value for the treatment
-		#'   effect using the matched-design adjusted statistic. See related
-		#'   \code{\link[EDI:InferenceBaiAdjustedTKK14]{InferenceBaiAdjustedTKK14}}
-		#'   methods.
-		#'
-		#' @param delta   The null difference to test against. To test for any treatment
-		#'   effect at all, set this to zero (the default).
-		#'
-		#' @return 	The approximate frequentist p-value
-		#'
-		#' @examples
-		#' \donttest{
-		#' # (loading the nbpMatching package alone takes a few seconds)
-		#' if (requireNamespace("nbpMatching", quietly = TRUE)) {
-		#'   seq_des = DesignSeqOneByOneKK14$new(n = 20, response_type = "continuous")
-		#'   for (i in 1:20) {
-		#'     seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
-		#'   }
-		#'   seq_des$add_all_subject_responses(rnorm(20))
-		#'   seq_des_inf = InferenceBaiAdjustedTKK14$new(seq_des)
-		#'   seq_des_inf$compute_asymp_two_sided_pval()
-		#' }
-		#' }
-		#'
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			if (is.null(private$cached_values$beta_hat_T)){
-			self$compute_estimate()
-			}
-			if (is.null(private$cached_values$s_beta_hat_T)){
-			private$shared()
-			}
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	private = list(
@@ -317,6 +247,81 @@ BaiAdjustedTSource = list(
 			}
 			private$cached_values$halves = halves
 			halves
+		},
+		# @description Computes a 1-alpha level frequentist confidence interval
+		#
+		# The interval is a z or t interval built from the closed-form Bai adjusted
+		# variance of the matched-pair / reservoir estimate. It is asymptotically
+		# valid and thus approximate for any finite sample size.
+		#
+		# @param alpha                                   The confidence level in the computed
+		#   confidence interval is 1 - \code{alpha}. The default is 0.05.
+		#
+		# @return 	A (1 - alpha)-sized frequentist confidence interval for the treatment effect
+		#
+		# @examples
+		# \donttest{
+		# # (loading the nbpMatching package alone takes a few seconds)
+		# if (requireNamespace("nbpMatching", quietly = TRUE)) {
+		#   seq_des = DesignSeqOneByOneKK14$new(n = 20, response_type = "continuous")
+		#   for (i in 1:20) {
+		#     seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+		#   }
+		#   seq_des$add_all_subject_responses(rnorm(20))
+		#   seq_des_inf = InferenceBaiAdjustedTKK14$new(seq_des)
+		#   seq_des_inf$compute_ci()
+		# }
+		# }
+		#
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			if (is.null(private$cached_values$beta_hat_T)){
+			self$compute_estimate()
+			}
+			if (is.null(private$cached_values$s_beta_hat_T)){
+			private$shared()
+			}
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Compute the Bai-adjusted two-sided p-value for the treatment
+		#   effect using the matched-design adjusted statistic. See related
+		#   \code{\link[EDI:InferenceBaiAdjustedTKK14]{InferenceBaiAdjustedTKK14}}
+		#   methods.
+		#
+		# @param delta   The null difference to test against. To test for any treatment
+		#   effect at all, set this to zero (the default).
+		#
+		# @return 	The approximate frequentist p-value
+		#
+		# @examples
+		# \donttest{
+		# # (loading the nbpMatching package alone takes a few seconds)
+		# if (requireNamespace("nbpMatching", quietly = TRUE)) {
+		#   seq_des = DesignSeqOneByOneKK14$new(n = 20, response_type = "continuous")
+		#   for (i in 1:20) {
+		#     seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+		#   }
+		#   seq_des$add_all_subject_responses(rnorm(20))
+		#   seq_des_inf = InferenceBaiAdjustedTKK14$new(seq_des)
+		#   seq_des_inf$compute_pval()
+		# }
+		# }
+		#
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			if (is.null(private$cached_values$beta_hat_T)){
+			self$compute_estimate()
+			}
+			if (is.null(private$cached_values$s_beta_hat_T)){
+			private$shared()
+			}
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	)
 )

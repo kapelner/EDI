@@ -17,8 +17,7 @@ pairs. Concordant pairs carry no information under this model and reservoir
 \code{\link[EDI:InferenceIncidKKCondLogitGLMMOneLik]{InferenceIncidKKCondLogitGLMMOneLik}},
 which adds the reservoir subjects through a logistic regression term sharing
 the same coefficients.
-}
-\details{
+
 Up to v1.0.4 the concordant pairs (and, for the OneLik variant, the
 reservoir) entered a random-intercept logistic GLMM. Concordant pairs agree
 on outcome by definition, so with pairs grouped correctly the
@@ -35,11 +34,12 @@ known estimability limitation at high covariate counts, which applies here
 too.
 }
 \examples{
-seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'incidence')
-for (i in 1:10) {
+set.seed(1)
+seq_des = DesignSeqOneByOneKK14$new(n = 30, response_type = 'incidence')
+for (i in 1:30) {
   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
 }
-seq_des$add_all_subject_responses(rbinom(10, 1, 0.5))
+seq_des$add_all_subject_responses(rbinom(30, 1, 0.5))
 inf = InferenceIncidKKCondLogitGLMMIVWC$new(seq_des)
 inf$compute_estimate()
 }
@@ -49,92 +49,29 @@ inf$compute_estimate()
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
+    \item \href{#method-InferenceIncidKKCondLogitGLMMIVWC-initialize}{\code{InferenceIncidKKCondLogitGLMMIVWC$new()}}
     \item \href{#method-InferenceIncidKKCondLogitGLMMIVWC-clone}{\code{InferenceIncidKKCondLogitGLMMIVWC$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from InferenceAbstractKKCondLogitGLMM</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_bayesian_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_bayesian_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_jackknife_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_jackknife_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_m_out_of_n_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_rand_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_rand_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_randomization_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_randomization_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_subsampling_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_subsampling_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_asymp_confidence_interval'><code>InferenceAbstractKKCondLogitGLMM$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_asymp_two_sided_pval'><code>InferenceAbstractKKCondLogitGLMM$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_bayesian_bootstrap_confidence_interval'><code>InferenceAbstractKKCondLogitGLMM$compute_bayesian_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_bayesian_bootstrap_two_sided_pval'><code>InferenceAbstractKKCondLogitGLMM$compute_bayesian_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_bootstrap_confidence_interval'><code>InferenceAbstractKKCondLogitGLMM$compute_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_bootstrap_two_sided_pval'><code>InferenceAbstractKKCondLogitGLMM$compute_bootstrap_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_estimate'><code>InferenceAbstractKKCondLogitGLMM$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_estimate_with_bootstrap_weights'><code>InferenceAbstractKKCondLogitGLMM$compute_estimate_with_bootstrap_weights()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_gradient_confidence_interval'><code>InferenceAbstractKKCondLogitGLMM$compute_gradient_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_gradient_two_sided_pval'><code>InferenceAbstractKKCondLogitGLMM$compute_gradient_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_jackknife_bias_estimate'><code>InferenceAbstractKKCondLogitGLMM$compute_jackknife_bias_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_jackknife_estimate'><code>InferenceAbstractKKCondLogitGLMM$compute_jackknife_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_jackknife_std_error'><code>InferenceAbstractKKCondLogitGLMM$compute_jackknife_std_error()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_jackknife_wald_confidence_interval'><code>InferenceAbstractKKCondLogitGLMM$compute_jackknife_wald_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_jackknife_wald_two_sided_pval'><code>InferenceAbstractKKCondLogitGLMM$compute_jackknife_wald_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_lik_ratio_bartlett_approx_confidence_interval'><code>InferenceAbstractKKCondLogitGLMM$compute_lik_ratio_bartlett_approx_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_lik_ratio_bartlett_approx_two_sided_pval'><code>InferenceAbstractKKCondLogitGLMM$compute_lik_ratio_bartlett_approx_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_lik_ratio_bartlett_confidence_interval'><code>InferenceAbstractKKCondLogitGLMM$compute_lik_ratio_bartlett_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_lik_ratio_bartlett_exact_confidence_interval'><code>InferenceAbstractKKCondLogitGLMM$compute_lik_ratio_bartlett_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_lik_ratio_bartlett_exact_two_sided_pval'><code>InferenceAbstractKKCondLogitGLMM$compute_lik_ratio_bartlett_exact_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_lik_ratio_bartlett_two_sided_pval'><code>InferenceAbstractKKCondLogitGLMM$compute_lik_ratio_bartlett_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_lik_ratio_bootstrap_confidence_interval'><code>InferenceAbstractKKCondLogitGLMM$compute_lik_ratio_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_lik_ratio_bootstrap_two_sided_pval'><code>InferenceAbstractKKCondLogitGLMM$compute_lik_ratio_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_lik_ratio_confidence_interval'><code>InferenceAbstractKKCondLogitGLMM$compute_lik_ratio_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_lik_ratio_two_sided_pval'><code>InferenceAbstractKKCondLogitGLMM$compute_lik_ratio_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_m_out_of_n_bootstrap_confidence_interval'><code>InferenceAbstractKKCondLogitGLMM$compute_m_out_of_n_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_m_out_of_n_bootstrap_two_sided_pval'><code>InferenceAbstractKKCondLogitGLMM$compute_m_out_of_n_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_param_bootstrap_confidence_interval'><code>InferenceAbstractKKCondLogitGLMM$compute_param_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_param_bootstrap_estimate'><code>InferenceAbstractKKCondLogitGLMM$compute_param_bootstrap_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_param_bootstrap_pval'><code>InferenceAbstractKKCondLogitGLMM$compute_param_bootstrap_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_rand_bootstrap_confidence_interval'><code>InferenceAbstractKKCondLogitGLMM$compute_rand_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_rand_bootstrap_two_sided_pval'><code>InferenceAbstractKKCondLogitGLMM$compute_rand_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_rand_confidence_interval'><code>InferenceAbstractKKCondLogitGLMM$compute_rand_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_rand_two_sided_pval'><code>InferenceAbstractKKCondLogitGLMM$compute_rand_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_score_confidence_interval'><code>InferenceAbstractKKCondLogitGLMM$compute_score_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_score_two_sided_pval'><code>InferenceAbstractKKCondLogitGLMM$compute_score_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_subsampling_confidence_interval'><code>InferenceAbstractKKCondLogitGLMM$compute_subsampling_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_subsampling_sensitivity'><code>InferenceAbstractKKCondLogitGLMM$compute_subsampling_sensitivity()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_subsampling_two_sided_pval'><code>InferenceAbstractKKCondLogitGLMM$compute_subsampling_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_wald_confidence_interval'><code>InferenceAbstractKKCondLogitGLMM$compute_wald_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_wald_two_sided_pval'><code>InferenceAbstractKKCondLogitGLMM$compute_wald_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-get_information_preference'><code>InferenceAbstractKKCondLogitGLMM$get_information_preference()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-get_information_source_used'><code>InferenceAbstractKKCondLogitGLMM$get_information_source_used()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-get_last_param_bootstrap_diagnostics'><code>InferenceAbstractKKCondLogitGLMM$get_last_param_bootstrap_diagnostics()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-get_last_param_bootstrap_estimate_diagnostics'><code>InferenceAbstractKKCondLogitGLMM$get_last_param_bootstrap_estimate_diagnostics()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-get_mod'><code>InferenceAbstractKKCondLogitGLMM$get_mod()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-get_supported_bayesian_bootstrap_ci_types'><code>InferenceAbstractKKCondLogitGLMM$get_supported_bayesian_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-get_supported_bayesian_bootstrap_pval_types'><code>InferenceAbstractKKCondLogitGLMM$get_supported_bayesian_bootstrap_pval_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-get_supported_bootstrap_ci_types'><code>InferenceAbstractKKCondLogitGLMM$get_supported_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-get_supported_bootstrap_pval_types'><code>InferenceAbstractKKCondLogitGLMM$get_supported_bootstrap_pval_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-get_supported_information_preferences'><code>InferenceAbstractKKCondLogitGLMM$get_supported_information_preferences()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-get_supported_rand_bootstrap_ci_types'><code>InferenceAbstractKKCondLogitGLMM$get_supported_rand_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-get_supported_rand_bootstrap_pval_types'><code>InferenceAbstractKKCondLogitGLMM$get_supported_rand_bootstrap_pval_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-get_supported_testing_types'><code>InferenceAbstractKKCondLogitGLMM$get_supported_testing_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-get_testing_type'><code>InferenceAbstractKKCondLogitGLMM$get_testing_type()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-initialize'><code>InferenceAbstractKKCondLogitGLMM$initialize()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-select_optimal_b_subsampling'><code>InferenceAbstractKKCondLogitGLMM$select_optimal_b_subsampling()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-select_optimal_m_out_of_n_bootstrap'><code>InferenceAbstractKKCondLogitGLMM$select_optimal_m_out_of_n_bootstrap()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-set_information_preference'><code>InferenceAbstractKKCondLogitGLMM$set_information_preference()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-set_testing_type'><code>InferenceAbstractKKCondLogitGLMM$set_testing_type()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-supports_rand_pval_for_incidence'><code>InferenceAbstractKKCondLogitGLMM$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -142,16 +79,95 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsympLik</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_source_used'><code>InferenceAsympLik$get_information_source_used()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_diagnostics()</code></a></li>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_estimate_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_estimate_diagnostics()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
+</ul>
 </details>}}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKCondLogitGLMMIVWC-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKCondLogitGLMMIVWC-initialize}{}}}
+\subsection{\code{InferenceIncidKKCondLogitGLMMIVWC$new()}}{
+  Initialize KK conditional-logit inference for an incidence or proportion response and
+  validate the design; the model (conditional logit on the discordant matched pairs,
+  plus logistic regression on the reservoir for incidence or a random-intercept GLMM for
+  proportions) is fit on first use. All arguments are passed to the constructor of
+  \code{\link[EDI:InferenceAbstractKKCondLogitGLMM]{InferenceAbstractKKCondLogitGLMM}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKCondLogitGLMMIVWC$new(
+  des_obj,
+  model_formula = NULL,
+  max_abs_reasonable_coef = 50,
+  max_abs_reasonable_treatment_coef = 10,
+  max_abs_reasonable_se = 10,
+  max_abs_log_sigma = 8,
+  verbose = FALSE,
+  smart_cold_start_default = NULL,
+  optimization_alg = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed KK \code{Design} object with an incidence or proportion response.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+the design object is used and its pre-computed design matrix is reused. If a formula
+is provided, a new design matrix is constructed from the design's imputed covariates.}
+      \item{\code{max_abs_reasonable_coef}}{Cap for reasonable coefficient estimates (default 50).}
+      \item{\code{max_abs_reasonable_treatment_coef}}{Largest believable |treatment log odds ratio| (default 10). A fit whose treatment
+coefficient is larger is reported non-estimable (\code{NA}, with one warning) instead
+of returning a diverged estimate.}
+      \item{\code{max_abs_reasonable_se}}{Cap for reasonable treatment standard errors (default 10).}
+      \item{\code{max_abs_log_sigma}}{Cap for a reasonable log random-effect variance (default 8).}
+      \item{\code{verbose}}{Whether to print progress messages. Default \code{FALSE}.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by default for the model fit. \code{NULL}
+(default) consults the global cold-start dispatch policy.}
+      \item{\code{optimization_alg}}{Optimization algorithm; \code{NULL} (default) uses the package dispatch policy
+(\code{"lbfgs"}).}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A new object of this class.
+  }
+}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidKKCondLogitGLMMIVWC-clone"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidKKCondLogitGLMMIVWC-clone}{}}}

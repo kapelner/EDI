@@ -38,7 +38,38 @@ test_that("nonconcave randomization distribution does not depend on permutation 
 	perms_rev = perms
 	perms_rev$w_mat = perms$w_mat[, r:1L, drop = FALSE]
 	if (!is.null(perms$m_mat)) perms_rev$m_mat = perms$m_mat[, r:1L, drop = FALSE]
-	fwd = inf$approximate_randomization_distribution_beta_hat_T(r = r, permutations = perms, show_progress = FALSE)
-	bwd = inf$approximate_randomization_distribution_beta_hat_T(r = r, permutations = perms_rev, show_progress = FALSE)
+	fwd = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = r, permutations = perms, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
+	bwd = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = r, permutations = perms_rev, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 	expect_identical(fwd, rev(bwd))
+})
+
+test_that("matched conditional-logit randomization draws refit the current assignment", {
+	set.seed(314)
+	n = 150L
+	x = data.frame(x1 = rnorm(n), x2 = rnorm(n))
+	des = DesignFixedBinaryMatch$new(n = n, response_type = "incidence", seed = 13L)
+	des$add_all_subjects_to_experiment(x)
+	des$assign_w_to_all_subjects()
+	w = des$get_w()
+	des$add_all_subject_responses(rbinom(n, 1, plogis(-0.5 + 0.6 * w + x$x1 - x$x2)))
+
+	inf = InferenceIncidKKCondLogitGLMMOneLik$new(des)
+	inf$num_cores = 1L
+	inf$set_seed(44L)
+	observed = inf$compute_estimate()
+	r = 24L
+	perms = inf$.__enclos_env__$private$generate_permutations(r)
+	perms$w_mat[, 1L] = w
+	perms$w_mat[, 2L] = 1L - w
+	draws = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = r, permutations = perms, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
+
+	fresh = vapply(seq_len(r), function(i) {
+		d = des$duplicate()
+		d$overwrite_all_subject_assignments(perms$w_mat[, i])
+		if (!is.null(perms$m_mat)) d$.__enclos_env__$private$m = perms$m_mat[, i]
+		InferenceIncidKKCondLogitGLMMOneLik$new(d)$compute_estimate(estimate_only = TRUE)
+	}, numeric(1))
+	expect_true(all(is.finite(draws)))
+	expect_equal(draws[1:2], c(observed, -observed), tolerance = 1e-7)
+	expect_equal(draws, fresh, tolerance = 1e-7)
 })

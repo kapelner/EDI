@@ -18,7 +18,7 @@ sim_args <- function(response_type) {
 		response_type = response_type,
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(asymp_ci = list()),
+		inference_procedures = "wald", quantities = c("estimate", "ci"),
 		n = 20L, p = 1L, Nrep_W = 1L, Nrep_Y_w = 1L, betaT = 0,
 		results_filename = tempfile(fileext = ".csv"), continue_from_last_result_row = FALSE,
 		verbose = FALSE, turn_off_asserts_for_speed = FALSE

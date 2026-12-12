@@ -209,7 +209,7 @@ test_that("record_result stores coverage truth and checks the CI against it, not
 		response_type = "proportion",
 		design_type = "Bernoulli",
 		inference_class = "InferencePropGCompMeanDiff [model_formula=~1]",
-		function_run = "compute_confidence_interval_asymp",
+		function_run = "compute_ci:asymp_default",
 		result = ci,
 		status = "ok",
 		duration_time_sec = 1,

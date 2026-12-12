@@ -22,17 +22,10 @@ likelihood_ratio_public = function() {
 }
 
 parametric_likelihood_bootstrap_public = function() {
-	c(likelihood_ratio_public(), list(
-		compute_lik_ratio_bootstrap_two_sided_pval = function(delta = 0, B = 199) NA_real_,
-		compute_lik_ratio_bootstrap_confidence_interval = function(alpha = 0.05, B = 199) c(NA_real_, NA_real_),
-		get_last_param_bootstrap_diagnostics = function() NULL,
-		# 2026-08-19 (public_methods_for_capability completeness audit):
-		# added when compute_param_bootstrap_confidence_interval/_pval were
-		# registered under this capability -- this fixture must keep
-		# providing every method the real capability now requires.
-		compute_param_bootstrap_confidence_interval = function(alpha = 0.05, B = 199) c(NA_real_, NA_real_),
-		compute_param_bootstrap_pval = function(delta = 0, B = 199) NA_real_
-	))
+	# v1.1.0-TODO-299 Phase 4: the capability table names the private implementations (`_private`); the
+	# validator accepts them as public or private members, so the fixture stubs every listed name.
+	methods = EDI:::public_methods_for_capability$parametric_likelihood_bootstrap
+	c(likelihood_ratio_public(), stats::setNames(lapply(methods, function(m) function(...) NA_real_), methods))
 }
 
 likelihood_ratio_private = function(include_null_simulator = FALSE) {
@@ -68,8 +61,8 @@ test_that("capability tables declare requirements and public API methods", {
 	expect_true("simulate_under_lik_null" %in%
 		EDI:::capability_requires$parametric_likelihood_bootstrap$private_methods)
 	expect_true(all(c(
-		"compute_exact_confidence_interval",
-		"compute_exact_two_sided_pval_for_treatment_effect"
+		"compute_exact_confidence_interval_private",
+		"compute_exact_two_sided_pval_for_treatment_effect_private"
 	) %in% EDI:::public_methods_for_capability$exact_test))
 })
 

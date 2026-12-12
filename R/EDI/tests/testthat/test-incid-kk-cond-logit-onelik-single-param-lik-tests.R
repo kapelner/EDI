@@ -29,14 +29,12 @@ test_that("KKCondLogitOneLik score/LR tests are finite and match clogit when bet
 	inf = InferenceIncidKKCondLogitOneLik$new(s$des, verbose = FALSE)
 	expect_equal(inf$compute_estimate(), unname(coef(cl)), tolerance = 1e-6)
 
-	inf$set_testing_type("score")
-	expect_equal(inf$compute_asymp_two_sided_pval(delta = 0), unname(summary(cl)$sctest["pvalue"]), tolerance = 1e-5)
-	ci = inf$compute_asymp_confidence_interval()
+	expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score"))), unname(summary(cl)$sctest["pvalue"]), tolerance = 1e-5)
+	ci = inf$compute_ci(procedure = edi_asymp(test = "score"))
 	expect_true(all(is.finite(ci)))
 	expect_lt(ci[[1L]], inf$compute_estimate()); expect_gt(ci[[2L]], inf$compute_estimate())
 
-	inf$set_testing_type("lik_ratio")
-	expect_equal(inf$compute_asymp_two_sided_pval(delta = 0), unname(summary(cl)$logtest["pvalue"]), tolerance = 1e-5)
+	expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio"))), unname(summary(cl)$logtest["pvalue"]), tolerance = 1e-5)
 	# non-zero null: exact conditional LR computed by hand,
 	# ll(b) = b * (#discordant pairs with the treated subject positive) - n_disc * log(1 + exp(b))
 	d0 = 0.5
@@ -45,7 +43,7 @@ test_that("KKCondLogitOneLik score/LR tests are finite and match clogit when bet
 	n_t = sum(vapply(disc, function(g) g$y[g$w == 1L] == 1L, logical(1)))
 	ll = function(b) b * n_t - length(disc) * log1p(exp(b))
 	p_ref = pchisq(2 * (ll(unname(coef(cl))) - ll(d0)), 1, lower.tail = FALSE)
-	expect_equal(inf$compute_asymp_two_sided_pval(delta = d0), p_ref, tolerance = 1e-5)
-	ci = inf$compute_asymp_confidence_interval()
+	expect_equal(edi_result_strip(inf$compute_pval(delta = d0, procedure = edi_asymp(test = "lik_ratio"))), p_ref, tolerance = 1e-5)
+	ci = inf$compute_ci(procedure = edi_asymp(test = "lik_ratio"))
 	expect_true(all(is.finite(ci)))
 })

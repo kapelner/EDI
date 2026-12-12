@@ -3,18 +3,6 @@
 \name{InferenceContinKKOLSOneLik}
 \alias{InferenceContinKKOLSOneLik}
 \title{OLS Combined-Likelihood Inference for KK Designs}
-\value{
-When \code{debug = FALSE} (default), a numeric vector of length \code{r}. When
-  \code{debug = TRUE}, a list with: \code{values}, \code{errors} (list of character
-  vectors, one per iteration), \code{warnings} (list of character vectors, one per
-  iteration), \code{num_errors}, \code{num_warnings},
-  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
-  \code{prop_illegal_values}.
-
-A single logical.
-
-Randomization p-value.
-}
 \description{
 Fits a single stacked OLS regression over matched-pair differences and
 reservoir observations for KK matching-on-the-fly designs with continuous
@@ -22,25 +10,6 @@ responses, using the treatment indicator and, optionally, all recorded
 covariates as predictors.
 Note that warm starts are disabled for this class as OLS is a closed-form
 estimator and does not benefit from initialization.
-
-Computes the randomization distribution of the treatment effect estimate under the sharp null.
-
-Whether \code{compute_rand_two_sided_pval()} is actually
-  usable on this instance right now -- \code{FALSE} exactly when it
-  would \code{stop()}: an \code{incidence}-response instance with no
-  custom randomization statistic and a design not eligible for
-  design-randomization-based incidence inference (see
-  \code{private$should_use_design_randomization_for_incidence()}).
-  \code{TRUE} for every other case, including every non-incidence
-  response type. Public, self-contained (only reads already-set
-  instance state, no side effects), so \code{InferenceSuite} can
-  check this before attempting the sentinel instead of relying on
-  the \code{stop()} being silently swallowed into a \code{pval = NA}
-  "ok" row -- the single source of truth for both this check and
-  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
-  never drift apart.
-
-Computes a randomization-based p-value.
 }
 \details{
 \strong{Model.} Let \eqn{m} be the number of matched pairs and
@@ -78,6 +47,43 @@ independent reservoir subjects; no censoring
 KK matching-on-the-fly design
 (\code{\link[EDI:DesignSeqOneByOneKK14]{DesignSeqOneByOneKK14}} or subclass).
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+every term containing \eqn{W} removed). The null fit does not depend on the
+assignment, so it serves every redraw and each redraw is a dot product; the
+test is exact under the sharp null of no effect. Opt-in (the default
+statistic is unchanged). At \code{delta != 0} it tests the additive sharp null
+\eqn{Y_i(1) = Y_i(0) + \delta}: the null fit is refit on the imputed control outcomes
+\eqn{Y_i - \delta W_i}, which do not depend on the assignment either. Transformed
+responses are refused.
+Here the null fit is the stacked OLS (pair-difference and reservoir rows) without
+the treatment column, on the observed pairs: a pair's two units get
+\eqn{\pm e_k} (the pair row's residual) and a reservoir unit its residual. Exact
+on designs whose redraws keep the observed pairs (KK14, and KK21 /
+KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+approximate for KK21stepwise exactly as the default statistic is). On a KK21
+replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+\code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+matching cutoff's own random draws, never on the assignment, so scores built on
+the observed pairs serve every replayed assignment (the replays' own pairings are
+ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+replay designs are refused (their weights regress on \code{w}, so their pairs
+depend on the assignment).
+
+\strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))}
+inverts this test: the
+\eqn{\delta} whose score p-value is at least \code{alpha}, all computed on one set of
+\code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at
+every \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw).
+The scores are linear in \eqn{\delta}, \eqn{r(\delta) = r(0) - \delta M W} with \eqn{M}
+the null fit's residual projection, so the interval is solved exactly with no search: the
+hull of the accepted \eqn{\delta}, with infinite ends when the test cannot reject
+(\eqn{2/(r + 1) \ge \alpha}).
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the
@@ -103,14 +109,36 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab pairs + reservoir \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab pairs + reservoir \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 replicates per cell. Each entry is the median (and range) over the 8 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceContinKKOLSOneLik")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.053 (0.046 to 0.061) \tab 0.051 (0.041 to 0.061) \tab - \tab - \cr
+\code{wald} \tab 0.057 (0.049 to 0.067) \tab 0.053 (0.041 to 0.061) \tab 0.943 (0.933 to 0.951) \tab 0.947 (0.939 to 0.959) \cr
+\code{score} \tab 0.066 (0.054 to 0.091) \tab 0.054 (0.043 to 0.062) \tab 0.935 (0.909 to 0.946) \tab 0.946 (0.938 to 0.957) \cr
+\code{lik_ratio} \tab 0.066 (0.054 to 0.091) \tab 0.054 (0.043 to 0.062) \tab 0.935 (0.909 to 0.946) \tab 0.946 (0.938 to 0.957) \cr
+\code{gradient} \tab 0.066 (0.054 to 0.091) \tab 0.054 (0.043 to 0.062) \tab 0.935 (0.909 to 0.946) \tab 0.946 (0.938 to 0.957)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
 regular parametric model, and the cited works establish it for that case only. EDI has not
 derived it for this class.
 
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
+
 The procedure list is by declared capability; an object can still report a procedure
-(for example a Bartlett correction) as unavailable through \code{get_supported_testing_types()}.
+(for example a Bartlett correction) as unavailable through \code{get_supported_values("asymp", "test")}.
 }
 
 \examples{
@@ -171,26 +199,27 @@ allocation with higher power and efficiency. \emph{Biometrics}, 70(2),
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-InferenceContinKKOLSOneLik-approximate_randomization_distribution_beta_hat_T}{\code{InferenceContinKKOLSOneLik$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceContinKKOLSOneLik-supports_rand_pval_for_incidence}{\code{InferenceContinKKOLSOneLik$supports_rand_pval_for_incidence()}}
-    \item \href{#method-InferenceContinKKOLSOneLik-compute_rand_two_sided_pval}{\code{InferenceContinKKOLSOneLik$compute_rand_two_sided_pval()}}
+    \item \href{#method-InferenceContinKKOLSOneLik-initialize}{\code{InferenceContinKKOLSOneLik$new()}}
+    \item \href{#method-InferenceContinKKOLSOneLik-compute_estimate}{\code{InferenceContinKKOLSOneLik$compute_estimate()}}
+    \item \href{#method-InferenceContinKKOLSOneLik-compute_estimate_with_bootstrap_weights}{\code{InferenceContinKKOLSOneLik$compute_estimate_with_bootstrap_weights()}}
+    \item \href{#method-InferenceContinKKOLSOneLik-get_likelihood_components}{\code{InferenceContinKKOLSOneLik$get_likelihood_components()}}
     \item \href{#method-InferenceContinKKOLSOneLik-clone}{\code{InferenceContinKKOLSOneLik$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -198,117 +227,203 @@ allocation with higher power and efficiency. \emph{Biometrics}, 70(2),
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-initialize'><code>Inference$initialize()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsympLik</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_source_used'><code>InferenceAsympLik$get_information_source_used()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_diagnostics()</code></a></li>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_estimate_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_estimate_diagnostics()</code></a></li>
+</ul>
 </details>}}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceContinKKOLSOneLik-approximate_randomization_distribution_beta_hat_T"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceContinKKOLSOneLik-approximate_randomization_distribution_beta_hat_T}{}}}
-\subsection{\code{InferenceContinKKOLSOneLik$approximate_randomization_distribution_beta_hat_T()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceContinKKOLSOneLik$approximate_randomization_distribution_beta_hat_T(
-  r = 501,
-  delta = 0,
-  transform_responses = "none",
-  show_progress = TRUE,
-  permutations = NULL,
-  debug = FALSE,
-  zero_one_logit_clamp = .Machine$double.eps
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{r}}{Number of randomization vectors. Default 501.}
-      \item{\code{r}}{Number of randomization vectors.}
-      \item{\code{delta}}{The null difference. Default 0.}
-      \item{\code{delta}}{Null difference.}
-      \item{\code{transform_responses}}{Type of transformation. Default "none".}
-      \item{\code{transform_responses}}{Transformation.}
-      \item{\code{show_progress}}{Show progress bar. Default TRUE.}
-      \item{\code{show_progress}}{Show progress.}
-      \item{\code{permutations}}{Pre-computed permutations. Default NULL.}
-      \item{\code{permutations}}{Pre-computed permutations.}
-      \item{\code{debug}}{If \code{TRUE}, return a list with the distribution values and
-per-iteration diagnostics including error messages, warning messages, counts of each,
-and summary proportions for iterations with errors, warnings, and illegal (non-finite)
-values. Runs serially. Default \code{FALSE}.}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceContinKKOLSOneLik-supports_rand_pval_for_incidence"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceContinKKOLSOneLik-supports_rand_pval_for_incidence}{}}}
 \subsection{\code{InferenceContinKKOLSOneLik$supports_rand_pval_for_incidence()}}{
+  Whether \code{compute_pval(procedure = edi_randomization())} is actually
+  usable on this instance right now -- \code{FALSE} exactly when it
+  would \code{stop()}: an \code{incidence}-response instance with no
+  custom randomization statistic and a design not eligible for
+  design-randomization-based incidence inference (see
+  \code{private$should_use_design_randomization_for_incidence()}).
+  \code{TRUE} for every other case, including every non-incidence
+  response type. Public, self-contained (only reads already-set
+  instance state, no side effects), so \code{InferenceSuite} can
+  check this before attempting the sentinel instead of relying on
+  the \code{stop()} being silently swallowed into a \code{pval = NA}
+  "ok" row -- the single source of truth for both this check and
+  the randomization procedure's own guard, so the two can
+  never drift apart.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceContinKKOLSOneLik$supports_rand_pval_for_incidence()}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A single logical: \code{FALSE} exactly when \code{compute_pval(procedure = edi_randomization())} would raise
+  an error for this instance (an incidence response on a design with no randomization basis
+  for incidence inference and no custom randomization statistic), \code{TRUE} otherwise.
+  Always \code{TRUE} for a non-incidence response.
+  }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceContinKKOLSOneLik-compute_rand_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceContinKKOLSOneLik-compute_rand_two_sided_pval}{}}}
-\subsection{\code{InferenceContinKKOLSOneLik$compute_rand_two_sided_pval()}}{
+\if{html}{\out{<a id="method-InferenceContinKKOLSOneLik-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKOLSOneLik-initialize}{}}}
+\subsection{\code{InferenceContinKKOLSOneLik$new()}}{
+  Initialize the KK one-likelihood OLS inference object and
+  prepare the combined matched/reservoir design used by
+  \code{\link[EDI:InferenceContinKKOLSOneLik]{InferenceContinKKOLSOneLik}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceContinKKOLSOneLik$compute_rand_two_sided_pval(
-  r = 501,
-  delta = 0,
-  transform_responses = "none",
-  na.rm = TRUE,
-  show_progress = TRUE,
-  permutations = NULL,
-  zero_one_logit_clamp = .Machine$double.eps,
-  alternative = "two.sided"
+    \preformatted{InferenceContinKKOLSOneLik$new(des_obj, model_formula = NULL, verbose = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A DesignSeqOneByOne object (must be a KK design).}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
+the formula from the design object is used and its pre-computed design matrix is
+reused. If a formula is provided, a new design matrix is constructed from the
+design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A new object of this class.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKOLSOneLik-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKOLSOneLik-compute_estimate}{}}}
+\subsection{\code{InferenceContinKKOLSOneLik$compute_estimate()}}{
+  Point estimate of the treatment coefficient \eqn{\beta_T} from a single
+  stacked OLS fit run over matched-pair difference rows (intercept-free, coding the
+  pair's covariate difference and a constant response difference) stacked with reservoir
+  rows (with a matching-status indicator column and raw covariates); see
+  \code{\link[EDI:InferenceContinKKOLSOneLik]{InferenceContinKKOLSOneLik}} for the exact
+  stacked design. Caches the fit; repeated calls with unchanged data reuse the cache and
+  are deterministic.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKOLSOneLik$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If \code{TRUE}, skip standard-error/variance computation (used
+internally during bootstrap/randomization resampling for speed).}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Numeric scalar: the treatment-effect estimate on the outcome's natural
+  (untransformed) scale, i.e. a mean-difference estimand.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKOLSOneLik-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKOLSOneLik-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceContinKKOLSOneLik$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the treatment estimate under nonparametric/Bayesian bootstrap
+  subject-or-block weights, used by \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}
+  and the reused nonparametric-bootstrap worker path. Weights are expanded from
+  subject/block level to the matched-pair and reservoir row level via
+  \code{kk_pair_and_reservoir_bootstrap_weights()}, then fits weighted OLS on
+  the same stacked design as \code{compute_estimate()}. Full-rank draws use
+  the native OLS kernel; \code{stats::lm.wfit()} is the compatibility fallback.
+  If the weights are effectively constant (no resampling
+  variation), falls back to the unweighted \code{compute_estimate()} result rather than
+  refitting. Non-finite or non-positive weighted rows are dropped before fitting; if no
+  estimable rows remain, returns \code{NA_real_}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKOLSOneLik$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
 )}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{r}}{Number of randomization vectors. Default 501.}
-      \item{\code{r}}{Number of randomization vectors.}
-      \item{\code{delta}}{The null difference. Default 0.}
-      \item{\code{delta}}{Null difference.}
-      \item{\code{transform_responses}}{Type of transformation. Default "none".}
-      \item{\code{transform_responses}}{Transformation.}
-      \item{\code{na.rm}}{Remove NAs.}
-      \item{\code{show_progress}}{Show progress bar. Default TRUE.}
-      \item{\code{show_progress}}{Show progress.}
-      \item{\code{permutations}}{Pre-computed permutations. Default NULL.}
-      \item{\code{permutations}}{Pre-computed permutations.}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
-      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}; use
-\code{"greater"} for a non-negative, one-tailed-by-construction statistic.
-The observed allocation counts as one of the \eqn{B} finite draws: two-sided is
-\eqn{\min(1, 2(1 + \min(b_{\ge}, b_{\le}))/(1 + B))}{min(1, 2 (1 + min(b_ge, b_le)) / (1 + B))}
-(doubled smaller tail, smallest value \eqn{2/(B + 1)}); \code{"greater"} is
-\eqn{(1 + b_{\ge})/(1 + B)}{(1 + b_ge) / (1 + B)} (smallest \eqn{1/(B + 1)}), where
-\eqn{b_{\ge}}{b_ge} and \eqn{b_{\le}}{b_le} count the draws at least as large / as
-small as the observed statistic. This exact Monte Carlo p-value (Phipson and Smyth
-2010) has size at most \eqn{\alpha} and is never 0; the realized allocation is never
-counted twice (a seeded design's replay of it is skipped, a full enumeration's copy
-removed); see
-\code{InferenceRand$compute_rand_two_sided_pval()}.}
+      \item{\code{subject_or_block_weights}}{Numeric vector of nonnegative bootstrap replicate weights,
+one per subject or per matched block (KK match structure), in the design's native order.}
+      \item{\code{estimate_only}}{Logical. If \code{TRUE}, skip the HC2 sandwich standard-error
+computation and return only the point estimate.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Numeric scalar treatment-effect estimate under the given weights (same scale as
+  \code{compute_estimate()}), or \code{NA_real_} if the weighted fit is not estimable.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKOLSOneLik-get_likelihood_components"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKOLSOneLik-get_likelihood_components}{}}}
+\subsection{\code{InferenceContinKKOLSOneLik$get_likelihood_components()}}{
+  Returns the Gaussian log-likelihood, score, and observed information at the
+  current full-model fit, with \eqn{\sigma^2} held fixed at the full model's unbiased
+  estimate \eqn{\mathrm{RSS}/(n-p)} (not re-profiled). Triggers \code{compute_estimate()}
+  as a side effect if not already fit. Returns \code{NULL} if the fit is nonestimable.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKOLSOneLik$get_likelihood_components()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A list with \code{loglik} (scalar), \code{gradient} (score vector, length
+  \eqn{p}), and \code{hessian} (observed information matrix, \eqn{p \times p}), or
+  \code{NULL} if nonestimable.
+Exact (not merely higher-order-accurate) Bartlett factor for Gaussian OLS.
+
+get_likelihood_test_spec()$neg_loglik() holds sigma2 fixed at the full
+model's unbiased estimate (RSS_full / (n-p)) rather than re-profiling it
+under each null-restricted fit. Under that convention the package's own
+LR statistic, LR(delta) = (RSS_null(delta) - RSS_full) / sigma2_hat, is
+algebraically identical to the classical partial F(1, n-p) statistic for
+testing this single coefficient -- an exact finite-sample pivot under
+the classical homoskedastic Gaussian-errors assumption (not the same
+assumption as this class's HC2-robust Wald path, so this need not match
+the Wald CI numerically; it exactly reproduces base R's lm() classical
+t-test/F-test instead -- verified directly against lm() during
+development, see test-bartlett-lr-ols-exact.R).
+
+Rather than approximating a correction, this returns the exact factor
+c(delta) such that LR(delta)/c(delta), referred to chi-square(1), gives
+precisely the same p-value as the true F(1, n-p) tail probability.
   }
 }
 

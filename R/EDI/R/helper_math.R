@@ -89,5 +89,9 @@ sample_mode = function(data){
 # tolerance are merged, which can only make a p-value larger (both tails
 # count a tie) and by a negligible mass. Used for randomization p-value tail
 # counts (rand_tail_counts(); cross_platform_reproducibility.md TODO-3) and
-# reserved for the optimizer near-tie comparisons of TODO-6.
+# optimizer near-ties (TODO-6).
 EDI_TIE_REL_TOL = sqrt(.Machine$double.eps)
+
+edi_objective_tie_upper = function(value){
+	if (is.finite(value)) value + EDI_TIE_REL_TOL * max(1, abs(value)) else value
+}

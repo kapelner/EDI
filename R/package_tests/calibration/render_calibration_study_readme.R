@@ -38,6 +38,7 @@ repo <- arg_value("--repo", "kapelner/EDI")
 progress <- arg_value("--progress", "")
 cdir <- file.path(results_dir, "campaigns", campaign)
 `%||%` <- function(a, b) if (is.null(a) || !length(a)) b else a
+`%s%` <- function(a, b) paste0(a, b)
 
 read_env <- function(f) {
 	if (!file.exists(f)) return(list())
@@ -64,6 +65,11 @@ about <- c(
 	"* **Data:** synthetic, n = 50, 200 and 1000 subjects, five covariates (three continuous, two binary factors) that",
 	"  explain about half the outcome variance, drawn from each response type's own model. Formulas `~ 1` (treatment",
 	"  only) and `~ .` (treatment + all covariates).",
+	"* **Real-data null (v1.1.0-TODO-271):** the first waves keep real trials' covariates and outcomes (CRAN-hosted, freely",
+	"  redistributable catalog datasets, from their pinned releases) and redraw the assignment from a design, independently of",
+	"  them, so the null holds exactly on outcome distributions no simulation imitates (skew, ties, excess zeros, censoring).",
+	"  500 replicates per (outcome, class), the same levels and two-stage gate as the simulated null; the randomization tests,",
+	"  redrawn from the same design, must also sit in the binomial band around 5% (a size above it is a bug in the check).",
 	"* **Order (v1.0.5 TODO-203):** a campaign runs class by class: the null effect first, then the power effects; within an",
 	"  effect by response type, then inference class; within a class by design, then n = 50, 200, 1000, then the class's",
 	"  confirmation replicates when any of its tests is flagged. A class is finished before the next starts (several fast",
@@ -120,7 +126,7 @@ about <- c(
 	"  replicate is above a threshold (the planner's opt-in slow-unit cap); its README then says which units.",
 	"* **Procedures:** Wald, score, likelihood ratio, gradient and exact tests and CIs, and the randomization test,",
 	"  monthly. For the four `InferenceOrdinalKKCLMM*` links the randomization test also runs with the score statistic",
-	"  at the null fit (`rand_score`: `compute_rand_two_sided_pval(type = \"score\")`, same draws as `rand`; p-value only,",
+	"  at the null fit (`rand_score`: `compute_pval(procedure = edi_randomization(statistic = \"score\"))`, same draws as `rand`; p-value only,",
 	"  finite-sample like `rand`), in campaigns whose EDI commit has it.",
 	"  Bootstrap, jackknife, Bartlett-corrected and randomization CIs run in slower tiers (see",
 	sprintf("  [the plan](https://github.com/%s/blob/main/R/package_metadata/future_release_plans/release_v1_2_0.md)).", repo),
@@ -132,7 +138,7 @@ about <- c(
 # The analysis's markdown starts with its own "## <title>" (it doubles as the job summary);
 # bare csv names in it become links into summary/. Sub-pages sit next to README.md, so the same
 # relative links (summary/, figures/) work on every page.
-link_csv <- function(x) gsub("`(calibration_summary|confirmation_summary|null_bias_summary|nonnull_bias_summary|power_summary|pvalue_curves|design_comparison|convergence_summary|convergence_points|balance_summary)\\.csv`",
+link_csv <- function(x) gsub("`(real_null_summary|calibration_summary|confirmation_summary|null_bias_summary|nonnull_bias_summary|power_summary|pvalue_curves|design_comparison|convergence_summary|convergence_points|balance_summary)\\.csv`",
 	"[`summary/\\1.csv`](summary/\\1.csv)", x)
 summary_md <- link_csv(rd(file.path(cdir, "summary", "calibration_summary.md")))
 back <- sprintf("[← Campaign %s summary](README.md)", campaign)
@@ -201,6 +207,15 @@ add_page("flags.md", "Screen flags and confirmation verdicts", flag_body)
 # Bias, coverage away from the null, designs.
 blk <- function(prefix) { i <- which(startsWith(names(blocks), prefix)); if (length(i)) unlist(blocks[i], use.names = FALSE) else character() }
 add_page("null-bias.md", "Null bias", c(blk("Null bias"), ""))
+# Real-data null (v1.1.0-TODO-271): the analysis's block (per real outcome, failing cells, exactness check).
+rnb <- blk("Real-data null")
+add_page("real-null.md", "Real-data null (re-randomization)", c(if (length(rnb)) rnb[-1L] else
+	"No real-data null results in this campaign (its plan has no real-data units, or none has run yet).", "",
+	"How the wave works: [`README_real_null.md`](https://github.com/" %s% repo %s% "/blob/main/R/package_tests/calibration/README_real_null.md).", ""))
+# Low yield (v1.0.7-TODO-219): the cells whose p-values or CIs are NA in most replicates (analyze_calibration_study.R).
+ly <- blk("Low yield")
+add_page("low-yield.md", "Low-yield cells", c(if (length(ly)) c(ly, "Table: [`summary/low_yield_summary.csv`](summary/low_yield_summary.csv).")
+	else "No low-yield statistics for this campaign (its analysis predates the low-yield report, v1.0.7-TODO-219).", ""))
 nn <- c(blk("Coverage at beta_T"), blk("Bias at beta_T"))
 add_page("nonnull.md", "Coverage and bias away from the null", c(if (length(nn)) nn else "No power cells in this campaign yet.", ""))
 dc <- file.path(cdir, "summary", "design_comparison.csv")
@@ -318,6 +333,8 @@ data_body <- c(
 	"  [`summary/confirmation_summary.csv`](summary/confirmation_summary.csv) (every cell the screen flagged, with its confirmation verdict),",
 	if (file.exists(file.path(cdir, "summary", "triage.csv")))
 		"  [`summary/triage.csv`](summary/triage.csv) (failing cells grouped by class x procedure x metric, with pattern, worst cell and a command to reproduce it),",
+	if (file.exists(file.path(cdir, "summary", "low_yield_summary.csv")))
+		"  [`summary/low_yield_summary.csv`](summary/low_yield_summary.csv) (cells with finite p-values or CIs in fewer than half the replicates),",
 	"  [`summary/null_bias_summary.csv`](summary/null_bias_summary.csv) (with the `bias_sd_large_n` flag),",
 	"  [`summary/power_summary.csv`](summary/power_summary.csv) (power, and coverage of the true estimand),",
 	"  [`summary/nonnull_bias_summary.csv`](summary/nonnull_bias_summary.csv) (bias at beta_T != 0, with `bias_sd_large_n`),",
@@ -336,7 +353,7 @@ data_body <- c(
 	"  `rand_score` for the KK CLMM classes in campaigns that have it),",
 	"  `formula` (`~1` or `~.`), `beta_T_hat` (treatment-effect estimate), `ci_beta_T_a` / `ci_beta_T_b` (95% CI",
 	"  ends; NA for `rand` and `rand_score`, p-value only), `pval` (two-sided, H0: beta_T = `null_value`), `null_value` (0 on the",
-	"  class's scale), `fit_secs`, `status` (`ok`, `nonestimable`, `error`), `message` (error text), then the cell:",
+	"  class's scale), `fit_secs`, `status` (`ok`, `nonestimable`, `unsupported` (the class refused the procedure), `error`), `message` (error text), then the cell:",
 	"  `response_type`, `design`, `prob_T`, `n` (as run), `n_nominal` (as planned; pair-switching runs 52 for 50),",
 	"  `p` (covariates), `rep` (sets the seed: the same `rep` is the same subjects on every design), `effect_label`",
 	"  (`null`, `power20`, `power50`, `power80`), `beta_T` (the true effect, 0 under the null) and `estimand_true`",
@@ -365,8 +382,10 @@ cap_note <- local({
 ana_sha <- env$ANALYSIS_SHA %||% ""
 commit_link <- function(sha) sprintf("[`%s`](https://github.com/%s/commit/%s)", substr(sha, 1L, 8L), repo, sha)
 toc <- c("| Page | Contents |", "|---|---|",
+	"| [Real-data null](real-null.md) | size and coverage on real outcomes with the assignment redrawn (the campaign's first waves) |",
 	sprintf("| [Failing cells: %s](%s) | %s |", rts, fail_files[rts], fail_label[rts]),
 	"| [Screen flags and confirmation](flags.md) | every test the screen flagged, with its confirmation verdict |",
+	"| [Low-yield cells](low-yield.md) | cells whose p-values or CIs are NA in most replicates, so mostly untested |",
 	"| [Null bias](null-bias.md) | bias at beta_T = 0, `bias_sd_large_n` flag (reported, not gated) |",
 	"| [Coverage and bias away from the null](nonnull.md) | gated coverage of the true estimand, bias at beta_T != 0 |",
 	"| [Design comparison and power](designs.md) | paired power tests between designs |",

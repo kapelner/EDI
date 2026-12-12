@@ -16,7 +16,7 @@
 #   ledger.csv    one row per finished shard (its shard.csv, plus id): response_type, design, n, effect, only (its
 #                 classes, ";"-joined), reps_done, cost
 #   planned.csv   every shard ever planned: id, response_type, design, n, effect, group (its classes), wave, run id, reps
-#                 (its replicate ranges; rows from before v1.0.6-TODO-409 have none)
+#                 (its replicate ranges; rows from before v1.0.6-TODO-227 have none)
 #   roster.csv    the campaign's class roster (--roster; frozen at the first wave)
 #   plan.csv      --plan-out: every screening unit in run order (analysis reads it: m_total, completed cells)
 # Missing replicates = all - union(reps_done) per unit (class). They are cut into shards of about --target-minutes on
@@ -29,7 +29,7 @@
 # A planned shard that left no shard.csv died or hit its job timeout. A unit that has lost a shard runs alone from then on,
 # its next shards carry half the replicates of its smallest dead shard (down to 1), and they get the longer job timeout
 # --dead-timeout-minutes (else --timeout-minutes; the matrix's timeout_minutes). The unit is abandoned after --max-dead
-# dead shards of a single replicate, so a replicate that hangs cannot loop forever (v1.0.6-TODO-409, owner 2026-11-22:
+# dead shards of a single replicate, so a replicate that hangs cannot loop forever (v1.0.6-TODO-227, owner 2026-11-22:
 # before, every death counted and the unit re-ran at the same size, so InferenceOrdinalKKCLMM at n = 1000, ~870 s per
 # replicate, was abandoned on three designs in campaign 2026-11-15-e36c7710).
 #
@@ -43,7 +43,15 @@
 #          [--target-minutes 25] [--pack-minutes 25] [--min-shard-minutes 8.33] [--min-measured-reps 20] [--verbose] [--wave-size 64] [--max-dead 3] [--timeout-minutes 75] [--dead-timeout-minutes 180] [--meta-out FILE] [--power-ns 50,200] \
 #          [--slow-null-reps 500] [--slow-reduced-n 1000] [--slow-power-ns 50] \
 #          [--confirm-reps 5000] [--slow-confirm-reps 1000] [--slow-unit-cap-secs 0] [--slow-unit-cap-reps 300] [--slow-unit-cap-scope slow_classes|all] \
-#          --roster FILE [--plan-out FILE] [--plan-only]
+#          [--real-null-reps 500] --roster FILE [--plan-out FILE] [--plan-only]
+#
+# Real-data null wave (v1.1.0-TODO-271, README_real_null.md): when --effects has `real_null` (first in the default) and the
+# roster has real-data rows (design "real:<id>:<RedrawDesign>", n_fixed = the unit's n; build_calibration_study_roster.R),
+# each (unit, class) is one unit at effect real_null and the unit's own n with --real-null-reps screening replicates
+# (default CAL_REAL_NULL_REPS), planned before every simulated unit; --designs and --ns do not apply to them. They use the
+# same packing, time box, dead-shard halving, ledger and confirmation as every other unit. Their cost is the roster's
+# (seconds per replicate at the unit's own n) or this campaign's measured cost of the same unit, never scaled or borrowed
+# from a simulated cell. A campaign whose roster has no real-data rows (pinned before the wave existed) plans none.
 #
 # Two-stage gate: a block (effect, response type, class) whose screening replicates are all done has its flagged tests
 # (<campaign-dir>/summary/confirm_cells.csv, from analyze_calibration_study.R) confirmed on fresh replicates (10001 on),
@@ -88,6 +96,7 @@ split_csv <- function(x) trimws(strsplit(x, ",", fixed = TRUE)[[1L]])
 campaign_dir <- arg_value("--campaign-dir", "")
 ns <- as.integer(split_csv(arg_value("--ns", "50,200,1000")))
 effects <- split_csv(arg_value("--effects", paste(CAL_PLAN_EFFECTS, collapse = ",")))
+real_null_reps <- as.integer(arg_value("--real-null-reps", as.character(CAL_REAL_NULL_REPS)))
 designs <- arg_value("--designs", "all")
 rts <- arg_value("--response-types", "all")
 rts <- if (identical(rts, "all")) CAL_PLAN_RESPONSE_TYPES else split_csv(rts)
@@ -103,7 +112,7 @@ min_measured_reps <- as.integer(arg_value("--min-measured-reps", "20"))
 wave_size <- as.integer(arg_value("--wave-size", "64"))
 max_dead <- as.integer(arg_value("--max-dead", "3"))
 # Job timeout of each shard (the matrix's timeout_minutes, read by the workflow's shards job): --timeout-minutes normally,
-# --dead-timeout-minutes for a unit that has already lost a shard (v1.0.6-TODO-409; GitHub-hosted runners allow 360 at most).
+# --dead-timeout-minutes for a unit that has already lost a shard (v1.0.6-TODO-227; GitHub-hosted runners allow 360 at most).
 timeout_minutes <- as.integer(arg_value("--timeout-minutes", "75"))
 dead_timeout_minutes <- as.integer(arg_value("--dead-timeout-minutes", "180"))
 stopifnot(timeout_minutes >= 1L, dead_timeout_minutes >= 1L, max(timeout_minutes, dead_timeout_minutes) <= 360L)
@@ -148,7 +157,7 @@ stopifnot(all(rts %in% CAL_PLAN_RESPONSE_TYPES), all(effects %in% CAL_PLAN_EFFEC
 # committed default, so a plan without one is refused.
 roster <- cal_plan_read_roster(roster_path)
 # The designs are the roster's (discovered from the installed EDI by the roster job): "all" = every roster design.
-designs <- if (identical(designs, "all")) unique(roster$design) else split_csv(designs)
+designs <- if (identical(designs, "all")) unique(roster$design[!cal_real_is_label(roster$design)]) else split_csv(designs)
 if (!all(designs %in% roster$design)) stop("--designs not in the campaign roster: ", paste(setdiff(designs, roster$design), collapse = ", "))
 # Where each roster cost came from (secs_source, build_calibration_study_roster.R): "previous" (the previous campaign's
 # statistics) or "default" (2 s, no earlier measurement). A roster written before that column: a cost equal to the default
@@ -160,8 +169,9 @@ if (!"secs_source" %in% names(roster)) roster$secs_source <- ifelse(roster$secs_
 local({
 	src <- roster$secs_source
 	known <- src != "default"
-	for (i in which(!known)) {
-		same <- known & roster$inf_class == roster$inf_class[[i]]
+	real <- cal_real_is_label(roster$design)   # real-data rows neither lend nor borrow: their cost is at their own n
+	for (i in which(!known & !real)) {
+		same <- known & !real & roster$inf_class == roster$inf_class[[i]]
 		pick <- same & roster$response_type == roster$response_type[[i]]
 		if (!any(pick)) pick <- same
 		if (any(pick)) { roster$secs_n50[[i]] <<- stats::median(roster$secs_n50[pick]); src[[i]] <- "borrowed" }
@@ -170,7 +180,7 @@ local({
 })
 units <- cal_plan_units(roster, rts = rts, designs = designs, ns = ns, effects = effects,
 	power_ns = power_ns, null_reps = null_reps, power_reps = power_reps, slow_null_reps = slow_null_reps,
-	slow_reduced_n = slow_reduced_n, slow_power_ns = slow_power_ns)
+	slow_reduced_n = slow_reduced_n, slow_power_ns = slow_power_ns, real_null_reps = real_null_reps)
 if (is.null(units)) stop("the class roster has no unit for the requested response types and designs")
 units$secs_source <- roster$secs_source[match(paste(units$response_type, units$design, units$inf_class), paste(roster$response_type, roster$design, roster$inf_class))]
 m_total <- cal_plan_m_total(units)
@@ -215,7 +225,7 @@ if (!is.null(ledger)) {
 planned_path <- file.path(campaign_dir, "planned.csv")
 planned <- if (nzchar(campaign_dir) && file.exists(planned_path))
 	read_csv_fast(planned_path, stringsAsFactors = FALSE, colClasses = c(group = "character", reps = "character")) else NULL
-# Dead shards (v1.0.6-TODO-409, owner decision 2026-11-22): a planned shard with no ledger row died or hit the job timeout
+# Dead shards (v1.0.6-TODO-227, owner decision 2026-11-22): a planned shard with no ledger row died or hit the job timeout
 # (shards no longer yield to a nightly run, owner 2026-11-15; when they did, the workflow left yielded shards out of
 # planned.csv so they were never counted dead). Each unit (class key) keeps the replicate counts
 # of its dead shards: its next shards carry half the replicates of its smallest dead shard (at least 1), and only a dead
@@ -323,6 +333,7 @@ cost_curve <- function(u, n) {
 }
 # The roster's estimate (unchanged from before Amendment E).
 unit_cost <- function(u) {
+	if (cal_real_is_label(u$design)) return(max(0.05, u$secs_n50))   # a real-data unit's roster cost is at its own n
 	if (cal_plan_is_slow(u$design, u$inf_class) && any(costs$response_type == u$response_type & costs$family == "matched" & costs$group == u$inf_class))
 		return(cost_curve(u, u$n))
 	max(0.05, u$secs_n50) * cost_curve(u, u$n) / cost_curve(u, 50L)
@@ -377,6 +388,7 @@ resolve_cost_raw <- function(df, roster_fac = function(rt, n) 1) {
 			v1 <- meas_cost[mkey(u$response_type, u$design, u$n, u$inf_class)]
 			same <- meas[meas$response_type == u$response_type & meas$inf_class == u$inf_class, , drop = FALSE]
 			if (!is.na(v1)) { v <- v1[[1L]]; s <- "measured_design" }
+			else if (cal_real_is_label(u$design)) {}   # a real-data unit: only its own measurement, never another cell's
 			else if (nrow(sm <- same[same$n == u$n, , drop = FALSE])) {
 				fam <- sm[sm$family == u$family, , drop = FALSE]
 				v <- stats::median(if (nrow(fam)) fam$cost else sm$cost); s <- "measured_n"
@@ -390,7 +402,7 @@ resolve_cost_raw <- function(df, roster_fac = function(rt, n) 1) {
 		}
 		if (is.na(v)) {
 			if (identical(u$secs_source, "default")) { v <- unit_cost(u); s <- "default" }
-			else v <- unit_cost(u) * roster_fac(u$response_type, u$n)
+			else v <- unit_cost(u) * if (cal_real_is_label(u$design)) 1 else roster_fac(u$response_type, u$n)
 		}
 		assign(ck, list(v, s), envir = cache)
 		cost[[i]] <- v; src[[i]] <- s
@@ -402,7 +414,7 @@ resolve_cost_raw <- function(df, roster_fac = function(rt, n) 1) {
 roster_fac_fn <- function(df) {
 	if (is.null(meas)) return(function(rt, n) 1)
 	r <- unique(df[c("response_type", "design", "n", "inf_class", "family", "secs_n50", "secs_source")])
-	r <- r[r$secs_source != "default", , drop = FALSE]
+	r <- r[r$secs_source != "default" & !cal_real_is_label(r$design), , drop = FALSE]
 	m <- meas_cost[mkey(r$response_type, r$design, r$n, r$inf_class)]
 	r <- r[!is.na(m), , drop = FALSE]
 	if (!nrow(r)) return(function(rt, n) 1)
@@ -513,7 +525,7 @@ ranges <- function(x) {
 		if (a == b) as.character(a) else sprintf("%d:%d", a, b)
 	}, character(1L)), collapse = ",")
 }
-slug <- function(d) gsub("[^A-Za-z0-9]+", "", sub("^Design", "", sub("@prob_T=", "p", d)))
+slug <- function(d) gsub("[^A-Za-z0-9]+", "", sub("^Design", "", sub(":Design", ":", sub("@prob_T=", "p", d, fixed = TRUE), fixed = TRUE)))
 cls_short <- function(x) sub("^Inference", "", x)
 
 # Shards of one cell (response type, design, n, effect). A unit is one class with its own set of missing replicates; a

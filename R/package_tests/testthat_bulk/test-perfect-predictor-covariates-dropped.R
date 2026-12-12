@@ -1,4 +1,4 @@
-# v1.0.6-TODO-158: a covariate that makes a type-appropriate transform of y an exact
+# v1.0.6-TODO-108: a covariate that makes a type-appropriate transform of y an exact
 # linear function of w + X (leakage) is dropped once at construction, with one
 # edi_perfect_predictor_warning, and every later fit equals the fit without it. Exact
 # fits driven by w alone are never dropped, and small-n saturation is skipped.
@@ -80,12 +80,12 @@ for (cs in pp_cases) local({
 		expect_identical(colnames(inf$.__enclos_env__$private$get_X()), c("x1", "x2"))
 		expect_false("leak" %in% colnames(inf$get_covariates()))
 		# later fits on the same object are silent
-		res = pp_capture(list(est = inf$compute_estimate(), ci = inf$compute_asymp_confidence_interval()))
+		res = pp_capture(list(est = inf$compute_estimate(), ci = edi_result_strip(inf$compute_ci(procedure = edi_wald()))))
 		expect_length(res$warns, 0L)
 		# equal to fitting without the leaked column
 		ref = pp_quiet(gen$new(des, verbose = FALSE, model_formula = ~ x1 + x2))
 		expect_equal(res$value$est, pp_quiet(ref$compute_estimate()), tolerance = 1e-8)
-		expect_equal(res$value$ci, pp_quiet(ref$compute_asymp_confidence_interval()), tolerance = 1e-8)
+		expect_equal(res$value$ci, pp_quiet(edi_result_strip(ref$compute_ci(procedure = edi_wald()))), tolerance = 1e-8)
 	})
 })
 
@@ -137,10 +137,10 @@ test_that("bootstrap workers and duplicates inherit the reduced covariates", {
 	expect_identical(colnames(dup$.__enclos_env__$private$get_X()), c("x1", "x2"))
 	ref = pp_quiet(InferenceContinOLS$new(des, verbose = FALSE, model_formula = ~ x1 + x2))
 	set.seed(9)
-	b1 = pp_capture(inf$approximate_bootstrap_distribution_beta_hat_T(B = 41, show_progress = FALSE))
+	b1 = pp_capture(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 41), control = edi_control(show_progress = FALSE))))
 	expect_length(b1$warns, 0L)
 	set.seed(9)
-	b2 = pp_quiet(ref$approximate_bootstrap_distribution_beta_hat_T(B = 41, show_progress = FALSE))
+	b2 = pp_quiet(resampled_draws(ref$compute_se(procedure = edi_bootstrap(B = 41), control = edi_control(show_progress = FALSE))))
 	expect_equal(b1$value, b2, tolerance = 1e-8)
 })
 

@@ -193,8 +193,18 @@ NumericVector lrt_ci_nr_cpp(
 
 			LrtEval ev_new = eval_lrt(fit_null_fn, neg_loglik_fn, score_fn, delta_new, full_negloglik, j);
 			if (!ev_new.valid || !R_finite(ev_new.p)) {
-				delta_new = (lo + hi) / 2.0;
-				ev_new = eval_lrt(fit_null_fn, neg_loglik_fn, score_fn, delta_new, full_negloglik, j);
+				// An isolated failed null fit does not invalidate either end of
+				// the bracket. Try nearby interior points before giving up.
+				const double midpoint = lo + (hi - lo) / 2.0;
+				const double alternatives[] = {midpoint, lo + (midpoint - lo) / 2.0, midpoint + (hi - midpoint) / 2.0};
+				for (double candidate : alternatives) {
+					if (candidate == delta_new) continue;
+					LrtEval candidate_eval = eval_lrt(fit_null_fn, neg_loglik_fn, score_fn, candidate, full_negloglik, j);
+					if (!candidate_eval.valid || !R_finite(candidate_eval.p)) continue;
+					delta_new = candidate;
+					ev_new = candidate_eval;
+					break;
+				}
 				if (!ev_new.valid || !R_finite(ev_new.p)) break;
 			}
 

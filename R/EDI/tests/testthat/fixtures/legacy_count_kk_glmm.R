@@ -94,22 +94,22 @@ InferenceCountKKGLMMLegacyOrig = define_inference_class("InferenceCountKKGLMM",
 		#' @description Computes a likelihood-ratio confidence interval.
 		#' @param alpha Significance level.
 		compute_lik_ratio_confidence_interval = function(alpha = 0.05){
-			super$compute_lik_ratio_confidence_interval(alpha = alpha)
+			super$compute_lik_ratio_confidence_interval_private(alpha = alpha)
 		},
 		#' @description Computes a likelihood-ratio two-sided p-value.
 		#' @param delta Null treatment effect value.
 		compute_lik_ratio_two_sided_pval = function(delta = 0){
-			super$compute_lik_ratio_two_sided_pval(delta = delta)
+			super$compute_lik_ratio_two_sided_pval_private(delta = delta)
 		},
 		#' @description Uses the shared asymptotic confidence-interval contract; see
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param alpha Confidence level.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			switch(
-				self$get_testing_type(),
-				wald = self$compute_wald_confidence_interval(alpha = alpha),
-				lik_ratio = self$compute_lik_ratio_confidence_interval(alpha = alpha),
-				self$compute_wald_confidence_interval(alpha = alpha)
+				edi_test_removed_method(self, "get_testing_type")(),
+				wald = edi_test_removed_method(self, "compute_wald_confidence_interval")(alpha = alpha),
+				lik_ratio = edi_test_removed_method(self, "compute_lik_ratio_confidence_interval")(alpha = alpha),
+				edi_test_removed_method(self, "compute_wald_confidence_interval")(alpha = alpha)
 			)
 		},
 		#' @description Uses the shared asymptotic two-sided p-value contract; see
@@ -117,10 +117,10 @@ InferenceCountKKGLMMLegacyOrig = define_inference_class("InferenceCountKKGLMM",
 		#' @param delta Null treatment effect value.
 		compute_asymp_two_sided_pval = function(delta = 0){
 			switch(
-				self$get_testing_type(),
-				wald = self$compute_wald_two_sided_pval(delta = delta),
-				lik_ratio = self$compute_lik_ratio_two_sided_pval(delta = delta),
-				self$compute_wald_two_sided_pval(delta = delta)
+				edi_test_removed_method(self, "get_testing_type")(),
+				wald = edi_test_removed_method(self, "compute_wald_two_sided_pval")(delta = delta),
+				lik_ratio = edi_test_removed_method(self, "compute_lik_ratio_two_sided_pval")(delta = delta),
+				edi_test_removed_method(self, "compute_wald_two_sided_pval")(delta = delta)
 			)
 		}
 	),

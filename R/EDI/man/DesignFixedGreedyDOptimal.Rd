@@ -79,8 +79,9 @@ the design's model matrix; \code{standardize_covariates} is ignored).
 \strong{Search algorithm.} For each of the \code{r} requested allocations
 independently: start from a uniformly random balanced-count allocation (a BCRD
 draw with exactly \eqn{n_T} treated), then repeatedly apply the single best
-improving treated/control pairwise exchange until no exchange improves the
-criterion (a strict local optimum). The returned allocations therefore form a
+improving treated/control pairwise exchange until no improvement exceeds
+\eqn{\sqrt{\epsilon}}. Near-tied exchanges use the lowest subject indices.
+The returned allocations therefore form a
 restricted-randomization distribution over locally optimal allocations, which is
 what makes randomization inference possible for this design. \strong{The search is
 reproducible via the constructor's \code{seed} argument}: the C++ kernels seed a
@@ -158,9 +159,8 @@ the design's model matrix itself via \code{design_formula} also changes the
 default covariate set downstream inference adjusts for
 (\code{Inference$initialize()} inherits the design's formula), whereas
 \code{interest} affects the allocation criterion only. General \emph{contrast
-matrices} (D_A), and interest sets excluding the treatment coefficient, arrive
-with Stage 2 of the merge plan (the generalized-criterion kernel; see
-\code{package_metadata/finished_features/v1_0_0/fix_design_hierarchy.md}).
+matrices} (D_A) and interest sets excluding the treatment coefficient are
+currently unavailable.
 
 \strong{Constraints and fallbacks.} \code{prob_T} may be any value in \eqn{(0, 1)}
 for which \eqn{1 \le \mathrm{round}(n \cdot \mathrm{prob}_T) \le n - 1}. If no
@@ -194,13 +194,13 @@ Atkinson, A. C., Donev, A. N., and Tobias, R. D. (2007).
 }
 \if{html}{\out{<details><summary>+ inherited public methods from DesignFixed</summary>
 <ul>
-  <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-add_all_subject_responses'><code>DesignFixed$add_all_subject_responses()</code></a></li>
   <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-add_all_subjects_to_experiment'><code>DesignFixed$add_all_subjects_to_experiment()</code></a></li>
   <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-assign_w_to_all_subjects'><code>DesignFixed$assign_w_to_all_subjects()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from Design</summary>
 <ul>
+  <li><a href='../../EDI/html/Design.html#method-Design-add_all_subject_responses'><code>Design$add_all_subject_responses()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-add_one_subject_response'><code>Design$add_one_subject_response()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-any_censoring'><code>Design$any_censoring()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-applicable_inference_class_names'><code>Design$applicable_inference_class_names()</code></a></li>
@@ -318,7 +318,7 @@ coefficients only; treatment and intercept unpenalized), or a full
 to unit variance before the penalized criterion matrices are built.
 Ignored otherwise.}
       \item{\code{n_iter}}{Number of exchange iterations. \code{Inf} (default) runs the
-exhaustive best-improvement search to a strict local optimum. Finite
+exhaustive best-improvement search to a local optimum within numerical tolerance. Finite
 values (the stochastic swap mode shared with
 \code{\link[EDI:DesignFixedGreedy]{DesignFixedGreedy}}) arrive with the
 Stage-2 shared search engine and currently raise an error.}

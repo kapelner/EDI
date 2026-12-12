@@ -38,7 +38,7 @@ test_that("JT (two-arm Mann-Whitney) randomization distribution matches coin's e
 	perms = coin_cv_permutations(des, r, seed = 1L)
 	expect_true(all(colSums(perms$w_mat) == n_T))
 	set.seed(2L)
-	t0s = jt$approximate_randomization_distribution_beta_hat_T(r = r, permutations = perms, show_progress = FALSE)
+	t0s = resampled_draws(jt$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))
 	t_obs = jt$compute_estimate()
 
 	dat = data.frame(y = y, w = factor(w, levels = c(1, 0)))
@@ -61,7 +61,7 @@ test_that("JT (two-arm Mann-Whitney) randomization distribution matches coin's e
 
 	# (c) p-values: EDI's doubled-min MC p vs the same rule on coin's exact tails
 	set.seed(2L)
-	p_edi = jt$compute_rand_two_sided_pval(r = r, permutations = perms, show_progress = FALSE)
+	p_edi = edi_result_strip(jt$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))
 	emp = coin_cv_empirical_tails(t0s, t_obs)
 	expect_equal(p_edi, coin_cv_doubled_min(emp$ge, emp$le, emp$r), tolerance = 1e-12)
 	ex = coin_cv_exact_tails(dist, T_obs)
@@ -103,7 +103,7 @@ test_that("JT randomization distribution under within-block complete randomizati
 	perms = coin_cv_permutations(des, r, seed = 3L)
 	expect_true(all(apply(perms$w_mat, 2, function(col) all(tapply(col, m, sum) == 2L))))
 	set.seed(4L)
-	t0s = jt$approximate_randomization_distribution_beta_hat_T(r = r, permutations = perms, show_progress = FALSE)
+	t0s = resampled_draws(jt$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))
 	t_obs = jt$compute_estimate()
 
 	dat = data.frame(y = y, w = factor(w, levels = c(1, 0)), block = factor(m))
@@ -122,7 +122,7 @@ test_that("JT randomization distribution under within-block complete randomizati
 	expect_lt(max_dev, coin_cv_dkw_bound(r))
 
 	set.seed(4L)
-	p_edi = jt$compute_rand_two_sided_pval(r = r, permutations = perms, show_progress = FALSE)
+	p_edi = edi_result_strip(jt$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))
 	emp = coin_cv_empirical_tails(t0s, t_obs)
 	expect_equal(p_edi, coin_cv_doubled_min(emp$ge, emp$le, emp$r), tolerance = 1e-12)
 	ex = coin_cv_exact_tails(dist, T_obs)
@@ -194,7 +194,7 @@ test_that("Hodges-Lehmann randomization sign probabilities equal coin's exact Wi
 	perms = coin_cv_permutations(des, r, seed = 12L)
 	expect_true(all(colSums(perms$w_mat) == n_T))
 	set.seed(13L)
-	t0s = wil$approximate_randomization_distribution_beta_hat_T(r = r, permutations = perms, show_progress = FALSE)
+	t0s = resampled_draws(wil$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))
 	expect_true(all(is.finite(t0s)))
 	expect_false(any(t0s == 0))
 

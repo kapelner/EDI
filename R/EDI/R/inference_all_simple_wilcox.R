@@ -1,6 +1,7 @@
-#' TRUE when both arms are non-empty and each is constant (finite values), the
-#' case where stats::wilcox.test(conf.int = TRUE) cannot invert the rank-sum test
-#' (v1.0.6-TODO-59).
+# TRUE when both arms are non-empty and each is constant (finite values), the
+# case where stats::wilcox.test(conf.int = TRUE) cannot invert the rank-sum test
+# (v1.0.6-TODO-23).
+#
 #' @keywords internal
 #' @noRd
 wilcox_each_arm_constant = function(yT, yC){
@@ -9,8 +10,99 @@ wilcox_each_arm_constant = function(yT, yC){
 		all(yT == yT[1L]) && all(yC == yC[1L])
 }
 
+# Order statistics D_(k) (1-based) of the n_T * n_C pairwise differences
+# D = yT_i - yC_j, without forming D when it is large (bisection on the count
+# #(D <= t), then a snap to the exact difference just above the bracket).
+#
+#' @keywords internal
+#' @noRd
+wilcox_pairwise_diff_order_stats = function(x, y, k){
+	x = sort(as.numeric(x)); y = sort(as.numeric(y))
+	nx = length(x); ny = length(y); N = as.numeric(nx) * ny
+	k = as.numeric(k)
+	if (N <= 4e6) {
+		d = as.numeric(outer(x, y, "-"))
+		return(sort(d, partial = sort(unique(k)))[k])
+	}
+	count_le = function(t) sum(ny - findInterval(x - t, y, left.open = TRUE))
+	vapply(k, function(kk){
+		lo = x[1L] - y[ny]; hi = x[nx] - y[1L]
+		if (kk <= 1 || count_le(lo) >= kk) return(lo)
+		if (kk >= N) return(hi)
+		# invariant: count_le(lo) < kk <= count_le(hi), so D_(kk) is in (lo, hi]
+		for (it in 1:200) {
+			mid = lo + 0.5 * (hi - lo)
+			if (mid <= lo || mid >= hi) break
+			if (count_le(mid) >= kk) hi = mid else lo = mid
+		}
+		# the smallest pairwise difference strictly above lo
+		j = findInterval(x - lo, y, left.open = TRUE)
+		ok = j >= 1L
+		min(x[ok] - y[j[ok]])
+	}, numeric(1))
+}
+
+# v1.0.7-TODO-218: the rank-sum test-inversion CI computed exactly on tied data.
+#
+# stats::wilcox.test(conf.int = TRUE, exact = FALSE) finds each bound with
+# uniroot(tol = 1e-4) on the continuity-corrected, ties-corrected z(delta). That z
+# is a step function of delta that jumps only at the pairwise differences D. On
+# untied data each jump is one count wide and uniroot lands within 1e-4 of it,
+# which is harmless. On lattice data (ordinal, count) the jumps are huge and sit on
+# the lattice, the Hodges-Lehmann estimate (the median of D) sits on a jump too, and
+# the 1e-4 fuzz puts the root on either side of it: [2.1e-05, 0.99997] around an
+# estimate of 0, or both bounds around the same jump and inverted
+# ([4.0e-05, 1.1e-05]).
+#
+# Exact version: between jumps there are no cross-arm ties, so z depends on delta
+# only through c(delta) = #(D > delta), with the within-arm ties correction sigma0:
+# z = (c - N/2 - 0.5 sign(c - N/2)) / sigma0. The lower bound is the jump where z
+# falls below z_{1-alpha/2}, the upper the jump where it reaches -z_{1-alpha/2}; both
+# are order statistics D_(k) of the pairwise differences (the closure of the
+# acceptance region, as in the classical Hodges-Lehmann / Moses interval, with the
+# normal-approximation k). Since z >= 0 just left of the median of D and <= 0 just
+# right of it, lower <= HL estimate <= upper always. On untied data this agrees
+# with stats::wilcox.test to its uniroot tolerance (1e-4); the class uses it only
+# when the responses have ties, so untied results are unchanged.
+#
+#' @keywords internal
+#' @noRd
+wilcox_rank_sum_step_ci = function(yT, yC, alpha = 0.05, correct = TRUE){
+	x = as.numeric(yT); y = as.numeric(yC)
+	x = x[is.finite(x)]; y = y[is.finite(y)]
+	nx = length(x); ny = length(y); n1 = nx + ny; N = as.numeric(nx) * ny
+	if (nx == 0L || ny == 0L) return(edi_na_ci(alpha))
+	tx = rle(sort(x))$lengths; ty = rle(sort(y))$lengths
+	sigma0 = sqrt((nx * ny / 12) * ((n1 + 1) - (sum(tx^3 - tx) + sum(ty^3 - ty)) / (n1 * (n1 - 1))))
+	if (!is.finite(sigma0) || sigma0 <= 0) return(edi_na_ci(alpha))
+	zq = stats::qnorm(alpha / 2, lower.tail = FALSE)
+	cc = if (correct) 0.5 else 0
+	# largest count c with z(c) < zq, and largest count c with z(c) <= -zq
+	t_hi = ceiling(N / 2 + cc + zq * sigma0) - 1
+	s_lo = floor(N / 2 - cc - zq * sigma0)
+	# like stats, truncate an unbounded side to the extreme pairwise difference
+	k_lo = max(1, N - t_hi)
+	k_hi = if (s_lo < 0) N else min(N, N - s_lo)
+	wilcox_pairwise_diff_order_stats(x, y, c(k_lo, k_hi))
+}
+
+# The class's asymptotic CI: stats::wilcox.test's interval on untied responses
+# (unchanged), the exact step-function inversion above when the responses are tied.
+#
+#' @keywords internal
+#' @noRd
+wilcox_ci_with_tie_fix = function(yT, yC, stats_ci, alpha = 0.05){
+	stats_ci = as.numeric(stats_ci)
+	if (length(stats_ci) != 2L || !all(is.finite(stats_ci))) return(stats_ci)
+	pooled = c(as.numeric(yT), as.numeric(yC))
+	pooled = pooled[is.finite(pooled)]
+	if (anyDuplicated(pooled) == 0L) return(stats_ci)
+	ci = wilcox_rank_sum_step_ci(yT, yC, alpha = alpha)
+	if (length(ci) == 2L && all(is.finite(ci))) ci else stats_ci
+}
+
 #' Classed warning for the Wilcoxon CI that does not exist when each arm is
-#' constant (v1.0.6-TODO-59).
+#' constant.
 #' @keywords internal
 #' @noRd
 # When every observation in both arms is tied (after shifting yT by the null delta),
@@ -83,9 +175,6 @@ SimpleWilcoxSource = list(
 				))
 			}
 			res_type = des_obj$get_response_type()
-			if (should_run_asserts()) {
-				assertResponseType(res_type, c("continuous", "count", "proportion", "survival", "ordinal"))
-			}
 			super$initialize(des_obj = des_obj, verbose = verbose, harden = TRUE, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			private$max_resample_attempts = max_resample_attempts
 		},
@@ -96,170 +185,35 @@ SimpleWilcoxSource = list(
 		#   Robust to outliers and does not assume normality or equal variances.
 		# @param estimate_only If TRUE, skip variance component calculations.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
-		},
-		# @description Wilcoxon rank-sum test two-sided p-value testing
-		#   \eqn{H_0: \beta_T = \code{delta}} (via \code{stats::wilcox.test(yT, yC -
-		#   delta, exact = FALSE)$p.value}, the normal approximation with
-		#   continuity correction) — a genuine rank-based test, \strong{not} a
-		#   Wald test built from the Hodges-Lehmann estimate and its standard
-		#   error, despite living alongside \code{$compute_asymp_confidence_interval()}
-		#   in this class's "asymptotic" method family. For \code{delta != 0}, the
-		#   control arm's values are shifted by \code{delta} before testing, so the
-		#   test checks whether \eqn{y_T} and \eqn{y_C + \code{delta}} come from
-		#   the same distribution.
-		# @param delta Null treatment effect. Default 0.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_warn_cluster_independence_once(self, private, "wald")
-			private$shared(estimate_only = FALSE)
-			yT = as.numeric(private$y[private$w == 1])
-			yC = as.numeric(private$y[private$w == 0])
-			if (length(yT) == 0L || length(yC) == 0L) return(NA_real_)
-			if (delta == 0 && !is.null(private$cached_values$wilcox_asymp_pval) && is.finite(private$cached_values$wilcox_asymp_pval)) {
-				return(private$cached_values$wilcox_asymp_pval)
-			}
-				pv = tryCatch(
-					stats::wilcox.test(yT, yC, mu = delta, exact = FALSE)$p.value,
-					error = function(e) {
-						if (is_edi_control_condition(e)) stop(e)
-						NA_real_
-					}
-				)
-			wilcox_all_tied_pval(yT - delta, yC, as.numeric(pv))
-		},
-		# @description Returns the Hodges-Lehmann confidence interval directly from
-		#   \code{stats::wilcox.test(yT, yC, conf.int = TRUE, exact = FALSE,
-		#   conf.level = 1 - alpha)} — the standard nonparametric interval
-		#   associated with the Wilcoxon rank-sum test, based on inverting the
-		#   rank-sum test statistic rather than a Wald normal-approximation
-		#   interval around \code{$compute_estimate()}'s point estimate (though the
-		#   two coincide asymptotically).
-		# @param alpha Significance level. Default 0.05.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_warn_cluster_independence_once(self, private, "wald")
-			private$shared(estimate_only = FALSE)
-			ci = private$cached_values$wilcox_conf_int
-			# The cached interval is the 95% one computed in shared(); reusing it for any other
-			# alpha silently returned a 95% interval whatever level was requested.
-			if (isTRUE(all.equal(as.numeric(alpha), 0.05)) && !is.null(ci) && length(ci) == 2L && all(is.finite(ci))) return(as.numeric(ci))
-			yT = as.numeric(private$y[private$w == 1])
-			yC = as.numeric(private$y[private$w == 0])
-			if (length(yT) == 0L || length(yC) == 0L) return(c(NA_real_, NA_real_))
-			# v1.0.6-TODO-59: no test-inversion interval exists when each arm is constant
-			# (see shared()); say so instead of handing back a silent NA.
-			if (wilcox_each_arm_constant(yT, yC)) {
-				warn_wilcox_ci_each_arm_constant(class(self)[1L])
-				return(c(NA_real_, NA_real_))
-			}
-			mod = tryCatch(
-				stats::wilcox.test(yT, yC, conf.int = TRUE, exact = FALSE, conf.level = 1 - alpha),
-				error = function(e) {
-					if (is_edi_control_condition(e)) stop(e)
-					NULL
-				}
-			)
-			if (is.null(mod)) return(c(NA_real_, NA_real_))
-			as.numeric(mod$conf.int)
-		},
-		# @description Delegates to the genuine rank-based
-		#   \code{$compute_asymp_two_sided_pval()} rather than the generic
-		#   Wald-component z/t formula.
-		#
-		#   Fixed 2026-09-06: this class did not override
-		#   \code{compute_wald_two_sided_pval}, so it fell through to the
-		#   composed \code{Wald} component's generic
-		#   \code{(estimate - delta) / se} formula built from
-		#   \code{compute_estimate()} (the Hodges-Lehmann median-of-pairwise-
-		#   differences) and \code{get_standard_error()}. On heavily tied,
-		#   small-integer count/ordinal data the Hodges-Lehmann estimate lands
-		#   on exactly 0 far more often than a continuous estimator would, so
-		#   the Wald statistic came out exactly \code{0/se = 0} regardless of
-		#   \code{se}, forcing \code{p = 1} deterministically (observed:
-		#   pinned at 1 in ~75-98% of runs). The rank-based
-		#   \code{compute_asymp_two_sided_pval()} does not have this failure
-		#   mode.
-		# @param delta Null treatment effect. Default 0.
-		compute_wald_two_sided_pval = function(delta = 0){
-			self$compute_asymp_two_sided_pval(delta = delta)
-		},
-		# @description Delegates to the genuine rank-based
-		#   \code{$compute_asymp_confidence_interval()} rather than the
-		#   generic Wald normal-approximation interval, for the same reason
-		#   as \code{compute_wald_two_sided_pval} above.
-		#
-		#   Fixed 2026-09-06: the generic Wald component's normal-approximation
-		#   interval is built from \code{get_standard_error()}, which this
-		#   class derives by back-solving \code{se = (ci[2]-ci[1]) /
-		#   (2*1.96)} from \code{stats::wilcox.test()}'s own asymptotic CI
-		#   width. Under heavy ties, that root search can converge to a
-		#   numerically near-zero-width interval as a search artifact, not a
-		#   real sampling-uncertainty statement; that spurious near-zero SE
-		#   then produced a near-\code{[0,0]} Wald interval (observed in
-		#   over 1,200 rows of comprehensive-results data). The rank-based
-		#   \code{compute_asymp_confidence_interval()} inverts the rank-sum
-		#   test directly and does not go through this derived SE at all.
-		# @param alpha Significance level. Default 0.05.
-		compute_wald_confidence_interval = function(alpha = 0.05){
-			self$compute_asymp_confidence_interval(alpha = alpha)
-		},
-		# @description Reports the jackknife point-estimate as explicitly
-		#   non-estimable for this Hodges-Lehmann estimator, rather than computing
-		#   a leave-one-out jackknife: the median-of-pairwise-differences
-		#   functional is not smooth enough for the delete-1 jackknife's
-		#   linear-approximation machinery to be reliable. This method exists
-		#   purely to record that unavailability (via
-		#   \code{private$cache_nonestimable_estimate()}) rather than silently
-		#   returning a misleading number; see
-		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-		#   jackknife contract this method participates in.
-		# @param unit Deletion unit. Default \code{"auto"}.
-		compute_jackknife_estimate = function(unit = "auto"){
-			private$signal_unsupported_procedure("wilcox_hl_jackknife_not_supported")
-			NA_real_
-		},
-		# @description Reports the jackknife bias-correction estimate as
-		#   non-estimable for this simple Wilcoxon estimator, for the same reason
-		#   as \code{$compute_jackknife_estimate()} (the Hodges-Lehmann functional
-		#   is not smooth enough for the delete-1 jackknife); see
-		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-		#   jackknife contract.
-		# @param unit Deletion unit. Default \code{"auto"}.
-		compute_jackknife_bias_estimate = function(unit = "auto"){
-			private$signal_unsupported_procedure("wilcox_hl_jackknife_not_supported")
-			NA_real_
-		},
-		# @description Reports the jackknife standard error as non-estimable for
-		#   this simple Wilcoxon estimator, for the same reason as
-		#   \code{$compute_jackknife_estimate()}; see
-		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-		#   jackknife contract.
-		# @param unit Deletion unit. Default \code{"auto"}.
-		compute_jackknife_std_error = function(unit = "auto"){
-			private$signal_unsupported_procedure("wilcox_hl_jackknife_not_supported")
-			NA_real_
-		},
-		# @description Reports the jackknife-Wald p-value as non-estimable here,
-		#   for the same reason as \code{$compute_jackknife_estimate()}; see
-		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-		# @param delta Null treatment-effect value. Default 0.
-		# @param unit Deletion unit. Default \code{"auto"}.
-		compute_jackknife_wald_two_sided_pval = function(delta = 0, unit = "auto"){
-			private$signal_unsupported_procedure("wilcox_hl_jackknife_not_supported")
-			NA_real_
-		},
-		# @description Reports the jackknife-Wald confidence interval as
-		#   non-estimable here, for the same reason as
-		#   \code{$compute_jackknife_estimate()}; see
-		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-		# @param alpha Significance level. Default 0.05.
-		# @param unit Deletion unit. Default \code{"auto"}.
-		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
-			private$signal_unsupported_procedure("wilcox_hl_jackknife_not_supported")
-			c(NA_real_, NA_real_)
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-299 (unified_procedure_api.md §4b, DECISION-v1.1.0-TODO-299a): one-sided p-values and the
+		# test statistic for the unified verbs (protocol: unified_api_family_exact_jackknife.R). Positive statistic
+		# <=> estimate above delta.
+		unified_one_sided_tests = function() "wald",
+		unified_one_sided_pval = function(test, delta, alternative){
+			edi_warn_cluster_independence_once(self, private, "wald")
+			private$shared(estimate_only = FALSE)
+			yT = as.numeric(private$y[private$w == 1])
+			yC = as.numeric(private$y[private$w == 0])
+			if (length(yT) == 0L || length(yC) == 0L) return(list(value = NA_real_, statistic = NULL))
+			# compute_asymp_two_sided_pval()'s rank-sum test (normal approximation with continuity and tie
+			# corrections), in the requested tail: "greater" = yT shifted above yC + delta.
+			mod = tryCatch(stats::wilcox.test(yT, yC, mu = delta, exact = FALSE, alternative = alternative),
+				error = function(e) {
+					if (is_edi_control_condition(e)) stop(e)
+					NULL
+				})
+			pv = if (is.null(mod)) NA_real_ else as.numeric(mod$p.value)
+			W = if (is.null(mod)) NA_real_ else as.numeric(mod$statistic)
+			list(value = wilcox_all_tied_pval(yT - delta, yC, pv),
+				statistic = list(statistic = W, df = NA_real_, name = "W", null_mean = length(yT) * length(yC) / 2))
+		},
 		# Discovery-time counterpart of the two initialize()-time stop()s above
 		# (incidence response, censored survival) -- self/private-free so it's
 		# safe to call unbound against a candidate des_obj before construction,
@@ -327,10 +281,7 @@ SimpleWilcoxSource = list(
 			as.numeric(diffs[idx])
 		},
 		compute_fast_bootstrap_distr = function(B, ...) NULL,
-		get_standard_error = function(){
-			if (is.null(private$cached_values$s_beta_hat_T)) private$shared()
-			private$cached_values$s_beta_hat_T
-		},
+		get_standard_error = function() edi_cached_value_after_shared_fit(private, "s_beta_hat_T"),
 		get_degrees_of_freedom = function(){
 			NA_real_
 		},
@@ -392,7 +343,7 @@ SimpleWilcoxSource = list(
 				}
 			)
 			if (is.null(mod) && each_arm_constant){
-				# v1.0.6-TODO-59: with each arm constant every pairwise difference equals
+				# v1.0.6-TODO-23: with each arm constant every pairwise difference equals
 				# yT[1] - yC[1], so the Hodges-Lehmann estimate is defined and the rank-sum
 				# test is still defined (ties-corrected), but the test-inversion CI is not:
 				# the rank statistic only takes its extreme values off delta = yT[1] - yC[1]
@@ -417,7 +368,8 @@ SimpleWilcoxSource = list(
 				return(invisible(NULL))
 			}
 			beta = private$hl_point_estimate(private$y, private$w)
-			ci   = mod$conf.int
+			# v1.0.7-TODO-218: exact step-function inversion on tied responses.
+			ci   = wilcox_ci_with_tie_fix(yT, yC, mod$conf.int, alpha = 0.05)
 			se   = if (length(ci) == 2L) (ci[2] - ci[1]) / (2 * 1.96) else NA_real_
 			private$cached_values$beta_hat_T       = if (length(beta) == 1L && is.finite(beta)) beta else NA_real_
 			private$cached_values$s_beta_hat_T     = if (length(se)   == 1L && is.finite(se) && se > 0) se else NA_real_
@@ -437,28 +389,178 @@ SimpleWilcoxSource = list(
 			"wald"
 		},
 		simulate_under_lik_null = function(spec, delta, null_fit){
-			b_null = as.numeric(null_fit$b)
-			vt = spec$full_fit$vt; vc = spec$full_fit$vc
-			w = spec$X[, 2]; n = length(w)
-			y_sim = numeric(n)
-			y_sim[w == 1] = b_null[1] + b_null[2] + rnorm(sum(w == 1), 0, sqrt(vt))
-			y_sim[w == 0] = b_null[1] + rnorm(sum(w == 0), 0, sqrt(vc))
-			
-			hl_sim = private$hl_point_estimate(y_sim, w)
-			list(
-				full_fit = list(b = c(mean(y_sim - hl_sim * w), hl_sim), vt = var(y_sim[w==1]), vc = var(y_sim[w==0])),
-				fit_null = function(d, start = NULL){
-					m_joint = mean(y_sim - w * d)
-					list(b = c(m_joint, d), vt = var(y_sim[w==1]), vc = var(y_sim[w==0]))
-				},
-				neg_loglik = function(fit){
-					mu = fit$b[1] + fit$b[2]*w
-					sum((y_sim - mu)^2)
-				}
-			)
+			simulate_gaussian_two_arm_null(spec, null_fit,
+				function(y_sim, w) {
+				hl_sim = private$hl_point_estimate(y_sim, w)
+				c(mean(y_sim - hl_sim * w), hl_sim)
+			})
 		},
 		get_likelihood_test_spec = function(){
 			NULL
+		},
+		# @description Wilcoxon rank-sum test two-sided p-value testing
+		#   \eqn{H_0: \beta_T = \code{delta}} (via \code{stats::wilcox.test(yT, yC -
+		#   delta, exact = FALSE)$p.value}, the normal approximation with
+		#   continuity correction) — a genuine rank-based test, \strong{not} a
+		#   Wald test built from the Hodges-Lehmann estimate and its standard
+		#   error, despite living alongside \code{$compute_asymp_confidence_interval()}
+		#   in this class's "asymptotic" method family. For \code{delta != 0}, the
+		#   control arm's values are shifted by \code{delta} before testing, so the
+		#   test checks whether \eqn{y_T} and \eqn{y_C + \code{delta}} come from
+		#   the same distribution.
+		# @param delta Null treatment effect. Default 0.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			edi_warn_cluster_independence_once(self, private, "wald")
+			private$shared(estimate_only = FALSE)
+			yT = as.numeric(private$y[private$w == 1])
+			yC = as.numeric(private$y[private$w == 0])
+			if (length(yT) == 0L || length(yC) == 0L) return(NA_real_)
+			if (delta == 0 && !is.null(private$cached_values$wilcox_asymp_pval) && is.finite(private$cached_values$wilcox_asymp_pval)) {
+				return(private$cached_values$wilcox_asymp_pval)
+			}
+				pv = tryCatch(
+					stats::wilcox.test(yT, yC, mu = delta, exact = FALSE)$p.value,
+					error = function(e) {
+						if (is_edi_control_condition(e)) stop(e)
+						NA_real_
+					}
+				)
+			wilcox_all_tied_pval(yT - delta, yC, as.numeric(pv))
+		},
+		# @description Returns the Hodges-Lehmann confidence interval directly from
+		#   \code{stats::wilcox.test(yT, yC, conf.int = TRUE, exact = FALSE,
+		#   conf.level = 1 - alpha)} — the standard nonparametric interval
+		#   associated with the Wilcoxon rank-sum test, based on inverting the
+		#   rank-sum test statistic rather than a Wald normal-approximation
+		#   interval around \code{$compute_estimate()}'s point estimate (though the
+		#   two coincide asymptotically). On tied responses the bounds come from
+		#   the exact step-function inversion wilcox_rank_sum_step_ci() instead
+		#   (v1.0.7-TODO-218).
+		# @param alpha Significance level. Default 0.05.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_warn_cluster_independence_once(self, private, "wald")
+			private$shared(estimate_only = FALSE)
+			ci = private$cached_values$wilcox_conf_int
+			# The cached interval is the 95% one computed in shared(); reusing it for any other
+			# alpha silently returned a 95% interval whatever level was requested.
+			if (isTRUE(all.equal(as.numeric(alpha), 0.05)) && !is.null(ci) && length(ci) == 2L && all(is.finite(ci))) return(edi_name_ci(as.numeric(ci), alpha))
+			yT = as.numeric(private$y[private$w == 1])
+			yC = as.numeric(private$y[private$w == 0])
+			if (length(yT) == 0L || length(yC) == 0L) return(edi_na_ci(alpha))
+			# v1.0.6-TODO-23: no test-inversion interval exists when each arm is constant
+			# (see shared()); say so instead of handing back a silent NA.
+			if (wilcox_each_arm_constant(yT, yC)) {
+				warn_wilcox_ci_each_arm_constant(class(self)[1L])
+				return(edi_na_ci(alpha))
+			}
+			mod = tryCatch(
+				stats::wilcox.test(yT, yC, conf.int = TRUE, exact = FALSE, conf.level = 1 - alpha),
+				error = function(e) {
+					if (is_edi_control_condition(e)) stop(e)
+					NULL
+				}
+			)
+			if (is.null(mod)) return(edi_na_ci(alpha))
+			# v1.0.7-TODO-218: exact step-function inversion on tied responses.
+			edi_name_ci(wilcox_ci_with_tie_fix(yT, yC, mod$conf.int, alpha = alpha), alpha)
+		},
+		# @description Delegates to the genuine rank-based
+		#   \code{$compute_asymp_two_sided_pval()} rather than the generic
+		#   Wald-component z/t formula.
+		#
+		#   Fixed 2026-09-06: this class did not override
+		#   \code{compute_wald_two_sided_pval}, so it fell through to the
+		#   composed \code{Wald} component's generic
+		#   \code{(estimate - delta) / se} formula built from
+		#   \code{compute_estimate()} (the Hodges-Lehmann median-of-pairwise-
+		#   differences) and \code{get_standard_error()}. On heavily tied,
+		#   small-integer count/ordinal data the Hodges-Lehmann estimate lands
+		#   on exactly 0 far more often than a continuous estimator would, so
+		#   the Wald statistic came out exactly \code{0/se = 0} regardless of
+		#   \code{se}, forcing \code{p = 1} deterministically (observed:
+		#   pinned at 1 in ~75-98% of runs). The rank-based
+		#   \code{compute_asymp_two_sided_pval()} does not have this failure
+		#   mode.
+		# @param delta Null treatment effect. Default 0.
+		compute_wald_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
+			private$compute_asymp_two_sided_pval_private(delta = delta)
+		},
+		# @description Delegates to the genuine rank-based
+		#   \code{$compute_asymp_confidence_interval()} rather than the
+		#   generic Wald normal-approximation interval, for the same reason
+		#   as \code{compute_wald_two_sided_pval} above.
+		#
+		#   Fixed 2026-09-06: the generic Wald component's normal-approximation
+		#   interval is built from \code{get_standard_error()}, which this
+		#   class derives by back-solving \code{se = (ci[2]-ci[1]) /
+		#   (2*1.96)} from \code{stats::wilcox.test()}'s own asymptotic CI
+		#   width. Under heavy ties, that root search can converge to a
+		#   numerically near-zero-width interval as a search artifact, not a
+		#   real sampling-uncertainty statement; that spurious near-zero SE
+		#   then produced a near-\code{[0,0]} Wald interval (observed in
+		#   over 1,200 rows of comprehensive-results data). The rank-based
+		#   \code{compute_asymp_confidence_interval()} inverts the rank-sum
+		#   test directly and does not go through this derived SE at all.
+		# @param alpha Significance level. Default 0.05.
+		compute_wald_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
+			private$compute_asymp_confidence_interval_private(alpha = alpha)
+		},
+		# @description Reports the jackknife point-estimate as explicitly
+		#   non-estimable for this Hodges-Lehmann estimator, rather than computing
+		#   a leave-one-out jackknife: the median-of-pairwise-differences
+		#   functional is not smooth enough for the delete-1 jackknife's
+		#   linear-approximation machinery to be reliable. This method exists
+		#   purely to record that unavailability (via
+		#   \code{private$cache_nonestimable_estimate()}) rather than silently
+		#   returning a misleading number; see
+		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
+		#   jackknife contract this method participates in.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		estimate_type_jackknife_bc = function(unit = "auto"){
+			edi_stop_unsupported_procedure(self, "jackknife")
+		},
+		# @description Reports the jackknife bias-correction estimate as
+		#   non-estimable for this simple Wilcoxon estimator, for the same reason
+		#   as \code{$compute_jackknife_estimate()} (the Hodges-Lehmann functional
+		#   is not smooth enough for the delete-1 jackknife); see
+		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
+		#   jackknife contract.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		estimate_type_jackknife_bias = function(unit = "auto"){
+			edi_stop_unsupported_procedure(self, "jackknife")
+		},
+		# @description Reports the jackknife standard error as non-estimable for
+		#   this simple Wilcoxon estimator, for the same reason as
+		#   \code{$compute_jackknife_estimate()}; see
+		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
+		#   jackknife contract.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		compute_jackknife_std_error_private = function(unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_std_error")
+			edi_stop_unsupported_procedure(self, "jackknife")
+		},
+		# @description Reports the jackknife-Wald p-value as non-estimable here,
+		#   for the same reason as \code{$compute_jackknife_estimate()}; see
+		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
+		# @param delta Null treatment-effect value. Default 0.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		compute_jackknife_wald_two_sided_pval_private = function(delta = 0, unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
+			edi_stop_unsupported_procedure(self, "jackknife")
+		},
+		# @description Reports the jackknife-Wald confidence interval as
+		#   non-estimable here, for the same reason as
+		#   \code{$compute_jackknife_estimate()}; see
+		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
+		# @param alpha Significance level. Default 0.05.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		compute_jackknife_wald_confidence_interval_private = function(alpha = 0.05, unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
+			edi_stop_unsupported_procedure(self, "jackknife")
 		}
 	)
 )
@@ -537,25 +639,27 @@ InferenceAllSimpleWilcox = define_inference_class(
 		"SimpleWilcox"
 	),
 	public = list(
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+	),
+	private = list(
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "none"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
-			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_wald_two_sided_pval",
-			"compute_wald_confidence_interval",
-			"compute_jackknife_estimate",
-			"compute_jackknife_bias_estimate",
-			"compute_jackknife_std_error",
-			"compute_jackknife_wald_two_sided_pval",
-			"compute_jackknife_wald_confidence_interval"
+			"compute_estimate"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"compute_wald_two_sided_pval_private",
+			"compute_wald_confidence_interval_private",
+			"estimate_type_jackknife_bc",
+			"estimate_type_jackknife_bias",
+			"compute_jackknife_std_error_private",
+			"compute_jackknife_wald_two_sided_pval_private",
+			"compute_jackknife_wald_confidence_interval_private",
 			"compute_fast_rand_bootstrap_distr",
 			"jackknife_always_nonestimable",
 			"resolve_jackknife_unit",
@@ -581,44 +685,13 @@ InferenceAllSimpleWilcox = define_inference_class(
 
 #' @R6method InferenceAllSimpleWilcox$initialize
 #' @template simple-wilcox-initialize
+#' @template return-new
 NULL
 
 #' @R6method InferenceAllSimpleWilcox$compute_estimate
 #' @template simple-wilcox-compute-estimate
-NULL
-
-#' @R6method InferenceAllSimpleWilcox$compute_asymp_two_sided_pval
-#' @template simple-wilcox-asymp-two-sided-pval
-NULL
-
-#' @R6method InferenceAllSimpleWilcox$compute_asymp_confidence_interval
-#' @template simple-wilcox-asymp-confidence-interval
-NULL
-
-#' @R6method InferenceAllSimpleWilcox$compute_wald_two_sided_pval
-#' @template simple-wilcox-wald-two-sided-pval
-NULL
-
-#' @R6method InferenceAllSimpleWilcox$compute_wald_confidence_interval
-#' @template simple-wilcox-wald-confidence-interval
-NULL
-
-#' @R6method InferenceAllSimpleWilcox$compute_jackknife_estimate
-#' @template simple-wilcox-jackknife-estimate
-NULL
-
-#' @R6method InferenceAllSimpleWilcox$compute_jackknife_bias_estimate
-#' @template simple-wilcox-jackknife-bias-estimate
-NULL
-
-#' @R6method InferenceAllSimpleWilcox$compute_jackknife_std_error
-#' @template simple-wilcox-jackknife-std-error
-NULL
-
-#' @R6method InferenceAllSimpleWilcox$compute_jackknife_wald_two_sided_pval
-#' @template simple-wilcox-jackknife-wald-two-sided-pval
-NULL
-
-#' @R6method InferenceAllSimpleWilcox$compute_jackknife_wald_confidence_interval
-#' @template simple-wilcox-jackknife-wald-confidence-interval
+#' @return The Hodges-Lehmann estimate of the location shift, the median of all
+#'   treatment-minus-control pairwise differences, as a numeric scalar on the response scale.
+#'   \code{NA_real_} when an arm is empty or the estimate is not finite. The value is cached on the
+#'   object for the other inference methods.
 NULL

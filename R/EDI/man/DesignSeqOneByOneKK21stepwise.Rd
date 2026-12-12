@@ -63,10 +63,20 @@ intervals is therefore controlled by \code{condition_on_ws_for_rand_tests}:
     choice when exactness matters.
   \item \code{FALSE}: exact. Every randomization draw replays the entire sequential
     design from subject 1, refitting the stepwise weights at every step using only the
-    responses available at that point, so pairs may form differently in each draw.
-    This costs on the order of \eqn{r \times n} stepwise weight fits per set of
-    \eqn{r} draws and is dramatically slower.
+    responses available at that point, so pairs may form differently in each draw, and
+    each draw uses its own pairs. When testing a nonzero shift \code{delta} (and so for
+    confidence intervals), the replay sees the responses implied by that null and by the
+    draw's own assignments, and the draws are regenerated for every \code{delta}; see
+    \code{\link[EDI:DesignSeqOneByOneKK21]{DesignSeqOneByOneKK21}}. This costs on the order
+    of \eqn{r \times n} stepwise weight fits per set of \eqn{r} draws, per \code{delta},
+    and is dramatically slower.
+    The score randomization statistic (\code{edi_randomization(statistic = "score")})
+    is refused under \code{FALSE}: its scores use the observed pairs, which here depend on
+    the assignment (unlike \code{DesignSeqOneByOneKK21}, where it is exact at \code{delta = 0}).
 }
+For the coverage and run-time comparison of the two settings, and the reason
+\code{TRUE} stays the default, see "Choosing between them" in
+\code{\link[EDI:DesignSeqOneByOneKK21]{DesignSeqOneByOneKK21}}.
 
 \strong{Everything else is inherited from KK21.} Burn-in fallback to KK14, the
 bootstrapped acceptance-threshold test, matched-pair assignment, and the
@@ -135,20 +145,8 @@ Kapelner, A., and Krieger, A. M. (2014). "Matching on-the-fly: Sequential
 </details>
 <details><summary>+ inherited public methods from DesignSeqOneByOneKK14</summary>
 <ul>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-add_all_subject_matched_pair_ids'><code>DesignSeqOneByOneKK14$add_all_subject_matched_pair_ids()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-assert_blocking_design'><code>DesignSeqOneByOneKK14$assert_blocking_design()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-assert_equal_block_sizes'><code>DesignSeqOneByOneKK14$assert_equal_block_sizes()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-assert_matching_design'><code>DesignSeqOneByOneKK14$assert_matching_design()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-get_block_ids'><code>DesignSeqOneByOneKK14$get_block_ids()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-get_cmh_se_w_mat'><code>DesignSeqOneByOneKK14$get_cmh_se_w_mat()</code></a></li>
   <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-get_matching_cluster_ids'><code>DesignSeqOneByOneKK14$get_matching_cluster_ids()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-inject_cmh_se_w_mat'><code>DesignSeqOneByOneKK14$inject_cmh_se_w_mat()</code></a></li>
   <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-is_a_kk_matching_capable'><code>DesignSeqOneByOneKK14$is_a_kk_matching_capable()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-is_blocking_design'><code>DesignSeqOneByOneKK14$is_blocking_design()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-is_complete_blocking_design'><code>DesignSeqOneByOneKK14$is_complete_blocking_design()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-is_matching_design'><code>DesignSeqOneByOneKK14$is_matching_design()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-set_m'><code>DesignSeqOneByOneKK14$set_m()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-summarize_blocks'><code>DesignSeqOneByOneKK14$summarize_blocks()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from DesignSeqOneByOne</summary>
@@ -208,6 +206,25 @@ Kapelner, A., and Krieger, A. M. (2014). "Matching on-the-fly: Sequential
   <li><a href='../../EDI/html/Design.html#method-Design-unavailable_inference_classes_due_to_missing_packages'><code>Design$unavailable_inference_classes_due_to_missing_packages()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-warm_all_subject_data_cache'><code>Design$warm_all_subject_data_cache()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from DesignFixedBinaryMatch</summary>
+<ul>
+  <li><a href='../../EDI/html/DesignFixedBinaryMatch.html#method-DesignFixedBinaryMatch-is_matching_design'><code>DesignFixedBinaryMatch$is_matching_design()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from DesignFixedBlockedCluster</summary>
+<ul>
+  <li><a href='../../EDI/html/DesignFixedBlockedCluster.html#method-DesignFixedBlockedCluster-set_m'><code>DesignFixedBlockedCluster$set_m()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from DesignFixedBlocking</summary>
+<ul>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-add_all_subject_matched_pair_ids'><code>DesignFixedBlocking$add_all_subject_matched_pair_ids()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-get_block_ids'><code>DesignFixedBlocking$get_block_ids()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-is_blocking_design'><code>DesignFixedBlocking$is_blocking_design()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-is_complete_blocking_design'><code>DesignFixedBlocking$is_complete_blocking_design()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-summarize_blocks'><code>DesignFixedBlocking$summarize_blocks()</code></a></li>
+</ul>
 </details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-DesignSeqOneByOneKK21stepwise-initialize"></a>}}
@@ -238,6 +255,8 @@ Kapelner and Krieger (2021).
   missingness_method = "impute",
   design_formula = ~.,
   condition_on_ws_for_rand_tests = TRUE,
+  sequential_imputation = c("incremental", "full"),
+  imputation_refit_proportion = 0.25,
   ...
 )}
     \if{html}{\out{</div>}}
@@ -313,6 +332,14 @@ the pairs could in principle differ under another assignment path (since
 simulation the approximation is very close). If \code{FALSE}, each draw replays
 the entire sequential design, refitting the stepwise weights at every step;
 this is exact but much slower. See the class documentation for details.}
+      \item{\code{sequential_imputation}}{How missing covariate values are imputed as subjects arrive
+(with \code{missingness_method = "impute"}). \code{"incremental"} (default) imputes each new
+arrival with the forests of the last full imputation and refits them once \code{t} has grown
+by \code{imputation_refit_proportion}, using only subjects \code{1..t}: fast, but earlier
+subjects keep their imputed values between refits. \code{"full"} re-imputes all \code{t}
+rows at every arrival: exact but slow (about one random-forest imputation per arrival).}
+      \item{\code{imputation_refit_proportion}}{With \code{"incremental"}, refit the imputation forests once
+\code{t} has grown by this proportion since the last fit (default \code{0.25}). A number > 0.}
       \item{\code{...}}{Extra arguments passed to the \code{DesignSeqOneByOneKK21} superclass.}
     }
     \if{html}{\out{</div>}}

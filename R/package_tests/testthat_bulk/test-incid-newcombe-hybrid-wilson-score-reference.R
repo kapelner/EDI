@@ -74,7 +74,7 @@ test_that("Newcombe hybrid Wilson-score CI matches an independent from-scratch r
 	expect_equal(beta_hat_T, x_t / n_t - x_c / n_c)
 
 	for (alpha in c(0.05, 0.10, 0.20)) {
-		ci = inf$compute_asymp_confidence_interval(alpha = alpha)
+		ci = edi_result_strip(inf$compute_ci(alpha = alpha, procedure = edi_asymp(test = "native")))
 		ref = newcombe_ci_ref(x_t, n_t, x_c, n_c, alpha)
 		expect_equal(unname(ci), ref, tolerance = 1e-8)
 	}
@@ -88,7 +88,7 @@ test_that("Newcombe two-sided p-value matches an independent CI-inversion refere
 	x_c = sum(f$y[f$w == 0]); n_c = sum(f$w == 0)
 
 	for (delta in c(0, beta_hat_T / 2, -0.05)) {
-		pval = inf$compute_asymp_two_sided_pval(delta = delta)
+		pval = edi_result_strip(inf$compute_pval(delta = delta, procedure = edi_asymp(test = "native")))
 		ref = newcombe_pval_ref(x_t, n_t, x_c, n_c, delta, beta_hat_T)
 		expect_equal(pval, ref, tolerance = 1e-6)
 	}
@@ -98,7 +98,7 @@ test_that("Newcombe two-sided p-value matches an independent CI-inversion refere
 	# floor, rather than being misclassified as one by a failed bracket.
 	far_delta = beta_hat_T + 0.9
 	expect_equal(
-		inf$compute_asymp_two_sided_pval(delta = far_delta),
+		edi_result_strip(inf$compute_pval(delta = far_delta, procedure = edi_asymp(test = "native"))),
 		newcombe_pval_ref(x_t, n_t, x_c, n_c, far_delta, beta_hat_T),
 		tolerance = 1e-12
 	)
@@ -115,13 +115,13 @@ make_newcombe_fixed_counts_fixture = function(x_t, n_t, x_c, n_c) {
 
 test_that("Newcombe p-value resolves strong and small effects on a log-alpha scale", {
 	strong = make_newcombe_fixed_counts_fixture(90L, 100L, 10L, 100L)
-	strong_p = strong$compute_asymp_two_sided_pval()
+	strong_p = edi_result_strip(strong$compute_pval(procedure = "auto"))
 	strong_ref = newcombe_pval_ref(90, 100, 10, 100, 0, 0.8)
 	expect_equal(strong_p, strong_ref, tolerance = 1e-10)
 	expect_lt(strong_p, 1e-10)
 
 	precise = make_newcombe_fixed_counts_fixture(75L, 100L, 40L, 100L)
-	precise_p = precise$compute_asymp_two_sided_pval()
+	precise_p = edi_result_strip(precise$compute_pval(procedure = "auto"))
 	precise_ref = newcombe_pval_ref(75, 100, 40, 100, 0, 0.35)
 	expect_equal(precise_p, precise_ref, tolerance = 1e-10)
 	expect_lt(precise_p, 1e-5)
@@ -132,12 +132,12 @@ test_that("Newcombe p-value agrees with prop.test in order of magnitude (indepen
 	# loose log10 band, not equality; it pins the old failure (p collapsing to 1 or to the alpha
 	# floor) without reusing the reference function. Observed: Newcombe 3.95e-33 vs prop.test 1.12e-29
 	# (strong), 4.35e-7 vs 5.55e-7 (moderate).
-	strong = make_newcombe_fixed_counts_fixture(90L, 100L, 10L, 100L)$compute_asymp_two_sided_pval()
+	strong = make_newcombe_fixed_counts_fixture(90L, 100L, 10L, 100L)$compute_pval(procedure = "auto")
 	strong_prop = prop.test(c(90, 10), c(100, 100), correct = FALSE)$p.value
 	expect_lt(strong, strong_prop)
 	expect_gt(strong, 1e-40)
 
-	moderate = make_newcombe_fixed_counts_fixture(75L, 100L, 40L, 100L)$compute_asymp_two_sided_pval()
+	moderate = make_newcombe_fixed_counts_fixture(75L, 100L, 40L, 100L)$compute_pval(procedure = "auto")
 	moderate_prop = prop.test(c(75, 40), c(100, 100), correct = FALSE)$p.value
 	expect_lt(abs(log10(moderate) - log10(moderate_prop)), 0.5)
 })
@@ -145,7 +145,8 @@ test_that("Newcombe p-value agrees with prop.test in order of magnitude (indepen
 test_that("Newcombe p-value rejects a missing null value", {
 	f = make_newcombe_fixture(seed = 20261002)
 	inf = InferenceIncidNewcombeRiskDiff$new(f$des)
-	expect_error(inf$compute_asymp_two_sided_pval(delta = NA_real_), "Contains missing values")
+	# v1.1.0-TODO-299 Phase 4: the shared argument guard now also covers the private implementation
+	expect_error(inf$compute_pval(delta = NA_real_, procedure = edi_asymp(test = "native")), "invalid `delta` = NA. May not be NA", fixed = TRUE)
 })
 
 install_bb_context = function(inf, n) {

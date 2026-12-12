@@ -22,8 +22,8 @@ test_that("Lin estimator matches its centered interacted OLS definition", {
 	manual <- lm.fit(cbind(1, w, Xc, w * Xc), y)$coefficients[2L]
 	expect_equal(inf$compute_estimate(estimate_only = TRUE), unname(manual), tolerance = 1e-10)
 	expect_equal(inf$compute_estimate(), unname(manual), tolerance = 1e-10)
-	expect_length(inf$compute_asymp_confidence_interval(alpha = 0.1), 2L)
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval(delta = 0)))
+	expect_length(inf$compute_ci(alpha = 0.1, procedure = edi_wald()), 2L)
+	expect_true(is.finite(inf$compute_pval(delta = 0, procedure = edi_wald())))
 })
 
 test_that("Lin without covariates reduces to the treatment-control mean difference", {
@@ -42,16 +42,22 @@ test_that("right-censored rank-survival classes expose finite public inference",
 		inf <- generator$new(des, verbose = FALSE)
 		expect_true(is.finite(inf$compute_estimate(estimate_only = TRUE)))
 		expect_true(is.finite(inf$compute_estimate()))
-		expect_length(inf$compute_asymp_confidence_interval(alpha = 0.1), 2L)
-		expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
-		expect_error(inf$compute_rand_confidence_interval(), "not supported")
+		expect_length(inf$compute_ci(alpha = 0.1, procedure = edi_wald()), 2L)
+		expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
+		# v1.1.0-TODO-299: the unified API's classed refusal names the procedure ("does not support the
+		# randomization confidence interval: its estimate is on the ... score scale").
+		expect_error(inf$compute_ci(procedure = edi_randomization()), "does not support the randomization confidence interval",
+			class = "edi_unsupported_procedure")
 	}
 
 	logrank <- InferenceSurvivalLogRank$new(des, verbose = FALSE)
-	expect_true(is.finite(logrank$compute_asymp_log_rank_two_sided_pval_for_treatment_effect()))
-	expect_error(logrank$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(1), "non-zero delta")
+	expect_true(is.finite(logrank$compute_pval(procedure = edi_asymp(test = "log_rank"))))
+	# v1.1.0-TODO-299: classed refusal, worded "at a nonzero delta".
+	expect_error(logrank$compute_pval(delta = 1, procedure = edi_asymp(test = "log_rank")), "at a nonzero delta",
+		class = "edi_unsupported_procedure")
 	gehan <- InferenceSurvivalGehanWilcox$new(des, verbose = FALSE)
-	expect_error(gehan$compute_asymp_two_sided_pval(1), "non-zero delta")
+	expect_error(gehan$compute_pval(delta = 1, procedure = edi_asymp(test = "native")), "at a nonzero delta",
+		class = "edi_unsupported_procedure")
 })
 
 test_that("KM median-difference class covers estimate and log-rank companion test", {
@@ -60,6 +66,7 @@ test_that("KM median-difference class covers estimate and log-rank companion tes
 	inf <- InferenceSurvivalKMDiff$new(des, verbose = FALSE)
 	expect_true(is.finite(inf$compute_estimate(estimate_only = TRUE)))
 	expect_true(is.finite(inf$compute_estimate()))
-	expect_true(is.finite(inf$compute_asymp_log_rank_two_sided_pval_for_treatment_effect()))
-	expect_error(inf$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(1), "non-zero delta")
+	expect_true(is.finite(inf$compute_pval(procedure = edi_asymp(test = "log_rank"))))
+	expect_error(inf$compute_pval(delta = 1, procedure = edi_asymp(test = "log_rank")), "at a nonzero delta",
+		class = "edi_unsupported_procedure")  # v1.1.0-TODO-299 classed refusal
 })

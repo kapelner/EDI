@@ -37,15 +37,15 @@ build_seq_proportion_design <- function(design_name, X, y, beta_T = 0, sd_noise 
 
 collect_bootstrap_diagnostics <- function(inf_obj, B = 51L){
 	dbg = tryCatch(
-		inf_obj$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE, debug = TRUE),
+		edi_test_removed_method(inf_obj, "approximate_bootstrap_distribution_beta_hat_T")(B = B, show_progress = FALSE, debug = TRUE),
 		error = function(e) e
 	)
 	ci = tryCatch(
-		inf_obj$compute_bootstrap_confidence_interval(B = B, na.rm = TRUE, show_progress = FALSE),
+		edi_result_strip(inf_obj$compute_ci(procedure = edi_bootstrap(B = B), control = edi_control(na.rm = TRUE, show_progress = FALSE))),
 		error = function(e) e
 	)
 	pv = tryCatch(
-		inf_obj$compute_bootstrap_two_sided_pval(B = B, na.rm = TRUE),
+		edi_result_strip(inf_obj$compute_pval(procedure = edi_bootstrap(B = B), control = edi_control(na.rm = TRUE))),
 		error = function(e) e
 	)
 

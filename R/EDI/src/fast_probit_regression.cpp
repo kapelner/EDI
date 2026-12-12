@@ -2,7 +2,7 @@
 #include "_helper_functions_core.h"
 #else
 #include "_helper_functions.h"
-#include "result_map_rcpp.h"
+#include "glm_regression_rcpp.h"
 #include <RcppEigen.h>
 #endif
 #include <stdexcept>
@@ -13,14 +13,20 @@ using namespace Rcpp;
 
 namespace {
 
-// Log-scale pnorm: falls back to fast_log_pnorm's wider-range series for |x| > 6
-// where direct log(erfc) loses precision.
+// log Phi(x) and log(1 - Phi(x)), via the shared tail-accurate log-CDF.
+// These used to take std::log(0.5 * fast_erfc(+-x / sqrt 2)) for |x| < 6 and
+// fall back to fast_log_pnorm() outside that range. GCC 15.2 at -O2 or above
+// with -fno-math-errno (the owner's R flags; CRAN's default -O2 keeps
+// math-errno) miscompiles that branch once both are inlined into the
+// objective loop: log(1 - Phi) came out wrong by 0.9 at eta = 4.06, so L-BFGS
+// left the MLE and ended at NaN (v1.0.7-TODO-250). clang, -O1, -fno-builtin and
+// -fsanitize=undefined all compute it correctly. fast_log_pnorm() alone is
+// exact to ~3e-14 relative over |x| <= 30 under those same flags (and more
+// accurate than the old log(1 - small) form for x >= 0), so call it directly.
 inline double log_pnorm_lower(double x) {
-    if (x > -6.0 && x < 6.0) return std::log(0.5 * fast_erfc(-x * kSqrt1_2));
     return fast_log_pnorm(x);
 }
 inline double log_pnorm_upper(double x) {
-    if (x > -6.0 && x < 6.0) return std::log(0.5 * fast_erfc(x * kSqrt1_2));
     return fast_log_pnorm(-x);
 }
 
@@ -30,6 +36,25 @@ inline double probit_gen_residual_optimized(double y, double phi, double Phi, do
         return phi / Phi;
     } else {
         return -phi / Phi_inv;
+    }
+}
+
+// log of the standard normal density.
+inline double log_dnorm_std(double x) {
+    return -0.5 * x * x - 0.91893853320467274178;  // 0.5 * log(2 * pi)
+}
+
+// Generalized residual for Probit: y*phi/Phi - (1-y)*phi/(1-Phi), with the
+// inverse Mills ratios taken in log space (v1.0.7-TODO-250): pnorm_fast()
+// clamps at |eta| >= 8, so 1 - Phi was 0 there and phi/(1-Phi) was
+// Inf/NaN for a y = 0 observation in the far upper tail (and phi/Phi likewise
+// in the far lower tail), which sent L-BFGS to NaN neg_ll / a wrong slope.
+inline double probit_gen_residual_log_space(double y, double eta, double lp, double lq) {
+    const double ld = log_dnorm_std(eta);
+    if (y > 0.5) {
+        return std::exp(ld - lp);
+    } else {
+        return -std::exp(ld - lq);
     }
 }
 
@@ -71,17 +96,14 @@ public:
             const double lq = log_pnorm_upper(ei);
             f -= wi * (m_y[i] * lp + (1.0 - m_y[i]) * lq);
             
-            const double phi = dnorm_fast(ei);
-            const double Phi = pnorm_fast(ei);
-            const double Phi_inv = 1.0 - Phi;
-            gen_res[i] = wi * probit_gen_residual_optimized(m_y[i], phi, Phi, Phi_inv);
+            gen_res[i] = wi * probit_gen_residual_log_space(m_y[i], ei, lp, lq);
         }
 
         grad.noalias() = -m_X.transpose() * gen_res;
         return f;
     }
 
-    // v1.0.6-TODO-169 (PATCHED, needs owner build): Fisher information X'WX,
+    // v1.0.6-TODO-117 (PATCHED, needs owner build): Fisher information X'WX,
     // used by the shared L-BFGS finish (lbfgs_finish_with_newton_decrement in
     // _helper_functions_core.h) for its scale-aware convergence rule and
     // Fisher-scoring polish. Without it the wrapper falls back to a central
@@ -94,10 +116,11 @@ public:
         for (int i = 0; i < m_n; ++i) {
             const double ei = eta[i];
             const double wi = m_use_weights ? m_weights[i] : 1.0;
-            const double phi = dnorm_fast(ei);
-            const double Phi = pnorm_fast(ei);
-            const double vm = std::max(1e-15, Phi * (1.0 - Phi));
-            w[i] = wi * (phi * phi / vm);
+            // phi^2 / (Phi (1 - Phi)) in log space (v1.0.7-TODO-250): the old
+            // max(1e-15, Phi (1 - Phi)) floor made the weight ~phi^2 * 1e15,
+            // which is wrong once 1 - Phi underflows. The exact weight tends
+            // to |eta| phi in either tail and stays finite.
+            w[i] = wi * std::exp(2.0 * log_dnorm_std(ei) - log_pnorm_lower(ei) - log_pnorm_upper(ei));
         }
         return m_X.transpose() * w.asDiagonal() * m_X;
     }
@@ -247,7 +270,7 @@ ModelResult fast_probit_regression_internal(
         // the template's analysis.
         res.gradient_norm = last_grad_norm;
         res.converged = (last_grad_norm < tol);
-        // v1.0.6-TODO-170 (2026-11-20; PATCHED, needs owner build): scale-aware
+        // v1.0.6-TODO-118 (2026-11-20; PATCHED, needs owner build): scale-aware
         // fallback, as in the logistic IRLS. With a large-scale or offset
         // covariate (colon age + 1e5) the fit reaches the optimum but rounding
         // keeps |score| above the absolute tol, and InferenceIncidProbitRegr then
@@ -412,6 +435,33 @@ Eigen::MatrixXd get_probit_regression_hessian_cpp( const Eigen::Map<Eigen::Matri
     return -weighted_crossprod(X, w);
 }
 
+// DECISION-v1.1.0-TODO-311d: the observed information of the probit log-likelihood at beta (minus
+// its Hessian; get_probit_regression_hessian_cpp() above is the expected information, which takes
+// no y). With eta_i = x_i' beta and the generalized residual lambda_i = phi / Phi (y = 1) or
+// -phi / (1 - Phi) (y = 0), d^2 l_i / d eta_i^2 = -lambda_i (lambda_i + eta_i), so the information
+// is X' diag(lambda_i (lambda_i + eta_i)) X (each weight positive: the probit log-likelihood is
+// strictly concave). The Mills ratios are taken in log space, as in the fit's objective.
+// [[Rcpp::export]]
+Eigen::MatrixXd get_probit_regression_observed_information_cpp(const Eigen::Map<Eigen::MatrixXd>& X,
+		SEXP y, const Eigen::Map<Eigen::VectorXd>& beta) {
+    NumericVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXd> y_vec(y_r_coerced.begin(), y_r_coerced.size());
+    if (X.rows() != y_vec.size()) {
+        Rcpp::stop("Dimension mismatch: X has %d rows, y has %d elements", (int)X.rows(), (int)y_vec.size());
+    }
+    if (X.cols() != beta.size()) {
+        Rcpp::stop("beta must have length ncol(X) (got %d, expected %d)", (int)beta.size(), (int)X.cols());
+    }
+    const Eigen::VectorXd eta = X * beta;
+    const int n = X.rows();
+    Eigen::VectorXd w(n);
+    for (int i = 0; i < n; ++i) {
+        const double ei = eta[i];
+        const double lambda = probit_gen_residual_log_space(y_vec[i], ei, log_pnorm_lower(ei), log_pnorm_upper(ei));
+        w[i] = lambda * (lambda + ei);
+    }
+    return weighted_crossprod(X, w);
+}
+
 //' Fast Probit Regression, Estimate-Capable (C++)
 //'
 //' Fits binary probit regression, \eqn{Y_i \sim \mathrm{Bernoulli}(\Phi(\eta_i))},
@@ -477,32 +527,10 @@ Eigen::MatrixXd get_probit_regression_hessian_cpp( const Eigen::Map<Eigen::Matri
 //' @keywords internal
 // [[Rcpp::export]]
 List fast_probit_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue, bool smart_cold_start = true, int maxit = 100, double tol = 1e-8, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = "irls", Rcpp::Nullable<Rcpp::NumericVector> warm_start_weights = R_NilValue, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue, bool estimate_only = false) {
-	NumericVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
-
-
-    
-
-    
-
-    ModelResult res = fast_probit_regression_internal(
-        X, y_vec_coerced, Eigen::VectorXd(),
-        nullable_to_optional<Eigen::VectorXd>(warm_start_beta),
-        smart_cold_start, maxit, tol,
-        nullable_to_optional<Eigen::VectorXi>(fixed_idx),
-        nullable_to_optional<Eigen::VectorXd>(fixed_values),
-        optimization_alg,
-        nullable_to_optional<Eigen::VectorXd>(warm_start_weights),
-        nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
-        estimate_only);
-    if (estimate_only) {
-        return edi::to_rcpp_list(edi::ResultMap()
-            .set("b", res.b)
-            .set("converged", res.converged)
-            .set("num_iter", res.num_iter)
-            .set("hit_iteration_cap", res.hit_iteration_cap)
-            .set("gradient_norm", res.gradient_norm)
-            .set("min_eigenvalue_information", res.min_eigenvalue_information));
-    }
+    const ModelResult res = edi_glm::fit_unweighted(
+        fast_probit_regression_internal, X, y, warm_start_beta, smart_cold_start, maxit, tol, fixed_idx, fixed_values,
+        optimization_alg, warm_start_weights, warm_start_fisher_info, estimate_only);
+    if (estimate_only) return edi_glm::estimate_result(res);
     const int n = X.rows();
     const Eigen::VectorXd eta = X * res.b;
     Eigen::VectorXd weights_vec(n);
@@ -513,17 +541,8 @@ List fast_probit_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Rc
         const double vm = std::max(1e-15, Phi * (1.0 - Phi));
         weights_vec[i] = phi * phi / vm;
     }
-    return edi::to_rcpp_list(edi::ResultMap()
-        .set("b", res.b)
-        .set("w", weights_vec)
-        .set("num_iter", res.num_iter)
-        .set("hit_iteration_cap", res.hit_iteration_cap)
-        .set("fisher_information", res.XtWX)
-        .set("score", res.score)
-        .set("neg_ll", res.neg_ll)
-        .set("converged", res.converged)
-        .set("gradient_norm", res.gradient_norm)
-        .set("min_eigenvalue_information", res.min_eigenvalue_information));
+
+    return edi_glm::binary_fit_result(res, weights_vec);
 }
 
 // [[Rcpp::export]]
@@ -547,19 +566,37 @@ List fast_probit_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, S
         optimization_alg,
         nullable_to_optional<Eigen::VectorXd>(warm_start_weights),
         nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info));
-    return edi::to_rcpp_list(edi::ResultMap()
-        .set("b", res.b)
-        .set("mu", res.mu)
-        .set("XtWX", res.XtWX)
-        .set("fisher_information", res.XtWX)
-        .set("score", res.score)
-        .set("neg_ll", res.neg_ll)
-        .set("converged", res.converged)
-        .set("num_iter", res.num_iter)
-        .set("hit_iteration_cap", res.hit_iteration_cap)
-        .set("gradient_norm", res.gradient_norm)
-        .set("min_eigenvalue_information", res.min_eigenvalue_information));
+    return edi_glm::fit_result_with_mean(res);
 }
+
+namespace {
+// v1.1.0-TODO-294, plan TODO-14: probit terms for glm_sandwich_parts.h, in log space as in the
+// fitter (pnorm_fast() clamps at |eta| >= 8): w = phi^2 / (Phi (1 - Phi)) and
+// g = (y - Phi) phi / (Phi (1 - Phi)) = y phi / Phi - (1 - y) phi / (1 - Phi)
+// (an identity for any y, fractional too).
+edi_glm_sandwich::GlmUnitTerms probit_with_var_sandwich_unit_terms(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                                                                    const Eigen::Ref<const Eigen::VectorXd>& y,
+                                                                    const Eigen::Ref<const Eigen::VectorXd>& b) {
+    const Eigen::VectorXd eta = X * b;
+    const int n = static_cast<int>(eta.size());
+    edi_glm_sandwich::GlmUnitTerms t;
+    t.mu.resize(n);
+    t.variance.resize(n);
+    t.working_weights.resize(n);
+    t.score_resid.resize(n);
+    for (int i = 0; i < n; ++i) {
+        const double e = eta[i];
+        const double lp = log_pnorm_lower(e);
+        const double lq = log_pnorm_upper(e);
+        const double ld = log_dnorm_std(e);
+        t.mu[i] = std::exp(lp);
+        t.variance[i] = std::exp(lp + lq);
+        t.working_weights[i] = std::exp(2.0 * ld - lp - lq);
+        t.score_resid[i] = y[i] * std::exp(ld - lp) - (1.0 - y[i]) * std::exp(ld - lq);
+    }
+    return t;
+}
+} // namespace
 
 //' Fast Probit Regression with Variance Calculation (C++)
 //'
@@ -597,6 +634,11 @@ List fast_probit_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, S
 //'   \code{hessian} (the negative of that same matrix), \code{neg_loglik}/\code{neg_ll}
 //'   (two aliases for the negative log-likelihood), \code{loglik} (\code{-neg_ll}, or
 //'   \code{NA} if non-finite), \code{converged}, and \code{num_iter}.
+//'   The list ends with \code{sandwich_parts}, the pieces the robust
+//'   sandwich engine (\code{hc_meat_cpp}) takes at \eqn{\hat\beta}: \code{X} (as
+//'   fitted), \code{param_idx}, \code{mu}, \code{variance}, \code{working_weights},
+//'   \code{resid_working}, \code{resid_whitened}, \code{Xw}, \code{scores}
+//'   (per-unit \eqn{x_i (y_i - \mu_i) \mu'_i / V(\mu_i)}), \code{XtWX} and \code{bread}.
 //' @seealso \code{\link{fast_probit_regression_cpp}} for the estimate-only-capable variant
 //'   and full model documentation.
 //' @export
@@ -612,59 +654,16 @@ List fast_probit_regression_with_var_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
 		std::string optimization_alg = "irls",
 		Rcpp::Nullable<Rcpp::NumericVector> warm_start_weights = R_NilValue,
 		Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue) {
-
-    // See fast_logistic_regression_with_var_cpp for why y is coerced here
-    // rather than taken as a direct Eigen::Map.
-    NumericVector y_r(y);
-    Eigen::Map<const Eigen::VectorXd> y_vec(y_r.begin(), y_r.size());
-    ModelResult res = fast_probit_regression_internal(
-        X, y_vec, Eigen::VectorXd(),
-        nullable_to_optional<Eigen::VectorXd>(warm_start_beta),
-        smart_cold_start, 100, 1e-8,
-        nullable_to_optional<Eigen::VectorXi>(fixed_idx),
-        nullable_to_optional<Eigen::VectorXd>(fixed_values),
-        optimization_alg,
-        nullable_to_optional<Eigen::VectorXd>(warm_start_weights),
-        nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
-        false);
-
-    FixedParamSpec fixed_spec = make_fixed_param_spec(
-        X.cols(),
-        nullable_to_optional<Eigen::VectorXi>(fixed_idx),
-        nullable_to_optional<Eigen::VectorXd>(fixed_values));
-    Eigen::MatrixXd info_free = subset_matrix(res.XtWX, fixed_spec.free_idx, fixed_spec.free_idx);
-
-    auto free_idx_of = [&](int overall_j) -> int {
-        for (int jj = 0; jj < static_cast<int>(fixed_spec.free_idx.size()); ++jj)
-            if (fixed_spec.free_idx[jj] == overall_j) return jj + 1; // 1-based
-        return -1;
-    };
-
-    int free_j = (j > 0 && j <= X.cols()) ? free_idx_of(j - 1) : -1;
-    res.ssq_b_j = (free_j > 0) ? compute_diagonal_inverse_entry(info_free, free_j) : NA_REAL;
-
-    int free_2 = (X.cols() >= 2) ? free_idx_of(1) : -1;
-    res.ssq_b_2 = (free_2 > 0) ? compute_diagonal_inverse_entry(info_free, free_2) : NA_REAL;
-
-    Eigen::MatrixXd neg_XtWX = -res.XtWX;
-    return edi::to_rcpp_list(edi::ResultMap()
-        .set("b", res.b)
-        .set("params", res.b)
-        .set("ssq_b_j", res.ssq_b_j)
-        .set("ssq_b_2", res.ssq_b_2)
-        .set("score", res.score)
-        .set("observed_information", res.XtWX)
-        .set("fisher_information", res.XtWX)
-        .set("information", res.XtWX)
-        .set("information_type", std::string("fisher"))
-        .set("hessian", neg_XtWX)
-        .set("neg_loglik", res.neg_ll)
-        .set("neg_ll", res.neg_ll)
-        .set("loglik", R_finite(res.neg_ll) ? -res.neg_ll : NA_REAL)
-        .set("converged", res.converged)
-        .set("num_iter", res.num_iter)
-        .set("hit_iteration_cap", res.hit_iteration_cap)
-        .set("gradient_norm", res.gradient_norm)
-        .set("min_eigenvalue_information", res.min_eigenvalue_information));
+    const ModelResult res = edi_glm::fit_unweighted(
+        fast_probit_regression_internal, X, y, warm_start_beta, smart_cold_start, 100, 1e-8, fixed_idx, fixed_values,
+        optimization_alg, warm_start_weights, warm_start_fisher_info, false);
+    const FixedParamSpec fixed_spec = make_fixed_param_spec(X.cols(), fixed_idx, fixed_values);
+    // v1.1.0-TODO-294, plan TODO-14: sandwich_parts at the returned b. Probit is a non-canonical link,
+    // so unit i's score is x_i (y_i - Phi) phi / (Phi (1 - Phi)), not x_i (y_i - Phi).
+    Rcpp::NumericVector y_numeric(y);
+    Eigen::Map<const Eigen::VectorXd> response(y_numeric.begin(), y_numeric.size());
+    const edi::ResultMap parts = edi_glm_sandwich::glm_sandwich_parts(
+        X, probit_with_var_sandwich_unit_terms(X, response, res.b), fixed_spec.free_idx, "binomial", "probit");
+    return edi_glm::variance_result(res, X.cols(), j, fixed_spec, false, parts);
 }
 #endif // EDI_CORE_ONLY

@@ -21,15 +21,10 @@ ContinKKOLSIVWCSource = list(
 		#'   design's imputed covariates.
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "continuous")
 				assertFormula(model_formula, null.ok = TRUE)
-			}
-			if (should_run_asserts()) {
-				if (!des_obj$is_a_kk_matching_capable()){
-					stop(class(self)[1], " requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass).")
-				}
 			}
 			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			# Lesson 1 (see KKNewcombeRiskDiffIVWCSource): post-migration super$initialize()
@@ -45,37 +40,14 @@ ContinKKOLSIVWCSource = list(
 		#' @description Returns the class-specific treatment-effect estimate; see
 		#'   \code{\link[EDI:Inference]{Inference}}.
 		#' @param estimate_only Logical. If TRUE, skip variance component calculations.
+		#' @return The inverse-variance-weighted combination of the matched-pair and reservoir treatment
+		#'   estimates, a numeric scalar on the response's natural scale, or \code{NA_real_} when it
+		#'   cannot be estimated. The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
-		},
-		#' @description Uses the shared asymptotic confidence-interval contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param alpha Numeric. Significance level (default 0.05).
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Computes the OLS asymptotic p-value using the shared
-		#'   Wald/asymptotic semantics documented in
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param delta Numeric. Null treatment effect value (default 0).
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			if (delta == 0){
-				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-			} else {
-				if (should_run_asserts()) {
-					stop("TO-DO")
-				}
-				NA_real_
-			}
 		}
 	),
 	private = list(
@@ -147,7 +119,7 @@ ContinKKOLSIVWCSource = list(
 				}
 			}
 		},
-		# v1.0.6-TODO-217: the Bayesian-bootstrap replicate. It used to fall through to
+		# v1.0.6-TODO-158: the Bayesian-bootstrap replicate. It used to fall through to
 		# the KK compound's generic fallback (an unadjusted mean difference pooled with
 		# the observed-data weight), not this covariate-adjusted estimator. Now both
 		# halves are refit by weighted least squares with their HC2 variances and
@@ -189,7 +161,7 @@ ContinKKOLSIVWCSource = list(
 		},
 		fit_ols_with_treatment = function(X, y, j_treat, estimate_only = FALSE, weights = NULL){
 			if (nrow(X) <= ncol(X)) return(NULL)
-			# Weighted least squares (v1.0.6-TODO-217, Bayesian-bootstrap replicates):
+			# Weighted least squares (v1.0.6-TODO-158, Bayesian-bootstrap replicates):
 			# OLS and its HC2 sandwich on sqrt(weight)-scaled rows.
 			if (!is.null(weights)) {
 				sw = sqrt(as.numeric(weights))
@@ -273,6 +245,31 @@ ContinKKOLSIVWCSource = list(
 				private$cached_values$ssq_beta_T_reservoir = fit$ssq
 				private$cached_values$df_beta_T_reservoir  = fit$df
 			}
+		},
+		# @description Uses the shared asymptotic confidence-interval contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param alpha Numeric. Significance level (default 0.05).
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
+		},
+		# @description Computes the OLS asymptotic p-value using the shared
+		#   Wald/asymptotic semantics documented in
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param delta Numeric. Null treatment effect value (default 0).
+		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the treatment effect is
+		#   \code{delta}, or \code{NA_real_} when it cannot be computed. Any finite
+		#   \code{delta} is tested (the Wald statistic is \eqn{(\hat\beta_T - \code{delta}) / \widehat{\mathrm{SE}}}).
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared()
+			# v1.1.0-TODO-291: the Wald statistic is (beta_hat_T - delta) / s_beta_hat_T for any delta; this used to
+			# refuse a nonzero delta (an error with assertions on, a bare NA with them off).
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	)
 )
@@ -323,26 +320,28 @@ InferenceContinKKOLSIVWC = define_inference_class(
 		"ContinKKOLSIVWC"
 	),
 	public = list(
+	),
+	private = list(
 		# Pinned from InferenceRand -- same flattened-super$ rationale as every
 		# other survival/count KK migration this session.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "quasi"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
 			# KKCompound chain vs bootstrap/Wald chain: the KK-aware versions win
 			# via component order (KKCompound resolves after BayesianBootstrap/
 			# Wald), matching the old ladder's inherited behavior -- this class
 			# never overrode either method itself.
-			"approximate_bootstrap_distribution_beta_hat_T",
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -360,14 +359,6 @@ InferenceContinKKOLSIVWC = define_inference_class(
 	)
 )
 
-#' @R6method InferenceContinKKOLSIVWC$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceContinKKOLSIVWC$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceContinKKOLSIVWC$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
 NULL

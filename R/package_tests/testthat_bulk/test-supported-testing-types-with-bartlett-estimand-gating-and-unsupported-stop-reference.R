@@ -27,7 +27,7 @@ test_that("base types come from the impl; Bartlett variants are appended per the
 		expect_identical("lik_ratio_bartlett_approx" %in% extra, isTRUE(f$p$supports_bartlett_likelihood_ratio_approx()))
 		expect_identical("lik_ratio_bartlett_exact" %in% extra, isTRUE(f$p$supports_bartlett_likelihood_ratio_exact()))
 		expect_false(anyDuplicated(got) > 0)
-		expect_identical(f$inf$get_supported_testing_types(), got)
+		expect_identical(edi_test_removed_method(f$inf, "get_supported_testing_types")(), got)
 	}
 	expect_identical(ols$p$get_supported_testing_types_with_bartlett(),
 		c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"))
@@ -50,11 +50,11 @@ test_that("a non-conditional marginal estimand collapses the supported set to Wa
 	expect_gt(length(full), 1L)
 	expect_true(isTRUE(f$inf$supports("marginal_estimand")))
 	for (est in setdiff(f$inf$get_supported_estimands(), "conditional")) {
-		f$inf$set_estimand(est)
+		edi_test_set_estimand(f$inf, est)
 		expect_identical(f$p$get_supported_testing_types_with_bartlett(), "wald", info = est)
-		expect_identical(f$inf$get_supported_testing_types(), "wald", info = est)
+		expect_identical(edi_test_removed_method(f$inf, "get_supported_testing_types")(), "wald", info = est)
 	}
-	f$inf$set_estimand("conditional")
+	edi_test_set_estimand(f$inf, "conditional")
 	expect_identical(f$p$get_supported_testing_types_with_bartlett(), full)
 })
 

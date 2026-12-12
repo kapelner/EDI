@@ -47,7 +47,7 @@ test_that("InferenceSurvivalKMDiff is unaffected by the general-censoring dispat
 	priv = inf$.__enclos_env__$private
 	expect_false(isTRUE(priv$has_general_censoring))
 	est = inf$compute_estimate()
-	pv = inf$compute_asymp_two_sided_pval()
+	pv = inf$compute_pval(procedure = edi_asymp(test = "native"))
 	expect_true(is.finite(est))
 	expect_true(is.finite(pv))
 })
@@ -58,7 +58,7 @@ test_that("InferenceSurvivalRestrictedMeanDiff is unaffected by the general-cens
 	priv = inf$.__enclos_env__$private
 	expect_false(isTRUE(priv$has_general_censoring))
 	est = inf$compute_estimate()
-	pv = inf$compute_asymp_two_sided_pval()
+	pv = inf$compute_pval(procedure = edi_wald())
 	expect_true(is.finite(est))
 	expect_true(is.finite(pv))
 })
@@ -85,7 +85,7 @@ test_that("InferenceSurvivalKMDiff matches a direct interval::icfit()-based medi
 	direct = med_of(setup$y_L[idx_t], setup$y_R[idx_t]) - med_of(setup$y_L[idx_c], setup$y_R[idx_c])
 	expect_equal(est, direct)
 
-	ci = inf$compute_bootstrap_confidence_interval(type = "percentile")
+	ci = inf$compute_ci(procedure = edi_bootstrap(type = "percentile"))
 	expect_true(all(is.finite(ci)))
 })
 
@@ -100,7 +100,11 @@ test_that("InferenceSurvivalRestrictedMeanDiff estimate is finite and sensible u
 	expect_true(is.finite(est))
 	expect_gt(est, 0)
 
-	ci = inf$compute_asymp_confidence_interval()
+	# v1.1.0-TODO-299 / DECISION-v1.1.0-TODO-299x (d): no analytic SE on interval-censored data, so the Wald CI is
+	# refused; the bootstrap the 1.0.x asymp CI fell back to is requested explicitly.
+	err = expect_error(inf$compute_ci(procedure = edi_wald()), class = "edi_unsupported_procedure_error")
+	expect_identical(err$reason, "no_interval_censoring_not_met")
+	ci = inf$compute_ci(procedure = edi_bootstrap(), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.finite(ci)))
 })
 
@@ -112,5 +116,5 @@ test_that("guards fire under general censoring for KMDiff and RestrictedMeanDiff
 
 	expect_error(inf_km$compute_estimate_with_bootstrap_weights(rep(1, 100L)), "not yet supported")
 	expect_error(inf_rm$compute_estimate_with_bootstrap_weights(rep(1, 100L)), "not yet supported")
-	expect_error(inf_km$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(), "not supported")
+	expect_error(inf_km$compute_pval(procedure = edi_asymp(test = "log_rank")), "not supported")
 })

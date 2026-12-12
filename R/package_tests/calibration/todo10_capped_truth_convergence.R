@@ -87,13 +87,15 @@ todo10_fit_truth <- function(class_names, dataset, D, beta_val, scheme, mc_n, K,
 	}
 	results_filename <- tempfile(fileext = ".csv")
 	on.exit(unlink(Sys.glob(paste0(sub("\\.csv$", "", results_filename), "*")), recursive = TRUE, force = TRUE), add = TRUE)
-	itp <- list(list())
-	names(itp) <- inference_type
+	# v1.1.0-TODO-299: inference_type "asymp_ci" / "asymp_pval" is the Wald procedure (the sentinel id "wald")
+	# for the CI or the p-value.
+	quantity <- if (grepl("_ci$", inference_type)) "ci" else "pval"
 	sim <- SimulationFramework$new(
 		response_type = "survival",
 		design_classes_and_params = list(DesignFixedBinaryMatch),
 		inference_classes_and_params = lapply(class_names, get, envir = asNamespace("EDI")),
-		inference_types_and_params = itp,
+		inference_procedures = list(wald = edi_wald()),
+		quantities = c("estimate", quantity),
 		n = mc_n, p = ncol(real_X), Nrep_W = 1L, Nrep_Y_w = 1L,
 		betaT = beta_val,
 		custom_replication_data_generator = custom_data,
@@ -104,7 +106,9 @@ todo10_fit_truth <- function(class_names, dataset, D, beta_val, scheme, mc_n, K,
 		stop_on_error = FALSE
 	)
 	sim$run()
-	res <- SimulationFrameworkReport$new(sim)$get_results()
+	# DECISION-v1.1.0-TODO-299y: the wide view, one row per replication x class x request (estimate, ci_lower,
+	# ci_upper, ci_status, ...).
+	res <- as.data.frame(SimulationFrameworkReport$new(sim)$get_results(wide = TRUE))
 	list(res = res, covariates = names(real_X))
 }
 
@@ -157,7 +161,7 @@ main <- function(args) {
 	# with no asymp_ci row falls back to asymp_pval in a fit of its own.
 	class_res <- function(v, cls) {
 		if (is.null(v) || !nrow(v$res)) return(v$res[0L, , drop = FALSE])
-		v$res[as.character(v$res$inference) == cls, , drop = FALSE]
+		v$res[as.character(v$res$inference_class) == cls, , drop = FALSE]
 	}
 	for (ds in datasets) for (b in betas) for (sch in schemes) for (mc_n in mc_ns) for (s in seed_idx) {
 		seed <- seed_base + s
@@ -165,10 +169,11 @@ main <- function(args) {
 			set.seed(seed)
 			out <- todo10_fit_truth(classes, ds, datasets_all[[ds]], b, sch, mc_n, K, harness, "asymp_ci")
 			out$inference_type <- stats::setNames(rep("asymp_ci", length(classes)), classes)
-			for (cls in classes) if (!nrow(class_res(out, cls))) {
+			# A class whose Wald CI is refused (recorded as a refused row since EDI 1.1.0) falls back as well.
+			for (cls in classes) if (!nrow(class_res(out, cls)) || all(class_res(out, cls)$ci_status %in% "refused")) {
 				set.seed(seed)
 				fb <- todo10_fit_truth(cls, ds, datasets_all[[ds]], b, sch, mc_n, K, harness, "asymp_pval")
-				out$res <- rbind(out$res[as.character(out$res$inference) != cls, , drop = FALSE], fb$res, make.row.names = FALSE)
+				out$res <- rbind(out$res[as.character(out$res$inference_class) != cls, , drop = FALSE], fb$res[, intersect(names(fb$res), names(out$res)), drop = FALSE], make.row.names = FALSE)
 				out$inference_type[[cls]] <- "asymp_pval"
 			}
 			out
@@ -181,8 +186,8 @@ main <- function(args) {
 			x <- class_res(v, cls)
 			base <- list(class = cls, dataset = ds, beta_T = b, scheme = sch, mc_n = mc_n, seed_index = s, seed = seed, K = K)
 			est <- if (nrow(x)) as.numeric(x$estimate[1L]) else NA_real_
-			lo <- if ("ci_lo" %in% names(x) && nrow(x)) as.numeric(x$ci_lo[1L]) else NA_real_
-			hi <- if ("ci_hi" %in% names(x) && nrow(x)) as.numeric(x$ci_hi[1L]) else NA_real_
+			lo <- if ("ci_lower" %in% names(x) && nrow(x)) as.numeric(x$ci_lower[1L]) else NA_real_
+			hi <- if ("ci_upper" %in% names(x) && nrow(x)) as.numeric(x$ci_upper[1L]) else NA_real_
 			se <- if (is.finite(lo) && is.finite(hi)) (hi - lo) / (2 * stats::qnorm(0.975)) else NA_real_
 			status <- if (identical(r$status, "ok") || is.finite(est)) r$status else "invalid"
 			# elapsed_sec is the shared fit's wall time (both classes together).

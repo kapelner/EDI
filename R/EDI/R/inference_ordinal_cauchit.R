@@ -1,7 +1,7 @@
 # Interim class (documentation demoted to plain comments): only consumed via
 # inference_component_source_parts() below; the composed class is documented on the
 # final define_inference_class() assignment.
-#' @inheritSection InferenceContinOLS Blocking designs
+# @inheritSection InferenceContinOLS Blocking designs
 InferenceOrdinalCauchitRegr = R6::R6Class("InferenceOrdinalCauchitRegr",
 	lock_objects = FALSE,
 	inherit = InferenceAsympLikStdModCache,
@@ -36,12 +36,16 @@ InferenceOrdinalCauchitRegr = R6::R6Class("InferenceOrdinalCauchitRegr",
 	),
 	private = list(
 		best_X_colnames = NULL,
+		get_complexity_tier = function() "heavy",
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-6): the score randomization hook read by
+		# the shared compute_score_rand_pval(). Null fit: the cumulative-cauchit model on the w-free covariates (the
+		# kernel's fit polished in C++); r_i = d log P(Y_i = y_i) / d eta_i in the reported direction
+		# (ordinal_null_unit_scores_cpp("cumulative")).
+		rand_score_residuals = function() ordinal_rand_score_cached(private, "cumulative|cauchit",
+			function() ordinal_rand_score_cumulative(private, "cauchit")),
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
 			ordinal_cumlink_rand_estimate(self, private, estimate_only, fast_ordinal_cauchit_regression_cpp,
-				warm_start_args = function(n_params) list(
-					start_params = private$get_fit_warm_start_for_length("params", n_params),
-					warm_start_fisher_info = private$get_fit_warm_start_fisher(n_params)
-				))
+				warm_start_args = private$get_backend_warm_start_args)
 		},
 		supports_reusable_bootstrap_worker = function(){
 			TRUE
@@ -91,118 +95,40 @@ InferenceOrdinalCauchitRegr = R6::R6Class("InferenceOrdinalCauchitRegr",
 			)
 		},
 		get_likelihood_test_spec = function(){
-			private$shared(estimate_only = FALSE)
-			ctx = private$cached_values$likelihood_test_context
-			if (is.null(ctx)) return(NULL)
-			X_fit = ctx$X
-			y = as.numeric(private$y)
-			j_treat = as.integer(ctx$j_treat)
-			full_fit = list(params = ctx$full_params, neg_loglik = ctx$full_neg_loglik)
-			list(
-				X = X_fit, y = y, j = j_treat,
-				full_fit = full_fit,
-				fit_null = function(delta, start = NULL){
-					res = tryCatch(
-						ordinal_fit_scaled(fast_ordinal_cauchit_regression_cpp,
-							X_fit, y,
-							fixed_idx = j_treat, fixed_values = delta,
-							warm_start_params = start %||% private$get_fit_warm_start_for_length("params", length(ctx$full_params)),
-							warm_start_fisher_info = private$get_fit_warm_start_fisher(length(ctx$full_params)),
-							smart_cold_start = private$smart_cold_start_default
-						),
-						error = function(e) NULL
-					)
-					if (is.null(res) || length(res) == 0) return(NULL)
-					list(params = as.numeric(res$params), neg_loglik = as.numeric(res$neg_loglik), observed_information = res$observed_information)
-				},
-				extract_start = function(fit){
-					as.numeric(fit$params)
-				},
-				score = function(fit){
-					get_ordinal_cauchit_regression_score_cpp(X_fit, y, as.numeric(fit$params))
-				},
-				observed_information = function(fit){
-					-get_ordinal_cauchit_regression_hessian_cpp(X_fit, y, as.numeric(fit$params))
-				},
-				# Expected information (v1.0.6-TODO-201); the C++ fit returns only
-				# the observed information (v1.0.6-TODO-215).
-				fisher_information = function(fit){
-					ordinal_cumlink_expected_information(X_fit, y, fit$params, "cauchit")
-				},
-				information = function(fit){
-					fit$information %||% fit$observed_information %||% -get_ordinal_cauchit_regression_hessian_cpp(X_fit, y, as.numeric(fit$params))
-				},
-				neg_loglik = function(fit){ as.numeric(fit$neg_loglik) }
-			)
+			ordinal_cumlink_likelihood_test_spec(private, fast_ordinal_cauchit_regression_cpp,
+				score_fn = get_ordinal_cauchit_regression_score_cpp,
+				hessian_fn = get_ordinal_cauchit_regression_hessian_cpp, link = "cauchit")
 		},
 		generate_mod = function(estimate_only = FALSE){
-			X_full = private$build_design_matrix()
-			attempt = private$fit_with_hardened_qr_column_dropping(implicit_intercept = TRUE, 
-				X_full = X_full,
-				required_cols = 1L,
-				fit_fun = function(X_fit){
-					n_params = ncol(X_fit) + length(sort(unique(private$y))) - 1L
-					warm_start_params = private$get_fit_warm_start_for_length("params", n_params)
-					warm_fisher = private$get_fit_warm_start_fisher(n_params)
-					if (estimate_only) {
-						res = ordinal_fit_scaled(fast_ordinal_cauchit_regression_cpp,
-							X_fit, private$y,
-							warm_start_params = warm_start_params,
-							warm_start_fisher_info = warm_fisher,
-							smart_cold_start = private$smart_cold_start_default,
-							estimate_only = TRUE
-						)
-						if (is.null(res) || length(res) == 0) return(NULL)
-						list(b = res$b, ssq_b_j = NA_real_, params = res$params, observed_information = warm_fisher)
-					} else {
-						res = ordinal_fit_scaled(fast_ordinal_cauchit_regression_with_var_cpp,
-							X_fit, private$y,
-							warm_start_params = warm_start_params,
-							warm_start_fisher_info = warm_fisher,
-							smart_cold_start = private$smart_cold_start_default
-						)
-						if (is.null(res) || length(res$b) == 0 || is.na(res$b[1])) return(NULL)
-						list(b = res$b, ssq_b_j = res$ssq_b_j, params = res$params, neg_loglik = res$neg_loglik, observed_information = res$observed_information)
-					}
-				},
-				fit_ok = function(mod, X_fit, keep){
-					# treatment is b[1] (X's first column); see the comment on
-					# compute_treatment_estimate_during_randomization_inference()
-					# above -- this used to gate on b[length(mod$b)], the last
-					# covariate's coefficient, not treatment's.
-					if (is.null(mod) || length(mod$b) < 1L || !is.finite(mod$b[1])) return(FALSE)
-					if (estimate_only) return(TRUE)
-					ssq = mod$ssq_b_j
-					!is.null(ssq) && is.finite(ssq) && ssq > 0
-				}
-			)
-			if (!is.null(attempt$fit)){
-				private$set_fit_warm_start(attempt$fit$params, "params", fisher = attempt$fit$observed_information)
-				private$best_X_colnames = setdiff(colnames(attempt$X), "treatment")
-				if (!estimate_only) {
-					n_alpha = length(attempt$fit$params) - ncol(attempt$X)
-					private$cached_values$likelihood_test_context = list(
-						X = attempt$X,
-						j_treat = as.integer(n_alpha + 1L),
-						full_params = attempt$fit$params,
-						full_neg_loglik = attempt$fit$neg_loglik
+			ordinal_cumlink_generate_mod(self, private, estimate_only, function(X_fit){
+				n_params = ncol(X_fit) + length(sort(unique(private$y))) - 1L
+				ws_args = private$get_backend_warm_start_args(n_params)
+				warm_start_params = ws_args$start_params
+				warm_fisher = ws_args$warm_start_fisher_info
+				if (estimate_only) {
+					res = ordinal_fit_scaled(fast_ordinal_cauchit_regression_cpp,
+						X_fit, private$y,
+						warm_start_params = warm_start_params,
+						warm_start_fisher_info = warm_fisher,
+						smart_cold_start = private$smart_cold_start_default,
+						estimate_only = TRUE
 					)
+					if (is.null(res) || length(res) == 0) return(NULL)
+					list(b = res$b, ssq_b_j = NA_real_, params = res$params, observed_information = warm_fisher)
+				} else {
+					res = ordinal_fit_scaled(fast_ordinal_cauchit_regression_with_var_cpp,
+						X_fit, private$y,
+						warm_start_params = warm_start_params,
+						warm_start_fisher_info = warm_fisher,
+						smart_cold_start = private$smart_cold_start_default
+					)
+					if (is.null(res) || length(res$b) == 0 || is.na(res$b[1])) return(NULL)
+					list(b = res$b, ssq_b_j = res$ssq_b_j, params = res$params, neg_loglik = res$neg_loglik, observed_information = res$observed_information)
 				}
-				list(b = c(0, attempt$fit$b[1]), ssq_b_2 = attempt$fit$ssq_b_j)
-			} else {
-				private$cached_values$likelihood_test_context = NULL
-				NULL
-			}
+			}, link = "cauchit")
 		},
 		build_design_matrix = function(){
-			X_cov = private$get_X()
-			if (is.null(X_cov) || ncol(X_cov) == 0) {
-				X = matrix(private$w, ncol = 1L)
-				colnames(X) = "treatment"
-			} else {
-				X = cbind(treatment = private$w, X_cov)
-			}
-			X
+			ordinal_cumlink_design_matrix(private)
 		}
 	)
 )
@@ -251,94 +177,60 @@ OrdinalCauchitLikelihoodSource = inference_component_source_parts(InferenceOrdin
 #' inf = InferenceOrdinalCauchitRegr$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here the null fit is the cumulative-cauchit model on the covariates (the kernel's fit,
+#' polished by Newton steps to a stationary point), and \eqn{r_i = (f(z_{i,y_i-1}) -
+#' f(z_{i,y_i})) / \hat P(Y_i = y_i)} with \eqn{z_{ik} = \hat\alpha_k - x_i^\top\hat\gamma}
+#' and \eqn{f} the link density (the derivative of unit \eqn{i}'s log-likelihood in
+#' its linear predictor).
 #' @eval rd_small_sample_section("InferenceOrdinalCauchitRegr")
-#' @section Constructor:
-#' \code{InferenceOrdinalCauchitRegr$new(des_obj, model_formula = NULL, verbose = FALSE,
-#' smart_cold_start_default = NULL)}
-#' \describe{
-#'   \item{\code{des_obj}}{A completed \code{Design} object with an ordinal,
-#'     uncensored response.}
-#'   \item{\code{model_formula}}{Optional formula for covariate adjustment. If
-#'     \code{NULL} (default), the formula from the design object is used and its
-#'     pre-computed design matrix is reused. If a formula is provided, a new design
-#'     matrix is constructed from the design's imputed covariates.}
-#'   \item{\code{verbose}}{Whether to print progress messages. Default \code{FALSE}.}
-#'   \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by
-#'     default for the likelihood fit. Explicit starts always override this
-#'     object-level policy. \code{NULL} (default) consults the global cold-start
-#'     dispatch policy.}
-#' }
-#' These are the only arguments. The inherited \code{Inference$new()} entry below
-#' also lists \code{harden} and \code{seed}, but this constructor does not take
-#' them (passing either is an "unused argument" error): the base class's default
-#' \code{harden = TRUE} always applies, and the seed for the resampling methods is
-#' set after construction with \code{$set_seed()}.
 #' @export
-InferenceOrdinalCauchitRegr = define_inference_class(
-	classname = "InferenceOrdinalCauchitRegr",
-	inherit = Inference,
-	components = c(
-		"RandomizationCI",
-		"RandomizationBootstrapCI",
-		"BayesianBootstrap",
-		"Jackknife",
-		"ParametricLikelihoodBootstrap",
-		"OrdinalCauchitLikelihood"
-	),
-	public = list(
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
-	),
-	metadata = list(
-		response_types = "ordinal",
-		likelihood_tier = "full"
-	),
-	overrides = list(
-		public = c(
-			"compute_rand_two_sided_pval",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"get_supported_testing_types", "set_testing_type"
-		),
-		private = c(
-			"resolve_jackknife_unit",
-			"jackknife_block_size_gt_one_unsupported",
-			"mark_jackknife_nonestimable_if_block_unsupported",
-			"supports_reusable_bootstrap_worker",
-			"create_bootstrap_worker_state",
-			"load_bootstrap_sample_into_worker",
-			"compute_bootstrap_worker_estimate",
-			"get_supported_testing_types_impl",
-			"supports_bartlett_likelihood_ratio_approx",
-			"get_bartlett_factor_approx",
-			"compute_treatment_estimate_during_randomization_inference",
-			"get_standard_error",
-			"get_degrees_of_freedom",
-			"make_warm_fit_null_wrapper",
-			"compute_likelihood_test_two_sided_pval",
-			"compute_score_two_sided_pval_impl",
-			"compute_gradient_two_sided_pval_impl",
-			"compute_lik_ratio_two_sided_pval_impl",
-			"get_likelihood_test_spec",
-			"supports_likelihood_tests",
-			"supports_fisher_information",
-			"supports_lik_ratio_param_bootstrap",
-			"simulate_under_lik_null",
-			"generate_mod"
-		)
-	)
+InferenceOrdinalCauchitRegr = define_ordinal_cumulative_likelihood_class(
+	"InferenceOrdinalCauchitRegr", "OrdinalCauchitLikelihood", "get_complexity_tier"
 )
 
-
-#' @R6method InferenceOrdinalCauchitRegr$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
 
 #' @R6method InferenceOrdinalCauchitRegr$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
 NULL
 
-#' @R6method InferenceOrdinalCauchitRegr$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
+#' @R6method InferenceOrdinalCauchitRegr$compute_estimate_with_bootstrap_weights
+#' @description Refits the cauchit cumulative-link model under subject/block
+#'   resampling weights and returns the re-estimated treatment coefficient on the
+#'   cauchit-link scale. Used to build the nonparametric- and Bayesian-bootstrap
+#'   distributions of the treatment effect. The fit is a weighted-likelihood
+#'   surrogate (\code{weighted_ordinal_bootstrap_surrogate_fit()}) on the
+#'   design columns kept by the full fit, not a full refit from a cold start.
+#'   No standard error is computed (the standard error and degrees of freedom
+#'   are always \code{NA}); if the surrogate fit fails or gives a non-finite
+#'   estimate the replicate's estimate is \code{NA}.
+#' @return The weighted treatment coefficient, or \code{NA_real_} on failure.
+#' @param subject_or_block_weights Numeric vector of resampling weights, one per
+#'   subject or resampling block (expanded to one weight per row internally).
+#' @param estimate_only Accepted for interface compatibility; no standard error is
+#'   computed for a bootstrap replicate regardless of this flag.
+NULL
+
+#' @R6method InferenceOrdinalCauchitRegr$initialize
+#' @description Initialize a cauchit ordinal inference object for a completed design
+#'   with an ordinal, uncensored response. Does not fit the model; the fit is
+#'   deferred to the first call that needs it (for example \code{compute_estimate()}).
+#' @param des_obj A completed \code{Design} object with an ordinal response.
+#' @param model_formula Optional formula for covariate adjustment. If \code{NULL}
+#'   (default), the formula from the design object is used and its pre-computed
+#'   design matrix is reused. If a formula is provided, a new design matrix is
+#'   constructed from the design's imputed covariates.
+#' @param verbose Whether to print progress messages. Default \code{FALSE}.
+#' @param smart_cold_start_default Whether to use smart cold start values by default
+#'   for the likelihood fit. \code{NULL} (default) consults the global cold-start
+#'   dispatch policy.
+#' @return A new \code{InferenceOrdinalCauchitRegr} object.
 NULL

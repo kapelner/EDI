@@ -165,11 +165,11 @@ test_that("custom randomization migration golden tests compare distribution and 
 
 	builders = inference_migration_golden_design_builders()
 	design_continuous = builders[["continuous"]](n = 12L, seed = 20260728L)
-	# r = 12, not 9 (v1.0.6-TODO-202): the p-value needs at least 10 finite draws, so
+	# r = 12, not 9 (v1.0.6-TODO-143): the p-value needs at least 10 finite draws, so
 	# r = 9 returned NA on both sides (edi_procedure_na_warning) and the comparison
 	# checked NA == NA. The edi_perfect_predictor_warning that TODO-202 also muffled here
 	# is gone at the source: the shared fixture's noise is no longer collinear with x
-	# (v1.0.6-TODO-204), so expect_silent() now covers every warning class.
+	# (v1.0.6-TODO-145), so expect_silent() now covers every warning class.
 	expect_silent(expect_inference_migration_outputs_equal(
 		legacy_class = CustomRandLegacy,
 		migrated_class = CustomRandMigrated,
@@ -177,18 +177,15 @@ test_that("custom randomization migration golden tests compare distribution and 
 		method_calls = method_calls_for(n = 12L, r = 12L),
 		tolerance = 1e-12
 	))
-	# Incidence deliberately no longer compares legacy vs. migrated bit-for-bit
-	# (fix_custom_randomization_statistic.md TODO-1): InferenceCustomRand now
-	# composes RandomizationCI (not just RandomizationTest), so it supports
-	# incidence randomization p-values for Bernoulli/matched incidence designs
-	# (see should_use_zhang_incidence_randomization()'s has_private_
-	# method("compute_exact_two_sided_pval_rand") check; since 2026-10-20 the
-	# p-value comes from the w draws, which need r >= 10 finite draws, hence
-	# r = 12 below). CustomRandLegacy
-	# above deliberately mimics the OLD RandomizationTest-only shape and so
-	# still reports "unsupported" for incidence; that is the expected,
-	# intentional divergence this test now documents rather than treats as a
-	# regression.
+	# Incidence: since DECISION-v1.0.6-TODO-303 (a) (owner 2026-12-03, "open it on all
+	# designs") every InferenceRand gets the draw-based randomization p-value for an
+	# incidence response at delta = 0, on any design that can redraw its assignments.
+	# Before it, CustomRandLegacy (the OLD RandomizationTest-only shape, with no
+	# RandomizationCI / Zhang hook) was refused with reason
+	# "randomization_incidence_not_supported" and this test expected "unsupported"; that
+	# refusal and supports_rand_pval_for_incidence()'s FALSE branch were removed in
+	# 1544ea8d. Both sides now take the same draw-based path (r = 12: the p-value needs
+	# at least 10 finite draws), so they must agree (v1.1.0-TODO-299 test sweep).
 	design_incidence = builders[["incidence"]](n = 12L, seed = 20260728L)
 	legacy_incidence = CustomRandLegacy$new(design_incidence)
 	migrated_incidence = CustomRandMigrated$new(design_incidence)
@@ -200,21 +197,23 @@ test_that("custom randomization migration golden tests compare distribution and 
 		migrated_incidence, "compute_rand_two_sided_pval",
 		list(delta = 0, r = 12L, show_progress = FALSE, permutations = make_permutations(12L, 12L))
 	)
-	expect_identical(legacy_pval_result$status, "unsupported")
+	expect_identical(legacy_pval_result$status, "ok")
 	expect_identical(migrated_pval_result$status, "ok")
+	expect_equal(legacy_pval_result$value, migrated_pval_result$value, tolerance = 1e-12)
 	expect_true(is.finite(migrated_pval_result$value) && migrated_pval_result$value >= 0 && migrated_pval_result$value <= 1)
 })
 
 test_that("migrated custom randomization host exposes only randomization-test/CI optional APIs", {
 	EDI:::populate_inference_class_registry()
 	methods = inference_migration_public_methods("InferenceCustomRand")
-	randomization_methods = EDI:::inference_optional_method_names_for_capabilities(c("randomization_test", "randomization_ci"))
-	disallowed_methods = EDI:::inference_optional_method_names_for_capabilities(c(
+	# v1.1.0-TODO-299 Phase 4: capability methods are private (`_private`); compared under their 1.0.x names
+	randomization_methods = sub("_private$", "", EDI:::inference_optional_method_names_for_capabilities(c("randomization_test", "randomization_ci")))
+	disallowed_methods = sub("_private$", "", EDI:::inference_optional_method_names_for_capabilities(c(
 		"randomization_bootstrap",
 		"nonparametric_bootstrap",
 		"bayesian_bootstrap",
 		"jackknife"
-	))
+	)))
 
 	expect_true(all(randomization_methods %in% methods))
 	expect_equal(intersect(disallowed_methods, methods), character())

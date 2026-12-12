@@ -7,7 +7,7 @@ data_error_worker <- function(generator, fatal = FALSE) {
   sim <- SimulationFramework$new(
     response_type = "continuous", design_classes_and_params = list(DesignFixedBernoulli),
     inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-    inference_types_and_params = list(asymp_pval = list()),
+    inference_procedures = "wald", quantities = c("estimate", "pval"),
     n = 8L, p = 1L, Nrep_W = 1L, Nrep_Y_w = 1L,
     results_filename = tempfile(fileext = ".csv"), verbose = FALSE)
   state <- list(response_type = "continuous", cond_exp_func_model = "linear",

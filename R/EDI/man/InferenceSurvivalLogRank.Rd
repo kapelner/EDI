@@ -13,9 +13,9 @@ left- or interval-censored data, this class dispatches instead to
 \code{interval::ictest(..., scores = "logrank1")} (Sun's-scores interval-censored
 generalization of the log-rank test) for both the point estimate and testing.
 The Bayesian bootstrap
-(\code{$compute_bayesian_bootstrap_confidence_interval()},
-\code{$compute_bayesian_bootstrap_two_sided_pval()} and
-\code{$approximate_bayesian_bootstrap_distribution_beta_hat_T()}) stops
+(\code{procedure = edi_bootstrap(weights = "bayesian")} in
+\code{$compute_ci()}, \code{$compute_pval()} and
+\code{$compute_se()}) stops
 with an error on left- or interval-censored data, because \code{interval::ictest()} takes no case weights; use the
 nonparametric bootstrap there instead. On right-censored data it is
 unaffected.
@@ -48,11 +48,30 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceSurvivalLogRank")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.054 (0.036 to 0.066) \tab 0.051 (0.032 to 0.069) \tab - \tab - \cr
+\code{wald} \tab 0.052 (0.021 to 0.091) \tab 0.041 (0.008 to 0.071) \tab 0.948 (0.909 to 0.979) \tab 0.959 (0.929 to 0.992)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
 regular parametric model, and the cited works establish it for that case only. EDI has not
 derived it for this class.
+
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
 }
 
 \examples{
@@ -86,7 +105,7 @@ infer
 # the interval-censored path uses the interval package (Suggests)
 if (requireNamespace("interval", quietly = TRUE)) {
   infer$compute_estimate()
-  infer$compute_asymp_log_rank_two_sided_pval_for_treatment_effect()
+  infer$compute_pval(procedure = edi_asymp(test = "log_rank"))
 }
 
 }
@@ -133,24 +152,22 @@ Mantel, N. (1966). "Evaluation of survival data and two new
     \item \href{#method-InferenceSurvivalLogRank-initialize}{\code{InferenceSurvivalLogRank$new()}}
     \item \href{#method-InferenceSurvivalLogRank-compute_estimate}{\code{InferenceSurvivalLogRank$compute_estimate()}}
     \item \href{#method-InferenceSurvivalLogRank-compute_estimate_with_bootstrap_weights}{\code{InferenceSurvivalLogRank$compute_estimate_with_bootstrap_weights()}}
-    \item \href{#method-InferenceSurvivalLogRank-compute_asymp_confidence_interval}{\code{InferenceSurvivalLogRank$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceSurvivalLogRank-compute_asymp_two_sided_pval}{\code{InferenceSurvivalLogRank$compute_asymp_two_sided_pval()}}
-    \item \href{#method-InferenceSurvivalLogRank-compute_asymp_log_rank_two_sided_pval_for_treatment_effect}{\code{InferenceSurvivalLogRank$compute_asymp_log_rank_two_sided_pval_for_treatment_effect()}}
-    \item \href{#method-InferenceSurvivalLogRank-compute_rand_confidence_interval}{\code{InferenceSurvivalLogRank$compute_rand_confidence_interval()}}
     \item \href{#method-InferenceSurvivalLogRank-clone}{\code{InferenceSurvivalLogRank$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -158,24 +175,38 @@ Mantel, N. (1966). "Evaluation of survival data and two new
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceSurvivalLogRank-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalLogRank-initialize}{}}}
 \subsection{\code{InferenceSurvivalLogRank$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
   Initialize log-rank survival inference and prepare the
   treatment-group survival data used by
   \code{\link[EDI:InferenceSurvivalLogRank]{InferenceSurvivalLogRank}}.
@@ -196,6 +227,9 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -204,8 +238,7 @@ design's imputed covariates.}
 \subsection{\code{InferenceSurvivalLogRank$compute_estimate()}}{
   Computes the treatment-effect estimate on the martingale-residual mean-difference scale.
   Under left-/interval-censored data, dispatched instead through
-  \code{interval::ictest()}'s Sun's-scores log-rank test (TODO-7,
-  interval_censored_survival_response.md); its \code{estimate} field
+  \code{interval::ictest()}'s Sun's-scores log-rank test; its \code{estimate} field
   (mean score difference between groups) is on the same "difference of
   group-mean scores" scale as the right-censored martingale-residual
   difference this method otherwise returns.
@@ -220,6 +253,11 @@ design's imputed covariates.}
       \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect estimate, a numeric scalar on the martingale-residual
+  mean-difference scale (the difference in group-mean log-rank scores), or
+  \code{NA_real_} when it cannot be computed. The value is cached on the object.
   }
 }
 
@@ -245,111 +283,11 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalLogRank-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalLogRank-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceSurvivalLogRank$compute_asymp_confidence_interval()}}{
-  Computes a (1 - alpha)-level confidence interval based on the asymptotic
-normality of the martingale-residual mean-difference estimate.
-When the estimated standard error is unavailable the interval is \code{NA},
-with the reason recorded and an \code{edi_wald_unavailable_warning}; no
-bootstrap interval is substituted (v1.0.6-TODO-380; call
-\code{compute_bootstrap_confidence_interval()} for one).
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalLogRank$compute_asymp_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalLogRank-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalLogRank-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceSurvivalLogRank$compute_asymp_two_sided_pval()}}{
-  Computes a Wald-style 2-sided p-value by inverting the confidence interval.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalLogRank$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{The null difference to test against. Default is 0.}
-    }
-    \if{html}{\out{</div>}}
-  }
   \subsection{Returns}{
-    The approximate frequentist p-value
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalLogRank-compute_asymp_log_rank_two_sided_pval_for_treatment_effect"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalLogRank-compute_asymp_log_rank_two_sided_pval_for_treatment_effect}{}}}
-\subsection{\code{InferenceSurvivalLogRank$compute_asymp_log_rank_two_sided_pval_for_treatment_effect()}}{
-  Computes the standard two-sided log-rank p-value for a zero treatment effect.
-  Under left-/interval-censored data, this is \code{interval::ictest()}'s
-  own p-value (TODO-7) rather than a re-derived chi-squared statistic.
-  When the log-rank null variance (or the interval-censored p-value) is
-  unavailable the p-value is \code{NA}, with the reason recorded under
-  \code{procedure_failure_reason$rank_test} and an
-  \code{edi_rank_test_unavailable_warning}; no bootstrap p-value is
-  substituted (v1.0.6-TODO-417; call \code{compute_bootstrap_two_sided_pval()}
-  for one).
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalLogRank$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(
-  delta = 0
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect to test against. Only \code{0} is supported.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalLogRank-compute_rand_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalLogRank-compute_rand_confidence_interval}{}}}
-\subsection{\code{InferenceSurvivalLogRank$compute_rand_confidence_interval()}}{
-  Randomization confidence intervals are not supported for this class because
-the martingale-residual score scale is not commensurate with the transformed
-time-ratio null used by the randomization CI algorithm.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalLogRank$compute_rand_confidence_interval(
-  alpha = 0.05,
-  r = 501,
-  pval_epsilon = 0.005,
-  show_progress = TRUE,
-  ci_search_control = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Unused.}
-      \item{\code{r}}{Unused.}
-      \item{\code{pval_epsilon}}{Unused.}
-      \item{\code{show_progress}}{Unused.}
-      \item{\code{ci_search_control}}{Unused.}
-    }
-    \if{html}{\out{</div>}}
+    The martingale-residual mean difference refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}. The cached standard error and
+  log-rank score are reset to \code{NA}. Raises an error for left- or interval-censored data,
+  which the weighted fit does not support.
   }
 }
 

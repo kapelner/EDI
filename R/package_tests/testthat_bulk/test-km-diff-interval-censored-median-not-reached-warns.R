@@ -1,4 +1,4 @@
-# v1.0.6-TODO-144: on left/interval-censored data InferenceSurvivalKMDiff returned an NA
+# v1.0.6-TODO-96: on left/interval-censored data InferenceSurvivalKMDiff returned an NA
 # estimate with no warning when an arm's Turnbull median is not reached (the general-
 # censoring branch of shared() returned before the not-reached warning, and that warning
 # read private$y, which is NA for every censored row). Its jackknife-Wald NA also gave the
@@ -55,15 +55,19 @@ test_that("interval-censored KMDiff warns from the Turnbull NPMLE when a median 
 	expect_match(msg, "lowest survival 0.6", fixed = TRUE)
 	expect_no_match(msg, "control (w = 0)", fixed = TRUE)
 	expect_match(msg, "InferenceSurvivalRestrictedMeanDiff", fixed = TRUE)
-	# once per fit: later methods on the same object do not repeat it
-	expect_no_warning(inf$compute_asymp_two_sided_pval(), class = "edi_km_median_not_reached_warning")
+	# DECISION-v1.1.0-TODO-299x: on left- / interval-censored data the native asymptotic test is refused (1.0.x's
+	# compute_asymp_two_sided_pval() silently returned the bootstrap p-value here), so the 1.0.x "later methods do
+	# not repeat the warning" check through it has no verb; a repeated public call that returns the cached NA now
+	# warns again anyway (DECISION-v1.0.7-TODO-234 (a)).
+	expect_error(inf$compute_pval(procedure = edi_asymp(test = "native")), "no left- or interval-censored rows",
+		class = "edi_unsupported_procedure")
 })
 
 test_that("interval-censored KMDiff not-reached warning is silent inside bootstrap replicates", {
 	des = km_ic_designs()$cut9
 	inf = InferenceSurvivalKMDiff$new(des)
 	inf$set_seed(1)
-	res = collect_warnings(inf$compute_bootstrap_confidence_interval(B = 31))
+	res = collect_warnings(edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 31))))
 	expect_true(all(is.na(res$value)))
 	# the full-data fit warns once; the replicates do not add one each
 	expect_equal(n_of_class(res$warnings, "edi_km_median_not_reached_warning"), 1L)
@@ -74,7 +78,7 @@ test_that("interval-censored KMDiff jackknife NA gives the median-specific warni
 
 	# full-data median not reached
 	inf9 = InferenceSurvivalKMDiff$new(ds$cut9)
-	res = collect_warnings(inf9$compute_jackknife_wald_confidence_interval())
+	res = collect_warnings(edi_result_strip(inf9$compute_ci(procedure = edi_wald(se = edi_jackknife()))))
 	expect_true(all(is.na(res$value)))
 	expect_equal(n_of_class(res$warnings, "edi_km_jackknife_na_warning"), 1L)
 	generic_only = vapply(res$warnings, function(w) inherits(w, "edi_procedure_na_warning") &&
@@ -88,8 +92,8 @@ test_that("interval-censored KMDiff jackknife NA gives the median-specific warni
 	inf = InferenceSurvivalKMDiff$new(ds$full)
 	expect_equal(suppressWarnings(inf$compute_estimate()), 6)
 	for (call in list(
-		function() inf$compute_jackknife_wald_confidence_interval(),
-		function() inf$compute_jackknife_wald_two_sided_pval()
+		function() edi_result_strip(inf$compute_ci(procedure = edi_wald(se = edi_jackknife()))),
+		function() edi_result_strip(inf$compute_pval(procedure = edi_wald(se = edi_jackknife())))
 	)) {
 		res = collect_warnings(call())
 		expect_true(all(is.na(res$value)))
@@ -106,11 +110,11 @@ test_that("interval-censored KMDiff with both medians reached raises no not-reac
 	expect_equal(est, 6)
 })
 
-# v1.0.6-TODO-309 (docs-scenarios survival-censoring F4): the asymptotic p-value fell back to the
+# v1.0.6-TODO-193 (docs-scenarios survival-censoring F4): the asymptotic p-value fell back to the
 # bootstrap with na.rm = FALSE and returned NA (2 of 501 replicates non-finite) while the asymptotic CI
 # (which drops them) was finite; the method takes no na.rm, so the warning's advice could not be followed.
 test_that("KMDiff asymptotic CI / p-value with a missing Brookmeyer-Crowley bound are NA, not the bootstrap", {
-	# v1.0.6-TODO-380: they used to fall back to the bootstrap here (the TODO-309 fixture, whose
+	# v1.0.6-TODO-225: they used to fall back to the bootstrap here (the TODO-309 fixture, whose
 	# right-censored data leave a Brookmeyer-Crowley bound non-finite); a Wald request now gets
 	# NA with a reason. The bootstrap, called directly, still drops non-finite replicates.
 	set.seed(20261118); n = 80
@@ -122,11 +126,11 @@ test_that("KMDiff asymptotic CI / p-value with a missing Brookmeyer-Crowley boun
 	des$add_all_subject_responses(ys = ifelse(obs, tm, NA), y_Ls = ifelse(obs, NA, tm), y_Rs = ifelse(obs, NA, Inf))
 	km = InferenceSurvivalKMDiff$new(des, verbose = FALSE)
 	expect_true(is.finite(km$compute_estimate()))
-	expect_warning(ci <- km$compute_asymp_confidence_interval(), class = "edi_wald_unavailable_warning")
+	expect_warning(ci <- km$compute_ci(procedure = edi_asymp(test = "native")), class = "edi_wald_unavailable_warning")
 	expect_true(all(is.na(ci)))
-	expect_true(is.na(km$compute_asymp_two_sided_pval()))
+	expect_true(is.na(km$compute_pval(procedure = edi_asymp(test = "native"))))
 	expect_identical(km$.__enclos_env__$private$cached_values$procedure_failure_reason$wald, "km_brookmeyer_crowley_bound_unavailable")
 	km2 = InferenceSurvivalKMDiff$new(des, verbose = FALSE)
 	km2$set_seed(1)
-	expect_true(is.finite(suppressWarnings(km2$compute_bootstrap_two_sided_pval(na.rm = TRUE))))
+	expect_true(is.finite(suppressWarnings(km2$compute_pval(procedure = edi_bootstrap(), control = edi_control(na.rm = TRUE)))))
 })

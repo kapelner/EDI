@@ -60,13 +60,13 @@ test_that("KK OLS one-lik supports gradient p-values with warm null-fit cache re
 	des = make_kk_ols_binary_match_fixture()
 
 	inf = InferenceContinKKOLSOneLik$new(des, verbose = FALSE)
-	expect_true("gradient" %in% inf$get_supported_testing_types())
-	inf$set_testing_type("gradient")
+	expect_true("gradient" %in% edi_test_removed_method(inf, "get_supported_testing_types")())
+	edi_test_removed_method(inf, "set_testing_type")("gradient")
 
-	p1 = inf$compute_asymp_two_sided_pval(0.2)
-	p2 = inf$compute_asymp_two_sided_pval(0.25)
+	p1 = inf$compute_pval(delta = 0.2, procedure = edi_asymp(test = "gradient"))
+	p2 = inf$compute_pval(delta = 0.25, procedure = edi_asymp(test = "gradient"))
 	cache = inf$.__enclos_env__$private$likelihood_null_warm_cache[["likelihood_test:gradient"]]
-	ci = inf$compute_asymp_confidence_interval(alpha = 0.2)
+	ci = inf$compute_ci(alpha = 0.2, procedure = edi_asymp(test = "gradient"))
 	ci_cache = inf$.__enclos_env__$private$likelihood_null_warm_cache[["gradient_ci"]]
 
 	expect_true(is.finite(p1))

@@ -41,6 +41,21 @@ test_that("a ZINB warm-start benchmark cell no longer aborts on the identificati
 	expect_null(attr(res, "failed_cells"))                                       # the cell ran cleanly
 })
 
+test_that("the ZOIB fixture exercises both endpoint masses and the beta interior", {
+	synth = get("edi_tuning_synthetic_experiment", envir = ns)
+	golden = get("inference_migration_complete_design", envir = ns)
+	class = "InferencePropZeroOneInflatedBetaRegr"
+	plain = golden("proportion", n = 50L, seed = 7L)
+	zoib = synth("proportion", n = 50L, seed = 7L, class = class)
+	y = zoib$get_y()
+	interior = y > 0 & y < 1
+	expect_equal(sum(y == 0), 4)
+	expect_equal(sum(y == 1), 4)
+	expect_identical(y[interior], plain$get_y()[interior])
+	expect_identical(zoib$get_w(), plain$get_w())
+	expect_identical(y, synth("proportion", n = 50L, seed = 7L, class = class)$get_y())
+})
+
 test_that("binary engine: an erroring cell is recorded and skipped, the run continues", {
 	fams = data.frame(class = c("Bad", "Good"), response_type = "count", stringsAsFactors = FALSE)
 	secs = numeric(0)

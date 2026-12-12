@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-110 / v1.0.6-TODO-81: on an incidence response, InferenceRandCustom
+# v1.0.6-TODO-64 / v1.0.6-TODO-42: on an incidence response, InferenceRandCustom
 # with a C++ statistic refused compute_rand_two_sided_pval() even at delta = 0
 # ("Use Zhang method"), while the R-function form slipped past the documented ban
 # on nonzero delta. One guard now applies to both forms: delta = 0 runs, nonzero
@@ -26,7 +26,7 @@ incid_mdiff_cpp = "double incid_md(const Rcpp::NumericVector& y, const Rcpp::Num
 
 incid_pval = function(o, delta) {
 	set.seed(1)
-	suppressMessages(suppressWarnings(o$compute_rand_two_sided_pval(r = 199, delta = delta, show_progress = FALSE)))
+	suppressMessages(suppressWarnings(edi_result_strip(o$compute_pval(delta = delta, procedure = edi_randomization(r = 199), control = edi_control(show_progress = FALSE)))))
 }
 
 test_that("R-function custom statistic on incidence: delta = 0 runs, nonzero delta errors", {
@@ -34,7 +34,7 @@ test_that("R-function custom statistic on incidence: delta = 0 runs, nonzero del
 	expect_true(o$supports_rand_pval_for_incidence())
 	p = incid_pval(o, 0)
 	expect_true(is.finite(p) && p > 0 && p <= 1)
-	expect_error(incid_pval(o, 0.1), "delta nonzero not supported for incidence")
+	expect_error(incid_pval(o, 0.1), class = "edi_unsupported_procedure_error")
 })
 
 test_that("C++ custom statistic on incidence: delta = 0 runs (same p as the R form), nonzero delta errors", {
@@ -47,5 +47,5 @@ test_that("C++ custom statistic on incidence: delta = 0 runs (same p as the R fo
 	expect_true(is.finite(p) && p > 0 && p <= 1)
 	o_r = InferenceRandCustom$new(d, custom_randomization_statistic_function = incid_mdiff_r, verbose = FALSE)
 	expect_equal(p, incid_pval(o_r, 0))
-	expect_error(incid_pval(o, 0.1), "delta nonzero not supported for incidence")
+	expect_error(incid_pval(o, 0.1), class = "edi_unsupported_procedure_error")
 })

@@ -10,6 +10,11 @@ library(EDI)
 # Existing coverage (test-proportion-gcomp-weighted-standardization-reference.R)
 # only exercises the estimate_only = TRUE bootstrap-weights point-estimate path,
 # which explicitly skips this covariance machinery.
+# v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299ac): the Wald calls go through the verbs. The class declares
+# "wald" again: edi_wald() runs its HC0 delta-method sandwich (compute_wald_*()), and the native
+# asymptotic test (edi_asymp(test = "native"), the "auto" default) runs compute_asymp_*(), as in 1.0.x.
+pg_wald <- function(inf, verb, ...) edi_result_strip(inf[[paste0("compute_", verb)]](..., procedure = edi_wald()))
+pg_native <- function(inf, verb, ...) edi_result_strip(inf[[paste0("compute_", verb)]](..., procedure = edi_asymp(test = "native")))
 
 prop_gcomp_asymp_fixture <- function(seed, ...) {
 	withr::local_seed(seed, .local_envir = parent.frame())
@@ -52,17 +57,19 @@ test_that("mean-difference sandwich estimate/SE/CI/p-value match an independent 
 	f <- prop_gcomp_asymp_fixture(99)
 	ref <- prop_gcomp_hc0_sandwich_reference(f)
 	est <- f$inf$compute_estimate(estimate_only = FALSE)
-	se <- f$inf$get_standard_error()
+	se <- pg_wald(f$inf, "se")
 	expect_equal(est, ref$md, tolerance = 1e-7)
 	expect_equal(se, ref$se_md, tolerance = 1e-7)
+	# The default SE is the sandwich Wald SE again (1.0.x), not the jackknife.
+	expect_equal(edi_result_strip(f$inf$compute_se()), se)
 	z <- qnorm(0.975)
-	expect_equal(unname(f$inf$compute_asymp_confidence_interval(0.05)), ref$md + c(-1, 1) * z * ref$se_md, tolerance = 1e-6)
-	expect_equal(f$inf$compute_wald_two_sided_pval(0), 2 * pnorm(-abs(ref$md / ref$se_md)), tolerance = 1e-7)
-	# compute_asymp_two_sided_pval is documented to share the same contract as compute_wald_two_sided_pval.
-	expect_equal(f$inf$compute_asymp_two_sided_pval(0), f$inf$compute_wald_two_sided_pval(0))
+	expect_equal(unname(pg_native(f$inf, "ci", alpha = 0.05)), ref$md + c(-1, 1) * z * ref$se_md, tolerance = 1e-6)
+	expect_equal(pg_wald(f$inf, "pval", delta = 0), 2 * pnorm(-abs(ref$md / ref$se_md)), tolerance = 1e-7)
+	# The native asymptotic p-value shares the same contract as the Wald p-value.
+	expect_equal(pg_native(f$inf, "pval", delta = 0), pg_wald(f$inf, "pval", delta = 0))
 	# A nonzero null shifts the Wald statistic accordingly.
-	expect_equal(f$inf$compute_wald_two_sided_pval(0.1), 2 * pnorm(-abs((ref$md - 0.1) / ref$se_md)), tolerance = 1e-7)
-	expect_equal(unname(f$inf$compute_wald_confidence_interval(0.05)), unname(f$inf$compute_asymp_confidence_interval(0.05)))
+	expect_equal(pg_wald(f$inf, "pval", delta = 0.1), 2 * pnorm(-abs((ref$md - 0.1) / ref$se_md)), tolerance = 1e-7)
+	expect_equal(unname(pg_wald(f$inf, "ci", alpha = 0.05)), unname(pg_native(f$inf, "ci", alpha = 0.05)))
 })
 
 test_that("degenerate cached standard error leaves the asymptotic CI/p-value non-estimable rather than erroring", {
@@ -70,9 +77,9 @@ test_that("degenerate cached standard error leaves the asymptotic CI/p-value non
 	f$inf$compute_estimate(estimate_only = FALSE)
 	priv <- f$inf$.__enclos_env__$private
 	priv$cached_values$se_md <- 0
-	expect_true(all(is.na(f$inf$compute_asymp_confidence_interval(0.05))))
+	expect_true(all(is.na(suppressWarnings(pg_native(f$inf, "ci", alpha = 0.05)))))
 	priv$cached_values$se_md <- NA_real_
-	expect_true(is.na(f$inf$compute_wald_two_sided_pval(0)))
+	expect_true(is.na(suppressWarnings(pg_wald(f$inf, "pval", delta = 0))))
 })
 
 test_that("prob_clip_eps and prob_clip_strong_eps are validated to [0, 0.5) at construction", {
@@ -101,28 +108,28 @@ test_that("variance_fallback_methods is validated against the known strategy set
 	expect_silent(InferencePropGCompMeanDiff$new(des, variance_fallback_methods = character(0), verbose = FALSE))
 })
 
-test_that("an empty variance_fallback_methods list makes the full (estimate_only=FALSE) fit non-estimable, not just its variance", {
-	# effects_are_usable() requires a finite, positive se_md for the non-estimate-only
-	# path, so a fit with no computable variance is treated as an unusable fit
-	# overall (point estimate included), not merely an NA variance around a
-	# retained estimate -- despite the constructor docs describing this option as
-	# only affecting variance ("always returns NA variance rather than erroring").
-	# The estimate_only=TRUE path is unaffected since it never calls effects_are_usable
-	# with a variance requirement.
-	f <- prop_gcomp_asymp_fixture(99, variance_fallback_methods = character(0))
-	est <- f$inf$compute_estimate(estimate_only = FALSE)
-	expect_true(is.na(est))
-	expect_true(is.na(f$inf$get_standard_error()))
-	expect_true(all(is.na(f$inf$compute_asymp_confidence_interval(0.05))))
-	expect_true(is.na(f$inf$compute_wald_two_sided_pval(0)))
-
-	f2 <- prop_gcomp_asymp_fixture(99, variance_fallback_methods = character(0))
-	ref <- prop_gcomp_hc0_sandwich_reference(f2)
-	fast_est <- f2$inf$compute_estimate(estimate_only = TRUE)
-	expect_equal(fast_est, ref$md, tolerance = 1e-7)
+test_that("an empty variance cascade preserves the adjusted mean difference", {
+	for (estimate_first in c(FALSE, TRUE)) {
+		f <- prop_gcomp_asymp_fixture(99, variance_fallback_methods = character(0))
+		inf <- f$inf
+		ref <- prop_gcomp_hc0_sandwich_reference(f)
+		if (estimate_first) expect_equal(inf$compute_estimate(estimate_only = TRUE), ref$md, tolerance = 1e-7)
+		expect_warning(est <- inf$compute_estimate(), "variance_cascade_exhausted")
+		expect_equal(est, ref$md, tolerance = 1e-7)
+		expect_false(inf$is_nonestimable("estimate"))
+		expect_true(inf$is_nonestimable("se"))
+		expect_identical(inf$get_nonestimable_reason(), "variance_cascade_exhausted")
+		expect_identical(inf$get_standard_error(), NA_real_)
+		expect_true(is.na(suppressWarnings(pg_wald(inf, "se"))))
+		expect_true(all(is.na(suppressWarnings(pg_native(inf, "ci")))))
+		expect_true(is.na(suppressWarnings(pg_wald(inf, "pval", delta = 0))))
+		expect_identical(inf$compute_estimate(), est)
+	}
 })
 
-test_that("model_based-only fallback matches an independent Fisher-information (non-robust) delta-method reference", {
+# DECISION-v1.0.6-TODO-371 (hc_sandwich_standard_errors_all_classes.md TODO-26): the model-based entries scale the
+# Fisher-information covariance by the working fit's Pearson dispersion (quasi-binomial), as edi_wald(se = "classical").
+test_that("model_based-only fallback matches an independent quasi-binomial (non-robust) delta-method reference", {
 	f <- prop_gcomp_asymp_fixture(99, variance_fallback_methods = "model_based")
 	f$inf$compute_estimate(estimate_only = FALSE)
 	actual_se <- f$inf$get_standard_error()
@@ -131,7 +138,8 @@ test_that("model_based-only fallback matches an independent Fisher-information (
 	b <- fit$coefficients
 	mu <- fitted(fit)
 	info <- t(f$X) %*% diag(mu * (1 - mu)) %*% f$X
-	vcov_model <- solve(info)
+	phi <- sum((f$y - mu)^2 / (mu * (1 - mu))) / (f$n - ncol(f$X))
+	vcov_model <- phi * solve(info)
 	X1 <- f$X; X1[, 2] <- 1
 	X0 <- f$X; X0[, 2] <- 0
 	mean1_i <- plogis(X1 %*% b); mean0_i <- plogis(X0 %*% b)
@@ -167,14 +175,17 @@ test_that("variance fallback cascade: an earlier strategy that fails hands over 
 	names(b) <- colnames(f$X)
 	comps <- p$compute_standardized_effect_components(f$X, b, 2L)
 
-	res_na <- p$resolve_effect_variance(f$X, b, 2L, matrix(NA_real_, 3, 3), comps)
+	# the model-based entries need the post-fit's Pearson dispersion (DECISION-v1.0.6-TODO-371); without it they are skipped
+	phi <- sum((f$y - fitted(fit))^2 / (fitted(fit) * (1 - fitted(fit)))) / (f$n - ncol(f$X))
+	expect_identical(p$resolve_effect_variance(f$X, b, 2L, matrix(NA_real_, 3, 3), comps)$method, "failed")
+	res_na <- p$resolve_effect_variance(f$X, b, 2L, matrix(NA_real_, 3, 3), comps, dispersion = phi)
 	expect_identical(res_na$method, "model_based")
 	mu <- pmin(1 - 1e-6, pmax(1e-6, fitted(fit)))
 	X1 <- f$X; X1[, 2] <- 1
 	X0 <- f$X; X0[, 2] <- 0
 	m1 <- plogis(X1 %*% b); m0 <- plogis(X0 %*% b)
 	grad <- as.numeric(crossprod(X1, m1 * (1 - m1))) / f$n - as.numeric(crossprod(X0, m0 * (1 - m0))) / f$n
-	expect_equal(res_na$var_md, as.numeric(t(grad) %*% solve(crossprod(f$X, f$X * mu * (1 - mu))) %*% grad), tolerance = 1e-6)
+	expect_equal(res_na$var_md, phi * as.numeric(t(grad) %*% solve(crossprod(f$X, f$X * mu * (1 - mu))) %*% grad), tolerance = 1e-6)
 
 	res_neg <- p$resolve_effect_variance(f$X, b, 2L, -diag(3), comps)
 	expect_identical(res_neg$method, "stabilized_robust")
@@ -182,5 +193,5 @@ test_that("variance fallback cascade: an earlier strategy that fails hands over 
 	# Restricting the list skips earlier strategies: with stabilized_robust removed, model_based is used.
 	f2 <- prop_gcomp_asymp_fixture(99, variance_fallback_methods = c("robust", "model_based"))
 	p2 <- f2$inf$.__enclos_env__$private
-	expect_identical(p2$resolve_effect_variance(f$X, b, 2L, -diag(3), comps)$method, "model_based")
+	expect_identical(p2$resolve_effect_variance(f$X, b, 2L, -diag(3), comps, dispersion = phi)$method, "model_based")
 })

@@ -33,9 +33,9 @@ if (!exists("read_csv_fast", mode = "function")) local({
 )
 
 .todo14_expected_functions <- c(
-	"compute_rand_two_sided_pval",
-	"compute_rand_two_sided_pval(delta=0.5)",
-	"compute_rand_confidence_interval"
+	"compute_pval:randomization",
+	"compute_pval:randomization(delta=0.5)",
+	"compute_ci:randomization"
 )
 
 .todo14_expected_datasets <- c(
@@ -590,7 +590,7 @@ validate_todo14_candidate <- function(manifest, candidate, provenance, expected_
 		add_issue("invalid_p_value", "p-value result_1 must be finite and in [0,1]", i, candidate_ids[i])
 	}
 
-	ci_rows <- which(function_run == "compute_rand_confidence_interval" & !approved_row)
+	ci_rows <- which(function_run == "compute_ci:randomization" & !approved_row)
 	ci_lo <- suppressWarnings(as.numeric(as.character(candidate$result_1[ci_rows])))
 	ci_hi <- suppressWarnings(as.numeric(as.character(candidate$result_2[ci_rows])))
 	truth <- suppressWarnings(as.numeric(as.character(candidate$coverage_truth[ci_rows])))

@@ -22,7 +22,7 @@ test_that("supplied block ids round-trip as integers and make the design a compl
 	expect_identical(d$add_all_subject_matched_pair_ids(m3), d)                                  # invisible self
 	expect_identical(d$get_block_ids(), m3)
 	expect_true(d$is_complete_blocking_design())
-	expect_true(d$assert_equal_block_sizes())
+	expect_true(d$.__enclos_env__$private$assert_equal_block_sizes())
 })
 
 test_that("id validation: positive integerish, right length", {
@@ -35,13 +35,13 @@ test_that("id validation: positive integerish, right length", {
 
 test_that("unequal block sizes are rejected by assert_equal_block_sizes; the size check is skipped when asserts are off", {
 	d <- mk(); d$add_all_subject_matched_pair_ids(c(1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2))
-	expect_error(d$assert_equal_block_sizes(), "All blocks must have the same number of subjects")
+	expect_error(d$.__enclos_env__$private$assert_equal_block_sizes(), "All blocks must have the same number of subjects")
 	withr::local_options(edi.run_asserts = FALSE)
-	expect_true(d$assert_equal_block_sizes())
+	expect_true(d$.__enclos_env__$private$assert_equal_block_sizes())
 })
 
 test_that("a single block passes the equal-size check; zero block ids make the blocking incomplete", {
-	d <- mk(); d$add_all_subject_matched_pair_ids(rep(1L, n)); expect_true(d$assert_equal_block_sizes())
+	d <- mk(); d$add_all_subject_matched_pair_ids(rep(1L, n)); expect_true(d$.__enclos_env__$private$assert_equal_block_sizes())
 	unlockBinding("get_block_ids", d)
 	d$get_block_ids <- function() c(0L, rep(1L, n - 1L))
 	expect_false(d$is_complete_blocking_design())
@@ -88,7 +88,7 @@ test_that("CMH SE assignment matrix injection and retrieval", {
 })
 
 test_that("assert_blocking_design passes for a blocking design; designs without the component do not expose it", {
-	d <- mk(); expect_silent(d$assert_blocking_design())
+	d <- mk(); expect_silent(d$.__enclos_env__$private$assert_blocking_design())
 	b <- DesignFixedBernoulli$new(response_type = "continuous", n = n, seed = 1L, verbose = FALSE)
-	expect_false(is.function(b$assert_blocking_design))
+	expect_false(is.function(b$.__enclos_env__$private$assert_blocking_design))
 })

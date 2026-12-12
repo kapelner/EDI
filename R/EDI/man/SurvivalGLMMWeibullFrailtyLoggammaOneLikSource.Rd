@@ -8,22 +8,7 @@
 SurvivalGLMMWeibullFrailtyLoggammaOneLikSource
 }
 \description{
-Initialize KK Clayton-copula one-likelihood survival
-  inference and prepare the combined likelihood used by
-  \code{\link[EDI:InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik]{InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik}}.
-
-Returns the model-specific log-time-ratio treatment estimate; see
-  \code{\link[EDI:Inference]{Inference}}.
-
-Uses the shared asymptotic confidence-interval contract; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-
-Compute the one-likelihood Clayton-copula survival
-  asymptotic p-value for the treatment effect using the fitted dependence
-  model. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-
-Duplicates this subclass while preserving fit caches; see
-  \code{\link[EDI:Inference]{Inference}}.
+Clayton Copula Combined-Likelihood Inference for KK Designs
 }
 \details{
 Gamma-frailty (Clayton copula) Weibull estimator; see

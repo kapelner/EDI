@@ -1,0 +1,21 @@
+# Real-data null wave of the monthly calibration study (v1.1.0-TODO-271; README_real_null.md). One row per unit: one
+# outcome of one trial of R/package_metadata/experimental_datasets.csv (CRAN-hosted, Redistribution "yes"), read by
+# R/package_tests/real_data_catalog.R. The assignment is redrawn from `redraw_design` independently of the real
+# covariates and outcome, so the sharp null holds exactly.
+#   id              unit id (letters, digits, underscores): part of the design label "real:<id>:<redraw_design>"
+#   dataset_key     the catalog row's key (rdc_key(dataset))
+#   response_type   the outcome's response type
+#   outcome         the outcome's name as real_data_catalog.R reads it (time/status for survival); blank = the trial's
+#                   first outcome of that response type
+#   redraw_design   DesignFixedBernoulli (at the trial's treated share), DesignFixediBCRD (complete randomization at
+#                   that share) or DesignFixedBlocking (on the trial's blocking column, from the catalog)
+#   subsample_n     blank = the outcome's complete cases as they are; else each replicate draws this many of them
+#                   without replacement (for outcomes too large for a shard)
+# Owner decision pending: DECISION-v1.1.0-TODO-271a (this list; polyps, n = 22, replaced by hnp::cbb).
+id,dataset_key,response_type,outcome,redraw_design,subsample_n
+cgd,cgd,survival,tstop/status,DesignFixedBlocking,
+lalonde_exp,lalonde_exp,continuous,re78,DesignFixedBernoulli,
+strep_tb,strep_tb,ordinal,rad_num,DesignFixedBernoulli,
+indo_rct,indo_rct,incidence,outcome,DesignFixedBernoulli,
+hnp_cbb,hnp_cbb,count,count,DesignFixedBernoulli,
+PowderyMildew,PowderyMildew,proportion,sev,DesignFixedBernoulli,

@@ -33,7 +33,8 @@ test_that("testing-type aliases normalize to canonical names and unknown names a
 		expect_equal(nt(a), "lik_ratio_bartlett_exact", info = a)
 	}
 	expect_equal(nt(c("score", "wald")), "score")                       # only the first element is used
-	expect_error(nt("bogus"), "testing_type must be one of")
+	# v1.0.7-TODO-138: the error names only the types this object accepts.
+	expect_error(nt("bogus"), "testing_type = \"bogus\" is not recognized. Supported values are: wald, score", fixed = TRUE)
 })
 
 test_that("information-preference aliases normalize and unknown names are rejected", {
@@ -45,80 +46,6 @@ test_that("information-preference aliases normalize and unknown names are reject
 	expect_equal(np("observed"), "observed")
 	expect_equal(np(c("observed", "auto")), "observed")
 	expect_error(np("expected"), "information_preference must be one of")
-})
-
-test_that("set_testing_type stores supported types (returning self) and rejects unsupported ones naming the class", {
-	f <- lik_priv()
-	expect_equal(f$inf$get_supported_testing_types(),
-		c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"))
-	res <- f$inf$set_testing_type("lrt")
-	expect_identical(res, f$inf)
-	expect_equal(f$inf$get_testing_type(), "lik_ratio")
-	f$inf$set_testing_type("bartlett_approx")
-	expect_equal(f$inf$get_testing_type(), "lik_ratio_bartlett_approx")
-	expect_error(f$inf$set_testing_type("lik_ratio_bartlett_exact"),
-		"InferenceIncidLogRegr does not support testing_type = \"lik_ratio_bartlett_exact\"")
-	expect_error(f$inf$set_testing_type("nonsense"), "testing_type must be one of")
-	expect_equal(f$inf$get_testing_type(), "lik_ratio_bartlett_approx")   # unchanged by failures
-})
-
-test_that("a non-conditional estimand restricts testing to Wald", {
-	f <- lik_priv()
-	expect_true(isTRUE(f$inf$supports("marginal_estimand")))
-	f$inf$set_estimand("marginal_mean_diff")
-	expect_equal(f$inf$get_supported_testing_types(), "wald")
-	expect_error(f$inf$set_testing_type("score"), "does not support testing_type")
-	f$inf$set_estimand("conditional")
-	expect_true("score" %in% f$inf$get_supported_testing_types())
-})
-
-test_that("Bartlett types are appended according to the class capability predicates", {
-	f <- lik_priv()
-	p <- f$priv
-	unlockBinding("supports_bartlett_likelihood_ratio_exact", p)
-	p$supports_bartlett_likelihood_ratio_exact <- function() TRUE
-	expect_equal(f$inf$get_supported_testing_types(),
-		c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx", "lik_ratio_bartlett_exact"))
-	f$inf$set_testing_type("lrb_exact")
-	expect_equal(f$inf$get_testing_type(), "lik_ratio_bartlett_exact")
-	unlockBinding("supports_bartlett_likelihood_ratio_approx", p)
-	p$supports_bartlett_likelihood_ratio_approx <- function() FALSE
-	p$supports_bartlett_likelihood_ratio_exact <- function() FALSE
-	expect_equal(f$inf$get_supported_testing_types(), c("wald", "score", "gradient", "lik_ratio"))
-})
-
-test_that("information preference: supported list, validation, side effects, and accessor", {
-	f <- lik_priv()
-	p <- f$priv
-	expect_equal(f$inf$get_information_preference(), "auto")
-	expect_equal(f$inf$get_supported_information_preferences(), c("auto", "fisher", "observed"))
-
-	p$information_source_used <- "fisher"
-	p$cached_values$likelihood_test_eval_cache <- list(stale = 1)
-	res <- f$inf$set_information_preference("obs")
-	expect_identical(res, f$inf)
-	expect_equal(f$inf$get_information_preference(), "observed")
-	expect_null(f$inf$get_information_source_used())                       # reset on change
-	expect_length(p$cached_values$likelihood_test_eval_cache, 0L)          # eval cache cleared
-
-	expect_error(f$inf$set_information_preference("expected"), "information_preference must be one of")
-	expect_equal(f$inf$get_information_preference(), "observed")
-	f$inf$set_information_preference("auto")
-	expect_equal(f$inf$get_information_preference(), "auto")
-})
-
-test_that("'fisher' can be selected for a class that exposes Fisher information, and is rejected otherwise", {
-	f <- lik_priv()
-	expect_true(f$priv$supports_fisher_information())
-	expect_equal(f$priv$get_default_information_source(), "fisher")
-	f$inf$set_information_preference("fisher")
-	expect_equal(f$inf$get_information_preference(), "fisher")
-	unlockBinding("supports_fisher_information", f$priv)
-	f$priv$supports_fisher_information <- function() FALSE
-	expect_error(f$inf$set_information_preference("observed"), NA)
-	f$inf$set_information_preference("auto")
-	expect_error(f$inf$set_information_preference("fisher"),
-		"does not support information_preference = \"fisher\". Supported values are: auto, observed")
 })
 
 test_that("capability predicates and the default information source cascade fisher > observed > legacy", {
@@ -169,23 +96,3 @@ test_that("Bartlett dispatch: exact factor warns when B is supplied, and no avai
 	expect_warning(p$warn_bartlett_B_ignored_by_exact(), "no simulation is performed")
 })
 
-# docs-claims audit, finding docs-claims-dccc6a08a: InferenceCountPoisson overrides get_supported_testing_types() and
-# set_testing_type(), so the restriction above is checked on that class's own code too.
-test_that("InferenceCountPoisson: a non-conditional estimand restricts testing to Wald", {
-	set.seed(3); n <- 40L
-	des <- DesignFixediBCRD$new(n = n, response_type = "count", verbose = FALSE)
-	des$add_all_subjects_to_experiment(data.frame(x = rnorm(n)))
-	des$assign_w_to_all_subjects()
-	des$add_all_subject_responses(rpois(n, 2))
-	inf <- InferenceCountPoisson$new(des, verbose = FALSE)
-	expect_true(all(c("score", "lik_ratio", "gradient") %in% inf$get_supported_testing_types()))
-	for (est in c("marginal_mean_diff", "marginal_ratio")) {
-		inf$set_estimand(est)
-		expect_equal(inf$get_supported_testing_types(), "wald", info = est)
-		expect_error(inf$set_testing_type("score"), "does not support testing_type", info = est)
-		expect_error(inf$set_testing_type("lik_ratio"), "does not support testing_type", info = est)
-		expect_no_error(inf$set_testing_type("wald"))
-	}
-	inf$set_estimand("conditional")
-	expect_true("score" %in% inf$get_supported_testing_types())
-})

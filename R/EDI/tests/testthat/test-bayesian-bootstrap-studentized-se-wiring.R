@@ -129,7 +129,7 @@ test_that("Studentized Bayesian bootstrap NA rate drops for the four fixed class
 			w <- des$get_w()
 			des$add_all_subject_responses(mk_y(w))
 			inf <- get(cls_name)$new(des, model_formula = model_formula, verbose = FALSE)
-			p <- tryCatch(inf$compute_bayesian_bootstrap_two_sided_pval(type = "studentized", B = 60, show_progress = FALSE), error = function(e) NA_real_)
+			p <- tryCatch(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", type = "studentized", B = 60), control = edi_control(show_progress = FALSE)), error = function(e) NA_real_)
 			if (is.na(p)) na_count <- na_count + 1L
 		}
 		na_count

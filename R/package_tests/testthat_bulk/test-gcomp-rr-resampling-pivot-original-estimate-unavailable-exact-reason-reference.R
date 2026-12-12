@@ -37,22 +37,22 @@ force_bad_estimate <- function(inf, bad) {
 test_that("compute_subsampling_confidence_interval() caches the exact reason 'resampling_original_estimate_unavailable'", {
 	for (bad in list(0, -1, NA_real_)) {
 		inf <- force_bad_estimate(rr_fixture(), bad)
-		ci <- inf$compute_subsampling_confidence_interval(B = 40, b = 15, show_progress = FALSE)
+		ci <- inf$compute_ci(procedure = edi_subsampling(B = 40, b = 15), control = edi_control(show_progress = FALSE))
 		expect_true(all(is.na(ci)), info = format(bad))
-		expect_identical(inf$get_nonestimable_reason(), "resampling_original_estimate_unavailable", info = format(bad))
+		expect_identical(attr(ci, "nonestimable_reason"), "resampling_original_estimate_unavailable", info = format(bad))
 	}
 })
 
 test_that("compute_subsampling_two_sided_pval() caches the same exact reason", {
 	inf <- force_bad_estimate(rr_fixture(seed = 5L), NA_real_)
-	pv <- inf$compute_subsampling_two_sided_pval(B = 40, b = 15, show_progress = FALSE)
+	pv <- inf$compute_pval(procedure = edi_subsampling(B = 40, b = 15), control = edi_control(show_progress = FALSE))
 	expect_true(is.na(pv))
-	expect_identical(inf$get_nonestimable_reason(), "resampling_original_estimate_unavailable")
+	expect_identical(attr(pv, "nonestimable_reason"), "resampling_original_estimate_unavailable")
 })
 
 test_that("compute_m_out_of_n_bootstrap_confidence_interval() caches the same exact reason", {
 	inf <- force_bad_estimate(rr_fixture(seed = 6L), -1)
-	ci <- inf$compute_m_out_of_n_bootstrap_confidence_interval(B = 40, m = 15, show_progress = FALSE)
+	ci <- inf$compute_ci(procedure = edi_bootstrap(m = 15, B = 40), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.na(ci)))
-	expect_identical(inf$get_nonestimable_reason(), "resampling_original_estimate_unavailable")
+	expect_identical(attr(ci, "nonestimable_reason"), "resampling_original_estimate_unavailable")
 })

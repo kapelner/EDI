@@ -52,7 +52,8 @@ A list with components \code{coefficients} (\eqn{\hat\beta}),
   \code{information_invertible} (whether the free information block passed
   the invertibility check), and
   \code{fisher_information} (the observed-information matrix \code{vcov} was
-  inverted from).
+  inverted from) and \code{expected_information} (the expected information,
+  used by the score test).
 }
 \description{
 Fits the same beta regression model as \code{\link{fast_beta_regression_cpp}}

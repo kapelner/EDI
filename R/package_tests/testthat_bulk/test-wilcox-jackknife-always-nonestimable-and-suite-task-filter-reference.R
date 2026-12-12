@@ -46,27 +46,34 @@ test_that("the suite drops the jackknife method for always-nonestimable classes 
 
 # TODO-116: unsupported-procedure stubs signal a classed `edi_unsupported_procedure` warning, return NA, record
 # cached_values$unsupported_procedure_reason, and leave is_nonestimable() and the Wald caches untouched.
-unsup <- function(expr) { val <- NULL; expect_warning(val <- expr, class = "edi_unsupported_procedure"); val }
-unsup_reason <- function(inf) inf$.__enclos_env__$private$cached_values$unsupported_procedure_reason
 
-test_that("Wilcox jackknife methods return NA, warn, and record the documented unsupported reason without touching primary state", {
-	reason <- "wilcox_hl_jackknife_not_supported"
-	f <- wilcox_fx()
-	expect_true(is.na(unsup(f$inf$compute_jackknife_estimate())))
-	expect_false(f$inf$is_nonestimable("any")); expect_identical(unsup_reason(f$inf), reason)
-	g <- wilcox_fx()
-	expect_true(is.na(unsup(g$inf$compute_jackknife_bias_estimate())))
-	expect_false(g$inf$is_nonestimable("any")); expect_identical(unsup_reason(g$inf), reason)
-	for (m in list(function(i) i$compute_jackknife_std_error(), function(i) i$compute_jackknife_wald_two_sided_pval(0.1))) {
-		h <- wilcox_fx()
-		expect_true(is.na(unsup(m(h$inf))))
-		expect_false(h$inf$is_nonestimable("se")); expect_false(h$inf$is_nonestimable("estimate"))
-		expect_identical(unsup_reason(h$inf), reason)
+# Owner ruling 2026-12-03: the inference registry declares this procedure unsupported for the class, so it is not
+# advertised and every call raises an error of class edi_unsupported_procedure_error carrying the reason (it used
+# to warn and return NA). The fit's estimate and state are left alone.
+expect_unsupported_error <- function(expr, reason) {
+	err <- tryCatch(expr, error = function(e) e)
+	expect_s3_class(err, "edi_unsupported_procedure_error")
+	if (inherits(err, "edi_unsupported_procedure_error")) expect_identical(err$reason, reason)
+	invisible(err)
+}
+
+test_that("every jackknife method raises the registry's classed error (wilcox_hl_jackknife_not_supported) and leaves the fit alone", {
+	inf <- wilcox_fx()$inf
+	est <- suppressWarnings(inf$compute_estimate())
+	expect_false(inf$supports("jackknife"))
+	# v1.1.0-TODO-299: through the verbs.
+	calls <- list(
+		estimate = function() inf$compute_estimate(estimate_type = "jackknife_bc"),
+		se = function() inf$compute_se(procedure = edi_jackknife()),
+		pval = function() inf$compute_pval(procedure = edi_wald(se = edi_jackknife())),
+		ci = function() inf$compute_ci(procedure = edi_wald(se = edi_jackknife())))
+	# The verbs refuse from the class registry (no jackknife capability) with the class's own reason
+	# (wilcox_hl_jackknife_not_supported; the registry's generic jackknife_not_supported is kept in
+	# `registry_reason`), and for the bias-corrected estimate the estimate-type refusal.
+	expect_error(calls$estimate(), class = "edi_estimate_type_not_supported")
+	for (m in c("se", "pval", "ci")) {
+		err = expect_unsupported_error(calls[[m]](), "wilcox_hl_jackknife_not_supported")
+		expect_identical(err$registry_reason, "jackknife_not_supported")
 	}
-	k <- wilcox_fx()
-	ci <- unsup(k$inf$compute_jackknife_wald_confidence_interval(0.1))
-	expect_length(ci, 2L); expect_true(all(is.na(ci)))
-	expect_false(k$inf$is_nonestimable("se"))
-	# The unit argument is accepted and ignored.
-	expect_true(is.na(unsup(wilcox_fx()$inf$compute_jackknife_estimate(unit = "observation"))))
+	expect_identical(suppressWarnings(inf$compute_estimate()), est)
 })

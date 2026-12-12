@@ -1,7 +1,6 @@
 #' Shared resampling support for inference components
 #'
-#' Internal component source for `ResamplingCore` (v1.0.5 TODO-97, Option A,
-#' 2026-10-22). It holds the helpers that several resampling components call:
+#' Internal source for helpers shared by several resampling components:
 #' the resampling-draw contract lookup and distribution cache shared by the
 #' randomization, nonparametric-bootstrap and Bayesian-bootstrap paths; the
 #' jackknife-unit validators shared by the jackknife and bootstrap paths; the
@@ -38,14 +37,19 @@ InferenceResamplingCore = R6::R6Class("InferenceResamplingCore",
 			resampling_distribution_cache_get(
 				private$cached_values,
 				operation,
-				cache_key
+				# DECISION-v1.1.0-TODO-5a (a'): the key carries a non-raw estimate type. Since
+				# v1.1.0-TODO-299 TODO-6 the whole distribution cache also sits in the partition of
+				# its (estimate type, estimand) context (edi_estimate_context_slots(),
+				# unified_api_family_estimate.R), so this suffix is a second guard that keeps raw
+				# keys unchanged.
+				edi_estimate_type_cache_key(private, cache_key)
 			)
 		},
 		set_cached_resampling_distribution = function(operation, cache_key, value){
 			private$cached_values = resampling_distribution_cache_set(
 				private$cached_values,
 				operation,
-				cache_key,
+				edi_estimate_type_cache_key(private, cache_key),
 				value
 			)
 			invisible(value)
@@ -53,10 +57,10 @@ InferenceResamplingCore = R6::R6Class("InferenceResamplingCore",
 		# Moved from Jackknife.
 		normalize_jackknife_unit = function(unit = "auto"){
 			unit = tolower(as.character(unit)[1L])
-			# "permuted_block" and "observation_within_block": v1.0.6-TODO-4 (see
+			# "permuted_block" and "observation_within_block": v1.0.6-TODO-1 (see
 			# NonparametricBootstrap's resolve_jackknife_unit()).
-			valid = c("auto", "observation", "cluster", "block", "pair", "matched_set",
-				"permuted_block", "observation_within_block")
+			# The unit vocabulary lives in the registry constant (unified_api_family_exact_jackknife.R).
+			valid = c("auto", EDI_JACKKNIFE_UNITS)
 			if (should_run_asserts()) {
 				assertChoice(unit, valid)
 			}
@@ -72,7 +76,7 @@ InferenceResamplingCore = R6::R6Class("InferenceResamplingCore",
 				if (unit %in% c("block", "observation_within_block") && !is_blocking_design) {
 					stop("jackknife unit = '", unit, "' requires a blocking design.", call. = FALSE)
 				}
-				# v1.0.6-TODO-231: also DesignSeqOneByOneRandomBlockSize, whose blocks assign_wt() records.
+				# v1.0.6-TODO-165: also DesignSeqOneByOneRandomBlockSize, whose blocks assign_wt() records.
 				if (unit == "permuted_block" && !is(design_obj, "DesignSeqOneByOneSPBR") &&
 					!is(design_obj, "DesignSeqOneByOneRandomBlockSize")) {
 					stop("jackknife unit = 'permuted_block' requires a DesignSeqOneByOneSPBR or ",
@@ -104,7 +108,12 @@ InferenceResamplingCore = R6::R6Class("InferenceResamplingCore",
 		# NonparametricBootstrap). It is called by RandomizationTest,
 		# NonparametricBootstrap, RandomizationBootstrap and BayesianBootstrap.
 		# Wald, the cached-likelihood base and several leaf classes override it;
-		# they compose after this component, so their overrides still win.
+		# they compose after this component, so their overrides still win. The
+		# cached worker (cached_values$reusable_bootstrap_worker) is a clone carrying
+		# its call's estimate context, and is partitioned by that context; the
+		# statistic it computes under a non-raw estimate type comes from
+		# edi_typed_worker_hook(), which receives the call's type as an argument
+		# (v1.1.0-TODO-299 TODO-6).
 		create_bootstrap_worker_state = function(){
 			NULL
 		}

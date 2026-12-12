@@ -9,21 +9,32 @@
 # Where: R/EDI/src/design_optimal_annealing_search.cpp:77 (kind: near_zero_division).
 # On commit 4fc58cd063bc this test failed with: Expected `den` > 0. Actual comparison: -0.50 <= 0.00
 # Difference: -0.50 <= 0
-# Tracked by v1.0.6-TODO-52; remove the skip() when that fix lands.
 
-test_that("ratio annealing never returns an infeasible allocation with a non-positive denominator", {
-	skip("known bug, v1.0.6-TODO-52")
-		set.seed(1)
-		n = 10L
-		n_T = 5L
-		# w'Pw = 2.5 + k, where k = number treated among units 1..5: allocations with
-		# k <= 2 are feasible (n_T - w'Pw > 0); k >= 3 makes the denominator negative.
-		P = diag(c(rep(1.5, 5), rep(0.5, 5)))
-		H = matrix(0, n, n)
-		res = EDI:::annealing_solve_A_ratio(P, H, n_T, n_chains = 8L, max_iter = 500L)
+library(testthat)
+library(EDI)
+
+test_that("ratio annealing returns only feasible allocations, including with a short search", {
+	set.seed(1)
+	n = 10L
+	n_T = 5L
+	# w'Pw = 2.5 + k, where k is the number treated among units 1 to 5.
+	P = diag(c(rep(1.5, 5), rep(0.5, 5)))
+	H = matrix(0, n, n)
+	for (iterations in c(1L, 500L)) {
+		res = EDI:::annealing_solve_A_ratio(P, H, n_T, n_chains = 8L, max_iter = iterations)
 		w = as.numeric(res$w)
 		expect_equal(sum(w), n_T)
 		den = n_T - drop(t(w) %*% P %*% w)
 		expect_gt(den, 0)
-		expect_gt(res$objective_value, 0)
+		expect_equal(res$objective_value, 1 / den)
+	}
+})
+
+test_that("ratio annealing reports failure when every allocation is infeasible", {
+	set.seed(1)
+	expect_error(
+		EDI:::annealing_solve_A_ratio(diag(2, 10), matrix(0, 10, 10), 5L, max_iter = 5L),
+		"Ratio annealing found no feasible allocation",
+		fixed = TRUE
+	)
 })

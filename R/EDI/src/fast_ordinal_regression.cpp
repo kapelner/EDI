@@ -90,11 +90,16 @@ public:
 //' @keywords internal
 // [[Rcpp::export]]
 Eigen::VectorXd get_ordinal_regression_score_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, const Rcpp::NumericVector& params) {
+    if (X.rows() != y.size()) Rcpp::stop("y length must equal nrow(X)");
+    if (y.size() == 0) Rcpp::stop("y must contain at least one category");
     Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
     Eigen::Map<const Eigen::VectorXd> map_y(y.begin(), y.size());
     Eigen::Map<const Eigen::VectorXd> map_params(params.begin(), params.size());
 
-    OrdinalRegression model(map_X, map_y);
+    edi_ordinal::FixedOrdinalRegression model(map_X, map_y, edi_ordinal::Link::Logit, -1.0);
+    if (map_params.size() != X.cols() + model.n_levels() - 1) {
+        Rcpp::stop("params length must equal ncol(X) plus the number of category thresholds");
+    }
     Eigen::VectorXd grad(map_params.size());
     model(map_params, grad);
     return -grad;
@@ -123,11 +128,16 @@ Eigen::VectorXd get_ordinal_regression_score_cpp(const Rcpp::NumericMatrix& X, c
 //' @keywords internal
 // [[Rcpp::export]]
 Eigen::MatrixXd get_ordinal_regression_hessian_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, const Rcpp::NumericVector& params) {
+    if (X.rows() != y.size()) Rcpp::stop("y length must equal nrow(X)");
+    if (y.size() == 0) Rcpp::stop("y must contain at least one category");
     Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
     Eigen::Map<const Eigen::VectorXd> map_y(y.begin(), y.size());
     Eigen::Map<const Eigen::VectorXd> map_params(params.begin(), params.size());
 
-    OrdinalRegression model(map_X, map_y);
+    edi_ordinal::FixedOrdinalRegression model(map_X, map_y, edi_ordinal::Link::Logit, -1.0);
+    if (map_params.size() != X.cols() + model.n_levels() - 1) {
+        Rcpp::stop("params length must equal ncol(X) plus the number of category thresholds");
+    }
     return -model.hessian(map_params);
 }
 #endif // EDI_CORE_ONLY

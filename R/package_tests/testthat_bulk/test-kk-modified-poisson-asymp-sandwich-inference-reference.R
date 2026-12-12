@@ -31,7 +31,7 @@ test_that("compute_estimate/asymp CI/pval match an independent modified-Poisson 
 
 	# Trigger the full (non-estimate-only) fit to populate the design/cluster
 	# structure the class actually used.
-	inf$compute_asymp_confidence_interval()
+	inf$compute_ci(procedure = edi_wald())
 
 	X <- as.matrix(priv$build_design_matrix())
 	y <- as.numeric(priv$y)
@@ -61,12 +61,12 @@ test_that("compute_estimate/asymp CI/pval match an independent modified-Poisson 
 	# the public methods reproduce the from-scratch z-formula exactly (not
 	# re-deriving the SE, which is already checked above).
 	alpha <- 0.05
-	ci <- inf$compute_asymp_confidence_interval(alpha)
+	ci <- inf$compute_ci(alpha = alpha, procedure = edi_wald())
 	df <- priv$cached_values$df
 	crit <- qt(1 - alpha / 2, df)
 	expect_equal(as.numeric(ci), priv$cached_values$beta_hat_T + c(-1, 1) * crit * priv$cached_values$s_beta_hat_T, tolerance = 1e-8)
 
-	pval <- inf$compute_asymp_two_sided_pval(delta = 0)
+	pval <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald()))
 	t_stat <- priv$cached_values$beta_hat_T / priv$cached_values$s_beta_hat_T
 	expect_equal(pval, 2 * pt(-abs(t_stat), df), tolerance = 1e-8)
 
@@ -95,7 +95,7 @@ test_that("robust-SE fitting leaves fixed-input estimates and jackknife replicat
 	robust <- InferenceIncidKKModifiedPoisson$new(des, model_formula = ~ x1 + x2, verbose = FALSE)
 
 	plain_est <- as.numeric(plain$compute_estimate(estimate_only = TRUE))[1L]
-	robust$compute_asymp_confidence_interval()
+	robust$compute_ci(procedure = edi_wald())
 	robust_priv <- robust$.__enclos_env__$private
 	robust_est <- as.numeric(robust_priv$cached_values$beta_hat_T)[1L]
 	expect_equal(robust_est, plain_est, tolerance = 1e-5)
@@ -104,50 +104,20 @@ test_that("robust-SE fitting leaves fixed-input estimates and jackknife replicat
 	# estimate and every fixed leave-one-out/matched-set replicate.
 	# Compare an untouched object with one that has already populated its
 	# robust-variance fit cache: no RNG or comprehensive-run dispatch is involved.
-	plain_jack <- plain$approximate_jackknife_distribution_beta_hat_T(unit = "auto")
-	robust_jack <- robust$approximate_jackknife_distribution_beta_hat_T(unit = "auto")
+	plain_jack <- resampled_draws(plain$compute_se(procedure = edi_jackknife(unit = "auto")))
+	robust_jack <- resampled_draws(robust$compute_se(procedure = edi_jackknife(unit = "auto")))
 	expect_gt(length(plain_jack), 1L)
 	expect_true(all(is.finite(plain_jack)))
 	expect_equal(robust_jack, plain_jack, tolerance = 1e-5)
-	expect_equal(robust$compute_jackknife_estimate(unit = "auto"), plain$compute_jackknife_estimate(unit = "auto"), tolerance = 1e-5)
+	expect_equal(edi_result_strip(robust$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife(unit = "auto"))), edi_result_strip(plain$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife(unit = "auto"))), tolerance = 1e-5)
 })
 
 test_that("get_degrees_of_freedom() reports n - ncol(X) after a full fit", {
 	des <- make_kk_modpois_fixture(seed = 20260921L)
 	inf <- InferenceIncidKKModifiedPoisson$new(des, model_formula = ~ x1 + x2, verbose = FALSE)
 	priv <- inf$.__enclos_env__$private
-	inf$compute_asymp_confidence_interval()
+	inf$compute_ci(procedure = edi_wald())
 	X <- as.matrix(priv$build_design_matrix())
 	expect_equal(priv$get_degrees_of_freedom(), nrow(X) - ncol(X))
 })
 
-test_that("KK modified Poisson exposes robust Wald inference only", {
-	des <- make_kk_modpois_fixture(seed = 20261009L)
-	inf <- InferenceIncidKKModifiedPoisson$new(des, model_formula = ~ x1 + x2, verbose = FALSE)
-	priv <- inf$.__enclos_env__$private
-	expect_false(priv$supports_likelihood_tests())
-	expect_false(priv$supports_lik_ratio_param_bootstrap())
-	# Pin the same Wald-only contract through the public capability API and the
-	# registry metadata used by suite/dispatch consumers.
-	capabilities <- inf$capabilities()
-	expect_true("wald" %in% capabilities)
-	expect_false(any(c("likelihood_tests", "parametric_likelihood_bootstrap") %in% capabilities))
-	expect_false(any(inf$supports(c("likelihood_tests", "parametric_likelihood_bootstrap"))))
-	metadata <- EDI:::get_inference_class_metadata("InferenceIncidKKModifiedPoisson")
-	expect_identical(metadata$likelihood_tier, "none")
-	# Bartlett is a separate suite-dispatch route, so pin its public methods
-	# absent as well as checking the general likelihood capability flags.
-	bartlett_methods <- c(
-		"compute_lik_ratio_bartlett_exact_two_sided_pval",
-		"compute_lik_ratio_bartlett_exact_confidence_interval",
-		"compute_lik_ratio_bartlett_approx_two_sided_pval",
-		"compute_lik_ratio_bartlett_approx_confidence_interval"
-	)
-	expect_false(any(vapply(bartlett_methods, function(method) is.function(inf[[method]]), logical(1))))
-	expect_false(EDI:::inference_class_supports_bartlett_exact(
-		"InferenceIncidKKModifiedPoisson", des
-	))
-	expect_identical(inf$get_supported_testing_types(), "wald")
-	expect_error(inf$set_testing_type("score"), "does not support", ignore.case = TRUE)
-	expect_false(is.function(inf$compute_lik_ratio_bootstrap_two_sided_pval))
-})

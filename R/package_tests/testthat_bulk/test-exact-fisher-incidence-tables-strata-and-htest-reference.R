@@ -37,12 +37,12 @@ test_that("iBCRD: one 2x2 table (treated / control by case / non-case) and Fishe
 	expect_equal(tabs$n_strata, 1L); expect_equal(tabs$table, tab)
 	ref <- fisher.test(tab)
 	expect_equal(f$inf$compute_estimate(), log(unname(ref$estimate)), tolerance = 1e-6)
-	ci <- f$inf$compute_exact_confidence_interval(0.1)
+	ci <- f$inf$compute_ci(alpha = 0.1, procedure = edi_exact())
 	ref90 <- fisher.test(tab, conf.level = 0.9)
 	expect_equal(as.numeric(ci), log(as.numeric(ref90$conf.int)), tolerance = 1e-6)
 	expect_equal(names(ci), c("5%", "95%"))
-	expect_equal(f$inf$compute_exact_two_sided_pval_for_treatment_effect(0.3), fisher.test(tab, or = exp(0.3))$p.value, tolerance = 1e-8)
-	expect_equal(f$inf$compute_exact_two_sided_pval_for_treatment_effect(0), ref$p.value, tolerance = 1e-8)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.3, procedure = edi_exact())), fisher.test(tab, or = exp(0.3))$p.value, tolerance = 1e-8)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_exact())), ref$p.value, tolerance = 1e-8)
 })
 
 test_that("a sub-sample table only counts the requested subjects and ignores NA responses", {
@@ -76,8 +76,8 @@ test_that("blocked designs: one table per stratum, combined by the exact Mantel-
 	arr <- tabs$array
 	ref <- mantelhaen.test(arr, exact = TRUE)
 	expect_equal(f$inf$compute_estimate(), log(unname(ref$estimate)), tolerance = 1e-6)
-	expect_equal(f$inf$compute_exact_two_sided_pval_for_treatment_effect(0), ref$p.value, tolerance = 1e-8)
-	expect_error(f$inf$compute_exact_two_sided_pval_for_treatment_effect(0.5), "only supports delta = 0")
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_exact())), ref$p.value, tolerance = 1e-8)
+	expect_error(f$inf$compute_pval(delta = 0.5, procedure = edi_exact()), class = "edi_unsupported_procedure_error")
 	expect_equal(f$p$get_exact_fisher_strata_key(data.frame(g = "a", h = NA), c("g", "h")), "a|NA")
 	expect_equal(f$p$get_exact_fisher_strata_key(data.frame(g = "a", h = 3L), c("g", "h")), "a|3")
 })
@@ -118,7 +118,7 @@ test_that("eligibility: iBCRD, blocked and matched designs are accepted; other d
 		set.seed(1); d <- DesignFixedBernoulli$new(n = 20L, response_type = "incidence", verbose = FALSE)
 		d$add_all_subjects_to_experiment(data.frame(x = rnorm(20))); d$assign_w_to_all_subjects(); d$add_all_subject_responses(rbinom(20, 1, 0.5)); d
 	}, verbose = FALSE), "requires iBCRD, blocking, or matching designs")
-	expect_error(f$inf$compute_exact_confidence_interval(0.05, type = "Other"))
+	expect_error(f$inf$compute_ci(alpha = 0.05, procedure = edi_exact(type = "Other")))
 	expect_equal(f$p$resolve_exact_type(NULL), "Fisher")
 	expect_error(f$p$normalize_exact_inference_args("Nope"))
 	expect_equal(f$p$normalize_exact_inference_args("Fisher", list(Fisher = list(a = 1))), list(Fisher = list(a = 1)))
@@ -138,5 +138,5 @@ test_that("separated table: infinite conditional MLE is nonestimable, exact p-va
 	expect_true(is.na(inf$compute_estimate()))
 	expect_true(inf$is_nonestimable("estimate"))
 	expect_identical(inf$get_nonestimable_reason(), "exact_fisher_conditional_mle_infinite")
-	expect_equal(inf$compute_exact_two_sided_pval_for_treatment_effect(), fisher.test(ref_tab(w, y))$p.value, tolerance = 1e-10)
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_exact())), fisher.test(ref_tab(w, y))$p.value, tolerance = 1e-10)
 })

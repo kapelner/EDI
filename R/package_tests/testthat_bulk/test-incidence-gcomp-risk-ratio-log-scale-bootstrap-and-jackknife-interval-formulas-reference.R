@@ -13,8 +13,8 @@ y <- rbinom(n, 1, plogis(-0.3 + 0.8 * w + 0.5 * X$x1)); d$add_all_subject_respon
 mk <- function(boot = NULL, bayes = NULL, jack = NULL) {
 	inf <- InferenceIncidGCompRiskRatio$new(d, verbose = FALSE); p <- inf$.__enclos_env__$private
 	est <- inf$compute_estimate()
-	if (!is.null(boot)) { unlockBinding("approximate_bootstrap_distribution_beta_hat_T", inf); inf$approximate_bootstrap_distribution_beta_hat_T <- function(B, show_progress = FALSE) boot }
-	if (!is.null(bayes)) { unlockBinding("approximate_bayesian_bootstrap_distribution_beta_hat_T", inf); inf$approximate_bayesian_bootstrap_distribution_beta_hat_T <- function(B, show_progress = FALSE, weighting_unit_type = NULL) bayes }
+	if (!is.null(boot)) { unlockBinding("approximate_bootstrap_distribution_beta_hat_T", inf); inf$approximate_bootstrap_distribution_beta_hat_T <- function(B, show_progress = FALSE, ...) boot }
+	if (!is.null(bayes)) { unlockBinding("approximate_bayesian_bootstrap_distribution_beta_hat_T", inf); inf$approximate_bayesian_bootstrap_distribution_beta_hat_T <- function(B, show_progress = FALSE, weighting_unit_type = NULL, ...) bayes }
 	if (!is.null(jack)) { unlockBinding("approximate_jackknife_distribution_beta_hat_T_private", p); p$approximate_jackknife_distribution_beta_hat_T_private <- function(unit = "auto") jack }
 	list(inf = inf, p = p, est = est)
 }
@@ -54,7 +54,7 @@ test_that("jackknife log SE is sqrt(((k-1)/k) * sum((log j - mean)^2)) over the 
 	jack <- exp(rnorm(40, 0.25, 0.1)); lj <- log(jack)
 	f <- mk(jack = jack)
 	expect_equal(f$p$compute_rr_jackknife_log_se(), sqrt((39 / 40) * sum((lj - mean(lj))^2)), tolerance = 1e-10)
-	# v1.0.6-TODO-137: failed (non-finite) or non-positive replicates are no longer dropped silently.
+	# v1.0.6-TODO-91: failed (non-finite) or non-positive replicates are no longer dropped silently.
 	g <- mk(jack = c(jack, NA)); expect_true(is.na(g$p$compute_rr_jackknife_log_se()))
 	expect_identical(g$p$cached_values$procedure_failure_reason$jackknife, "jackknife_nonfinite_replicate_estimates")
 	h <- mk(jack = c(jack, 0)); expect_true(is.na(h$p$compute_rr_jackknife_log_se()))
@@ -68,7 +68,7 @@ test_that("jackknife log SE is NA (and flagged) with fewer than two usable repli
 	# cache_nonestimable_se() flagging the object nonestimable.
 	one <- mk(jack = c(1.2, NA, 0)); expect_true(is.na(one$p$compute_rr_jackknife_log_se()))
 	expect_false(isTRUE(one$inf$is_nonestimable("any")))
-	expect_identical(one$p$cached_values$procedure_failure_reason$jackknife, "jackknife_too_few_deletion_units")   # v1.0.6-TODO-137: shared < 5 units guard
+	expect_identical(one$p$cached_values$procedure_failure_reason$jackknife, "jackknife_too_few_deletion_units")   # v1.0.6-TODO-91: shared < 5 units guard
 	same <- mk(jack = rep(1.4, 10)); expect_true(is.na(same$p$compute_rr_jackknife_log_se()))
 	expect_false(isTRUE(same$inf$is_nonestimable("any")))
 	expect_identical(same$p$cached_values$procedure_failure_reason$jackknife, "jackknife_log_risk_ratio_standard_error_unavailable")

@@ -216,6 +216,25 @@ todo10_public_method_names <- function(path, class_name) {
 	}
 	character()
 }
+# v1.1.0-TODO-299 Phase 4: the per-procedure methods are private `<name>_private` now and the runner labels
+# its attempts with procedure labels, so a class's procedure labels are its public and private method names
+# (suffix dropped) relabelled through the comprehensive label map.
+source(testthat::test_path("..", "comprehensive_procedure_labels.R"), local = TRUE)
+todo10_procedure_labels <- function(path, class_name) {
+	parsed <- parse(path)
+	for (expr in as.list(parsed)) {
+		for (call_expr in todo10_calls_named(expr, "define_inference_class")) {
+			args <- as.list(call_expr)[-1L]
+			if (is.null(names(args)) || !identical(args[["classname"]], class_name)) next
+			members <- unlist(lapply(c("public", "private"), function(slot) {
+				x <- args[[slot]]
+				if (is.call(x) && identical(x[[1L]], as.name("list"))) names(as.list(x)[-1L]) else character()
+			}), use.names = FALSE)
+			return(unique(comprehensive_relabel(sub("_private$", "", members))))
+		}
+	}
+	character()
+}
 todo10_expr_values <- function(expr, mode) {
 	if (mode == "character" && is.character(expr)) return(as.character(expr))
 	if (mode == "symbol" && is.name(expr)) return(as.character(expr))
@@ -356,7 +375,7 @@ test_that("survival expected attempts use runner/spec keys and retain only avail
 	expect_setequal(formula_labels, c("~1", "~."))
 	expect_setequal(model_formulas, c("~1", "~."))
 	expect_setequal(estimate_labels, "compute_estimate")
-	expect_setequal(exact_labels, c("compute_exact_two_sided_pval_for_treatment_effect", "compute_exact_confidence_interval"))
+	expect_setequal(exact_labels, c("compute_pval:exact", "compute_ci:exact"))
 	expect_setequal(both_paths, c(
 		"InferenceSurvivalWeibullRegr", "InferenceSurvivalDepCensTransformRegr",
 		"InferenceSurvivalCoxPHRegr", "InferenceSurvivalStratCoxPHRegr"
@@ -368,11 +387,11 @@ test_that("survival expected attempts use runner/spec keys and retain only avail
 	expect_length(intersect(survival_spec_classes, unavailable), 0L)
 	expect_setequal(intersect(available_spec_classes, c(direct_classes, both_paths, kk_classes)), available_spec_classes)
 	expect_true("InferenceSurvivalLogRank" %in% direct_classes)
-	logrank_methods <- todo10_public_method_names(testthat::test_path("..", "..", "EDI", "R", "inference_survival_log_rank.R"), "InferenceSurvivalLogRank")
+	logrank_methods <- todo10_procedure_labels(testthat::test_path("..", "..", "EDI", "R", "inference_survival_log_rank.R"), "InferenceSurvivalLogRank")
 	logrank_asymp_labels <- intersect(asymp_labels, logrank_methods)
 	expect_setequal(logrank_asymp_labels, c(
-		"compute_asymp_log_rank_two_sided_pval_for_treatment_effect",
-		"compute_asymp_two_sided_pval", "compute_asymp_confidence_interval"
+		"compute_pval:asymp:test=log_rank",
+		"compute_pval:asymp_default", "compute_ci:asymp_default"
 	))
 	extra_function_runs <- data.frame(
 		class_name = rep("InferenceSurvivalLogRank", length(logrank_asymp_labels)),
@@ -437,7 +456,7 @@ test_that("survival exact-family attempt keys are empty under the runner's incid
 		stringsAsFactors = FALSE
 	)
 
-	expect_setequal(exact_labels, c("compute_exact_two_sided_pval_for_treatment_effect", "compute_exact_confidence_interval"))
+	expect_setequal(exact_labels, c("compute_pval:exact", "compute_ci:exact"))
 	expect_length(guard_branches, 1L)
 	expect_named(expected_survival_exact_keys, full_key)
 	expect_equal(nrow(expected_survival_exact_keys), 0L)

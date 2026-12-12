@@ -1,10 +1,10 @@
-# v1.0.6-TODO-167: InferencePropZeroOneInflatedBetaRegr's bootstrap randomization
+# v1.0.6-TODO-115: InferencePropZeroOneInflatedBetaRegr's bootstrap randomization
 # test (BRT) reuses the bootstrap worker estimator, whose fast path fit the
 # design matrices snapshotted by the row-resample loader (treatment column =
 # observed w[i_b]) against the sharp-null responses the BRT loader installs
 # afterwards. Every "null" draw was centred at the estimate, so the BRT p-value
 # was ~0.85 at a strong effect while the randomization test gave 0.01. Same bug
-# as v1.0.6-TODO-150 (PropGComp).
+# as v1.0.6-TODO-101 (PropGComp).
 
 make_zoib_brt_fixture = function(effect, seed = 1L, n = 80L){
 	set.seed(seed)
@@ -27,17 +27,17 @@ make_zoib_brt_fixture = function(effect, seed = 1L, n = 80L){
 test_that("ZOIB BRT null distribution is centred at the null, not the estimate", {
 	inf = make_zoib_brt_fixture(effect = 0.8)
 	est = inf$compute_estimate()
-	t0 = inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 39, show_progress = FALSE)
+	t0 = resampled_draws(inf$compute_pval(procedure = edi_rand_bootstrap(B = 39), control = edi_control(show_progress = FALSE)))
 	expect_true(all(is.finite(t0)))
 	expect_lt(abs(mean(t0)), 0.25 * est)
-	expect_lt(inf$compute_rand_bootstrap_two_sided_pval(B = 39, show_progress = FALSE), 0.1)
+	expect_lt(inf$compute_pval(procedure = edi_rand_bootstrap(B = 39), control = edi_control(show_progress = FALSE)), 0.1)
 })
 
 test_that("ZOIB reused-worker fast path fits the fresh BRT assignment (equals the worker's full fit)", {
 	for (estimand in c("conditional", "marginal_mean_diff")) {
 		inf = make_zoib_brt_fixture(effect = 0.8)
-		inf$set_estimand(estimand)
-		inf$compute_estimate()
+		edi_test_set_estimand(inf, estimand)
+		inf$compute_estimate(estimand = estimand)
 		priv = inf$.__enclos_env__$private
 		expect_true(priv$use_reusable_bootstrap_worker())
 		set.seed(5)
@@ -70,7 +70,7 @@ test_that("ZOIB reused-worker BRT draws agree with the slow path up to optimizer
 	inf$compute_estimate()
 	set.seed(5)
 	draws = priv$generate_rand_bootstrap_draws(8, materialize_w = TRUE)
-	fast = inf$approximate_rand_bootstrap_distribution_beta_hat_T(
+	fast = edi_test_removed_method(inf, "approximate_rand_bootstrap_distribution_beta_hat_T")(
 		B = 8, rand_bootstrap_draws = draws, show_progress = FALSE)
 	slow = vapply(draws, function(d) priv$run_rand_bootstrap_iteration(d, 0, "logit", priv$y), numeric(1))
 	expect_lt(max(abs(fast - slow)), 0.02)

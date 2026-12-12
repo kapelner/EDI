@@ -142,11 +142,11 @@ test_that("custom randomization statistic: XPtr form is uniform with the legacy 
 
 	inf1 = EDI:::InferenceRandCustom$new(des, custom_randomization_statistic_cpp = stat_xptr, verbose = FALSE)
 	set.seed(18)
-	p_xptr = inf1$compute_rand_two_sided_pval(r = 100, show_progress = FALSE)
+	p_xptr = edi_result_strip(inf1$compute_pval(procedure = edi_randomization(r = 100), control = edi_control(show_progress = FALSE)))
 
 	inf2 = EDI:::InferenceRandCustom$new(des, custom_randomization_statistic_cpp = stat_src, verbose = FALSE)
 	set.seed(18)
-	p_src = inf2$compute_rand_two_sided_pval(r = 100, show_progress = FALSE)
+	p_src = edi_result_strip(inf2$compute_pval(procedure = edi_randomization(r = 100), control = edi_control(show_progress = FALSE)))
 
 	expect_equal(p_xptr, p_src, tolerance = 1e-12)
 })

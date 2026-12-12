@@ -9,9 +9,9 @@
 #' \code{interval::ictest(..., scores = "logrank1")} (Sun's-scores interval-censored
 #' generalization of the log-rank test) for both the point estimate and testing.
 #' The Bayesian bootstrap
-#' (\code{$compute_bayesian_bootstrap_confidence_interval()},
-#' \code{$compute_bayesian_bootstrap_two_sided_pval()} and
-#' \code{$approximate_bayesian_bootstrap_distribution_beta_hat_T()}) stops
+#' (\code{procedure = edi_bootstrap(weights = "bayesian")} in
+#' \code{$compute_ci()}, \code{$compute_pval()} and
+#' \code{$compute_se()}) stops
 #' with an error on left- or interval-censored data, because \code{interval::ictest()} takes no case weights; use the
 #' nonparametric bootstrap there instead. On right-censored data it is
 #' unaffected.
@@ -75,7 +75,7 @@
 #' # the interval-censored path uses the interval package (Suggests)
 #' if (requireNamespace("interval", quietly = TRUE)) {
 #'   infer$compute_estimate()
-#'   infer$compute_asymp_log_rank_two_sided_pval_for_treatment_effect()
+#'   infer$compute_pval(procedure = edi_asymp(test = "log_rank"))
 #' }
 #'
 InferenceSurvivalLogRank = define_inference_class(
@@ -89,9 +89,6 @@ InferenceSurvivalLogRank = define_inference_class(
 		"Wald"
 	),
 	public = list(
-		#' @description Uses the shared randomization two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize log-rank survival inference and prepare the
 		#'   treatment-group survival data used by
 		#'   \code{\link[EDI:InferenceSurvivalLogRank]{InferenceSurvivalLogRank}}.
@@ -102,21 +99,23 @@ InferenceSurvivalLogRank = define_inference_class(
 		#'   reused. If a formula is provided, a new design matrix is constructed from the
 		#'   design's imputed covariates.
 		#' @param verbose If TRUE, print additional information.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE) {
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "survival")
-			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
 		},
 		#' @description Computes the treatment-effect estimate on the martingale-residual mean-difference scale.
 		#'   Under left-/interval-censored data, dispatched instead through
-		#'   \code{interval::ictest()}'s Sun's-scores log-rank test (TODO-7,
-		#'   interval_censored_survival_response.md); its \code{estimate} field
+		#'   \code{interval::ictest()}'s Sun's-scores log-rank test; its \code{estimate} field
 		#'   (mean score difference between groups) is on the same "difference of
 		#'   group-mean scores" scale as the right-censored martingale-residual
 		#'   difference this method otherwise returns.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @return The treatment-effect estimate, a numeric scalar on the martingale-residual
+		#'   mean-difference scale (the difference in group-mean log-rank scores), or
+		#'   \code{NA_real_} when it cannot be computed. The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$compute_shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -124,6 +123,10 @@ InferenceSurvivalLogRank = define_inference_class(
 		#'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @return The martingale-residual mean difference refit under \code{subject_or_block_weights}, a
+		#'   numeric scalar on the same scale as \code{compute_estimate()}. The cached standard error and
+		#'   log-rank score are reset to \code{NA}. Raises an error for left- or interval-censored data,
+		#'   which the weighted fit does not support.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			if (isTRUE(private$has_general_censoring)) {
 				stop(
@@ -138,82 +141,26 @@ InferenceSurvivalLogRank = define_inference_class(
 			private$cached_values$logrank_score = NA_real_
 			private$cached_values$logrank_var = NA_real_
 			private$cached_values$beta_hat_T
-		},
-		#' @description Computes a (1 - alpha)-level confidence interval based on the asymptotic
-		#' normality of the martingale-residual mean-difference estimate.
-		#' When the estimated standard error is unavailable the interval is \code{NA},
-		#' with the reason recorded and an \code{edi_wald_unavailable_warning}; no
-		#' bootstrap interval is substituted (v1.0.6-TODO-380; call
-		#' \code{compute_bootstrap_confidence_interval()} for one).
-		#' @param alpha Significance level.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$compute_shared()
-			if (!is.finite(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0){
-				# v1.0.6-TODO-380: was a bootstrap fallback; a Wald request gets Wald or NA.
-				return(edi_wald_unavailable_na(self, private, alpha = alpha))
-			}
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Computes a Wald-style 2-sided p-value by inverting the confidence interval.
-		#'
-		#' @param delta The null difference to test against. Default is 0.
-		#'
-		#' @return  The approximate frequentist p-value
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$invert_ci_to_find_two_sided_pval_for_treatment_effect(delta = delta)
-		},
-		#' @description Computes the standard two-sided log-rank p-value for a zero treatment effect.
-		#'   Under left-/interval-censored data, this is \code{interval::ictest()}'s
-		#'   own p-value (TODO-7) rather than a re-derived chi-squared statistic.
-		#'   When the log-rank null variance (or the interval-censored p-value) is
-		#'   unavailable the p-value is \code{NA}, with the reason recorded under
-		#'   \code{procedure_failure_reason$rank_test} and an
-		#'   \code{edi_rank_test_unavailable_warning}; no bootstrap p-value is
-		#'   substituted (v1.0.6-TODO-417; call \code{compute_bootstrap_two_sided_pval()}
-		#'   for one).
-		#' @param delta Null treatment effect to test against. Only \code{0} is supported.
-		compute_asymp_log_rank_two_sided_pval_for_treatment_effect = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$compute_shared()
-			if (should_run_asserts()) {
-				if (delta != 0){
-					stop("Testing non-zero delta is not yet implemented for InferenceSurvivalLogRank.")
-				}
-			}
-			# v1.0.6-TODO-417 (DECISION-v1.0.6-TODO-380d): both branches used to fall back
-			# to the bootstrap p-value; the asymptotic rank test is that test or NA.
-			if (isTRUE(private$has_general_censoring)) {
-				pv = private$cached_values$icen_pval
-				if (!is.finite(pv)) return(edi_rank_test_unavailable_na(self, private))
-				return(pv)
-			}
-			if (!is.finite(private$cached_values$logrank_var) || private$cached_values$logrank_var <= 0){
-				return(edi_rank_test_unavailable_na(self, private))
-			}
-			chisq_stat = private$cached_values$logrank_score ^ 2 / private$cached_values$logrank_var
-			stats::pchisq(chisq_stat, df = 1, lower.tail = FALSE)
-		},
-		#' @description Randomization confidence intervals are not supported for this class because
-		#' the martingale-residual score scale is not commensurate with the transformed
-		#' time-ratio null used by the randomization CI algorithm.
-		#' @param alpha Unused.
-		#' @param r Unused.
-		#' @param pval_epsilon Unused.
-		#' @param show_progress Unused.
-		#' @param ci_search_control Unused.
-		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
-			stop("Randomization confidence intervals are not supported for InferenceSurvivalLogRank due to inconsistent estimator units on the log-rank score scale.")
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-299 (unified_procedure_api.md §4b, DECISION-v1.1.0-TODO-299a): one-sided p-values and the
+		# test statistic for the unified verbs (protocol: unified_api_family_exact_jackknife.R). Positive statistic
+		# <=> estimate above delta.
+		unified_one_sided_tests = function() c("wald", "log_rank"),
+		unified_one_sided_pval = function(test, delta, alternative){
+			private$compute_shared()
+			if (identical(test, "log_rank")) {
+				edi_stop_nonzero_delta_unsupported(self, "log_rank", delta)
+				# O - E for the treatment arm over its null variance: same sign as the martingale-residual
+				# difference (interval censoring: ictest()'s Z, oriented treatment minus control, variance 1).
+				out = edi_unified_score_pval(private$cached_values$logrank_score, private$cached_values$logrank_var, alternative)
+				if (is.null(out)) return(list(value = edi_rank_test_unavailable_na(self, private), statistic = NULL))
+				return(out)
+			}
+			# Wald: the z / t of compute_z_or_t_ci_from_s_and_df(), which compute_asymp_two_sided_pval() inverts.
+			edi_unified_cached_wald_pval(self, private, delta, alternative)
+		},
 		supports_interval_or_left_censored_data = function() TRUE,
 		compute_fast_rand_bootstrap_distr = function(y0_full, rand_bootstrap_draws, delta, transform_responses, zero_one_logit_clamp = .Machine$double.eps){
 			# compute_logrank_rand_bootstrap_parallel_cpp() assumes ordinary
@@ -234,7 +181,7 @@ InferenceSurvivalLogRank = define_inference_class(
 			)
 		},
 		weighted_logrank_mean_difference = function(row_weights){
-			# Shared with InferenceSurvivalGehanWilcox (v1.0.6-TODO-193).
+			# Shared with InferenceSurvivalGehanWilcox (v1.0.7-TODO-54).
 			survival_null_martingale_mean_difference(private$y, private$dead, private$w, row_weights, peto_prentice = FALSE)
 		},
 		# interval::ictest() dispatch for left-/interval-censored data (TODO-7,
@@ -261,15 +208,101 @@ InferenceSurvivalLogRank = define_inference_class(
 					dead = as.integer(private$dead)
 				),
 				score_key = "logrank_score", var_key = "logrank_var")
+		},
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Computes a (1 - alpha)-level confidence interval based on the asymptotic
+		# normality of the martingale-residual mean-difference estimate.
+		# When the estimated standard error is unavailable the interval is \code{NA},
+		# with the reason recorded and an \code{edi_wald_unavailable_warning}; no
+		# bootstrap interval is substituted (call
+		# \code{compute_bootstrap_confidence_interval()} for one).
+		# @param alpha Significance level.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$compute_shared()
+			if (!is.finite(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0){
+				# v1.0.6-TODO-225: was a bootstrap fallback; a Wald request gets Wald or NA.
+				return(edi_wald_unavailable_na(self, private, alpha = alpha))
+			}
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Computes a Wald-style 2-sided p-value by inverting the confidence interval.
+		#
+		# @param delta The null difference to test against. Default is 0.
+		#
+		# @return  The approximate frequentist p-value
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$invert_ci_to_find_two_sided_pval_for_treatment_effect(delta = delta)
+		},
+		# @description Computes the standard two-sided log-rank p-value for a zero treatment effect.
+		#   Under left-/interval-censored data, this is \code{interval::ictest()}'s
+		#   own p-value rather than a re-derived chi-squared statistic.
+		#   When the log-rank null variance (or the interval-censored p-value) is
+		#   unavailable the p-value is \code{NA}, with the reason recorded under
+		#   \code{procedure_failure_reason$rank_test} and an
+		#   \code{edi_rank_test_unavailable_warning}; no bootstrap p-value is
+		#   substituted (call \code{compute_bootstrap_two_sided_pval()}
+		#   for one).
+		# @param delta Null treatment effect to test against. Only \code{0} is supported.
+		# @return A numeric scalar two-sided log-rank p-value in \eqn{[0, 1]} (the chi-squared p-value with
+		#   one degree of freedom, or \code{interval::ictest()}'s p-value under left- or interval-censoring),
+		#   or \code{NA_real_} when the null variance or p-value is unavailable. A non-zero
+		#   \code{delta} raises an error.
+		compute_asymp_log_rank_two_sided_pval_for_treatment_effect_private = function(delta = 0){
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$compute_shared()
+			# Owner ruling 2026-12-03: refused through the registry, whether or not assertions are on.
+			edi_stop_nonzero_delta_unsupported(self, "log_rank", delta)
+			# v1.0.6-TODO-231 (DECISION-v1.0.6-TODO-380d): both branches used to fall back
+			# to the bootstrap p-value; the asymptotic rank test is that test or NA.
+			if (isTRUE(private$has_general_censoring)) {
+				pv = private$cached_values$icen_pval
+				if (!is.finite(pv)) return(edi_rank_test_unavailable_na(self, private))
+				return(pv)
+			}
+			if (!is.finite(private$cached_values$logrank_var) || private$cached_values$logrank_var <= 0){
+				return(edi_rank_test_unavailable_na(self, private))
+			}
+			chisq_stat = private$cached_values$logrank_score ^ 2 / private$cached_values$logrank_var
+			stats::pchisq(chisq_stat, df = 1, lower.tail = FALSE)
+		},
+		# @description Randomization confidence intervals are not supported for this class because
+		# the martingale-residual score scale is not commensurate with the transformed
+		# time-ratio null used by the randomization CI algorithm.
+		# @param alpha Unused.
+		# @param r Unused.
+		# @param pval_epsilon Unused.
+		# @param show_progress Unused.
+		# @param ci_search_control Unused.
+		# @return Does not return; always raises an error, because randomization confidence intervals are not
+		#   supported for this class.
+		compute_rand_confidence_interval_private = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_confidence_interval")
+			edi_stop_unsupported_procedure(self, "randomization_ci")
 		}
 	),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_rand_confidence_interval", "compute_rand_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_rand_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
 			"supports_reusable_bootstrap_worker", "create_bootstrap_worker_state",
@@ -283,7 +316,7 @@ InferenceSurvivalLogRank = define_inference_class(
 # groups by first appearance (unique()), so its two-sample estimate and Z are
 # "mean score of the arm that appears first minus the other arm". Which arm
 # comes first depends on row order, so on a bootstrap or randomization draw it
-# is random (v1.0.6-TODO-117). This returns +1 when the treatment arm came
+# is random (v1.0.6-TODO-71). This returns +1 when the treatment arm came
 # first and -1 when control did, so multiplying fit$estimate and
 # fit$statistic by it gives treatment minus control. NA if the fit does not
 # name exactly the two arms 0/1.
@@ -299,9 +332,9 @@ ictest_treatment_minus_control_sign = function(fit) {
 }
 
 # Shared by InferenceSurvivalLogRank and InferenceSurvivalGehanWilcox
-# (v1.0.6-TODO-193, code-duplication audit dup-47b3c5848e6a): the two classes
+# (v1.0.7-TODO-54, code-duplication audit dup-47b3c5848e6a): the two classes
 # differ only in the ictest() score, the fused C++ kernel and the Peto-Prentice
-# weights, so a fix here (e.g. the v1.0.6-TODO-117/121 arm-sign fixes) lands in
+# weights, so a fix here (e.g. the v1.0.6-TODO-71 / v1.0.6-TODO-75 arm-sign fixes) lands in
 # both.
 
 # Weighted difference in mean null-model martingale residuals (treatment minus
@@ -380,7 +413,7 @@ survival_ictest_compute_shared = function(private, class_name, estimate_only, sc
 	}
 	# ictest()'s estimate and Z are "first group minus second group", where the
 	# first group is whichever arm appears first in the data, not a fixed arm
-	# (v1.0.6-TODO-117, v1.0.6-TODO-121). Orient both as treatment minus control.
+	# (v1.0.6-TODO-71, v1.0.6-TODO-75). Orient both as treatment minus control.
 	arm_sign = ictest_treatment_minus_control_sign(fit)
 	beta_hat = arm_sign * as.numeric(fit$estimate)
 	private$cached_values$beta_hat_T = beta_hat

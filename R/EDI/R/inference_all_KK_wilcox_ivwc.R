@@ -36,14 +36,6 @@ KKWilcoxIVWCSource = list(
 				))
 			}
 			res_type = des_obj$get_response_type()
-			if (should_run_asserts()) {
-				assertResponseType(res_type, c("continuous", "count", "proportion", "survival", "ordinal"))
-			}
-			if (should_run_asserts()) {
-				if (!des_obj$is_a_kk_matching_capable()){
-					stop(class(self)[1], " requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass).")
-				}
-			}
 			super$initialize(
 				des_obj = des_obj,
 				verbose = verbose,
@@ -83,115 +75,10 @@ KKWilcoxIVWCSource = list(
 		# @param estimate_only If TRUE, omit only the final combined standard error;
 		#   component variances are still fitted because they determine IVWC weights.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
-		},
-		# @description Computes a \eqn{1-\alpha} level confidence interval for the
-		#   compound Hodges-Lehmann treatment effect estimator. Although each
-		#   sub-estimate is itself derived from a non-parametric rank test, the
-		#   inverse-variance-weighted \strong{combination} \eqn{\hat\beta_T} (see
-		#   \code{$compute_estimate()} for the full formula) is treated as
-		#   asymptotically normal, so the interval is
-		#   \eqn{\hat\beta_T \pm z_{1-\alpha/2}\sqrt{\widehat{\mathrm{Var}}(\hat\beta_T)}}
-		#   (or a \eqn{t}-based critical value, depending on
-		#   \code{private$compute_z_or_t_ci_from_s_and_df}'s degrees-of-freedom
-		#   resolution).
-		# @param alpha The confidence level in the computed confidence
-		#   interval is 1 - \code{alpha}. The default is 0.05.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared()
-			# Even though estimates are non-parametric, the combined estimator is asymptotically normal
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		# @description Compute the KK Wilcoxon compound two-sided p-value testing
-		#   \eqn{H_0: \beta_T = \code{delta}}, from the same asymptotically-normal
-		#   compound estimate/variance (\eqn{z = (\hat\beta_T -
-		#   \code{delta})/\widehat{\mathrm{SE}}(\hat\beta_T)}) that
-		#   \code{$compute_asymp_confidence_interval()} inverts to form its
-		#   interval — see that method's documentation, and
-		#   \code{$compute_estimate()}, for the compound Hodges-Lehmann estimator's
-		#   full formula. Only \code{delta = 0} is currently supported: a non-zero
-		#   null shift raises an error (when assertions are enabled) rather than
-		#   testing it, because the underlying Wilcoxon tests' null-shift handling
-		#   has not been extended to the compound combined estimator. See related
-		#   simple Wilcoxon behavior in
-		#   \code{\link[EDI:InferenceAllSimpleWilcox]{InferenceAllSimpleWilcox}}.
-		# @param delta The null difference to test against. For any
-		#   treatment effect at all this is set to zero (the default).
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			if (delta == 0){
-				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-			} else {
-				if (should_run_asserts()) {
-					stop("Testing non-zero delta is not yet implemented for the combined rank estimator.")
-				}
-				NA_real_
-			}
-		},
-		# @description Reports the jackknife point-estimate as explicitly
-		#   non-estimable for this compound Hodges-Lehmann estimator, rather than
-		#   computing a leave-one-out jackknife. Deletion-based (jackknife)
-		#   resampling of a Hodges-Lehmann/Wilcoxon-derived statistic is known to
-		#   behave poorly — the median-of-Walsh-averages functional is not smooth
-		#   enough for the delete-1 jackknife's linear-approximation machinery to
-		#   be reliable at the small matched-pair/reservoir sample sizes typical of
-		#   KK designs, and combining two already-jackknife-unstable sub-estimates
-		#   compounds the problem. This method exists purely to record that
-		#   unavailability (via \code{private$cache_nonestimable_estimate()}) rather
-		#   than silently returning a misleading number; see
-		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-		#   jackknife contract this method participates in.
-		# @param unit Deletion unit. Default \code{"auto"}.
-		compute_jackknife_estimate = function(unit = "auto"){
-			private$signal_unsupported_procedure("kk_wilcox_hl_jackknife_not_supported")
-			NA_real_
-		},
-		# @description Reports the jackknife bias-correction estimate as
-		#   non-estimable for this Wilcoxon compound estimator, for the same
-		#   reason as \code{$compute_jackknife_estimate()} (the Hodges-Lehmann
-		#   functional is not smooth enough for the delete-1 jackknife); see
-		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-		#   jackknife contract.
-		# @param unit Deletion unit. Default \code{"auto"}.
-		compute_jackknife_bias_estimate = function(unit = "auto"){
-			private$signal_unsupported_procedure("kk_wilcox_hl_jackknife_not_supported")
-			NA_real_
-		},
-		# @description Reports the jackknife standard error as non-estimable for
-		#   this Wilcoxon compound estimator, for the same reason as
-		#   \code{$compute_jackknife_estimate()}; see
-		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-		#   jackknife contract.
-		# @param unit Deletion unit. Default \code{"auto"}.
-		compute_jackknife_std_error = function(unit = "auto"){
-			private$signal_unsupported_procedure("kk_wilcox_hl_jackknife_not_supported")
-			NA_real_
-		},
-		# @description Reports the jackknife-Wald p-value as non-estimable here,
-		#   for the same reason as \code{$compute_jackknife_estimate()}; see
-		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-		# @param delta Null treatment-effect value. Default 0.
-		# @param unit Deletion unit. Default \code{"auto"}.
-		compute_jackknife_wald_two_sided_pval = function(delta = 0, unit = "auto"){
-			private$signal_unsupported_procedure("kk_wilcox_hl_jackknife_not_supported")
-			NA_real_
-		},
-		# @description Reports the jackknife-Wald confidence interval as
-		#   non-estimable here, for the same reason as
-		#   \code{$compute_jackknife_estimate()}; see
-		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-		# @param alpha Significance level. Default 0.05.
-		# @param unit Deletion unit. Default \code{"auto"}.
-		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
-			private$signal_unsupported_procedure("kk_wilcox_hl_jackknife_not_supported")
-			c(NA_real_, NA_real_)
 		}
 	),
 	private = list(
@@ -221,6 +108,10 @@ KKWilcoxIVWCSource = list(
 		# isn't smooth enough for the delete-1 jackknife), so `run_all_
 		# inference()` can skip generating that doomed task entirely.
 		jackknife_always_nonestimable = function() TRUE,
+		# The randomization statistic is the standardized W sum, not the
+		# Hodges-Lehmann estimate, so a non-raw estimate type must not replace it
+		# (DECISION-v1.1.0-TODO-5a (a')).
+		randomization_statistic_is_estimate = function() FALSE,
 		compute_basic_match_data = function() private$compute_basic_kk_match_data_impl(),
 		compute_fast_randomization_distr = function(y, permutations, delta, transform_responses, zero_one_logit_clamp = .Machine$double.eps) {
 			# Optimization: w_mat and m_mat are already pre-computed matrices
@@ -337,7 +228,7 @@ KKWilcoxIVWCSource = list(
 		# randomization_test / randomization_bootstrap reach this hook on a
 		# sequential KK design (ordinary, m-out-of-n and subsampling bootstraps are
 		# unsupported there).
-		# v1.0.6-TODO-217: on a non-sequential matched design (DesignFixedBinaryMatch)
+		# v1.0.6-TODO-158: on a non-sequential matched design (DesignFixedBinaryMatch)
 		# the m-out-of-n bootstrap, subsampling and the jackknife distribution do
 		# reach this hook, and returned W statistics (replicate means 1.47 / 1.52 /
 		# 2.44 for an HL estimate of 0.63). Only the randomization operations use the
@@ -481,6 +372,106 @@ KKWilcoxIVWCSource = list(
 				m_mat,
 				private$n_cpp_threads(B)
 			)
+		},
+		# @description Computes a \eqn{1-\alpha} level confidence interval for the
+		#   compound Hodges-Lehmann treatment effect estimator. Although each
+		#   sub-estimate is itself derived from a non-parametric rank test, the
+		#   inverse-variance-weighted \strong{combination} \eqn{\hat\beta_T} (see
+		#   \code{$compute_estimate()} for the full formula) is treated as
+		#   asymptotically normal, so the interval is
+		#   \eqn{\hat\beta_T \pm z_{1-\alpha/2}\sqrt{\widehat{\mathrm{Var}}(\hat\beta_T)}}
+		#   (or a \eqn{t}-based critical value, depending on
+		#   \code{private$compute_z_or_t_ci_from_s_and_df}'s degrees-of-freedom
+		#   resolution).
+		# @param alpha The confidence level in the computed confidence
+		#   interval is 1 - \code{alpha}. The default is 0.05.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$shared()
+			# Even though estimates are non-parametric, the combined estimator is asymptotically normal
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Compute the KK Wilcoxon compound two-sided p-value testing
+		#   \eqn{H_0: \beta_T = \code{delta}}, from the same asymptotically-normal
+		#   compound estimate/variance (\eqn{z = (\hat\beta_T -
+		#   \code{delta})/\widehat{\mathrm{SE}}(\hat\beta_T)}) that
+		#   \code{$compute_asymp_confidence_interval()} inverts to form its
+		#   interval — see that method's documentation, and
+		#   \code{$compute_estimate()}, for the compound Hodges-Lehmann estimator's
+		#   full formula. Any finite \code{delta} is tested (the same Wald statistic the
+		#   interval inverts). See related
+		#   simple Wilcoxon behavior in
+		#   \code{\link[EDI:InferenceAllSimpleWilcox]{InferenceAllSimpleWilcox}}.
+		# @param delta The null difference to test against. For any
+		#   treatment effect at all this is set to zero (the default).
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared()
+			# v1.1.0-TODO-291: the Wald statistic is (beta_hat_T - delta) / s_beta_hat_T for any delta; this used to
+			# refuse a nonzero delta (an error with assertions on, a bare NA with them off).
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+		},
+		# @description Reports the jackknife point-estimate as explicitly
+		#   non-estimable for this compound Hodges-Lehmann estimator, rather than
+		#   computing a leave-one-out jackknife. Deletion-based (jackknife)
+		#   resampling of a Hodges-Lehmann/Wilcoxon-derived statistic is known to
+		#   behave poorly — the median-of-Walsh-averages functional is not smooth
+		#   enough for the delete-1 jackknife's linear-approximation machinery to
+		#   be reliable at the small matched-pair/reservoir sample sizes typical of
+		#   KK designs, and combining two already-jackknife-unstable sub-estimates
+		#   compounds the problem. This method exists purely to record that
+		#   unavailability (via \code{private$cache_nonestimable_estimate()}) rather
+		#   than silently returning a misleading number; see
+		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
+		#   jackknife contract this method participates in.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		estimate_type_jackknife_bc = function(unit = "auto"){
+			edi_stop_unsupported_procedure(self, "jackknife")
+		},
+		# @description Reports the jackknife bias-correction estimate as
+		#   non-estimable for this Wilcoxon compound estimator, for the same
+		#   reason as \code{$compute_jackknife_estimate()} (the Hodges-Lehmann
+		#   functional is not smooth enough for the delete-1 jackknife); see
+		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
+		#   jackknife contract.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		estimate_type_jackknife_bias = function(unit = "auto"){
+			edi_stop_unsupported_procedure(self, "jackknife")
+		},
+		# @description Reports the jackknife standard error as non-estimable for
+		#   this Wilcoxon compound estimator, for the same reason as
+		#   \code{$compute_jackknife_estimate()}; see
+		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
+		#   jackknife contract.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		compute_jackknife_std_error_private = function(unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_std_error")
+			edi_stop_unsupported_procedure(self, "jackknife")
+		},
+		# @description Reports the jackknife-Wald p-value as non-estimable here,
+		#   for the same reason as \code{$compute_jackknife_estimate()}; see
+		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
+		# @param delta Null treatment-effect value. Default 0.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		compute_jackknife_wald_two_sided_pval_private = function(delta = 0, unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
+			edi_stop_unsupported_procedure(self, "jackknife")
+		},
+		# @description Reports the jackknife-Wald confidence interval as
+		#   non-estimable here, for the same reason as
+		#   \code{$compute_jackknife_estimate()}; see
+		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
+		# @param alpha Significance level. Default 0.05.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		compute_jackknife_wald_confidence_interval_private = function(alpha = 0.05, unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
+			edi_stop_unsupported_procedure(self, "jackknife")
 		}
 	)
 )
@@ -529,9 +520,9 @@ KKWilcoxIVWCSource$private = kk_wilcox_source_private[
 #' method is robust to outliers and does not assume a specific parametric
 #' distribution for the response — but it does not currently support censored
 #' survival data or incidence (binary) responses (see \code{$initialize()}), and
-#' its jackknife methods all report explicit non-estimability rather than
-#' computing a (statistically unreliable) delete-1 jackknife of the
-#' Hodges-Lehmann functional.
+#' it does not support the jackknife (a delete-1 jackknife of the
+#' Hodges-Lehmann functional is statistically unreliable): its jackknife methods
+#' raise an error of class \code{edi_unsupported_procedure_error}.
 #'
 #' \strong{Legacy class.} Not fully tested in \code{comprehensive_tests.R}.
 #'
@@ -566,26 +557,29 @@ InferenceAllKKWilcoxIVWC = define_inference_class(
 		"KKWilcoxIVWC"
 	),
 	public = list(
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+	),
+	private = list(
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "none"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
-			"approximate_bootstrap_distribution_beta_hat_T",
-			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_jackknife_estimate",
-			"compute_jackknife_bias_estimate",
-			"compute_jackknife_std_error",
-			"compute_jackknife_wald_two_sided_pval",
-			"compute_jackknife_wald_confidence_interval"
+			"compute_estimate"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"estimate_type_jackknife_bc",
+			"estimate_type_jackknife_bias",
+			"compute_jackknife_std_error_private",
+			"compute_jackknife_wald_two_sided_pval_private",
+			"compute_jackknife_wald_confidence_interval_private",
 			"compute_fast_rand_bootstrap_distr",
 			"jackknife_always_nonestimable",
+			"randomization_statistic_is_estimate",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -606,36 +600,11 @@ InferenceAllKKWilcoxIVWC = define_inference_class(
 
 #' @R6method InferenceAllKKWilcoxIVWC$initialize
 #' @template kk-wilcox-ivwc-initialize
+#' @template return-new
 NULL
 
 #' @R6method InferenceAllKKWilcoxIVWC$compute_estimate
 #' @template kk-wilcox-ivwc-compute-estimate
-NULL
-
-#' @R6method InferenceAllKKWilcoxIVWC$compute_asymp_confidence_interval
-#' @template kk-wilcox-ivwc-asymp-confidence-interval
-NULL
-
-#' @R6method InferenceAllKKWilcoxIVWC$compute_asymp_two_sided_pval
-#' @template kk-wilcox-ivwc-asymp-two-sided-pval
-NULL
-
-#' @R6method InferenceAllKKWilcoxIVWC$compute_jackknife_estimate
-#' @template kk-wilcox-ivwc-jackknife-estimate
-NULL
-
-#' @R6method InferenceAllKKWilcoxIVWC$compute_jackknife_bias_estimate
-#' @template kk-wilcox-ivwc-jackknife-bias-estimate
-NULL
-
-#' @R6method InferenceAllKKWilcoxIVWC$compute_jackknife_std_error
-#' @template kk-wilcox-ivwc-jackknife-std-error
-NULL
-
-#' @R6method InferenceAllKKWilcoxIVWC$compute_jackknife_wald_two_sided_pval
-#' @template kk-wilcox-ivwc-jackknife-wald-two-sided-pval
-NULL
-
-#' @R6method InferenceAllKKWilcoxIVWC$compute_jackknife_wald_confidence_interval
-#' @template kk-wilcox-ivwc-jackknife-wald-confidence-interval
+#' @return The compound Hodges-Lehmann estimate of the treatment effect, a numeric scalar on
+#'   the response scale, or \code{NA_real_} when it cannot be estimated.
 NULL

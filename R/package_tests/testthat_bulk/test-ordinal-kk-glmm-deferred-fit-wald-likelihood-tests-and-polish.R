@@ -2,7 +2,7 @@ library(testthat)
 library(EDI)
 
 # docs-claims audit, finding docs-claims-d78c189b0 (InferenceOrdinalKKGLMM, R/EDI/R/inference_ordinal_KK_combined.R):
-#   - use_rcpp = FALSE fits via glmmTMB Laplace and supports_likelihood_tests() returns FALSE;
+#   - use_rcpp = FALSE fits via ordinal::clmm and supports_likelihood_tests() returns FALSE;
 #   - LR, score, Wald and gradient tests are available when use_rcpp = TRUE and the fit converges;
 #   - the constructor defers the fit to the first compute_estimate();
 #   - Newton polish runs only when the projected-score tolerance fails, and is kept only if it does not raise the NLL;
@@ -48,8 +48,8 @@ test_that("Wald CI / p-value are beta_hat +/- z * SE from the cached fit and mat
 	b <- inf$compute_estimate()
 	se <- p$cached_values$s_beta_hat_T
 	expect_identical(p$cached_values$df, Inf)
-	expect_equal(unname(inf$compute_asymp_confidence_interval(0.1)), b + c(-1, 1) * qnorm(0.95) * se, tolerance = 1e-10)
-	expect_equal(inf$compute_asymp_two_sided_pval(0.3), 2 * pnorm(-abs((b - 0.3) / se)), tolerance = 1e-10)
+	expect_equal(unname(edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald()))), b + c(-1, 1) * qnorm(0.95) * se, tolerance = 1e-10)
+	expect_equal(edi_result_strip(inf$compute_pval(delta = 0.3, procedure = edi_wald())), 2 * pnorm(-abs((b - 0.3) / se)), tolerance = 1e-10)
 	ref <- summary(ref_clmm)$coefficients["w", ]
 	expect_equal(b, unname(ref["Estimate"]), tolerance = 1e-4)
 	expect_equal(se, unname(ref["Std. Error"]), tolerance = 1e-3)
@@ -58,11 +58,13 @@ test_that("Wald CI / p-value are beta_hat +/- z * SE from the cached fit and mat
 test_that("LR, score and gradient p-values are available and finite for a converged use_rcpp = TRUE fit", {
 	f <- f0; inf <- inf0; p <- p0
 	expect_true(inf$.__enclos_env__$private$supports_likelihood_tests())
-	p_wald <- inf$compute_asymp_two_sided_pval()
-	for (nm in c("compute_lik_ratio_two_sided_pval", "compute_score_two_sided_pval", "compute_gradient_two_sided_pval")) {
-		pv <- inf[[nm]]()
+	p_wald <- inf$compute_pval(procedure = edi_wald())
+	# v1.1.0-TODO-299 Phase 4: the removed compute_{lik_ratio,score,gradient}_two_sided_pval() are compute_pval() with
+	# edi_asymp(test = ...)
+	for (nm in c("lik_ratio", "score", "gradient")) {
+		pv <- edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = nm)))
 		expect_true(is.finite(pv) && pv >= 0 && pv <= 1, info = nm)
-		expect_lt(abs(pv - p_wald), 0.05)                    # the four tests agree closely on this fixture
+		expect_lt(abs(pv - edi_result_strip(p_wald)), 0.05)                    # the four tests agree closely on this fixture
 	}
 })
 
@@ -71,7 +73,7 @@ test_that("Newton polish is skipped when the tolerance already holds and never r
 	f <- f0; inf <- inf0; p <- p0
 	invisible(inf$compute_estimate())
 	diag <- p$cached_values$optimizer_diagnostics
-	# Before the v1.0.6-TODO-169 Newton-decrement finish in the shared L-BFGS
+	# Before the v1.0.6-TODO-117 Newton-decrement finish in the shared L-BFGS
 	# wrapper the selected L-BFGS point needed the polish here; that finish now
 	# meets the 1e-5 score threshold itself and the polish is skipped. Either
 	# way a polish that runs is accepted and the result is at the clmm optimum.
@@ -100,13 +102,16 @@ test_that("effectively constant bootstrap weights return compute_estimate() with
 	}
 })
 
-test_that("use_rcpp = FALSE fits via glmmTMB and disables likelihood tests", {
-	skip_if_not_installed("glmmTMB")
+test_that("use_rcpp = FALSE fits via ordinal::clmm and supports Wald inference", {
+	skip_if_not_installed("ordinal")
 	inf <- InferenceOrdinalKKGLMM$new(f0$des, use_rcpp = FALSE, verbose = FALSE)
 	p <- inf$.__enclos_env__$private
 	expect_false(p$supports_likelihood_tests())
 	expect_null(p$get_likelihood_test_spec())
-	skip("v1.0.6-TODO-263: use_rcpp = FALSE calls glmmTMB::cumulative(), which glmmTMB (1.1.14) does not export, so every fit errors and the estimate is NA")
-	utils::capture.output(est <- suppressWarnings(suppressMessages(inf$compute_estimate())))
-	expect_true(is.finite(est))
+	expect_equal(inf$compute_estimate(estimate_only = TRUE), unname(coef(ref_clmm)["w"]), tolerance = 1e-8)
+	expect_null(p$cached_values$s_beta_hat_T)
+	expect_equal(inf$compute_estimate(), unname(coef(ref_clmm)["w"]), tolerance = 1e-8)
+	expect_equal(p$cached_values$s_beta_hat_T, sqrt(vcov(ref_clmm)["w", "w"]), tolerance = 1e-8)
+	expect_true(all(is.finite(inf$compute_ci(procedure = edi_wald()))))
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
 })

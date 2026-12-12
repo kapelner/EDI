@@ -200,6 +200,10 @@ family**, which is the gap that `InferenceParamBootstrap` needs to fill.
 
 ## Audit Table
 
+> Historical (pre-implementation tiering): the Cox, stratified Cox, KK Cox and Weibull frailty/Clayton paths are now
+> Supported, see Current `InferenceParamBootstrap` Descendant Status Audit; of the survival paths in this tier only
+> `InferenceSurvivalDepCensTransformRegr` remains unsupported.
+
 ### Incidence
 
 | Concrete likelihood-based inference path | Engine / fitter | Audit result | Why |
@@ -322,6 +326,10 @@ changes are needed, only the null-simulation hook implementation.
 
 ## Difficult Tier
 
+> Historical (pre-implementation tiering): the Cox, stratified Cox, KK Cox and Weibull frailty/Clayton paths are now
+> Supported, see Current `InferenceParamBootstrap` Descendant Status Audit; of the survival paths in this tier only
+> `InferenceSurvivalDepCensTransformRegr` remains unsupported.
+
 These are the weakest candidates for a common bootstrap-LR rollout and
 **remain direct children of `InferenceAsympLik`**, bypassing
 `InferenceParamBootstrap` entirely:
@@ -365,7 +373,7 @@ All ten Easy families have `simulate_under_lik_null` and
 | `InferenceCountZeroInflatedPoisson` | ✓ Done | mixture simulated via `rbinom`/`rpois`; fixed pre-existing `neg_loglik` extraction bug |
 | `InferenceCountHurdlePoisson` | ✓ Done | zero-truncated Poisson generation via `qpois` |
 | `InferenceCountZeroInflatedNegBin` | ✓ Done | `log_theta` extracted from tail of params vector |
-| `InferenceCountHurdleNegBin` | ✗ Disabled | C-level heap corruption in `fast_truncated_negbin_count_cpp` during loop; `supports_lik_ratio_param_bootstrap = FALSE` |
+| `InferenceCountHurdleNegBin` | ✓ Done (TODO-1, 2026-08-16) | heap overflow was in the score/hessian getters, fixed; inherits `supports_lik_ratio_param_bootstrap = TRUE` |
 | `InferenceCountKKGLMM` | ✓ Done | random effects drawn before Poisson generation; inherits from `InferenceParamBootstrap` |
 | `InferenceContinKKGLMM` | ✓ Done | all params in `$b = c(betas, log_sigma, log_tau)`; inherits from `InferenceParamBootstrap` |
 | `InferencePropZeroOneInflatedBetaRegr` | ✓ Done | three-part mixture (zero / beta / one) simulation |
@@ -428,7 +436,7 @@ audit: `InferenceAsympLikStdModCache`, `InferenceCountLikelihood`,
 | `InferenceSurvivalKKStratCoxPHOneLik` | Supported now | Combined-design stratified Cox null simulation implemented. |
 | `InferenceSurvivalGLMMWeibullFrailtyNormalOneLik` | Supported now | Rcpp-backed only; frailty simulation implemented behind `use_rcpp`. |
 | `InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik` | Supported now | Clayton-copula survival simulation implemented. |
-| `InferenceCountHurdleNegBin` | Disabled pending backend fixes | Bootstrap simulator code exists, but the class is kept off `InferenceParamBootstrap` until the repeated null-refit path is reliable. |
+| `InferenceCountHurdleNegBin` | Supported now | Re-enabled 2026-08-16 (TODO-1): the heap overflow was in the score/hessian getters, fixed; inherits `supports_lik_ratio_param_bootstrap = TRUE`. |
 | `InferenceIncidRiskDiff` | Intentionally unsupported | Kept off `InferenceParamBootstrap`; no likelihood-null simulator hook. |
 | `InferencePropFractionalLogit` | Intentionally unsupported | Kept off `InferenceParamBootstrap`; not yet given a generative fractional-response bootstrap path. |
 | `InferenceOrdinalAdjCatLogitRegr` | Intentionally unsupported | Kept off `InferenceParamBootstrap`; no adjacent-category null simulator yet. |
@@ -512,7 +520,7 @@ parametric bootstrap methods.
 1. `InferenceOrdinalAdjCatLogitRegr`
 2. `InferenceOrdinalStereotypeLogitRegr`
 3. `InferenceOrdinalContRatioRegr`
-4. Re-enable `InferenceCountHurdleNegBin` after the null-refit bug is fixed
+4. Re-enable `InferenceCountHurdleNegBin` after the null-refit bug is fixed (done 2026-08-16, TODO-1)
 5. `InferenceSurvivalDepCensTransformRegr`
 
 ## Implementation TODOs

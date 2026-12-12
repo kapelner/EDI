@@ -15,7 +15,7 @@ expect_true = function(x, msg) {
 
 cases = generate_public_argument_combinations(
 	tier = "smoke",
-	target_filter = "^InferenceAllSimpleAverageDiff::compute_bootstrap_confidence_interval$|^DesignFixedBernoulli::add_all_subject_responses$",
+	target_filter = "^InferenceAllSimpleAverageDiff::compute_ci:bootstrap$|^InferenceAllSimpleAverageDiff::compute_pval:randomization$|^DesignFixedBernoulli::add_all_subject_responses$",
 	fixture_ids = c("fixed_bernoulli_continuous_smoke", "fixed_bernoulli_survival_censored_smoke")
 )
 
@@ -32,6 +32,15 @@ expect_true(any(cases$argument_coverage_kind == "one_non_default"), "One-non-def
 expect_true(any(cases$argument_coverage_kind == "pairwise"), "Pairwise cases are missing.")
 expect_true(any(cases$constraint_status != "valid"), "Rejected candidates are missing from generated cases.")
 expect_true(all(cases$constraint_status %in% valid_constraint_statuses), "Generated cases contain invalid constraint statuses.")
+
+# v1.1.0-TODO-299 Phase 4: inference cases are verb calls with a procedure spec, never a removed method.
+verb_cases = cases[cases$method_name %in% c("compute_ci", "compute_pval"), , drop = FALSE]
+expect_true(nrow(verb_cases) > 0L && all(verb_cases$target %in% c("InferenceAllSimpleAverageDiff::compute_ci", "InferenceAllSimpleAverageDiff::compute_pval")), "Verb cases are missing or mis-targeted.")
+expect_true(all(grepl("(^|;)procedure=EDI::edi_(bootstrap|randomization)\\(", verb_cases$argument_signature)), "A verb case does not carry its procedure spec.")
+expect_true(any(grepl("edi_bootstrap\\(B=5L", verb_cases$argument_signature)) && any(grepl("edi_randomization\\(r=5L", verb_cases$argument_signature)), "Spec arguments are not varied.")
+expect_true(!any(grepl("^compute_(asymp|bootstrap|rand|bayesian|wald|exact)_", cases$method_name)), "A removed per-procedure method is still generated.")
+refused = generate_public_argument_combinations(tier = "smoke", target_filter = "^InferenceAllSimpleAverageDiff::compute_ci:exact$", fixture_ids = "fixed_bernoulli_continuous_smoke")
+expect_true(nrow(refused) == 1L && refused$constraint_status == "unsupported" && grepl("validator refuses", refused$constraint_reason), "A family the class refuses is not a single unsupported row.")
 
 coverage = coverage_from_cases(cases)
 expect_true(nrow(coverage) > 0L, "Coverage table is empty.")
@@ -51,12 +60,12 @@ expect_true(file.exists(file.path(tmp_dir, "coverage.csv")), "Coverage CSV was n
 
 cases_again = generate_public_argument_combinations(
 	tier = "smoke",
-	target_filter = "^InferenceAllSimpleAverageDiff::compute_bootstrap_confidence_interval$|^DesignFixedBernoulli::add_all_subject_responses$",
+	target_filter = "^InferenceAllSimpleAverageDiff::compute_ci:bootstrap$|^InferenceAllSimpleAverageDiff::compute_pval:randomization$|^DesignFixedBernoulli::add_all_subject_responses$",
 	fixture_ids = c("fixed_bernoulli_continuous_smoke", "fixed_bernoulli_survival_censored_smoke")
 )
 expect_true(identical(cases, cases_again), "Generation is not deterministic.")
 
-# Data-shape cells (v1.0.6-TODO-97): legal only, every legal pair covered, deterministic.
+# Data-shape cells (v1.0.7-TODO-41): legal only, every legal pair covered, deterministic.
 legal = legal_data_shape_cells()
 cells = pairwise_data_shape_cells(legal)
 expect_true(nrow(cells) > 0L && nrow(cells) < nrow(legal), "Data-shape covering array is empty or not smaller than the full factorial.")

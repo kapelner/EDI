@@ -41,10 +41,10 @@ test_that("harden = TRUE: an unstable studentized interval caches 'bootstrap_uns
 	unlockBinding("studentized_interval_scale_unstable", f$priv)
 	f$priv$studentized_interval_scale_unstable <- function(...) TRUE
 
-	ci <- f$inf$compute_bootstrap_confidence_interval(type = "studentized", show_progress = FALSE)
+	ci <- f$inf$compute_ci(procedure = edi_bootstrap(type = "studentized"), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.na(ci)))
 	expect_false(f$inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
-	expect_identical(unname(unlist(f$inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "bootstrap_unstable_studentized_interval")
+	expect_identical(unname(unlist(attr(ci, "diagnostics")$procedure_failure_reason)), "bootstrap_unstable_studentized_interval")
 })
 
 test_that("harden = FALSE: the same unstable studentized interval raises the raw error instead", {
@@ -59,7 +59,7 @@ test_that("harden = FALSE: the same unstable studentized interval raises the raw
 	f$priv$harden <- FALSE
 
 	expect_error(
-		f$inf$compute_bootstrap_confidence_interval(type = "studentized", show_progress = FALSE),
+		f$inf$compute_ci(procedure = edi_bootstrap(type = "studentized"), control = edi_control(show_progress = FALSE)),
 		"Studentized bootstrap interval is numerically unstable.",
 		fixed = TRUE
 	)
@@ -67,7 +67,7 @@ test_that("harden = FALSE: the same unstable studentized interval raises the raw
 
 test_that("a genuinely stable studentized interval does not trigger the guard", {
 	f <- smd_boot_fixture(seed = 42L)
-	ci <- f$inf$compute_bootstrap_confidence_interval(type = "studentized", B = 100L, show_progress = FALSE)
+	ci <- f$inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 100L), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.finite(ci)))
 	expect_false(isTRUE(identical(f$inf$get_nonestimable_reason(), "bootstrap_unstable_studentized_interval")))
 })

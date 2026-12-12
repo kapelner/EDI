@@ -195,22 +195,22 @@ leaving treatment as the only predictor.
 cox_unadj = InferenceSurvivalCoxPHRegr$new(des, model_formula = ~ 1, verbose = FALSE)
 cox_unadj$num_cores = 1L
 cox_unadj$compute_estimate()                      # log hazard ratio
-cox_unadj$compute_asymp_confidence_interval(alpha = 0.05)
-cox_unadj$compute_asymp_two_sided_pval()
+cox_unadj$compute_ci(alpha = 0.05)
+cox_unadj$compute_pval()
 
 cox_adj = InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)
 cox_adj$num_cores = 1L
 cox_adj$compute_estimate()
-cox_adj$compute_asymp_confidence_interval(alpha = 0.05)
-cox_adj$compute_asymp_two_sided_pval()
+cox_adj$compute_ci(alpha = 0.05)
+cox_adj$compute_pval()
 ```
 
 The default asymptotic procedure is the Wald test. The likelihood-ratio interval
 inverts the partial-likelihood ratio test instead:
 
 ```{r cox-lr}
-cox_adj$compute_lik_ratio_confidence_interval(alpha = 0.05)
-cox_adj$compute_lik_ratio_two_sided_pval()
+cox_adj$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio"))
+cox_adj$compute_pval(procedure = edi_asymp(test = "lik_ratio"))
 ```
 
 ### Randomization test
@@ -223,7 +223,7 @@ validity under the sharp null of no effect for any patient.
 
 ```{r rand}
 cox_adj$set_seed(1)
-p_rand = cox_adj$compute_rand_two_sided_pval(r = 2000, show_progress = FALSE)
+p_rand = cox_adj$compute_pval(procedure = edi_randomization(r = 2000))
 p_rand
 ```
 
@@ -241,8 +241,7 @@ so resampling patients with replacement is valid here.
 
 ```{r boot}
 cox_adj$set_seed(1)
-ci_boot = cox_adj$compute_bootstrap_confidence_interval(alpha = 0.05, B = 1000,
-                                                        show_progress = FALSE)
+ci_boot = cox_adj$compute_ci(alpha = 0.05, procedure = edi_bootstrap(B = 1000))
 ci_boot
 ```
 
@@ -260,25 +259,25 @@ Three other classes answer related questions on different scales:
 ```{r others}
 lr = InferenceSurvivalLogRank$new(des, verbose = FALSE)
 lr$num_cores = 1L
-p_logrank = lr$compute_asymp_two_sided_pval()
+p_logrank = lr$compute_pval()
 
 wb = InferenceSurvivalWeibullRegr$new(des, verbose = FALSE)
 wb$num_cores = 1L
 wb_est = wb$compute_estimate()
-wb_ci  = wb$compute_asymp_confidence_interval(alpha = 0.05)
-wb_p   = wb$compute_asymp_two_sided_pval()
+wb_ci  = wb$compute_ci(alpha = 0.05)
+wb_p   = wb$compute_pval()
 
 rmst = InferenceSurvivalRestrictedMeanDiff$new(des, tau = 5 * 365.25, verbose = FALSE)
 rmst$num_cores = 1L
 rmst_est = rmst$compute_estimate()
-rmst_ci  = rmst$compute_asymp_confidence_interval(alpha = 0.05)
-rmst_p   = rmst$compute_asymp_two_sided_pval()
+rmst_ci  = rmst$compute_ci(alpha = 0.05)
+rmst_p   = rmst$compute_pval()
 
 # the same difference over the longest horizon both arms reach (the default tau)
 rmst_full = InferenceSurvivalRestrictedMeanDiff$new(des, verbose = FALSE)
 rmst_full$num_cores = 1L
 rmst_full_est = rmst_full$compute_estimate()
-rmst_full_p   = rmst_full$compute_asymp_two_sided_pval()
+rmst_full_p   = rmst_full$compute_pval()
 tau_full = min(tapply(d$time, d$w, max)) / 365.25   # years
 ```
 
@@ -286,13 +285,15 @@ tau_full = min(tapply(d$time, d$w, max)) / 365.25   # years
 
 `InferenceSuite` runs every inference class that applies to this design and
 response type. As in the cookbooks, this call is limited to the asymptotic
-methods with a per-class time limit; drop `methods` to also run every resampling
+methods with a per-class time limit; drop `procedures` to also run every resampling
 procedure at its full replicate count.
 
 ```{r suite}
 suite = InferenceSuite$new(des)
 res = suite$run_all_inference(screen = TRUE, plots = FALSE, num_cores = 1L,
-                              methods = c("wald", "score", "lik_ratio"),
+                              procedures = list(edi_wald(), edi_asymp(test = "score"),
+                                                edi_asymp(test = "lik_ratio")),
+                              quantities = c("estimate", "se", "pval"),
                               max_secs_per_class = 15)
 ```
 
@@ -337,7 +338,7 @@ cox_blk = InferenceSurvivalCoxPHRegr$new(des_blk, verbose = FALSE)
 cox_blk$num_cores = 1L
 cox_blk$compute_estimate()
 cox_blk$set_seed(1)
-p_rand_blk = cox_blk$compute_rand_two_sided_pval(r = 2000, show_progress = FALSE)
+p_rand_blk = cox_blk$compute_pval(procedure = edi_randomization(r = 2000))
 p_rand_blk
 ```
 
@@ -364,8 +365,8 @@ des_rec$add_all_subject_responses(ys   = ifelse(rec, dr$time, NA),
 cox_rec = InferenceSurvivalCoxPHRegr$new(des_rec, verbose = FALSE)
 cox_rec$num_cores = 1L
 rec_est = cox_rec$compute_estimate()
-rec_ci  = cox_rec$compute_asymp_confidence_interval(alpha = 0.05)
-rec_p   = cox_rec$compute_asymp_two_sided_pval()
+rec_ci  = cox_rec$compute_ci(alpha = 0.05)
+rec_p   = cox_rec$compute_pval()
 exp(c(estimate = rec_est, rec_ci))
 ```
 
@@ -379,9 +380,9 @@ p_text = function(p) if (p < 1e-4) "p < 0.0001" else paste("p =", pf(p))
 
 est_unadj = cox_unadj$compute_estimate()
 est_adj   = cox_adj$compute_estimate()
-ci_unadj  = cox_unadj$compute_asymp_confidence_interval(alpha = 0.05)
-ci_adj    = cox_adj$compute_asymp_confidence_interval(alpha = 0.05)
-ci_lr     = cox_adj$compute_lik_ratio_confidence_interval(alpha = 0.05)
+ci_unadj  = cox_unadj$compute_ci(alpha = 0.05)
+ci_adj    = cox_adj$compute_ci(alpha = 0.05)
+ci_lr     = cox_adj$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio"))
 
 results = data.frame(
   Procedure = c("Cox, Wald", "Cox, Wald", "Cox, likelihood ratio",
@@ -393,8 +394,8 @@ results = data.frame(
                hr(wb_est), sprintf("%.0f", rmst_est)),
   `95% CI` = c(ci_hr(ci_unadj), ci_hr(ci_adj), ci_hr(ci_lr), ci_hr(ci_boot), "", "",
                ci_hr(wb_ci), sprintf("(%.0f, %.0f)", rmst_ci[1], rmst_ci[2])),
-  p = c(pf(cox_unadj$compute_asymp_two_sided_pval()), pf(cox_adj$compute_asymp_two_sided_pval()),
-        pf(cox_adj$compute_lik_ratio_two_sided_pval()), pf(p_rand), pf(p_rand_blk),
+  p = c(pf(cox_unadj$compute_pval()), pf(cox_adj$compute_pval()),
+        pf(cox_adj$compute_pval(procedure = edi_asymp(test = "lik_ratio"))), pf(p_rand), pf(p_rand_blk),
         pf(p_logrank), pf(wb_p), pf(rmst_p)),
   check.names = FALSE
 )

@@ -63,8 +63,7 @@ A list. If \code{estimate_only = TRUE}: \code{b} (the coefficients
 }
 \description{
 Weibull Accelerated Failure Time model fitting extended to
-  left-, right-, and interval-censored responses (TODO-3 in
-  interval_censored_survival_response.md). Zero-regression by
+  left-, right-, and interval-censored responses. Zero-regression by
   construction: exact/right-censored-only input uses the same likelihood
   contributions as the corresponding \code{survival::Surv()} response.
 }

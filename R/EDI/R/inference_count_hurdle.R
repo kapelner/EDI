@@ -18,14 +18,14 @@
 #' coefficient under that estimand, and so is a score test.
 #' \strong{Jackknife inference is not supported}: delete-one refits of this
 #' two-part model are numerically unstable, so
-#' \code{compute_jackknife_estimate()} and related methods report explicit
+#' \code{edi_jackknife()} procedures and the \code{"jackknife_bc"} estimate report explicit
 #' non-estimability rather than attempting delete-one refits. Unlike
 #' \code{\link[EDI:InferenceCountHurdleNegBin]{InferenceCountHurdleNegBin}},
 #' the count submodel here assumes Poisson (equidispersion) conditional on
 #' clearing the hurdle, with no separate dispersion parameter.
 #'
 #' \strong{Marginal (unconditional-mean) estimand.} Via
-#' \code{\link[EDI:InferenceMarginalEstimand]{set_estimand()}}, this class
+#' the verbs' \code{estimand} argument (\code{\link[EDI:InferenceMarginalEstimand]{InferenceMarginalEstimand}}), this class
 #' also supports \code{estimand = "marginal_mean_diff"} and
 #' \code{"marginal_ratio"}: the g-computation average, over the empirical
 #' covariate distribution, of the model-implied unconditional mean
@@ -43,12 +43,23 @@
 #'
 #' \strong{Omitted covariates.} When covariates that drive the outcome are
 #' left out of the formula (for example \code{~ 1}), the zero-truncated
-#' Poisson count part is overdispersed, so the model-based score, gradient and
-#' likelihood-ratio tests can reject a true null up to about 8.5\% of the time
-#' at a nominal 5\% level, even at n = 1000. This is model misspecification,
-#' so it does not go away with more data. The Wald test, which uses a sandwich
-#' covariance, stays calibrated in this setting: prefer it, adjust for the
-#' prognostic covariates, or use
+#' Poisson count part is overdispersed, so the model-based information is too
+#' large and the model-based score, gradient and likelihood-ratio tests reject
+#' a true null too often: about 16-17\% of the time at a nominal 5\% level in
+#' the calibration study's design (sandwich variance about twice the model
+#' variance), at n = 50, 200 and 1000 alike, and less on designs that balance
+#' the covariates. This is model misspecification, so it does not go away with
+#' more data. \code{edi_asymp(variance = "robust")} recalibrates the
+#' three tests and their intervals by the sandwich variance at the
+#' null-restricted fit (Kent 1982; Boos 1992), which held them at about 4-7\%
+#' on that design with \code{~ 1} and with the covariates. These robust tests
+#' are this class's default (owner decision 2026-11-26); at
+#' n = 50 some robust likelihood-ratio and gradient intervals fall back to
+#' Wald, so prefer the score interval there.
+#' \code{edi_asymp(variance = "model")} gives the model-based
+#' tests. The Wald test, which uses a sandwich covariance, is also
+#' calibrated in this setting. Otherwise adjust for the prognostic covariates,
+#' or use
 #' \code{\link[EDI:InferenceCountHurdleNegBin]{InferenceCountHurdleNegBin}},
 #' which models the overdispersion.
 #'
@@ -83,7 +94,7 @@
 #' then \code{NA} (reason \code{"hurdle_count_mle_not_finite"}) with one warning of class
 #' \code{edi_hurdle_count_mle_not_finite_warning} (a subclass of
 #' \code{edi_procedure_na_warning}); randomization and bootstrap refits whose data
-#' keep that pattern are \code{NA} too (v1.0.6-TODO-195).
+#' keep that pattern are \code{NA} too.
 #'
 #' \strong{Separated hurdle part.} When the logistic hurdle (zero vs. positive)
 #' part is separated (a fitted probability of a zero is numerically 0 or 1, or
@@ -94,12 +105,18 @@
 #' kept. Unlike a zero-inflation part, a hurdle part has no benign "no
 #' inflation" case (its probabilities model the observed zeros), so this is
 #' always the warning. Randomization and bootstrap refits are never warm-started from a
-#' full-data hurdle part on such a ridge (v1.0.6-TODO-30, v1.0.6-TODO-152).
+#' full-data hurdle part on such a ridge.
 #'
 #' @references Mullahy, J. (1986). "Specification and Testing of Some
 #'   Modified Count Data Models." \emph{Journal of Econometrics}, 33(3),
 #'   341-365, \doi{10.1016/0304-4076(86)90002-3}, for the hurdle count-model
 #'   framework.
+#'
+#'   Kent, J. T. (1982). "Robust properties of likelihood ratio tests."
+#'   \emph{Biometrika}, 69(1), 19-27, \doi{10.1093/biomet/69.1.19}, and Boos,
+#'   D. D. (1992). "On generalized score tests." \emph{The American
+#'   Statistician}, 46(4), 327-333, \doi{10.1080/00031305.1992.10475921}, for
+#'   the robust tests of \code{edi_asymp(variance = "robust")}.
 #'
 #' @seealso \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for
 #'   the single-part Poisson model this class's count submodel generalizes to
@@ -109,16 +126,50 @@
 #'   Poisson-specific).
 #'
 #' @examples
-#' seq_des = DesignSeqOneByOneBernoulli$new(n = 30, response_type = 'count')
-#' for (i in 1:30) {
+#' n = 100
+#' seq_des = DesignSeqOneByOneBernoulli$new(n = n, response_type = 'count')
+#' for (i in seq_len(n)) {
 #'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 #' }
-#' seq_des$add_all_subject_responses(rpois(30, 1))
+#' y = ifelse(rbinom(n, 1, 0.35) == 1, 0L, 1L + rpois(n, 2))
+#' seq_des$add_all_subject_responses(y)
 #' \donttest{
 #' inf = InferenceCountHurdlePoisson$new(seq_des)
 #' inf$compute_estimate()
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed, from both submodels). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
+#' \mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
+#' This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
+#' multiplicative shift, so with many zeros it is a poor model of a rate change. The conditional (count-part)
+#' estimand only: under a marginal estimand \code{delta != 0} is refused. Transformed responses are refused.
+#' Under the conditional estimand \eqn{r_i} is the zero-truncated count
+#' part's score, \eqn{1\{y_i > 0\}(y_i - \hat\lambda_i / (1 -
+#' e^{-\hat\lambda_i}))} (the hurdle likelihood factorizes, so the hurdle part
+#' does not enter). Under \code{"marginal_mean_diff"} or \code{"marginal_ratio"}
+#' both parts are fitted and \eqn{r_i = (a_c / I_c) s^c_i + (a_z / I_z) s^z_i},
+#' where \eqn{s^c_i} and \eqn{s^z_i} are the count and hurdle parts' scores,
+#' \eqn{(a_c, a_z)} is the estimand's gradient in the two treatment
+#' coefficients at the null fit and \eqn{I_c}, \eqn{I_z} are the two parts'
+#' expected information at the null fit summed over all units (so the weights do
+#' not depend on the assignment). This orders the redraws like the class's own
+#' marginal estimate (to first order \eqn{a' I^{-1} S}); the hurdle likelihood
+#' factorizes, so there is no cross-part information. Both marginal estimands
+#' give the same statistic.
+#'
+#' \strong{Score CI: refused.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} raises
+#' \code{edi_unsupported_procedure_error} (reason \code{rand_score_ci_hurdle_not_supported}): under the rounded log
+#' shift the count-part score interval undercovered (0.917 at moderate means) and often ran to the search radius on
+#' zero-heavy data (DECISION-v1.1.0-TODO-300v). The score p-value is still offered; for an interval use the default
+#' randomization statistic or another procedure.
 #' @eval rd_small_sample_section("InferenceCountHurdlePoisson")
 #' @export
 InferenceCountHurdlePoisson = define_inference_class(
@@ -132,8 +183,7 @@ InferenceCountHurdlePoisson = define_inference_class(
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval"
+			"compute_estimate" 
 		),
 		private = "get_supported_estimands_impl"
 	),
@@ -154,6 +204,7 @@ InferenceCountHurdlePoisson = define_inference_class(
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @param optimization_alg Optimization algorithm. Default is dispatched via policy.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, model_formula_hurdle = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
 			super$initialize(des_obj, model_formula = model_formula, model_formula_zero = model_formula_hurdle, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default, optimization_alg = optimization_alg)
 		},
@@ -162,7 +213,7 @@ InferenceCountHurdlePoisson = define_inference_class(
 		#'   treatment log-rate coefficient from the zero-truncated count
 		#'   submodel (conditional on clearing the hurdle). Under
 		#'   \code{estimand = "marginal_mean_diff"} or \code{"marginal_ratio"}
-		#'   (set via \code{set_estimand()}), returns the g-computation
+		#'   (given by the call's \code{estimand} argument), returns the g-computation
 		#'   marginal mean difference or log-scale marginal ratio of the
 		#'   unconditional mean instead — see the class description's
 		#'   "Marginal (unconditional-mean) estimand" paragraph for the formula. A pure post-fit transform of the same cached
@@ -170,117 +221,59 @@ InferenceCountHurdlePoisson = define_inference_class(
 		#' @param estimate_only If TRUE, skip standard-error computation and cache
 		#'   only the point estimate; used by randomization and bootstrap
 		#'   resampling paths.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
-			private$shared(estimate_only = estimate_only)
-			estimand = self$get_estimand()
-			if (estimand %in% c("marginal_mean_diff", "marginal_ratio")) {
-				return(private$compute_marginal_estimand_estimate(estimand, estimate_only = estimate_only))
-			}
-			# 2026-08-23 (marginal_estimand_report.md TODO-5): re-derive the
-			# conditional beta_hat_T/s_beta_hat_T from the estimand-invariant
-			# private$cached_mod every call (same fix as ZOIB's TODO-4 and
-			# InferenceCountZeroInflatedPoisson's identical fix) so switching
-			# the estimand back to "conditional" after a marginal computation
-			# doesn't return stale marginal numbers.
-			mod = private$cached_mod
-			if (!is.null(mod)) {
-				private$cached_values$beta_hat_T = as.numeric(mod$beta_hat_T %||% mod$params[2L])[1L]
-				if (!estimate_only) {
-					ssq = mod$ssq_b_j
-					ssq = if (length(ssq) >= 1L) as.numeric(ssq)[1L] else NA_real_
-					if (is.finite(ssq) && ssq > .Machine$double.eps) {
-						private$cached_values$s_beta_hat_T = sqrt(ssq)
-						private$clear_nonestimable_state()
-					} else {
-						private$cache_nonestimable_se("model_standard_error_unavailable")
-					}
-				}
-			}
-			private$cached_values$beta_hat_T
-		},
-		#' @description Asymptotic confidence interval. Under the conditional
-		#'   estimand, the interval of the test chosen with \code{set_testing_type()}:
-		#'   score, gradient, likelihood-ratio and Bartlett-corrected
-		#'   likelihood-ratio give the same interval as the matching
-		#'   \code{compute_<type>_confidence_interval()} (before 1.0.6 every type
-		#'   returned Wald, v1.0.6-TODO-413); the default Wald interval is \code{NA},
-		#'   with the reason recorded and an \code{edi_wald_unavailable_warning}, when
-		#'   the model standard error is unavailable (no bootstrap is substituted,
-		#'   v1.0.6-TODO-380). Under a marginal estimand (Wald only), the
-		#'   delta-method interval computed by \code{compute_estimate()}. Calls
-		#'   \code{self$compute_estimate()} first (not \code{private$shared()}
-		#'   directly) so the estimand-aware cache is always current regardless
-		#'   of call order.
-		#' @param alpha The significance level (default 0.05).
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			self$compute_estimate(estimate_only = FALSE)
-			if (self$get_estimand() %in% c("marginal_mean_diff", "marginal_ratio")) {
-				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
-					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
-				}
-				return(private$count_likelihood_missing_ci(alpha))
-			}
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) {
-				return(private$count_likelihood_missing_ci(alpha))
-			}
-			# v1.0.6-TODO-413: honor set_testing_type() (this always returned Wald).
-			if (!identical(private$testing_type, "wald")) {
-				return(za_count_asymp_by_testing_type(self, private, ci = TRUE, value = alpha))
-			}
-			se = private$get_standard_error()
-			if (is.finite(se) && se > 0) {
-				private$cached_values$s_beta_hat_T = se
-			}
-			if (!is.finite(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0){
-				# v1.0.6-TODO-380: a Wald request gets Wald or NA, never the bootstrap
-				# interval this used to substitute (see edi_wald_unavailable_na()).
-				return(edi_wald_unavailable_na(self, private, alpha = alpha))
-			}
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Asymptotic two-sided p-value, dispatched exactly as
-		#'   \code{compute_asymp_confidence_interval()}; see that method's
-		#'   description for the marginal-estimand path.
-		#' @param delta The null treatment effect under the current estimand
-		#'   (default 0).
-		compute_asymp_two_sided_pval = function(delta = 0){
-			self$compute_estimate(estimate_only = FALSE)
-			if (self$get_estimand() %in% c("marginal_mean_diff", "marginal_ratio")) {
-				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
-					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
-				}
-				return(NA_real_)
-			}
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
-			# v1.0.6-TODO-413: see compute_asymp_confidence_interval().
-			if (!identical(private$testing_type, "wald")) {
-				return(za_count_asymp_by_testing_type(self, private, ci = FALSE, value = delta))
-			}
-			se = private$get_standard_error()
-			if (is.finite(se) && se > 0) {
-				private$cached_values$s_beta_hat_T = se
-			}
-			if (!is.finite(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0){
-				# v1.0.6-TODO-380: see compute_asymp_confidence_interval().
-				return(edi_wald_unavailable_na(self, private))
-			}
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
+			za_poisson_estimand_estimate(self, private, estimate_only)
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-5): the score randomization hook read by
+		# the shared compute_score_rand_pval(); see count_rand_score_zero_augmented() (both parts without w; the
+		# direction of the current estimand, plan rule 4).
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, paste0("zero_augmented|", edi_effective_estimand(private)),
+			function() count_rand_score_zero_augmented(self, private), delta),
+		# Robust (sandwich) score / LR / gradient tests by default: the model-based ones
+		# reject a true null about 17% of the time at 5% when prognostic covariates are left
+		# out (v1.1.0-TODO-174, DECISION-v1.1.0-TODO-174, owner 2026-11-26).
+		likelihood_test_variance_default = "robust",
 		za_family = function() glmmTMB::truncated_poisson(link = "log"),
 		za_description = function() "Hurdle Poisson",
 		get_supported_estimands_impl = function(){
 			c("conditional", "marginal_mean_diff", "marginal_ratio")
+		},
+		# @description Asymptotic confidence interval. Under the conditional
+		#   estimand, the interval of the test chosen with the call's test (\code{edi_asymp(test = )}):
+		#   score, gradient, likelihood-ratio and Bartlett-corrected
+		#   likelihood-ratio give the same interval as the matching
+		#   \code{compute_<type>_confidence_interval()} (before 1.0.6 every type
+		#   returned Wald); the default Wald interval is \code{NA},
+		#   with the reason recorded and an \code{edi_wald_unavailable_warning}, when
+		#   the model standard error is unavailable (no bootstrap is substituted). Under a marginal estimand (Wald only), the
+		#   delta-method interval computed by \code{compute_estimate()}. Calls
+		#   \code{self$compute_estimate()} first (not \code{private$shared()}
+		#   directly) so the estimand-aware cache is always current regardless
+		#   of call order.
+		# @param alpha The significance level (default 0.05).
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			za_poisson_estimand_ci(self, private, alpha)
+		},
+		# @description Asymptotic two-sided p-value, dispatched exactly as
+		#   \code{compute_asymp_confidence_interval()}; see that method's
+		#   description for the marginal-estimand path.
+		# @param delta The null treatment effect under the current estimand
+		#   (default 0).
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			za_poisson_estimand_pval(self, private, delta)
 		}
 	)
 )
+
 #' Hurdle Negative Binomial Regression Inference for Count Responses
 #'
 #' Fits a hurdle negative binomial regression for count responses: a binary
@@ -299,14 +292,13 @@ InferenceCountHurdlePoisson = define_inference_class(
 #' \strong{conditional on clearing the hurdle}: it is not the effect on the
 #' unconditional mean \eqn{E[Y]}, which also depends on how treatment shifts
 #' the hurdle-crossing probability. A marginal (unconditional-mean) estimand
-#' is not yet implemented for this class (see
-#' \code{marginal_estimand_report.md}). \code{likelihood_tier = "full"}:
+#' is not yet implemented for this class. \code{likelihood_tier = "full"}:
 #' Wald, gradient, and (bootstrap-calibrated) likelihood-ratio tests are
 #' available for the count submodel's treatment coefficient, and so is a
 #' score test. \strong{Jackknife inference is not supported}:
 #' delete-one refits of this two-part model with a jointly-estimated
 #' dispersion parameter are numerically unstable, so
-#' \code{compute_jackknife_estimate()} and related methods report explicit
+#' \code{edi_jackknife()} procedures and the \code{"jackknife_bc"} estimate report explicit
 #' non-estimability rather than attempting delete-one refits.
 #'
 #' \strong{Aliased count-part covariates.} The count-part coefficients are
@@ -340,7 +332,7 @@ InferenceCountHurdlePoisson = define_inference_class(
 #' then \code{NA} (reason \code{"hurdle_negbin_count_mle_not_finite"}) with one warning of class
 #' \code{edi_hurdle_count_mle_not_finite_warning} (a subclass of
 #' \code{edi_procedure_na_warning}); randomization and bootstrap refits whose data
-#' keep that pattern are \code{NA} too (v1.0.6-TODO-195).
+#' keep that pattern are \code{NA} too.
 #'
 #' \strong{Separated hurdle part.} When the logistic hurdle (zero vs. positive)
 #' part is separated (a fitted probability of a zero is numerically 0 or 1, or
@@ -350,7 +342,7 @@ InferenceCountHurdlePoisson = define_inference_class(
 #' \code{\link[EDI:InferenceCountHurdlePoisson]{InferenceCountHurdlePoisson}}. The
 #' hurdle part is fit separately from the count part, so the count-part
 #' treatment estimate does not depend on it and is kept. A hurdle part has no
-#' benign "no inflation" case, so this is always the warning (v1.0.6-TODO-218).
+#' benign "no inflation" case, so this is always the warning.
 #'
 #' @references Mullahy, J. (1986). "Specification and Testing of Some
 #'   Modified Count Data Models." \emph{Journal of Econometrics}, 33(3),
@@ -362,16 +354,40 @@ InferenceCountHurdlePoisson = define_inference_class(
 #'   generalizes to two parts.
 #'
 #' @examples
-#' seq_des = DesignSeqOneByOneBernoulli$new(n = 30, response_type = 'count')
-#' for (i in 1:30) {
+#' n = 120
+#' seq_des = DesignSeqOneByOneBernoulli$new(n = n, response_type = 'count')
+#' for (i in seq_len(n)) {
 #'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 #' }
-#' seq_des$add_all_subject_responses(rpois(30, 1))
+#' y = ifelse(rbinom(n, 1, 0.35) == 1, 0L, 1L + rnbinom(n, mu = 6, size = 2))
+#' seq_des$add_all_subject_responses(y)
 #' \donttest{
 #' inf = InferenceCountHurdleNegBin$new(seq_des, model_formula = ~ x1)
 #' inf$compute_estimate()
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed, from both submodels). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
+#' \mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
+#' This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
+#' multiplicative shift, so with many zeros it is a poor model of a rate change. The conditional (count-part)
+#' estimand only: under a marginal estimand \code{delta != 0} is refused. Transformed responses are refused.
+#' Here \eqn{r_i} is the zero-truncated NB2 count part's score at its null fit
+#' (\eqn{\theta} estimated in it), zero for \eqn{y_i = 0}; the hurdle part does
+#' not enter (the likelihood factorizes).
+#'
+#' \strong{Score CI: refused.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} raises
+#' \code{edi_unsupported_procedure_error} (reason \code{rand_score_ci_hurdle_not_supported}): under the rounded log
+#' shift the count-part score interval undercovered (0.917 at moderate means) and often ran to the search radius on
+#' zero-heavy data (DECISION-v1.1.0-TODO-300v). The score p-value is still offered; for an interval use the default
+#' randomization statistic or another procedure.
 #' @eval rd_small_sample_section("InferenceCountHurdleNegBin")
 #' @export
 InferenceCountHurdleNegBin = define_inference_class(
@@ -388,23 +404,34 @@ InferenceCountHurdleNegBin = define_inference_class(
 	metadata = list(likelihood_tier = "full", response_types = "count"),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights", "compute_rand_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_wald_two_sided_pval", "compute_wald_confidence_interval",
-			"compute_score_two_sided_pval", "compute_score_confidence_interval",
-			"compute_lik_ratio_two_sided_pval", "compute_lik_ratio_confidence_interval",
-			"compute_gradient_two_sided_pval", "compute_gradient_confidence_interval",
-			"compute_lik_ratio_bootstrap_two_sided_pval", "compute_lik_ratio_bootstrap_confidence_interval",
-			"compute_jackknife_estimate", "compute_jackknife_bias_estimate",
-			"compute_jackknife_std_error", "compute_jackknife_wald_two_sided_pval",
-			"compute_jackknife_wald_confidence_interval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights" 
 		),
 		private = c(
-			"cached_mod", "cached_vc_params", "supports_likelihood_tests", "supports_lik_ratio_param_bootstrap",
+			"check_testing_type_private",
+			"compute_asymp_two_sided_pval_private",
+			"compute_wald_confidence_interval_private",
+			"compute_score_confidence_interval_private",
+			"compute_lik_ratio_confidence_interval_private",
+			"compute_gradient_confidence_interval_private",
+			"compute_lik_ratio_bootstrap_confidence_interval_private",
+			"estimate_type_jackknife_bias",
+			"compute_jackknife_wald_two_sided_pval_private",
+			"compute_rand_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_wald_two_sided_pval_private",
+			"compute_score_two_sided_pval_private",
+			"compute_lik_ratio_two_sided_pval_private",
+			"compute_gradient_two_sided_pval_private",
+			"compute_lik_ratio_bootstrap_two_sided_pval_private",
+			"estimate_type_jackknife_bc",
+			"compute_jackknife_std_error_private",
+			"compute_jackknife_wald_confidence_interval_private",
+			"cached_mod", "cached_vc_params", "supports_likelihood_tests", "supports_fisher_information", "supports_lik_ratio_param_bootstrap",
 			"simulate_under_lik_null", "get_likelihood_test_spec",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
+			"jackknife_always_nonestimable",
 			"supports_reusable_bootstrap_worker", "create_bootstrap_worker_state",
 			"load_bootstrap_sample_into_worker", "compute_bootstrap_worker_estimate",
 			"get_supported_testing_types_impl",
@@ -432,9 +459,9 @@ InferenceCountHurdleNegBin = define_inference_class(
 		#'   (zero vs. positive) probability on the treatment only.
 		#' @param verbose A flag indicating whether messages should be displayed.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, model_formula_hurdle = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "count")
 				assertFormula(model_formula_hurdle, null.ok = TRUE)
 			}
 			edi_refuse_formula_offset(model_formula_hurdle, context = "model_formula_hurdle")
@@ -450,72 +477,6 @@ InferenceCountHurdleNegBin = define_inference_class(
 			}
 			private$model_formula_hurdle = model_formula_hurdle
 		},
-		#' @description Compute the hurdle negative-binomial asymptotic confidence
-		#'   interval for the treatment coefficient by the test chosen with
-		#'   \code{set_testing_type()} (Wald by default; the other types give the same
-		#'   interval as the matching \code{compute_<type>_confidence_interval()},
-		#'   v1.0.6-TODO-413), using the shared count-likelihood semantics documented in
-		#'   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
-		#' @param alpha The significance level (default 0.05).
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) {
-				return(private$count_likelihood_missing_ci(alpha))
-			}
-			# v1.0.6-TODO-413: honor set_testing_type() (this always returned Wald).
-			if (!identical(private$testing_type, "wald")) {
-				return(za_count_asymp_by_testing_type(self, private, ci = TRUE, value = alpha))
-			}
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Compute the hurdle negative-binomial asymptotic two-sided
-		#'   p-value for the treatment coefficient by the test chosen with
-		#'   \code{set_testing_type()} (Wald by default; the other types give the same
-		#'   p-value as the matching \code{compute_<type>_two_sided_pval()},
-		#'   v1.0.6-TODO-413); see
-		#'   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
-		#' @param delta The null treatment effect (default 0).
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
-			# v1.0.6-TODO-413: see compute_asymp_confidence_interval().
-			if (!identical(private$testing_type, "wald")) {
-				return(za_count_asymp_by_testing_type(self, private, ci = FALSE, value = delta))
-			}
-			private$shared()
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-		},
-		#' @description Gradient test of \eqn{H_0: \beta_T = \code{delta}} on the
-		#'   truncated count submodel's treatment coefficient (a score-test variant
-		#'   using the observed rather than expected information); see
-		#'   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}
-		#'   for the shared likelihood-test dispatch.
-		#' @param delta The null treatment effect (default 0).
-		compute_gradient_two_sided_pval = function(delta = 0){
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
-			private$compute_likelihood_test_two_sided_pval(delta = delta, testing_type = "gradient")
-		},
-		#' @description Compute the hurdle negative-binomial gradient-test confidence
-		#'   interval by inverting the gradient test, whatever testing type is
-		#'   configured (before 1.0.6 it inverted the configured type, so by default
-		#'   it returned the Wald interval; v1.0.6-TODO-413). See
-		#'   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}
-		#'   for related score, likelihood-ratio, and gradient methods.
-		#' @param alpha The significance level (default 0.05).
-		compute_gradient_confidence_interval = function(alpha = 0.05){
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) {
-				return(private$count_likelihood_missing_ci(alpha))
-			}
-			# v1.0.6-TODO-413: name the test. Without it the inversion used the
-			# configured testing type (Wald by default), so this returned the Wald
-			# interval unless set_testing_type("gradient") had been called.
-			private$invert_test_pval_confidence_interval(alpha, testing_type = "gradient")
-		},
 		#' @description Refits the hurdle negative-binomial model with subject/
 		#'   block-level weights (Bayesian-bootstrap or nonparametric-bootstrap draw
 		#'   weights, expanded to row level via
@@ -530,6 +491,11 @@ InferenceCountHurdleNegBin = define_inference_class(
 		#'   nonestimable and returns \code{NA}.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @return The reweighted treatment log-rate-ratio estimate from the count submodel, a numeric
+		#'   scalar, or \code{NA_real_} when the weighted design is unusable, the count treatment effect is not
+		#'   identified or has no finite maximum-likelihood value, or the weighted \pkg{glmmTMB} fit fails (the
+		#'   reason is cached as nonestimable). Errors if \pkg{glmmTMB} is not installed. No standard error is
+		#'   computed.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			if (!check_package_installed("glmmTMB")) {
 				stop(class(self)[1], " weighted bootstrap estimation requires package 'glmmTMB'.")
@@ -541,15 +507,15 @@ InferenceCountHurdleNegBin = define_inference_class(
 				private$cache_nonestimable_estimate("hurdle_negbin_weighted_design_unusable")
 				return(NA_real_)
 			}
-			# v1.0.6-TODO-195 (2): same aliased-column drop as the full fit, on the
+			# v1.0.6-TODO-140 (2): same aliased-column drop as the full fit, on the
 			# rows with positive weight.
 			X_fit = edi_zero_augmented_drop_aliased_count_cols(self, private, X_fit, weights = row_weights)
-			# v1.0.6-TODO-186: see zero_augmented_count_treatment_identified().
+			# v1.0.6-TODO-132: see zero_augmented_count_treatment_identified().
 			if (!zero_augmented_count_treatment_identified(X_fit, private$y, 2L, weights = row_weights)) {
 				private$cache_nonestimable_estimate("hurdle_negbin_count_treatment_unidentified")
 				return(NA_real_)
 			}
-			# v1.0.6-TODO-195 (3): no finite count-part treatment MLE on the rows with
+			# v1.0.6-TODO-140 (3): no finite count-part treatment MLE on the rows with
 			# positive weight.
 			if (zero_augmented_count_mle_infinite(X_fit, private$y, 2L, weights = row_weights)) {
 				private$cache_nonestimable_estimate("hurdle_negbin_count_mle_not_finite")
@@ -565,7 +531,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 						data = dat,
 						weights = row_weights,
 						# One TMB thread: a thread-split likelihood sum changes the fit with
-						# set_num_cores() (v1.0.6-TODO-62); EDI parallelizes the replicates itself.
+						# set_num_cores() (v1.0.6-TODO-26); EDI parallelizes the replicates itself.
 						control = glmmTMB::glmmTMBControl(parallel = 1L)
 					)
 				)),
@@ -587,53 +553,21 @@ InferenceCountHurdleNegBin = define_inference_class(
 			private$cached_values$s_beta_hat_T = NA_real_
 			private$cached_values$df = NA_real_
 			private$cached_values$full_coefficients = cond_coef
+			private$cached_values$summary_table = NULL
 			private$cached_values$beta_hat_T
-		},
-		#' @description Hurdle negative-binomial delete-one refits are unstable for
-		#'   jackknife inference; report explicit non-estimability.
-		#' @param unit Deletion unit. Default \code{"auto"}.
-		compute_jackknife_estimate = function(unit = "auto"){
-			private$signal_unsupported_procedure("hurdle_negbin_jackknife_not_supported")
-			NA_real_
-		},
-		#' @description Report that the jackknife bias estimate is unavailable for
-		#'   hurdle negative-binomial fits because delete-one refits are unstable; see
-		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-		#'   jackknife contract.
-		#' @param unit Deletion unit. Default \code{"auto"}.
-		compute_jackknife_bias_estimate = function(unit = "auto"){
-			private$signal_unsupported_procedure("hurdle_negbin_jackknife_not_supported")
-			NA_real_
-		},
-		#' @description Report that the jackknife standard error is unavailable for
-		#'   hurdle negative-binomial fits because delete-one refits are unstable; see
-		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-		#'   jackknife contract.
-		#' @param unit Deletion unit. Default \code{"auto"}.
-		compute_jackknife_std_error = function(unit = "auto"){
-			private$signal_unsupported_procedure("hurdle_negbin_jackknife_not_supported")
-			NA_real_
-		},
-		#' @description Reports that jackknife-Wald p-values are unavailable here; see
-		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-		#' @param delta Null treatment-effect value. Default 0.
-		#' @param unit Deletion unit. Default \code{"auto"}.
-		compute_jackknife_wald_two_sided_pval = function(delta = 0, unit = "auto"){
-			private$signal_unsupported_procedure("hurdle_negbin_jackknife_not_supported")
-			NA_real_
-		},
-		#' @description Reports that jackknife-Wald intervals are unavailable here; see
-		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-		#' @param alpha Significance level. Default 0.05.
-		#' @param unit Deletion unit. Default \code{"auto"}.
-		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
-			private$signal_unsupported_procedure("hurdle_negbin_jackknife_not_supported")
-			ci = c(NA_real_, NA_real_)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
-			ci
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-5): the score randomization hook read by
+		# the shared compute_score_rand_pval(): the zero-truncated NB2 count part's beta_T score at its null fit
+		# (count_rand_score_hurdle_negbin()).
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, "hurdle_negbin", function() count_rand_score_hurdle_negbin(private), delta),
+		# Delete-1 refits are unstable for this model, so every jackknife method
+		# above reports unsupported for every dataset: a per-class constant (see
+		# InferenceJackknife). Read by run_all_inference() (no doomed "jackknife"
+		# task) and by get_supported_estimate_types() (no "jackknife_bc").
+		# v1.1.0-TODO-5, 2026-12-02.
+		jackknife_always_nonestimable = function() TRUE,
 		supports_reusable_bootstrap_worker = function(){
 			FALSE
 		},
@@ -647,13 +581,13 @@ InferenceCountHurdleNegBin = define_inference_class(
 			X_f = private$build_component_matrix(private$model_formula, private$best_X_colnames, treatment_name = "treatment")
 			X_hurdle = private$build_component_matrix(private$model_formula_hurdle, private$best_hurdle_X_colnames, treatment_name = "treatment")
 			if (is.null(X_f) || is.null(X_hurdle)) return(NA_real_)
-			# v1.0.6-TODO-195 (2): same aliased-column drop as the full fit.
+			# v1.0.6-TODO-140 (2): same aliased-column drop as the full fit.
 			X_f = edi_zero_augmented_drop_aliased_count_cols(self, private, X_f)
-			# v1.0.6-TODO-186: see zero_augmented_count_treatment_identified().
+			# v1.0.6-TODO-132: see zero_augmented_count_treatment_identified().
 			if (!zero_augmented_count_treatment_identified(X_f, private$y, 2L)) return(NA_real_)
-			# v1.0.6-TODO-195 (3): no finite count-part treatment MLE.
+			# v1.0.6-TODO-140 (3): no finite count-part treatment MLE.
 			if (zero_augmented_count_mle_infinite(X_f, private$y, 2L)) return(NA_real_)
-			# v1.0.6-TODO-195 (4): see edi_check_count_kernel_inputs().
+			# v1.0.6-TODO-140 (4): see edi_check_count_kernel_inputs().
 			if (!isTRUE(tryCatch(edi_check_count_kernel_inputs("fast_hurdle_negbin_cpp", X_f, private$y, X_hurdle, X2_name = "X_hurdle"),
 				error = function(e) FALSE))) return(NA_real_)
 			n_params = ncol(X_f) + 1L
@@ -707,42 +641,19 @@ InferenceCountHurdleNegBin = define_inference_class(
 			stats::as.formula(paste(response, "~", rhs))
 		},
 		build_component_matrix = function(model_formula, selected_colnames = NULL, treatment_name = "treatment"){
-			if (is.null(selected_colnames)) {
-				if (identical(model_formula, ~ .)) {
-					X_cov = private$get_X()
-				} else {
-					X_imp = private$des_obj$get_X_imp()
-					X_cov = if (is.null(X_imp)) matrix(NA_real_, nrow = private$n, ncol = 0) else edi_drop_perfect_predictor_cols(private, create_model_matrix_from_features(model_formula, X_imp))  # v1.0.6-TODO-158
-				}
-			} else {
-				if (identical(model_formula, ~ .)) {
-					X_cov_all = private$get_X()
-				} else {
-					X_imp = private$des_obj$get_X_imp()
-					X_cov_all = if (is.null(X_imp)) matrix(NA_real_, nrow = private$n, ncol = 0) else edi_drop_perfect_predictor_cols(private, create_model_matrix_from_features(model_formula, X_imp))  # v1.0.6-TODO-158
-				}
-				X_cov = if (is.null(X_cov_all) || !length(selected_colnames)) matrix(NA_real_, nrow = private$n, ncol = 0) else as.matrix(X_cov_all[, intersect(selected_colnames, colnames(X_cov_all)), drop = FALSE])
-			}
-			if (is.null(X_cov) || ncol(as.matrix(X_cov)) == 0L) {
-				X_fit = cbind(1, private$w)
-				colnames(X_fit) = c("(Intercept)", treatment_name)
-				return(X_fit)
-			}
-			X_fit = cbind(1, private$w, as.matrix(X_cov))
-			colnames(X_fit)[1:2] = c("(Intercept)", treatment_name)
-			X_fit
+			edi_build_component_matrix(private, model_formula, selected_colnames, treatment_name)
 		},
 		predictors_df = function(){
 			data.frame(w = private$w)
 		},
 		try_hurdle_negbin_fit = function(X_f, X_hurdle, j_t, estimate_only = FALSE){
-			# v1.0.6-TODO-195 (4): see edi_check_count_kernel_inputs().
+			# v1.0.6-TODO-140 (4): see edi_check_count_kernel_inputs().
 			if (!isTRUE(tryCatch(edi_check_count_kernel_inputs("fast_hurdle_negbin_cpp", X_f, private$y, X_hurdle, X2_name = "X_hurdle"),
 				error = function(e) FALSE))) return(NULL)
 			n_params = ncol(X_f) + 1L
 			warm_start_params = private$get_fit_warm_start_for_length("params", n_params)
 			warm_fisher = private$get_fit_warm_start_fisher(n_params)
-			# v1.0.6-TODO-411: a warm start at the Poisson limit (log theta past the boundary, e.g.
+			# v1.0.6-TODO-229: a warm start at the Poisson limit (log theta past the boundary, e.g.
 			# theta ~ 1e8 from the previous fit) leaves the count optimizer where the observed
 			# information is numerically meaningless, so its Newton-decrement finish fell back to the
 			# expected-information series on every iteration: one refit in a randomization-CI bound
@@ -783,6 +694,12 @@ InferenceCountHurdleNegBin = define_inference_class(
 			list(mod = mod, b = b, ssq = ssq, j = j_t, X = X_f, X_hurdle = X_hurdle)
 		},
 		supports_likelihood_tests = function(){
+			TRUE
+		},
+		# DECISION-v1.1.0-TODO-311a: the score test's "auto" information is the expected information
+		# of the truncated NB count part (get_likelihood_test_spec()$fisher_information); Wald SEs stay
+		# on the observed information.
+		supports_fisher_information = function(){
 			TRUE
 		},
 		supports_lik_ratio_param_bootstrap_confidence_interval = function(){
@@ -894,8 +811,13 @@ InferenceCountHurdleNegBin = define_inference_class(
 				observed_information = function(fit){
 					boundary_information(fit, fit$observed_information %||% -get_hurdle_negbin_count_hessian_cpp(X_fit, y, as.numeric(fit$params %||% c(as.numeric(fit$b), log(as.numeric(fit$theta_hat))))))
 				},
+				# DECISION-v1.1.0-TODO-311a: the expected information of the zero-truncated NB count
+				# part at the fit's parameters (the C++ fit's `expected_information`), which the score
+				# test and score CI use by default ("auto" -> "fisher", supports_fisher_information()).
+				# Wald SEs stay on the observed information. NULL when the kernel predates the field.
 				fisher_information = function(fit){
-					boundary_information(fit, fit$fisher_information %||% fit$information %||% fit$observed_information %||% -get_hurdle_negbin_count_hessian_cpp(X_fit, y, as.numeric(fit$params %||% c(as.numeric(fit$b), log(as.numeric(fit$theta_hat))))))
+					info = fit[["expected_information"]]
+					if (is.null(info)) NULL else boundary_information(fit, info)
 				},
 				information = function(fit){
 					boundary_information(fit, fit$information %||% fit$fisher_information %||% fit$observed_information %||% -get_hurdle_negbin_count_hessian_cpp(X_fit, y, as.numeric(fit$params %||% c(as.numeric(fit$b), log(as.numeric(fit$theta_hat))))))
@@ -931,7 +853,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 			} else {
 				X_hurdle = private$build_component_matrix(private$model_formula_hurdle, private$best_hurdle_X_colnames, treatment_name = "treatment")
 			}
-			# v1.0.6-TODO-195 (2): drop count-part covariates aliased on the positive
+			# v1.0.6-TODO-140 (2): drop count-part covariates aliased on the positive
 			# rows, as glm does (warns once, never inside resampling); j_treat stays 2.
 			if (isTRUE(private$harden) && identical(as.integer(j_treat), 2L)) {
 				aliased = zero_augmented_drop_aliased_count_cols(X_fit, private$y, j_treat = 2L)
@@ -941,7 +863,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 					edi_warn_covariate_dropped_once(self, private, aliased$dropped, "aliased_on_positive_rows")
 				}
 			}
-			# v1.0.6-TODO-195 (3): when one arm's positive counts all equal 1 the
+			# v1.0.6-TODO-140 (3): when one arm's positive counts all equal 1 the
 			# zero-truncated count part has no finite treatment MLE, whatever the
 			# covariates (so no treatment-only fallback): NA with a recorded reason and
 			# one edi_procedure_na_warning (silent inside resampling).
@@ -951,27 +873,31 @@ InferenceCountHurdleNegBin = define_inference_class(
 				edi_warn_hurdle_count_mle_not_finite(self, private, inf_arms, reason = "hurdle_negbin_count_mle_not_finite")
 				return(NULL)
 			}
-			# v1.0.6-TODO-186: skip the fit when the positive rows do not identify the
+			# v1.0.6-TODO-132: skip the fit when the positive rows do not identify the
 			# count-part treatment coefficient (see zero_augmented_count_treatment_identified()).
-			fit = if (zero_augmented_count_treatment_identified(X_fit, private$y, j_treat)) {
+			identified = zero_augmented_count_treatment_identified(X_fit, private$y, j_treat)
+			fit = if (identified) {
 				private$try_hurdle_negbin_fit(X_fit, X_hurdle, j_treat, estimate_only = estimate_only)
 			} else NULL
 			if (private$harden && is.null(fit) && ncol(X_fit) > 2L){
 				X_treat_only = X_fit[, 1:2, drop = FALSE]
 				X_hurdle_treat_only = X_hurdle[, 1:2, drop = FALSE]
-				fit = if (zero_augmented_count_treatment_identified(X_treat_only, private$y, 2L)) {
+				identified = zero_augmented_count_treatment_identified(X_treat_only, private$y, 2L)
+				fit = if (identified) {
 					private$try_hurdle_negbin_fit(X_treat_only, X_hurdle_treat_only, 2L, estimate_only = estimate_only)
 				} else NULL
 				reduced = list(X = X_treat_only, keep = 1:2, j_treat = 2L)
 			}
 			if (is.null(fit)){
-				private$cache_nonestimable_estimate("hurdle_negbin_fit_unavailable")
+				# v1.0.7-TODO-235: name the cause (the positive counts do not identify the count-part
+				# treatment effect, e.g. one arm has no positive counts) rather than a generic failure.
+				private$cache_nonestimable_estimate(if (identified) "hurdle_negbin_fit_unavailable" else "hurdle_negbin_count_treatment_unidentified")
 				return(NULL)
 			}
-			
+
 			private$clear_nonestimable_state()
 			private$cached_values$count_likelihood_context = list(X = fit$X, X_hurdle = fit$X_hurdle, j_treat = fit$j)
-			
+
 			out = list(
 				mod = fit$mod,
 				beta_hat_T = fit$b[fit$j],
@@ -979,7 +905,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 				params = c(as.numeric(fit$b), log(as.numeric(fit$mod$theta_hat))),
 				fisher_information = fit$mod$fisher_information
 			)
-			
+
 			# Cache extra values for this specific class
 			b_full = rep(NA_real_, ncol(X_full))
 			b_full[reduced$keep] = fit$b
@@ -987,10 +913,16 @@ InferenceCountHurdleNegBin = define_inference_class(
 			private$cached_values$full_coefficients = b_full
 			private$cached_values$theta_hat = as.numeric(fit$mod$theta_hat)
 			private$cached_values$hurdle_coefficients = fit$mod$hurdle_b
+			# v1.0.7-TODO-137: the coefficient table get_summary() prints, with the
+			# same conditional: / hurdle: row labels as InferenceCountHurdlePoisson
+			# (treatment row "w"). Built before the separation flag below, which NAs
+			# the hurdle: rows of a separated hurdle part.
+			private$cached_values$summary_table = if (estimate_only) NULL else
+				hurdle_negbin_summary_table(fit, X_full, reduced$keep)
 			log_th = log(as.numeric(fit$mod$theta_hat))
 			if (isTRUE(is.finite(log_th))) private$cached_vc_params = log_th
-			# v1.0.6-TODO-218 (2): the same zero-part separation flag as the other
-			# zero-augmented classes (v1.0.6-TODO-152). The hurdle part is a logistic
+			# v1.0.6-TODO-159 (2): the same zero-part separation flag as the other
+			# zero-augmented classes (v1.0.6-TODO-103). The hurdle part is a logistic
 			# regression of 1(y > 0) fit on its own, so its information block is
 			# X_h' diag(p (1 - p)) X_h. A hurdle part has no "no inflation" case:
 			# separation always gives the edi_zero_part_separation_warning. The
@@ -1006,7 +938,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 					fit = list(params = c(rep(0, ncol(fit$X)), hurdle_b)),
 					X_fit = fit$X, Xzi_fit = X_h, is_hurdle = TRUE, zero_info = info_h)
 			}
-			
+
 			out
 		},
 		get_standard_error = function(){
@@ -1054,7 +986,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 			b_j = as.numeric(full_res$b[j])
 			if (!is.finite(b_j)) return(NULL)
 			warm_fisher = full_res$fisher_information
-			# v1.0.6-TODO-186 / -195 (3): see the matching block in the zero-augmented
+			# v1.0.6-TODO-132 / v1.0.6-TODO-140 (3): see the matching block in the zero-augmented
 			# Poisson simulate_under_lik_null(): the estimate replicate reads b[j] and
 			# counts NA as a failed refit; the LR replicate uses only the two nlls.
 			if (!zero_augmented_count_treatment_identified(X_pos, y_pos_obs, j_treat = j) ||
@@ -1079,15 +1011,183 @@ InferenceCountHurdleNegBin = define_inference_class(
 				},
 				neg_loglik = function(fit){ as.numeric(fit$neg_loglik %||% fit$neg_ll) }
 			)
+		},
+		# @description Compute the hurdle negative-binomial asymptotic confidence
+		#   interval for the treatment coefficient by the test chosen with
+		#   the call's test (\code{edi_asymp(test = )}) (Wald by default; the other types give the same
+		#   interval as the matching \code{compute_<type>_confidence_interval()}), using the shared count-likelihood semantics documented in
+		#   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
+		# @param alpha The significance level (default 0.05).
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			if (private$mark_count_likelihood_block_asymp_nonestimable()) {
+				return(private$count_likelihood_missing_ci(alpha))
+			}
+			# v1.0.6-TODO-230: honor edi_asymp(test = ) (this always returned Wald).
+			if (!identical(edi_call_testing_type(private), "wald")) {
+				return(za_count_asymp_by_testing_type(self, private, ci = TRUE, value = alpha))
+			}
+			private$shared()
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Compute the hurdle negative-binomial asymptotic two-sided
+		#   p-value for the treatment coefficient by the test chosen with
+		#   the call's test (\code{edi_asymp(test = )}) (Wald by default; the other types give the same
+		#   p-value as the matching \code{compute_<type>_two_sided_pval()}); see
+		#   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
+		# @param delta The null treatment effect (default 0).
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
+			# v1.0.6-TODO-230: see compute_asymp_confidence_interval().
+			if (!identical(edi_call_testing_type(private), "wald")) {
+				return(za_count_asymp_by_testing_type(self, private, ci = FALSE, value = delta))
+			}
+			private$shared()
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+		},
+		# @description Gradient test of \eqn{H_0: \beta_T = \code{delta}} on the
+		#   truncated count submodel's treatment coefficient (a score-test variant
+		#   using the observed rather than expected information); see
+		#   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}
+		#   for the shared likelihood-test dispatch.
+		# @param delta The null treatment effect (default 0).
+		# @template return-asymp-two-sided-pval
+		compute_gradient_two_sided_pval_private = function(delta = 0){
+			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
+			private$compute_likelihood_test_two_sided_pval(delta = delta, testing_type = "gradient")
+		},
+		# @description Compute the hurdle negative-binomial gradient-test confidence
+		#   interval by inverting the gradient test, whatever testing type is
+		#   configured (before 1.0.6 it inverted the configured type, so by default
+		#   it returned the Wald interval). See
+		#   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}
+		#   for related score, likelihood-ratio, and gradient methods.
+		# @param alpha The significance level (default 0.05).
+		# @template return-asymp-confidence-interval
+		compute_gradient_confidence_interval_private = function(alpha = 0.05){
+			if (private$mark_count_likelihood_block_asymp_nonestimable()) {
+				return(private$count_likelihood_missing_ci(alpha))
+			}
+			# v1.0.6-TODO-230: name the test. Without it the inversion used the
+			# configured testing type (Wald by default), so this returned the Wald
+			# interval unless edi_asymp(test = "gradient") had been called.
+			private$invert_test_pval_confidence_interval(alpha, testing_type = "gradient")
+		},
+		# @description Hurdle negative-binomial delete-one refits are unstable for
+		#   jackknife inference, so this class does not support it.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		# @return Does not return: this class never supports the jackknife (declared in the
+		#   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
+		estimate_type_jackknife_bc = function(unit = "auto"){
+			edi_stop_unsupported_procedure(self, "jackknife")
+		},
+		# @description Report that the jackknife bias estimate is unavailable for
+		#   hurdle negative-binomial fits because delete-one refits are unstable; see
+		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
+		#   jackknife contract.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		# @return Does not return: this class never supports the jackknife (declared in the
+		#   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
+		estimate_type_jackknife_bias = function(unit = "auto"){
+			edi_stop_unsupported_procedure(self, "jackknife")
+		},
+		# @description Report that the jackknife standard error is unavailable for
+		#   hurdle negative-binomial fits because delete-one refits are unstable; see
+		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
+		#   jackknife contract.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		# @return Does not return: this class never supports the jackknife (declared in the
+		#   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
+		compute_jackknife_std_error_private = function(unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_std_error")
+			edi_stop_unsupported_procedure(self, "jackknife")
+		},
+		# @description Reports that jackknife-Wald p-values are unavailable here; see
+		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
+		# @param delta Null treatment-effect value. Default 0.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		# @return Does not return: this class never supports the jackknife (declared in the
+		#   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
+		compute_jackknife_wald_two_sided_pval_private = function(delta = 0, unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
+			edi_stop_unsupported_procedure(self, "jackknife")
+		},
+		# @description Reports that jackknife-Wald intervals are unavailable here; see
+		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
+		# @param alpha Significance level. Default 0.05.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		# @return Does not return: this class never supports the jackknife (declared in the
+		#   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
+		compute_jackknife_wald_confidence_interval_private = function(alpha = 0.05, unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
+			edi_stop_unsupported_procedure(self, "jackknife")
 		}
 	)
 )
+
+# v1.0.7-TODO-137: get_summary()'s coefficient table for InferenceCountHurdleNegBin, labelled
+# as InferenceCountHurdlePoisson's (conditional:<name> for the zero-truncated count part,
+# hurdle:<name> for the logistic hurdle part, treatment row "w"; count columns dropped from
+# the fit are NA rows). Count SEs are from the inverse of the count part's observed
+# information (dispersion included), the hurdle SEs from the inverse of the hurdle part's
+# Fisher information; the treatment row's SE is exactly the Wald SE (sqrt(fit$ssq)), so the
+# table agrees with the Wald CI and p-value. The hurdle coefficients keep this class's
+# documented parameterization, P(Y > 0) = logit^{-1}(X^h gamma^h).
+hurdle_negbin_summary_table = function(fit, X_full, keep) {
+	mod = fit$mod
+	p = length(fit$b)
+	safe_inv_se = function(info, k) {
+		vc = tryCatch(solve(as.matrix(info)), error = function(e) NULL)
+		if (is.null(vc) || nrow(vc) < k) return(rep(NA_real_, k))
+		d = diag(vc)[seq_len(k)]
+		ifelse(is.finite(d) & d > 0, sqrt(d), NA_real_)
+	}
+	label = function(nm) ifelse(nm == "treatment", "w", nm)
+	cond_names = colnames(X_full)
+	cond_est = rep(NA_real_, length(cond_names))
+	cond_se = rep(NA_real_, length(cond_names))
+	cond_est[keep] = as.numeric(fit$b)
+	cond_se[keep] = safe_inv_se(mod$observed_information %||% mod$fisher_information, p)
+	j_full = keep[fit$j]
+	ssq = suppressWarnings(as.numeric(fit$ssq)[1L])
+	cond_se[j_full] = if (is.finite(ssq) && ssq > 0) sqrt(ssq) else NA_real_
+	hurdle_b = as.numeric(mod$hurdle_b)
+	hurdle_names = colnames(fit$X_hurdle)
+	if (length(hurdle_b) != length(hurdle_names)) {
+		hurdle_b = numeric(0)
+		hurdle_names = character(0)
+	}
+	hurdle_se = if (length(hurdle_b) && !is.null(mod$hurdle_fisher_information)) {
+		safe_inv_se(mod$hurdle_fisher_information, length(hurdle_b))
+	} else rep(NA_real_, length(hurdle_b))
+	est = c(cond_est, hurdle_b)
+	se = c(cond_se, hurdle_se)
+	tab = matrix(NA_real_, nrow = length(est), ncol = 4L, dimnames = list(
+		c(paste0("conditional:", label(cond_names)), paste0("hurdle:", label(hurdle_names))),
+		c("Value", "Std. Error", "z value", "Pr(>|z|)")
+	))
+	tab[, 1L] = est
+	tab[, 2L] = se
+	ok = is.finite(est) & is.finite(se) & se > 0
+	tab[ok, 3L] = est[ok] / se[ok]
+	tab[ok, 4L] = 2 * stats::pnorm(-abs(tab[ok, 3L]))
+	tab
+}
 
 # kNegBinPoissonBoundaryLogTheta in src/_negbin_boundary_convergence.h: from theta = 1e4 on, a
 # negative-binomial dispersion is treated as at its Poisson limit.
 HURDLE_NEGBIN_POISSON_BOUNDARY_LOG_THETA = log(1e4)
 
-# v1.0.6-TODO-425: the zero-truncated negative-binomial count part of a hurdle fit on
+# v1.0.6-TODO-232: the zero-truncated negative-binomial count part of a hurdle fit on
 # Poisson-like counts can stop at an enormous theta (1e7 to 1e15, depending on the platform's
 # floating point) with converged = TRUE but dispersion_at_poisson_boundary = FALSE. At such a
 # theta the C++ observed information is numerically meaningless (entries ~1e26, negative

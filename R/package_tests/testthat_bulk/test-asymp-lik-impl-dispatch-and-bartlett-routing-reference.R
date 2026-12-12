@@ -12,13 +12,13 @@ lk_fx <- function(n = 60L, seed = 2L) {
 	des$add_all_subjects_to_experiment(data.frame(x = rnorm(n))); des$assign_w_to_all_subjects()
 	w <- des$get_w(); des$add_all_subject_responses(rbinom(n, 1, plogis(0.4 * w)))
 	inf <- InferenceIncidLogRegr$new(des, verbose = FALSE)
-	list(inf = inf, p = inf$.__enclos_env__$private)
+	list(inf = inf, p = inf$.__enclos_env__$private, des = des)
 }
 
 recorded <- function(f) {
 	log <- new.env(); log$calls <- list()
 	rec <- function(name, ret) { force(name); force(ret); function(...) { log$calls[[length(log$calls) + 1L]] <- c(list(fn = name), list(...)); ret } }
-	for (nm in c("compute_likelihood_test_two_sided_pval", "invert_test_pval_confidence_interval", "invert_gradient_ci_uniroot", "invert_lik_ratio_ci_newton")) {
+	for (nm in c("compute_likelihood_test_two_sided_pval", "invert_test_pval_confidence_interval", "invert_gradient_ci_bisection", "invert_lik_ratio_ci_newton")) {
 		unlockBinding(nm, f$p)
 		assign(nm, rec(nm, if (grepl("pval$", nm)) 0.123 else c(-1, 1)), envir = f$p)
 	}
@@ -49,7 +49,7 @@ test_that("interval implementations route to the inversion worker matching their
 	f$p$compute_lik_ratio_bartlett_approx_confidence_interval_impl(0.1, B = 55)
 	f$p$compute_lik_ratio_bartlett_exact_confidence_interval_impl(0.1)
 	fns <- vapply(log$calls, function(cl) cl$fn, character(1))
-	expect_equal(fns, c("invert_test_pval_confidence_interval", "invert_gradient_ci_uniroot", "invert_lik_ratio_ci_newton",
+	expect_equal(fns, c("invert_test_pval_confidence_interval", "invert_gradient_ci_bisection", "invert_lik_ratio_ci_newton",
 		"invert_test_pval_confidence_interval", "invert_test_pval_confidence_interval"))
 	expect_equal(log$calls[[1]]$testing_type, "score")
 	expect_equal(log$calls[[4]]$testing_type, "lik_ratio_bartlett_approx"); expect_equal(log$calls[[4]]$bartlett_B, 55)
@@ -92,3 +92,4 @@ test_that("without any Bartlett support both combined entry points stop with the
 	}
 	expect_warning(f$p$warn_bartlett_B_ignored_by_exact(), "InferenceIncidLogRegr has an exact Bartlett correction factor")
 })
+

@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-306 (docs-scenarios factorial F7, also ds-incidence-44883784401-f4): when an arm has no
+# v1.0.6-TODO-191 (docs-scenarios factorial F7, also ds-incidence-44883784401-f4): when an arm has no
 # events the exact-Fisher conditional MLE is infinite; compute_estimate() returned a bare NA with no
 # warning. It now warns once (edi_procedure_na_warning, reason exact_fisher_conditional_mle_infinite),
 # naming the empty arm; the exact CI and p-value are unchanged.
@@ -38,10 +38,11 @@ test_that("an arm with no events gives one classed warning naming it; exact CI a
 		withCallingHandlers(fe$compute_estimate(), edi_procedure_na_warning = function(w) {
 			n_warn <<- n_warn + 1L; invokeRestart("muffleWarning")
 		})
-		expect_identical(n_warn, 0L, info = design)
-		p = fe$compute_exact_two_sided_pval_for_treatment_effect()
+		# DECISION-v1.0.7-TODO-234 (a): the infinite-MLE warning fires on every call, once per call (was once per object).
+		expect_identical(n_warn, 1L, info = design)
+		p = fe$compute_pval(procedure = edi_exact())
 		expect_true(is.finite(p) && p < 0.05, info = design)
-		ci = fe$compute_exact_confidence_interval()
+		ci = fe$compute_ci(procedure = edi_exact())
 		expect_true(is.finite(ci[1]) && is.infinite(ci[2]), info = design)
 	}
 })

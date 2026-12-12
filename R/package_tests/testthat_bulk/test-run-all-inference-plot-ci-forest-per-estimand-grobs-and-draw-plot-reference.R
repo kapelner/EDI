@@ -21,8 +21,8 @@ mk_tbl <- function() data.frame(
 	estimand = c("mean_difference", "mean_difference", "log_odds_ratio_marginal"),
 	tau = c(NA_real_, NA_real_, NA_real_),
 	estimate = c(1.2345, 2.5, -0.5), se = c(0.2, 0.3, 0.1),
-	ci_a = c(0.8, 2.0, -0.7), ci_b = c(1.7, 3.0, -0.3), ci_method = c("wald", "wald", "wald"),
-	pval = c(0.045, 0.2, 0.01), pval_method = c("wald", "wald", "wald"), type = c(NA_character_, NA_character_, NA_character_),
+	ci_lower = c(0.8, 2.0, -0.7), ci_upper = c(1.7, 3.0, -0.3), ci_status = c("ok", "ok", "ok"), request = c("wald", "wald", "wald"), family = c("wald", "wald", "wald"),
+	pval = c(0.045, 0.2, 0.01), pval_status = c("ok", "ok", "ok"),
 	weight = c(0.5, 0.5, 1), status = c("ok", "ok", "error"), stringsAsFactors = FALSE
 )
 

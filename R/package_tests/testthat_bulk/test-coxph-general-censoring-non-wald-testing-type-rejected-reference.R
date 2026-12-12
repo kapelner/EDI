@@ -1,74 +1,42 @@
 library(testthat)
 library(EDI)
 
-# InferenceSurvivalCoxPHRegr$compute_asymp_confidence_interval()/compute_asymp_two_sided_pval(): under left-/
-# interval-censored data (has_general_censoring = TRUE), the class dispatches through icenReg::ic_sp(), which has
-# no partial-likelihood score/gradient/likelihood-ratio machinery to reuse -- so any testing_type other than
-# "wald" is rejected with an explicit, informative error rather than being silently attempted (and presumably
-# crashing deeper in code that assumes right-censoring partial-likelihood internals). This guard, reached from
-# every one of this class's other supported testing types, had no test anywhere triggering it -- existing
-# general-censoring coverage (test-*coxph*-general-censoring*) only exercises the default testing_type = "wald"
-# path (compute_estimate()/its CI, checked against an independent icenReg::ic_sp() reference).
-
-ic_fx <- function(seed = 3L, n = 40L) {
-	set.seed(seed)
-	des <- DesignFixedBernoulli$new(n = n, response_type = "survival", verbose = FALSE)
-	des$add_all_subjects_to_experiment(data.frame(x1 = rnorm(n)))
+# Docs-scenario F5. Visit data include left-, interval-, and right-censored
+# observations. The icenReg fit supports Wald inference on this design.
+ic_fx <- function(right_censored = FALSE) {
+	set.seed(7)
+	n <- 120L
+	X <- data.frame(age = round(rnorm(n, 60, 10)))
+	des <- DesignFixediBCRD$new(n = n, response_type = "survival", verbose = FALSE)
+	des$add_all_subjects_to_experiment(X)
 	des$assign_w_to_all_subjects()
-	yL <- runif(n, 0, 3); yR <- yL + runif(n, 0.5, 3)
-	des$add_all_subject_responses(ys = rep(NA_real_, n), y_Ls = yL, y_Rs = yR)
+	t_event <- rweibull(n, shape = 1.5, scale = 12 * exp(0.4 * des$get_w() - 0.02 * (X$age - 60)))
+	if (right_censored) {
+		observed <- t_event <= 24
+		des$add_all_subject_responses(ys = ifelse(observed, t_event, NA_real_),
+			y_Ls = ifelse(observed, NA_real_, 24), y_Rs = ifelse(observed, NA_real_, Inf))
+	} else {
+		visits <- seq(3, 24, by = 3)
+		y_L <- vapply(t_event, function(t) max(c(0, visits[visits < t])), numeric(1L))
+		y_R <- vapply(t_event, function(t) if (t > max(visits)) Inf else min(visits[visits >= t]), numeric(1L))
+		des$add_all_subject_responses(y_Ls = y_L, y_Rs = y_R)
+	}
 	des
 }
 
-test_that("has_general_censoring is TRUE and only 'wald' is offered as a supported testing type for this design", {
-	des <- ic_fx()
-	inf <- InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)
-	p <- inf$.__enclos_env__$private
-	expect_true(p$has_general_censoring)
-	expect_identical(p$testing_type, "wald")                                    # the default, still supported
-})
-
-test_that("every non-wald supported testing type is rejected for both compute_asymp_confidence_interval and compute_asymp_two_sided_pval, with an informative message naming that type", {
-	des <- ic_fx()
-	base <- InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)
-	for (tt in setdiff(base$get_supported_testing_types(), "wald")) {
-		inf <- InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)
-		inf$set_testing_type(tt)
-		expect_error(
-			inf$compute_asymp_confidence_interval(0.05),
-			paste0("testing_type = '", tt, "' is not supported for left-/interval-censored survival data"),
-			info = tt
-		)
-		inf2 <- InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)
-		inf2$set_testing_type(tt)
-		expect_error(
-			inf2$compute_asymp_two_sided_pval(0),
-			paste0("testing_type = '", tt, "' is not supported for left-/interval-censored survival data"),
-			info = tt
-		)
+test_that("exact and right-censored Cox fits still offer and run all four tests", {
+	inf <- InferenceSurvivalCoxPHRegr$new(ic_fx(right_censored = TRUE), verbose = FALSE)
+	expect_identical(edi_test_removed_method(inf, "get_supported_testing_types")(), c("wald", "score", "gradient", "lik_ratio"))
+	for (type in c("wald", "score", "gradient", "lik_ratio")) {
+		expect_true(is.finite(inf$compute_pval(procedure = type)), info = type)
+		expect_true(all(is.finite(inf$compute_ci(procedure = type))), info = type)
 	}
 })
 
-test_that("the guard is specific to general censoring: the same non-wald testing types work (don't error with this message) on an ordinary right-censored design", {
-	set.seed(4); n <- 40L
-	des <- DesignFixedBernoulli$new(n = n, response_type = "survival", verbose = FALSE)
-	des$add_all_subjects_to_experiment(data.frame(x1 = rnorm(n)))
-	des$assign_w_to_all_subjects()
-	w <- des$get_w()
-	des$add_all_subject_responses(rexp(n, exp(0.3 * w)))
-	base <- InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)
-	expect_false(base$.__enclos_env__$private$has_general_censoring)
-	for (tt in setdiff(base$get_supported_testing_types(), "wald")) {
-		inf <- InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)
-		inf$set_testing_type(tt)
-		out <- tryCatch(inf$compute_asymp_confidence_interval(0.05), error = function(e) e)
-		expect_false(inherits(out, "error") && grepl("not supported for left-/interval-censored", conditionMessage(out)), info = tt)
-	}
-})
-
-test_that("the wald testing type still works and is unaffected by the guard (already independently reference-checked elsewhere)", {
-	des <- ic_fx()
-	inf <- InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)
-	ci <- suppressWarnings(inf$compute_asymp_confidence_interval(0.05))
-	expect_true(all(is.finite(ci)))
+test_that("interval-censored Wald inference remains available", {
+	skip_if_not_installed("icenReg")
+	inf <- InferenceSurvivalCoxPHRegr$new(ic_fx(), verbose = FALSE)
+	inf$set_seed(79L)
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
+	expect_true(all(is.finite(inf$compute_ci(procedure = edi_wald()))))
 })

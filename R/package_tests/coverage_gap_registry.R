@@ -140,7 +140,7 @@ default_triage = function(file, coverage_percent) {
 	)
 	class_files = c(
 		"inference_continuous_KK14_bai.R", "inference_continuous_KK21_bai.R",
-		"inference_ext_quantile_rand_ci.R", "inference_all_abstract_quantile_rand_ci.R"
+		"inference_ext_quantile_rand_ci.R"
 	)
 	if (base %in% performance && identical(coverage_percent, 0)) {
 		return(c(category = "dispatch_threshold", owning_todo = "TODO-3", status = "pending",

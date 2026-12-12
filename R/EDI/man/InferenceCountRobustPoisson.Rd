@@ -14,7 +14,7 @@ the quasi-Poisson dispersion scaling used by
 \eqn{\widehat{\mathrm{Var}}(\hat\beta) = B\,M\,B}, with "bread" \eqn{B =
 (X^\top \hat W X)^{-1}} (the Poisson Fisher information at \eqn{\hat\beta})
 and "meat" \eqn{M = X^\top \mathrm{diag}((y_i-\hat\mu_i)^2) X} (the empirical
-score outer product), via \code{robust_sandwich_variance_from_xtwx()}. This
+score outer product), via \code{robust_sandwich_variance_from_xtwx_cpp()}. This
 is robust to arbitrary mean-variance misspecification (not just
 proportional overdispersion), at the cost of somewhat higher variance in the
 SE estimate itself for small samples. This class has no likelihood-ratio/
@@ -22,6 +22,33 @@ score/gradient testing capability (\code{likelihood_tier = "quasi"}): only
 Wald inference is available. Rank-deficient covariate columns are dropped
 automatically before fitting.
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+every term containing \eqn{W} removed). The null fit does not depend on the
+assignment, so it serves every redraw and each redraw is a dot product; the
+test is exact under the sharp null of no effect. Opt-in (the default
+statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
+\mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
+This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
+multiplicative shift, so with many zeros it is a poor model of a rate change. Transformed responses are
+refused.
+Here \eqn{r_i = y_i - \hat\mu_i} from the Poisson mean model fit on the
+intercept and covariates (the sandwich variance does not enter \eqn{T}), the
+same statistic as \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}}.
+
+\strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+\eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+\eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+\code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+interval is for the log rate ratio \eqn{\delta} and is approximate, as the null is (through the rounding the
+p-value is a step function of \eqn{\delta}).
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the
@@ -40,11 +67,30 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 to 5,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceCountRobustPoisson")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.050 (0.033 to 0.069) \tab 0.051 (0.036 to 0.072) \tab - \tab - \cr
+\code{wald} \tab 0.077 (0.010 to 0.113) \tab 0.050 (0.003 to 0.071) \tab 0.923 (0.887 to 0.990) \tab 0.950 (0.929 to 0.997)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
 regular parametric model, and the cited works establish it for that case only. EDI has not
 derived it for this class.
+
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
 
 Design-specific differences from the table:
 \itemize{
@@ -116,22 +162,22 @@ inf$compute_estimate()
     \item \href{#method-InferenceCountRobustPoisson-initialize}{\code{InferenceCountRobustPoisson$new()}}
     \item \href{#method-InferenceCountRobustPoisson-compute_estimate}{\code{InferenceCountRobustPoisson$compute_estimate()}}
     \item \href{#method-InferenceCountRobustPoisson-compute_estimate_with_bootstrap_weights}{\code{InferenceCountRobustPoisson$compute_estimate_with_bootstrap_weights()}}
-    \item \href{#method-InferenceCountRobustPoisson-compute_asymp_confidence_interval}{\code{InferenceCountRobustPoisson$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceCountRobustPoisson-compute_asymp_two_sided_pval}{\code{InferenceCountRobustPoisson$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferenceCountRobustPoisson-clone}{\code{InferenceCountRobustPoisson$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -139,24 +185,38 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceCountRobustPoisson-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceCountRobustPoisson-initialize}{}}}
 \subsection{\code{InferenceCountRobustPoisson$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
   Initialize a robust (sandwich-variance) Poisson regression
   inference object for a completed design with a count, uncensored
   response.
@@ -183,6 +243,9 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -204,6 +267,11 @@ design's imputed covariates.}
       \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar on this class's estimand
+  scale (see Details), or \code{NA_real_} when it cannot be estimated. The value is
+  cached on the object for the other inference methods.
   }
 }
 
@@ -237,51 +305,10 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountRobustPoisson-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountRobustPoisson-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceCountRobustPoisson$compute_asymp_confidence_interval()}}{
-  Computes a \eqn{1-\alpha} level confidence interval for the
-  robust Poisson treatment coefficient \eqn{\hat\beta_T}, using the
-  Huber-White sandwich standard error (see class documentation). See
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-  asymptotic confidence-interval contract this delegates to.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountRobustPoisson$compute_asymp_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountRobustPoisson-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountRobustPoisson-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceCountRobustPoisson$compute_asymp_two_sided_pval()}}{
-  Computes a two-sided Wald p-value testing \eqn{H_0:
-  \beta_T = \code{delta}}, from the same Huber-White sandwich standard
-  error used by \code{$compute_asymp_confidence_interval()}. See
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-  asymptotic two-sided p-value contract this delegates to.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountRobustPoisson$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect value.}
-    }
-    \if{html}{\out{</div>}}
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
   }
 }
 

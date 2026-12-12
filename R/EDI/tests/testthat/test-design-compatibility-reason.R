@@ -170,7 +170,7 @@ test_that("Every class with a design_compatibility_reason predicate is excluded 
 # compute_rand_two_sided_pval()'s own doc comments in
 # inference_all_abstract_rand.R. That escape hatch lives directly in
 # InferenceRand's own method body, so InferenceIncidGCompRiskRatio/RiskDiff
-# (which pin `InferenceRand$public_methods$compute_rand_two_sided_pval` by
+# (which pin `InferenceRand$private_methods$compute_rand_two_sided_pval_private` by
 # reference, not a frozen copy) inherit it automatically for a Bernoulli
 # design like the one below -- this is the current, intended behavior, not a
 # regression. The genuinely-unsupported-throws-a-real-error path this test
@@ -185,7 +185,7 @@ test_that("InferenceRand: supports_rand_pval_for_incidence() matches real throw 
 
 	inf = InferenceIncidGCompRiskRatio$new(des)
 	expect_true(inf$supports_rand_pval_for_incidence())
-	p = inf$compute_rand_two_sided_pval(r = 51)
+	p = inf$compute_pval(procedure = edi_randomization(r = 51))
 	expect_true(is.finite(p) && p >= 0 && p <= 1)
 })
 
@@ -216,14 +216,18 @@ test_that("run_all_inference(): 'rand' method is not offered for an incidence de
 	suite = InferenceSuite$new(des)
 	res = suite$run_all_inference(
 		screen = TRUE, html = FALSE, plots = FALSE, pdf = FALSE,
-		save_results_as_JSON = FALSE, methods = c("rand"),
+		save_results_as_JSON = FALSE, procedures = list(rand = "rand"),
 		classes = c("InferenceIncidGCompRiskRatio")
 	)
-	row = res$results_table[res$results_table$inference_class == "InferenceIncidGCompRiskRatio", ]
+	# DECISION-v1.1.0-TODO-299y: an explicit request the class does not offer here is a refused row.
+	row = suite$get_results(wide = TRUE)
+	row = row[row$inference_class == "InferenceIncidGCompRiskRatio", ]
 	expect_identical(nrow(row), 1L)
 	expect_identical(row$status, "ok")
 	expect_true(is.na(row$pval))
-	expect_true(is.na(row$pval_method))
+	expect_identical(row$pval_status, "refused")
+	long = res$results
+	expect_true(all(is.na(long$procedure[long$quantity %in% c("pval", "ci")])))
 })
 
 # Regression coverage for the Bartlett-sentinel-gating fix (user report,
@@ -245,7 +249,7 @@ test_that("get_supported_testing_types() excludes lik_ratio_bartlett_exact for I
 	des$add_all_subject_responses(rbinom(n, 1, plogis(0.3 * des$get_w())))
 
 	inf = InferenceIncidProbitRegr$new(des)
-	supported = inf$get_supported_testing_types()
+	supported = edi_test_removed_method(inf, "get_supported_testing_types")()
 	expect_false("lik_ratio_bartlett_exact" %in% supported)
 })
 
@@ -259,15 +263,14 @@ test_that("run_all_inference(): lik_ratio_bartlett_exact is never offered for In
 	suite = InferenceSuite$new(des)
 	res = suite$run_all_inference(
 		screen = TRUE, html = FALSE, plots = FALSE, pdf = FALSE,
-		methods = c("lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx"),
+		procedures = c("lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx"),
 		classes = c("InferenceIncidProbitRegr")
 	)
-	tbl = res$results_table[res$results_table$inference_class == "InferenceIncidProbitRegr", ]
-	# Bartlett-approx is genuinely supported (status can be "ok"/"nonest"
-	# depending on the fit), but bartlett-exact must never be attempted --
-	# no row should report either ci_method or pval_method as the exact
-	# sentinel, and none should be the tell-tale "nonest" row the user
-	# actually observed for it.
-	expect_false(any(tbl$ci_method == "lik_ratio_bartlett_exact", na.rm = TRUE))
-	expect_false(any(tbl$pval_method == "lik_ratio_bartlett_exact", na.rm = TRUE))
+	long = res$results
+	# Bartlett-approx is genuinely supported (status can be "ok"/"nonest" depending on the fit), but
+	# bartlett-exact must never be attempted: its p-value / CI rows are refused, with no procedure run.
+	ex = long[long$request == "lik_ratio_bartlett_exact" & long$quantity %in% c("pval", "ci"), ]
+	expect_true(nrow(ex) > 0L)
+	expect_true(all(ex$status == "refused"))
+	expect_true(all(is.na(ex$procedure)))
 })

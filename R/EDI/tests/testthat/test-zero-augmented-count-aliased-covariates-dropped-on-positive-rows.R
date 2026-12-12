@@ -1,11 +1,11 @@
-# v1.0.6-TODO-195 item (2), owner decision 2026-11-19: the count-part
+# v1.0.6-TODO-140 item (2), owner decision 2026-11-19: the count-part
 # coefficients of the zero-augmented count classes are learned from the rows with
 # a positive count, so a count-part covariate that is aliased on those rows
 # (constant there, or a linear combination of earlier columns) is not identified.
 # Such columns are now dropped before fitting, as glm drops aliased columns, with
 # one edi_covariate_dropped_warning naming them; before, the fit wandered along
 # the flat direction (arbitrary ZIP estimate, NA standard error). The treatment is
-# never dropped: when it is itself aliased the fit stays NA (v1.0.6-TODO-186).
+# never dropped: when it is itself aliased the fit stays NA (v1.0.6-TODO-132).
 
 zero_aug_alias_classes = c("InferenceCountHurdlePoisson", "InferenceCountZeroInflatedPoisson",
 	"InferenceCountHurdleNegBin", "InferenceCountZeroInflatedNegBin")
@@ -89,33 +89,32 @@ test_that("an aliased count-part covariate is dropped, giving the fit without it
 		est_ref = suppressWarnings(ref$compute_estimate())
 		expect_true(is.finite(first$value), info = cls)
 		expect_equal(first$value, est_ref, tolerance = 1e-10, info = cls)
-		expect_equal(suppressWarnings(inf$compute_asymp_confidence_interval()),
-			suppressWarnings(ref$compute_asymp_confidence_interval()), tolerance = 1e-8, info = cls)
+		expect_equal(suppressWarnings(edi_result_strip(inf$compute_ci(procedure = edi_wald()))),
+			suppressWarnings(edi_result_strip(ref$compute_ci(procedure = edi_wald()))), tolerance = 1e-8, info = cls)
 		# once per object
 		expect_length(collect_covariate_dropped_warnings(inf$compute_estimate())$warnings, 0L)
 		# randomization refit, nonparametric bootstrap (reusable worker), weighted bootstrap
 		set.seed(1)
 		perms = inf$.__enclos_env__$private$generate_permutations(10)
-		rand = collect_covariate_dropped_warnings(inf$approximate_randomization_distribution_beta_hat_T(
-			r = 10, permutations = perms, show_progress = FALSE))
+		# v1.1.0-TODO-299: draws through the verbs, with the permutations given and explicit seeds for the
+		# bootstraps (the verbs never read the global RNG).
+		ctl = edi_control(show_progress = FALSE)
+		rand = collect_covariate_dropped_warnings(resampled_draws(inf$compute_pval(
+			procedure = edi_randomization(r = 10, permutations = perms, statistic = "estimate"), control = ctl)))
 		expect_length(rand$warnings, 0L)
-		rand_ref = suppressWarnings(ref$approximate_randomization_distribution_beta_hat_T(
-			r = 10, permutations = perms, show_progress = FALSE))
+		rand_ref = suppressWarnings(resampled_draws(ref$compute_pval(
+			procedure = edi_randomization(r = 10, permutations = perms, statistic = "estimate"), control = ctl)))
 		expect_gt(sum(is.finite(rand$value)), 7L)
 		expect_equal(rand$value, rand_ref, tolerance = 1e-8, info = cls)
-		set.seed(2)
-		boot = suppressWarnings(inf$approximate_bootstrap_distribution_beta_hat_T(B = 12, show_progress = FALSE))
-		set.seed(2)
-		boot_ref = suppressWarnings(ref$approximate_bootstrap_distribution_beta_hat_T(B = 12, show_progress = FALSE))
+		boot = suppressWarnings(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 12, seed = 2L), control = ctl)))
+		boot_ref = suppressWarnings(resampled_draws(ref$compute_se(procedure = edi_bootstrap(B = 12, seed = 2L), control = ctl)))
 		expect_gt(sum(is.finite(boot)), 8L)
 		expect_equal(boot, boot_ref, tolerance = 1e-8, info = cls)
 		# The weighted (Bayesian-bootstrap) refit needs glmmTMB (a Suggests package, absent on
 		# the hard-dependency-only valgrind / ASAN legs).
 		if (requireNamespace("glmmTMB", quietly = TRUE)) {
-			set.seed(3)
-			bb = suppressWarnings(inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 6, show_progress = FALSE))
-			set.seed(3)
-			bb_ref = suppressWarnings(ref$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 6, show_progress = FALSE))
+			bb = suppressWarnings(resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 6, seed = 3L), control = ctl)))
+			bb_ref = suppressWarnings(resampled_draws(ref$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 6, seed = 3L), control = ctl)))
 			expect_true(all(is.finite(bb)), info = cls)
 			expect_equal(bb, bb_ref, tolerance = 1e-6, info = cls)
 		}
@@ -164,10 +163,10 @@ test_that("full-rank data give bit-identical results to the fit without the alia
 		perms = inf$.__enclos_env__$private$generate_permutations(6)
 		suppressWarnings(list(
 			est = inf$compute_estimate(),
-			ci = inf$compute_asymp_confidence_interval(),
-			rand = inf$approximate_randomization_distribution_beta_hat_T(r = 6, permutations = perms, show_progress = FALSE),
-			boot = {set.seed(2); inf$approximate_bootstrap_distribution_beta_hat_T(B = 6, show_progress = FALSE)},
-			bb = {set.seed(3); inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 4, show_progress = FALSE)}
+			ci = edi_result_strip(inf$compute_ci(procedure = edi_wald())),
+			rand = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 6, permutations = perms, statistic = "estimate"), control = edi_control(show_progress = FALSE))),
+			boot = {set.seed(2); resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 6), control = edi_control(show_progress = FALSE)))},
+			bb = {set.seed(3); resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 4), control = edi_control(show_progress = FALSE)))}
 		))
 	}
 	# the mock reaches the fit paths: with it, the aliased fixture drops nothing

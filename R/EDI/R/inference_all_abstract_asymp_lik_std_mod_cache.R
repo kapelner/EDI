@@ -7,71 +7,12 @@ StandardModelCacheSource = list(
 	public = list(
 		#' @description Computes the treatment estimate using the underlying model.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
-		},
-		#' @description Computes an asymptotic confidence interval using the configured test.
-		#'   Wald inference always uses the observed information; the
-		#'   information preference (\code{set_information_preference()}) applies to
-		#'   score tests and score confidence intervals only.
-		#' @param alpha Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.
-		#' @return A confidence interval.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (private$testing_type == "wald") {
-				private$shared(estimate_only = FALSE)
-				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
-					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
-				}
-			}
-			# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
-			# migration ladders): was `super$compute_asymp_confidence_interval(alpha)`,
-			# which relied on classic R6 inheritance reaching InferenceAsympLik's
-			# real switch-by-testing_type dispatch (the deep ladder this class used
-			# to sit on top of). Composed classes have no such `super$` chain --
-			# `inherit = Inference` for every migrated class, whose own stub always
-			# throws "Asymptotic inference is not implemented" -- so this silently
-			# broke every non-wald testing_type CI for every class composing this
-			# component (found migrating InferenceIncidLogRegr; confirmed the same
-			# live bug pre-existed on already-migrated InferenceOrdinalPropOddsRegr).
-			# Replaced with the same dispatch InferenceAsympLik's own public method
-			# implements (LikelihoodTests component, still transitively composed by
-			# every consumer of this component), called directly rather than via a
-			# broken inheritance link.
-			switch(
-				private$testing_type,
-				wald = private$compute_wald_confidence_interval_impl(alpha),
-				score = private$compute_score_confidence_interval_impl(alpha),
-				gradient = private$compute_gradient_confidence_interval_impl(alpha),
-				lik_ratio = private$compute_lik_ratio_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha)
-			)
-		},
-		#' @description Computes an asymptotic two-sided p-value using the configured test.
-		#'   Wald inference always uses the observed information; the
-		#'   information preference (\code{set_information_preference()}) applies to
-		#'   score tests and score confidence intervals only.
-		#' @param delta Null treatment effect to test against. Default 0.
-		#' @return The asymptotic p-value.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (private$testing_type == "wald") {
-				private$shared(estimate_only = FALSE)
-				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
-					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
-				}
-			}
-			# See compute_asymp_confidence_interval()'s comment above -- same fix,
-			# same reason.
-			switch(
-				private$testing_type,
-				wald = private$compute_wald_two_sided_pval_impl(delta),
-				score = private$compute_score_two_sided_pval_impl(delta),
-				gradient = private$compute_gradient_two_sided_pval_impl(delta),
-				lik_ratio = private$compute_lik_ratio_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta)
-			)
 		}
 	),
 	private = list(
@@ -89,7 +30,7 @@ StandardModelCacheSource = list(
 		load_bootstrap_sample_into_worker = function(worker_state, indices){
 			private$load_bootstrap_sample_into_design_backed_worker(worker_state, indices)
 		},
-		# v1.0.6-TODO-230: a ratio estimand's degenerate subsampling / m-out-of-n draw is NaN
+		# v1.0.6-TODO-164: a ratio estimand's degenerate subsampling / m-out-of-n draw is NaN
 		# (unusable); a no-op for every other class and operation.
 		compute_bootstrap_worker_estimate = function(worker_state){
 			edi_mark_degenerate_resampling_worker_draw(self, private,
@@ -97,6 +38,7 @@ StandardModelCacheSource = list(
 		},
 		get_standard_error = function(){
 			private$shared(estimate_only = FALSE)
+			if (identical(private$cached_values$nonestimable_reason, "ordinal_cumulative_separation")) return(NA_real_)
 			if (isTRUE(private$supports_information_preference())) {
 				se = private$compute_standard_error_from_information_matrix()
 				if (is.finite(se)) return(se)
@@ -150,53 +92,64 @@ StandardModelCacheSource = list(
 			}
 		},
 		compute_likelihood_test_two_sided_pval = function(delta, testing_type, bartlett_B = NULL){
-			edi_warn_cluster_independence_once(self, private, "likelihood")
-			spec = private$get_likelihood_test_spec()
-			if (is.null(spec)) {
-				# A class that structurally never supports likelihood tests
-				# (supports_likelihood_tests() hard-FALSE) never has a spec by
-				# design -- that is a caller error (a testing_type the class
-				# never advertised), so it stays a hard stop. A class that DOES
-				# support likelihood tests but returns NULL here because THIS
-				# fit failed (model_fit_unavailable, extreme coefficients, a
-				# null-refit that errored, etc.) instead degrades the same way
-				# InferenceIncidKKCondLogitOneLik's compute_likelihood_test_two_
-				# sided_pval() already does: record non-estimable, return NA.
-				# See 2026-09-06 comprehensive-results investigation: on
-				# pte_example reps where InferenceSurvivalCoxPHRegr's / Infer
-				# enceSurvivalDepCensTransformRegr's own generate_mod() fit
-				# failed, every LR/score/gradient call on that object was
-				# erroring instead of recording the same non-estimable state
-				# compute_estimate() already has.
-				if (!isTRUE(private$supports_likelihood_tests())) {
-					stop(class(self)[1], " does not expose a likelihood-test specification.", call. = FALSE)
-				}
-				edi_warn_lik_test_unavailable_once(self, private, testing_type, delta, reason = "get_likelihood_test_spec() returned NULL (the model fit exposes no likelihood specification)")
-				if (!isTRUE(self$is_nonestimable())) {
-					edi_record_procedure_failure(self, private, "likelihood_test_spec_unavailable", stage = "estimate", procedure = edi_lik_test_procedure(testing_type)) # TODO-116 (2026-10-22): spec missing with a valid Wald fit is a lik-test failure
-				}
-				return(NA_real_)
-			}
-			p_value = private$get_memoized_likelihood_test_pval(
-				delta = delta,
-				testing_type = testing_type,
-				spec = spec,
-				warm_cache_key = paste0("likelihood_test:", testing_type),
-				bartlett_B = bartlett_B
-			)
-			if (!is.finite(p_value)) edi_warn_lik_test_unavailable_once(self, private, testing_type, delta)
-			if (!is.finite(p_value) && !isTRUE(self$is_nonestimable("estimate"))) {
-				edi_record_procedure_failure(self, private, paste0(testing_type, "_test_unavailable"), stage = "se") # TODO-116 (2026-10-22): keeps the Wald state
-			}
-			p_value
+			standard_model_likelihood_test_pval(self, private, delta, testing_type, bartlett_B)
 		},
 		shared = function(estimate_only = FALSE){
-			standard_model_cache_shared(private, estimate_only)
+			standard_model_cache_shared(private, estimate_only, self = self)
 		},
 		# Helper for subclasses to extract the policy-driven warm start arguments for C++ calls.
 			get_backend_warm_start_args = function(expected_length, expected_fisher_dim = expected_length) {
 				private$get_optimal_warm_start_config(expected_length, expected_fisher_dim)
+			},
+		# @description Computes an asymptotic confidence interval using the configured test.
+		#   Wald inference always uses the observed information; the
+		#   information preference (the call's \code{information} argument) applies to
+		#   score tests and score confidence intervals only.
+		# @param alpha Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.
+		# @return A confidence interval.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) assert_open_unit_interval(alpha)
+			if (edi_call_testing_type(private) == "wald") {
+				private$shared(estimate_only = FALSE)
+				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
+					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
+				}
 			}
+			# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
+			# migration ladders): was `super$compute_asymp_confidence_interval_private(alpha)`,
+			# which relied on classic R6 inheritance reaching InferenceAsympLik's
+			# real switch-by-testing_type dispatch (the deep ladder this class used
+			# to sit on top of). Composed classes have no such `super$` chain --
+			# `inherit = Inference` for every migrated class, whose own stub always
+			# throws "Asymptotic inference is not implemented" -- so this silently
+			# broke every non-wald testing_type CI for every class composing this
+			# component (found migrating InferenceIncidLogRegr; confirmed the same
+			# live bug pre-existed on already-migrated InferenceOrdinalPropOddsRegr).
+			# Replaced with the same dispatch InferenceAsympLik's own public method
+			# implements (LikelihoodTests component, still transitively composed by
+			# every consumer of this component), called directly rather than via a
+			# broken inheritance link.
+			edi_likelihood_asymp_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha), unsupported = NULL)
+		},
+		# @description Computes an asymptotic two-sided p-value using the configured test.
+		#   Wald inference always uses the observed information; the
+		#   information preference (the call's \code{information} argument) applies to
+		#   score tests and score confidence intervals only.
+		# @param delta Null treatment effect to test against. Default 0.
+		# @return The asymptotic p-value.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (edi_call_testing_type(private) == "wald") {
+				private$shared(estimate_only = FALSE)
+				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
+					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
+				}
+			}
+			# See compute_asymp_confidence_interval()'s comment above -- same fix,
+			# same reason.
+			edi_likelihood_asymp_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta), unsupported = NULL)
+		}
 	)
 )
 
@@ -233,38 +186,114 @@ InferenceAsympLikStdModCacheNoParamBootstrap = R6::R6Class("InferenceAsympLikStd
 	))
 )
 
+# v1.0.7-TODO-145: the full-data treatment estimate is not estimable. One
+# classed warning (edi_nonestimable_estimate_warning, also an
+# edi_procedure_na_warning; v1.0.6-TODO-191 convention) naming the reason, so
+# the NA estimate is never silent. DECISION-v1.0.7-TODO-234 (a): on every public
+# call that reaches it, once per call (edi_warn_procedure_na()), with no
+# per-object flag. Silent inside resampling, and a no-op when self is NULL.
+#' @keywords internal
+#' @noRd
+edi_warn_nonestimable_estimate_once = function(self, private, reason = NULL, detail = NULL) {
+	if (is.null(self)) return(invisible(FALSE))
+	if (!is.null(private$active_resampling_operation)) return(invisible(FALSE))
+	# A class-specific warning that already explained this NA estimate in this call (e.g. CoxPH's,
+	# naming the diverged column) marks this key; the generic one would only repeat it.
+	if (!edi_na_warning_first_in_call(self, "edi_nonestimable_estimate_warning|explained")) return(invisible(FALSE))
+	reason = as.character(reason %||% private$cached_values$nonestimable_reason %||% "not_estimable")[1L]
+	warned = edi_warn_procedure_na(self, private, procedure = "estimate", reason = reason,
+		detail = detail %||% edi_nonestimable_estimate_detail(reason),
+		warning_class = "edi_nonestimable_estimate_warning")
+	invisible(warned)
+}
+
+# The cache-hit half of DECISION-v1.0.7-TODO-234 (a) for classes with their own shared(): warns when
+# the cached estimate is a recorded non-estimable NA (a no-op otherwise, and once per public call).
+#' @keywords internal
+#' @noRd
+edi_warn_cached_nonestimable_estimate = function(self, private) {
+	if (!is.finite(private$cached_values$beta_hat_T %||% NA_real_) && isTRUE(private$cached_values$nonestimable)) {
+		edi_warn_nonestimable_estimate_once(self, private)
+	}
+	invisible(NULL)
+}
+
+# Caches the NA estimate with its reason (cache_nonestimable_estimate()) and
+# warns (edi_warn_nonestimable_estimate_once(), once per call).
+#' @keywords internal
+#' @noRd
+edi_cache_nonestimable_estimate_and_warn = function(self, private, reason, detail = NULL) {
+	private$cache_nonestimable_estimate(reason)
+	edi_warn_nonestimable_estimate_once(self, private, reason, detail)
+	invisible(NULL)
+}
+
+# Advice for the warning above, keyed on the reason.
+#' @keywords internal
+#' @noRd
+edi_nonestimable_estimate_detail = function(reason) {
+	reason = as.character(reason)[1L]
+	if (identical(reason, "log_binomial_arm_without_events")) {
+		return(paste0("A treatment arm has no events, so the maximum likelihood estimate of the log risk ratio is ",
+			"infinite. Use an exact test and interval (InferenceIncidExactFisher) or a risk difference ",
+			"(e.g. InferenceIncidNewcombeRiskDiff) instead."))
+	}
+	if (grepl("^kk_clogit_combined_extreme_treatment_coefficient|^joint_likelihood_extreme_treatment_coefficient", reason)) {
+		return(paste0("The treatment log odds ratio diverges, as when the treated (or control) subjects have no ",
+			"events; its maximum likelihood estimate is not finite. Use an exact test (InferenceIncidExactZhang or ",
+			"InferenceIncidExactFisher) or a risk difference (InferenceIncidKKNewcombeRiskDiff) instead."))
+	}
+	if (identical(reason, "ordinal_single_category")) {
+		return("Every subject is in the same response category, so there is no treatment contrast to estimate.")
+	}
+	"Inference built on this estimate (standard error, confidence interval, p-value) is NA as well."
+}
+
 # The shared() model-cache state machine of StandardModelCacheSource, also used
 # by InferenceIncidRiskDiff, which cannot compose the StandardModelCache
-# component (v1.0.6-TODO-193, code-duplication audit dup-fb4cd2ec3279). Fits
+# component (v1.0.7-TODO-54, code-duplication audit dup-fb4cd2ec3279). Fits
 # private$generate_mod() once, caches the estimate / SE / df and the warm start,
 # and records the non-estimable reason.
 #' @keywords internal
 #' @noRd
-standard_model_cache_shared = function(private, estimate_only = FALSE){
-	if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
-	if (!estimate_only && !is.null(private$cached_values$s_beta_hat_T)) return(invisible(NULL))
+# self (optional) lets a non-estimable estimate warn (v1.0.7-TODO-145); callers
+# that pass none keep their old silent NA.
+standard_model_cache_shared = function(private, estimate_only = FALSE, self = NULL){
 	has_cached_se = !is.null(private$cached_values$s_beta_hat_T) &&
 		length(private$cached_values$s_beta_hat_T) == 1L &&
 		isTRUE(is.finite(private$cached_values$s_beta_hat_T))
-	if (isTRUE(!is.null(private$cached_values$beta_hat_T) && (estimate_only || has_cached_se))) return(invisible(NULL))
+	if ((estimate_only && !is.null(private$cached_values$beta_hat_T)) ||
+			(!estimate_only && !is.null(private$cached_values$s_beta_hat_T)) ||
+			isTRUE(!is.null(private$cached_values$beta_hat_T) && (estimate_only || has_cached_se))) {
+		# DECISION-v1.0.7-TODO-234 (a): a cached non-estimable fit warned when it was fitted; a later public
+		# call that hands back the same cached NA says why again (once per call, silent inside resampling).
+		if (!is.null(self) && !is.finite(private$cached_values$beta_hat_T %||% NA_real_) && isTRUE(private$cached_values$nonestimable)) {
+			edi_warn_nonestimable_estimate_once(self, private)
+		}
+		return(invisible(NULL))
+	}
 	
 	# Abstract function implemented by daughter classes.
 	# Should return a list with 'b' (coeff vector), 'params' (full vector if diff from b),
 	# 'fisher_information' (Hessian matrix), and either 'ssq_b_2' or 'ssq_b_j'
 	# for the treatment-effect variance.
-	model_output = private$generate_mod(estimate_only = estimate_only) 
-	
+	# A class may name a more specific reason for a NULL fit in
+	# generate_mod_nonestimable_reason; clear any value left by an earlier fit.
+	private$cached_values$generate_mod_nonestimable_reason = NULL
+	model_output = private$generate_mod(estimate_only = estimate_only)
+
 	private$cached_mod = model_output
 	if (is.null(model_output)) {
-		# A class may name a more specific reason for its NULL fit.
 		private$cache_nonestimable_estimate(private$cached_values$generate_mod_nonestimable_reason %||% "model_fit_unavailable")
 		private$cached_values$df = NA_real_
+		edi_warn_nonestimable_estimate_once(self, private) # v1.0.7-TODO-145
 		return(invisible(NULL))
 	}
 	beta_hat_T = as.numeric(model_output$beta_hat_T %||% model_output$b[2])[1L]
 	if (!is.finite(beta_hat_T)) {
 		private$cache_nonestimable_estimate("model_treatment_estimate_unavailable")
 		private$cached_values$df = NA_real_
+		edi_warn_nonestimable_estimate_once(self, private) # v1.0.7-TODO-145
 		return(invisible(NULL))
 	}
 	private$cached_values$beta_hat_T = beta_hat_T
@@ -286,6 +315,34 @@ standard_model_cache_shared = function(private, estimate_only = FALSE){
 		private$cached_values$s_beta_hat_T = sqrt(ssq)
 		private$clear_nonestimable_state()
 	} else {
-		private$cache_nonestimable_se("model_standard_error_unavailable")
+		# A fit may name why its SE is NA (e.g. CoxPH icenReg, DECISION-v1.0.7-TODO-240b).
+		private$cache_nonestimable_se(model_output$se_na_reason %||% "model_standard_error_unavailable")
 	}
+}
+
+standard_model_likelihood_test_pval = function(self, private, delta, testing_type, bartlett_B, check_support = TRUE) {
+	edi_warn_cluster_independence_once(self, private, "likelihood")
+	spec = private$get_likelihood_test_spec()
+	if (is.null(spec)) {
+		if (check_support && !isTRUE(private$supports_likelihood_tests())) {
+			stop(class(self)[1], " does not expose a likelihood-test specification.", call. = FALSE)
+		}
+		edi_warn_lik_test_unavailable_once(self, private, testing_type, delta, reason = "get_likelihood_test_spec() returned NULL (the model fit exposes no likelihood specification)")
+		if (!isTRUE(self$is_nonestimable())) {
+			edi_record_procedure_failure(self, private, "likelihood_test_spec_unavailable", stage = "estimate", procedure = edi_lik_test_procedure(testing_type)) # TODO-116 (2026-10-22): spec missing with a valid Wald fit is a lik-test failure
+		}
+		return(NA_real_)
+	}
+	p_value = private$get_memoized_likelihood_test_pval(
+		delta = delta,
+		testing_type = testing_type,
+		spec = spec,
+		warm_cache_key = paste0("likelihood_test:", testing_type),
+		bartlett_B = bartlett_B
+	)
+	if (!is.finite(p_value)) edi_warn_lik_test_unavailable_once(self, private, testing_type, delta)
+	if (!is.finite(p_value) && !isTRUE(self$is_nonestimable("estimate"))) {
+		edi_record_procedure_failure(self, private, paste0(testing_type, "_test_unavailable"), stage = "se") # TODO-116 (2026-10-22): keeps the Wald state
+	}
+	p_value
 }

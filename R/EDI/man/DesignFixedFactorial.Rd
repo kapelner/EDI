@@ -23,9 +23,7 @@ both internally and in the public accessors, as in every other \code{Design} sub
 unmodified with every \code{\link[EDI:Inference]{Inference}} class; only
 \code{draw_ws_raw()} (the low-level allocation-vector generator) and
 \code{get_w_factorial()} (an additional factor-level accessor, see below) are
-specific to this class. Support for more than two combinations (true multi-factor,
-multi-arm designs) is tracked separately — see
-\code{package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md}.
+specific to this class. The current implementation supports two combinations.
 
 
 \strong{Allocation generation.} \code{draw_ws_raw(r)} builds a base allocation vector
@@ -53,13 +51,13 @@ des$assign_w_to_all_subjects()
 }
 \if{html}{\out{<details><summary>+ inherited public methods from DesignFixed</summary>
 <ul>
-  <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-add_all_subject_responses'><code>DesignFixed$add_all_subject_responses()</code></a></li>
   <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-add_all_subjects_to_experiment'><code>DesignFixed$add_all_subjects_to_experiment()</code></a></li>
   <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-assign_w_to_all_subjects'><code>DesignFixed$assign_w_to_all_subjects()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from Design</summary>
 <ul>
+  <li><a href='../../EDI/html/Design.html#method-Design-add_all_subject_responses'><code>Design$add_all_subject_responses()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-add_one_subject_response'><code>Design$add_one_subject_response()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-any_censoring'><code>Design$any_censoring()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-applicable_inference_class_names'><code>Design$applicable_inference_class_names()</code></a></li>

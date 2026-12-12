@@ -17,7 +17,7 @@ robust_fixture <- function(seed = 1L, n = 40L, noise_sd = 0) {
 	des$add_all_subjects_to_experiment(X)
 	des$assign_w_to_all_subjects()
 	w <- des$get_w()
-	# Noise-free y depends on treatment only: with 0.5 * x1 in it the v1.0.6-TODO-158 perfect-predictor
+	# Noise-free y depends on treatment only: with 0.5 * x1 in it the v1.0.6-TODO-108 perfect-predictor
 	# guard drops x1, the fit is no longer exact and the SE floor is never reached.
 	y <- 3 + 2 * w + (if (noise_sd > 0) 0.5 * X$x1 + rnorm(n, sd = noise_sd) else 0)
 	des$add_all_subject_responses(y)
@@ -27,14 +27,23 @@ robust_fixture <- function(seed = 1L, n = 40L, noise_sd = 0) {
 test_that("a noise-free (exact linear) response collapses the SE below the floor and is marked nonestimable, for both backends", {
 	des <- robust_fixture()
 	for (use_rcpp in c(TRUE, FALSE)) {
-		# MASS::rlm's default MM fails on an exact fit and EDI then returns a silent NA
-		# (v1.0.6-TODO-268), so the rlm backend uses method = "M" here.
+		# Use M to reach the SE floor on the R backend. MM can fail earlier on exact fits.
 		inf <- InferenceContinRobustRegr$new(des, use_rcpp = use_rcpp, method = if (use_rcpp) "MM" else "M", verbose = FALSE)
 		est <- inf$compute_estimate()
 		expect_equal(est, 2, tolerance = 1e-6, info = paste("use_rcpp =", use_rcpp))  # the point estimate is still reported
 		expect_identical(inf$get_nonestimable_reason(), "model_standard_error_unavailable", info = paste("use_rcpp =", use_rcpp))
 		expect_true(is.na(inf$.__enclos_env__$private$cached_values$s_beta_hat_T), info = paste("use_rcpp =", use_rcpp))
 	}
+})
+
+test_that("an exact fit that MASS MM cannot fit returns NA with an estimate warning and reason", {
+	skip_if_not_installed("MASS")
+	inf <- InferenceContinRobustRegr$new(robust_fixture(), use_rcpp = FALSE, verbose = FALSE)
+	expect_warning(est <- inf$compute_estimate(), 'MASS::rlm', class = "edi_estimate_unavailable_warning")
+	expect_identical(est, NA_real_)
+	expect_true(inf$is_nonestimable("estimate"))
+	expect_identical(inf$get_nonestimable_reason(), "robust_regression_fit_unavailable")
+	expect_warning(inf$compute_estimate(estimate_only = TRUE), class = "edi_estimate_unavailable_warning")
 })
 
 test_that("a genuinely noisy response stays estimable (the guard is not simply always-on)", {

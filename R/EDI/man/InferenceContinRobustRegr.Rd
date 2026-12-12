@@ -26,6 +26,33 @@ way, confidence intervals and p-values use that standard error with
 residual degrees of freedom \eqn{n - p} in a normal-theory Wald
 approximation (not an exact finite-sample distribution).
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+every term containing \eqn{W} removed). The null fit does not depend on the
+assignment, so it serves every redraw and each redraw is a dot product; the
+test is exact under the sharp null of no effect. Opt-in (the default
+statistic is unchanged). At \code{delta != 0} it tests the additive sharp null
+\eqn{Y_i(1) = Y_i(0) + \delta}: the null fit is refit on the imputed control outcomes
+\eqn{Y_i - \delta W_i}, which do not depend on the assignment either. Transformed
+responses are refused.
+Here \eqn{r_i = \psi(e_i / \hat s)} with \eqn{e_i} the residuals and \eqn{\hat s}
+the MAD scale of the null M/MM fit (Huber \eqn{\psi} for \code{"M"}, bisquare for
+\code{"MM"}); the p-value is \code{NA} with a warning if that fit does not converge.
+
+\strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))}
+inverts this test: the
+\eqn{\delta} whose score p-value is at least \code{alpha}, all computed on one set of
+\code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at
+every \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw).
+The scores are not linear in \eqn{\delta} (one M/MM fit, with its own MAD scale, per
+\eqn{\delta}), so each bound is searched: outward from the estimate by doubling steps,
+then bisection to \code{pval_epsilon} times a standard-error guess, reporting the
+rejected end of the final bracket.
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the
@@ -44,6 +71,18 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab unknown \tab subjects \tab other \tab unknown \tab [Huber1981] \cr
 \code{rand_bootstrap} \tab asymptotic \tab unknown \tab subjects \tab other \tab unknown \tab [Huber1981]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceContinRobustRegr")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.051 (0.036 to 0.070) \tab 0.054 (0.037 to 0.067) \tab - \tab - \cr
+\code{wald} \tab 0.053 (0.005 to 0.075) \tab 0.050 (0.005 to 0.068) \tab 0.946 (0.925 to 0.995) \tab 0.950 (0.932 to 0.995)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with order \emph{unknown}: no rate is known for this class and procedure, so none is
@@ -51,6 +90,13 @@ claimed; the cited works describe the non-standard limit, not a rate. Expect a s
 excess of unquantified size.
 
 Regularity \emph{other}: a non-standard limit or an estimated scale, so the regular-model rate is not established.
+
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
 
 Design-specific differences from the table:
 \itemize{
@@ -114,22 +160,22 @@ inf$compute_estimate()
     \item \href{#method-InferenceContinRobustRegr-initialize}{\code{InferenceContinRobustRegr$new()}}
     \item \href{#method-InferenceContinRobustRegr-compute_estimate}{\code{InferenceContinRobustRegr$compute_estimate()}}
     \item \href{#method-InferenceContinRobustRegr-compute_estimate_with_bootstrap_weights}{\code{InferenceContinRobustRegr$compute_estimate_with_bootstrap_weights()}}
-    \item \href{#method-InferenceContinRobustRegr-compute_asymp_confidence_interval}{\code{InferenceContinRobustRegr$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceContinRobustRegr-compute_asymp_two_sided_pval}{\code{InferenceContinRobustRegr$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferenceContinRobustRegr-clone}{\code{InferenceContinRobustRegr$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -137,24 +183,38 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceContinRobustRegr-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceContinRobustRegr-initialize}{}}}
 \subsection{\code{InferenceContinRobustRegr$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
   Initialize a robust-regression inference object for a
   completed design with a continuous, uncensored response.
   \subsection{Usage}{
@@ -186,6 +246,9 @@ C++ backend (\code{TRUE}, default) instead of \code{MASS::rlm} (\code{FALSE}).}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -208,6 +271,11 @@ C++ backend (\code{TRUE}, default) instead of \code{MASS::rlm} (\code{FALSE}).}
       \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The robust-regression treatment coefficient, a numeric scalar on the response's natural
+  scale, or \code{NA_real_} (with a warning) when no usable robust fit was found. The value is
+  cached on the object.
   }
 }
 
@@ -245,55 +313,10 @@ C++ backend (\code{TRUE}, default) instead of \code{MASS::rlm} (\code{FALSE}).}
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceContinRobustRegr-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceContinRobustRegr-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceContinRobustRegr$compute_asymp_confidence_interval()}}{
-  Computes a \eqn{1-\alpha} level confidence interval for the
-  robust-regression treatment coefficient \eqn{\hat\beta_T}, using the
-  M/MM-estimator's asymptotic standard error (see class documentation
-  for its source depending on \code{use_rcpp}) and residual degrees of
-  freedom \eqn{n - p} in a normal-theory Wald approximation. See
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-  asymptotic confidence-interval contract this delegates to.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceContinRobustRegr$compute_asymp_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{The confidence level in the computed confidence
-interval is 1 - \code{alpha}. The default is 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceContinRobustRegr-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceContinRobustRegr-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceContinRobustRegr$compute_asymp_two_sided_pval()}}{
-  Computes a two-sided Wald p-value testing \eqn{H_0:
-  \beta_T = \code{delta}}, from the same M/MM-estimator standard error
-  and residual degrees of freedom used by
-  \code{$compute_asymp_confidence_interval()}. See
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-  asymptotic two-sided p-value contract this delegates to.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceContinRobustRegr$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{The null difference to test against. Default is zero.}
-    }
-    \if{html}{\out{</div>}}
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
   }
 }
 

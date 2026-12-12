@@ -59,6 +59,6 @@ test_that("InferenceCountZeroInflatedNegBin's likelihood-test information matrix
 	y <- MASS::rnegbin(n, mu = mu, theta = 3)
 	des$add_all_subject_responses(y)
 	inf <- InferenceCountZeroInflatedNegBin$new(des, model_formula_zero = ~1, verbose = FALSE)
-	p <- inf$compute_lik_ratio_two_sided_pval()
+	p <- inf$compute_pval(procedure = edi_asymp(test = "lik_ratio"))
 	expect_true(is.na(p) || (p >= 0 && p <= 1))
 })

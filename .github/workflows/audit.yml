@@ -23,7 +23,7 @@ name: audit (reusable)
 # the r6_inherited_documentation_display option, default "grouped" ("+ inherited public methods
 # from <Class>" per ancestor). Upstream 9a82bf42 reports the same version, 8.0.0.9000
 # (Config/roxygen2/version in R/EDI/DESCRIPTION), but writes one flat "Inherited methods" list
-# and rewrote 152 of 369 Rd files on the runner (v1.0.6-TODO-66, issue #21). When you upgrade
+# and rewrote 152 of 369 Rd files on the runner (v1.0.6-TODO-30, issue #21). When you upgrade
 # roxygen2 locally and re-document, move this pin to that exact commit; the finish job warns when
 # the installed version differs from DESCRIPTION or the installed RemoteSha from this SHA.
 env:
@@ -179,7 +179,7 @@ jobs:
     needs: prepare
     if: needs.prepare.outputs.run == 'true' && needs.prepare.outputs.claude == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60     # agent batches stop at 25 min; api-runner batches at 55
     permissions:
       contents: read
     strategy:
@@ -189,6 +189,7 @@ jobs:
         batch: ${{ fromJSON(needs.prepare.outputs.batches) }}
     env:
       HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+      HAS_API_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
       BATCH: ${{ matrix.batch.id }}
     steps:
       - uses: actions/checkout@v7
@@ -211,15 +212,36 @@ jobs:
           print("turns=" + str(spec["max_turns"]))
           print("effort=" + (f"--effort {spec['effort']}" if spec["effort"] else ""))
           print("prompt=.github/prompts/audit_" + spec["name"].replace("-", "_") + ".md")
+          print("runner=" + spec.get("runner", "agent"))
           PY
       - name: No API key
-        if: env.HAS_KEY != 'true'
-        run: echo "neither the ANTHROPIC_API_KEY nor the CLAUDE_CODE_OAUTH_TOKEN repository secret is set" > "results/$BATCH.notrun"
+        if: env.HAS_KEY != 'true' || (steps.prep.outputs.runner == 'api' && env.HAS_API_KEY != 'true')
+        run: |
+          if [ "${{ steps.prep.outputs.runner }}" = "api" ]; then
+            echo "the ANTHROPIC_API_KEY repository secret is not set (this audit calls the Messages API directly)" > "results/$BATCH.notrun"
+          else
+            echo "neither the ANTHROPIC_API_KEY nor the CLAUDE_CODE_OAUTH_TOKEN repository secret is set" > "results/$BATCH.notrun"
+          fi
+      # SPEC runner "api" (plan-consistency, DECISION-v1.1.0-TODO-273b): the module's run_batch() makes the
+      # Messages API calls itself (Haiku -> Sonnet -> Opus per unit); no Claude Code agent, no tools.
+      - uses: actions/setup-python@v7
+        if: steps.prep.outputs.runner == 'api' && env.HAS_API_KEY == 'true'
+        with:
+          python-version: '3.12'
+      - name: Run the batch through the API
+        if: steps.prep.outputs.runner == 'api' && env.HAS_API_KEY == 'true'
+        timeout-minutes: 55
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          python3 -m pip install --quiet "anthropic>=1,<2"
+          python3 .github/scripts/audit_run.py api-batch --audit "${{ inputs.audit }}" --repo . \
+            --work .audit-work --results results --batch "$BATCH"
       # Tool policy as in the algorithm audit: no Bash (an allow list does not restrict it, so it is
       # denied), no writes, and no reads of paths that could hold credentials.
       - name: Run the agent
         id: claude
-        if: env.HAS_KEY == 'true'
+        if: env.HAS_KEY == 'true' && steps.prep.outputs.runner != 'api'
         continue-on-error: true
         timeout-minutes: 25
         uses: anthropics/claude-code-action@v1
@@ -243,7 +265,7 @@ jobs:
       # An audit module may define scrub_output(ctx, text) to remove text that must never be
       # stored, even in an artifact (the privacy audit masks matched words); it runs before upload.
       - name: Save the agent's output
-        if: always() && env.HAS_KEY == 'true'
+        if: always() && env.HAS_KEY == 'true' && steps.prep.outputs.runner != 'api'
         env:
           OUT: ${{ steps.claude.outputs.structured_output }}
           OUTCOME: ${{ steps.claude.outcome }}

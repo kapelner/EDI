@@ -20,6 +20,14 @@ cd "$repo_root"
 # Tests of the tuning import set this variable themselves (withr::local_envvar).
 export EDI_SKIP_LOCAL_TUNING=1
 
+# fast_roxygenize.R's @eval blocks read non-ASCII text (the em dash in the references). Under a
+# non-UTF-8 locale they fail, and the run quietly deletes sections such as "Small-sample behaviour"
+# from the help pages, which this hook would then report as uncommitted docs. Use a UTF-8 locale.
+case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in
+	*UTF-8*|*utf-8*|*UTF8*|*utf8*) ;;
+	*) export LC_ALL=C.UTF-8 LANG=C.UTF-8 ;;
+esac
+
 zero_sha="0000000000000000000000000000000000000000"
 empty_tree_sha="4b825dc642cb6eb9a060e54bf8d69288fbee4904"  # git's canonical empty-tree object, always valid
 changed_files_file="$(mktemp)"      # changes that count: comment/whitespace-only source edits dropped
@@ -68,7 +76,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 
 	git diff --name-only "$base" "$local_sha" >> "$changed_files_raw"
 	# Release files are appended to by concurrent agents, which can pick the same
-	# next TODO number (v1.0.6-TODO-147 collided on 2026-11-18). Refuse a push that
+	# next TODO number (v1.0.6-TODO-99 collided on 2026-11-18). Refuse a push that
 	# adds a duplicate number; duplicates already on the remote don't block (the
 	# TODO-status audit renumbers those). Stdlib Python, milliseconds.
 	if ! python3 scripts/check_todo_duplicates.py "$base" "$local_sha"; then
@@ -94,9 +102,22 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 	# buffer, and the failed pipeline reads as "no roxygen change". That silently
 	# skipped fast_roxygenize.R on a 495-line roxygen diff (2026-11-10). Count
 	# instead, so grep reads all of its input.
+	# Method definitions and component wiring determine the generated R6
+	# sections and links even when the affected methods have no new doc tags.
+	roxy_method='^[+-][[:space:]]*[A-Za-z_.][A-Za-z_0-9.]*[[:space:]]*(=|<-)[[:space:]]*(function[[:space:]]*\(|[A-Za-z_.][A-Za-z_0-9.]*\$(public|private)_methods\$)'
+	roxy_wiring='^[+-].*(define_inference_class|define_ordinal_cumulative_likelihood_class|register_inference_component|inference_component_source_parts|R6::R6Class)[[:space:]]*\('
+	roxy_component='^[+-][[:space:]]*((components|component_overrides|public|private)[[:space:]]*=|"[A-Za-z_.][A-Za-z_0-9.]*"[[:space:]]*[,)]?[[:space:]]*$)'
 	roxy_lines="$(git diff -U0 "$base" "$local_sha" -- 'R/EDI/R/*.R' 'R/EDI/src/*.cpp' 2>/dev/null \
-		| grep -cE "^[+-]#'|^[+-].*\[\[Rcpp::export" || true)"
+		| grep -cE "^[+-]#'|^[+-].*\[\[Rcpp::export|$roxy_method|$roxy_wiring|$roxy_component" || true)"
 	if [ "${roxy_lines:-0}" -gt 0 ]; then
+		roxygen_touched=1
+	fi
+	# The Rd generator itself (v1.1.0-TODO-272): fast_roxygenize.R patches roxygen2 at runtime and
+	# sources r6_method_link_rules.R for the component-method links, so an edit to either changes
+	# man/*.Rd without touching any `#'` line. Raw diff, not significant_changes.py: a comment edit
+	# in these files is rare and regenerating is cheap next to a stale man/.
+	gen_files="$(git diff --name-only "$base" "$local_sha" -- R/fast_roxygenize.R R/r6_method_link_rules.R 2>/dev/null || true)"
+	if [ -n "$gen_files" ]; then
 		roxygen_touched=1
 	fi
 done
@@ -266,14 +287,14 @@ if [ "$roxygen_touched" = "1" ]; then
 	# never got indexed) independently of whether Rd regeneration itself
 	# succeeds, and reports it with its own targeted message rather than
 	# folding into fast_roxygenize.R's own warning output.
-	echo "pre-push: roxygen comments changed -- checking @references/REFERENCES.md sync ..."
+	echo "pre-push: documentation inputs changed -- checking @references/REFERENCES.md sync ..."
 	if ! Rscript R/package_tests/check_references_sync.R; then
 		echo "pre-push: @references/REFERENCES.md sync check FAILED (see output above)." >&2
 		abort_push
 	fi
 
 	echo
-	echo "pre-push: roxygen comments / [[Rcpp::export]] tags changed -- running fast_roxygenize.R ..."
+	echo "pre-push: documentation inputs changed -- running fast_roxygenize.R ..."
 	# fast_roxygenize.R regenerates R/EDI/man/*.Rd, R/EDI/NAMESPACE, and
 	# R/EDI/R/RcppExports.R + R/EDI/src/RcppExports.cpp *in place* -- this is a
 	# real side effect on the working tree, not just a check, and is the whole
@@ -406,6 +427,29 @@ precheck_thread_determinism() {
 		fi
 	else
 		echo "pre-push: no C++ source changes, skipping thread-count determinism check."
+	fi
+}
+
+precheck_cpp_safety() {
+	# C++ thread and memory safety (v1.1.0-TODO-275, cpp_thread_and_memory_safety_lint.md):
+	# no R API use and no escaping exception inside an OpenMP region, directly or
+	# through the functions a region calls (followed by name; DECISION-v1.1.0-TODO-275),
+	# and no raw new/delete/malloc/free in R/EDI/src. Allowlist with reasons in
+	# scripts/check_cpp_safety_allowlist.csv. Pure text scan, ~3s. The checker's own
+	# planted-violation tests run only when it changes.
+	if grep -qE '^R/EDI/src/.*\.(cpp|h|hpp)$|^scripts/(test_)?check_cpp_safety(\.py|_allowlist\.csv)$|^scripts/(test_)?check_thread_determinism\.py$|^scripts/pre-push$' "$changed_files_file"; then
+		echo "pre-push: C++ sources changed -- checking C++ thread/memory safety ..."
+		if grep -qE '^scripts/(test_)?check_cpp_safety(\.py|_allowlist\.csv)$|^scripts/check_thread_determinism\.py$' "$changed_files_file" \
+			&& ! python3 scripts/test_check_cpp_safety.py; then
+			echo "pre-push: C++ safety checker self-test FAILED (see output above)." >&2
+			abort_push
+		fi
+		if ! python3 scripts/check_cpp_safety.py; then
+			echo "pre-push: C++ thread/memory safety check FAILED (see output above)." >&2
+			abort_push
+		fi
+	else
+		echo "pre-push: no C++ source changes, skipping C++ thread/memory safety check."
 	fi
 }
 
@@ -549,7 +593,7 @@ if [ "$run_r_tests" = "1" ]; then
 	# fixed data. ~1.5 minutes. The full suite then skips these files
 	# (EDI_PREPUSH_STRUCTURAL_PASSED below) rather than running them again.
 	# checkmate's permissive defaults (any.missing = TRUE, finite = FALSE) let NA
-	# and Inf through silently (v1.0.6-TODO-100/-106). Every assertNumeric /
+	# and Inf through silently (v1.0.6-TODO-58 / v1.0.6-TODO-60). Every assertNumeric /
 	# assertNumber / assertIntegerish call in R/EDI/R must name them, or carry a
 	# `# checkmate-loose: <why>` comment on the line above. ~2 s.
 	echo "pre-push: R-relevant files changed -- checkmate explicit-defaults check ..."
@@ -776,17 +820,6 @@ if [ "$run_comprehensive_suite" = "1" ]; then
 		fi
 	fi
 
-	# The harness's own unit tests (R/package_tests/smoke_test_*.R, ~20 s), run
-	# beside the comprehensive smoke tier once the drift check has settled the
-	# committed CSVs they read. Unrun until 2026-11-15, they had rotted
-	# (release_v1_0_6.md TODO-23).
-	harness_smoke_log="$(mktemp "${TMPDIR:-/tmp}/edi_harness_smoke.XXXXXX")"
-	harness_smoke_pid=""
-	if [ "$comprehensive_suite_ok" = "1" ]; then
-		bash R/package_tests/run_harness_smoke_tests.sh > "$harness_smoke_log" 2>&1 &
-		harness_smoke_pid=$!
-	fi
-
 	# Tracked results only, as in CI: never the local, gitignored
 	# comprehensive_tests_results*.csv (see tracked_results_only() in both scripts).
 	if [ "$comprehensive_suite_ok" = "1" ] && (
@@ -803,12 +836,17 @@ if [ "$run_comprehensive_suite" = "1" ]; then
 	else
 		echo "pre-push: comprehensive suite / drift check FAILED." >&2
 		echo "pre-push: if this is a drift failure (git diff above), regenerate and commit the affected package_tests/ CSVs -- see R/package_tests/public_argument_combination_runner.md." >&2
-		[ -n "$harness_smoke_pid" ] && { kill "$harness_smoke_pid" 2>/dev/null; wait "$harness_smoke_pid" 2>/dev/null; }
-		rm -f "$harness_smoke_log"
 		abort_push
 	fi
-	if [ -n "$harness_smoke_pid" ]; then
-		if wait "$harness_smoke_pid"; then
+	# The harness's own unit tests (R/package_tests/smoke_test_*.R, ~35 s). Unrun until
+	# 2026-11-15, they had rotted (release_v1_0_7.md TODO-18). They run AFTER the block
+	# above, not beside it: run_comprehensive_suite.R and analyze_comprehensive_suite.R
+	# rewrite comprehensive_suite_results.csv, _coverage.csv, _na_audit.csv and the other
+	# CSVs these tests read, and a smoke test reading one mid-write failed spuriously
+	# (smoke_test_comprehensive_suite_quality_gates.R, 2026-12-02; it passes on its own).
+	if [ "$comprehensive_suite_ok" = "1" ]; then
+		harness_smoke_log="$(mktemp "${TMPDIR:-/tmp}/edi_harness_smoke.XXXXXX")"
+		if bash R/package_tests/run_harness_smoke_tests.sh > "$harness_smoke_log" 2>&1; then
 			tail -n 1 "$harness_smoke_log"
 			rm -f "$harness_smoke_log"
 		else
@@ -817,8 +855,6 @@ if [ "$run_comprehensive_suite" = "1" ]; then
 			echo "pre-push: harness smoke tests (R/package_tests/smoke_test_*.R) FAILED -- run bash R/package_tests/run_harness_smoke_tests.sh." >&2
 			abort_push
 		fi
-	else
-		rm -f "$harness_smoke_log"
 	fi
 else
 	echo "pre-push: no R/package_tests-relevant files changed, skipping comprehensive suite."
@@ -957,8 +993,23 @@ run_prechecks() {
 		unset "pre_pid_of[$finished]"
 		cat "$block_log_dir/pre_$fn.log"
 		if [ "$status" != 0 ]; then
-			for pid in "${!pre_pid_of[@]}"; do kill_tree "$pid"; done
-			for pid in "${!pre_pid_of[@]}"; do wait "$pid" 2>/dev/null || true; done
+			# Stop the other checks, but never the install: killing R CMD INSTALL
+			# mid-copy leaves 00LOCK-EDI holding R's backup and the library's EDI
+			# without R code or EDI.so, so nothing can load EDI until someone
+			# restores it by hand (2026-11-29, after check_cpp_safety failed
+			# beside the install). Let it finish; its own failure just aborts too.
+			for pid in "${!pre_pid_of[@]}"; do
+				[ "${pre_pid_of[$pid]}" = precheck_install ] || kill_tree "$pid"
+			done
+			for pid in "${!pre_pid_of[@]}"; do
+				if [ "${pre_pid_of[$pid]}" = precheck_install ]; then
+					echo "pre-push: $fn failed; waiting for the EDI install to finish so it isn't left half-installed ..." >&2
+					wait "$pid" 2>/dev/null || true
+					cat "$block_log_dir/pre_precheck_install.log"
+				else
+					wait "$pid" 2>/dev/null || true
+				fi
+			done
 			abort_push
 		fi
 	done
@@ -1015,7 +1066,7 @@ run_parallel_blocks() {
 }
 
 prechecks=(precheck_shards precheck_doc_links precheck_cran_static precheck_significant_changes
-	precheck_thread_determinism precheck_unity_build precheck_install)
+	precheck_thread_determinism precheck_cpp_safety precheck_unity_build precheck_install)
 if [ "${EDI_PREPUSH_SERIAL:-0}" = "1" ]; then
 	for fn in "${prechecks[@]}"; do "$fn"; echo; done
 	run_r_block

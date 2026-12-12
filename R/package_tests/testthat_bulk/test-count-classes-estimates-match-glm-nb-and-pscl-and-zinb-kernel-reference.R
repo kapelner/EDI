@@ -37,7 +37,7 @@ fx <- function(zero_inflated = FALSE) {
 }
 new_inf <- function(cls, des) {
 	inf <- get(cls, envir = asNamespace("EDI"))$new(des, verbose = FALSE)
-	if (isTRUE(inf$supports("marginal_estimand"))) inf$set_estimand("conditional")
+	if (isTRUE(inf$supports("marginal_estimand"))) edi_test_set_estimand(inf, "conditional")
 	inf
 }
 
@@ -87,7 +87,7 @@ test_that("with true excess zeros, fast_zinb_cpp equals pscl::zeroinfl(negbin): 
 	inf <- new_inf("InferenceCountZeroInflatedNegBin", f$des)
 	e1 <- inf$compute_estimate()
 	expect_equal(e1, unname(coef(zi)[["count_w"]]), tolerance = 5e-3)
-	ci <- suppressWarnings(inf$compute_asymp_confidence_interval())
+	ci <- suppressWarnings(edi_test_removed_method(inf, "compute_asymp_confidence_interval")())
 	expect_true(all(is.finite(ci)))
 	expect_equal(inf$compute_estimate(), e1)                     # unchanged after the full fit
 })
@@ -95,7 +95,7 @@ test_that("with true excess zeros, fast_zinb_cpp equals pscl::zeroinfl(negbin): 
 # 2026-11-03: the asymptotic CI used to come back NA here (an SE gap at the zero-inflation boundary).
 # Since the Oct 2026 fast_zinb.cpp boundary fallbacks it is finite and, as it should be when the
 # zero-inflation part sits at its boundary, equals the NB Wald CI from MASS::glm.nb (~2e-4 apart).
-# v1.0.6-TODO-222 (2026-11-19; found under v1.1.0-TODO-217): that boundary fit was not the MLE. pscl::zeroinfl(negbin) has an interior
+# v1.0.6-TODO-163 (2026-11-19; found under v1.1.0-TODO-217): that boundary fit was not the MLE. pscl::zeroinfl(negbin) has an interior
 # fit with a lower negative log-likelihood (367.4735 vs glm.nb's 367.5391); fast_zinb_cpp_guarded() now
 # refits the spurious "NegBinNoZI" boundary fit and lands on pscl's MLE, so the estimate is checked against
 # pscl and the CI only for finiteness and containing the estimate.
@@ -104,7 +104,7 @@ test_that("without excess zeros the ZINB class' point estimate is finite, stable
 	inf <- new_inf("InferenceCountZeroInflatedNegBin", f$des)
 	e1 <- inf$compute_estimate()
 	expect_true(is.finite(e1))
-	ci <- suppressWarnings(inf$compute_asymp_confidence_interval())
+	ci <- suppressWarnings(edi_test_removed_method(inf, "compute_asymp_confidence_interval")())
 	zi <- suppressWarnings(pscl::zeroinfl(y ~ w + x | w + x, data = f$d, dist = "negbin"))
 	expect_equal(e1, unname(coef(zi)[["count_w"]]), tolerance = 5e-3)
 	expect_true(all(is.finite(ci)))

@@ -94,14 +94,17 @@ test_that("warm-start families equal an independent has-method-and-not-excluded 
 	live <- ns("edi_tuning_live_families")()
 	calls <- ns("EDI_TUNING_WARM_START_OPERATION_CALLS")
 	excl <- ns("EDI_TUNING_WARM_START_OPERATION_EXCLUSIONS")
+	# v1.1.0-TODO-299 Phase 4: each operation names a procedure key; a class has it when it (or an ancestor)
+	# defines the key's private implementation (EDI_PROCEDURE_KEYS), the 1.0.x public methods being removed
+	keys <- ns("EDI_PROCEDURE_KEYS")
 	has_method <- function(cl, m) {
 		g <- get(cl, envir = asNamespace("EDI"))
-		while (!is.null(g)) { if (m %in% names(g$public_methods)) return(TRUE); g <- g$get_inherit() }
+		while (!is.null(g)) { if (m %in% c(names(g$private_methods), names(g$public_methods))) return(TRUE); g <- g$get_inherit() }
 		FALSE
 	}
 	for (op in names(calls)) {
 		got <- ns("edi_tuning_warm_start_families")(op)
-		ref <- live$class[vapply(live$class, has_method, logical(1), m = calls[[op]]$method)]
+		ref <- live$class[vapply(live$class, has_method, logical(1), m = keys[[calls[[op]]$key]][["private"]])]
 		ref <- setdiff(ref, excl[[op]])
 		expect_setequal(got$class, ref)
 		expect_equal(got$response_type, live$response_type[match(got$class, live$class)], info = op)

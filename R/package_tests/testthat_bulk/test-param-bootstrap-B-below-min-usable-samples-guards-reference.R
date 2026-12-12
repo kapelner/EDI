@@ -32,7 +32,7 @@ hurdle_negbin_fx <- function(seed = 1L, n = 60L) {
 test_that("compute_lik_ratio_bootstrap_two_sided_pval(): B below min_number_usable_samples errors with the documented message", {
 	inf <- hurdle_negbin_fx(seed = 1L)
 	expect_error(
-		inf$compute_lik_ratio_bootstrap_two_sided_pval(B = 3L, min_number_usable_samples = 5L, show_progress = FALSE),
+		inf$compute_pval(procedure = edi_param_bootstrap(B = 3L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE)),
 		"B must be at least min_number_usable_samples for bootstrap LR calibration\\."
 	)
 })
@@ -40,7 +40,7 @@ test_that("compute_lik_ratio_bootstrap_two_sided_pval(): B below min_number_usab
 test_that("compute_param_bootstrap_estimate(): B below min_number_usable_samples errors with the documented message", {
 	inf <- hurdle_negbin_fx(seed = 2L)
 	expect_error(
-		inf$compute_param_bootstrap_estimate(B = 3L, min_number_usable_samples = 5L, show_progress = FALSE),
+		inf$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate", B = 3L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE)),
 		"B must be at least min_number_usable_samples for parametric-bootstrap estimate bias correction\\."
 	)
 })

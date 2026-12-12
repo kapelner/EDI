@@ -7,16 +7,6 @@
 incidence_gcomp_generic_alias_overrides
 }
 \description{
-Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-Uses the shared Wald testing-type contract; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}. `Wald` is not composed
-  directly (its private `get_standard_error` clashes with
-  `IncidenceGComputation`'s public `get_standard_error`, an R6-forbidden
-  same-name-both-slots collision), so only this piece is aliased.
-}
-\details{
 Shared \code{self$}-aliased public overrides for methods of the \code{IncidenceGComputation} component whose bodies call \code{super$...}; composed by \code{InferenceIncidGCompRiskDiff} and \code{InferenceIncidGCompRiskRatio}.
 }
 \keyword{internal}

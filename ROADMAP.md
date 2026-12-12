@@ -300,13 +300,13 @@ for the full index.
 - **Repository layout** *(maintenance)* — project-wide plans and audits move to a
   root `metadata/`, and R-only notes to `R/metadata/`; the R test harness is
   renamed. See
-  [`repository_layout_cleanup.md`](R/package_metadata/new_feature_plans/v1_0_6/repository_layout_cleanup.md).
+  [`repository_layout_cleanup.md`](R/package_metadata/new_feature_plans/v1_0_7/repository_layout_cleanup.md).
 - **Measured calibration values in the package** — size, coverage and bias from
   a complete calibration campaign, shown next to the expected rate (moved from
   v1.0.5 on 2026-11-12, so v1.0.5 does not wait for a campaign to finish).
 - **Native C++ tests** *(maintenance)* — a Catch2 test suite in `cpp_tests/` for the
   R-free shared C++ core, with sanitizer and fuzz builds in CI. See
-  [`native_cpp_test_suite.md`](R/package_metadata/new_feature_plans/v1_0_6/native_cpp_test_suite.md).
+  [`native_cpp_test_suite.md`](R/package_metadata/new_feature_plans/v1_0_7/native_cpp_test_suite.md).
 
 ---
 
@@ -323,27 +323,24 @@ needs.
 
 - **[Phase 0 decision batch](R/package_metadata/future_release_plans/release_v1_1_0.md)** —
   one sitting that settles every gated design question for the 1.x line:
-  the `estimate_type` API shape, penalized-fitting (Firth/L1/L2) inference
-  semantics, the bias- and test-correction family, the response-type
+  the `estimate_type` API shape (settled), the go / no-go of the
+  correction family (Firth, bias and test corrections, now v1.4.0), the response-type
   yes/nos (nominal, rank-choice, semi-continuous, multivariate,
   compositional, longitudinal), and the GPU/quantum backend story. No
   code; everything below that depends on a decision cites it.
 - **[Diagnostics chain](R/package_metadata/new_feature_plans/v1_1_0/public_diagnostics_api_spec.md)** —
   a public API for convergence and optimizer diagnostics on every fit,
   built on an internal `SolverDiagnostics` component (which the Firth work
-  below requires). Strictly ordered; a prerequisite for the corrections
+  in v1.4.0 requires). Strictly ordered; a prerequisite for the corrections
   track.
 
 ### Corrections and higher-order inference
 
-- **[Corrections track — core](R/package_metadata/future_release_plans/release_v1_1_0.md)** —
-  better small-sample inference across the likelihood classes: expanded
-  `estimate_type` values; Cox–Snell and Cordeiro–McCullagh bias
-  corrections; higher-order test corrections (Cordeiro–Ferrari score,
-  Lemonte gradient, Bartlett LR — one shared cumulant machinery); Firth
-  penalties. (The L1/L2 penalized path, median bias correction, modified
-  profile likelihood, and bootstrap-calibrated LR moved to v1.4.0 — see
-  below — since none of them gate anything else here.)
+- **[Corrections track — `estimate_type` axis](R/package_metadata/future_release_plans/release_v1_1_0.md)** —
+  the per-call `estimate_type` (raw, jackknife bias-corrected, parametric-bootstrap
+  bias-corrected) and a `fit` argument on every `compute_*` verb (plain maximum
+  likelihood only, so later fits arrive without an API change). The bias and
+  higher-order test corrections and Firth moved to v1.4.0 (see below).
 
 ### New estimators and estimands
 
@@ -724,10 +721,20 @@ track's non-gating tail — off-theme for v1.1.0's inference-quality-plus-
 CPU-performance release, at home beside this release's other new
 estimands and response-type work.
 
-- **[Corrections track — tail](R/package_metadata/future_release_plans/release_v1_4_0.md)** —
-  the L1/L2 penalized path, median bias correction, modified profile
-  likelihood, and bootstrap-calibrated LR (if approved) — everything
-  beyond v1.1.0's shared-cumulant-plus-Firth core.
+- **[Corrections track](R/package_metadata/future_release_plans/release_v1_4_0.md)** —
+  better small-sample inference across the likelihood classes, whole since
+  2026-12-06: Cox–Snell and Cordeiro–McCullagh bias corrections (new
+  `estimate_type` values); higher-order test corrections (Cordeiro–Ferrari
+  score, Lemonte gradient, exact Bartlett LR beyond the KK OLS class — one
+  shared cumulant machinery); Firth as `fit = edi_firth()`; then the L1/L2
+  penalized path, median bias correction, modified profile likelihood, and
+  bootstrap-calibrated LR (if approved).
+- **[Score-test information choices](R/package_metadata/future_release_plans/release_v1_4_0.md)** —
+  two more ways to scale the score test: the outer product of the per-unit
+  scores (`information = "opg"`) and the information evaluated at the full
+  MLE instead of the null fit; opt-in, defaults unchanged (v1.4.0-TODO-22).
+  Also an expected information for the Weibull AFT score test, which
+  over-rejects at small n on the observed information (v1.4.0-TODO-23).
 - **[KK one-stage Beta-regression estimator](R/package_metadata/new_feature_plans/v1_4_0/kk_beta_regression_one_lik_derivation.md)** —
   a joint-likelihood matched-pairs + reservoir estimator for proportion
   responses, prototyped against a glmmTMB-reuse path before the native
@@ -916,13 +923,13 @@ own report.
 
 ### Backends and bindings
 
-- **[Compute backends](R/package_metadata/new_feature_plans/v2_0_0/gpu_optimizations.md)** —
+- **[Compute backends](R/package_metadata/new_feature_plans/v4_0_0/gpu_optimizations.md)** —
   the GPU dispatch architecture first, the
-  [quantum QUBO-export hook](R/package_metadata/new_feature_plans/v1_1_0/quantum_upgrade.md)
+  [quantum QUBO-export hook](R/package_metadata/new_feature_plans/v4_0_0/quantum_upgrade.md)
   second (see the README's "Why `EDI` targets the CPU" section for why
   both are optional accelerators for specific workloads, not the fitting
   path), then an optional
-  [NPU graph/runtime adapter](R/package_metadata/new_feature_plans/v2_0_0/npu_ai_engine_optimizations.md).
+  [NPU graph/runtime adapter](R/package_metadata/new_feature_plans/v4_0_0/npu_ai_engine_optimizations.md).
 - *The shared C++ inference backend and additional language bindings moved
   to v4.0.0 on 2026-09-19; see below.*
 
@@ -974,7 +981,7 @@ simulation benchmark added 2026-09-11; see
   ([Kaplan-Meier curves](R/package_metadata/new_feature_plans/v3_0_0/survival_curve_visualization.md),
   [`SimulationFramework` power/OC curves](R/package_metadata/new_feature_plans/v3_0_0/simulation_framework_visualization.md),
   a shared
-  [`theme_edi()` foundation](R/package_metadata/new_feature_plans/v3_0_0/edi_visualization_theme.md))
+  [`theme_edi()` foundation](R/package_metadata/new_feature_plans/v1_3_0/edi_visualization_theme.md))
   plus new visualization sections grafted onto six existing plans
   (Bayesian posterior plots, mixture-model plots, a group-sequential
   boundary chart, a response-adaptive-randomization trajectory plot, HTE/

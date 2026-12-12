@@ -4,7 +4,7 @@ library(EDI)
 # TODO-115 (general guard): when a likelihood test (score / LR / gradient /
 # Bartlett) comes back NA although the Wald result is finite, the shared
 # likelihood-test machinery warns (classed edi_lik_test_unavailable_warning,
-# once per object and testing type, quoting the swallowed error), without
+# on every call, once per call and testing type (DECISION-v1.0.7-TODO-234 (a)), quoting the swallowed error), without
 # changing the returned NA. It must stay silent for healthy objects and inside
 # resampling workers.
 
@@ -62,25 +62,26 @@ for (case in c("KKCondLogitOneLik", "LogRegr")) {
 		else InferenceIncidLogRegr$new(make_t115b_logit(), verbose = FALSE)
 	}
 
-	test_that(paste(case, ": forced failing null fit warns once per testing type with the reason, NA unchanged"), {
+	test_that(paste(case, ": forced failing null fit warns on every call, once per call, with the reason, NA unchanged"), {
 		inf = mk()
 		est = inf$compute_estimate()
 		expect_true(is.finite(est))
 		sabotage_null_fit(inf)
-		inf$set_testing_type("score")
-		r = collect_unavailable(inf$compute_asymp_two_sided_pval(0))
+		edi_test_removed_method(inf, "set_testing_type")("score")
+		r = collect_unavailable(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score"))))
 		expect_true(is.na(r$value))
 		expect_length(r$conds, 1L)
 		expect_identical(r$conds[[1L]]$testing_type, "score")
 		expect_match(r$conds[[1L]]$reason, "forced null-fit failure", fixed = TRUE)
 		expect_match(conditionMessage(r$conds[[1L]]), "forced null-fit failure", fixed = TRUE)
-		# second call: no repeat for the same testing type
-		r2 = collect_unavailable(inf$compute_asymp_two_sided_pval(0))
+		# second call: warns again, once (DECISION-v1.0.7-TODO-234 (a))
+		r2 = collect_unavailable(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score"))))
 		expect_true(is.na(r2$value))
-		expect_length(r2$conds, 0L)
+		expect_length(r2$conds, 1L)
+		expect_identical(r2$conds[[1L]]$testing_type, "score")
 		# a different testing type warns once on its own
-		inf$set_testing_type("lik_ratio")
-		r3 = collect_unavailable(inf$compute_asymp_two_sided_pval(0))
+		edi_test_removed_method(inf, "set_testing_type")("lik_ratio")
+		r3 = collect_unavailable(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio"))))
 		expect_true(is.na(r3$value))
 		expect_length(r3$conds, 1L)
 		expect_identical(r3$conds[[1L]]$testing_type, "lik_ratio")
@@ -89,11 +90,11 @@ for (case in c("KKCondLogitOneLik", "LogRegr")) {
 	test_that(paste(case, ": healthy object is silent for every supported likelihood test"), {
 		inf = mk()
 		for (tt in c("score", "lik_ratio", "gradient")) {
-			if (!tt %in% inf$get_supported_testing_types()) next
-			inf$set_testing_type(tt)
+			if (!tt %in% edi_test_removed_method(inf, "get_supported_testing_types")()) next
+			edi_test_removed_method(inf, "set_testing_type")(tt)
 			r = collect_unavailable({
-				p = inf$compute_asymp_two_sided_pval(0)
-				ci = inf$compute_asymp_confidence_interval()
+				p = edi_result_strip(inf$compute_pval(delta = 0, procedure = tt))
+				ci = inf$compute_ci(procedure = tt)
 				p
 			})
 			expect_true(is.finite(r$value), info = tt)
@@ -106,8 +107,8 @@ for (case in c("KKCondLogitOneLik", "LogRegr")) {
 		inf$compute_estimate()
 		sabotage_null_fit(inf)
 		inf$.__enclos_env__$private$active_resampling_operation = "bootstrap"
-		inf$set_testing_type("score")
-		r = collect_unavailable(inf$compute_asymp_two_sided_pval(0))
+		edi_test_removed_method(inf, "set_testing_type")("score")
+		r = collect_unavailable(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score"))))
 		expect_true(is.na(r$value))
 		expect_length(r$conds, 0L)
 	})
@@ -117,8 +118,8 @@ test_that("a failing null fit warns once on the CI path too, quoting the reason"
 	inf = InferenceIncidLogRegr$new(make_t115b_logit(), verbose = FALSE)
 	inf$compute_estimate()
 	sabotage_null_fit(inf, "forced CI null-fit failure")
-	inf$set_testing_type("score")
-	r = collect_unavailable(inf$compute_asymp_confidence_interval())
+	edi_test_removed_method(inf, "set_testing_type")("score")
+	r = collect_unavailable(edi_result_strip(inf$compute_ci(procedure = edi_asymp(test = "score"))))
 	expect_true(all(is.na(r$value)))
 	expect_length(r$conds, 1L)
 	expect_match(r$conds[[1L]]$reason, "forced CI null-fit failure", fixed = TRUE)
@@ -132,7 +133,7 @@ test_that("legitimately non-estimable objects do not trigger the guard", {
 	des$assign_w_to_all_subjects(sample(rep(0:1, n / 2L)))
 	des$add_all_subject_responses(rep(1L, n))  # no outcome variation
 	inf = InferenceIncidLogRegr$new(des, verbose = FALSE)
-	inf$set_testing_type("score")
-	r = collect_unavailable(suppressWarnings(inf$compute_asymp_two_sided_pval(0)))
+	edi_test_removed_method(inf, "set_testing_type")("score")
+	r = collect_unavailable(suppressWarnings(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score")))))
 	expect_length(r$conds, 0L)
 })

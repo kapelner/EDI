@@ -17,7 +17,7 @@ test_that("run_all_inference: html writes a self-contained file and returns its 
 	setwd(tmp_dir)
 	options(browser = function(url) invisible(NULL))
 	on.exit({ setwd(old_wd); options(browser = old_browser); unlink(tmp_dir, recursive = TRUE) }, add = TRUE)
-	res = suite$run_all_inference(screen = FALSE, html = TRUE, plots = FALSE, output_dir = tmp_dir)
+	res = suite$run_all_inference(quantities = c("estimate", "se", "pval"), screen = FALSE, html = TRUE, plots = FALSE, output_dir = tmp_dir)
 
 	expect_true(!is.null(res$files$html))
 	expect_true(file.exists(res$files$html))

@@ -96,7 +96,7 @@ test_that("InferenceSurvivalGehanWilcox estimate/pval match canonical survival::
 
     inf <- InferenceSurvivalGehanWilcox$new(seq_des)
     est <- inf$compute_estimate()
-    pv  <- inf$compute_asymp_two_sided_pval()
+    pv  <- edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "native")))
 
     ref <- canonical_gehan_wilcox(list(w = w, y = y, dead = dead))
     ref_chisq <- ref$score^2 / ref$var_score

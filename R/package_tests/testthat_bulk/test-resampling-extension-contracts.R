@@ -103,23 +103,16 @@ test_that("m-out-of-n and PRW extensions validate scaling, centering, and sizes"
 	expect_equal(p$resampling_scaling_factor(9L, function(n) n / 3), 3)
 	expect_error(p$resampling_scaling_factor(9L, "linear"), "Unsupported resampling scaling")
 	expect_error(
-		inf$approximate_subsampling_distribution_beta_hat_T(B = 3, b = 11, show_progress = FALSE),
+		edi_test_removed_method(inf, "approximate_subsampling_distribution_beta_hat_T")(B = 3, b = 11, show_progress = FALSE),
 		"b must satisfy"
 	)
 	expect_error(
-		inf$compute_m_out_of_n_bootstrap_two_sided_pval(type = "basic", B = 5, m = 8, show_progress = FALSE),
+		edi_test_removed_method(inf, "compute_m_out_of_n_bootstrap_two_sided_pval")(type = "basic", B = 5, m = 8, show_progress = FALSE),
 		"type"
 	)
 	expect_error(
-		inf$compute_subsampling_confidence_interval(type = "studentized", B = 5, b = 8, show_progress = FALSE),
+		edi_test_removed_method(inf, "compute_subsampling_confidence_interval")(type = "studentized", B = 5, b = 8, show_progress = FALSE),
 		"type"
 	)
 })
 
-test_that("abstract summary and KK compound ladders expose their defining contracts", {
-	expect_identical(EDI:::InferenceMLEorKMSummaryTable$get_inherit(), EDI:::InferenceAsymp)
-	expect_identical(EDI:::InferenceKKPassThroughCompound$get_inherit(), EDI:::InferenceParamBootstrap)
-	expect_identical(EDI:::InferenceKKPassThroughCompoundNoParamBootstrap$get_inherit(), EDI:::InferenceAsympLik)
-	expect_true("compute_estimate_with_bootstrap_weights" %in% names(EDI:::InferenceKKPassThroughCompound$public_methods))
-	expect_true("compute_asymp_confidence_interval" %in% names(EDI:::InferenceMLEorKMSummaryTable$public_methods))
-})

@@ -36,7 +36,8 @@ def test_matches_r_fixture():
 
 
 def test_default_alpha_and_pval_epsilon_match_r_defaults():
-    # R's compute_asymp_confidence_interval() defaults to alpha=0.05,
+    # R's compute_ci() defaults to alpha=0.05, and the class's native
+    # Miettinen-Nurminen interval (edi_asymp(test = "native")) uses
     # pval_epsilon=1e-7 -- the binding's defaults must match so callers who
     # omit them get the same fixture above.
     lower, upper = mn_ci(X_T, N_T, X_C, N_C, P_T, P_C)

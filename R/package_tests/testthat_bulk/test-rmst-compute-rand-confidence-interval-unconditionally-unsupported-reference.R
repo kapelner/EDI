@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# InferenceSurvivalRestrictedMeanDiff$compute_rand_confidence_interval() unconditionally stop()s -- randomization
+# edi_test_removed_method(InferenceSurvivalRestrictedMeanDiff, "compute_rand_confidence_interval")() unconditionally stop()s -- randomization
 # confidence intervals are not supported for this class at all (its estimator is a time difference, but the
 # randomization-CI machinery searches on the log-time-ratio scale, an inconsistent unit) -- regardless of alpha,
 # censoring type, or any other argument. No test anywhere called this method; the class's other randomization-
@@ -20,16 +20,16 @@ make_design <- function(seed = 1L, n = 40L) {
 test_that("compute_rand_confidence_interval() always errors with an informative message naming the unit mismatch", {
 	inf <- InferenceSurvivalRestrictedMeanDiff$new(make_design(), verbose = FALSE)
 	expect_error(
-		inf$compute_rand_confidence_interval(alpha = 0.05),
-		"Randomization confidence intervals are not supported for InferenceSurvivalRestrictedMeanDiff"
+		inf$compute_ci(alpha = 0.05, procedure = edi_randomization()),
+		class = "edi_unsupported_procedure_error"
 	)
-	expect_error(inf$compute_rand_confidence_interval(alpha = 0.05), "log-time ratio")
+	expect_error(inf$compute_ci(alpha = 0.05, procedure = edi_randomization()), class = "edi_unsupported_procedure_error")
 })
 
 test_that("the error fires regardless of alpha or other arguments", {
 	inf <- InferenceSurvivalRestrictedMeanDiff$new(make_design(seed = 2L), verbose = FALSE)
 	for (a in c(0.01, 0.1, 0.5)) {
-		expect_error(inf$compute_rand_confidence_interval(alpha = a), "not supported")
+		expect_error(inf$compute_ci(alpha = a, procedure = edi_randomization()), class = "edi_unsupported_procedure_error")
 	}
-	expect_error(inf$compute_rand_confidence_interval(alpha = 0.05, r = 10L, show_progress = FALSE), "not supported")
+	expect_error(inf$compute_ci(alpha = 0.05, procedure = edi_randomization(r = 10L), control = edi_control(show_progress = FALSE)), class = "edi_unsupported_procedure_error")
 })

@@ -88,7 +88,7 @@ constant_effect_fixed_match_fixture <- function() {
 test_that("KKPassThrough's generic debug bootstrap preserves a constant treatment effect", {
 	f <- constant_effect_fixed_match_fixture()
 	set.seed(20261017L)
-	out <- f$inf$approximate_bootstrap_distribution_beta_hat_T(B = 8L, show_progress = FALSE, debug = TRUE)
+	out <- edi_test_removed_method(f$inf, "approximate_bootstrap_distribution_beta_hat_T")(B = 8L, show_progress = FALSE, debug = TRUE)
 	expect_length(out, 8L)
 	expect_true(all(vapply(out, function(x) is.null(x$error), logical(1))))
 	# Every matched difference is exactly 2, so the independent bootstrap reference is 2

@@ -800,6 +800,165 @@ count, proportion, incidence, GLMM, and survival families only with dedicated
 parity fixtures. CI inversion comes after the p-value path and should expose
 Monte Carlo uncertainty and a deterministic common-random-number option.
 
+## Measured speedup ranking (2026-11-30)
+
+Added 2026-11-30 (agent, owner request): every conversion in the owner's
+measured C++ speedup ranking has a plan item. "Speedup" is the measured or
+bounded gain of the native path over today's R path, at n = 200 / n = 1000;
+"Today" is the current wall time (n = 200 → n = 1000). Rows that need no
+architecture change are scheduled early in `release_v1_2_0.md` rather than
+waiting for v4.0.0.
+
+| Rank | Conversion | Speedup n=200 / n=1000 | Today | Effort | Plan item | Depends on |
+|---|---|---|---|---|---|---|
+| 1 | Studentized / bootstrap-t replicates (SE per replicate) | 65–330× / 50–115× | 2.6 → 2.9 s (logistic) | S (R fix, days) then M (native SE, 2–4 wk) | R fix: v1.2.0-TODO-264 (8–19×). Native: `CPPABI-405`, `CPPABI-703` | R fix: none. Native: rank 2 |
+| 2 | Nonparametric bootstrap batch executor (draws-in), GLM-type families | 10–70× / 7–60× | 137 → 378 ms (logistic) | L: 8–14 wk | `CPPABI-401`, `402`, `405` | rank 19 |
+| 3 | Jackknife batch executor (leave-one-out) | 10–12× / 10–13× | 125 ms → 1.5 s (logistic) | M: 2–4 wk on rank 2 | `CPPABI-407` (new), deletion units from `CPPABI-703` | rank 2 |
+| 4 | Randomization executor, families without a native distribution kernel (supplied assignments) | 8–11× / 5–6× | 119 → 236 ms (Poisson, r=200) | L (Phase 4); near-term prototype split into 17 ordered steps | near term: v1.2.0-TODO-270 (`../v1_2_0/native_randomization_refit_loop.md`). v4.0.0: `CPPABI-404` | rank 2; Phase D1 for native draws |
+| 5 | Randomization CI inversion in C++ (common random numbers, bisection) | 5–9× / 4–9× | Poisson r=101: 0.9 → 2.9 s | L–XL | `CPPABI-704` | rank 4 |
+| 6 | BCa intervals | 12–14× / 8–10× | 253 ms → 1.6 s (logistic) | S on ranks 2–3 | `CPPABI-703` | ranks 2, 3 |
+| 7 | Subsampling and m-out-of-n bootstrap | 14–19× / 9–15× | 128–137 → 149–153 ms | S on rank 2 | `CPPABI-703` | rank 2 |
+| 8 | Bootstrap-randomization (BRT) p-value | 11–16× / 11–15× | 139 → 293 ms (logistic, B=101) | L: compound draw plans | `CPPABI-706`; Phase D4 | ranks 2, 4 |
+| 9 | Bayesian bootstrap executor (weights-in) | 7–8× / 6–7× | 76 → 157 ms (logistic) | M | `CPPABI-403` | rank 2 |
+| 10 | Sequential designs as a native state machine | 8–35× / 5–32× | 200 arrivals: 35–281 ms; 1000: 0.17–1.8 s | L: 10–16 wk | Phase D1 (Efron), Phase D2 (Pocock-Simon, Atkinson, KK14) | `CPPABI-D003` (RNG) |
+| 11 | LR CI with a native evaluator (no R callbacks) | 6–8× / 5–7× | 7 → 10 ms (logistic) | L: Phase 2 + Phase 3 | `CPPABI-102`, `201`–`203`, `301` | rank 19 |
+| 12 | Score CI with a native evaluator | 8× / 4× | 19 → 23 ms (logistic) | comes with rank 11 | `CPPABI-203` | rank 11 |
+| 13 | Parametric LR bootstrap p-value (native null simulators) | 6–7× / 3–4× | 133 → 163 ms (logistic, B=99) | M per family | `CPPABI-705` | rank 11 |
+| 14 | Single-call inference through an analysis handle (Wald, LR test) | 11–16× / 7–10× | 3.5–3.9 → 4.6–5.0 ms per call | L: Phase 6 | `CPPABI-601`–`604` | ranks 11, 19 |
+| 15 | Cox / survival bootstrap through the executor | 4–8× / 3–5× | 134 → 370 ms (Cox) | comes with rank 2 | `CPPABI-401`, `402` (survival kernels via `CPPABI-301`) | rank 2 |
+| 16 | Bartlett-corrected LR (approx., B=99) | 4–5× / 2–3× | 43 → 71 ms (logistic) | S on rank 13 | `CPPABI-705` | rank 13 |
+| 17 | Randomization p-value, classes with a native distribution kernel | 2–7× / 1.5–5× | mean diff 8 → 29 ms; OLS 18 → 69 ms (r=1000) | S–M | v1.2.0-TODO-265 | none |
+| 18 | Exact (Zhang) CI inversion | 6× / 2× | 2.7 → 4.7 ms | S; low priority | v1.2.0-TODO-266 | none |
+| 19 | Enablers: test algebra off Rcpp, root finders take C++ callables, bootstrap summaries + type-8 quantile | ≈1× | — | S: 1–2 wk | `CPPABI-101`, `102`, `103` | none |
+| 20 | Expose the existing R-free design-draw cores to Python | none in R | — | S: days | v1.2.0-TODO-267 (partial Phase D1) | none |
+| 21 | Nested bootstrap CIs: double-bootstrap, prepivoted, calibrated | 12–16× / 12–16× | 15–16 s → 35–39 s (logistic, outer B=50) | M once the executor exists | `CPPABI-707` (new; extends `703` calibrated, `706` double / prepivoted) | rank 2 |
+| 22 | Smoothed bootstrap CI | 55–75× / 45–55× | 2.3 → 2.4 s (logistic) | S (R fix) then comes with rank 1 | R fix: v1.2.0-TODO-268. Native: `CPPABI-703` | R fix: none. Native: rank 1 |
+| 23 | Bootstrap-randomization (BRT) CI | 8–10× / 9–12× | 1.6 → 3.9 s (Poisson, B=101) | L: CI inversion over compound draws | `CPPABI-708` (new; with `706`, Phase D4) | rank 8 |
+| 24 | Jackknife-Wald CI | 11–13× / 15–19× | 166 ms → 2.8 s (logistic) | S on rank 3 | `CPPABI-709` (new) | rank 3 |
+| 25 | Hurdle Poisson / NB in the executor | 10–11× / 4× | 629 → 699 ms | M: two-part model | `CPPABI-408` (new; evaluator via `301`) | rank 2 |
+| 26 | Subsampling sensitivity (CI across 9 subsample sizes) | 9–11× / 9–10× | 544 → 813 ms (logistic, B=101) | S on rank 7 | `CPPABI-710` (new) | rank 7 |
+| 27 | KM-median and RMST difference bootstraps | 7–14× / 6–16× | KM 110 → 207 ms; RMST 79 → 395 ms | S: kernels already native | `CPPABI-409` (new) | rank 2 |
+| 28 | Weibull AFT in the executor (incl. interval-censored) | 9–10× / 7–8× | 198 → 374 ms | S–M | `CPPABI-410` (new) | rank 2 |
+| 29 | Robust (MM) regression in the executor | 5–6× / 9–10× | 154 → 611 ms | M | `CPPABI-411` (new) | rank 2 |
+| 30 | Modified / robust / quasi-Poisson (sandwich SE) in the executor | 7–8× / 6–7× | 141 → 342 ms | S–M | `CPPABI-412` (new) | rank 2 |
+| 31 | LR parametric-bootstrap CI (root search) | 6–7× / 4–5× | 635 → 870 ms (logistic, B=49) | M after rank 13 | `CPPABI-711` (new; on `705`) | ranks 11, 13 |
+| 32 | Beta regression / fractional logit in the executor | 6× / 3× | 378 → 652 ms | S–M | `CPPABI-413` (new) | rank 2 |
+| 33 | Quantile regression in the executor | 5–8× / 3–5× | 247 → 507 ms | M–L | `CPPABI-414` (new); native LP solver is `../v1_2_0/quantile_regression_cpp_kernel_spec.md` | rank 2 |
+| 34 | G-computation estimators in the executor | 4–5× / 4–5× | 217 → 474 ms (risk difference) | M | `CPPABI-415` (new) | rank 2 |
+| 35 | Negative binomial in the executor | 4–5× / 4× | 214 → 537 ms | S–M | `CPPABI-416` (new) | rank 2 |
+| 36 | Ordinal cumulative-link family in the executor | 3.5–5× / 2.5–3× | PO 256 → 530 ms | M | `CPPABI-417` (new) | rank 2 |
+| 37 | Gradient CI with a native evaluator | 5–5.5× / 4× | 22 → 29 ms (logistic) | comes with rank 11 | `CPPABI-305` (new; on `201`–`203`) | rank 11 |
+| 38 | Bartlett-corrected LR CI (approx.) | 3–3.5× / 2–2.4× | 0.97 → 1.7 s (logistic, B=49) | S after ranks 13, 16 | `CPPABI-712` (new; on `705`) | ranks 13, 16 |
+| 39 | Binary-match design: native non-bipartite (blossom) matching | 3–6× / 2–3.5× | 28 → 628 ms (ingest + match + assign) | L | `CPPABI-D201` (new; Phase D2) | none |
+| 40 | Design setup and data ingestion | 50–100× / 14–28× | 0.8 → 1.2 ms (iBCRD) | M: part of the design handle | `CPPABI-D101` (new; Phase D1) | none |
+
+**Ranks 41–60: candidates from code inspection (added 2026-12-01, owner
+request), not yet measured.** Each fills a gap the 40 measured rows leave:
+a class that still calls an R package's solver, a family or path no row
+covers, or a design capability described only in prose. Measure each with
+the same setup as ranks 1–40 (`CPPABI-006`) before scheduling it, and put it
+in measured order. (Corrected 2026-12-02: ranks 41 and 43 were first listed as
+R-package replacements; their fits are already native, see the rows.) Items
+marked **R-pkg** replace an R package's solver,
+which this plan otherwise leaves `R-backed`; each needs a go at decision
+checkpoint 5 (model capability plus demand).
+
+| Rank | Conversion | Evidence (code) | Plan item | Depends on |
+|---|---|---|---|---|
+| 41 | KK CLMM classes in the executor (corrected 2026-12-02: the fit is already native, `fast_ordinal_clmm_cpp`; `ordinal::clmm` is only the `use_rcpp = FALSE` path) | ~1.4 s per randomization draw at n = 1000 is the native 60-node quadrature fit itself, so the gain is algorithmic: v1.2.0-TODO-269 | `CPPABI-306` | `CPPABI-302`, v1.2.0-TODO-269 |
+| 42 | Native GEE for the KK GEE classes (**R-pkg**: `multgee::ordLORgee` for ordinal, which has no native path; `geepack::geeglm` fallback for count) | `inference_ordinal_KK_combined.R` ~L83, ~L167; `inference_mixin_kk_gee_shared.R` ~L672, ~L719 | `CPPABI-307` | `CPPABI-302` |
+| 43 | Zero-inflated Poisson / NB in the executor (corrected 2026-12-02: fits are already native by default through `InferenceCountZeroAugmentedPoissonAbstract`; `glmmTMB` is only the `use_rcpp = FALSE` path) | 2–7 ms per draw, barely growing with n: per-draw R orchestration, which the executor removes | `CPPABI-308` | rank 2 |
+| 44 | Weibull frailty GLMM (normal and log-gamma) in the executor | `inference_survival_GLMM_weibull_frailty_*.R`; grouped family | `CPPABI-309` | `CPPABI-302`, rank 2 |
+| 45 | KK conditional-likelihood families (conditional logit, conditional Poisson, conditional adjacent-category, cond-logit GLMM) in the executor | `inference_incidence_KK_cond_logit*.R`, `inference_count_KK_cond_poisson.R`, `inference_ordinal_KK_cond_*.R` | `CPPABI-310` | rank 2 |
+| 46 | Stratified Cox, KK stratified Cox and KK LWA Cox in the executor | `inference_survival_strat_cox.R`, `..._KK_strat_cox.R`, `..._KK_lwa_cox*.R` (rank 15 covers plain Cox only) | `CPPABI-311` | rank 15 |
+| 47 | Log-rank, Gehan-Wilcoxon and KK rank regression natively (**R-pkg**: `survival::survdiff`, `survival::coxph` null fit) | `inference_survival_gehan_wilcox.R` ~L217, `inference_survival_log_rank.R` ~L340: every randomization draw reruns survival's R code | `CPPABI-312` | rank 4 |
+| 48 | ZOIB, zero-augmented Poisson and composite-likelihood count in the executor | `inference_proportion_zero_one_inflated_beta.R`, `inference_count_zero_augmented_poisson_abstract.R`, `inference_count_composite_likelihood.R` (kernels exist) | `CPPABI-313` | rank 2 |
+| 49 | Non-cumulative ordinal models (adjacent-category, stereotype with its multistart) in the executor | `inference_ordinal_adj_cat_logit.R`, `inference_ordinal_stereotype_logit.R` (multistart null refits) | `CPPABI-314` | rank 2 |
+| 50 | KK compound estimators (matched pairs + reservoir, IVWC / OneLik combination) as one native replicate | `inference_all_abstract_KK_passthrough_compound.R`, `inference_mixin_kk_passthrough_compound.R`; affects every KK class | `CPPABI-418` | rank 2, per-family items |
+| 51 | Covariate drop-on-instability walk inside a replicate | `../v1_1_0/covariate_drop_on_instability.md`: 28.8 fits per bootstrap draw instead of 0.9 | `CPPABI-419` | rank 2 |
+| 52 | Rank statistics: Wilcoxon / Hodges-Lehmann CI, Jonckheere-Terpstra (**R-pkg**: `clinfun`), ridit, paired sign test | `inference_all_simple_wilcox.R` ~L353 (R `uniroot` search), `inference_ordinal_jonckheere_terpstra_test.R` | `CPPABI-420` | ranks 4, 19 |
+| 53 | Sequential Monte Carlo p-value (early stopping) inside the executor | `inference_ext_sequential_mc_pval.R`: the stopping rule runs in R between batches | `CPPABI-421` | `CPPABI-401` cancellation |
+| 54 | Dependent-censoring transform in the executor | `inference_survival_dep_cens_transform.R` (an R `optim` call per fit) | `CPPABI-422` | rank 2 |
+| 55 | Randomization CI for quantile and other non-affine statistics (Robbins-Monro vs common-random-number bisection) | `inference_ext_quantile_rand_ci.R`; `release_v1_2_0.md` A/B case (CLMM refits per step) | `CPPABI-713` | rank 5 |
+| 56 | Minimum-volatility subsample-size selector | `inference_ext_minimum_volatility_selector.R` | `CPPABI-714` | rank 26 |
+| 57 | Small-sample incidence: Fisher exact conditional CI (**R-pkg**: `stats::fisher.test`), exact binomial, CMH, Newcombe and Miettinen-Nurminen score-CI inversion | `inference_indicidence_exact_fisher.R` ~L146 has no `_cpp` call | `CPPABI-715` | rank 19 |
+| 58 | `InferenceSuite`: many inference classes on one analysis handle, sharing fits | `inference_suite.R` | `CPPABI-606` | rank 14 |
+| 59 | Native blocked / clustered sampling replacing `randomizr` | the Tier A audit above ("must be reimplemented natively"); prose only until now | `CPPABI-D102` | `CPPABI-D003` |
+| 60 | Whole-trial simulation driver: design → draws → inference in one native call (power and size studies) | ranks 10, 14 and 40 all note the cost is felt in simulation studies | `CPPABI-D401` | Phase D4, rank 14 |
+| 61 | KK GLMM classes (count, ordinal, proportion, continuous): cheaper native fits, then the executor (added 2026-12-02, owner request) | Calibration campaign 2026-11-15-e36c7710: ~10% of all CPU time; `InferenceCountKKGLMM` Wald 123 s per replicate at n = 1000, randomization 222 s. Fits are already native (`fast_poisson_glmm_cpp`, `fast_ordinal_glmm_cpp`, `fast_gaussian_lmm_cpp`, `fast_clogit_plus_glmm_cpp`), with `glmmTMB` fallbacks | near term: v1.2.0-TODO-269; v4.0.0: `CPPABI-315` | `CPPABI-302` |
+
+**Forward-compatibility rules for the near-term items (2026-12-01, owner
+request: nothing done early may need rewriting for this migration).** The
+v1.2.0 items (TODO-264..268) land long before v4.0.0, so each carries these
+constraints:
+
+1. **C++ is written as Layer 1 from day one.** Any new kernel or loop (TODO-265,
+   TODO-266, and the quantile solver in `../v1_2_0/quantile_regression_cpp_kernel_spec.md`)
+   is an `EDI_CORE_ONLY`-split core taking Eigen / `std::vector` values and
+   returning a typed struct or `edi::ResultMap`, with a thin Rcpp wrapper. Root
+   searches take a C++ callable, the `CPPABI-102` shape. The core then moves
+   into `libedi_core` unchanged; only the wrapper is replaced.
+2. **R-side speedups use the draws-in contract.** TODO-264 and TODO-268 add an
+   estimate-plus-SE hook to the reusable bootstrap worker: "given one
+   caller-supplied draw, return estimate, SE and a status". That is the
+   per-replicate contract of `CPPABI-401` / `405`, so the R hook is the
+   reference implementation `CPPABI-602` compares against, and families that
+   stay `R-backed` keep it. The R loop body is deleted only by `CPPABI-605`,
+   after the compatibility window.
+3. **No new stream promises.** TODO-267's Python draws use today's RRng and
+   must report the RNG they used (for example `rng = "RRng-v1"` in the result),
+   so a later `CPPABI-D003` choice (Philox or other) is a new versioned option,
+   not a silent change to seeded Python output. Python names and results follow
+   the Phase 5 rule (public names kept; only the pybind11 glue is replaced).
+
+Evidence notes carried from the ranking:
+
+- Rank 1: 94% of the time is cloning a Design and an Inference per replicate
+  (`duplicate()` / `copy_slice`); the percentile path costs 0.7–1.9 ms per
+  replicate vs 13–14 ms here.
+- Rank 2: OLS 15–70× / 13–60×, logistic 10–20× / 10–15×, Poisson 10–18× /
+  7–10×. The optimistic end is a bare R loop over the same kernel, so a native
+  loop is at least that fast. 116 of 125 concrete classes have no native
+  bootstrap path.
+- Rank 3: n refits, so cost is linear in n. It is also why
+  `InferenceCountPoisson`'s LR p-value (1.6 s) and LR CI (1.3 s) are slow at
+  n = 1000: both go through a design-conservative jackknife.
+- Rank 5: Poisson 7–9× at both n; OLS 5–9× / 4–8× (leftover is base-R QR).
+- Rank 6: BCa is the default bootstrap CI type for 90 of 125 classes; the
+  jackknife dominates at large n, so this rides on rank 3.
+- Rank 9 and 12, 13, 15, 16: the kernels already take 12–28% of the time, so
+  headroom is smaller than for the ordinary bootstrap.
+- Rank 10: Pocock-Simon 30–35×; Efron 25–35× / 14–24×; Atkinson 11–12× /
+  5–6×; KK14 8–10× / 5–6×. Matters for simulation studies, not live trials.
+- Rank 14: saves ~3–4 ms per call; adds up in simulation studies.
+- Ranks 21–40 were added 2026-12-01 (owner request), same measurement setup.
+- Rank 21: 25,469 kernel calls per CI at outer B=50; cost grows as outer B ×
+  inner B. Native would bring these to roughly 1–3 s.
+- Rank 22: same root cause as rank 1: `smooth = TRUE` skips the reusable
+  worker (`approximate_bootstrap_statistics_beta_hat_T`, the
+  `!require_se && !smooth` gate) and clones a Design + Inference per replicate.
+- Rank 23: measured on Poisson because BRT CIs aren't offered for incidence;
+  ~1,800–2,100 kernel calls per CI.
+- Rank 24: one refit per deleted unit, ~1,100 kernel calls at n = 1000.
+- Ranks 25 and 27–36 (family coverage in the executor): the share of time the
+  kernel already takes bounds the gain. Hurdle 8% (n=200) to 21% (n=1000);
+  Weibull 9–11%; MM 9–15%; modified Poisson 11–12% (sandwich SE assembled in
+  R); beta 15–31%; g-comp 19–20% (prediction and averaging in R); NB 20–22%;
+  ordinal 18–34% (`ordinal_fit_scaled()` centres and scales covariates in R
+  on every call). KM / RMST kernels (`get_survival_stat_diff`,
+  `get_restricted_mean_se_diff`) are cheap; the time is R resampling glue (KM
+  11–14× / 6–8×, RMST 7–10× / 14–16×). Quantile: at n = 1000, 27% of the time
+  is quantreg's Fortran (`rq.fit.br`), which a native loop alone won't speed up.
+- Rank 26: runs the subsampling CI at 9 sizes (b = n^0.5 … n^0.9).
+- Ranks 31 and 38: ~1,000–1,200 and ~4,200–4,600 kernel calls per CI; for
+  Bartlett the kernels already take 25–35%.
+- Rank 37: ~150 kernel calls per CI; small absolute time.
+- Rank 39: nbpMatching's Fortran and distance prep take 33–57%; the rest is R
+  glue. Affects `DesignFixedBinaryMatch` and the Bai / KK paths that use
+  nbpMatching.
+- Rank 40: no kernels at all (ingest, missingness handling and assignment are
+  R). Only matters when simulations build thousands of designs.
+
 ## Recommended delivery phases
 
 ### Phase 0 — inventory and contracts (2–4 engineer-weeks)
@@ -813,6 +972,9 @@ Monte Carlo uncertainty and a deterministic common-random-number option.
   representative resampling runs.
 - [ ] `CPPABI-005` Record which current behaviors are contractual versus
   accidental R implementation details.
+- [ ] `CPPABI-006` (added 2026-12-01) Measure speedup-ranking candidates 41–60
+  with the setup used for ranks 1–40 and re-rank them before any is
+  scheduled; drop any that measure below ~2×.
 
 Gate: the manifest can distinguish unsupported, not-yet-implemented, failed,
 and non-estimable outcomes for every requested operation.
@@ -850,6 +1012,31 @@ slice matches R within declared statistical and numerical tolerances.
 - [ ] `CPPABI-303` Publish the generated capability matrix.
 - [ ] `CPPABI-304` Add optimizer, boundary, singularity, and non-estimability
   fixture suites per family.
+- [ ] `CPPABI-305` (added 2026-12-01, speedup ranking rank 37) Gradient CI on
+  the native evaluator (`CPPABI-201`–`203`), with no R callback per step.
+- [ ] `CPPABI-306`..`314` (added 2026-12-01, speedup ranking candidates
+  41–49; measure first, `CPPABI-006`). Items replacing an R package's solver
+  need a go at decision checkpoint 5.
+  - [ ] `CPPABI-306` KK CLMM classes in the executor, on the native
+    `fast_ordinal_clmm_cpp` fit (already native; corrected 2026-12-02) after
+    v1.2.0-TODO-269 has cut its per-fit cost.
+  - [ ] `CPPABI-307` Native GEE for the KK GEE classes: an ordinal GEE
+    replacing `multgee::ordLORgee`, and no `geepack::geeglm` fallback for count.
+  - [ ] `CPPABI-308` Zero-inflated Poisson and NB in the executor (fits are
+    already native; corrected 2026-12-02).
+  - [ ] `CPPABI-309` Weibull frailty GLMM (normal and log-gamma) evaluators.
+  - [ ] `CPPABI-310` KK conditional-likelihood evaluators (conditional logit,
+    conditional Poisson, conditional adjacent-category, cond-logit GLMM).
+  - [ ] `CPPABI-311` Stratified Cox, KK stratified Cox and KK LWA Cox.
+  - [ ] `CPPABI-312` Log-rank and Gehan-Wilcoxon statistics and KK rank
+    regression, replacing `survival::survdiff` and the null `coxph` fit.
+  - [ ] `CPPABI-313` ZOIB, zero-augmented Poisson and composite-likelihood count.
+  - [ ] `CPPABI-314` Adjacent-category and stereotype ordinal models, with
+    the stereotype multistart in C++.
+- [ ] `CPPABI-315` (added 2026-12-02, speedup ranking rank 61) KK GLMM
+  evaluators (Poisson, cumulative-logit, Gaussian LMM, clogit + GLMM) under
+  `CPPABI-302`, built on the R-free cores v1.2.0-TODO-269 leaves behind, with
+  no `glmmTMB` fallback inside the core.
 
 Gate: bindings can query support before a call and never infer inference
 coverage from the presence of a fit function.
@@ -859,13 +1046,59 @@ coverage from the presence of a fit function.
 - [ ] `CPPABI-401` Add batch replicate execution with deterministic ordering,
   cancellation, and replicate-level statuses.
 - [ ] `CPPABI-402` Support supplied case/group bootstrap index matrices.
-- [ ] `CPPABI-403` Support supplied Bayesian bootstrap weights.
+- [ ] `CPPABI-403` Support supplied Bayesian bootstrap weights. Weighted
+  kernels exist for logistic and Poisson; add them for the other families
+  (speedup ranking rank 9).
 - [ ] `CPPABI-404` Support supplied randomization assignment matrices and
-  predefined statistics/null transforms.
+  predefined statistics/null transforms. Prototyped near term by v1.2.0-TODO-270
+  (`../v1_2_0/native_randomization_refit_loop.md`), whose loop and family adapters
+  are R-free cores reused here.
 - [ ] `CPPABI-405` Add percentile, basic, Wald, and initial studentized
-  summaries.
+  summaries. Studentized needs a native per-replicate SE for each family
+  (speedup ranking rank 1; the R-only worker fix is v1.2.0-TODO-264).
 - [ ] `CPPABI-406` Define native inner-loop parallelism and oversubscription
   controls.
+- [ ] `CPPABI-407` (added 2026-11-30, speedup ranking rank 3) Add a
+  jackknife (leave-one-unit-out) batch executor on the `CPPABI-401` engine,
+  with design-aware deletion units. It serves the jackknife CIs, BCa's
+  acceleration (`CPPABI-703`) and the design-conservative p-values and LR
+  CIs that run a jackknife today.
+- [ ] `CPPABI-408`..`417` (added 2026-12-01, speedup ranking ranks 25,
+  27–36) Bring each family below into the batch executor (`CPPABI-401`–`404`)
+  with its per-replicate statistic computed natively. Each needs the
+  family's evaluator from `CPPABI-301` and its own parity fixture:
+  - [ ] `CPPABI-408` Hurdle Poisson / hurdle NB / KK hurdle: the two-part model
+    in one replicate.
+  - [ ] `CPPABI-409` `InferenceSurvivalKMDiff` and
+    `InferenceSurvivalRestrictedMeanDiff`: drive `get_survival_stat_diff` /
+    `get_restricted_mean_se_diff` from the executor (kernels already native).
+  - [ ] `CPPABI-410` Weibull AFT, including interval-censored.
+  - [ ] `CPPABI-411` Robust (MM) regression and KK robust regression.
+  - [ ] `CPPABI-412` Modified, robust and quasi-Poisson: assemble the sandwich
+    SE per replicate in C++.
+  - [ ] `CPPABI-413` Beta regression and fractional logit.
+  - [ ] `CPPABI-414` Quantile regression (continuous, proportion, KK). Gains
+    past 3–5× at n = 1000 need the native `rq.fit.br` port in
+    `../v1_2_0/quantile_regression_cpp_kernel_spec.md`.
+  - [ ] `CPPABI-415` G-computation (risk difference / ratio, mean difference,
+    KK g-comp): predict and marginalize per replicate in C++.
+  - [ ] `CPPABI-416` Negative binomial (and hurdle NB's count part).
+  - [ ] `CPPABI-417` Ordinal cumulative-link family (PO, ordered probit,
+    cloglog, cauchit, partial PO): move `ordinal_fit_scaled()`'s centring and
+    scaling into C++.
+- [ ] `CPPABI-418`..`422` (added 2026-12-01, speedup ranking candidates
+  50–54; measure first, `CPPABI-006`):
+  - [ ] `CPPABI-418` KK compound estimators (matched pairs + reservoir,
+    IVWC / OneLik combination) as one native replicate.
+  - [ ] `CPPABI-419` The covariate drop-on-instability walk inside a
+    replicate, starting from the point fit's keep set (the R-side cache is
+    `../v1_1_0/covariate_drop_on_instability.md` M2; keep its rules).
+  - [ ] `CPPABI-420` Rank statistics on supplied assignments: Wilcoxon and
+    its Hodges-Lehmann CI (root search on a `CPPABI-102` callable),
+    Jonckheere-Terpstra (no `clinfun`), ridit, paired sign test.
+  - [ ] `CPPABI-421` Sequential Monte Carlo p-value: run the early-stopping
+    rule inside the executor, using `CPPABI-401` cancellation.
+  - [ ] `CPPABI-422` Dependent-censoring transform fit in the executor.
 
 Gate: R can generate its existing draws, pass them to the core, and reproduce
 the existing result distribution and failure accounting. At least Python and
@@ -961,6 +1194,9 @@ remain selectable for one release cycle.
 - [ ] `CPPABI-604` Make the shared path default family by family.
 - [ ] `CPPABI-605` remove duplicated R orchestration only after a release-cycle
   compatibility window.
+- [ ] `CPPABI-606` (added 2026-12-01, speedup ranking candidate 58)
+  `InferenceSuite` on one analysis handle: classes that share a model reuse
+  one full / restricted fit instead of refitting per class.
 
 Gate: the R package itself exercises the shared implementation; otherwise the
 core will eventually drift from the reference implementation it was meant to
@@ -971,9 +1207,36 @@ replace.
 - [ ] `CPPABI-701` Add a versioned RNG and simple design samplers.
 - [ ] `CPPABI-702` Add design-aware cluster/block/pair bootstrap generation.
 - [ ] `CPPABI-703` Add BCa, advanced studentized, smoothed, m-out-of-n, and
-  selected calibrated methods.
+  selected calibrated methods. The nested (calibrated / double / prepivoted)
+  CIs are delivered by `CPPABI-707`; do not build them twice.
 - [ ] `CPPABI-704` Add randomization CI for the initial supported designs.
-- [ ] `CPPABI-705` Add per-family parametric null simulators and LR bootstrap.
+- [ ] `CPPABI-705` Add per-family parametric null simulators and LR bootstrap,
+  and the approximate Bartlett-corrected LR that reuses them (speedup ranking
+  ranks 13 and 16).
+- [ ] `CPPABI-707` (added 2026-12-01, speedup ranking rank 21) Nested
+  bootstrap CIs (double bootstrap, prepivoted, calibrated) with the inner loop
+  running on the batch executor, so cost is outer B × inner B native refits.
+- [ ] `CPPABI-708` (added 2026-12-01, rank 23) Bootstrap-randomization CI:
+  invert the BRT p-value over compound draws (needs `CPPABI-706`, Phase D4).
+- [ ] `CPPABI-709` (added 2026-12-01, rank 24) Jackknife-Wald CI on the
+  `CPPABI-407` jackknife executor.
+- [ ] `CPPABI-710` (added 2026-12-01, rank 26) Subsampling sensitivity (the
+  subsampling CI at b = n^0.5 … n^0.9) as one batch call on the
+  `CPPABI-703` subsampling path.
+- [ ] `CPPABI-711` (added 2026-12-01, rank 31) LR parametric-bootstrap CI: the
+  root search over `CPPABI-705`'s native null simulators.
+- [ ] `CPPABI-712` (added 2026-12-01, rank 38) Approximate Bartlett-corrected
+  LR CI on `CPPABI-705`.
+- [ ] `CPPABI-713`..`715` (added 2026-12-01, speedup ranking candidates
+  55–57; measure first, `CPPABI-006`):
+  - [ ] `CPPABI-713` Randomization CI for quantile and other non-affine
+    statistics: Robbins-Monro and common-random-number bisection natively,
+    chosen by the v1.2.0 A/B result.
+  - [ ] `CPPABI-714` Minimum-volatility subsample-size selector as one call
+    on `CPPABI-710`.
+  - [ ] `CPPABI-715` Small-sample incidence: Fisher exact conditional MLE and
+    CI (no `stats::fisher.test`), exact binomial, CMH, and Newcombe /
+    Miettinen-Nurminen score-CI inversion.
 - [ ] `CPPABI-706` Evaluate double/prepivoted/PRW and
   bootstrap-randomization methods separately against observed demand.
 
@@ -1158,6 +1421,12 @@ accident to discover later.
   Bernoulli, blocking, cluster, blocked cluster, factorial; sequential
   Bernoulli, IBCRD, Efron, urn, SPBR, random block size; `draw_assignments`;
   state export/import; clone.
+  - [ ] `CPPABI-D101` (added 2026-12-01, speedup ranking rank 40) Native
+    design setup and data ingestion (missingness handling, covariate
+    preparation, assignment) behind the design handle, for every design.
+  - [ ] `CPPABI-D102` (added 2026-12-01, speedup ranking candidate 59)
+    Native blocked and clustered sampling replacing `randomizr` in the four
+    files that use it, on the `CPPABI-D003` RNG.
 
   Gate: distributional-equivalence tests vs. R pass; serial and parallel draws
   are identical under one seed; the supplied-assignments randomization test
@@ -1167,6 +1436,11 @@ accident to discover later.
   greedy, greedy D-optimal, pair-switching, binary match; Pocock-Simon,
   Atkinson, KK14. Wrap existing kernels behind the handle; move parameter
   validation from R.
+  - [ ] `CPPABI-D201` (added 2026-12-01, speedup ranking rank 39) Weighted
+    non-bipartite (blossom) matching in C++ to replace nbpMatching for
+    `DesignFixedBinaryMatch` and the Bai / KK paths that use it, including the
+    distance preparation. Must match nbpMatching's optimal objective on shared
+    inputs (ties may pair differently; document it).
 
   Gate: identical objective values/balance to the R path on shared realized
   assignments; sequential replay from exported state reproduces the
@@ -1187,6 +1461,11 @@ accident to discover later.
   construct design handles from R6 objects (extends `CPPABI-601`); one
   non-R binding (recommended: Python, then Julia or MATLAB) exposing
   designs.
+  - [ ] `CPPABI-D401` (added 2026-12-01, speedup ranking candidate 60)
+    Whole-trial simulation driver: for a design spec, an analysis spec and a
+    data generator supplied as arrays, run design → draws → inference for
+    many simulated trials in one native call (power, size and coverage
+    studies), with per-trial statuses.
 
   Gate: the same serialized design fixture runs in C++, R, Python, and one
   more host, and produces identical realized draws under one seed.

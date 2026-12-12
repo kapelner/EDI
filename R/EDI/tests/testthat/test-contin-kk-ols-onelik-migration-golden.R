@@ -17,14 +17,14 @@ library(EDI)
 # StratCox OneLik legacy fixtures).
 make_contin_kk_ols_one_lik_legacy_generator = function() {
 	src = EDI:::ContinKKOLSOneLikLikelihoodSource
-	R6::R6Class(
+	do.call(R6::R6Class, list(
 		"InferenceContinKKOLSOneLik",
 		lock_objects = FALSE,
 		parent_env = asNamespace("EDI"),
-		inherit = EDI:::InferenceKKPassThroughCompound,
+		inherit = legacy_kk_passthrough_compound_generator(),
 		public = src$public,
 		private = src$private
-	)
+	))
 }
 
 contin_kk_ols_one_lik_golden_design = function(n = 24L, seed = 20260817L) {

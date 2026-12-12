@@ -1,10 +1,10 @@
-# v1.0.6-TODO-30 and v1.0.6-TODO-152 (2026-11-19): the zero-inflation part of a
+# v1.0.6-TODO-6 and v1.0.6-TODO-103 (2026-11-19): the zero-inflation part of a
 # zero-augmented Poisson fit often has no finite maximum (it runs off along a
 # flat ridge, e.g. zero intercept -23.8 and zero treatment +23.8).
 # * TODO-30: a replicate warm-started from such a full-data fit cannot move its
 #   zero part, so every ZIP randomization replicate differed from a fresh fit on
 #   the same data (by up to 0.84), and the bootstrap-randomization reusable worker
-#   differed from its slow path (v1.0.6-TODO-208 (3)). A warm start whose zero
+#   differed from its slow path (v1.0.6-TODO-149 (3)). A warm start whose zero
 #   part is on the ridge is now dropped (cold start).
 # * TODO-152: the default start can stop at an interior local maximum; each ZIP
 #   fit also runs L-BFGS from pscl::zeroinfl()'s start and keeps the lower
@@ -53,7 +53,7 @@ test_that("ZIP / ZINB randomization replicates equal fresh fits when the full-da
 			ncol(pv$cached_values$likelihood_test_context$X)))
 		r = 30L
 		perms = pv$generate_permutations(r)
-		rand = suppressWarnings(inf$approximate_randomization_distribution_beta_hat_T(r = r, permutations = perms, show_progress = FALSE))
+		rand = suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = r, permutations = perms, statistic = "estimate"), control = edi_control(show_progress = FALSE))))
 		fresh = vapply(seq_len(r), function(b) za_fresh_estimate(cls, za_ridge_design(w = perms$w_mat[, b])), numeric(1))
 		expect_true(all(is.finite(rand)))
 		expect_equal(rand, fresh, tolerance = 1e-6)
@@ -68,7 +68,7 @@ test_that("ZIP bootstrap replicates equal fresh fits on the ridge repro", {
 	suppressWarnings(inf$compute_estimate())
 	pv = inf$.__enclos_env__$private
 	B = 20L
-	boot = suppressWarnings(inf$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE))
+	boot = suppressWarnings(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = B), control = edi_control(show_progress = FALSE))))
 	set.seed(pv$seed)
 	draws = replicate(B, pv$bootstrap_sample_indices(pv$n, NULL), simplify = FALSE)
 	set.seed(3L)
@@ -88,7 +88,7 @@ test_that("ZIP bootstrap replicates equal fresh fits on the ridge repro", {
 
 test_that("ZIP bootstrap-randomization reusable worker equals the slow path when the zero part is saturated", {
 	skip_on_cran()
-	# v1.0.6-TODO-208 (3) repro: plain Poisson data, so the full-data zero part
+	# v1.0.6-TODO-149 (3) repro: plain Poisson data, so the full-data zero part
 	# is saturated (zero intercept ~ -234.6).
 	for (estimand in c("conditional", "marginal_mean_diff")) {
 		n = 80L
@@ -101,12 +101,12 @@ test_that("ZIP bootstrap-randomization reusable worker equals the slow path when
 		inf = InferenceCountZeroInflatedPoisson$new(des, verbose = FALSE)
 		inf$num_cores = 1L
 		inf$set_seed(1L)
-		if (estimand != "conditional") inf$set_estimand(estimand)
+		if (estimand != "conditional") edi_test_set_estimand(inf, estimand)
 		suppressWarnings(inf$compute_estimate())
 		pv = inf$.__enclos_env__$private
 		set.seed(5)
 		draws = pv$generate_rand_bootstrap_draws(10L, materialize_w = TRUE)
-		worker = suppressWarnings(inf$approximate_rand_bootstrap_distribution_beta_hat_T(
+		worker = suppressWarnings(edi_test_removed_method(inf, "approximate_rand_bootstrap_distribution_beta_hat_T")(
 			B = 10L, delta = 0, transform_responses = "log", rand_bootstrap_draws = draws, show_progress = FALSE))
 		slow = vapply(draws, function(d) {
 			sub_inf = pv$bootstrap_subset_inference(list(i_b = d$i_b, m_vec_b = d$m_vec_b), smooth = FALSE)
@@ -201,7 +201,7 @@ test_that("on data with a well-identified zero part the guarded fit is the ungua
 	expect_false(zero_augmented_warm_start_on_ridge(ctx$Xzi, plain$params, ncol(ctx$X)))
 })
 
-# v1.0.6-TODO-218 (1), owner 2026-11-19: data with no excess zeros push the
+# v1.0.6-TODO-159 (1), owner 2026-11-19: data with no excess zeros push the
 # zero-inflation part only toward "no inflation"; that is reported with a
 # message of class edi_no_zero_inflation_message, not the separation warning.
 za_conditions = function(expr) {
@@ -237,10 +237,14 @@ test_that("no excess zeros gives the no-zero-inflation message, not the separati
 	expect_identical(pv$cached_values$zero_part_nonestimable_reason, "no_zero_inflation")
 	st = pv$cached_values$summary_table
 	expect_true(all(is.na(st[startsWith(rownames(st), "zero:"), ])))
-	# once per object, silent inside resampling
+	# once per object for the estimate; DECISION-v1.1.0-TODO-299af (a): a randomization verb call runs on an
+	# isolated work object and emits it once for that call, never once per draw (r = 5 here)
 	expect_no_message(inf$compute_estimate(), class = "edi_no_zero_inflation_message")
-	expect_no_message(suppressWarnings(inf$approximate_randomization_distribution_beta_hat_T(r = 5L, show_progress = FALSE)),
-		class = "edi_no_zero_inflation_message")
+	n_rand = 0L
+	withCallingHandlers(suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 5L),
+			control = edi_control(show_progress = FALSE)))),
+		edi_no_zero_inflation_message = function(m) { n_rand <<- n_rand + 1L; invokeRestart("muffleMessage") })
+	expect_identical(n_rand, 1L)
 
 	# ZINB on plain negative-binomial data, zero part ~ 1: one arm driven to 0,
 	# the other at 3.7%.
@@ -285,7 +289,7 @@ test_that("a subject pushed to a structural zero keeps the separation warning", 
 })
 
 test_that("InferenceCountHurdleNegBin flags a separated hurdle part like InferenceCountHurdlePoisson", {
-	# v1.0.6-TODO-218 (2): HurdleNegBin fits its hurdle part separately (own C++
+	# v1.0.6-TODO-159 (2): HurdleNegBin fits its hurdle part separately (own C++
 	# path) and had no separation flag. Zeros exactly where x1 < 0: the hurdle
 	# logistic part is separated; both hurdle classes warn (never the
 	# no-zero-inflation message) and keep the count-part treatment estimate.

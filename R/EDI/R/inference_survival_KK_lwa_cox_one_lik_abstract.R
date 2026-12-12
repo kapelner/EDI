@@ -38,6 +38,7 @@ KKLWACoxOneLikPartialLikelihoodSource = list(
 		#'   reused. If a formula is provided, a new design matrix is constructed from the
 		#'   design's imputed covariates.
 		#' @param verbose  		Whether to print progress messages.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
 			# The concrete leaf's assertFormula check, then the old abstract's
 			# body. The abstract's smart_cold_start_default parameter was never
@@ -45,9 +46,6 @@ KKLWACoxOneLikPartialLikelihoodSource = list(
 			# here (the merged signature keeps the leaf's public API shape).
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
-			}
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "survival")
 			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = NULL)
 			# Lesson 1 (see KKNewcombeRiskDiffIVWCSource): post-migration
@@ -59,7 +57,10 @@ KKLWACoxOneLikPartialLikelihoodSource = list(
 		#' @description Returns the model-specific combined-likelihood treatment estimate; see
 		#'   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared_combined_likelihood(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -69,6 +70,7 @@ KKLWACoxOneLikPartialLikelihoodSource = list(
 		#'   bootstrap weights.
 		#' @param estimate_only If \code{TRUE}, compute only the weighted point
 		#'   estimate.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {
@@ -97,48 +99,6 @@ KKLWACoxOneLikPartialLikelihoodSource = list(
 			private$cached_values$beta_hat_T = if (is.null(fit)) NA_real_ else as.numeric(fit$beta_hat)
 			private$cached_values$s_beta_hat_T = NA_real_
 			private$cached_values$beta_hat_T
-		},
-		#' @description Compute an asymptotic confidence interval.
-		#' @param alpha Significance level.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			# TODO-121: dispatch on the testing type (was: always Wald).
-			switch(
-				private$testing_type,
-				wald = {
-					private$shared_combined_likelihood(estimate_only = FALSE)
-					private$compute_z_or_t_ci_from_s_and_df(alpha)
-				},
-				score = private$compute_score_confidence_interval_impl(alpha),
-				gradient = private$compute_gradient_confidence_interval_impl(alpha),
-				lik_ratio = private$compute_lik_ratio_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha),
-				stop("Unsupported testing_type: ", private$testing_type)
-			)
-		},
-		#' @description Compute an asymptotic two-sided p-value.
-		#' @param delta Null treatment effect value.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			# TODO-121: dispatch on the testing type (was: always Wald).
-			switch(
-				private$testing_type,
-				wald = {
-					private$shared_combined_likelihood(estimate_only = FALSE)
-					private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-				},
-				score = private$compute_score_two_sided_pval_impl(delta),
-				gradient = private$compute_gradient_two_sided_pval_impl(delta),
-				lik_ratio = private$compute_lik_ratio_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta),
-				stop("Unsupported testing_type: ", private$testing_type)
-			)
 		}
 	),
 	private = list(
@@ -366,21 +326,27 @@ KKLWACoxOneLikPartialLikelihoodSource = list(
 					is.finite(se) && se > 0 && se <= private$max_abs_reasonable_coef
 				}
 			)
-				res = attempt$fit
-				if (!is.null(res)){
-					private$cached_values$best_X_colnames = setdiff(colnames(attempt$X), "w")
-					private$cached_mod = res
-					private$cached_values$likelihood_test_context = list(
-						X = attempt$X,
-						y = private$y,
-						dead = private$dead,
-						group_id = cluster_ids,
-						j_treat = 1L
-					)
-					private$cached_values$beta_hat_T = as.numeric(res$coefficients[1])
-					if (!estimate_only) {
-						se = sqrt(res$vcov[1L, 1L])
-					private$cached_values$s_beta_hat_T = if (is.finite(se) && se > 0) se else NA_real_
+			res = attempt$fit
+			# Keep a converged, bounded estimate when only variance failed.
+			beta = as.numeric(res$coefficients)[1L]
+			if (!is.null(res) && (!isFALSE(attempt$fit_accepted) ||
+					(isTRUE(res$converged) && is.finite(beta) && abs(beta) <= private$max_abs_reasonable_coef))){
+				private$cached_values$best_X_colnames = setdiff(colnames(attempt$X), "w")
+				private$cached_mod = res
+				private$cached_values$likelihood_test_context = list(
+					X = attempt$X,
+					y = private$y,
+					dead = private$dead,
+					group_id = cluster_ids,
+					j_treat = 1L
+				)
+				private$cached_values$beta_hat_T = beta
+				if (!estimate_only) {
+					if (isFALSE(attempt$fit_accepted)) {
+						private$cache_nonestimable_se("kk_lwa_cox_combined_variance_unusable")
+					} else {
+						private$cached_values$s_beta_hat_T = sqrt(res$vcov[1L, 1L])
+					}
 				}
 				return(invisible(NULL))
 			}
@@ -416,6 +382,27 @@ KKLWACoxOneLikPartialLikelihoodSource = list(
 		},
 		kk_lwa_cox_one_lik_shared_combined_likelihood = function(estimate_only = FALSE) {
 			private$shared_combined_likelihood(estimate_only = estimate_only)
+		},
+		# @description Compute an asymptotic confidence interval.
+		# @param alpha Significance level.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_stacked_likelihood_ci(private, alpha, private$shared_combined_likelihood(estimate_only = FALSE))
+		},
+		# @description Compute an asymptotic two-sided p-value.
+		# @param delta Null treatment effect value.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			# TODO-121: dispatch on the testing type (was: always Wald).
+			edi_likelihood_asymp_pval(private, delta, {
+				private$shared_combined_likelihood(estimate_only = FALSE)
+				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			})
 		}
 	)
 )

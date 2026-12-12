@@ -1,4 +1,4 @@
-# v1.0.6-TODO-345 (ds-inference-suite-44883784401-f13, ds-count-44883784401-f7): a shared warm start made
+# v1.0.6-TODO-216 (ds-inference-suite-44883784401-f13, ds-count-44883784401-f7): a shared warm start made
 # results depend on call order. (1) InferenceCountNegBin's score-test null fit started from the mutable
 # backend warm start (and from starts chained across deltas), which a score-CI search moves, so the score
 # p-value changed after a CI (0.8837140 fresh vs 0.8837136). (2) With every control count 0 the Poisson
@@ -17,14 +17,14 @@ test_that("NegBin score p-value is identical with and without a prior score CI",
 	des$add_all_subject_responses(MASS::rnegbin(n, mu = exp(1 + 0.4 * des$get_w() + 0.3 * X$x1), theta = 2))
 	make = function() {
 		inf = InferenceCountNegBin$new(des, verbose = FALSE)
-		inf$set_testing_type("score")
+		edi_test_removed_method(inf, "set_testing_type")("score")
 		inf
 	}
 	fresh = make()
-	p_fresh = fresh$compute_asymp_two_sided_pval()
+	p_fresh = edi_test_removed_method(fresh, "compute_asymp_two_sided_pval")()
 	after = make()
-	ci = after$compute_asymp_confidence_interval()
-	p_after = after$compute_asymp_two_sided_pval()
+	ci = edi_test_removed_method(after, "compute_asymp_confidence_interval")()
+	p_after = edi_test_removed_method(after, "compute_asymp_two_sided_pval")()
 	expect_true(all(is.finite(ci)))
 	expect_true(is.finite(p_fresh))
 	expect_identical(p_after, p_fresh)
@@ -47,7 +47,7 @@ test_that("Poisson-family randomization refits are not frozen at a separated obs
 		# the separated full fit is not kept as a warm start
 		expect_null(inf$.__enclos_env__$private$fit_warm_start, label = cl)
 		set.seed(1)
-		p = inf$compute_rand_two_sided_pval(r = r)
+		p = inf$compute_pval(procedure = edi_randomization(r = r))
 		# every draw is a cold fit of a less extreme allocation, so the observed one is the most extreme
 		expect_true(is.finite(p), label = cl)
 		expect_lte(p, 2 / (r + 1) + 1e-12, label = cl)

@@ -39,8 +39,8 @@ test_that("control and treatment references give the same p-value, within 0.01 o
 	for (seed in 1:4) {
 		fc = ridit_fx(seed, 80L, reference = "control")
 		ft = ridit_fx(seed, 80L, reference = "treatment")
-		pc = fc$inf$compute_asymp_two_sided_pval(0)
-		pt = ft$inf$compute_asymp_two_sided_pval(0)
+		pc = edi_result_strip(fc$inf$compute_pval(delta = 0, procedure = edi_wald()))
+		pt = edi_result_strip(ft$inf$compute_pval(delta = 0, procedure = edi_wald()))
 		expect_equal(pc, pt, tolerance = 1e-10)
 		pw = suppressWarnings(wilcox.test(fc$y[fc$w == 1], fc$y[fc$w == 0], correct = FALSE)$p.value)
 		expect_lt(abs(pc - pw), 0.01)

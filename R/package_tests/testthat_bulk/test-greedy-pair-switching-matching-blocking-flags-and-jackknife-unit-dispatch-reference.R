@@ -43,8 +43,8 @@ test_that("resolve_jackknife_unit('auto') resolves to 'pair' (not the per-subjec
 
 	expect_identical(priv$resolve_jackknife_unit("auto"), "pair")
 
-	se_auto <- inf$compute_jackknife_std_error(unit = "auto")
-	se_pair <- inf$compute_jackknife_std_error(unit = "pair")
+	se_auto <- edi_result_strip(inf$compute_se(procedure = edi_jackknife(unit = "auto")))
+	se_pair <- edi_result_strip(inf$compute_se(procedure = edi_jackknife(unit = "pair")))
 	expect_true(is.finite(se_auto))
 	expect_identical(se_auto, se_pair)
 })

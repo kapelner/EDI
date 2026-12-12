@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-115: the default RMST horizon (min of the arms' max follow-up) was
+# v1.0.6-TODO-69: the default RMST horizon (min of the arms' max follow-up) was
 # recomputed in every randomization draw, so the null draws integrated to a different,
 # assignment-dependent tau than the observed statistic (fixture: observed 39 vs null
 # 162-180) and the randomization test had power below alpha at a strong effect. The
@@ -41,7 +41,7 @@ test_that("randomization draws use the observed horizon, not each draw's arms", 
 	tau_obs = p$rmst_observed_tau
 	set.seed(3)
 	perms = p$generate_permutations(30L)
-	got = suppressWarnings(inf$approximate_randomization_distribution_beta_hat_T(r = 30L, permutations = perms, show_progress = FALSE))
+	got = suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 30L, permutations = perms), control = edi_control(show_progress = FALSE))))
 	ref = vapply(seq_len(ncol(perms$w_mat)), function(b){
 		wb = perms$w_mat[, b]
 		over = p$y > tau_obs
@@ -61,7 +61,7 @@ test_that("bootstrap and jackknife draws hold the observed horizon (worker clone
 	worker = inf$duplicate()
 	expect_equal(worker$.__enclos_env__$private$rmst_horizon(), tau_obs)
 	set.seed(4)
-	bd = suppressWarnings(inf$approximate_bootstrap_distribution_beta_hat_T(B = 25L, show_progress = FALSE))
+	bd = suppressWarnings(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 25L), control = edi_control(show_progress = FALSE))))
 	expect_true(mean(is.finite(bd)) > 0.8)
 	# no bootstrap estimate can exceed the horizon in magnitude
 	expect_true(all(abs(bd[is.finite(bd)]) <= tau_obs + 1e-8))
@@ -86,6 +86,6 @@ test_that("interval-censored: fixed observed horizon in randomization draws rest
 	expect_equal(p$rmst_observed_tau, tau_obs)
 	expect_identical(inf$compute_estimate(), turnbull_npmle_stat_diff(p$y_L, p$y_R, w, "restricted_mean", y = p$y))
 	set.seed(5)
-	pv = suppressWarnings(inf$compute_rand_two_sided_pval(r = 99L, show_progress = FALSE))
+	pv = suppressWarnings(inf$compute_pval(procedure = edi_randomization(r = 99L), control = edi_control(show_progress = FALSE)))
 	expect_lt(pv, 0.05)
 })

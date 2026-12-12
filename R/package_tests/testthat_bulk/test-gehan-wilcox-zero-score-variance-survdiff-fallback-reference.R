@@ -26,7 +26,7 @@ test_that("Gehan-Wilcoxon p-value falls back to survdiff(rho = 1) when the score
 		y_R = ifelse(dead == 1, NA_real_, Inf)
 		des$add_all_subject_responses(y_exact, y_L, y_R)
 		inf = InferenceSurvivalGehanWilcox$new(des)
-		pv = inf$compute_asymp_two_sided_pval()
+		pv = edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "native")))
 		# The fused kernel reports the zero variance as NA, which selects the fallback.
 		expect_true(is.na(inf$.__enclos_env__$private$cached_values$gw_var))
 		# Reference: survival's own Peto-Prentice (rho = 1) test on the same data.

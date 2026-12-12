@@ -58,7 +58,7 @@ test_that("has_concordant = FALSE: beta_hat_T (j_T = 1L) matches an independent 
 test_that("has_concordant = FALSE: s_beta_hat_T also matches the independent glm() reference's intercept standard error", {
 	f <- discordant_only_fixture(2L)
 	f$inf$compute_estimate()
-	ci <- f$inf$compute_asymp_confidence_interval()
+	ci <- f$inf$compute_ci(procedure = edi_wald())
 	expect_length(ci, 2L)
 	expect_true(all(is.finite(ci)))
 

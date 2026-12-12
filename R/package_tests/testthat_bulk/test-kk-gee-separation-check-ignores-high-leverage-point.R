@@ -1,5 +1,5 @@
-# v1.0.6-TODO-274: the logit-link KK GEE classes blank the SE (asymptotic p and CI NA)
-# under (quasi-)complete separation. The v1.0.6-TODO-118 rule fired whenever one fitted
+# v1.0.6-TODO-173: the logit-link KK GEE classes blank the SE (asymptotic p and CI NA)
+# under (quasi-)complete separation. The v1.0.6-TODO-72 rule fired whenever one fitted
 # |eta| reached qlogis(1 - 1e-8), which a single high-leverage subject reaches in a fit
 # whose solution exists. Now that screen is confirmed by the exact data check
 # EDI:::edi_binary_data_separated() before anything is blanked.
@@ -69,8 +69,8 @@ test_that("a high-leverage subject with fitted probability ~1 does not blank the
 		expect_false(priv$gee_fit_data_separated(mod))
 		res = separation_warning_count(list(
 			est = inf$compute_estimate(),
-			p = inf$compute_asymp_two_sided_pval(),
-			ci = inf$compute_asymp_confidence_interval()
+			p = edi_result_strip(inf$compute_pval(procedure = edi_wald())),
+			ci = edi_result_strip(inf$compute_ci(procedure = edi_wald()))
 		))
 		expect_identical(res$n, 0L)
 		expect_lt(abs(res$value$est), 5)
@@ -86,17 +86,26 @@ test_that("a separated KK GEE fit still warns once and returns NA Wald results",
 		if (!use_rcpp && !requireNamespace("geepack", quietly = TRUE)) next
 		inf = EDI::InferenceIncidKKGEE$new(des, use_rcpp = use_rcpp)
 		res = separation_warning_count(list(
-			p = inf$compute_asymp_two_sided_pval(),
-			ci = inf$compute_asymp_confidence_interval(),
+			p = edi_result_strip(inf$compute_pval(procedure = edi_wald())),
+			ci = edi_result_strip(inf$compute_ci(procedure = edi_wald())),
 			est = inf$compute_estimate()
 		))
 		expect_identical(res$n, 1L)
 		expect_true(is.na(res$value$p))
 		expect_true(all(is.na(res$value$ci)))
-		expect_gt(abs(res$value$est), 10)
-		expect_true(inf$is_nonestimable("se"))
 		priv = inf$.__enclos_env__$private
-		expect_true(priv$gee_fit_data_separated(priv$fit_gee_with_fallback(std_err = TRUE)))
+		if (use_rcpp) {
+			# v1.1.0-TODO-302 (DECISION-v1.1.0-TODO-302): no geepack fallback, so the C++ fit fails on separated
+			# data; the exact data check still names separation, and the estimate is NA rather than a huge value.
+			expect_true(is.na(res$value$est))
+			expect_true(inf$is_nonestimable("estimate"))
+			expect_identical(inf$get_nonestimable_reason(), "kk_gee_logistic_separation")
+			expect_true(priv$gee_data_separated_without_fit())
+		} else {
+			expect_gt(abs(res$value$est), 10)
+			expect_true(inf$is_nonestimable("se"))
+			expect_true(priv$gee_fit_data_separated(priv$fit_gee_with_fallback(std_err = TRUE)))
+		}
 	}
 })
 

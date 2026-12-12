@@ -8,19 +8,7 @@
 SurvivalGLMMWeibullFrailtyNormalOneLikSource
 }
 \description{
-Initialize KK Weibull-frailty one-likelihood survival
-  inference and prepare the combined parametric survival likelihood used by
-  \code{\link[EDI:InferenceSurvivalGLMMWeibullFrailtyNormalOneLik]{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik}}.
-
-Returns the model-specific combined-likelihood treatment estimate; see
-  \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}.
-
-Recomputes the one-likelihood Weibull-frailty treatment
-  estimate under Bayesian-bootstrap weights.
-
-Computes an asymptotic confidence interval for the treatment effect.
-
-Returns a 2-sided p-value for H0: beta_T = delta.
+Abstract class for Weibull Frailty Combined-Likelihood Inference
 }
 \details{
 One-likelihood (combined matched-pair + reservoir) analog of

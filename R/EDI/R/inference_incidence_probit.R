@@ -20,9 +20,9 @@ IncidenceProbitLikelihoodSource = list(
 		#' @param harden  		Whether to apply robustness measures.
 		#' @param optimization_alg  Optimization algorithm to use. Default is dispatched via policy.
 		#' @param max_abs_reasonable_coef Cap for reasonable probit coefficients.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE, optimization_alg = NULL, max_abs_reasonable_coef = 10){
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "incidence")
 				assertFormula(model_formula, null.ok = TRUE)
 			}
 			self$set_optimization_alg(optimization_alg, allow_irls = TRUE)
@@ -44,6 +44,7 @@ IncidenceProbitLikelihoodSource = list(
 		#'   returns \code{NA}.
 		#' @param subject_or_block_weights Row weights for the bootstrap sample.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			X_full = private$build_design_matrix()
@@ -88,6 +89,10 @@ IncidenceProbitLikelihoodSource = list(
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-4): the score randomization hook read by
+		# the shared compute_score_rand_pval(). Null fit: probit regression of y on [1 | X] (no treatment column);
+		# r_i = y_i phi(eta_i) / Phi(eta_i) - (1 - y_i) phi(eta_i) / (1 - Phi(eta_i)) (C++ incidence_null_unit_scores_cpp()).
+		rand_score_residuals = function() count_rand_score_cached(private, "incid_probit", function() incidence_rand_score_glm(private, "probit")),
 		# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
 		# migration ladders): re-declared here even though Wald's own source
 		# already declares cached_mod = NULL -- see the identical comment on
@@ -117,14 +122,27 @@ IncidenceProbitLikelihoodSource = list(
 				X_cov = X_data[, intersect(X_cols, colnames(X_data)), drop = FALSE]
 				X = cbind(1, treatment = private$w, X_cov)
 			}
-			res = fast_probit_regression_cpp(
-				X = X, y = as.numeric(private$y),
-				warm_start_beta = private$get_fit_warm_start_for_length("beta", ncol(X)),
-				smart_cold_start = private$smart_cold_start_default,
-				warm_start_fisher_info = private$get_fit_warm_start_fisher(ncol(X)),
-				estimate_only = TRUE,
-				optimization_alg = private$optimization_alg
-			)
+			fit_observed = function(warm_beta, warm_fisher){
+				fast_probit_regression_cpp(
+					X = X, y = as.numeric(private$y),
+					warm_start_beta = warm_beta,
+					smart_cold_start = private$smart_cold_start_default,
+					warm_start_fisher_info = warm_fisher,
+					estimate_only = TRUE,
+					optimization_alg = private$optimization_alg
+				)
+			}
+			warm_beta = private$get_fit_warm_start_for_length("beta", ncol(X))
+			warm_fisher = private$get_fit_warm_start_fisher(ncol(X))
+			res = fit_observed(warm_beta, warm_fisher)
+			# v1.0.7-TODO-239: retry without the stored Fisher (the state a fresh
+			# object has), then cold; see InferenceIncidLogRegr's identical step.
+			if (!isTRUE(private$is_probit_fit_reasonable(res)) && !is.null(warm_fisher)){
+				res = fit_observed(warm_beta, NULL)
+			}
+			if (!isTRUE(private$is_probit_fit_reasonable(res)) && !is.null(warm_beta)){
+				res = fit_observed(NULL, NULL)
+			}
 			if (!isTRUE(private$is_probit_fit_reasonable(res))){
 				return(NA_real_)
 			}
@@ -222,8 +240,12 @@ IncidenceProbitLikelihoodSource = list(
 				score = function(fit){
 					get_probit_regression_score_cpp(X_fit, y, as.numeric(fit$b))
 				},
+				# DECISION-v1.1.0-TODO-311d: the true observed information (minus the Hessian of the
+				# probit log-likelihood, which depends on y); it used to return the expected matrix
+				# below. The Wald SE (v1.0.6-TODO-156) and information = "observed" read it; the default
+				# score test stays on the expected information.
 				observed_information = function(fit){
-					-get_probit_regression_hessian_cpp(X_fit, as.numeric(fit$b))
+					get_probit_regression_observed_information_cpp(X_fit, y, as.numeric(fit$b))
 				},
 				fisher_information = function(fit){
 					-get_probit_regression_hessian_cpp(X_fit, as.numeric(fit$b))
@@ -238,6 +260,13 @@ IncidenceProbitLikelihoodSource = list(
 					-sum(y * pnorm(eta, log.p = TRUE) + (1 - y) * pnorm(-eta, log.p = TRUE))
 				}
 			)
+		},
+		# v1.1.0-TODO-294 TODO-4: the fit behind edi_wald(se = <"classical", HC, CR>): its C++ sandwich_parts and the
+		# treatment column, for the C++ sandwich engine (edi_unified_wald_glm_sandwich_fit(), helper_robust_sandwich.R).
+		# "classical" is the class's own model-based SE.
+		wald_glm_parts = function(){
+			private$shared(estimate_only = FALSE)
+			edi_wald_glm_parts_from_mod(private, private$cached_mod, classical_variance = edi_wald_glm_class_variance(private))
 		},
 		generate_mod = function(estimate_only = FALSE){
 			X_full = private$build_design_matrix()
@@ -286,7 +315,7 @@ IncidenceProbitLikelihoodSource = list(
 					X = attempt$X,
 					j_treat = match(2L, attempt$keep)
 				)
-				# v1.0.6-TODO-119: warn (once per object, silent in resampling)
+				# v1.0.6-TODO-73: warn (once per object, silent in resampling)
 				# when fitted probabilities Phi(X b) are numerically 0 or 1, i.e.
 				# (quasi-)complete separation. Warning only, no numeric change.
 				edi_warn_logistic_separation_once(self, private, attempt$X, attempt$fit$b, link = "probit")
@@ -371,50 +400,28 @@ IncidenceProbitLikelihoodSource = list(
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @eval rd_small_sample_section("InferenceIncidProbitRegr")
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here \eqn{r_i = y_i \phi(\hat\eta_i) / \Phi(\hat\eta_i) - (1 - y_i)
+#' \phi(\hat\eta_i) / (1 - \Phi(\hat\eta_i))} at the probit fit of \eqn{Y} on the
+#' intercept and covariates (the generalized residual).
+#' Under separation (the treatment's maximum-likelihood estimate does not
+#' exist) the null fit still exists, so this p-value stays finite where the
+#' refit statistic is \code{NA}. Units the null fit separates (fitted mean
+#' numerically equal to \eqn{y}) score 0; if every unit is separated the
+#' p-value is 1.
 #' @export
-InferenceIncidProbitRegr = define_inference_class(
-	classname = "InferenceIncidProbitRegr",
-	inherit = Inference,
-	components = c(
-		"RandomizationCI",
-		"RandomizationBootstrapCI",
-		"BayesianBootstrap",
-		"Jackknife",
-		"ParametricLikelihoodBootstrap",
-		"IncidenceProbitLikelihood"
-	),
-	metadata = list(likelihood_tier = "full"),
-	overrides = list(
-		public = c(
-			"compute_estimate", "compute_rand_two_sided_pval",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type", "compute_estimate_with_bootstrap_weights"
-		),
-		private = c(
-			"compute_treatment_estimate_during_randomization_inference",
-			"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
-			"generate_mod", "get_likelihood_test_spec",
-			"supports_lik_ratio_param_bootstrap", "simulate_under_lik_null",
-			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
-			"mark_jackknife_nonestimable_if_block_unsupported",
-			"create_bootstrap_worker_state", "load_bootstrap_sample_into_worker",
-			"compute_bootstrap_worker_estimate", "get_supported_testing_types_impl",
-			"get_standard_error", "get_degrees_of_freedom", "make_warm_fit_null_wrapper",
-			"compute_likelihood_test_two_sided_pval", "compute_score_two_sided_pval_impl",
-			"compute_gradient_two_sided_pval_impl", "compute_lik_ratio_two_sided_pval_impl",
-			"supports_bartlett_likelihood_ratio_approx", "get_bartlett_factor_approx",
-			"get_complexity_tier", "supports_fisher_information"
-		)
-	),
-	public = list(
-		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval
-	)
+InferenceIncidProbitRegr = define_incidence_likelihood_class(
+	"InferenceIncidProbitRegr", "IncidenceProbitLikelihood"
 )
 
-
-#' @R6method InferenceIncidProbitRegr$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
 
 #' @R6method InferenceIncidProbitRegr$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence

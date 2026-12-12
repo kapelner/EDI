@@ -35,11 +35,11 @@ for (cls in c("InferenceCountQuasiPoisson", "InferenceCountRobustPoisson")) {
 		expect_equal(f$p$get_supported_testing_types_impl(), "wald")
 		expect_null(f$p$get_likelihood_test_spec())
 		for (what in c("score", "gradient")) {
-			expect_error(f$p[[paste0("compute_", what, "_two_sided_pval_impl")]](0), paste0(cls, " does not support ", what, " p-values"))
-			expect_error(f$p[[paste0("compute_", what, "_confidence_interval_impl")]](0.05), paste0(cls, " does not support ", what, " confidence intervals"))
+			expect_error(f$p[[paste0("compute_", what, "_two_sided_pval_impl")]](0), class = "edi_unsupported_procedure_error")
+			expect_error(f$p[[paste0("compute_", what, "_confidence_interval_impl")]](0.05), class = "edi_unsupported_procedure_error")
 		}
-		expect_error(f$p$compute_lik_ratio_two_sided_pval_impl(0), "does not support likelihood-ratio p-values")
-		expect_error(f$p$compute_lik_ratio_confidence_interval_impl(0.05), "does not support likelihood-ratio confidence intervals")
+		expect_error(f$p$compute_lik_ratio_two_sided_pval_impl(0), class = "edi_unsupported_procedure_error")
+		expect_error(f$p$compute_lik_ratio_confidence_interval_impl(0.05), class = "edi_unsupported_procedure_error")
 	})
 }
 

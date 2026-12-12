@@ -6,16 +6,15 @@
 \description{
 Abstract class for randomization-based confidence interval inference.
 }
-\references{
-Tsiatis, A. A. (1990). Estimating regression parameters using linear
-  rank tests for censored data. \emph{The Annals of Statistics}, 18(1), 354-372,
-  \doi{10.1214/aos/1176347504}. Wei, L. J., Ying, Z., and Lin, D. Y. (1990).
-  Linear regression analysis of censored survival data based on rank tests.
-  \emph{Biometrika}, 77(4), 845-851, \doi{10.1093/biomet/77.4.845}. Jin, Z., Lin,
-  D. Y., Wei, L. J., and Ying, Z. (2003). Rank-based inference for the accelerated
-  failure time model. \emph{Biometrika}, 90(2), 341-353,
-  \doi{10.1093/biomet/90.2.341}.
+\section{Score randomization statistic}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} is offered by: \code{\link[EDI:InferenceContinKKGLMM]{InferenceContinKKGLMM}}, \code{\link[EDI:InferenceContinKKOLSOneLik]{InferenceContinKKOLSOneLik}}, \code{\link[EDI:InferenceContinKKQuantileRegrOneLik]{InferenceContinKKQuantileRegrOneLik}}, \code{\link[EDI:InferenceContinKKRobustRegrOneLik]{InferenceContinKKRobustRegrOneLik}}, \code{\link[EDI:InferenceContinLin]{InferenceContinLin}}, \code{\link[EDI:InferenceContinOLS]{InferenceContinOLS}}, \code{\link[EDI:InferenceContinQuantileRegr]{InferenceContinQuantileRegr}}, \code{\link[EDI:InferenceContinRobustRegr]{InferenceContinRobustRegr}}, \code{\link[EDI:InferenceCountHurdleNegBin]{InferenceCountHurdleNegBin}}, \code{\link[EDI:InferenceCountHurdlePoisson]{InferenceCountHurdlePoisson}}, \code{\link[EDI:InferenceCountKKCondPoissonOneLik]{InferenceCountKKCondPoissonOneLik}}, \code{\link[EDI:InferenceCountKKGLMM]{InferenceCountKKGLMM}}, \code{\link[EDI:InferenceCountKKHurdlePoissonOneLik]{InferenceCountKKHurdlePoissonOneLik}}, \code{\link[EDI:InferenceCountNegBin]{InferenceCountNegBin}}, \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}}, \code{\link[EDI:InferenceCountPoissonKKGEE]{InferenceCountPoissonKKGEE}}, \code{\link[EDI:InferenceCountQuasiPoisson]{InferenceCountQuasiPoisson}}, \code{\link[EDI:InferenceCountRobustPoisson]{InferenceCountRobustPoisson}}, \code{\link[EDI:InferenceCountZeroInflatedNegBin]{InferenceCountZeroInflatedNegBin}}, \code{\link[EDI:InferenceCountZeroInflatedPoisson]{InferenceCountZeroInflatedPoisson}}, \code{\link[EDI:InferenceIncidBinomialIdentityRiskDiff]{InferenceIncidBinomialIdentityRiskDiff}}, \code{\link[EDI:InferenceIncidGCompRiskDiff]{InferenceIncidGCompRiskDiff}}, \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}, \code{\link[EDI:InferenceIncidKKCondLogitGLMMOneLik]{InferenceIncidKKCondLogitGLMMOneLik}}, \code{\link[EDI:InferenceIncidKKCondLogitOneLik]{InferenceIncidKKCondLogitOneLik}}, \code{\link[EDI:InferenceIncidKKGCompRiskDiff]{InferenceIncidKKGCompRiskDiff}}, \code{\link[EDI:InferenceIncidKKGCompRiskRatio]{InferenceIncidKKGCompRiskRatio}}, \code{\link[EDI:InferenceIncidKKGEE]{InferenceIncidKKGEE}}, \code{\link[EDI:InferenceIncidKKModifiedPoisson]{InferenceIncidKKModifiedPoisson}}, \code{\link[EDI:InferenceIncidLogBinomial]{InferenceIncidLogBinomial}}, \code{\link[EDI:InferenceIncidLogRegr]{InferenceIncidLogRegr}}, \code{\link[EDI:InferenceIncidModifiedPoisson]{InferenceIncidModifiedPoisson}}, \code{\link[EDI:InferenceIncidProbitRegr]{InferenceIncidProbitRegr}}, \code{\link[EDI:InferenceIncidRiskDiff]{InferenceIncidRiskDiff}}, \code{\link[EDI:InferenceOrdinalAdjCatLogitRegr]{InferenceOrdinalAdjCatLogitRegr}}, \code{\link[EDI:InferenceOrdinalCauchitRegr]{InferenceOrdinalCauchitRegr}}, \code{\link[EDI:InferenceOrdinalCloglogRegr]{InferenceOrdinalCloglogRegr}}, \code{\link[EDI:InferenceOrdinalContRatioRegr]{InferenceOrdinalContRatioRegr}}, \code{\link[EDI:InferenceOrdinalGCompMeanDiff]{InferenceOrdinalGCompMeanDiff}}, \code{\link[EDI:InferenceOrdinalKKCLMM]{InferenceOrdinalKKCLMM}}, \code{\link[EDI:InferenceOrdinalKKCLMMCauchit]{InferenceOrdinalKKCLMMCauchit}}, \code{\link[EDI:InferenceOrdinalKKCLMMCloglog]{InferenceOrdinalKKCLMMCloglog}}, \code{\link[EDI:InferenceOrdinalKKCLMMProbit]{InferenceOrdinalKKCLMMProbit}}, \code{\link[EDI:InferenceOrdinalKKCondAdjCatLogitRegr]{InferenceOrdinalKKCondAdjCatLogitRegr}}, \code{\link[EDI:InferenceOrdinalKKGLMM]{InferenceOrdinalKKGLMM}}, \code{\link[EDI:InferenceOrdinalOrderedProbitRegr]{InferenceOrdinalOrderedProbitRegr}}, \code{\link[EDI:InferenceOrdinalPartialProportionalOddsRegr]{InferenceOrdinalPartialProportionalOddsRegr}}, \code{\link[EDI:InferenceOrdinalPropOddsRegr]{InferenceOrdinalPropOddsRegr}}, \code{\link[EDI:InferenceOrdinalStereotypeLogitRegr]{InferenceOrdinalStereotypeLogitRegr}}, \code{\link[EDI:InferencePropBetaRegr]{InferencePropBetaRegr}}, \code{\link[EDI:InferencePropFractionalLogit]{InferencePropFractionalLogit}}, \code{\link[EDI:InferencePropGCompMeanDiff]{InferencePropGCompMeanDiff}}, \code{\link[EDI:InferencePropKKGEE]{InferencePropKKGEE}}, \code{\link[EDI:InferencePropKKGLMM]{InferencePropKKGLMM}}, \code{\link[EDI:InferencePropKKQuantileRegrOneLik]{InferencePropKKQuantileRegrOneLik}}, \code{\link[EDI:InferencePropQuantileRegr]{InferencePropQuantileRegr}}, \code{\link[EDI:InferencePropZeroOneInflatedBetaRegr]{InferencePropZeroOneInflatedBetaRegr}}, \code{\link[EDI:InferenceSurvivalCoxPHRegr]{InferenceSurvivalCoxPHRegr}}, \code{\link[EDI:InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik]{InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik}}, \code{\link[EDI:InferenceSurvivalGLMMWeibullFrailtyNormalOneLik]{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik}}, \code{\link[EDI:InferenceSurvivalKKLWACoxPHOneLik]{InferenceSurvivalKKLWACoxPHOneLik}}, \code{\link[EDI:InferenceSurvivalKKStratCoxPHOneLik]{InferenceSurvivalKKStratCoxPHOneLik}}, \code{\link[EDI:InferenceSurvivalKKWeibullMarginal]{InferenceSurvivalKKWeibullMarginal}}, \code{\link[EDI:InferenceSurvivalStratCoxPHRegr]{InferenceSurvivalStratCoxPHRegr}}, \code{\link[EDI:InferenceSurvivalWeibullRegr]{InferenceSurvivalWeibullRegr}}. Other classes refuse it with an \code{edi_unsupported_procedure} error.
+
+The score-based randomization CI (\code{compute_ci(procedure = edi_randomization(statistic = "score"))}) is offered by the additive-shift classes among them: \code{\link[EDI:InferenceContinKKGLMM]{InferenceContinKKGLMM}}, \code{\link[EDI:InferenceContinKKOLSOneLik]{InferenceContinKKOLSOneLik}}, \code{\link[EDI:InferenceContinKKQuantileRegrOneLik]{InferenceContinKKQuantileRegrOneLik}}, \code{\link[EDI:InferenceContinKKRobustRegrOneLik]{InferenceContinKKRobustRegrOneLik}}, \code{\link[EDI:InferenceContinLin]{InferenceContinLin}}, \code{\link[EDI:InferenceContinOLS]{InferenceContinOLS}}, \code{\link[EDI:InferenceContinQuantileRegr]{InferenceContinQuantileRegr}}, \code{\link[EDI:InferenceContinRobustRegr]{InferenceContinRobustRegr}}, \code{\link[EDI:InferenceCountHurdleNegBin]{InferenceCountHurdleNegBin}}, \code{\link[EDI:InferenceCountHurdlePoisson]{InferenceCountHurdlePoisson}}, \code{\link[EDI:InferenceCountKKCondPoissonOneLik]{InferenceCountKKCondPoissonOneLik}}, \code{\link[EDI:InferenceCountKKGLMM]{InferenceCountKKGLMM}}, \code{\link[EDI:InferenceCountKKHurdlePoissonOneLik]{InferenceCountKKHurdlePoissonOneLik}}, \code{\link[EDI:InferenceCountNegBin]{InferenceCountNegBin}}, \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}}, \code{\link[EDI:InferenceCountPoissonKKGEE]{InferenceCountPoissonKKGEE}}, \code{\link[EDI:InferenceCountQuasiPoisson]{InferenceCountQuasiPoisson}}, \code{\link[EDI:InferenceCountRobustPoisson]{InferenceCountRobustPoisson}}, \code{\link[EDI:InferenceCountZeroInflatedNegBin]{InferenceCountZeroInflatedNegBin}}, \code{\link[EDI:InferenceCountZeroInflatedPoisson]{InferenceCountZeroInflatedPoisson}}, \code{\link[EDI:InferencePropBetaRegr]{InferencePropBetaRegr}}, \code{\link[EDI:InferencePropFractionalLogit]{InferencePropFractionalLogit}}, \code{\link[EDI:InferencePropGCompMeanDiff]{InferencePropGCompMeanDiff}}, \code{\link[EDI:InferencePropKKQuantileRegrOneLik]{InferencePropKKQuantileRegrOneLik}}, \code{\link[EDI:InferencePropQuantileRegr]{InferencePropQuantileRegr}}, \code{\link[EDI:InferencePropZeroOneInflatedBetaRegr]{InferencePropZeroOneInflatedBetaRegr}}, \code{\link[EDI:InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik]{InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik}}, \code{\link[EDI:InferenceSurvivalGLMMWeibullFrailtyNormalOneLik]{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik}}, \code{\link[EDI:InferenceSurvivalKKWeibullMarginal]{InferenceSurvivalKKWeibullMarginal}}, \code{\link[EDI:InferenceSurvivalWeibullRegr]{InferenceSurvivalWeibullRegr}}.
+
+On a \code{\link[EDI:DesignSeqOneByOneKK21]{DesignSeqOneByOneKK21}} design that replays its draws (\code{condition_on_ws_for_rand_tests = FALSE}) the score p-value is exact at \code{delta = 0} for every class above: KK21's pairs depend on the responses, the covariates and the matching cutoff's own random draws, never on the assignment, so the scores (built on the observed pairs) serve every replayed assignment and the replays' own pairings are ignored. There the score p-value at \code{delta != 0} and the score interval are refused (reason \code{rand_score_replay_requires_delta_zero}), because the replayed draws change with the null delta. On \code{\link[EDI:DesignSeqOneByOneKK21stepwise]{DesignSeqOneByOneKK21stepwise}} replay designs the score statistic is refused (its weights regress on the assignment, so its pairs depend on it).
 }
+
 \keyword{internal}
 \section{Super classes}{
 \code{\link[EDI:Inference]{Inference}} -> \code{\link[EDI:InferenceResamplingCore]{InferenceResamplingCore}} -> \code{\link[EDI:InferenceRand]{InferenceRand}} -> \code{InferenceRandCI}
@@ -23,31 +22,28 @@ Tsiatis, A. A. (1990). Estimating regression parameters using linear
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-InferenceRandCI-compute_rand_two_sided_pval}{\code{InferenceRandCI$compute_rand_two_sided_pval()}}
-    \item \href{#method-InferenceRandCI-compute_rand_confidence_interval}{\code{InferenceRandCI$compute_rand_confidence_interval()}}
     \item \href{#method-InferenceRandCI-clone}{\code{InferenceRandCI$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from InferenceRand</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-approximate_randomization_distribution_beta_hat_T'><code>InferenceRand$approximate_randomization_distribution_beta_hat_T()</code></a></li>
   <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -55,254 +51,19 @@ Tsiatis, A. A. (1990). Estimating regression parameters using linear
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-initialize'><code>Inference$initialize()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
 </details>}}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceRandCI-compute_rand_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceRandCI-compute_rand_two_sided_pval}{}}}
-\subsection{\code{InferenceRandCI$compute_rand_two_sided_pval()}}{
-  Compute a randomization-based two-sided p-value for the treatment effect.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceRandCI$compute_rand_two_sided_pval(
-  r = 501,
-  delta = 0,
-  transform_responses = "none",
-  na.rm = TRUE,
-  show_progress = TRUE,
-  permutations = NULL,
-  type = NULL,
-  args_for_type = NULL,
-  zero_one_logit_clamp = .Machine$double.eps,
-  alternative = "two.sided"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{r}}{Number of randomization vectors.}
-      \item{\code{delta}}{Null treatment effect value.}
-      \item{\code{transform_responses}}{Response transformation to apply during the test. For
-survival responses the default \code{"none"} resolves to \code{"log"}, which
-multiplies the recorded times of the
-units treated under each reference allocation by \eqn{e^\delta}, event and
-censoring times alike, with censoring indicators unchanged -- the rank-based
-AFT residual construction (Tsiatis 1990; Wei, Ying and Lin 1990; Jin, Lin, Wei
-and Ying 2003); see \code{compute_rand_confidence_interval()} for the assumptions.
-Allowed values: \code{"none"} (the default), \code{"log"} and \code{"logit"}.
-\code{"none"} resolves by response type: an additive shift for continuous
-responses, \code{"logit"} for proportion and \code{"log"} for count and survival.
-\code{"log"} multiplies the treated responses by \eqn{e^\delta}{exp(delta)}
-(counts are then rounded); \code{"logit"} adds \eqn{\delta} on the logit scale
-(see \code{zero_one_logit_clamp}). The value is not validated: the shared
-shift code treats any other string as an additive shift. With \code{delta = 0}
-no response is shifted, so the value does not change the result.}
-      \item{\code{na.rm}}{Drop non-finite draws. They are always dropped (\code{na.rm = FALSE} does not keep
-them); at least \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
-required, otherwise \code{NA}. See \code{InferenceRand$compute_rand_two_sided_pval()}.}
-      \item{\code{show_progress}}{Whether to show progress.}
-      \item{\code{permutations}}{Optional pre-generated assignment draws.
-\code{NULL} (the default) draws them from the design. Otherwise a list with
-element \code{w_mat}, a numeric \eqn{n \times r}{n x r} matrix of 0/1 assignment
-vectors (one column per draw, rows in subject order, 1 = treatment) with at least
-\code{r} columns, and optionally \code{m_mat}, a matching \eqn{n \times r}{n x r}
-matrix of block/match ids per draw (\code{NULL} otherwise). A bare matrix is not
-accepted. The draws are not validated (row count, 0/1 coding and column count are
-not checked), so they must come from the design's own randomization mechanism for
-the test to be valid.}
-      \item{\code{type}}{\code{NULL} (default) or \code{"Zhang"}, the only accepted value.
-\code{NULL} computes the p-value from the randomization draws. \code{"Zhang"}
-instead returns the Zhang exact combined test (see
-\code{\link[EDI:InferenceIncidExactZhang]{InferenceIncidExactZhang}}); it applies
-only to incidence responses on a Bernoulli or matching design. For any other
-response or design, a non-\code{NULL} \code{type} is an error; other strings
-(for example \code{"Fisher"} or \code{"exact"}) are rejected.}
-      \item{\code{args_for_type}}{\code{NULL} or a list keyed by \code{type}, used only with
-\code{type = "Zhang"}: \code{list(Zhang = list(combination_method = "Stouffer"))},
-where \code{combination_method} is \code{"Fisher"} (default), \code{"Stouffer"}
-or \code{"min_p"}.}
-      \item{\code{zero_one_logit_clamp}}{Clamping distance from the 0/1 boundaries used by the
-\code{"logit"} response transform: responses are clamped to
-\code{[zero_one_logit_clamp, 1 - zero_one_logit_clamp]} before taking the logit,
-so exact 0 and 1 values stay finite. Default \code{.Machine$double.eps}.}
-      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"};
-see \code{InferenceRand$compute_rand_two_sided_pval()}. Use \code{"greater"} for a
-non-negative, one-tailed-by-construction statistic (squared difference, chi-square).
-The observed allocation counts as one of the \eqn{B} finite draws: two-sided is
-\eqn{\min(1, 2(1 + \min(b_{\ge}, b_{\le}))/(1 + B))}{min(1, 2 (1 + min(b_ge, b_le)) / (1 + B))}
-(doubled smaller tail, smallest value \eqn{2/(B + 1)}), one-sided
-\eqn{(1 + b)/(1 + B)} (smallest \eqn{1/(B + 1)}); exact (size at most \eqn{\alpha},
-Phipson and Smyth 2010) and never 0; the realized allocation is never counted twice
-(see \code{InferenceRand$compute_rand_two_sided_pval()}). \code{type = "Zhang"} is an exact test that
-does not use the draws.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A two-sided p-value (a single-tail p-value when \code{alternative} is not \code{"two.sided"}).
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceRandCI-compute_rand_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceRandCI-compute_rand_confidence_interval}{}}}
-\subsection{\code{InferenceRandCI$compute_rand_confidence_interval()}}{
-  Computes a randomization-based confidence interval by inverting the
-  randomization test: the interval is the set of \eqn{\delta} for which the two-sided
-  randomization p-value of the sharp null "treatment effect \eqn{= \delta}" is at
-  least \code{alpha}. For each candidate \eqn{\delta} the control potential
-  outcomes are first imputed under that sharp null by removing the hypothesized
-  effect from the units that were actually treated; then, for each reference
-  allocation \eqn{w_b}, the effect is applied to the units treated under
-  \eqn{w_b} — on the response type's scale (additive for continuous responses,
-  multiplicative \eqn{e^\delta} for counts and survival times, a logit shift for
-  proportions) — the estimator is recomputed, and the observed estimate is
-  compared with the resulting reference distribution. This is the
-  impute-then-permute construction of Rosenbaum (2002, ch. 2) and Imbens and
-  Rubin (2015, ch. 5): \eqn{y_{sim} = y - \delta w_{obs} + \delta w_b} on the
-  additive scale. For mean-difference, OLS, Lin, and verified KK OLS
-  one-likelihood estimators, EDI computes one full \eqn{\delta=0} null
-  distribution and reuses its exact per-permutation affine shifts throughout
-  the CI search; other estimators retain the general refit-at-each-\eqn{\delta} path.
-
-  \strong{Survival responses.} The sharp null is an accelerated-failure-time
-  (AFT) effect: for units treated under \eqn{w_b} the recorded time is multiplied
-  by \eqn{e^\delta} — \emph{both} event times and censoring times — and the
-  censoring indicator is carried over unchanged. Equivalently, the test is run on
-  the residual times \eqn{\log y_i - \delta w_i} of every observation, censored
-  or not. This is the residual construction underlying rank-based inference for
-  the AFT model: Tsiatis (1990) shows that linear rank statistics computed on
-  these residuals have mean zero at the true \eqn{\delta} under independent
-  censoring, even though the residual censoring distribution then depends on
-  treatment; Wei, Ying and Lin (1990) invert exactly this family of tests to
-  obtain confidence intervals for AFT regression coefficients; Jin, Lin, Wei and
-  Ying (2003) give the modern estimation and inference machinery for the same
-  model. The alternative of rescaling only the event times and re-deriving the
-  censoring indicator is not identifiable, because a unit's censoring time is
-  unobserved whenever its event was. Two assumptions therefore apply: (i)
-  independent censoring (\eqn{C \perp T \mid w}) for the asymptotic validity of
-  the inverted test, and (ii) for the \emph{finite-sample exactness} of the
-  permutation version specifically, that censoring times are on the same
-  accelerated clock as event times (\eqn{C_i(1) = e^\delta C_i(0)}), which is
-  plausible for health-driven dropout and does not hold for calendar-time
-  administrative censoring; under administrative censoring the interval is
-  asymptotically, not exactly, valid. Because \eqn{\delta} is a log time-ratio,
-  this construction is coherent only for classes whose estimand is on that scale
-  (the Weibull AFT, marginal Weibull, Weibull-frailty, and rank-regression
-  classes); classes whose estimand is a log hazard ratio cannot invert an AFT
-  shift without a parametric link between the two scales and refuse this method
-  (the six classes in \code{EDI_LOG_HAZARD_RATIO_INFERENCE_CLASSES} — the Cox
-  family — which also do not advertise the \code{randomization_ci} capability, so
-  \code{InferenceSuite} never offers it for them; their randomization p-value and
-  randomization-bootstrap CI are unaffected).
-
-  \strong{Estimand scale.} The shift scale must be the estimand's own scale. For
-  proportion, count and ordinal responses the sharp null is a logit shift, a
-  log (multiplicative) shift and an additive shift of the integer levels
-  respectively, so a class whose estimate is a raw-scale mean difference or a
-  rank effect (for example \code{InferenceAllSimpleAverageDiff} on a proportion
-  or count, \code{InferencePropGCompMeanDiff}, \code{InferenceOrdinalRidit},
-  \code{InferenceOrdinalJonckheereTerpstraTest}) refuses this method with an error
-  instead of returning bounds on another scale; its randomization p-value and
-  randomization-bootstrap CI remain available (a class with no randomization
-  bootstrap, such as \code{InferenceRandCustom}, keeps only the p-value at
-  \code{delta = 0}). The same refusal applies on
-  survival responses to classes whose estimate is a raw-scale (time-unit) mean
-  difference or Hodges-Lehmann shift, since the survival search inverts a
-  log-time shift.
-
-  \strong{Monte Carlo error.} The reference distribution uses \code{r} random
-  allocations, so the p-value at each candidate \eqn{\delta} and hence both
-  endpoints carry Monte Carlo error (of order \code{1/sqrt(r)} in p-value
-  units); repeated calls with fresh draws give slightly different endpoints, and
-  an interval that looks inconsistent with the randomization p-value near the
-  \code{alpha} boundary usually reflects this noise. Increase \code{r} to reduce
-  it. No Monte Carlo standard error is returned with the interval. The interval
-  is the set of \eqn{\delta} whose two-sided randomization p-value
-  \eqn{\min(1, 2(1 + \min(b_{\ge}, b_{\le}))/(1 + B))}{min(1, 2 (1 + min(b_ge, b_le)) / (1 + B))}
-  (the observed allocation counted as one draw; see
-  \code{compute_rand_two_sided_pval()}) is at least \code{alpha}; because the
-  smallest p-value is \eqn{2/(B + 1)}, \code{r} must satisfy
-  \eqn{2/(r + 1) < \alpha} (\code{r >= 40} at \code{alpha = 0.05}) for the
-  test to reject anywhere.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceRandCI$compute_rand_confidence_interval(
-  alpha = 0.05,
-  r = 501,
-  pval_epsilon = 0.005,
-  show_progress = TRUE,
-  type = NULL,
-  args_for_type = NULL,
-  ci_search_control = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level.}
-      \item{\code{r}}{Number of randomization vectors.}
-      \item{\code{pval_epsilon}}{Bisection tolerance.}
-      \item{\code{show_progress}}{Show progress.}
-      \item{\code{type}}{Accepted for interface compatibility; no value is currently
-usable. Randomization CIs are disabled for incidence responses (the only
-responses for which \code{type = "Zhang"} was meaningful), and for every other
-response a non-\code{NULL} \code{type} is an error. Leave it \code{NULL}.}
-      \item{\code{args_for_type}}{Must be \code{NULL}, for the same reason.}
-      \item{\code{ci_search_control}}{Optional control list for randomization-CI search. Supported
-entries are \code{fallback}, \code{seed}, \code{max_radius_se_mult} (default 25),
-\code{max_radius_scale_mult} (default 6), \code{max_expansions} (default 7),
-\code{seed_boot_B}, Monte Carlo settings \code{mc_enable}, \code{mc_batch_size},
-\code{mc_min_draws}, and \code{mc_conf_level}, midpoint-cache settings
-\code{pval_cache_enable} and \code{pval_cache_resolution}, and model-fit
-reuse settings \code{fit_warm_start_enable} and
-\code{fit_reuse_factorizations}. Set \code{mc_enable = FALSE} to force
-full enumeration of all requested randomization draws.
-The search radius is \code{max(max_radius_se_mult * se_guess, max_radius_scale_mult * sd(y), 1)}.
-When the randomization p-value does not drop below \code{alpha} anywhere within
-the search radius (e.g. the test has low power or the design has few unique
-permutations), a \emph{conservative} CI bound is returned at the search boundary
-rather than \code{NA}. This guarantees a valid (though possibly wide) interval.
-Each such event emits a \code{message()} and increments the private field
-\code{rand_ci_conservative_count} for monitoring. \code{high_precision_confirm}
-(default \code{TRUE}) re-checks each converged bound with one full-enumeration
-(no early stopping) p-value evaluation and, only if that disagrees with the
-early-stopped bisection's conclusion, spends a short additional full-precision
-re-bisection to correct it -- a final high-precision confirmation pass that
-catches sequential-Monte-Carlo early-stopping noise the cheap bisection has no
-way to notice on its own; see
-\code{high_precision_confirm_and_refine_ci_bound()}'s own comment for the full
-rationale and \code{R/package_metadata/new_feature_plans/} for the deeper,
-not-yet-implemented redesign (anytime-valid confidence sequences) this pass is
-a pragmatic stopgap for.
-For left- or interval-censored survival data, each null shift moves the
-treated subjects' censoring bounds \code{y_L} and \code{y_R} as it moves
-exact times (multiplicatively on the default \code{"log"} scale; bounds of 0
-and \code{Inf} stay put).
-A randomization CI is refused for proportion responses that contain exact 0 or 1
-values when the sharp null is imposed on the logit scale (exact 0/1 cannot be
-shifted there); use a likelihood-based, asymptotic or bootstrap CI instead.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Randomization CI. Bounds may be conservative (wider than necessary) when the
-  p-value inversion cannot be completed within the search radius; see
-  \code{ci_search_control} for details.
-  }
-}
-
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceRandCI-clone"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceRandCI-clone}{}}}

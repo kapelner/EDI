@@ -89,6 +89,41 @@ test_that("use_gls_fast_path=FALSE bypasses the GLS branch and re-runs the full 
 	expect_equal(fast_path_beta, full_refit_beta, tolerance = 1e-2)
 })
 
+test_that("KK GLMM draws and observed statistic use the same treatment-free GLS variance", {
+	des <- make_contin_kk_glmm_fixture(n = 50L, seed = 3)
+	inf <- InferenceContinKKGLMM$new(des, model_formula = ~ ., verbose = FALSE)
+	priv <- inf$.__enclos_env__$private
+	X <- priv$create_design_matrix()
+	j <- match("treatment", colnames(X))
+	y <- as.numeric(priv$y)
+	group_id <- EDI:::kk_glmm_group_ids(priv$m, length(y))
+	inverse_covariance <- function(groups) {
+		null <- EDI:::fast_gaussian_lmm_cpp(X[, -j, drop = FALSE], y, as.integer(groups),
+			estimate_only = TRUE, optimization_alg = priv$optimization_alg)
+		expect_true(null$converged)
+		vc <- exp(2 * tail(null$b, 2L))
+		solve(vc[1L] * diag(length(y)) + vc[2L] * outer(groups, groups, "=="))
+	}
+	Vinv <- inverse_covariance(group_id)
+	ref <- function(w, covariance_inverse = Vinv) {
+		X[, j] <- w
+		unname(solve(crossprod(X, covariance_inverse %*% X), crossprod(X, covariance_inverse %*% y))[j])
+	}
+	expect_equal(priv$compute_treatment_estimate_during_randomization_inference(), ref(des$get_w()), tolerance = 1e-8)
+	inf$compute_estimate()
+	expect_equal(priv$compute_treatment_estimate_during_randomization_inference(), ref(des$get_w()), tolerance = 1e-8)
+	perms <- priv$generate_permutations(29L)
+	got <- resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 29L, permutations = perms, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
+	expect_equal(got, apply(perms$w_mat, 2L, ref), tolerance = 1e-8)
+
+	pairs <- seq_len(length(y) / 2L)
+	redraws <- list(w_mat = cbind(rep(0:1, times = length(pairs)), rep(0:1, each = length(pairs))),
+		m_mat = cbind(rep(pairs, each = 2L), rep(pairs, times = 2L)))
+	expected <- vapply(1:2, function(i) ref(redraws$w_mat[, i], inverse_covariance(redraws$m_mat[, i])), numeric(1L))
+	got <- resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 2L, permutations = redraws, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
+	expect_equal(got, expected, tolerance = 1e-8)
+})
+
 test_that("use_rcpp=FALSE dispatches to an independent glmmTMB fit for both estimate and standard error", {
 	skip_if_not_installed("glmmTMB")
 	des <- make_contin_kk_glmm_fixture(n = 30L, seed = 2)

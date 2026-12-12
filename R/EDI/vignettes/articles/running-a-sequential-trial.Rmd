@@ -421,7 +421,7 @@ des_cc$assign_w_to_all_subjects(w_precomputed = w_all[keep])
 des_cc$add_all_subject_responses(y_all[keep])
 inf_cc = InferenceContinOLS$new(des_cc, verbose = FALSE)
 inf_cc$compute_estimate()
-inf_cc$compute_asymp_confidence_interval(alpha = 0.05)
+inf_cc$compute_ci(alpha = 0.05)
 ```
 
 A complete-case analysis is unbiased only if dropping out is unrelated to the outcome
@@ -448,8 +448,8 @@ des_final$check_experiment_completed()
 inf = InferenceContinKKOLSOneLik$new(des_final, verbose = FALSE)
 inf$num_cores = 1L
 inf$compute_estimate()
-inf$compute_asymp_confidence_interval(alpha = 0.05)
-inf$compute_asymp_two_sided_pval()
+inf$compute_ci(alpha = 0.05)
+inf$compute_pval()
 ```
 
 The randomization test redraws assignments from the design's own mechanism. Give the
@@ -458,7 +458,7 @@ does not disturb the session's random number stream.
 
 ```{r final-rand}
 inf$set_seed(1)
-inf$compute_rand_two_sided_pval(r = 200, show_progress = FALSE)
+inf$compute_pval(procedure = edi_randomization(r = 200))
 ```
 
 The same steps apply to every other design and outcome type; the cookbooks list the

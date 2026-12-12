@@ -57,7 +57,7 @@ test_that("IVWC combines matched-pair and reservoir estimates by inverse-varianc
 	des = kk_ivwc_design(n = 20L, seed = 6L, spread = 100, drift = 300)
 	inf = InferenceContinKKOLSIVWC$new(des, model_formula = ~ x1 + x2, verbose = FALSE)
 	est = inf$compute_estimate()
-	inf$compute_asymp_confidence_interval()
+	inf$compute_ci(procedure = edi_wald())
 	cv = inf$.__enclos_env__$private$cached_values
 
 	# Both sub-fits must be usable for this to be a real combination test,
@@ -77,7 +77,7 @@ test_that("IVWC combines matched-pair and reservoir estimates by inverse-varianc
 })
 
 test_that("a single matched pair (zero within-pair df) falls back to the reservoir estimate exactly", {
-	# v1.0.6-TODO-45 (2026-11-17): KK14's match test now uses the published
+	# v1.0.6-TODO-10 (2026-11-17): KK14's match test now uses the published
 	# T^2 = 1/2 d'S^-1 d (it was twice as strict), so at the default
 	# lambda = 0.1 this seed formed 5 pairs. lambda = 0.05 gives back the
 	# original allocation (one pair, subjects 14 and 15; 10 T / 8 C in the
@@ -85,7 +85,7 @@ test_that("a single matched pair (zero within-pair df) falls back to the reservo
 	des = kk_ivwc_design(n = 20L, seed = 2L, spread = 100, drift = 300, lambda = 0.05)
 	inf = InferenceContinKKOLSIVWC$new(des, model_formula = ~ x1 + x2, verbose = FALSE)
 	est = inf$compute_estimate()
-	inf$compute_asymp_confidence_interval()
+	inf$compute_ci(procedure = edi_wald())
 	cv = inf$.__enclos_env__$private$cached_values
 
 	# Block/cluster edge case: exactly one matched pair means the within-pair
@@ -128,8 +128,8 @@ test_that("a KK design too small to estimate either sub-fit returns NA cleanly, 
 	cv_before = inf$.__enclos_env__$private$cached_values
 
 	est = inf$compute_estimate()
-	ci = inf$compute_asymp_confidence_interval()
-	pval = inf$compute_asymp_two_sided_pval()
+	ci = inf$compute_ci(procedure = edi_wald())
+	pval = inf$compute_pval(procedure = edi_wald())
 	cv = inf$.__enclos_env__$private$cached_values
 
 	# Block/cluster edge case: n=3 is too small to ever form a matched pair

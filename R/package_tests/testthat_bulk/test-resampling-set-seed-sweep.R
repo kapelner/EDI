@@ -4,14 +4,14 @@ library(EDI)
 # TODO-129 sweep (release_v1_0_5.md, owner decision G6 #49): every resampling
 # override that makes its own random draws must apply set_seed() (save the
 # caller's .Random.seed, set.seed(seed), restore on exit), like the base
-# InferenceNonParamBootstrap$approximate_bootstrap_distribution_beta_hat_T().
+# edi_test_removed_method(InferenceNonParamBootstrap, "approximate_bootstrap_distribution_beta_hat_T")().
 # Offenders found and fixed by the sweep (each case below fails before its fix):
 #  - InferenceMixinKKPassThrough bootstrap (the original TODO-129 fix);
-#  - InferencePropGCompMeanDiff$approximate_bootstrap_distribution_beta_hat_T()
+#  - edi_test_removed_method(InferencePropGCompMeanDiff, "approximate_bootstrap_distribution_beta_hat_T")()
 #    (own screened-resample loop; serial and debug paths were unseeded);
 #  - InferenceNonParamBootstrap's calibrated / double-bootstrap / prepivoted
 #    CI (private ci_calibrated_bootstrap(): outer calibration resamples);
-#  - InferenceExtQuantileRandCI$compute_rand_confidence_interval() (Zhang
+#  - edi_test_removed_method(InferenceExtQuantileRandCI, "compute_rand_confidence_interval")() (Zhang
 #    sign-flip / permutation draws; InferenceContin/PropKKQuantileRegrIVWC).
 # Unseeded calls still draw from the caller's global RNG stream.
 
@@ -40,22 +40,22 @@ make_sweep129_design = function(response_type, kind = c("match", "ibcrd"), n = 4
 
 sweep129_cases = list(
 	kk_passthrough_boot = list(cls = "InferenceContinKKOLSOneLik", rt = "continuous", kind = "match",
-		call = function(inf) inf$approximate_bootstrap_distribution_beta_hat_T(B = 9, show_progress = FALSE)),
+		call = function(inf) edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = 9, show_progress = FALSE)),
 	prop_gcomp_boot = list(cls = "InferencePropGCompMeanDiff", rt = "proportion", kind = "ibcrd",
-		call = function(inf) inf$approximate_bootstrap_distribution_beta_hat_T(B = 9, show_progress = FALSE)),
+		call = function(inf) edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = 9, show_progress = FALSE)),
 	prop_gcomp_boot_debug = list(cls = "InferencePropGCompMeanDiff", rt = "proportion", kind = "ibcrd",
-		call = function(inf) inf$approximate_bootstrap_distribution_beta_hat_T(B = 5, show_progress = FALSE, debug = TRUE)$values),
+		call = function(inf) edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = 5, show_progress = FALSE, debug = TRUE)$values),
 	# ~40 s for both blocks (25 x 5 outer resamples, each with an inner bootstrap).
 	calibrated_boot_ci = list(cls = "InferenceContinOLS", rt = "continuous", kind = "ibcrd", heavy = TRUE,
-		call = function(inf) inf$compute_bootstrap_confidence_interval(B = 25, type = "calibrated", show_progress = FALSE)),
+		call = function(inf) edi_test_removed_method(inf, "compute_bootstrap_confidence_interval")(B = 25, type = "calibrated", show_progress = FALSE)),
 	# `needs`: a Suggests package the class refuses to initialize without. The
 	# sanitizer / valgrind jobs install no Suggests, so both blocks below skip.
 	# r = 25, was 15 (v1.2.0-TODO-207): the |T| sign-flip p-value is at least 1 / (r + 1), so with
 	# only matched pairs and r = 15 (p >= 0.0625) no delta is rejected at alpha = 0.05 and the CI is NA.
 	quantile_ivwc_rand_ci = list(cls = "InferenceContinKKQuantileRegrIVWC", rt = "continuous", kind = "match", needs = "quantreg",
-		call = function(inf) inf$compute_rand_confidence_interval(r = 25, show_progress = FALSE)),
+		call = function(inf) edi_test_removed_method(inf, "compute_rand_confidence_interval")(r = 25, show_progress = FALSE)),
 	prop_quantile_ivwc_rand_ci = list(cls = "InferencePropKKQuantileRegrIVWC", rt = "proportion", kind = "match", needs = "quantreg",
-		call = function(inf) inf$compute_rand_confidence_interval(r = 25, show_progress = FALSE))
+		call = function(inf) edi_test_removed_method(inf, "compute_rand_confidence_interval")(r = 25, show_progress = FALSE))
 )
 
 sweep129_run = function(case, des, seed) {

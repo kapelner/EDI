@@ -25,7 +25,7 @@ fx <- function(seed = 1L, n = 30L) {
 test_that("ci_calibrated_bootstrap(): B below the internal 10-draw floor errors with the documented message", {
 	inf <- fx(seed = 1L)
 	expect_error(
-		inf$compute_bootstrap_confidence_interval(type = "calibrated", B = 6L, min_number_usable_samples = 5L, show_progress = FALSE),
+		inf$compute_ci(procedure = edi_bootstrap(type = "calibrated", B = 6L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE)),
 		"Calibrated bootstrap CI returned too few finite bootstrap draws\\."
 	)
 })
@@ -33,19 +33,19 @@ test_that("ci_calibrated_bootstrap(): B below the internal 10-draw floor errors 
 test_that("ci_smoothed_bootstrap(): B below the internal 10-draw floor errors with the documented message", {
 	inf <- fx(seed = 2L)
 	expect_error(
-		inf$compute_bootstrap_confidence_interval(type = "smoothed", B = 6L, min_number_usable_samples = 5L, show_progress = FALSE),
+		inf$compute_ci(procedure = edi_bootstrap(type = "smoothed", B = 6L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE)),
 		"Smoothed bootstrap CI returned too few finite bootstrap draws\\."
 	)
 })
 
 test_that("with a normal B, both calibrated and smoothed bootstrap CIs succeed", {
 	inf <- fx(seed = 3L, n = 40L)
-	ci_cal <- inf$compute_bootstrap_confidence_interval(type = "calibrated", B = 60L, show_progress = FALSE)
+	ci_cal <- inf$compute_ci(procedure = edi_bootstrap(type = "calibrated", B = 60L), control = edi_control(show_progress = FALSE))
 	expect_length(ci_cal, 2L)
 	expect_true(all(is.finite(ci_cal)))
 
 	inf2 <- fx(seed = 4L, n = 40L)
-	ci_sm <- inf2$compute_bootstrap_confidence_interval(type = "smoothed", B = 60L, show_progress = FALSE)
+	ci_sm <- inf2$compute_ci(procedure = edi_bootstrap(type = "smoothed", B = 60L), control = edi_control(show_progress = FALSE))
 	expect_length(ci_sm, 2L)
 	expect_true(all(is.finite(ci_sm)))
 })

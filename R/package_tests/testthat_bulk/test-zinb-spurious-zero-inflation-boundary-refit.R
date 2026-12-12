@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-222 (found under v1.1.0-TODO-217): fast_zinb_cpp() with optimization_alg = "newton_raphson" (the class default), warm-started from
+# v1.0.6-TODO-163 (found under v1.1.0-TODO-217): fast_zinb_cpp() with optimization_alg = "newton_raphson" (the class default), warm-started from
 # the full-data MLE, can step into the flat region where every zero-inflation linear predictor is below -10; the C++
 # fit_zinb_zi_boundary_fallback() then accepts the zero-inflation-off NegBin fit ("NegBinNoZI") although an interior
 # fit has a lower negative log-likelihood. Randomization draws are warm-started that way, so 13-14% of them returned
@@ -80,8 +80,7 @@ test_that("InferenceCountZeroInflatedNegBin randomization draws equal fresh fits
 	}
 	inf <- InferenceCountZeroInflatedNegBin$new(mk(fx$w), model_formula = ~ 1)
 	inf$compute_estimate()
-	t0s <- suppressWarnings(inf$approximate_randomization_distribution_beta_hat_T(
-		r = ncol(fx$perms), permutations = list(w_mat = fx$perms), show_progress = FALSE))
+	t0s <- suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = ncol(fx$perms), permutations = list(w_mat = fx$perms), statistic = "estimate"), control = edi_control(show_progress = FALSE))))
 	fresh <- vapply(seq_len(ncol(fx$perms)), function(b) {
 		as.numeric(InferenceCountZeroInflatedNegBin$new(mk(fx$perms[, b]), model_formula = ~ 1)$compute_estimate())
 	}, numeric(1L))

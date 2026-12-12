@@ -12,7 +12,8 @@ library(EDI)
 # (The "no censoring" half of those claims is not reachable: a non-survival
 # response cannot carry censoring, so only the response-type guard is checked.)
 
-incidence_msg <- "only available for incidence responses"
+# The registry's response-type gate in Inference$initialize() (owner ruling 2026-12-04).
+incidence_msg <- "does not support response type"
 
 fill_fixed <- function(des, rt, n) {
 	set.seed(1)

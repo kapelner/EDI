@@ -102,7 +102,7 @@ the inference object's \code{set_seed()}, falling back to this design's
 sequential designs alike; see \code{Inference$set_seed()} and
 \code{clear_randomization_cache()}. Under the design's own seed a fixed design's
 first redraw would be its realized allocation again, so that draw is skipped and the
-reference draws start with the next one (v1.2.0-TODO-263).
+reference draws start with the next one.
 
 \strong{Save and reload.} A seeded sequential design saved with
 \code{saveRDS()} keeps its seed, so after \code{readRDS()} the next
@@ -251,6 +251,9 @@ The base implementation returns \code{FALSE}. Designs that compose
     \preformatted{Design$is_a_kk_matching_capable()}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A logical scalar: \code{TRUE} for KK matching-capable designs, \code{FALSE} otherwise.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -265,6 +268,9 @@ The base implementation returns \code{FALSE}. Designs that compose
     \preformatted{Design$is_a_cluster_capable()}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A logical scalar: \code{TRUE} for cluster-structured designs, \code{FALSE} otherwise.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -278,6 +284,9 @@ The base implementation returns \code{FALSE}. Designs that compose
     \if{html}{\out{<div class="r">}}
     \preformatted{Design$is_a_bernoulli_capable()}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A logical scalar: \code{TRUE} for Bernoulli-randomized designs, \code{FALSE} otherwise.
   }
 }
 
@@ -383,7 +392,8 @@ covariates. Default is \code{~ .}.}
     \describe{
       \item{\code{t}}{The subject index.}
       \item{\code{y}}{The exact response value. Supply this XOR both \code{y_L}
-and \code{y_R} -- never together, never just one of the two.}
+and \code{y_R} -- never together, never just one of the two.
+An exact survival event time must be greater than zero.}
       \item{\code{y_L}}{For a censored survival response, the lower bound of the
 event-time interval. Right-censored: the last known event-free
 time (pair with \code{y_R = Inf}). Left-censored: \code{0},
@@ -399,6 +409,9 @@ event-time interval. Right-censored: \code{Inf}. Left-/
 interval-censored: the confirmed-by time / interval upper bound.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Called for its side effect of recording subject \code{t}'s response; the return value is not meaningful.
   }
 }
 
@@ -417,7 +430,7 @@ interval-censored: the confirmed-by time / interval upper bound.}
     \describe{
       \item{\code{ys}}{The exact responses as a numeric vector, \code{NA} for any
 subject whose response is censored (supply \code{y_Ls}/\code{y_Rs}
-for those instead).}
+for those instead). Exact survival event times must be greater than zero.}
       \item{\code{y_Ls}}{The censored-response lower bounds, \code{NA} for any
 subject with an exact response in \code{ys}. Right-censored:
 the last known event-free time (pair with \code{y_Rs = Inf}).
@@ -434,6 +447,9 @@ subject with an exact response in \code{ys}. Right-censored:
 interval upper bound.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Called for its side effect of recording every subject's response; the return value is not meaningful.
   }
 }
 
@@ -453,6 +469,9 @@ interval upper bound.}
       \item{\code{w}}{A \{0,1\} vector of subject assignments (1 = treated, 0 = control).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Called for its side effect of replacing the stored assignments with \code{w}; the return value is not meaningful.
   }
 }
 
@@ -481,6 +500,9 @@ interval upper bound.}
     \preformatted{Design$assert_all_subjects_arrived()}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    \code{NULL}, invisibly, when the check passes; otherwise an error.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -492,6 +514,9 @@ interval upper bound.}
     \if{html}{\out{<div class="r">}}
     \preformatted{Design$assert_all_responses_recorded()}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{NULL}, invisibly, when the check passes; otherwise an error.
   }
 }
 
@@ -531,6 +556,9 @@ interval upper bound.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    \code{NULL}, invisibly, when the check passes; otherwise an error.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -542,6 +570,9 @@ interval upper bound.}
     \if{html}{\out{<div class="r">}}
     \preformatted{Design$assert_fixed_sample()}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{NULL}, invisibly, when the check passes; otherwise an error.
   }
 }
 
@@ -717,11 +748,9 @@ interval upper bound.}
 \if{html}{\out{<a id="method-Design-capabilities"></a>}}
 \if{latex}{\out{\hypertarget{method-Design-capabilities}{}}}
 \subsection{\code{Design$capabilities()}}{
-  Returns the capabilities this design \strong{instance} exposes
-  (see \code{fix_design_hierarchy.md}, "Capability Model").
+  Returns the capabilities this design \strong{instance} exposes.
 
-  Deliberately instance-level, not a class-registry read (fix_design_hierarchy.md,
-  TODO-28): \code{is_blocking_design()}/\code{is_matching_design()} depend on
+  For this instance, \code{is_blocking_design()}/\code{is_matching_design()} depend on
   real construction-time state (e.g. \code{private$m}/\code{private$blocking_capable}),
   not just which components a class composes -- \code{DesignFixediBCRD}
   constructed with an unknown \code{n}, for instance, composes
@@ -860,7 +889,7 @@ interval upper bound.}
 \if{latex}{\out{\hypertarget{method-Design-randomization_family}{}}}
 \subsection{\code{Design$randomization_family()}}{
   Returns this design object's registry-backed randomization
-  family (see \code{fix_design_hierarchy.md}, "Class Metadata"), e.g.
+  family, for example
   \code{"kk14"}, \code{"bernoulli"}, \code{"rerandomization"}. Replaces
   class-identity (\code{inherits()}/\code{is()}) dispatch at call sites that
   need to distinguish design variants (see "Class-Identity Dispatch
@@ -896,9 +925,7 @@ interval upper bound.}
   \code{supports_resampling_replay()} below, which gate the narrower set of
   methods that actually do need to invoke the design's mechanism (a plain
   randomization test/CI, or a bootstrap randomization test that re-randomizes
-  resampled data) and are therefore \code{FALSE} for \code{ObservationalDesign}
-  specifically -- see \code{fix_design_hierarchy.md}, "Observational Design
-  Migration" for the live bug that split fixes.
+  resampled data) and are therefore \code{FALSE} for \code{ObservationalDesign}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Design$supports_resampling()}
@@ -915,19 +942,14 @@ interval upper bound.}
 \subsection{\code{Design$supports_randomization_draw()}}{
   Check if this design can draw a fresh treatment assignment
   from its own randomization mechanism -- the eligibility condition for
-  permutation-style randomization tests/CIs (\code{compute_rand_two_sided_pval()}
-  and friends), which redraw \eqn{w} directly. \code{FALSE} for the abstract
+  permutation-style randomization tests/CIs (\code{compute_pval()}/\code{compute_ci()} with
+  \code{procedure = edi_randomization()}), which redraw \eqn{w} directly. \code{FALSE} for the abstract
   timing-family bases themselves (same as \code{supports_resampling()}) and,
   unlike \code{supports_resampling()}, also \code{FALSE} for
   \code{ObservationalDesign} (no draw mechanism at all -- \eqn{w} is supplied
   by the user, so there is nothing to redraw); \code{TRUE} for every other
-  concrete subclass. See \code{supports_resampling()}'s documentation for why
-  this is a narrower, separate capability rather than reusing that one, and
-  "Observational Design Migration" for the live bug this fixes
-  (\code{ObservationalDesign} previously answered the old, unsplit
-  \code{supports_resampling()} \code{TRUE}, silently passing the
-  randomization-test eligibility assert before failing later and deeper,
-  inside \code{draw_ws_raw()}'s throwing stub).
+  concrete subclass. See \code{supports_resampling()} for procedures that
+  resample observed assignments without drawing new ones.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Design$supports_randomization_draw()}
@@ -1237,6 +1259,9 @@ interval upper bound.}
       \item{\code{ordinal_levels}}{If the transformed response type is "ordinal", the labels for the levels.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The transformed response vector, invisibly.
   }
 }
 

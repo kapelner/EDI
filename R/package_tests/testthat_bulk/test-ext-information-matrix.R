@@ -37,17 +37,17 @@ test_that("information-matrix mixin selects the requested source and derives sta
 	observed = diag(c(3, 9))
 	spec = list(full_fit = list(fisher_information = fisher, observed_information = observed), j = 2L)
 
-	priv$information_preference = "fisher"
+	priv$call_information_preference = "fisher"
 	expect_equal(priv$get_information_matrix(spec = spec), fisher)
 	expect_equal(inf$get_information_source_used(), "fisher")
 
-	priv$information_preference = "observed"
+	priv$call_information_preference = "observed"
 	expect_equal(priv$get_information_matrix(spec = spec), observed)
 	expect_equal(inf$get_information_source_used(), "observed")
 
-	priv$information_preference = "fisher"
+	priv$call_information_preference = "fisher"
 	expect_equal(priv$compute_variance_from_information_matrix(fisher, 2L), 0.25)
-	# v1.0.6-TODO-215: the (Wald) SE helper always uses the observed information,
+	# v1.0.6-TODO-156: the (Wald) SE helper always uses the observed information,
 	# whatever the preference; the preference drives the score test only.
 	expect_equal(priv$compute_standard_error_from_information_matrix(spec = spec), 1 / 3)
 	expect_equal(priv$compute_standard_error_from_information_matrix(spec = list(full_fit = list(fisher_information = fisher), j = 2L)), 0.5)
@@ -97,7 +97,7 @@ test_that("InferenceContinKKGLMM/InferenceCountKKGLMM score tests are no longer 
 		for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 		add_all_subject_responses_seq(des, rnorm(n))
 		inf0 <- InferenceContinKKGLMM$new(des, verbose = FALSE)
-		if (is.na(inf0$compute_score_two_sided_pval())) na_h0 <- na_h0 + 1L
+		if (is.na(inf0$compute_pval(procedure = edi_asymp(test = "score")))) na_h0 <- na_h0 + 1L
 
 		set.seed(90000L + r)
 		des2 <- DesignSeqOneByOneKK14$new(n = n, response_type = "continuous", verbose = FALSE)
@@ -105,7 +105,7 @@ test_that("InferenceContinKKGLMM/InferenceCountKKGLMM score tests are no longer 
 		w2 <- des2$get_w()
 		add_all_subject_responses_seq(des2, 1.0 * w2 + rnorm(n))
 		inf1 <- InferenceContinKKGLMM$new(des2, verbose = FALSE)
-		p1 <- inf1$compute_score_two_sided_pval()
+		p1 <- inf1$compute_pval(procedure = edi_asymp(test = "score"))
 		if (is.na(p1)) na_h1 <- na_h1 + 1L else if (p1 < 0.05) rej_h1 <- rej_h1 + 1L
 	}
 	# Before the fix, na_h0/na_h1 were both close to R and rej_h1 was 0.

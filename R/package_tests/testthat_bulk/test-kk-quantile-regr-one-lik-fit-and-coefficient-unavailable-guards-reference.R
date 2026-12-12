@@ -38,8 +38,10 @@ test_that("shared_combined_likelihood is estimable on an ordinary fixture (sanit
 test_that("a post-reduction design with no more rows than parameters is nonestimable ('insufficient_data_for_quantile_regr')", {
 	inf <- kk_qreg_fixture(seed = 2L)
 	p <- inf$.__enclos_env__$private
+	# DECISION-v1.0.7-TODO-254: the reduction goes through the shared edi_reduce_preserve_cols(), which returns a
+	# full-rank design before it reaches the C++ kernel qr_reduce_preserve_cols_cpp(); mock the shared helper.
 	local_mocked_bindings(
-		qr_reduce_preserve_cols_cpp = function(X, j) list(X_reduced = X[1:2, , drop = FALSE], keep = seq_len(ncol(X))),
+		edi_reduce_preserve_cols = function(X, ...) list(X = as.matrix(X)[1:2, , drop = FALSE], keep = seq_len(ncol(X))),
 		.package = "EDI"
 	)
 	p$shared_combined_likelihood(estimate_only = TRUE)

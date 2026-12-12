@@ -1,0 +1,67 @@
+{
+  "_about": "Thresholds and subtrees for the class-architecture audit (.github/scripts/audits/class_architecture.py; plan R/package_metadata/new_feature_plans/v1_1_0/class_architecture_audit.md, v1.1.0-TODO-272). The hand-kept coupled method pairs are NOT here: they are in R/EDI/tests/testthat/class_architecture_paired_overrides.csv, which the pre-push test also reads.",
+  "thresholds": {
+    "max_depth": 5,
+    "pull_up_min_lines": 6,
+    "pull_up_min_classes": 2,
+    "defeat_min_children": 3,
+    "defeat_fraction": 0.9,
+    "mined_pair_min_classes": 5,
+    "mined_pair_rate": 0.9,
+    "component_set_min_classes": 4,
+    "component_set_min_components": 2,
+    "large_class_own_methods": 40,
+    "large_root_own_methods": 150,
+    "pull_up_root_min_classes": 3
+  },
+  "frozen_class_pattern": "IVWC",
+  "generic_factories": [
+    "define_inference_class",
+    "define_design_class",
+    "R6Class",
+    "R6::R6Class"
+  ],
+  "subtrees": [
+    {
+      "name": "survival",
+      "pattern": "Survival"
+    },
+    {
+      "name": "kk",
+      "pattern": "KK"
+    },
+    {
+      "name": "ordinal",
+      "pattern": "Ordinal"
+    },
+    {
+      "name": "count",
+      "pattern": "Count"
+    },
+    {
+      "name": "proportion",
+      "pattern": "^InferenceProp"
+    },
+    {
+      "name": "incidence",
+      "pattern": "^InferenceIncid"
+    },
+    {
+      "name": "continuous",
+      "pattern": "^InferenceContin"
+    },
+    {
+      "name": "designs",
+      "pattern": "^(Design|ObservationalDesign)"
+    },
+    {
+      "name": "base",
+      "rest": true,
+      "comment": "the shared R6 base classes every family inherits (Inference, InferenceAsymp*, InferenceRand*, bootstrap/jackknife/custom, InferenceAll*), plus every class no pattern above matches, e.g. SimulationFramework*; R6 classes only, not C++"
+    }
+  ],
+  "ignore_methods": [
+    "clone"
+  ],
+  "_about_ignore_methods": "R6 adds clone() to every cloneable generator; it is never an architecture finding."
+}

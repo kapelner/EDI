@@ -12,7 +12,9 @@ fast_ordinal_probit_regression_with_var_cpp(
   optimization_alg = "lbfgs",
   fixed_idx = NULL,
   fixed_values = NULL,
-  warm_start_fisher_info = NULL
+  warm_start_fisher_info = NULL,
+  maxit = 100L,
+  tol = 1e-06
 )
 }
 \arguments{
@@ -33,6 +35,10 @@ values matters, not their numeric coding.}
 \item{fixed_values}{Optional values, parallel to \code{fixed_idx}, of the fixed parameters.}
 
 \item{warm_start_fisher_info}{Optional initial curvature (Fisher/observed information) matrix.}
+
+\item{maxit}{Maximum number of optimizer iterations (default 100).}
+
+\item{tol}{Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value, v1.0.7-TODO-148).}
 }
 \value{
 A list with components \code{b}, \code{alpha}, \code{params}, \code{n_params},

@@ -861,11 +861,16 @@ edi::ResultMap fast_stereotype_logit_full_internal(
 Eigen::VectorXd get_stereotype_logit_score_cpp(const Rcpp::NumericMatrix& X,
 											   const Rcpp::NumericVector& y,
 											   const Rcpp::NumericVector& params) {
+    if (X.rows() != y.size()) Rcpp::stop("y length must equal nrow(X)");
+    if (y.size() == 0) Rcpp::stop("y must contain at least one category");
     Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
     Eigen::Map<const Eigen::VectorXd> map_y(y.begin(), y.size());
     Eigen::Map<const Eigen::VectorXd> map_params(params.begin(), params.size());
 
 	StereotypeLogitRegression model(map_X, map_y);
+	if (map_params.size() != model.num_params()) {
+		Rcpp::stop("params length does not match the stereotype logit parameter layout");
+	}
 	Eigen::VectorXd grad(map_params.size());
 	model.loglik_grad(map_params, &grad);
 	return grad;
@@ -896,11 +901,16 @@ Eigen::VectorXd get_stereotype_logit_score_cpp(const Rcpp::NumericMatrix& X,
 Eigen::MatrixXd get_stereotype_logit_hessian_cpp(const Rcpp::NumericMatrix& X,
 												 const Rcpp::NumericVector& y,
 												 const Rcpp::NumericVector& params) {
+    if (X.rows() != y.size()) Rcpp::stop("y length must equal nrow(X)");
+    if (y.size() == 0) Rcpp::stop("y must contain at least one category");
     Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
     Eigen::Map<const Eigen::VectorXd> map_y(y.begin(), y.size());
     Eigen::Map<const Eigen::VectorXd> map_params(params.begin(), params.size());
 
 	StereotypeLogitRegression model(map_X, map_y);
+	if (map_params.size() != model.num_params()) {
+		Rcpp::stop("params length does not match the stereotype logit parameter layout");
+	}
 	return model.loglik_hessian(map_params);
 }
 

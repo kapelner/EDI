@@ -38,15 +38,10 @@ ContinKKOLSOneLikLikelihoodSource = list(
 		#'   reused. If a formula is provided, a new design matrix is constructed from the
 		#'   design's imputed covariates.
 		#' @param verbose  		Whether to print progress messages.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "continuous")
 				assertFormula(model_formula, null.ok = TRUE)
-			}
-			if (should_run_asserts()) {
-				if (!des_obj$is_a_kk_matching_capable()){
-					stop(class(self)[1], " requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass).")
-				}
 			}
 			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula)
 			# Lesson 1 (see KKNewcombeRiskDiffIVWCSource): post-migration
@@ -72,8 +67,9 @@ ContinKKOLSOneLikLikelihoodSource = list(
 		#' @return Numeric scalar: the treatment-effect estimate on the outcome's natural
 		#'   (untransformed) scale, i.e. a mean-difference estimand.
 		compute_estimate = function(estimate_only = FALSE){
-			private$fit_combined(estimate_only = estimate_only)
-			private$cached_values$beta_hat_T
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
+			kk_stacked_linear_estimate(private, estimate_only)
 		},
 		#' @description Recomputes the treatment estimate under nonparametric/Bayesian bootstrap
 		#'   subject-or-block weights, used by \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}
@@ -93,89 +89,8 @@ ContinKKOLSOneLikLikelihoodSource = list(
 		#' @return Numeric scalar treatment-effect estimate under the given weights (same scale as
 		#'   \code{compute_estimate()}), or \code{NA_real_} if the weighted fit is not estimable.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
-			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
-			if (weights_are_effectively_constant(row_weights)) {
-				self$compute_estimate(estimate_only = estimate_only)
-				beta_hat_T = as.numeric(private$cached_values$beta_hat_T)[1L]
-				if (is.finite(beta_hat_T)) {
-					return(private$cached_values$beta_hat_T)
-				}
-			}
-			result = private$fit_weighted_combined(row_weights, estimate_only = estimate_only)
-			if (is.list(result)) {
-				private$cached_values$beta_hat_T = result$beta
-				private$cached_values$s_beta_hat_T = result$se
-			} else {
-				private$cached_values$beta_hat_T = result
-				private$cached_values$s_beta_hat_T = NA_real_
-			}
-			private$cached_values$beta_hat_T
-		},
-		#' @description Two-sided \eqn{(1-\alpha)} confidence interval for the treatment
-		#'   coefficient \eqn{\beta_T}. When \code{testing_type = "wald"} (the default), this is the
-		#'   classical Wald interval \eqn{\hat\beta_T \pm t_{1-\alpha/2,\,df}\cdot \hat{se}(\hat\beta_T)}
-		#'   using the HC2 sandwich standard error and the OLS residual degrees of freedom \eqn{n-p}.
-		#'   When \code{testing_type} is \code{"score"}, \code{"gradient"}, or \code{"lik_ratio"}, the
-		#'   interval instead comes from inverting the corresponding likelihood-based test (Gaussian
-		#'   likelihood, homoskedastic-errors assumption) against \eqn{\chi^2_1}; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared inversion machinery. The
-		#'   Wald path uses the HC2-robust variance and need not numerically match the likelihood-based
-		#'   paths, which assume classical homoskedastic Gaussian errors.
-		#' @param alpha The confidence level in the computed confidence interval is 1 -
-		#'   \code{alpha}. The default is 0.05.
-		#' @return A length-2 numeric vector \code{c(lower, upper)}, or \code{NA} bounds if the
-		#'   underlying fit is nonestimable.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			switch(
-				private$testing_type,
-				wald = {
-					private$fit_combined()
-					private$compute_z_or_t_ci_from_s_and_df(alpha)
-				},
-				score = private$invert_test_pval_confidence_interval(alpha),
-				gradient = private$invert_gradient_ci_uniroot(alpha),
-				lik_ratio = private$invert_lik_ratio_ci_newton(alpha),
-				# v1.0.6-TODO-327: the Bartlett types are in get_supported_testing_types()
-				# but had no branch here, so the CI came back NULL.
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha),
-				stop("Unsupported testing_type: ", private$testing_type)
-			)
-		},
-		#' @description Two-sided p-value for \eqn{H_0: \beta_T = \code{delta}} vs.
-		#'   \eqn{H_1: \beta_T \neq \code{delta}}. Under \code{testing_type = "wald"} (default), this
-		#'   is the classical \eqn{t}-test p-value from the HC2 sandwich standard error and
-		#'   \eqn{n-p} residual degrees of freedom. Under \code{"score"}, \code{"gradient"}, or
-		#'   \code{"lik_ratio"}, this dispatches to the corresponding Gaussian-likelihood test
-		#'   (see \code{get_likelihood_test_spec()}), referred to \eqn{\chi^2_1}, with an exact
-		#'   (not merely higher-order-accurate) Bartlett correction for the likelihood-ratio path
-		#'   (see \code{get_bartlett_factor_exact()}) that makes it match base R's \code{lm()}
-		#'   classical partial F-test exactly. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}
-		#'   for the shared testing-type dispatch contract.
-		#' @param delta The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
-		#'   any treatment effect at all.
-		#' @return Numeric scalar p-value in \eqn{[0, 1]}, or \code{NA_real_} if nonestimable.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			switch(
-				private$testing_type,
-				wald = {
-					private$fit_combined()
-					private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-				},
-				score = private$compute_score_two_sided_pval_impl(delta),
-				gradient = private$compute_gradient_two_sided_pval_impl(delta),
-				lik_ratio = private$compute_lik_ratio_two_sided_pval_impl(delta),
-				# v1.0.6-TODO-327: see compute_asymp_confidence_interval().
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta),
-				stop("Unsupported testing_type: ", private$testing_type)
-			)
+			kk_stacked_weighted_estimate(self, private, subject_or_block_weights, estimate_only,
+				private$fit_weighted_combined)
 		},
 		#' @description Returns the Gaussian log-likelihood, score, and observed information at the
 		#'   current full-model fit, with \eqn{\sigma^2} held fixed at the full model's unbiased
@@ -360,27 +275,8 @@ ContinKKOLSOneLikLikelihoodSource = list(
 		# Copied from InferenceAsympLikStdModCache to avoid multiple inheritance issues
 		# while still using the shared infrastructure.
 		compute_likelihood_test_two_sided_pval = function(delta, testing_type, bartlett_B = NULL){
-			edi_warn_cluster_independence_once(self, private, "likelihood")
-			spec = private$get_likelihood_test_spec()
-			if (is.null(spec)) {
-				edi_warn_lik_test_unavailable_once(self, private, testing_type, delta, reason = "get_likelihood_test_spec() returned NULL (the model fit exposes no likelihood specification)")
-				if (!isTRUE(self$is_nonestimable())) {
-					edi_record_procedure_failure(self, private, "likelihood_test_spec_unavailable", stage = "estimate", procedure = edi_lik_test_procedure(testing_type)) # TODO-116 (2026-10-22): spec missing with a valid Wald fit is a lik-test failure
-				}
-				return(NA_real_)
-			}
-			p_value = private$get_memoized_likelihood_test_pval(
-				delta = delta,
-				testing_type = testing_type,
-				spec = spec,
-				warm_cache_key = paste0("likelihood_test:", testing_type),
-				bartlett_B = bartlett_B
-			)
-			if (!is.finite(p_value)) edi_warn_lik_test_unavailable_once(self, private, testing_type, delta)
-			if (!is.finite(p_value) && !isTRUE(self$is_nonestimable("estimate"))) {
-				edi_record_procedure_failure(self, private, paste0(testing_type, "_test_unavailable"), stage = "se") # TODO-116 (2026-10-22): keeps the Wald state
-			}
-			p_value
+			standard_model_likelihood_test_pval(self, private, delta, testing_type, bartlett_B,
+				check_support = FALSE)
 		},
 		fit_ols = function(X, y, j_treat, estimate_only = FALSE){
 			if (nrow(X) <= ncol(X)) return(NULL)
@@ -416,51 +312,9 @@ ContinKKOLSOneLikLikelihoodSource = list(
 		fit_combined = function(estimate_only = FALSE){
 			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
 			if (!estimate_only && !is.null(private$cached_values$s_beta_hat_T)) return(invisible(NULL))
-			KKstats = private$cached_values$KKstats
-			if (is.null(KKstats)){
-				private$compute_basic_match_data()
-				KKstats = private$cached_values$KKstats
-			}
-			m   = KKstats$m
-			nRT = KKstats$nRT
-			nRC = KKstats$nRC
-			nR  = nRT + nRC
-			if (m > 0 && nRT > 0 && nRC > 0){
-				if (ncol(as.matrix(private$get_X())) > 0){
-					Xd_full = as.matrix(KKstats$X_matched_diffs_full)
-					p = ncol(Xd_full)
-				} else {
-					Xd_full = matrix(nrow = m, ncol = 0L)
-					p = 0L
-				}
-				X_comb = rbind(
-					if (p > 0L) cbind(0, 1, Xd_full) else cbind(numeric(m), rep(1.0, m)),
-					if (p > 0L) cbind(rep(1, nR), KKstats$w_reservoir, as.matrix(KKstats$X_reservoir)) else cbind(rep(1, nR), KKstats$w_reservoir)
-				)
-				y_comb = c(KKstats$y_matched_diffs, KKstats$y_reservoir)
-				j_treat = 2L
-			} else if (m > 0){
-				Xd = if (ncol(as.matrix(private$get_X())) > 0) as.matrix(KKstats$X_matched_diffs) else matrix(nrow = m, ncol = 0L)
-				X_comb = if (ncol(Xd) > 0L) cbind(1, Xd) else matrix(1, nrow = m, ncol = 1L)
-				y_comb = KKstats$y_matched_diffs
-				j_treat = 1L
-			} else if (nRT > 0 && nRC > 0){
-				X_r = if (ncol(as.matrix(private$get_X())) > 0) as.matrix(KKstats$X_reservoir) else matrix(nrow = nR, ncol = 0L)
-				X_comb = if (ncol(X_r) > 0L) cbind(rep(1, nR), KKstats$w_reservoir, X_r) else cbind(rep(1, nR), KKstats$w_reservoir)
-				y_comb = KKstats$y_reservoir
-				j_treat = 2L
-			} else {
-				private$cache_nonestimable_estimate("no_usable_matched_or_reservoir_data")
-				return(invisible(NULL))
-			}
-			reduced = private$reduce_design_matrix_once(
-				X_comb,
-				j_treat,
-				cache_key = "kk_ols_combined_reduced_design"
-			)
-			X_comb = reduced$X
-			j_treat = reduced$j_treat
-			fit = private$fit_ols(X_comb, y_comb, j_treat, estimate_only = estimate_only)
+			data = kk_stacked_linear_model_data(private, "kk_ols_combined_reduced_design")
+			if (is.null(data)) return(invisible(NULL))
+			fit = private$fit_ols(data$X, data$y, data$j_treat, estimate_only = estimate_only)
 			if (is.null(fit)){
 				private$cache_nonestimable_estimate("ols_fit_unavailable")
 				private$cached_values$likelihood_test_context = NULL
@@ -472,9 +326,9 @@ ContinKKOLSOneLikLikelihoodSource = list(
 				private$cached_values$df = fit$df
 				private$cached_mod = fit
 				private$cached_values$likelihood_test_context = list(
-					X = X_comb,
-					y = y_comb,
-					j_treat = j_treat
+					X = data$X,
+					y = data$y,
+					j_treat = data$j_treat
 				)
 				if (!is.null(fit$mod)) {
 					private$cached_values$full_coefficients = stats::coef(fit$mod)
@@ -570,6 +424,50 @@ ContinKKOLSOneLikLikelihoodSource = list(
 				}
 			}
 			list(beta = beta, se = se)
+		},
+		# @description Two-sided \eqn{(1-\alpha)} confidence interval for the treatment
+		#   coefficient \eqn{\beta_T}. When \code{testing_type = "wald"} (the default), this is the
+		#   classical Wald interval \eqn{\hat\beta_T \pm t_{1-\alpha/2,\,df}\cdot \hat{se}(\hat\beta_T)}
+		#   using the HC2 sandwich standard error and the OLS residual degrees of freedom \eqn{n-p}.
+		#   When \code{testing_type} is \code{"score"}, \code{"gradient"}, or \code{"lik_ratio"}, the
+		#   interval instead comes from inverting the corresponding likelihood-based test (Gaussian
+		#   likelihood, homoskedastic-errors assumption) against \eqn{\chi^2_1}; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared inversion machinery. The
+		#   Wald path uses the HC2-robust variance and need not numerically match the likelihood-based
+		#   paths, which assume classical homoskedastic Gaussian errors.
+		# @param alpha The confidence level in the computed confidence interval is 1 -
+		#   \code{alpha}. The default is 0.05.
+		# @return A length-2 numeric vector \code{c(lower, upper)}, or \code{NA} bounds if the
+		#   underlying fit is nonestimable.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_stacked_likelihood_ci(private, alpha, private$fit_combined(),
+				score = private$invert_test_pval_confidence_interval(alpha),
+				gradient = private$invert_gradient_ci_bisection(alpha),
+				lik_ratio = private$invert_lik_ratio_ci_newton(alpha))
+		},
+		# @description Two-sided p-value for \eqn{H_0: \beta_T = \code{delta}} vs.
+		#   \eqn{H_1: \beta_T \neq \code{delta}}. Under \code{testing_type = "wald"} (default), this
+		#   is the classical \eqn{t}-test p-value from the HC2 sandwich standard error and
+		#   \eqn{n-p} residual degrees of freedom. Under \code{"score"}, \code{"gradient"}, or
+		#   \code{"lik_ratio"}, this dispatches to the corresponding Gaussian-likelihood test
+		#   (see \code{get_likelihood_test_spec()}), referred to \eqn{\chi^2_1}, with an exact
+		#   (not merely higher-order-accurate) Bartlett correction for the likelihood-ratio path
+		#   (see \code{get_bartlett_factor_exact()}) that makes it match base R's \code{lm()}
+		#   classical partial F-test exactly. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}
+		#   for the shared testing-type dispatch contract.
+		# @param delta The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
+		#   any treatment effect at all.
+		# @return Numeric scalar p-value in \eqn{[0, 1]}, or \code{NA_real_} if nonestimable.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			edi_likelihood_asymp_pval(private, delta, {
+				private$fit_combined()
+				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			})
 		}
 	)
 )
@@ -639,6 +537,40 @@ ContinKKOLSOneLikLikelihoodSource = list(
 #' inf = InferenceContinKKOLSOneLik$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged). At \code{delta != 0} it tests the additive sharp null
+#' \eqn{Y_i(1) = Y_i(0) + \delta}: the null fit is refit on the imputed control outcomes
+#' \eqn{Y_i - \delta W_i}, which do not depend on the assignment either. Transformed
+#' responses are refused.
+#' Here the null fit is the stacked OLS (pair-difference and reservoir rows) without
+#' the treatment column, on the observed pairs: a pair's two units get
+#' \eqn{\pm e_k} (the pair row's residual) and a reservoir unit its residual. Exact
+#' on designs whose redraws keep the observed pairs (KK14, and KK21 /
+#' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+#' approximate for KK21stepwise exactly as the default statistic is). On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))}
+#' inverts this test: the
+#' \eqn{\delta} whose score p-value is at least \code{alpha}, all computed on one set of
+#' \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at
+#' every \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw).
+#' The scores are linear in \eqn{\delta}, \eqn{r(\delta) = r(0) - \delta M W} with \eqn{M}
+#' the null fit's residual projection, so the interval is solved exactly with no search: the
+#' hull of the accepted \eqn{\delta}, with infinite ends when the test cannot reject
+#' (\eqn{2/(r + 1) \ge \alpha}).
 #' @eval rd_small_sample_section("InferenceContinKKOLSOneLik")
 #' @export
 # Migrated 2026-08-18 (fix_inference_hierarchy.md "Full-Likelihood
@@ -655,24 +587,42 @@ InferenceContinKKOLSOneLik = define_inference_class(
 		"ContinKKOLSOneLikLikelihood"
 	),
 	public = list(
+	),
+	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-3): the score randomization hook read by
+		# the shared compute_score_rand_pval(). The class's stacked OLS (pair-difference rows + reservoir rows, shared
+		# covariate coefficients) with the treatment column removed, on the observed pairs (C++
+		# kk_stacked_null_design_cpp(): pair rows in a fixed orientation, so the null fit does not depend on w). The
+		# stacked score of beta_T is sum_pairs (w_a - w_b) e_k + sum_reservoir w_i e_i, so a pair's units get +-e_k and a
+		# reservoir unit its residual. Exact on fixed-pair designs (KK14, KK21 / KK21stepwise default redraws) and on KK21
+		# replay at delta = 0 (the observed pairs never depend on w, DECISION-v1.0.7-TODO-229); KK21stepwise replay is
+		# refused by the shared method before any draw (DECISION-v1.1.0-TODO-300e).
+		# Plan TODO-13: at delta != 0 the stacked null fit on y - delta w (pair rows d_k - delta (w_a - w_b), reservoir
+		# rows y_i - delta w_i), linear in delta with slope the same map of w (rand_score_delta_slope()), so the
+		# score CI is solved in closed form.
+		rand_score_residuals = function(delta = 0) continuous_rand_score_cached(private, function(y)
+			kk_continuous_rand_score_residuals(private, function(X, y, d) continuous_rand_score_ols(X, y), y), delta),
+		rand_score_delta_slope = function() continuous_rand_score_slope(private, function(y)
+			kk_continuous_rand_score_residuals(private, function(X, y, d) continuous_rand_score_ols(X, y), y)),
 		# Pinned from InferenceRand -- same flattened-super$ rationale as every
 		# other survival/count/continuous KK migration this stretch.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "full", supports_additive_delta_shift = TRUE),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
 			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"get_likelihood_components",
-			"approximate_bootstrap_distribution_beta_hat_T",
-			"get_supported_testing_types", "set_testing_type"
+			"get_likelihood_components"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
+			"get_supported_testing_types_private",
+			"check_testing_type_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -710,14 +660,6 @@ InferenceContinKKOLSOneLik = define_inference_class(
 	)
 )
 
-#' @R6method InferenceContinKKOLSOneLik$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceContinKKOLSOneLik$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceContinKKOLSOneLik$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
 NULL

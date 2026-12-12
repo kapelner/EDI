@@ -2,7 +2,7 @@ library(testthat)
 library(EDI)
 library(data.table)
 
-# InferenceIncidExactBinomial$compute_exact_two_sided_pval_for_treatment_effect()
+# edi_test_removed_method(InferenceIncidExactBinomial, "compute_exact_two_sided_pval_for_treatment_effect")()
 # was only ever checked at delta = 0 (R/EDI/tests/testthat/test-incidence-exact-binomial.R,
 # the classic McNemar case), never at a nonzero null log-odds-ratio shift, which
 # argument. Under H0: log(OR) = delta_0, the discordant-pair count d_plus follows
@@ -51,7 +51,7 @@ test_that("Exact-binomial two-sided p-value at nonzero delta matches the central
 	expect_identical(stats$d_minus, 2L)
 
 	for (delta in c(0, 0.3, -0.5, 1.1, -1.4)) {
-		pval_pkg <- inf$compute_exact_two_sided_pval_for_treatment_effect(delta = delta)
+		pval_pkg <- edi_result_strip(inf$compute_pval(delta = delta, procedure = edi_exact()))
 		p0 <- stats::plogis(delta)
 		pval_ref <- central_binom_pval(stats$d_plus, stats$d_plus + stats$d_minus, p0)
 		expect_equal(pval_pkg, pval_ref, tolerance = 1e-10)
@@ -62,8 +62,8 @@ test_that("Exact-binomial central p-value and Clopper--Pearson interval are cohe
 	d_plus <- 0L; d_minus <- 5L; delta <- 0.01; alpha <- 0.05
 	des <- make_matched_pair_design(favor_treatment_pairs = d_plus, favor_control_pairs = d_minus)
 	inf <- InferenceIncidExactBinomial$new(des, verbose = FALSE)
-	ci <- inf$compute_exact_confidence_interval(alpha = alpha)
-	pval <- inf$compute_exact_two_sided_pval_for_treatment_effect(delta = delta)
+	ci <- inf$compute_ci(alpha = alpha, procedure = edi_exact())
+	pval <- inf$compute_pval(delta = delta, procedure = edi_exact())
 	expect_true(delta >= ci[[1L]] && delta <= ci[[2L]])
 	expect_gte(pval, alpha)
 	# The retained Zhang kernel is minlike and differs at this nonzero null.
@@ -85,7 +85,7 @@ test_that("Exact-binomial rejects the p-value/CI computation when there are no d
 	stats <- inf$.__enclos_env__$private$get_exact_binomial_stats()
 	expect_identical(stats$d_plus + stats$d_minus, 0L)
 	expect_error(
-		inf$compute_exact_two_sided_pval_for_treatment_effect(delta = 0.5),
+		inf$compute_pval(delta = 0.5, procedure = edi_exact()),
 		"at least one discordant matched pair"
 	)
 	# The unreachable branch itself still behaves as documented when called directly.
@@ -104,8 +104,8 @@ test_that("Exact-binomial p-value equals alpha at the CI endpoints and inverts t
 		des <- make_matched_pair_design(favor_treatment_pairs = tab[1], favor_control_pairs = tab[2])
 		inf <- InferenceIncidExactBinomial$new(des, verbose = FALSE)
 		lab <- paste(tab, collapse = "/")
-		ci <- inf$compute_exact_confidence_interval(alpha = alpha)
-		pv <- function(d) inf$compute_exact_two_sided_pval_for_treatment_effect(delta = d)
+		ci <- inf$compute_ci(alpha = alpha, procedure = edi_exact())
+		pv <- function(d) edi_result_strip(inf$compute_pval(delta = d, procedure = edi_exact()))
 		for (k in 1:2) {
 			e <- ci[[k]]
 			if (!is.finite(e)) next  # d+ = 0 or d- = 0 gives an infinite endpoint

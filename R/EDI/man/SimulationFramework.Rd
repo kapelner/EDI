@@ -27,9 +27,10 @@ For each \code{(design, inference)} pair the framework runs whichever of the
 following are supported by the inference class:
 \itemize{
   \item \strong{asymptotic} (\code{InferenceAsymp} subclasses): Wald CI and
-    p-value.
-  \item \strong{bootstrap} (\code{InferenceNonParamBootstrap} subclasses): percentile CI
-    and p-value.
+    p-value (\code{edi_wald()}, or the class's own asymptotic test).
+  \item \strong{exact} (\code{edi_exact()}): exact CI and p-value.
+  \item \strong{bootstrap} (\code{InferenceNonParamBootstrap} subclasses): CI
+    and p-value of the class's default bootstrap type (\code{edi_bootstrap()}).
   \item \strong{randomisation} (\code{InferenceRand} subclasses): p-value;
     additionally a test-inversion CI for \code{continuous},
     \code{proportion}, and \code{count} response types
@@ -68,14 +69,12 @@ sim = SimulationFramework$new(
   ),
   inference_classes_and_params = list(
     InferenceContinOLS = list(),
-    InferenceContinKKOLSIVWC = list()
+    InferenceContinKKOLSOneLik = list()
   ),
-  inference_types_and_params = list(
-    asymp_ci = list(),
-    asymp_pval = list(),
-    boot_ci = list(type = "percentile"),
-    boot_pval = list(type = "percentile"),
-    rand_pval = list()
+  inference_procedures = list(
+    wald = edi_wald(),
+    bootstrap = edi_bootstrap(type = "percentile"),
+    rand = edi_randomization()
   ),
   n = 20, p = 3, Nrep_W = 2L, betaT = 1, B_boot = 50L, r_rand = 101L,
   results_filename = tempfile(fileext = ".csv.bz2"),
@@ -148,13 +147,16 @@ report$summarize()
   verbose = TRUE,
   keep_all_intermediate_data = FALSE,
   turn_off_asserts_for_speed = TRUE,
-  inference_types_and_params = NULL,
+  inference_procedures = NULL,
+  quantities = NULL,
   results_filename = "simulation_framework_results.csv.bz2",
   continue_from_last_result_row = TRUE,
   reuse_cache = TRUE,
   stop_on_error = TRUE,
   save_to_disk_every_n_rep = 25L,
-  save_model_control_fits = TRUE
+  save_model_control_fits = TRUE,
+  inference_types_and_params = NULL,
+  inference_quantities = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -249,13 +251,18 @@ type-I error.}
 confidence intervals and for computing power (\eqn{p < \alpha}).
 Default \code{0.05}.}
       \item{\code{B_boot}}{Positive integer.  Bootstrap resamples per CI / p-value
-call.  Default \code{201}.}
+call: the \code{B} of every bootstrap spec in \code{inference_procedures}
+that leaves it \code{"auto"}.  Default \code{201}.}
       \item{\code{r_rand}}{Positive integer.  Randomisation draws per rand p-value
-call, and per bisection step of the rand CI.  Default \code{201}.}
+call, and per bisection step of the rand CI: the \code{r} of every
+\code{edi_randomization()} spec (and the \code{B} of every
+\code{edi_rand_bootstrap()} spec) that leaves it \code{"auto"}.
+Default \code{201}.}
       \item{\code{pval_epsilon}}{Numeric.  Bisection convergence tolerance for
-randomisation-based CIs (\code{compute_rand_confidence_interval}).
-Default \code{0.02}.}
-      \item{\code{sd_noise}}{Numeric \eqn{> 0}. Standard deviation of independent
+randomisation-based CIs: the \code{pval_epsilon} of an
+\code{edi_randomization()} spec that leaves it \code{"auto"}, for
+\code{compute_ci()}.  Default \code{0.02}.}
+      \item{\code{sd_noise}}{Numeric \eqn{\ge 0}. Standard deviation of independent
 Gaussian noise added to each subject's outcome.  Default \code{1}.}
       \item{\code{n_ordinal_levels}}{Positive integer. Number of ordinal categories when
 \code{response_type = "ordinal"}. Default \code{4L}.}
@@ -405,24 +412,55 @@ Default \code{FALSE}.}
       \item{\code{turn_off_asserts_for_speed}}{Logical. If \code{TRUE} (default),
 all \pkg{checkmate} assertions across the package are globally
 disabled during the simulation run to improve performance.}
-      \item{\code{inference_types_and_params}}{\code{NULL} (default) or a named list
-  from inference type to a named list of arguments for that type's function
-  invocation.  The list names control which inference outputs are computed.
-  Valid names are \code{"asymp_ci"}, \code{"asymp_pval"},
-  \code{"exact_ci"}, \code{"exact_pval"}, \code{"boot_ci"},
-  \code{"boot_pval"}, \code{"rand_ci"}, and \code{"rand_pval"}.
-  Each value must be a named list whose names are accepted by the
-  corresponding inference function.  \code{NULL} runs all eight types with
-  default invocation arguments.
+      \item{\code{inference_procedures}}{\code{NULL} (default) or a named list of
+  procedure specs (\code{\link{edi_wald}()}, \code{edi_exact()},
+  \code{edi_bootstrap()}, \code{edi_randomization()}, ...; or a bare
+  \code{InferenceSuite} procedure kind such as \code{"wald"},
+  \code{"exact"}, \code{"bootstrap"}, \code{"rand"}, shorthand for the
+  class's default procedure of that kind -- \code{"wald"} is the class's
+  own asymptotic test where it has one, as 1.0.x \code{asymp_*} was) run
+  on every \code{(design, inference)} pair through \code{compute_pval()} /
+  \code{compute_ci()}.  A spec's tuning (e.g.
+  \code{edi_bootstrap(B = 99, type = "bca")}) replaces the 1.0.x
+  per-type argument lists; \code{B_boot}, \code{r_rand} and
+  \code{pval_epsilon} fill the counts a spec leaves \code{"auto"}.  The
+  list names are the request names (default: the spec's procedure kind,
+  e.g. \code{"wald"}, \code{"bootstrap"}, \code{"rand"}), the
+  \code{request} column of the results.  Results are long:
+  one row per call, i.e. per replication,
+  design, inference class, request and quantity, plus one estimate row per
+  replication, design and inference class (\code{request = NA}); columns
+  \code{response_type}, \code{cond_exp_func_model}, \code{n}, \code{p},
+  \code{betaT}, \code{rep}, \code{design}, \code{inference_class},
+  \code{estimand}, \code{estimate_type}, \code{simulation_mode},
+  \code{request}, \code{quantity} (\code{"estimate"}, \code{"se"},
+  \code{"pval"}, \code{"ci"}), \code{procedure} (the resolved spec,
+  \code{format(procedure_used(result))}, double quotes written as single
+  quotes), \code{family}, \code{alternative}, \code{delta}, \code{alpha},
+  \code{value} (estimate, SE or p-value), \code{lower} / \code{upper}
+  (CI), \code{status} (\code{"ok"}, \code{"refused"}: the class does not
+  offer the procedure, \code{"nonest"}, \code{"error"}), \code{reason},
+  \code{message}, \code{truth} (the true estimand) and \code{covered}
+  (CI rows: whether the interval covers \code{truth}).  \code{NULL} runs
+  \code{wald}, \code{exact}, \code{bootstrap} and \code{rand}.
+  Resampling procedures use each inference object's seed
+  (\code{seed = "auto"}), so a replication's p-value and CI share their
+  draws.  Results files written by EDI 1.0.x are not converted.
   Example:
-  \preformatted{inference_types_and_params = list(
-  asymp_pval = list(delta = 0),
-  boot_ci    = list(B = 99, type = "perc"),
-  rand_pval  = list(r = 999, transform_responses = TRUE)
-)}
-  When no \code{*_ci} type is requested, \code{coverage} is omitted from
-  \code{SimulationFrameworkReport$summarize()}.  When no \code{*_pval}
-  type is requested, \code{power} is omitted.}
+  \preformatted{inference_procedures = list(
+  wald      = edi_wald(),
+  bootstrap = edi_bootstrap(B = 99, type = "percentile"),
+  rand      = edi_randomization(r = 999)
+)}}
+      \item{\code{quantities}}{\code{NULL} (default: \code{"estimate"}, \code{"pval"} and
+\code{"ci"} for every request) or the quantities to compute,
+among \code{"estimate"}, \code{"se"}
+(the Wald SE), \code{"pval"} and \code{"ci"}: a character vector for
+every request, or a list named by request (\code{quantities = list(rand =
+"pval")}; requests it does not name get the default).  The estimate is
+always computed.  When no request calls the CI, \code{coverage} is
+omitted from \code{SimulationFrameworkReport$summarize()}; when none
+calls the p-value, \code{power} is omitted.}
       \item{\code{results_filename}}{Character scalar. The filename for the results
 file. Supported extensions are \code{.csv} and \code{.csv.bz2}.
 Default \code{"simulation_framework_results.csv.bz2"}.}
@@ -438,10 +476,8 @@ restarts.}
 during a simulation path aborts the run immediately. If \code{FALSE},
 the framework records the error, skips the failing path, and continues
 with the remaining replications / design / inference combinations.
-\code{SimulationFramework} itself has no method that returns the
-captured errors: after \code{$run()}, build a report with
-\code{SimulationFrameworkReport$new(sim)} and call its
-\code{$get_errors()}, which returns one list per captured error (cell,
+After \code{$run()}, call \code{SimulationFrameworkReport$new(sim)$get_errors()}
+to retrieve one list per captured error (cell,
 replication, design / inference path, stage and message).}
       \item{\code{save_to_disk_every_n_rep}}{Positive integer. Results are flushed to
 the on-disk staging file only once every this many replications, and
@@ -463,8 +499,17 @@ Column names depend on \code{response_type}:
   \item{\code{"count"}}{columns \code{rt} and \code{rc}}
 }
 Default \code{TRUE}.}
+      \item{\code{inference_types_and_params}}{Removed in EDI 1.1.0;
+passing it errors (class \code{edi_defunct_argument}) naming the
+\code{inference_procedures} / \code{quantities} replacement.}
+      \item{\code{inference_quantities}}{Removed in EDI 1.1.0:
+passing it errors (class
+\code{edi_defunct_argument}); use \code{quantities}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A new object of this class.
   }
 }
 
@@ -474,8 +519,7 @@ Default \code{TRUE}.}
 \subsection{\code{SimulationFramework$run()}}{
   Execute the configured simulation replications, run each
   requested design and inference method, and collect estimates/p-values/CIs
-  and errors inside this object. It does not return a report: pass the
-  object to
+  and errors inside this object. Pass the framework to
   \code{\link[EDI:SimulationFrameworkReport]{SimulationFrameworkReport}}\code{$new()}
   to summarize the results or read the errors.
   \subsection{Usage}{
@@ -484,8 +528,7 @@ Default \code{TRUE}.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    The \code{SimulationFramework} object itself (invisibly), not a
-  \code{SimulationFrameworkReport}.
+    The \code{SimulationFramework} object itself (invisibly).
   }
 }
 

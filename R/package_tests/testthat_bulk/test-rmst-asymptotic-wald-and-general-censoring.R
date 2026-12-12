@@ -87,22 +87,26 @@ test_that("unweighted compute_estimate matches an independent KM restricted-mean
 test_that("compute_asymp_confidence_interval uses the Greenwood-based Wald interval when SE is finite", {
   f <- rmst_wald_fixture()
   for (alpha in c(0.05, 0.2)) {
-    ci <- f$inf$compute_asymp_confidence_interval(alpha = alpha)
+    ci <- edi_result_strip(f$inf$compute_ci(alpha = alpha, procedure = "auto"))
     mult <- stats::qnorm(1 - alpha / 2)
     expect_equal(unname(ci), c(f$rmst_diff - mult * f$se_diff, f$rmst_diff + mult * f$se_diff), tolerance = 1e-9)
   }
 })
 
-test_that("compute_asymp_two_sided_pval at delta = 0 matches the two-sided z-test and rejects a nonzero null", {
+test_that("compute_asymp_two_sided_pval at delta = 0 matches the two-sided z-test, and a nonzero null is the shifted z-test", {
   f <- rmst_wald_fixture()
   f$inf$compute_estimate()
-  pval <- f$inf$compute_asymp_two_sided_pval()
+  pval <- edi_result_strip(f$inf$compute_pval(procedure = "auto"))
   z <- f$rmst_diff / f$se_diff
   expect_equal(pval, 2 * min(stats::pnorm(z), 1 - stats::pnorm(z)), tolerance = 1e-9)
 
   f2 <- rmst_wald_fixture()
   f2$inf$compute_estimate()
-  expect_error(f2$inf$compute_asymp_two_sided_pval(delta = 0.5), "TO-DO")
+  # v1.1.0-TODO-299: compute_pval(procedure = edi_wald()) is the 1.0.x Wald test (compute_wald_two_sided_pval()),
+  # which takes a shifted null; the 1.0.x compute_asymp_two_sided_pval() "TO-DO" refusal of a nonzero delta has no
+  # verb. A nonzero delta now gives the Wald p-value at that null.
+  z2 <- (f2$rmst_diff - 0.5) / f2$se_diff
+  expect_equal(edi_result_strip(f2$inf$compute_pval(delta = 0.5, procedure = "auto")), 2 * stats::pnorm(-abs(z2)), tolerance = 1e-9)
 })
 
 test_that("compute_asymp_two_sided_pval no longer returns a silent Inf when called before compute_estimate() (bug fixed)", {
@@ -116,7 +120,7 @@ test_that("compute_asymp_two_sided_pval no longer returns a silent Inf when call
   # `if (is.null(private$cached_values$beta_hat_T)) self$compute_estimate()`
   # guard used by compute_asymp_confidence_interval().
   f <- rmst_wald_fixture()
-  pval <- f$inf$compute_asymp_two_sided_pval()
+  pval <- edi_result_strip(f$inf$compute_pval(procedure = "auto"))
   z <- f$rmst_diff / f$se_diff
   expect_equal(pval, 2 * min(stats::pnorm(z), 1 - stats::pnorm(z)), tolerance = 1e-9)
   expect_true(is.finite(pval))
@@ -124,9 +128,11 @@ test_that("compute_asymp_two_sided_pval no longer returns a silent Inf when call
 
 test_that("compute_rand_confidence_interval always errors with the units-mismatch message", {
   f <- rmst_wald_fixture()
+  # v1.1.0-TODO-299: the registry's classed refusal, reason rmst_randomization_ci_scale_mismatch.
   expect_error(
-    f$inf$compute_rand_confidence_interval(),
-    "Randomization confidence intervals are not supported.*inconsistent estimator units"
+    f$inf$compute_ci(procedure = edi_randomization()),
+    "does not support the randomization confidence interval: the randomization CI shifts survival times on the log scale",
+    class = "edi_unsupported_procedure"
   )
 })
 
@@ -165,28 +171,15 @@ test_that("general censoring rejects Bayesian-bootstrap weighted estimation and 
     "Bayesian bootstrap is not yet supported for left-/interval-censored survival data"
   )
 
-  # compute_s_beta_hat_T() leaves s_beta_hat_T NA under general censoring (no
-  # closed-form SE from interval::icfit()), which must route the asymp CI/pval
-  # to the bootstrap fallback, exactly as the all-censored right-censoring case
-  # already covers in test-rmst-weighted-and-fallback-coverage.R.
-  generator <- R6::R6Class("InferenceSurvivalRestrictedMeanDiff",
-    inherit = InferenceSurvivalRestrictedMeanDiff, parent_env = asNamespace("EDI"),
-    lock_objects = FALSE,
-    public = list(
-      compute_bootstrap_confidence_interval = function(alpha = 0.05, ...) {
-        private$fallback_calls$alpha <- alpha
-        c(-9, 9)
-      },
-      compute_bootstrap_two_sided_pval = function(delta = 0, na.rm = FALSE, ...) {
-        private$fallback_calls$delta <- delta
-        0.5
-      }
-    ), private = list(fallback_calls = list()))
-  inf2 <- generator$new(des, verbose = FALSE)
-  ci <- inf2$compute_asymp_confidence_interval(alpha = 0.1)
-  expect_identical(ci, c(-9, 9))
-  expect_identical(inf2$compute_asymp_two_sided_pval(), 0.5)
-  expect_true(is.na(inf2$.__enclos_env__$private$cached_values$s_beta_hat_T))
+  # v1.1.0-TODO-299 / DECISION-v1.1.0-TODO-299x (d): 1.0.x compute_asymp_*() silently fell back to the
+  # bootstrap here (no closed-form SE from interval::icfit()); under the verbs there is no default and the
+  # Wald / native asymptotic procedures are refused, naming edi_bootstrap() as the replacement.
+  for (proc in list("auto", edi_wald())) {
+    err <- expect_error(inf$compute_ci(alpha = 0.1, procedure = proc), class = "edi_unsupported_procedure_error")
+    expect_identical(err$reason, "no_interval_censoring_not_met")
+    err <- expect_error(inf$compute_pval(procedure = proc), class = "edi_unsupported_procedure_error")
+    expect_identical(err$reason, "no_interval_censoring_not_met")
+  }
 })
 
 # ---- TODO-109: Turnbull path must keep exact events and use one shared tau ----

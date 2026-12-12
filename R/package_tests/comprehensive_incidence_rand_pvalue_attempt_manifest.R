@@ -2,12 +2,12 @@
 # This is separate from the proportion helper: incidence's delta=0.5 runner
 # call is deliberately retained as an attempted row, and current public R
 # methods reject it for every statistic form, custom R/C++ included
-# (v1.0.6-TODO-81/110).
+# (v1.0.6-TODO-42 / v1.0.6-TODO-64).
 # Two runner branches feed it: the plain rand family
-# (compute_rand_two_sided_pval and its delta=0.5 variant) and, since
-# v1.0.6-TODO-81/110, the rand_custom family on a standalone
-# InferenceRandCustom (compute_rand_two_sided_pval(custom) at delta = 0, open
-# status, and compute_rand_two_sided_pval(custom)(delta=0.5), expected error).
+# (compute_pval:randomization and its delta=0.5 variant) and, since
+# v1.0.6-TODO-42 / v1.0.6-TODO-64, the rand_custom family on a standalone
+# InferenceRandCustom (compute_pval:randomization(custom) at delta = 0, open
+# status, and compute_pval:randomization(custom)(delta=0.5), expected error).
 
 # read.csv() calls in this file go through read_csv_fast(): fread-backed, same
 # result as read.csv (R/package_tests/read_csv_fast.R), loaded from the checkout.
@@ -81,14 +81,14 @@ comprehensive_incidence_rand_pvalue_source_guard <- function(runner_path) {
 		if (!identical(expr[[1L]], as.name("if")) || length(expr) < 3L) return(invisible(NULL))
 		atoms <- condition_atoms(expr[[2L]])
 		if (!setequal(atoms, condition) || length(atoms) != length(condition)) return(invisible(NULL))
-		if (count_safe_call(expr[[3L]], "compute_rand_two_sided_pval") != 1L ||
-				count_safe_call(expr[[3L]], "compute_rand_two_sided_pval(delta=0.5)") != 1L) return(invisible(NULL))
+		if (count_safe_call(expr[[3L]], "compute_pval:randomization") != 1L ||
+				count_safe_call(expr[[3L]], "compute_pval:randomization(delta=0.5)") != 1L) return(invisible(NULL))
 		delta_guards <- list()
 		walk(expr[[3L]], function(inner) {
 			if (identical(inner[[1L]], as.name("if")) && length(inner) >= 3L &&
 					identical(paste(deparse(inner[[2L]], width.cutoff = 500L), collapse = " "),
 						"!skip_rand_delta_pval_slow") &&
-					count_safe_call(inner[[3L]], "compute_rand_two_sided_pval(delta=0.5)") == 1L) {
+					count_safe_call(inner[[3L]], "compute_pval:randomization(delta=0.5)") == 1L) {
 				delta_guards[[length(delta_guards) + 1L]] <<- inner
 			}
 		})
@@ -98,7 +98,7 @@ comprehensive_incidence_rand_pvalue_source_guard <- function(runner_path) {
 		stop("unrecognized incidence plain-rand p-value runner guards or labels", call. = FALSE)
 	}
 
-	# rand_custom branch (v1.0.6-TODO-81/110): the delta = 0 custom p-value runs
+	# rand_custom branch (v1.0.6-TODO-42 / v1.0.6-TODO-64): the delta = 0 custom p-value runs
 	# under `!skip_slow` alone (no incidence exclusion), and the delta = 0.5
 	# custom p-value runs inside it only for incidence.
 	custom_condition <- c("supports_randomization_test", "should_run_test_family(\"rand_custom\")")
@@ -113,8 +113,8 @@ comprehensive_incidence_rand_pvalue_source_guard <- function(runner_path) {
 					!identical(paste(deparse(inner[[2L]], width.cutoff = 500L), collapse = " "), "!skip_slow")) {
 				return(invisible(NULL))
 			}
-			if (count_safe_call(inner[[3L]], "compute_rand_two_sided_pval(custom)") != 1L ||
-					count_safe_call(inner[[3L]], "compute_rand_two_sided_pval(custom)(delta=0.5)") != 1L) {
+			if (count_safe_call(inner[[3L]], "compute_pval:randomization(custom)") != 1L ||
+					count_safe_call(inner[[3L]], "compute_pval:randomization(custom)(delta=0.5)") != 1L) {
 				return(invisible(NULL))
 			}
 			incidence_guards <- 0L
@@ -122,8 +122,8 @@ comprehensive_incidence_rand_pvalue_source_guard <- function(runner_path) {
 				if (identical(leaf[[1L]], as.name("if")) && length(leaf) >= 3L &&
 						identical(paste(deparse(leaf[[2L]], width.cutoff = 500L), collapse = " "),
 							"response_type == \"incidence\"") &&
-						count_safe_call(leaf[[3L]], "compute_rand_two_sided_pval(custom)(delta=0.5)") == 1L &&
-						count_safe_call(leaf[[3L]], "compute_rand_two_sided_pval(custom)") == 0L) {
+						count_safe_call(leaf[[3L]], "compute_pval:randomization(custom)(delta=0.5)") == 1L &&
+						count_safe_call(leaf[[3L]], "compute_pval:randomization(custom)") == 0L) {
 					incidence_guards <<- incidence_guards + 1L
 				}
 			})
@@ -159,19 +159,13 @@ comprehensive_incidence_rand_pvalue_source_guard <- function(runner_path) {
 		found <- FALSE
 		for (top_expr in as.list(source)) {
 			walk(top_expr, function(expr) {
-				if (!identical(expr[[1L]], as.name("if")) || length(expr) < 3L) return(invisible(NULL))
-				condition_text <- paste(deparse(expr[[2L]], width.cutoff = 500L), collapse = " ")
-				if (!grepl("isTRUE\\(delta != 0\\)", condition_text) ||
-						!grepl('response_type == "incidence"', condition_text, fixed = TRUE)) {
-					return(invisible(NULL))
+				if (length(expr) >= 4L &&
+						identical(expr[[1L]], as.name("edi_stop_nonzero_delta_unsupported")) &&
+						identical(expr[[2L]], as.name("self")) &&
+						identical(expr[[3L]], "randomization_test") &&
+						identical(expr[[4L]], as.name("delta"))) {
+					found <<- TRUE
 				}
-				walk(expr[[3L]], function(inner) {
-					if (identical(inner[[1L]], as.name("stop")) && length(inner) >= 2L &&
-							is.character(inner[[2L]]) &&
-							identical(inner[[2L]], "randomization tests with delta nonzero not supported for incidence")) {
-						found <<- TRUE
-					}
-				})
 			})
 		}
 		found
@@ -248,22 +242,22 @@ comprehensive_incidence_rand_pvalue_attempt_manifest <- function(cases, runner_p
 		statuses <- character()
 		skip_reasons <- character()
 		if (eligible) {
-			functions <- "compute_rand_two_sided_pval"
+			functions <- "compute_pval:randomization"
 			statuses <- NA_character_
 			skip_reasons <- NA_character_
 			if (!isTRUE(cases$skip_rand_delta_pval_slow[i])) {
-				functions <- c(functions, "compute_rand_two_sided_pval(delta=0.5)")
-				# v1.0.6-TODO-81/110: custom statistics are no longer exempt from the
+				functions <- c(functions, "compute_pval:randomization(delta=0.5)")
+				# v1.0.6-TODO-42 / v1.0.6-TODO-64: custom statistics are no longer exempt from the
 				# nonzero-delta incidence guard, so every form expects an error.
 				statuses <- c(statuses, "error")
 				skip_reasons <- c(skip_reasons, "error")
 			}
 		}
 		if (custom_eligible) {
-			# v1.0.6-TODO-81/110: the standalone InferenceRandCustom runs at
+			# v1.0.6-TODO-42 / v1.0.6-TODO-64: the standalone InferenceRandCustom runs at
 			# delta = 0 on incidence (status open) and refuses delta = 0.5.
-			functions <- c(functions, "compute_rand_two_sided_pval(custom)",
-				"compute_rand_two_sided_pval(custom)(delta=0.5)")
+			functions <- c(functions, "compute_pval:randomization(custom)",
+				"compute_pval:randomization(custom)(delta=0.5)")
 			statuses <- c(statuses, NA_character_, "error")
 			skip_reasons <- c(skip_reasons, NA_character_, "error")
 		}

@@ -23,10 +23,12 @@
 #' \code{- 1} / \code{+ 0}), that column is dropped — this function always returns a
 #' covariate-only matrix with no intercept column, since EDI's design and inference classes
 #' add their own intercept/treatment columns at a fixed position. (4) The result is passed
-#' through \code{drop_linearly_dependent_cols}, which detects the numeric rank of
-#' the matrix (via \code{matrix_rank_cpp()} at tolerance \code{1e-7}) and, if the matrix is
-#' rank-deficient, greedily retains a full-rank subset of columns using the pivot order
-#' from \code{\link[base]{qr}(M, tol = 1e-7)} (dropping the same tolerance's worth of
+#' through \code{drop_linearly_dependent_cols}, which detects the numeric rank of a
+#' centred, unit-norm copy of the matrix (via \code{matrix_rank_cpp()} at tolerance
+#' \code{1e-7}; the copy makes the test independent of covariate units and offsets,
+#' v1.0.7-TODO-52) and, if the matrix is rank-deficient, greedily retains a full-rank
+#' subset of columns using the pivot order from \code{\link[base]{qr}} on that copy at
+#' \code{tol = 1e-7} (dropping the same tolerance's worth of
 #' redundant/aliased columns, e.g. from collinear dummy expansions or an over-specified
 #' interaction structure); this rank-reduction step is silent — no warning is issued when
 #' columns are dropped, and the dropped columns' identity/names are not returned to the
@@ -86,7 +88,149 @@ create_model_matrix_from_features = function(formula, data){
 	drop_linearly_dependent_cols(mm)$M
 }
 
-drop_linearly_dependent_cols = function(M){
+edi_all_missing_covariates = function(data, columns){
+	columns = intersect(columns, names(data))
+	columns[vapply(columns, function(name) {
+		values = data[[name]]
+		length(values) > 0L && all(is.na(values))
+	}, logical(1))]
+}
+
+# The one R entry point for dropping design-matrix columns for exact or numerical
+# rank deficiency (owner request 2026-11-29, v1.0.7-TODO-251): every inference path
+# that reduces a matrix to a full-rank column set calls this, and it calls the
+# shared kernel qr_reduce_preserve_cols_cpp(), so the required columns (intercept,
+# treatment) are kept whenever they add rank and every path keeps a set spanning
+# the same column space. The pieces:
+# * Rank is evaluated on a centred, unit-norm copy when an intercept is
+#   present and on a unit-norm copy otherwise. The returned columns use the
+#   original values and names, including on the full-rank path.
+# * `keep_hint` (a keep set from an earlier call, e.g. the previous resampling draw):
+#   reused when it holds every required column and still has the full matrix's
+#   rank (one more qr()), so the kernel does not rerun on every draw.
+# * Otherwise the kernel picks the set, greedily in priority order (below). Its Eigen rank threshold is stricter than
+#   `tol`; when it keeps more columns than qr(X, tol) has rank (near-collinear
+#   columns), its set is pruned with qr(, tol), required columns first, so a
+#   near-collinear column is still dropped as before (v1.0.7-TODO-253: give the
+#   kernel a tol argument).
+# * implicit_intercept = TRUE: the model has an intercept that X does not carry
+#   (threshold models, AFT frailty fits, regressions on pair differences). A
+#   constant column is added as required column 1 for the rank check and the
+#   kernel, and removed from the result.
+# * treatment_col (an index into X): when the treatment is kept but lies in the span
+#   of the other columns (a covariate set aliased with the treatment, e.g.
+#   xw = w + x1), beta_T is not identified and the kept set (design order, owner
+#   ruling DECISION-v1.0.7-TODO-254) decides it. The result says so
+#   (treatment_not_identified) and, given the Inference object's self/private,
+#   warns once per object, never inside a resampling operation. Checked only on
+#   rank-deficient input (one more qr()), so full-rank input costs nothing extra.
+# Returns list(X, keep, rank_deficient, treatment_not_identified, dropped); keep is
+# sorted, dropped names the removed columns. A required column that adds no rank
+# (e.g. a constant treatment) is not in keep: callers check.
+edi_reduce_preserve_cols = function(X, required_cols = integer(0), tol = 1e-7, implicit_intercept = FALSE, keep_hint = NULL,
+		treatment_col = NULL, self = NULL, private = NULL){
+	X = as.matrix(X)
+	p = ncol(X)
+	unchanged = list(X = X, keep = seq_len(p), rank_deficient = FALSE, treatment_not_identified = FALSE, dropped = character())
+	if (p == 0L || nrow(X) == 0L || !is.numeric(X) || any(!is.finite(X))) return(unchanged)
+	required_cols = unique(as.integer(required_cols))
+	required_cols = required_cols[!is.na(required_cols) & required_cols >= 1L & required_cols <= p]
+	offset = if (isTRUE(implicit_intercept)) 1L else 0L
+	X_chk = edi_rank_test_scaled_copy(if (offset) cbind(1, X) else X)
+	req_chk = if (offset) c(1L, required_cols + 1L) else required_cols
+	rank = qr(X_chk, tol = tol)$rank
+	if (rank == ncol(X_chk)) return(unchanged)
+	finish = function(keep_chk){
+		keep_chk = sort(unique(as.integer(keep_chk)))
+		keep = if (offset) keep_chk[keep_chk > 1L] - 1L else keep_chk
+		nms = colnames(X)
+		gone = setdiff(seq_len(p), keep)
+		dropped = if (is.null(nms)) paste0("column ", gone) else ifelse(nzchar(nms[gone]), nms[gone], paste0("column ", gone))
+		not_identified = FALSE
+		t_col = suppressWarnings(as.integer(treatment_col)[1L])
+		if (length(t_col) && !is.na(t_col) && t_col >= 1L && t_col <= p && t_col %in% keep) {
+			t_chk = t_col + offset
+			not_identified = qr(X_chk[, -t_chk, drop = FALSE], tol = tol)$rank == rank
+		}
+		if (not_identified && !is.null(private)) edi_warn_treatment_not_identified_once(self, private, dropped)
+		list(X = X[, keep, drop = FALSE], keep = keep, rank_deficient = TRUE,
+			treatment_not_identified = not_identified, dropped = dropped)
+	}
+	hint = suppressWarnings(sort(unique(as.integer(keep_hint))))
+	if (length(hint) && !anyNA(hint) && all(hint >= 1L & hint <= p) && all(required_cols %in% hint)) {
+		hint_chk = if (offset) c(1L, hint + 1L) else hint
+		if (length(hint_chk) == rank && qr(X_chk[, hint_chk, drop = FALSE], tol = tol)$rank == rank) return(finish(hint_chk))
+	}
+	# Every column is passed as required, in priority order (the required columns,
+	# then the rest in design order), so the kernel's first loop keeps each column
+	# that adds rank given the ones before it: the same columns the old qr()$pivot
+	# reductions kept. Passing only the required columns would let the kernel pick
+	# the rest by residual norm, and when a covariate is aliased with the treatment
+	# plus other covariates (beta_T is then not identified) that choice moves beta_T.
+	priority = c(req_chk, setdiff(seq_len(ncol(X_chk)), req_chk))
+	keep_chk = as.integer(qr_reduce_preserve_cols_cpp(X_chk, as.integer(priority))$keep)
+	if (length(keep_chk) > rank) {
+		ord = priority[priority %in% keep_chk]
+		qr_k = qr(X_chk[, ord, drop = FALSE], tol = tol)
+		keep_chk = ord[qr_k$pivot[seq_len(qr_k$rank)]]
+	}
+	finish(keep_chk)
+}
+
+# Warn-once for edi_reduce_preserve_cols() (DECISION-v1.0.7-TODO-254): once per
+# Inference object, silent inside a resampling operation; the estimate is still
+# returned. Classed edi_treatment_not_identified_warning (field dropped).
+edi_warn_treatment_not_identified_once = function(self, private, dropped){
+	if (!is.environment(private)) return(invisible(FALSE))
+	if (!is.null(private$active_resampling_operation)) return(invisible(FALSE))
+	if (isTRUE(private$cached_values$treatment_not_identified_warned)) return(invisible(FALSE))
+	private$cached_values$treatment_not_identified_warned = TRUE
+	who = if (!is.null(self)) paste0(class(self)[1L], ": ") else ""
+	dropped = as.character(dropped)
+	msg = paste0(
+		who, "the treatment effect is not identified from the covariates: the treatment column lies in the span of ",
+		"the other columns (a covariate set is aliased with the treatment). Dropped ",
+		if (length(dropped)) paste(dropped, collapse = ", ") else "no column",
+		" (columns are kept in design order), and the estimate depends on which columns were kept. ",
+		"Suppress with suppressWarnings(expr, classes = \"edi_treatment_not_identified_warning\")."
+	)
+	warning(structure(
+		class = c("edi_treatment_not_identified_warning", "warning", "condition"),
+		list(message = msg, call = NULL, dropped = dropped)
+	))
+	invisible(TRUE)
+}
+
+# required_cols = NULL (the design-side covariate model matrices, which have no
+# intercept or treatment column) keeps the original R qr() reduction; any other
+# value routes the rank-deficient case through edi_reduce_preserve_cols().
+# Copy of M for the rank test only (v1.0.7-TODO-52): each nonconstant column
+# centred (when M has a nonzero constant column, so the span is unchanged) and
+# scaled to unit norm; a nonzero constant column becomes a column of ones. The
+# rank and the pivot order then do not depend on covariate units or offsets. The
+# raw M lost an innocent column once its singular-value ratio fell below ~1e-8
+# (survival::colon with age + 3e4: Eigen rank 10 of 11, `surg` dropped silently,
+# InferenceContinOLS 167.94 vs lm 163.77). A column that is exactly constant
+# keeps its identity; an all-zero column stays zero.
+edi_rank_test_scaled_copy = function(M){
+	is_const = apply(M, 2L, function(x) all(x == x[1L]))
+	has_intercept = any(is_const & M[1L, ] != 0)
+	S = M
+	for (j in seq_len(ncol(M))) {
+		if (is_const[j]) {
+			S[, j] = if (M[1L, j] != 0) 1 else 0
+		} else {
+			x = M[, j]
+			x = x / max(abs(x))
+			if (has_intercept) x = x - mean(x)
+			nx = sqrt(sum(x^2))
+			S[, j] = if (nx > 0) x / nx else 0
+		}
+	}
+	S
+}
+
+drop_linearly_dependent_cols = function(M, required_cols = NULL){
 	M = as.matrix(M)
 	js = seq_len(ncol(M))
 	if (nrow(M) == 0L || ncol(M) == 0L) {
@@ -96,12 +240,18 @@ drop_linearly_dependent_cols = function(M){
 		return(list(M = M, js = js))
 	}
 	if (ncol(M) > 0){
-		# Use a standard tolerance for rank detection
+		# Use a standard tolerance for rank detection, on a unit-free copy
+		# (edi_rank_test_scaled_copy(), v1.0.7-TODO-52).
 		tol = 1e-7
-		rank = matrix_rank_cpp(M, tol = tol)
+		S = edi_rank_test_scaled_copy(M)
+		rank = matrix_rank_cpp(S, tol = tol)
+		if (rank != ncol(M) && !is.null(required_cols)){
+			reduced = edi_reduce_preserve_cols(M, required_cols, tol = tol)
+			return(list(M = reduced$X, js = reduced$keep))
+		}
 		if (rank != ncol(M)){
 			# Use the same tolerance for R's qr() to be consistent
-			qrX = qr(M, tol = tol)
+			qrX = qr(S, tol = tol)
 			# QR pivot contains indices of columns in order of their 'independence'
 			# but we should trust our matrix_rank_cpp's rank estimate.
 			actual_rank = min(rank, qrX$rank)
@@ -138,7 +288,7 @@ drop_highly_correlated_cols = function(M, threshold = 0.99){
 }
 
 
-# v1.0.6-TODO-107: names of the analysis columns that the design formula names
+# v1.0.6-TODO-61: names of the analysis columns that the design formula names
 # explicitly but that are constant among the rows seen so far (e.g. a factor
 # whose second level has not been enrolled yet). These are dropped before
 # model.matrix() like any constant column, so the formula would not find them.
@@ -149,7 +299,7 @@ constant_formula_named_columns = function(formula, data, is_constant_analysis_co
 	intersect(formula_vars, names(data)[is_constant_analysis_col])
 }
 
-# v1.0.6-TODO-107: build the model matrix when some formula-named columns are
+# v1.0.6-TODO-61: build the model matrix when some formula-named columns are
 # constant. Each such column goes back in as a numeric placeholder (its value if
 # numeric or logical, else 0, since model.matrix() refuses a one-level factor);
 # every model-matrix column it produces is then constant and is dropped, as a
@@ -172,4 +322,70 @@ create_model_matrix_with_constant_formula_columns = function(formula, data, full
 	}
 	if (ncol(mm) == 0L) return(matrix(NA_real_, nrow = nrow(data), ncol = 0L))
 	drop_linearly_dependent_cols(mm)$M
+}
+
+# Build a count or proportion model component using the full fit's retained columns.
+edi_build_component_matrix = function(private, model_formula, selected_colnames, treatment_name) {
+	if (identical(model_formula, ~ .)) {
+		X_cov = private$get_X()
+	} else {
+		X_imp = private$des_obj$get_X_imp()
+		X_cov = if (is.null(X_imp)) matrix(NA_real_, nrow = private$n, ncol = 0) else
+			edi_drop_perfect_predictor_cols(private, create_model_matrix_from_features(model_formula, X_imp))
+	}
+	if (!is.null(selected_colnames)) {
+		X_cov = if (is.null(X_cov) || !length(selected_colnames)) matrix(NA_real_, nrow = private$n, ncol = 0) else
+			as.matrix(X_cov[, intersect(selected_colnames, colnames(X_cov)), drop = FALSE])
+	}
+	if (is.null(X_cov) || ncol(as.matrix(X_cov)) == 0L) {
+		X_fit = cbind(1, private$w)
+		colnames(X_fit) = c("(Intercept)", treatment_name)
+		return(X_fit)
+	}
+	X_fit = cbind(1, private$w, as.matrix(X_cov))
+	colnames(X_fit)[1:2] = c("(Intercept)", treatment_name)
+	X_fit
+}
+
+#' Intercept + Treatment (+ Covariates) Design Matrix
+#'
+#' Shared body of \code{private$build_design_matrix} for classes whose design is
+#' an intercept column, a treatment column and, when present, the covariate matrix
+#' (v1.1.0-TODO-272). Used by InferenceCountQuasiPoisson, InferenceIncidGCompAbstract,
+#' InferenceIncidRiskDiff, InferenceOrdinalGCompMeanDiff and InferencePropBetaRegr.
+#'
+#' @param X_cov covariate matrix (\code{private$get_X()}); \code{NULL} or zero columns
+#'   gives the two-column design.
+#' @param w treatment vector (\code{private$w}).
+#' @keywords internal
+#' @noRd
+intercept_treatment_covariate_design_matrix = function(X_cov, w){
+	if (is.null(X_cov) || ncol(X_cov) == 0) {
+		X = cbind(`(Intercept)` = 1, treatment = w)
+	} else {
+		X = cbind(`(Intercept)` = 1, treatment = w, X_cov)
+	}
+	X
+}
+
+# v1.0.7-TODO-53: the random-intercept GLMM / CLMM kernels (L-BFGS on the raw
+# columns) stop short on badly scaled covariates: on survival::colon with
+# age x 1000 or age + 1e5, fast_ordinal_glmm_cpp and fast_ordinal_clmm_cpp return
+# converged = FALSE (gradient norm 10-70), and the KK ordinal classes return NA.
+# Centring and scaling a covariate column changes only the cutpoints / intercept
+# and that column's own coefficient, never beta_T, so the columns of `df` other
+# than `keep` whose scale is far from 1 (sd > 100 or < 0.01, or
+# |mean| > 100 * max(1, sd)) are replaced by (x - mean) / sd. Ordinary covariates
+# (e.g. age in years) are left alone, so their fits are unchanged bit for bit.
+edi_standardize_badly_scaled_covariates = function(df, keep = "w"){
+	if (is.null(df) || !NCOL(df)) return(df)
+	for (nm in setdiff(colnames(df), keep)) {
+		x = df[[nm]]
+		if (!is.numeric(x) || anyNA(x) || any(!is.finite(x)) || length(x) < 2L) next
+		m = mean(x)
+		s = stats::sd(x)
+		if (!(s > 0)) next
+		if (s > 100 || s < 0.01 || abs(m) > 100 * max(1, s)) df[[nm]] = (x - m) / s
+	}
+	df
 }

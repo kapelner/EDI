@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# InferenceAbstractKKModifiedPoisson's coefficient-size predicate, failed-fit
+# InferenceIncidKKModifiedPoisson's (formerly InferenceAbstractKKModifiedPoisson's) coefficient-size predicate, failed-fit
 # cache, the harden-mode treatment-only retry in
 # shared(), and the get_standard_error()/get_degrees_of_freedom() accessors.
 # The sibling asymptotic reference test covers the ordinary fit only.
@@ -37,7 +37,7 @@ test_that("coefficients_are_usable enforces non-empty, finite and size-capped co
 
 test_that("set_failed_fit_cache marks the estimate nonestimable and clears the fit summaries", {
 	f <- modpois_fixture()
-	f$inf$compute_asymp_confidence_interval()
+	f$inf$compute_ci(procedure = edi_wald())
 	expect_false(is.null(f$priv$cached_values$full_coefficients))
 	f$priv$set_failed_fit_cache()
 	expect_true(f$inf$is_nonestimable("estimate"))

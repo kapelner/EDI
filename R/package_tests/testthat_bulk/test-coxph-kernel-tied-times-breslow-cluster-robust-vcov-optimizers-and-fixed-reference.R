@@ -48,3 +48,21 @@ test_that("estimate_only returns the short field set; maxit = 1 reports the iter
 	c1 <- f(X, y, dead, maxit = 1L)
 	expect_equal(c1$num_iter, 1L); expect_true(c1$hit_iteration_cap); expect_false(c1$converged)
 })
+
+test_that("a capped Cox fit reports the information eigenvalue at the returned coefficients", {
+	fit <- f(X, y, dead, smart_cold_start = FALSE, maxit = 1L)
+	expect_false(fit$converged)
+	eta <- drop(X %*% fit$coefficients)
+	information <- matrix(0, ncol(X), ncol(X))
+	for (t in unique(y[dead == 1])) {
+		risk <- y >= t
+		weight <- exp(eta[risk] - max(eta[risk]))
+		weight <- weight / sum(weight)
+		covariates <- X[risk, , drop = FALSE]
+		centered <- sweep(covariates, 2L, colSums(covariates * weight))
+		information <- information + sum(dead == 1 & y == t) * crossprod(centered * sqrt(weight))
+	}
+	ref <- min(eigen(information, symmetric = TRUE, only.values = TRUE)$values)
+	expect_equal(fit$min_eigenvalue_information, ref, tolerance = 1e-10)
+	expect_true(is.nan(f(X, y, dead)$min_eigenvalue_information))
+})

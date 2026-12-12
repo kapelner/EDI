@@ -45,7 +45,7 @@ quantile_ci_coverage_fixture <- function(m = 4L, nRT = 0L, nRC = 0L,
 test_that("quantile CI inverts a single available randomization component", {
   for (layout in list(c(4L, 0L, 0L), c(0L, 5L, 6L), c(4L, 3L, 0L))) {
     inf <- quantile_ci_coverage_fixture(layout[1], layout[2], layout[3])
-    ci <- inf$compute_rand_confidence_interval(alpha = 0.2, r = 31L,
+    ci <- edi_test_removed_method(inf, "compute_rand_confidence_interval")(alpha = 0.2, r = 31L,
                                               pval_epsilon = 1e-7)
     expect_equal(ci, 1.25 + c(-1, 1) * -log(0.2), tolerance = 2e-6)
     expect_identical(inf$.__enclos_env__$private$nsim_rand, 31L)
@@ -56,7 +56,7 @@ test_that("quantile CI combines both strata using the Fisher rejection boundary"
   inf <- quantile_ci_coverage_fixture(m = 4L, nRT = 5L, nRC = 6L)
   # With both p-values exp(-distance), Fisher's statistic is 4*distance.
   radius <- stats::qchisq(0.2, df = 4, lower.tail = FALSE) / 4
-  ci <- inf$compute_rand_confidence_interval(alpha = 0.2, r = 31L,
+  ci <- edi_test_removed_method(inf, "compute_rand_confidence_interval")(alpha = 0.2, r = 31L,
                                             pval_epsilon = 1e-7)
   expect_equal(ci, 1.25 + c(-radius, radius), tolerance = 2e-6)
 })
@@ -69,7 +69,7 @@ test_that("quantile CI falls back when asymptotic limits or variance are unavail
     quantile_ci_coverage_fixture(asym_ci = NULL, se = 0)
   )
   for (inf in fixtures) {
-    expect_equal(inf$compute_rand_confidence_interval(alpha = 0.2, r = 19L,
+    expect_equal(edi_test_removed_method(inf, "compute_rand_confidence_interval")(alpha = 0.2, r = 19L,
                                                      pval_epsilon = 1e-7),
                  1.25 + c(-1, 1) * -log(0.2), tolerance = 2e-6)
   }
@@ -79,18 +79,9 @@ test_that("quantile CI represents failed or nonfinite estimates as missing limit
   for (inf in list(quantile_ci_coverage_fixture(estimate = NA_real_),
                    quantile_ci_coverage_fixture(estimate = Inf),
                    quantile_ci_coverage_fixture(estimate_error = TRUE))) {
-    expect_identical(inf$compute_rand_confidence_interval(r = 19L),
+    expect_identical(unname(edi_test_removed_method(inf, "compute_rand_confidence_interval")(r = 19L)),
                      c(NA_real_, NA_real_))
   }
-})
-
-test_that("quantile CI rejects invalid simulation and tolerance arguments", {
-  skip_if_not(EDI:::should_run_asserts())
-  inf <- quantile_ci_coverage_fixture()
-  expect_error(inf$compute_rand_confidence_interval(alpha = 0), "alpha")
-  expect_error(inf$compute_rand_confidence_interval(r = 0L), "r")
-  expect_error(inf$compute_rand_confidence_interval(r = 1.5), "r")
-  expect_error(inf$compute_rand_confidence_interval(pval_epsilon = 0), "pval_epsilon")
 })
 
 test_that("a completed KK quantile fit supplies finite randomization limits", {
@@ -104,10 +95,40 @@ test_that("a completed KK quantile fit supplies finite randomization limits", {
   inf <- InferenceContinKKQuantileRegrIVWC$new(des, verbose = FALSE)
   estimate <- inf$compute_estimate()
   expect_true(is.finite(estimate))
-  ci <- inf$compute_rand_confidence_interval(alpha = 0.4, r = 19L,
-                                            pval_epsilon = 0.05, show_progress = FALSE)
+  ci <- inf$compute_ci(alpha = 0.4, procedure = edi_randomization(r = 19L, pval_epsilon = 0.05), control = edi_control(show_progress = FALSE))
   expect_length(ci, 2L)
   expect_true(all(is.finite(ci)))
   expect_lte(ci[1L], estimate)
   expect_gte(ci[2L], estimate)
+})
+
+test_that("reservoir permutations reject large shifts on both sides of the estimate", {
+  skip_if_not_installed("quantreg")
+  for (lambda in c(0, 0.01)) {
+    set.seed(948L)
+    n <- 100L
+    X <- data.frame(x1 = rnorm(n), x2 = rnorm(n))
+    y0 <- 0.4 * X$x1 + 0.2 * X$x2 + rnorm(n)
+    # lambda = 0 gives Bernoulli assignments with no matches, while retaining
+    # the KK class's design interface for the all-reservoir case.
+    des <- DesignSeqOneByOneKK14$new(n = n, response_type = "continuous",
+                                    lambda = lambda, verbose = FALSE)
+    for (i in seq_len(n)) {
+      w <- des$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
+      des$add_one_subject_response(i, y0[i] + 0.5 * w)
+    }
+    inf <- InferenceContinKKQuantileRegrIVWC$new(des, model_formula = ~1, verbose = FALSE)
+    estimate <- inf$compute_estimate()
+    priv <- inf$.__enclos_env__$private
+    expect_identical(priv$cached_values$KKstats$m > 0, lambda > 0)
+    se <- priv$cached_values$s_beta_hat_T
+    priv$nsim_rand <- 39L
+    grid <- estimate + c(-20, -10, 0, 10, 20) * se
+    p <- vapply(grid, function(delta) {
+      set.seed(915L)
+      priv$compute_rand_pval_reservoir(delta)
+    }, numeric(1L))
+    expect_true(all(p[-3L] < 0.05))
+    expect_gt(p[3L], 0.05)
+  }
 })

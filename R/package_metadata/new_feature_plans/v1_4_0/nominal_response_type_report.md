@@ -8,6 +8,12 @@
 > `rank_choice_response_type_report.md` — do together if at all. (Global
 > ordering: see `_master.md`; release index: `release_v1_1_0.md → TODO-1`
 > step 8 and `→ TODO-6`.)
+>
+> **Release target (owner, 2026-11-27): v4.0.0** (`release_v4_0_0.md → TODO-6`,
+> "Add true multinomial response to v4.0.0"). The v2.0.0 decision was "no"
+> (DECISION-v2.0.0-TODO-1h); the one-vs-rest recode vignette (TODO-1b) is the
+> interim guidance until then. This file stays in `v1_4_0/` only because other
+> plans link into it by line number.
 
 > **Rewritten 2026-08-27** after the two literature audits
 > (`missing_inference_classes_literature_audit.md`,
@@ -300,22 +306,24 @@ right shape and Stage 1 should be spliced with
 
 ## Implementation TODOs
 
-- [ ] TODO-1: **Decide whether to implement this at all — ask the user.**
+- [x] TODO-1: **Decide whether to implement this at all — ask the user.**
   Recorded recommendation (2026-08-27): **no / defer indefinitely**, for
   the reasons above. Do not start TODO-2..4 until a decision is recorded
   here. If the decision is "no", replace TODO-2..4 with the vignette
   item below and move this report to `../../finished_features/` as a
   closed scoping report.
-- [ ] TODO-1b (if "no"): write the one-vs-rest recode vignette section and
+  - Decided 2026-11-27 (owner): no: nominal is not implemented as a response type; do its TODO-1b instead (a one-vs-rest recode vignette section); see [DECISION-v2.0.0-TODO-1h](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v2.0.0-TODO-1h).
+  - Amended 2026-11-27 (owner): a true multinomial response type goes to v4.0.0 (`release_v4_0_0.md → TODO-6`); TODO-2..4 below are now its v4.0.0 stages.
+- [ ] TODO-1b (interim, until v4.0.0): write the one-vs-rest recode vignette section and
   cross-reference `multivariate_response_type_report.md` for joint tests.
-- [ ] TODO-2 (if "yes"): Stage 1 — admit `nominal` safely: enum at
+- [ ] TODO-2 (v4.0.0, `release_v4_0_0.md → TODO-6`): Stage 1 — admit `nominal` safely: enum at
   `design_abstract.R:189`, level bookkeeping, factor coercion, `assert_y()`;
   fence `^InferenceAll` classes via `infer_inference_response_types()` /
   registry metadata rather than per-class asserts. Spliced with
   `rank_choice_… → TODO-2`.
-- [ ] TODO-3 (if "yes"): Stage 2 — `InferenceNominalCategoryContrast`
+- [ ] TODO-3 (v4.0.0): Stage 2 — `InferenceNominalCategoryContrast`
   (delegating to incidence) and `InferenceNominalPearsonChisq`; decide the
   p-value-only contract shape with the multi-endpoint plan.
-- [ ] TODO-4 (if "yes"): later waves — `InferenceNominalMultinomLogit`
+- [ ] TODO-4 (v4.0.0): later waves — `InferenceNominalMultinomLogit`
   (new kernel), KK21 nominal weights, `SimulationFramework` generator and
   truth — each gated on the estimand decision.

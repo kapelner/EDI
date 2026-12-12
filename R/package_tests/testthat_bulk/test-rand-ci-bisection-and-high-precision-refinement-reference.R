@@ -176,10 +176,7 @@ test_that("public randomization CI reaches both refinement directions when cheap
 		entry_widths <<- c(entry_widths, u - l)
 		original_refine(l, u, lower, r, transform_responses, permutations, ci_search_control, pval_th, tol)
 	}
-	ci <- f$inf$compute_rand_confidence_interval(
-		alpha = 0.10, r = 201L, pval_epsilon = 0.01, show_progress = FALSE,
-		ci_search_control = list(mc_enable = TRUE, high_precision_confirm = TRUE, seed = "none")
-	)
+	ci <- f$inf$compute_ci(alpha = 0.10, procedure = edi_randomization(r = 201L, pval_epsilon = 0.01), control = edi_control(show_progress = FALSE, numerics = edi_numerics(mc_enable = TRUE, high_precision_confirm = TRUE, ci_search_seed = "none")))
 	expect_length(entry_widths, 2L)
 	expect_true(all(entry_widths > 0.01))
 	# The helper always evaluates the two full-precision endpoints; any further
@@ -313,7 +310,7 @@ test_that("public CI reaches strict refinement on the fixed-permutation p-value 
 	# 26/451 - 2/451 = 0.0532 (was 24/450 - 2/450 = 0.0489), so the tolerance must stay above it
 	# for the cheap pass to stop at the same bracket.
 	tol <- 0.055
-	ci <- inf$compute_rand_confidence_interval(
+	ci <- edi_test_removed_method(inf, "compute_rand_confidence_interval")(
 		alpha = alpha, r = 501L, pval_epsilon = tol, show_progress = FALSE,
 		ci_search_control = list(
 			mc_enable = TRUE, mc_batch_size = 50L, mc_min_draws = 450L,
@@ -532,14 +529,11 @@ test_that("the public CI inverts the two-sided test at alpha on one shared fixed
 	p$generate_permutations <- function(r) perms
 
 	alpha <- 0.2
-	ci <- suppressMessages(inf$compute_rand_confidence_interval(
-		alpha = alpha, r = r, pval_epsilon = 0.01, show_progress = FALSE,
-		ci_search_control = list(mc_enable = FALSE, high_precision_confirm = FALSE, seed = "none")
-	))
+	ci <- suppressMessages(inf$compute_ci(alpha = alpha, procedure = edi_randomization(r = r, pval_epsilon = 0.01), control = edi_control(show_progress = FALSE, numerics = edi_numerics(mc_enable = FALSE, high_precision_confirm = FALSE, ci_search_seed = "none"))))
 	p_at_bounds <- vapply(as.numeric(ci), function(delta) {
-		inf$compute_rand_two_sided_pval(r = r, delta = delta, show_progress = FALSE, permutations = perms)
+		edi_result_strip(inf$compute_pval(delta = delta, procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))
 	}, numeric(1))
-	p_at_zero <- inf$compute_rand_two_sided_pval(r = r, delta = 0, show_progress = FALSE, permutations = perms)
+	p_at_zero <- inf$compute_pval(delta = 0, procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE))
 
 	# Discrete p-values and the returned side of each final bracket permit one grid step.
 	# v1.2.0-TODO-263: with the replayed draw skipped this fixture's draws moved by one, and the
@@ -548,7 +542,7 @@ test_that("the public CI inverts the two-sided test at alpha on one shared fixed
 	# pval_epsilon (0.01) of each returned bound.
 	for (b in as.numeric(ci)) {
 		window <- vapply(b + seq(-0.01, 0.01, length.out = 11L), function(delta)
-			inf$compute_rand_two_sided_pval(r = r, delta = delta, show_progress = FALSE, permutations = perms), numeric(1))
+			edi_result_strip(inf$compute_pval(delta = delta, procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE))), numeric(1))
 		expect_true(min(window) <= alpha && alpha <= max(window), info = b)
 	}
 	expect_true(all(abs(p_at_bounds - alpha) <= 0.03))

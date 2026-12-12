@@ -1,13 +1,13 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-207 (found by the v1.0.6-TODO-185 agent): the parametric-bootstrap methods, the
+# v1.0.6-TODO-148 (found by the v1.0.6-TODO-131 agent): the parametric-bootstrap methods, the
 # Monte-Carlo Bartlett factor and the m-out-of-n / subsampling distributions set
 # private$active_resampling_operation at their own top level, so a procedure-NA warning raised in
 # their own top-level code was silenced even when a user called them directly. The flag now covers
 # only the replicate loop (run_param_bootstrap_replicates(), run_param_bootstrap_estimate_replicates(),
 # compute_resampling_draw_distribution()), restoring the caller's value afterwards
-# (v1.0.6-TODO-185). Top-level NA results warn; replicates stay silent.
+# (v1.0.6-TODO-131). Top-level NA results warn; replicates stay silent.
 
 lin_fixture = function(seed = 1L, n = 40L){
 	set.seed(seed)
@@ -39,19 +39,19 @@ collect_na_warnings = function(expr){
 
 test_that("parametric-bootstrap, Bartlett, m-out-of-n and subsampling sites restore the caller's operation", {
 	calls = list(
-		lik_ratio_bootstrap_pval = function(inf) inf$compute_lik_ratio_bootstrap_two_sided_pval(B = 9),
-		lik_ratio_bootstrap_ci = function(inf) inf$compute_lik_ratio_bootstrap_confidence_interval(alpha = 0.2, B = 9, max_root_iterations = 0L),
-		param_bootstrap_estimate = function(inf) inf$compute_param_bootstrap_estimate(B = 9),
-		param_bootstrap_ci = function(inf) inf$compute_param_bootstrap_confidence_interval(B = 9),
-		param_bootstrap_pval = function(inf) inf$compute_param_bootstrap_pval(delta = 0, B = 9),
+		lik_ratio_bootstrap_pval = function(inf) edi_result_strip(inf$compute_pval(procedure = edi_param_bootstrap(B = 9))),
+		lik_ratio_bootstrap_ci = function(inf) edi_result_strip(inf$compute_ci(alpha = 0.2, procedure = edi_param_bootstrap(B = 9), control = edi_control(numerics = edi_numerics(max_root_iterations = 0L)))),
+		param_bootstrap_estimate = function(inf) edi_result_strip(inf$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate", B = 9))),
+		param_bootstrap_ci = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_param_bootstrap(statistic = "estimate", B = 9))),
+		param_bootstrap_pval = function(inf) edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(statistic = "estimate", B = 9))),
 		bartlett_factor = function(inf){
 			priv = inf$.__enclos_env__$private
 			spec = priv$get_likelihood_test_spec()
 			priv$get_bartlett_factor_approx(spec = spec, delta = 0, full_fit = spec$full_fit, null_fit = spec$fit_null(0), B = 9)
 		},
-		bartlett_pval = function(inf) inf$compute_lik_ratio_bartlett_approx_two_sided_pval(B = 9),
-		m_out_of_n_distribution = function(inf) inf$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T(B = 9, m = 10, show_progress = FALSE),
-		subsampling_distribution = function(inf) inf$approximate_subsampling_distribution_beta_hat_T(B = 9, b = 10, show_progress = FALSE)
+		bartlett_pval = function(inf) edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "lik_ratio_bartlett_approx", B = 9))),
+		m_out_of_n_distribution = function(inf) resampled_draws(inf$compute_pval(procedure = edi_bootstrap(m = 10, B = 9), control = edi_control(show_progress = FALSE))),
+		subsampling_distribution = function(inf) resampled_draws(inf$compute_pval(procedure = edi_subsampling(B = 9, b = 10), control = edi_control(show_progress = FALSE)))
 	)
 	for (nm in names(calls)) {
 		for (outer in list(NULL, "outer_operation")) {
@@ -79,7 +79,7 @@ test_that("the flag is set inside the replicate loop and not at the methods' top
 		options(edi_todo207_seen = c(getOption("edi_todo207_seen"), paste0("rep:", format(private$active_resampling_operation))))
 		private$todo207_orig_sim(spec, delta, null_fit)
 	})
-	p = inf$compute_lik_ratio_bootstrap_two_sided_pval(B = 9)
+	p = inf$compute_pval(procedure = edi_param_bootstrap(B = 9))
 	expect_true(is.finite(p))
 	seen = getOption("edi_todo207_seen")
 	# The first spec lookup is the method's own top-level one (replicate refits may look it up again).
@@ -98,13 +98,17 @@ test_that("a direct top-level parametric-bootstrap NA warns while its replicates
 		EDI:::edi_warn_procedure_na(self, private, procedure = "replicate", reason = "replicate_reason")
 		private$todo207_orig_sim(spec, delta, null_fit)
 	})
-	res = collect_na_warnings(inf$compute_lik_ratio_bootstrap_two_sided_pval(B = 9))
+	# v1.1.0-TODO-299: the verb with the memo off (cache_limit = 0): the private stubs below are not part of the
+	# memo key, so a memoized call would replay the result from before the stub.
+	lrb = function() inf$compute_pval(procedure = edi_param_bootstrap(statistic = "lik_ratio", B = 9),
+		control = edi_control(show_progress = FALSE, cache_limit = 0L))
+	res = collect_na_warnings(lrb())
 	expect_true(is.finite(res$value))
 	expect_length(res$na, 0L)
 
 	# Top-level failure: every LR flagged extreme, so the observed LR is rejected before any replicate.
 	stub_private(inf, "param_bootstrap_lr_extreme", function(lr, max_abs = NULL) rep(TRUE, length(lr)))
-	res = collect_na_warnings(inf$compute_lik_ratio_bootstrap_two_sided_pval(B = 9))
+	res = collect_na_warnings(lrb())
 	expect_true(is.na(res$value))
 	expect_length(res$na, 1L)
 	expect_identical(res$na[[1L]]$procedure, "parametric-bootstrap likelihood-ratio p-value")
@@ -112,7 +116,7 @@ test_that("a direct top-level parametric-bootstrap NA warns while its replicates
 
 	# Same call inside an outer resampling operation: silent, and the flag is kept.
 	priv$active_resampling_operation = "outer_operation"
-	res = collect_na_warnings(inf$compute_lik_ratio_bootstrap_two_sided_pval(B = 9))
+	res = collect_na_warnings(lrb())
 	expect_true(is.na(res$value))
 	expect_length(res$na, 0L)
 	expect_identical(priv$active_resampling_operation, "outer_operation")
@@ -121,7 +125,7 @@ test_that("a direct top-level parametric-bootstrap NA warns while its replicates
 test_that("too few usable LR replicates warns once at top level", {
 	inf = lin_fixture(seed = 4L)
 	stub_private(inf, "simulate_under_lik_null", function(spec, delta, null_fit) NULL)
-	res = collect_na_warnings(inf$compute_lik_ratio_bootstrap_two_sided_pval(B = 9))
+	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_param_bootstrap(B = 9))))
 	expect_true(is.na(res$value))
 	expect_length(res$na, 1L)
 	expect_identical(res$na[[1L]]$reason, "lik_ratio_bootstrap_too_few_converged_samples")
@@ -130,9 +134,9 @@ test_that("too few usable LR replicates warns once at top level", {
 test_that("parametric-bootstrap estimate / CI / p-value warn on their recorded NA reasons", {
 	too_few = function(...) list(n_success = 2L, raw_estimate = 0.5, finite_reps = c(0.4, 0.6))
 	cases = list(
-		list(call = function(inf) inf$compute_param_bootstrap_estimate(B = 20L), procedure = "parametric-bootstrap estimate"),
-		list(call = function(inf) inf$compute_param_bootstrap_confidence_interval(B = 20L), procedure = "parametric-bootstrap confidence interval"),
-		list(call = function(inf) inf$compute_param_bootstrap_pval(delta = 0, B = 20L), procedure = "parametric-bootstrap p-value")
+		list(call = function(inf) edi_result_strip(inf$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate", B = 20L))), procedure = "parametric-bootstrap estimate"),
+		list(call = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_param_bootstrap(statistic = "estimate", B = 20L))), procedure = "parametric-bootstrap confidence interval"),
+		list(call = function(inf) edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(statistic = "estimate", B = 20L))), procedure = "parametric-bootstrap p-value")
 	)
 	for (cs in cases) {
 		inf = lin_fixture(seed = 5L)
@@ -146,7 +150,7 @@ test_that("parametric-bootstrap estimate / CI / p-value warn on their recorded N
 	# The batch helper's own preflight NA (raw estimate flagged extreme) names the calling procedure.
 	inf = lin_fixture(seed = 6L)
 	stub_private(inf, "param_bootstrap_estimate_extreme", function(...) TRUE)
-	res = collect_na_warnings(inf$compute_param_bootstrap_pval(delta = 0, B = 20L))
+	res = collect_na_warnings(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(statistic = "estimate", B = 20L))))
 	expect_true(is.na(res$value))
 	expect_length(res$na, 1L)
 	expect_identical(res$na[[1L]]$procedure, "parametric-bootstrap p-value")
@@ -154,23 +158,23 @@ test_that("parametric-bootstrap estimate / CI / p-value warn on their recorded N
 })
 
 test_that("an LR-bootstrap CI whose B cannot reach alpha errors up front instead of a warned NA", {
-	# v1.0.6-TODO-210: B = 29 < 2 / 0.05 - 1 = 39 used to search and then warn
+	# v1.0.6-TODO-151: B = 29 < 2 / 0.05 - 1 = 39 used to search and then warn
 	# lik_ratio_bootstrap_ci_bound_not_found; it now errors before any bootstrap work.
 	inf = lin_fixture()
-	expect_error(inf$compute_lik_ratio_bootstrap_confidence_interval(B = 29, max_root_iterations = 2L),
-		"B must be at least 39 for alpha = 0.05", fixed = TRUE)
+	expect_error(inf$compute_ci(procedure = edi_param_bootstrap(B = 29), control = edi_control(numerics = edi_numerics(max_root_iterations = 2L))),
+		"for compute_ci(alpha = 0.05) needs B >= 39", fixed = TRUE)
 	expect_null(inf$get_last_param_bootstrap_diagnostics())
 })
 
 test_that("m-out-of-n and subsampling p-value failures warn like their CIs", {
 	inf = lin_fixture()
-	res = collect_na_warnings(inf$compute_m_out_of_n_bootstrap_two_sided_pval(B = 9, m = 10, show_progress = FALSE, min_number_usable_samples = 50L))
+	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(m = 10, B = 9), control = edi_control(show_progress = FALSE, min_number_usable_samples = 50L))))
 	expect_true(is.na(res$value))
 	expect_length(res$na, 1L)
 	expect_identical(res$na[[1L]]$procedure, "m-out-of-n bootstrap p-value")
 	expect_identical(res$na[[1L]]$reason, "m_out_of_n_too_few_finite_estimates")
 	inf = lin_fixture()
-	res = collect_na_warnings(inf$compute_subsampling_two_sided_pval(B = 9, b = 10, show_progress = FALSE, min_number_usable_samples = 50L))
+	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_subsampling(B = 9, b = 10), control = edi_control(show_progress = FALSE, min_number_usable_samples = 50L))))
 	expect_true(is.na(res$value))
 	expect_length(res$na, 1L)
 	expect_identical(res$na[[1L]]$procedure, "subsampling p-value")

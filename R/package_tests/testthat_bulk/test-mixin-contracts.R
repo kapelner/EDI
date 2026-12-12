@@ -260,36 +260,7 @@ test_that("exact-specific component body references are declared by their contra
 	}
 })
 
-test_that("mixin composition has no undocumented method-name collisions", {
-	for (target in names(EDI:::EDI_MIXIN_COMPOSITIONS)) {
-		mixins = EDI:::EDI_MIXIN_COMPOSITIONS[[target]]
-		allowed = EDI:::EDI_MIXIN_ALLOWED_COLLISIONS[[target]]
-		if (is.null(allowed)) allowed = list(public = character(), private = character())
-		for (slot in c("public", "private")) {
-			methods = mixin_slot_names(mixins, slot)
-			collisions = sort(unique(methods[duplicated(methods)]))
-			expect_setequal(collisions, allowed[[slot]])
-		}
-	}
-})
-
-test_that("mixin composition declares dependencies and intended overrides", {
-	expect_silent(EDI:::assert_valid_mixin_composition(
-		target_name = "InferenceKKPassThroughCompound",
-		mixin_names = EDI:::EDI_MIXIN_COMPOSITIONS$InferenceKKPassThroughCompound,
-		public_overrides = c(
-			"approximate_bootstrap_distribution_beta_hat_T",
-			"compute_estimate_with_bootstrap_weights"
-		)
-	))
-	expect_silent(EDI:::assert_valid_mixin_composition(
-		target_name = "InferenceKKPassThroughCompoundNoParamBootstrap",
-		mixin_names = EDI:::EDI_MIXIN_COMPOSITIONS$InferenceKKPassThroughCompoundNoParamBootstrap,
-		public_overrides = c(
-			"approximate_bootstrap_distribution_beta_hat_T",
-			"compute_estimate_with_bootstrap_weights"
-		)
-	))
+test_that("mixin composition rejects undeclared collisions and overrides", {
 	expect_error(
 		EDI:::assert_valid_mixin_composition(
 			target_name = "BadCompound",
@@ -315,7 +286,8 @@ test_that("mixin composition declares dependencies and intended overrides", {
 		EDI:::assert_valid_mixin_composition(
 			target_name = "BadCompound",
 			mixin_names = "InferenceMixinKKPassThrough",
-			public_overrides = "approximate_bootstrap_distribution_beta_hat_T"
+			# private since v1.1.0-TODO-299 Phase 4
+			private_overrides = "approximate_bootstrap_distribution_beta_hat_T_private"
 		),
 		"without declaration"
 	)
@@ -456,14 +428,14 @@ test_that("parametric likelihood bootstrap metadata is lazy until a stub or load
 
 	expect_identical(component$component_loader$load_policy, "lazy")
 	expect_equal(length(component$public), 0L)
-	expect_true("compute_lik_ratio_bootstrap_two_sided_pval" %in% EDI:::component_public_names(component))
+	expect_true("compute_lik_ratio_bootstrap_two_sided_pval_private" %in% EDI:::component_private_names(component))
 	expect_true("parametric_likelihood_bootstrap" %in% EDI:::get_effective_capabilities("InferenceParamBootstrap"))
 	expect_identical(EDI:::inference_component_load_trace("InferenceParamBootstrap"), character())
 	# v1.0.5 TODO-97 (2026-10-22): Wald's dependency is NonparametricBootstrap
 	# (was the packaging-only Jackknife), so the loaded chain follows it.
 
 	loaded = EDI:::load_inference_component("ParametricLikelihoodBootstrap", class_name = "InferenceParamBootstrap")
-	expect_true("compute_lik_ratio_bootstrap_two_sided_pval" %in% names(loaded$public))
+	expect_true("compute_lik_ratio_bootstrap_two_sided_pval_private" %in% names(loaded$private))
 	expect_identical(
 		EDI:::inference_component_load_trace("InferenceParamBootstrap"),
 		c("ResamplingCore", "NonparametricBootstrap", "Wald", "LikelihoodTests", "ParametricLikelihoodBootstrap")
@@ -710,7 +682,7 @@ test_that("factory validation enforces likelihood tiers and capabilities", {
 				temporary_needed_capability = "capability_public_method"
 			)
 		),
-		"without public method"
+		"without method"
 	)
 	expect_silent(EDI:::define_inference_class(
 		classname = "InferenceTemporaryCapabilityHasMethod",
@@ -790,49 +762,11 @@ test_that("factory validation rejects collisions unless overrides declare them",
 	)
 })
 
-test_that("compound descendants do not re-splice KK pass-through mixins", {
-	files = edi_r_source_files()
-	records = list()
-	for (file in files) {
-		lines = readLines(file, warn = FALSE)
-		starts = grep("R6::R6Class", lines, fixed = TRUE)
-		for (i in seq_along(starts)) {
-			start = starts[[i]]
-			end = if (i < length(starts)) starts[[i + 1L]] - 1L else length(lines)
-			block = paste(lines[start:end], collapse = "\n")
-			class_name = sub(".*R6Class\\(\"([^\"]+)\".*", "\\1", lines[[start]])
-			inherit_line = grep("inherit =", lines[start:end], value = TRUE)[1L]
-			inherit_name = if (length(inherit_line) == 0L || is.na(inherit_line)) {
-				NA_character_
-			} else {
-				sub(".*inherit = ([A-Za-z0-9_]+).*", "\\1", inherit_line)
-			}
-			records[[class_name]] = list(
-				file = basename(file),
-				inherit = inherit_name,
-				splices_pass_through =
-					grepl("public = .*InferenceMixinKKPassThrough\\$public", block) ||
-					grepl("private = .*InferenceMixinKKPassThrough\\$private", block)
-			)
-		}
+test_that("the retired compound ladder is absent from the package and registry", {
+	for (name in c("InferenceKKPassThroughCompound", "InferenceKKPassThroughCompoundNoParamBootstrap")) {
+		expect_false(exists(name, envir = asNamespace("EDI"), inherits = FALSE))
+		expect_false(name %in% EDI:::EDI_INFERENCE_ABSTRACT_CLASS_NAMES)
 	}
-	inherits_compound_base = function(class_name) {
-		seen = character()
-		while (!is.na(class_name) && !(class_name %in% seen)) {
-			if (class_name %in% c("InferenceKKPassThroughCompound", "InferenceKKPassThroughCompoundNoParamBootstrap")) {
-				return(TRUE)
-			}
-			seen = c(seen, class_name)
-			class_name = records[[class_name]]$inherit
-			if (is.null(class_name)) return(FALSE)
-		}
-		FALSE
-	}
-	offenders = names(records)[vapply(names(records), function(class_name) {
-		isTRUE(records[[class_name]]$splices_pass_through) && inherits_compound_base(class_name)
-	}, logical(1L))]
-	if (is.null(offenders)) offenders = character()
-	expect_equal(offenders, character())
 })
 
 test_that("R6 generator private lists are not accessed from generator objects", {

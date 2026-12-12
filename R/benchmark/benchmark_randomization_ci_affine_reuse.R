@@ -51,15 +51,18 @@ for (class_name in c("InferenceAllSimpleAverageDiff", "InferenceContinOLS")) {
 		probe$num_cores = 1L
 		perms = probe$.__enclos_env__$private$generate_permutations(r)
 		times_fast = times_slow = numeric(repetitions)
-		args = list(alpha = 0.1, r = r, pval_epsilon = 0.01, show_progress = FALSE,
-			ci_search_control = list(mc_enable = FALSE, high_precision_confirm = FALSE, seed = "none"))
+		# v1.1.0-TODO-299: the CI search settings (1.0.x ci_search_control) are edi_numerics() entries.
+		ci_call = function(inf) inf$compute_ci(alpha = 0.1,
+			procedure = edi_randomization(r = r, pval_epsilon = 0.01),
+			control = edi_control(show_progress = FALSE,
+				numerics = edi_numerics(mc_enable = FALSE, high_precision_confirm = FALSE, ci_search_seed = "none")))
 
 		# Warm each path on a fresh inference object before collecting timings.
 		# Both use the same design and fixed permutation matrix as the measured
 		# pairs; the warm-up itself is not part of either timing.
 		for (affine in c(TRUE, FALSE)) {
 			warm = make_inference(cls, des, perms, affine)
-			invisible(do.call(warm$compute_rand_confidence_interval, args))
+			invisible(ci_call(warm))
 		}
 
 		for (rep in seq_len(repetitions)) {
@@ -67,7 +70,7 @@ for (class_name in c("InferenceAllSimpleAverageDiff", "InferenceContinOLS")) {
 			for (path in order) {
 				affine = identical(path, "affine")
 				inf = make_inference(cls, des, perms, affine)
-				elapsed_call = elapsed(do.call(inf$compute_rand_confidence_interval, args))
+				elapsed_call = elapsed(ci_call(inf))
 				if (affine) times_fast[rep] = elapsed_call else times_slow[rep] = elapsed_call
 			}
 		}

@@ -30,11 +30,12 @@
 #' too.
 #'
 #' @examples
-#' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'incidence')
-#' for (i in 1:10) {
+#' set.seed(1)
+#' seq_des = DesignSeqOneByOneKK14$new(n = 30, response_type = 'incidence')
+#' for (i in 1:30) {
 #'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
 #' }
-#' seq_des$add_all_subject_responses(rbinom(10, 1, 0.5))
+#' seq_des$add_all_subject_responses(rbinom(30, 1, 0.5))
 #' inf = InferenceIncidKKCondLogitGLMMIVWC$new(seq_des)
 #' inf$compute_estimate()
 #' @export
@@ -42,6 +43,32 @@ InferenceIncidKKCondLogitGLMMIVWC = R6::R6Class("InferenceIncidKKCondLogitGLMMIV
 	lock_objects = FALSE,
 	inherit = InferenceAbstractKKCondLogitGLMM,
 	public = list(
+		# DECISION-v1.1.0-TODO-272h: pass-through so this class's own help page
+		# documents the constructor arguments it inherits.
+		#' @description Initialize KK conditional-logit inference for an incidence or proportion response and
+		#'   validate the design; the model (conditional logit on the discordant matched pairs,
+		#'   plus logistic regression on the reservoir for incidence or a random-intercept GLMM for
+		#'   proportions) is fit on first use. All arguments are passed to the constructor of
+		#'   \code{\link[EDI:InferenceAbstractKKCondLogitGLMM]{InferenceAbstractKKCondLogitGLMM}}.
+		#' @param des_obj A completed KK \code{Design} object with an incidence or proportion response.
+		#' @param model_formula Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+		#'   the design object is used and its pre-computed design matrix is reused. If a formula
+		#'   is provided, a new design matrix is constructed from the design's imputed covariates.
+		#' @param max_abs_reasonable_coef Cap for reasonable coefficient estimates (default 50).
+		#' @param max_abs_reasonable_treatment_coef Largest believable |treatment log odds ratio| (default 10). A fit whose treatment
+		#'   coefficient is larger is reported non-estimable (\code{NA}, with one warning) instead
+		#'   of returning a diverged estimate.
+		#' @param max_abs_reasonable_se Cap for reasonable treatment standard errors (default 10).
+		#' @param max_abs_log_sigma Cap for a reasonable log random-effect variance (default 8).
+		#' @param verbose Whether to print progress messages. Default \code{FALSE}.
+		#' @param smart_cold_start_default Whether to use smart cold start values by default for the model fit. \code{NULL}
+		#'   (default) consults the global cold-start dispatch policy.
+		#' @param optimization_alg Optimization algorithm; \code{NULL} (default) uses the package dispatch policy
+		#'   (\code{"lbfgs"}).
+		#' @template return-new
+		initialize = function(des_obj, model_formula = NULL, max_abs_reasonable_coef = 50, max_abs_reasonable_treatment_coef = 10, max_abs_reasonable_se = 10, max_abs_log_sigma = 8, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
+			super$initialize(des_obj, model_formula = model_formula, max_abs_reasonable_coef = max_abs_reasonable_coef, max_abs_reasonable_treatment_coef = max_abs_reasonable_treatment_coef, max_abs_reasonable_se = max_abs_reasonable_se, max_abs_log_sigma = max_abs_log_sigma, verbose = verbose, smart_cold_start_default = smart_cold_start_default, optimization_alg = optimization_alg)
+		}
 	),
 	private = list(
 		combine_reservoir_into_glmm = function() FALSE,
@@ -121,6 +148,34 @@ InferenceIncidKKCondLogitGLMMIVWC = R6::R6Class("InferenceIncidKKCondLogitGLMMIV
 #' inf = InferenceIncidKKCondLogitGLMMOneLik$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed, on the design's pairs, each reservoir
+#' unit its own group). The null fit does not depend on the assignment, so it
+#' serves every redraw and each redraw is a dot product; the test is exact under
+#' the sharp null of no effect. Opt-in (the default statistic is unchanged).
+#' p-values at \code{delta = 0} only, so \code{delta != 0} and transformed
+#' responses are refused.
+#' The class's likelihood (conditional logit on the discordant pairs plus
+#' reservoir logistic rows, shared coefficients) is that of
+#' \code{\link[EDI:InferenceIncidKKCondLogitOneLik]{InferenceIncidKKCondLogitOneLik}},
+#' so its scores are that class's: discordant pair units \eqn{\pm(y_a - \hat p_k)},
+#' concordant pair units 0, reservoir units their logistic residuals.
+#' The null fit is computed in C++ (the package's own kernels, never
+#' glmmTMB / geepack) and polished to a stationary point; when it is not
+#' available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
+#' Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+#' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+#' approximate for KK21stepwise exactly as the default statistic is). On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
 #' @eval rd_small_sample_section("InferenceIncidKKCondLogitGLMMOneLik")
 #' @export
 InferenceIncidKKCondLogitGLMMOneLik = R6::R6Class("InferenceIncidKKCondLogitGLMMOneLik",
@@ -136,18 +191,27 @@ InferenceIncidKKCondLogitGLMMOneLik = R6::R6Class("InferenceIncidKKCondLogitGLMM
 		#' @param des_obj A completed \code{Design} object with an incidence response.
 		#' @param model_formula Optional formula for covariate adjustment.
 		#' @param max_abs_reasonable_coef Cap for reasonable coefficient estimates.
+		#' @param max_abs_reasonable_treatment_coef Largest believable |treatment log odds ratio|
+		#'   (default 10). A fit whose treatment coefficient is larger is reported non-estimable
+		#'   (\code{NA}, with one warning) instead of returning a diverged estimate.
 		#' @param max_abs_reasonable_se Cap for reasonable treatment standard errors.
 		#' @param max_abs_log_sigma Unused since v1.0.5 (the model has no random
 		#'   effect); accepted for compatibility.
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default   Whether to use smart optimizer start values.
 		#' @param optimization_alg Character. Optimization algorithm (default "lbfgs").
-		initialize = function(des_obj, model_formula = NULL, max_abs_reasonable_coef = 50, max_abs_reasonable_se = 1.25, max_abs_log_sigma = 8, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
-			super$initialize(des_obj, model_formula = model_formula, max_abs_reasonable_coef = max_abs_reasonable_coef, max_abs_reasonable_se = max_abs_reasonable_se, max_abs_log_sigma = max_abs_log_sigma, verbose = verbose, smart_cold_start_default = smart_cold_start_default, optimization_alg = optimization_alg)
+		#' @template return-new
+		initialize = function(des_obj, model_formula = NULL, max_abs_reasonable_coef = 50, max_abs_reasonable_treatment_coef = 10, max_abs_reasonable_se = 1.25, max_abs_log_sigma = 8, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
+			super$initialize(des_obj, model_formula = model_formula, max_abs_reasonable_coef = max_abs_reasonable_coef, max_abs_reasonable_treatment_coef = max_abs_reasonable_treatment_coef, max_abs_reasonable_se = max_abs_reasonable_se, max_abs_log_sigma = max_abs_log_sigma, verbose = verbose, smart_cold_start_default = smart_cold_start_default, optimization_alg = optimization_alg)
 		}
 	),
 	private = list(
 		combine_reservoir_into_glmm = function() TRUE,
-		uses_reservoir_logit = function() TRUE
+		uses_reservoir_logit = function() TRUE,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-9): the score randomization statistic's null
+		# scores. Its likelihood is InferenceIncidKKCondLogitOneLik's (discordant-pair conditional logit plus reservoir
+		# logistic rows, shared coefficients), so its null scores are that class's (kk_clogit_rand_score_residuals(),
+		# plan TODO-4): the combined model with beta_T = 0 on the observed pairs in a fixed orientation.
+		rand_score_residuals = function() count_rand_score_cached(private, "kk_clogit", function() kk_clogit_rand_score_residuals(private))
 	)
 )

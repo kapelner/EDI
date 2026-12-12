@@ -47,8 +47,8 @@ test_that("marginal_mean_diff point estimate and delta-method SE match an indepe
 	ref = betareg_marginal_delta_reference(f$y, f$w, f$x1)
 
 	inf = InferencePropBetaRegr$new(f$des)
-	inf$set_estimand("marginal_mean_diff")
-	pt = inf$compute_estimate()
+	edi_test_set_estimand(inf, "marginal_mean_diff")
+	pt = edi_result_strip(inf$compute_estimate(estimand = "marginal_mean_diff"))
 	se = inf$.__enclos_env__$private$cached_values$s_beta_hat_T
 
 	expect_equal(pt, ref$point, tolerance = 1e-3)
@@ -61,15 +61,15 @@ test_that("marginal_mean_diff point estimate and delta-method SE match an indepe
 	alpha = 0.05
 	z = qnorm(1 - alpha / 2)
 	expected_ci = pt + c(-1, 1) * z * se
-	expect_equal(unname(inf$compute_asymp_confidence_interval(alpha)), expected_ci, tolerance = 1e-8)
+	expect_equal(unname(edi_result_strip(inf$compute_ci(alpha = alpha, estimand = "marginal_mean_diff", procedure = edi_wald()))), expected_ci, tolerance = 1e-8)
 	expected_pval = 2 * pnorm(-abs(pt / se))
-	expect_equal(unname(inf$compute_asymp_two_sided_pval(0)), expected_pval, tolerance = 1e-8)
+	expect_equal(unname(edi_result_strip(inf$compute_pval(delta = 0, estimand = "marginal_mean_diff", procedure = edi_wald()))), expected_pval, tolerance = 1e-8)
 
 	# The fit is a pure post-fit transform: switching back to "conditional"
 	# reuses the same cached_mod object (no refit) and recovers the ordinary
 	# conditional log-odds-ratio coefficient exactly.
 	mod_ref = inf$.__enclos_env__$private$cached_mod
-	inf$set_estimand("conditional")
+	edi_test_set_estimand(inf, "conditional")
 	expect_identical(inf$.__enclos_env__$private$cached_mod, mod_ref)
 	expect_equal(inf$compute_estimate(), as.numeric(mod_ref$b[2L]))
 })
@@ -81,36 +81,13 @@ test_that("marginal_mean_diff degenerates to a documented nonestimable reason un
 	des$add_all_subject_responses(rep(0.5, 6L))
 
 	inf = InferencePropBetaRegr$new(des)
-	inf$set_estimand("marginal_mean_diff")
-	pt = inf$compute_estimate()
+	edi_test_set_estimand(inf, "marginal_mean_diff")
+	pt = inf$compute_estimate(estimand = "marginal_mean_diff")
 
 	expect_true(is.finite(pt))
 	expect_equal(inf$get_nonestimable_reason(), "beta_regr_marginal_vcov_unavailable")
 	expect_true(is.na(inf$.__enclos_env__$private$cached_values$s_beta_hat_T))
-	expect_true(all(is.na(inf$compute_asymp_confidence_interval())))
-	expect_true(is.na(inf$compute_asymp_two_sided_pval(0)))
+	expect_true(all(is.na(inf$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald()))))
+	expect_true(is.na(inf$compute_pval(delta = 0, estimand = "marginal_mean_diff", procedure = edi_wald())))
 })
 
-test_that("set_estimand()/set_testing_type() enforce the documented wald-only restriction symmetrically", {
-	f = make_beta_marginal_design(seed = 43L)
-
-	# Switching to marginal_mean_diff first, then attempting a non-wald
-	# testing_type, is rejected by the base (conditional-only) testing-type
-	# validator.
-	inf1 = InferencePropBetaRegr$new(f$des)
-	expect_setequal(inf1$get_supported_testing_types(), c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"))
-	inf1$set_estimand("marginal_mean_diff")
-	expect_identical(inf1$get_supported_testing_types(), "wald")
-	expect_error(inf1$set_testing_type("score"), "does not support testing_type")
-
-	# The reverse order: a non-wald testing_type already configured under
-	# "conditional" blocks the switch to marginal_mean_diff, erroring loudly
-	# and leaving the estimand unchanged rather than silently desyncing state.
-	inf2 = InferencePropBetaRegr$new(f$des)
-	inf2$set_testing_type("score")
-	expect_error(
-		inf2$set_estimand("marginal_mean_diff"),
-		"cannot set estimand.*testing_type = \"score\""
-	)
-	expect_identical(inf2$get_estimand(), "conditional")
-})

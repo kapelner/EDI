@@ -6,6 +6,15 @@
 #' missing data imputation, parallelization, provides robustness fallbacks and is
 #' optimized with C++.
 #'
+#' @section Linearly dependent covariates:
+#' Covariate columns that are linear combinations of other columns (aliased factor
+#' dummies, a covariate entered twice, a redundant interaction) are dropped from the
+#' design matrix \strong{without a warning}, in designs and in inference classes
+#' alike; the remaining columns span the same space. Only an unidentified treatment
+#' effect (the treatment in the span of the covariates) warns. See the section
+#' "Linearly dependent covariate columns are dropped without warning" in the
+#' \code{Inference} class documentation for details.
+#'
 #' @name 		EDI
 #' @title 		Experimental Design and Inference
 #' @author 		Adam Kapelner \email{adam.kapelner@@mail.huji.ac.il}

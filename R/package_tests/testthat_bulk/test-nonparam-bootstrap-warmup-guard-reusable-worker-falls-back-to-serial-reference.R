@@ -66,7 +66,7 @@ test_that("bootstrap warm-up at num_cores = 2 times the reusable worker, falls b
 			inf = ReusableMeanDiffBoot$new(make_des(), verbose = FALSE)
 			inf$set_seed(5L)
 			# A first call (cache key B = 1) installs the lazily loaded bootstrap component.
-			invisible(inf$approximate_bootstrap_distribution_beta_hat_T(B = 1L, show_progress = FALSE))
+			invisible(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 1L), control = edi_control(show_progress = FALSE))))
 			priv = inf$.__enclos_env__$private
 			rec = new.env()
 			rec$creates = 0L
@@ -82,7 +82,7 @@ test_that("bootstrap warm-up at num_cores = 2 times the reusable worker, falls b
 			}
 			if (cores > 1L) inf$num_cores = cores
 			expect_true(isTRUE(priv$use_reusable_bootstrap_worker()))
-			vals = inf$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE)
+			vals = resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = B), control = edi_control(show_progress = FALSE)))
 			list(vals = as.numeric(vals), draws = rec$draws, creates = rec$creates, estimates = rec$estimates)
 		}
 		r1 = run(1L)

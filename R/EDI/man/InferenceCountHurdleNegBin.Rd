@@ -20,14 +20,13 @@ effect is the coefficient from the conditional
 \strong{conditional on clearing the hurdle}: it is not the effect on the
 unconditional mean \eqn{E[Y]}, which also depends on how treatment shifts
 the hurdle-crossing probability. A marginal (unconditional-mean) estimand
-is not yet implemented for this class (see
-\code{marginal_estimand_report.md}). \code{likelihood_tier = "full"}:
+is not yet implemented for this class. \code{likelihood_tier = "full"}:
 Wald, gradient, and (bootstrap-calibrated) likelihood-ratio tests are
 available for the count submodel's treatment coefficient, and so is a
 score test. \strong{Jackknife inference is not supported}:
 delete-one refits of this two-part model with a jointly-estimated
 dispersion parameter are numerically unstable, so
-\code{compute_jackknife_estimate()} and related methods report explicit
+\code{edi_jackknife()} procedures and the \code{"jackknife_bc"} estimate report explicit
 non-estimability rather than attempting delete-one refits.
 
 \strong{Aliased count-part covariates.} The count-part coefficients are
@@ -61,7 +60,7 @@ of about \eqn{\pm 12} with a standard error in the hundreds). The estimate is
 then \code{NA} (reason \code{"hurdle_negbin_count_mle_not_finite"}) with one warning of class
 \code{edi_hurdle_count_mle_not_finite_warning} (a subclass of
 \code{edi_procedure_na_warning}); randomization and bootstrap refits whose data
-keep that pattern are \code{NA} too (v1.0.6-TODO-195).
+keep that pattern are \code{NA} too.
 
 \strong{Separated hurdle part.} When the logistic hurdle (zero vs. positive)
 part is separated (a fitted probability of a zero is numerically 0 or 1, or
@@ -71,8 +70,33 @@ the fit stopped on such a ridge), one warning of class
 \code{\link[EDI:InferenceCountHurdlePoisson]{InferenceCountHurdlePoisson}}. The
 hurdle part is fit separately from the count part, so the count-part
 treatment estimate does not depend on it and is kept. A hurdle part has no
-benign "no inflation" case, so this is always the warning (v1.0.6-TODO-218).
+benign "no inflation" case, so this is always the warning.
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+every term containing \eqn{W} removed, from both submodels). The null fit does not depend on the
+assignment, so it serves every redraw and each redraw is a dot product; the
+test is exact under the sharp null of no effect. Opt-in (the default
+statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
+\mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
+This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
+multiplicative shift, so with many zeros it is a poor model of a rate change. The conditional (count-part)
+estimand only: under a marginal estimand \code{delta != 0} is refused. Transformed responses are refused.
+Here \eqn{r_i} is the zero-truncated NB2 count part's score at its null fit
+(\eqn{\theta} estimated in it), zero for \eqn{y_i = 0}; the hurdle part does
+not enter (the likelihood factorizes).
+
+\strong{Score CI: refused.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} raises
+\code{edi_unsupported_procedure_error} (reason \code{rand_score_ci_hurdle_not_supported}): under the rounded log
+shift the count-part score interval undercovered (0.917 at moderate means) and often ran to the search radius on
+zero-heavy data (DECISION-v1.1.0-TODO-300v). The score p-value is still offered; for an interval use the default
+randomization statistic or another procedure.
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the
@@ -86,7 +110,6 @@ under References.
 \tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
 \code{rand} \tab finite sample \tab exact \tab nonzero counts \tab regular \tab theory \tab [Fisher1935], [LehmannRomano2005] \cr
 \code{wald} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [Hall1992] \cr
-\code{jackknife} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [ShaoTu1995] \cr
 \code{score} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [BarndorffNielsenCox1994] \cr
 \code{lik_ratio} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [BarndorffNielsenCox1994] \cr
 \code{gradient} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [Terrell2002], [Lemonte2016] \cr
@@ -98,14 +121,36 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+995 to 5,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceCountHurdleNegBin")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.052 (0.037 to 0.070) \tab 0.052 (0.037 to 0.070) \tab - \tab - \cr
+\code{wald} \tab 0.048 (0.017 to 0.072) \tab 0.049 (0.006 to 0.070) \tab 0.952 (0.928 to 0.983) \tab 0.952 (0.930 to 0.994) \cr
+\code{score} \tab 0.063 (0.035 to 0.118) \tab 0.050 (0.007 to 0.072) \tab 0.937 (0.882 to 0.965) \tab 0.950 (0.928 to 0.993) \cr
+\code{lik_ratio} \tab 0.050 (0.017 to 0.070) \tab 0.049 (0.006 to 0.070) \tab 0.950 (0.930 to 0.983) \tab 0.951 (0.930 to 0.994) \cr
+\code{gradient} \tab 0.047 (0.015 to 0.068) \tab 0.049 (0.006 to 0.069) \tab 0.952 (0.928 to 0.983) \tab 0.952 (0.930 to 0.994)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
 regular parametric model, and the cited works establish it for that case only. EDI has not
 derived it for this class.
 
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
+
 The procedure list is by declared capability; an object can still report a procedure
-(for example a Bartlett correction) as unavailable through \code{get_supported_testing_types()}.
+(for example a Bartlett correction) as unavailable through \code{get_supported_values("asymp", "test")}.
 }
 
 \section{Blocking designs}{
@@ -135,11 +180,13 @@ block-marginal effect. See \code{DesignFixedBlocking}.
 }
 
 \examples{
-seq_des = DesignSeqOneByOneBernoulli$new(n = 30, response_type = 'count')
-for (i in 1:30) {
+n = 120
+seq_des = DesignSeqOneByOneBernoulli$new(n = n, response_type = 'count')
+for (i in seq_len(n)) {
   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 }
-seq_des$add_all_subject_responses(rpois(30, 1))
+y = ifelse(rbinom(n, 1, 0.35) == 1, 0L, 1L + rnbinom(n, mu = 6, size = 2))
+seq_des$add_all_subject_responses(y)
 \donttest{
 inf = InferenceCountHurdleNegBin$new(seq_des, model_formula = ~ x1)
 inf$compute_estimate()
@@ -156,8 +203,6 @@ Mullahy, J. (1986). "Specification and Testing of Some
 [LehmannRomano2005] Lehmann, E. L., and Romano, J. P. (2005). \emph{Testing Statistical Hypotheses} (3rd ed.). Springer.
 
 [Hall1992] Hall, P. (1992). \emph{The Bootstrap and Edgeworth Expansion}. Springer.
-
-[ShaoTu1995] Shao, J., and Tu, D. (1995). \emph{The Jackknife and Bootstrap}. Springer.
 
 [BarndorffNielsenCox1994] Barndorff-Nielsen, O. E., and Cox, D. R. (1994). \emph{Inference and Asymptotics}. Chapman and Hall.
 
@@ -192,32 +237,25 @@ Mullahy, J. (1986). "Specification and Testing of Some
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
+    \item \href{#method-InferenceCountHurdleNegBin-compute_estimate}{\code{InferenceCountHurdleNegBin$compute_estimate()}}
     \item \href{#method-InferenceCountHurdleNegBin-initialize}{\code{InferenceCountHurdleNegBin$new()}}
-    \item \href{#method-InferenceCountHurdleNegBin-compute_asymp_confidence_interval}{\code{InferenceCountHurdleNegBin$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceCountHurdleNegBin-compute_asymp_two_sided_pval}{\code{InferenceCountHurdleNegBin$compute_asymp_two_sided_pval()}}
-    \item \href{#method-InferenceCountHurdleNegBin-compute_gradient_two_sided_pval}{\code{InferenceCountHurdleNegBin$compute_gradient_two_sided_pval()}}
-    \item \href{#method-InferenceCountHurdleNegBin-compute_gradient_confidence_interval}{\code{InferenceCountHurdleNegBin$compute_gradient_confidence_interval()}}
     \item \href{#method-InferenceCountHurdleNegBin-compute_estimate_with_bootstrap_weights}{\code{InferenceCountHurdleNegBin$compute_estimate_with_bootstrap_weights()}}
-    \item \href{#method-InferenceCountHurdleNegBin-compute_jackknife_estimate}{\code{InferenceCountHurdleNegBin$compute_jackknife_estimate()}}
-    \item \href{#method-InferenceCountHurdleNegBin-compute_jackknife_bias_estimate}{\code{InferenceCountHurdleNegBin$compute_jackknife_bias_estimate()}}
-    \item \href{#method-InferenceCountHurdleNegBin-compute_jackknife_std_error}{\code{InferenceCountHurdleNegBin$compute_jackknife_std_error()}}
-    \item \href{#method-InferenceCountHurdleNegBin-compute_jackknife_wald_two_sided_pval}{\code{InferenceCountHurdleNegBin$compute_jackknife_wald_two_sided_pval()}}
-    \item \href{#method-InferenceCountHurdleNegBin-compute_jackknife_wald_confidence_interval}{\code{InferenceCountHurdleNegBin$compute_jackknife_wald_confidence_interval()}}
     \item \href{#method-InferenceCountHurdleNegBin-clone}{\code{InferenceCountHurdleNegBin$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -225,16 +263,74 @@ Mullahy, J. (1986). "Specification and Testing of Some
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsympLik</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_source_used'><code>InferenceAsympLik$get_information_source_used()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_diagnostics()</code></a></li>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_estimate_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_estimate_diagnostics()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
+</ul>
 </details>}}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountHurdleNegBin-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountHurdleNegBin-compute_estimate}{}}}
+\subsection{\code{InferenceCountHurdleNegBin$compute_estimate()}}{
+  Computes the treatment-effect estimate using the underlying
+  count likelihood model. Concrete subclasses fit a Poisson, negative
+  binomial, zero-inflated, hurdle, or combined likelihood model and cache
+  the treatment coefficient for related
+  \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}
+  p-value and confidence-interval methods.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountHurdleNegBin$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar on this class's estimand
+  scale (see Details), or \code{NA_real_} when it cannot be estimated. The value is
+  cached on the object for the other inference methods.
+  }
+}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceCountHurdleNegBin-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceCountHurdleNegBin-initialize}{}}}
@@ -270,100 +366,8 @@ The treatment is always included, so \code{~ 1} fits the hurdle
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountHurdleNegBin-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountHurdleNegBin-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceCountHurdleNegBin$compute_asymp_confidence_interval()}}{
-  Compute the hurdle negative-binomial asymptotic confidence
-  interval for the treatment coefficient by the test chosen with
-  \code{set_testing_type()} (Wald by default; the other types give the same
-  interval as the matching \code{compute_<type>_confidence_interval()},
-  v1.0.6-TODO-413), using the shared count-likelihood semantics documented in
-  \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountHurdleNegBin$compute_asymp_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{The significance level (default 0.05).}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountHurdleNegBin-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountHurdleNegBin-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceCountHurdleNegBin$compute_asymp_two_sided_pval()}}{
-  Compute the hurdle negative-binomial asymptotic two-sided
-  p-value for the treatment coefficient by the test chosen with
-  \code{set_testing_type()} (Wald by default; the other types give the same
-  p-value as the matching \code{compute_<type>_two_sided_pval()},
-  v1.0.6-TODO-413); see
-  \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountHurdleNegBin$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{The null treatment effect (default 0).}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountHurdleNegBin-compute_gradient_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountHurdleNegBin-compute_gradient_two_sided_pval}{}}}
-\subsection{\code{InferenceCountHurdleNegBin$compute_gradient_two_sided_pval()}}{
-  Gradient test of \eqn{H_0: \beta_T = \code{delta}} on the
-  truncated count submodel's treatment coefficient (a score-test variant
-  using the observed rather than expected information); see
-  \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}
-  for the shared likelihood-test dispatch.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountHurdleNegBin$compute_gradient_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{The null treatment effect (default 0).}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountHurdleNegBin-compute_gradient_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountHurdleNegBin-compute_gradient_confidence_interval}{}}}
-\subsection{\code{InferenceCountHurdleNegBin$compute_gradient_confidence_interval()}}{
-  Compute the hurdle negative-binomial gradient-test confidence
-  interval by inverting the gradient test, whatever testing type is
-  configured (before 1.0.6 it inverted the configured type, so by default
-  it returned the Wald interval; v1.0.6-TODO-413). See
-  \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}
-  for related score, likelihood-ratio, and gradient methods.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountHurdleNegBin$compute_gradient_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{The significance level (default 0.05).}
-    }
-    \if{html}{\out{</div>}}
+  \subsection{Returns}{
+    A new object of this class.
   }
 }
 
@@ -399,117 +403,12 @@ The treatment is always included, so \code{~ 1} fits the hurdle
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountHurdleNegBin-compute_jackknife_estimate"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountHurdleNegBin-compute_jackknife_estimate}{}}}
-\subsection{\code{InferenceCountHurdleNegBin$compute_jackknife_estimate()}}{
-  Hurdle negative-binomial delete-one refits are unstable for
-  jackknife inference; report explicit non-estimability.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountHurdleNegBin$compute_jackknife_estimate(unit = "auto")}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountHurdleNegBin-compute_jackknife_bias_estimate"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountHurdleNegBin-compute_jackknife_bias_estimate}{}}}
-\subsection{\code{InferenceCountHurdleNegBin$compute_jackknife_bias_estimate()}}{
-  Report that the jackknife bias estimate is unavailable for
-  hurdle negative-binomial fits because delete-one refits are unstable; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-  jackknife contract.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountHurdleNegBin$compute_jackknife_bias_estimate(unit = "auto")}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountHurdleNegBin-compute_jackknife_std_error"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountHurdleNegBin-compute_jackknife_std_error}{}}}
-\subsection{\code{InferenceCountHurdleNegBin$compute_jackknife_std_error()}}{
-  Report that the jackknife standard error is unavailable for
-  hurdle negative-binomial fits because delete-one refits are unstable; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-  jackknife contract.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountHurdleNegBin$compute_jackknife_std_error(unit = "auto")}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountHurdleNegBin-compute_jackknife_wald_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountHurdleNegBin-compute_jackknife_wald_two_sided_pval}{}}}
-\subsection{\code{InferenceCountHurdleNegBin$compute_jackknife_wald_two_sided_pval()}}{
-  Reports that jackknife-Wald p-values are unavailable here; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountHurdleNegBin$compute_jackknife_wald_two_sided_pval(
-  delta = 0,
-  unit = "auto"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment-effect value. Default 0.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountHurdleNegBin-compute_jackknife_wald_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountHurdleNegBin-compute_jackknife_wald_confidence_interval}{}}}
-\subsection{\code{InferenceCountHurdleNegBin$compute_jackknife_wald_confidence_interval()}}{
-  Reports that jackknife-Wald intervals are unavailable here; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountHurdleNegBin$compute_jackknife_wald_confidence_interval(
-  alpha = 0.05,
-  unit = "auto"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
+  \subsection{Returns}{
+    The reweighted treatment log-rate-ratio estimate from the count submodel, a numeric
+  scalar, or \code{NA_real_} when the weighted design is unusable, the count treatment effect is not
+  identified or has no finite maximum-likelihood value, or the weighted \pkg{glmmTMB} fit fails (the
+  reason is cached as nonestimable). Errors if \pkg{glmmTMB} is not installed. No standard error is
+  computed.
   }
 }
 

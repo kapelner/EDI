@@ -69,8 +69,11 @@ PREPUSH_N <- 200L
 PREPUSH_NULL_REPS <- 1:3
 PREPUSH_ENDPOINT_BAND <- c(0.7, 1.4) * CAL_ALPHA
 PREPUSH_AGREEMENT_SLACK <- 0.002
-# Too slow for a push (~190 s per replicate at n = 200); the CI tier covers it.
-PREPUSH_EXCLUDED_CLASSES <- c("InferenceCountKKGLMM")
+# InferenceCountKKGLMM: too slow for a push (~190 s per replicate at n = 200); the CI tier covers it.
+# InferenceIncidCMH (owner request 2026-12-02): the plan's only design for it is Bernoulli, where its SE is a
+# Monte Carlo over 5000 design draws; the monthly study calibrates it on the equal-size block design instead
+# (calibration_study_common.R, CAL_STUDY_CLASS_DESIGN_ONLY).
+PREPUSH_EXCLUDED_CLASSES <- c("InferenceCountKKGLMM", "InferenceIncidCMH")
 # Endpoint check skipped (agreement and sign still run): on heavily tied data the
 # rank-sum p-value is a step function of delta, and the CI endpoints sit on its
 # jumps, so the p-value at an endpoint is legitimately far from alpha.

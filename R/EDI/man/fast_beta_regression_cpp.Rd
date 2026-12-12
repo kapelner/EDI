@@ -57,8 +57,9 @@ matrix of zeros (all other components are computed as usual).}
 A list with components \code{coefficients} (\eqn{\hat\beta}, length
   \code{p}), \code{phi} (\eqn{\hat\phi}, on its natural scale), \code{neg_loglik}
   (the exact beta negative log-likelihood at the fitted parameters),
-  \code{converged} (logical), and \code{fisher_information} (an approximate
-  working curvature matrix; see Details).
+  \code{converged} (logical), \code{fisher_information} (the observed
+  information; see Details) and \code{expected_information} (the expected
+  information; see Details).
 }
 \description{
 Fits the beta regression model of Ferrari and Cribari-Neto (2004) for a
@@ -100,7 +101,10 @@ parameters and stored as \code{fit.XtWX} — the same matrix
 and exactly what \code{\link{fast_beta_regression_with_var_cpp}} inverts to
 produce \code{vcov}. It is a zero matrix when \code{estimate_only = TRUE}. It is
 also suitable for warm-starting a subsequent fit via
-\code{warm_start_fisher_info}.
+\code{warm_start_fisher_info}. \code{expected_information} is the expected
+(Fisher) information of Ferrari and Cribari-Neto (2004) at the same parameters
+(a zero matrix when \code{estimate_only = TRUE}); the score test and score CI
+use it by default, while standard errors stay on the observed information.
 }
 \examples{
 set.seed(1)

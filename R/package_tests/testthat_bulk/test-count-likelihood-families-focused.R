@@ -97,7 +97,7 @@ count_focused_quasi_tier_classes = c(
 # Every full-tier class's generic `compute_asymp_*()` entry points dispatch on
 # the configured testing type. Poisson/NegBin always did; the zero-augmented
 # Poisson family, the zero-inflated NB and the hurdle NB used to return the
-# Wald result whatever the type and follow it since v1.0.6-TODO-413 (commit
+# Wald result whatever the type and follow it since v1.0.6-TODO-230 (commit
 # f27d8c00, `za_count_asymp_by_testing_type()`).
 
 count_focused_registry_classes = function(tier) {
@@ -179,16 +179,16 @@ for (class_name in count_focused_full_tier_classes) {
 			expect_true(is.numeric(est) && length(est) == 1L && is.finite(est), info = class_name)
 			expect_false(isTRUE(inf$is_nonestimable()), info = class_name)
 
-			ci = inf$compute_asymp_confidence_interval(alpha = 0.05)
+			ci = edi_test_removed_method(inf, "compute_asymp_confidence_interval")(alpha = 0.05)
 			expect_well_formed_ci(ci, est, paste(class_name, "asymp CI"))
-			p = inf$compute_asymp_two_sided_pval(delta = 0)
+			p = edi_test_removed_method(inf, "compute_asymp_two_sided_pval")(delta = 0)
 			expect_pval(p, paste(class_name, "asymp p"))
 
 			# The default testing type is Wald, so the asymptotic methods must be
 			# the Wald methods.
-			expect_identical(inf$get_testing_type(), "wald", info = class_name)
-			expect_equal(inf$compute_wald_confidence_interval(alpha = 0.05), ci, tolerance = 1e-12, info = class_name)
-			expect_equal(inf$compute_wald_two_sided_pval(delta = 0), p, tolerance = 1e-12, info = class_name)
+			expect_identical(edi_test_removed_method(inf, "get_testing_type")(), "wald", info = class_name)
+			expect_equal(edi_test_removed_method(inf, "compute_wald_confidence_interval")(alpha = 0.05), ci, tolerance = 1e-12, info = class_name)
+			expect_equal(edi_test_removed_method(inf, "compute_wald_two_sided_pval")(delta = 0), p, tolerance = 1e-12, info = class_name)
 
 			# Model-based Wald pieces: half-width == z_{0.975} * SE (df is Inf for
 			# every class here; fall back to t if a class ever reports finite df),
@@ -221,9 +221,15 @@ for (class_name in count_focused_full_tier_classes) {
 			# available) and the public p-value is the max of the two. Classes
 			# without jackknife support must report the model-based result
 			# unchanged.
-			ci_jk = suppressWarnings(as.numeric(inf$compute_jackknife_wald_confidence_interval(alpha = 0.05)))
+			# A class the registry says never supports the jackknife refuses it with an error (owner ruling
+			# 2026-12-03), so only ask for it where it is offered.
+			ci_jk = if (isTRUE(inf$supports("jackknife"))) {
+				suppressWarnings(as.numeric(edi_test_removed_method(inf, "compute_jackknife_wald_confidence_interval")(alpha = 0.05)))
+			} else {
+				c(NA_real_, NA_real_)
+			}
 			if (length(ci_jk) >= 2L && all(is.finite(ci_jk[1:2]))) {
-				p_jk = inf$compute_jackknife_wald_two_sided_pval(delta = 0)
+				p_jk = edi_test_removed_method(inf, "compute_jackknife_wald_two_sided_pval")(delta = 0)
 				expect_equal(as.numeric(ci), c(min(ci_model[1L], ci_jk[1L]), max(ci_model[2L], ci_jk[2L])), tolerance = 1e-10, info = class_name)
 				expect_equal(p, max(p_model, p_jk), tolerance = 1e-10, info = class_name)
 			} else {
@@ -243,13 +249,13 @@ for (class_name in count_focused_full_tier_classes) {
 			inf = generator$new(des)
 			expect_true(inf$supports("likelihood_tests"), info = class_name)
 			expect_true(inf$supports("parametric_likelihood_bootstrap"), info = class_name)
-			expect_true(all(c("wald", "score", "gradient", "lik_ratio") %in% inf$get_supported_testing_types()), info = class_name)
+			expect_true(all(c("wald", "score", "gradient", "lik_ratio") %in% edi_test_removed_method(inf, "get_supported_testing_types")()), info = class_name)
 
 			est = inf$compute_estimate()
-			p_wald = inf$compute_wald_two_sided_pval(delta = 0)
+			p_wald = edi_test_removed_method(inf, "compute_wald_two_sided_pval")(delta = 0)
 			expect_pval(p_wald, paste(class_name, "wald p"))
 
-			ci_wald = as.numeric(inf$compute_wald_confidence_interval(alpha = 0.05))
+			ci_wald = as.numeric(edi_test_removed_method(inf, "compute_wald_confidence_interval")(alpha = 0.05))
 			expect_well_formed_ci(ci_wald, est, paste(class_name, "wald CI"))
 
 			# Each family member is exercised with its own testing type configured
@@ -261,9 +267,9 @@ for (class_name in count_focused_full_tier_classes) {
 				gradient = c(pval = "compute_gradient_two_sided_pval", ci = "compute_gradient_confidence_interval")
 			)
 			for (nm in names(family_methods)) {
-				inf$set_testing_type(nm)
-				expect_identical(inf$get_testing_type(), nm, info = class_name)
-				p_family = inf[[family_methods[[nm]][["pval"]]]](delta = 0)
+				edi_test_removed_method(inf, "set_testing_type")(nm)
+				expect_identical(edi_test_removed_method(inf, "get_testing_type")(), nm, info = class_name)
+				p_family = edi_test_removed_method(inf, family_methods[[nm]][["pval"]])(delta = 0)
 				expect_pval(p_family, paste(class_name, nm, "p"))
 				# Generous agreement band: all four asymptotic tests of the same
 				# null on the same fit should be within ~1.5 orders of magnitude.
@@ -271,7 +277,7 @@ for (class_name in count_focused_full_tier_classes) {
 					abs(log10(max(p_family, 1e-300)) - log10(max(p_wald, 1e-300))), 1.5,
 					label = paste(class_name, nm, "p vs wald p |log10 ratio|")
 				)
-				ci_family = as.numeric(inf[[family_methods[[nm]][["ci"]]]](alpha = 0.05))
+				ci_family = as.numeric(edi_test_removed_method(inf, family_methods[[nm]][["ci"]])(alpha = 0.05))
 				expect_well_formed_ci(ci_family, est, paste(class_name, nm, "CI"))
 				# Inverted CIs of the same level on the same fit should be of the
 				# same width order as the Wald interval.
@@ -279,23 +285,23 @@ for (class_name in count_focused_full_tier_classes) {
 				expect_gt(width_ratio, 0.5, label = paste(class_name, nm, "CI width / Wald CI width"))
 				expect_lt(width_ratio, 2, label = paste(class_name, nm, "CI width / Wald CI width"))
 
-				p_asymp = inf$compute_asymp_two_sided_pval(delta = 0)
-				ci_asymp = as.numeric(inf$compute_asymp_confidence_interval(alpha = 0.05))
+				p_asymp = edi_test_removed_method(inf, "compute_asymp_two_sided_pval")(delta = 0)
+				ci_asymp = as.numeric(edi_test_removed_method(inf, "compute_asymp_confidence_interval")(alpha = 0.05))
 				# Generic asymptotic entry points dispatch on the configured
-				# testing type (v1.0.6-TODO-413 for the zero-augmented classes).
+				# testing type (v1.0.6-TODO-230 for the zero-augmented classes).
 				expect_equal(p_asymp, p_family, tolerance = 1e-8, info = paste(class_name, nm, "asymp p dispatch"))
 				expect_equal(ci_asymp, ci_family, tolerance = 1e-8, info = paste(class_name, nm, "asymp CI dispatch"))
 			}
-			inf$set_testing_type("wald")
-			expect_equal(inf$compute_asymp_two_sided_pval(delta = 0), p_wald, tolerance = 1e-8, info = class_name)
-			expect_equal(as.numeric(inf$compute_asymp_confidence_interval(alpha = 0.05)), ci_wald, tolerance = 1e-8, info = class_name)
+			edi_test_removed_method(inf, "set_testing_type")("wald")
+			expect_equal(edi_test_removed_method(inf, "compute_asymp_two_sided_pval")(delta = 0), p_wald, tolerance = 1e-8, info = class_name)
+			expect_equal(as.numeric(edi_test_removed_method(inf, "compute_asymp_confidence_interval")(alpha = 0.05)), ci_wald, tolerance = 1e-8, info = class_name)
 
 			# Parametric-likelihood-bootstrap-calibrated LR test with a tiny B.
 			priv = inf$.__enclos_env__$private
 			expect_true(isTRUE(priv$supports_lik_ratio_param_bootstrap()), info = class_name)
 			inf$set_seed(20260823L)
 			inf$num_cores = 1L
-			p_boot_lr = inf$compute_lik_ratio_bootstrap_two_sided_pval(
+			p_boot_lr = edi_test_removed_method(inf, "compute_lik_ratio_bootstrap_two_sided_pval")(
 				delta = 0, B = 5L, show_progress = FALSE,
 				min_number_usable_samples = 1L, max_attempts_per_replicate = 3L
 			)
@@ -318,9 +324,9 @@ for (class_name in count_focused_full_tier_classes) {
 			r = 15L
 
 			inf$set_seed(99L)
-			boot_1 = inf$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE)
+			boot_1 = edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = B, show_progress = FALSE)
 			inf$set_seed(99L)
-			boot_2 = inf$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE)
+			boot_2 = edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = B, show_progress = FALSE)
 			expect_true(is.numeric(boot_1), info = class_name)
 			expect_length(boot_1, B)
 			# A resample or two may legitimately fail to fit for the two-part
@@ -330,20 +336,20 @@ for (class_name in count_focused_full_tier_classes) {
 			expect_gt(stats::sd(boot_1[is.finite(boot_1)]), 0, label = paste(class_name, "bootstrap draws vary"))
 
 			inf$set_seed(99L)
-			ci_boot = inf$compute_bootstrap_confidence_interval(alpha = 0.05, B = B, show_progress = FALSE)
+			ci_boot = edi_test_removed_method(inf, "compute_bootstrap_confidence_interval")(alpha = 0.05, B = B, show_progress = FALSE)
 			expect_well_formed_ci(as.numeric(ci_boot), est, paste(class_name, "bootstrap CI"))
 
 			inf$set_seed(5L)
-			rand_1 = inf$approximate_randomization_distribution_beta_hat_T(r = r, show_progress = FALSE)
+			rand_1 = edi_test_removed_method(inf, "approximate_randomization_distribution_beta_hat_T")(r = r, show_progress = FALSE)
 			inf$set_seed(5L)
-			rand_2 = inf$approximate_randomization_distribution_beta_hat_T(r = r, show_progress = FALSE)
+			rand_2 = edi_test_removed_method(inf, "approximate_randomization_distribution_beta_hat_T")(r = r, show_progress = FALSE)
 			expect_true(is.numeric(rand_1), info = class_name)
 			expect_length(rand_1, r)
 			expect_gte(sum(is.finite(rand_1)), r - 3L, label = paste(class_name, "finite randomization draws"))
 			expect_identical(rand_1, rand_2, info = paste(class_name, "randomization distribution is seed-deterministic"))
 
 			inf$set_seed(5L)
-			p_rand = inf$compute_rand_two_sided_pval(r = r, show_progress = FALSE)
+			p_rand = edi_test_removed_method(inf, "compute_rand_two_sided_pval")(r = r, show_progress = FALSE)
 			expect_pval(p_rand, paste(class_name, "randomization p"))
 		})
 	})
@@ -477,20 +483,23 @@ test_that("InferenceCountHurdlePoisson matches pscl::hurdle(dist = 'poisson') co
 		expect_equal(dim(failed_joint$information), c(2L * length(full_model_names), 2L * length(full_model_names)))
 		expect_identical(failed_joint$recovered_by, "independent_full_model_components")
 	}
-	se_model = summary_table["conditional:w", "Std. Error"]
+	# v1.0.7-TODO-137: the summary table now shows the Wald (sandwich) SE, so the
+	# model-based SE is the fit's inverse information (cached_mod keeps fisher_information).
+	se_model = sqrt(as.matrix(priv$cached_mod$vcov %||% solve(priv$cached_mod$fisher_information))[2L, 2L])
 	se_pscl = sqrt(stats::vcov(fit)["count_w", "count_w"])
 	expect_rel_close(se_model, se_pscl, 1e-3, "HurdlePoisson model SE vs pscl")
 	# The reported (sandwich) SE is a different estimator of the same quantity;
 	# bound it relative to the model SE rather than demanding equality.
 	se_reported = priv$get_standard_error()
 	expect_true(is.finite(se_reported) && se_reported > 0)
+	expect_equal(unname(summary_table["conditional:w", "Std. Error"]), se_reported, tolerance = 1e-10)
 	expect_gt(se_reported / se_model, 0.5)
 	expect_lt(se_reported / se_model, 2)
 	# Hurdle-part treatment coefficient: EDI's Rcpp hurdle likelihood places
-	# the logit on P(Y = 0) while pscl's zero part is the logit of P(Y > 0), so
-	# the two agree in magnitude with opposite sign. Compare magnitudes only
-	# (the sign convention is not what this file is pinning).
-	expect_rel_close(abs(summary_table["hurdle:w", "Value"]), abs(unname(stats::coef(fit)["zero_w"])), 1e-3, "HurdlePoisson |hurdle-part w| vs pscl")
+	# the logit on P(Y = 0), but the printed hurdle: rows are negated to the
+	# documented P(Y > 0) convention (DECISION-v1.0.7-TODO-137), which is also
+	# pscl's zero-hurdle convention, so the signs agree.
+	expect_rel_close(summary_table["hurdle:w", "Value"], unname(stats::coef(fit)["zero_w"]), 1e-3, "HurdlePoisson hurdle-part w vs pscl")
 })
 
 test_that("InferenceCountHurdleNegBin matches pscl::hurdle(dist = 'negbin') count-part treatment coefficient and SE", {
@@ -525,11 +534,13 @@ test_that("InferenceCountZeroInflatedPoisson matches pscl::zeroinfl(dist = 'pois
 	expect_rel_close(est, unname(stats::coef(fit)["count_w"]), 1e-4, "ZIP estimate vs pscl")
 	summary_table = priv$cached_values$summary_table
 	expect_true(is.matrix(summary_table) && "conditional:w" %in% rownames(summary_table))
-	se_model = summary_table["conditional:w", "Std. Error"]
+	# v1.0.7-TODO-137: see the HurdlePoisson test above.
+	se_model = sqrt(as.matrix(priv$cached_mod$vcov %||% solve(priv$cached_mod$fisher_information))[2L, 2L])
 	se_pscl = sqrt(stats::vcov(fit)["count_w", "count_w"])
 	expect_rel_close(se_model, se_pscl, 1e-3, "ZIP model SE vs pscl")
 	se_reported = priv$get_standard_error()
 	expect_true(is.finite(se_reported) && se_reported > 0)
+	expect_equal(unname(summary_table["conditional:w", "Std. Error"]), se_reported, tolerance = 1e-10)
 	expect_gt(se_reported / se_model, 0.5)
 	expect_lt(se_reported / se_model, 2)
 	expect_rel_close(summary_table["zero:w", "Value"], unname(stats::coef(fit)["zero_w"]), 1e-3, "ZIP zero-part w vs pscl")
@@ -581,8 +592,8 @@ for (class_name in count_focused_quasi_tier_classes) {
 			expect_true(inf$supports("wald"), info = class_name)
 			expect_false(inf$supports("likelihood_tests"), info = class_name)
 			expect_false(inf$supports("parametric_likelihood_bootstrap"), info = class_name)
-			expect_false(is.function(inf$compute_score_two_sided_pval), info = class_name)
-			expect_false(is.function(inf$compute_lik_ratio_two_sided_pval), info = class_name)
+			expect_false(is.function(edi_test_removed_method(inf, "compute_score_two_sided_pval")), info = class_name)
+			expect_false(is.function(edi_test_removed_method(inf, "compute_lik_ratio_two_sided_pval")), info = class_name)
 
 			est = inf$compute_estimate()
 			expect_true(is.finite(est), info = class_name)
@@ -591,12 +602,12 @@ for (class_name in count_focused_quasi_tier_classes) {
 
 			se = priv$get_standard_error()
 			expect_true(is.finite(se) && se > 0, info = class_name)
-			ci = as.numeric(inf$compute_asymp_confidence_interval(alpha = 0.05))
+			ci = as.numeric(edi_test_removed_method(inf, "compute_asymp_confidence_interval")(alpha = 0.05))
 			expect_well_formed_ci(ci, est, paste(class_name, "asymp CI"))
-			p = inf$compute_asymp_two_sided_pval(delta = 0)
+			p = edi_test_removed_method(inf, "compute_asymp_two_sided_pval")(delta = 0)
 			expect_pval(p, paste(class_name, "asymp p"))
-			expect_equal(as.numeric(inf$compute_wald_confidence_interval(alpha = 0.05)), ci, tolerance = 1e-12, info = class_name)
-			expect_equal(inf$compute_wald_two_sided_pval(delta = 0), p, tolerance = 1e-12, info = class_name)
+			expect_equal(as.numeric(edi_test_removed_method(inf, "compute_wald_confidence_interval")(alpha = 0.05)), ci, tolerance = 1e-12, info = class_name)
+			expect_equal(edi_test_removed_method(inf, "compute_wald_two_sided_pval")(delta = 0), p, tolerance = 1e-12, info = class_name)
 			df = priv$get_degrees_of_freedom()
 			crit = if (is.finite(df)) stats::qt(0.975, df = df) else stats::qnorm(0.975)
 			expect_rel_close((ci[2L] - ci[1L]) / 2, crit * se, 1e-6, paste(class_name, "Wald half-width"))
@@ -606,17 +617,17 @@ for (class_name in count_focused_quasi_tier_classes) {
 
 			inf$num_cores = 1L
 			inf$set_seed(99L)
-			boot_1 = inf$approximate_bootstrap_distribution_beta_hat_T(B = 20L, show_progress = FALSE)
+			boot_1 = edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = 20L, show_progress = FALSE)
 			inf$set_seed(99L)
-			boot_2 = inf$approximate_bootstrap_distribution_beta_hat_T(B = 20L, show_progress = FALSE)
+			boot_2 = edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = 20L, show_progress = FALSE)
 			expect_length(boot_1, 20L)
 			expect_gte(sum(is.finite(boot_1)), 17L, label = paste(class_name, "finite bootstrap draws"))
 			expect_identical(boot_1, boot_2, info = paste(class_name, "bootstrap is seed-deterministic"))
 			inf$set_seed(99L)
-			ci_boot = as.numeric(inf$compute_bootstrap_confidence_interval(alpha = 0.05, B = 20L, show_progress = FALSE))
+			ci_boot = as.numeric(edi_test_removed_method(inf, "compute_bootstrap_confidence_interval")(alpha = 0.05, B = 20L, show_progress = FALSE))
 			expect_well_formed_ci(ci_boot, est, paste(class_name, "bootstrap CI"))
 			inf$set_seed(5L)
-			p_rand = inf$compute_rand_two_sided_pval(r = 15L, show_progress = FALSE)
+			p_rand = edi_test_removed_method(inf, "compute_rand_two_sided_pval")(r = 15L, show_progress = FALSE)
 			expect_pval(p_rand, paste(class_name, "randomization p"))
 		})
 	})

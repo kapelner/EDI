@@ -103,11 +103,11 @@ prone to:
   would overflow `exp(x)` for large positive $x$ long before the true
   (finite) log-sum-exp value does; outside that range it returns the exact
   asymptotic value (`x` itself, or `exp(x)`) directly.
-- **`pnorm_fast(x)`/`fast_log_pnorm(x)`**: clamped to $[6\times10^{-16},
-  1-6\times10^{-16}]$ (respectively $[-35.05, -6.6\times10^{-16}]$ on the log
-  scale) for $|x| \ge 8$, so an extreme linear predictor cannot produce an
-  exact $0$ or $1$ probability that would later become a `-Inf`/`NaN` when
-  log-transformed or divided by downstream.
+- **`pnorm_fast(x)`**: clamped to $[6\times10^{-16}, 1-6\times10^{-16}]$
+  for $|x| \ge 8$ to protect downstream probability calculations.
+- **`fast_log_pnorm(x)`**: evaluates the lower tail in log space with a
+  Mills-ratio expansion. The upper tail uses `log1p` to retain precision
+  when the cumulative probability is close to one.
 - **`logit()`/`inv_logit()`** (`other_helpers.R`): both clamp their
   probability argument/result to
   $[\texttt{zero\_one\_logit\_clamp}, 1-\texttt{zero\_one\_logit\_clamp}]$

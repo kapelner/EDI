@@ -7,18 +7,7 @@
 SurvivalKKStratCoxIVWCSource
 }
 \description{
-Initialize KK stratified Cox IVWC inference and prepare the
-  matched/reservoir partial-likelihood components used by
-  \code{\link[EDI:InferenceSurvivalKKStratCoxPHIVWC]{InferenceSurvivalKKStratCoxPHIVWC}}.
-
-Returns the estimated treatment effect (log-hazard ratio).
-
-Uses the shared asymptotic confidence-interval contract; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-
-Compute the stratified-Cox asymptotic p-value for the
-  treatment log-hazard ratio using the fitted partial-likelihood standard
-  error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+KK stratified Cox IVWC component source
 }
 \details{
 Source list for the KK stratified Cox inverse-variance-weighted-combination (IVWC) survival component.

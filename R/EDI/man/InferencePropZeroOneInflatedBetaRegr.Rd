@@ -26,7 +26,7 @@ and does not represent.
 
 \strong{Marginal estimand.} This class composes
 \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}}
-(\code{set_estimand()}/\code{get_estimand()}/\code{get_supported_estimands()});
+(the verbs' \code{estimand} argument, \code{attr(result, "estimand")} and \code{get_supported_estimands()});
 in addition to the default \code{"conditional"} estimand described above, it
 supports \code{"marginal_mean_diff"}: the model-implied unconditional mean
 recombines all three mixture components,
@@ -40,14 +40,47 @@ w=0)]}, on the response's natural \eqn{[0,1]} scale (not the log-odds
 scale of the conditional estimand). Standard errors are delta-method,
 against the joint covariance of \eqn{[\beta, \log\phi, \gamma_0, \gamma_1]}
 already returned by \code{fast_zero_one_inflated_beta_cpp}, using a
-numerical (central-difference) gradient of \eqn{\hat\tau} — see
-\code{marginal_estimand_report.md → TODO-4} for why analytic
-differentiation was not used. This is a pure post-fit transform of the same
+numerical (central-difference) gradient of \eqn{\hat\tau}. This is a pure post-fit transform of the same
 cached maximum-likelihood fit (no refit), so only Wald-via-delta-method
 inference is available under a marginal estimand (no likelihood-ratio/
-score/gradient test — see \code{set_estimand()}'s testing-type
-interaction).
+score/gradient test via \code{edi_asymp()}).
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score at the null fit (the model with every term
+containing \eqn{W} removed, from all three parts). The null fit does not
+depend on the assignment, so it serves every redraw and each redraw is a dot
+product; the test is exact under the sharp null of no effect. Opt-in (the
+default statistic is unchanged). At \code{delta != 0} it tests the logit-shift sharp null
+\eqn{\mathrm{logit}\, Y_i(1) = \mathrm{logit}\, Y_i(0) + \delta} (DECISION-v1.1.0-TODO-300f), the one the
+default randomization CI inverts: the null fit is refit on the imputed control outcomes
+\eqn{\mathrm{expit}(\mathrm{logit}\, Y_i - \delta W_i)}, which do not depend on the assignment either; refused
+when any response is exactly 0 or 1 (no logit). Transformed responses are refused.
+Under the default conditional estimand \eqn{r_i} is the beta part's score of
+\eqn{\beta_T}: \eqn{\phi (y^*_i - \mu^*_i) \mu_i (1 - \mu_i)} for an interior
+response (as in
+\code{\link[EDI:InferencePropBetaRegr]{InferencePropBetaRegr}}) and 0 for a
+response of exactly 0 or 1 (the likelihood factorizes, so the zero/one part
+does not enter). Under \code{estimand = "marginal_mean_diff"} it is
+\eqn{r_i = (a_b / I_b) s^b_i + (s^0_i, s^1_i) I_{01}^{-1} (a_0, a_1)^\top},
+where \eqn{s^b_i}, \eqn{s^0_i = 1\{Y_i = 0\} - \pi_{0i}} and
+\eqn{s^1_i = 1\{Y_i = 1\} - \pi_{1i}} are the beta and zero/one parts'
+scores, \eqn{(a_b, a_0, a_1)} is the mean difference's gradient in the three
+treatment coefficients at the null fit, and \eqn{I_b}, \eqn{I_{01}} are the
+parts' treatment information computed without the assignment (an empty
+category, no exact 0s or no exact 1s, is left out).
+
+\strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+\eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+\eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+\code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+interval is for the logit shift \eqn{\delta} (the scale the default randomization CI reports; it is not mapped
+to the model coefficient); exact 0 or 1 responses refuse it, so the null fit there is the beta part's.
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the
@@ -73,6 +106,21 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab unknown \tab subjects \tab mixture \tab unknown \tab [SelfLiang1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab unknown \tab subjects \tab mixture \tab unknown \tab [SelfLiang1987]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferencePropZeroOneInflatedBetaRegr")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.052 (0.038 to 0.070) \tab 0.050 (0.031 to 0.068) \tab - \tab - \cr
+\code{wald} \tab 0.068 (0.000 to 0.095) \tab 0.048 (0.000 to 0.071) \tab 0.932 (0.905 to 1.000) \tab 0.952 (0.929 to 1.000) \cr
+\code{score} \tab 0.076 (0.000 to 0.106) \tab 0.046 (0.000 to 0.071) \tab 0.924 (0.894 to 1.000) \tab 0.952 (0.929 to 1.000) \cr
+\code{lik_ratio} \tab 0.065 (0.000 to 0.091) \tab 0.046 (0.000 to 0.070) \tab 0.935 (0.909 to 1.000) \tab 0.954 (0.930 to 1.000) \cr
+\code{gradient} \tab 0.060 (0.000 to 0.085) \tab 0.047 (0.000 to 0.070) \tab 0.940 (0.915 to 1.000) \tab 0.953 (0.930 to 1.000)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with order \emph{unknown}: no rate is known for this class and procedure, so none is
@@ -81,8 +129,15 @@ excess of unquantified size.
 
 Regularity \emph{mixture}: the mixing probability can sit on the boundary and the information can be singular.
 
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
+
 The procedure list is by declared capability; an object can still report a procedure
-(for example a Bartlett correction) as unavailable through \code{get_supported_testing_types()}.
+(for example a Bartlett correction) as unavailable through \code{get_supported_values("asymp", "test")}.
 
 Design-specific differences from the table:
 \itemize{
@@ -158,23 +213,23 @@ Ospina, R., and Ferrari, S. L. P. (2010). "Inflated beta
   \itemize{
     \item \href{#method-InferencePropZeroOneInflatedBetaRegr-initialize}{\code{InferencePropZeroOneInflatedBetaRegr$new()}}
     \item \href{#method-InferencePropZeroOneInflatedBetaRegr-compute_estimate}{\code{InferencePropZeroOneInflatedBetaRegr$compute_estimate()}}
-    \item \href{#method-InferencePropZeroOneInflatedBetaRegr-compute_asymp_confidence_interval}{\code{InferencePropZeroOneInflatedBetaRegr$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferencePropZeroOneInflatedBetaRegr-compute_asymp_two_sided_pval}{\code{InferencePropZeroOneInflatedBetaRegr$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferencePropZeroOneInflatedBetaRegr-compute_estimate_with_bootstrap_weights}{\code{InferencePropZeroOneInflatedBetaRegr$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferencePropZeroOneInflatedBetaRegr-clone}{\code{InferencePropZeroOneInflatedBetaRegr$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -182,14 +237,47 @@ Ospina, R., and Ferrari, S. L. P. (2010). "Inflated beta
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsympLik</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_source_used'><code>InferenceAsympLik$get_information_source_used()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceMarginalEstimand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceMarginalEstimand.html#method-InferenceMarginalEstimand-get_supported_estimands'><code>InferenceMarginalEstimand$get_supported_estimands()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_diagnostics()</code></a></li>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_estimate_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_estimate_diagnostics()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
@@ -230,6 +318,9 @@ otherwise \code{~ .}, meaning treatment plus all available covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -243,8 +334,8 @@ otherwise \code{~ .}, meaning treatment plus all available covariates.}
   treatment log-odds-ratio from the beta mean submodel \strong{conditional
   on the interior \eqn{(0,1)} component} — see
   \code{\link[EDI:InferencePropZeroOneInflatedBetaRegr]{InferencePropZeroOneInflatedBetaRegr}}'s
-  estimand caveat. Under \code{estimand = "marginal_mean_diff"} (set via
-  \code{set_estimand()}), returns the g-computation marginal mean
+  estimand caveat. Under \code{estimand = "marginal_mean_diff"} (given by
+  the call's \code{estimand} argument), returns the g-computation marginal mean
   difference instead — see the class-level \code{@details} for the
   formula. The underlying model fit is identical either way (a pure
   post-fit transform of the same cached fit, no refit).
@@ -262,58 +353,10 @@ paths.}
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferencePropZeroOneInflatedBetaRegr-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferencePropZeroOneInflatedBetaRegr-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferencePropZeroOneInflatedBetaRegr$compute_asymp_confidence_interval()}}{
-  Wald confidence interval, dispatched by
-  \code{testing_type} for the conditional estimand (score/gradient/
-  likelihood-ratio/Bartlett available; see
-  \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}); under a
-  marginal estimand \code{testing_type} is always \code{"wald"} (the
-  only value \code{set_estimand()} permits there), so this always
-  resolves to the delta-method interval. Calls
-  \code{self$compute_estimate()} first (not
-  \code{private$shared()} directly) so the estimand-aware cache is
-  always current regardless of call order.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferencePropZeroOneInflatedBetaRegr$compute_asymp_confidence_interval(
-  alpha = 0.05
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Two-sided miscoverage rate; the returned interval
-targets \code{1 - alpha} coverage.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferencePropZeroOneInflatedBetaRegr-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferencePropZeroOneInflatedBetaRegr-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferencePropZeroOneInflatedBetaRegr$compute_asymp_two_sided_pval()}}{
-  Wald two-sided p-value, dispatched by \code{testing_type}
-  exactly as \code{compute_asymp_confidence_interval()}; see that
-  method's description for the marginal-estimand always-Wald note.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferencePropZeroOneInflatedBetaRegr$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment-effect value under the current estimand
-(conditional log-odds-ratio, or marginal mean difference).}
-    }
-    \if{html}{\out{</div>}}
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar on this class's estimand
+  scale (see Details), or \code{NA_real_} when it cannot be estimated. The value is
+  cached on the object for the other inference methods.
   }
 }
 
@@ -324,12 +367,15 @@ targets \code{1 - alpha} coverage.}
   Weighted refit for the bootstrap contract. The
   subject/block-level weights (Bayesian-bootstrap or
   nonparametric-bootstrap draw weights) are expanded to row level via
-  \code{private$expand_subject_or_block_weights_to_row_weights()}. This is
-  \emph{not} a weighted joint maximum-likelihood fit of the
-  zero/one-inflated beta model; the parts are refit separately:
+  \code{private$expand_subject_or_block_weights_to_row_weights()}. The
+  zero/one-inflated beta likelihood factorizes into a three-category
+  multinomial part (zero / one / interior) and a beta part on the interior
+  rows, so the parts are refit separately:
   \itemize{
-    \item two weighted logistic regressions, of \eqn{1(y = 0)} and of
-      \eqn{1(y = 1)}, on the zero/one design matrix;
+    \item one weighted multinomial logit of the category (zero, one,
+      interior) on the zero/one design matrix, with the interior as the
+      reference category: the same softmax parameterization the joint fit
+      uses;
     \item a weighted \code{betareg::betareg()} fit on the interior rows
       \eqn{0 < y < 1} only. If \pkg{betareg} is not installed, the fit
       errors, or its treatment coefficient is not finite, it falls back to
@@ -340,9 +386,10 @@ targets \code{1 - alpha} coverage.}
   coefficient of that interior-row fit, a log-odds-ratio
   \eqn{\hat\beta_T^{(w)}}. Under \code{estimand = "marginal_mean_diff"} it
   returns the g-computation marginal mean difference built from the
-  three reweighted fits (when both logistic fits succeed). Because the
-  parts are fit separately, even unit weights do not reproduce the joint
-  MLE that \code{compute_estimate()} returns (see v1.2.0-TODO-250).
+  reweighted fits (when the multinomial fit succeeds). With unit weights
+  and the \pkg{betareg} interior fit, this reproduces (to optimizer
+  tolerance) the joint MLE that \code{compute_estimate()} returns; the
+  least-squares fallback does not.
   No standard error is computed; returns \code{NA_real_} when there are
   no interior rows or every fit fails.
   \subsection{Usage}{
@@ -360,6 +407,12 @@ targets \code{1 - alpha} coverage.}
       \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The reweighted treatment effect, a numeric scalar: the interior-row beta-regression
+  log-odds-ratio under the default conditional estimand, or the g-computation marginal mean difference
+  under \code{estimand = "marginal_mean_diff"}. \code{NA_real_} when there are no interior rows
+  (\eqn{0 < y < 1}) or every fit fails. No standard error is computed.
   }
 }
 

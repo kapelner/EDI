@@ -544,6 +544,9 @@ edi::ResultMap fast_zero_one_inflated_beta_result_internal(
 	}
 
 	Eigen::MatrixXd neg_observed_information = -observed_information;
+	// DECISION-v1.1.0-TODO-306: the expected (Fisher) information for the score test and score CI;
+	// `fisher_information` / `vcov` stay on the observed information (Wald SEs unchanged).
+	Eigen::MatrixXd expected_information = fun.expected_hessian(params);
 	return edi::ResultMap()
 		.set("b", params.head(p))
 		.set("log_phi", params[p])
@@ -561,6 +564,7 @@ edi::ResultMap fast_zero_one_inflated_beta_result_internal(
 		.set("fisher_information", observed_information)
 		.set("information", observed_information)
 		.set("information_type", std::string("observed"))
+		.set("expected_information", expected_information)
 		.set("hessian", neg_observed_information);
 }
 

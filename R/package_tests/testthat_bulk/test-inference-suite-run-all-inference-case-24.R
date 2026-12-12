@@ -19,7 +19,7 @@ test_that("run_all_inference: pdf = TRUE writes a multi-page PDF", {
 	null_dev = grDevices::pdf(NULL)
 	on.exit({ grDevices::dev.off(); setwd(old_wd); unlink(tmp_dir, recursive = TRUE) }, add = TRUE)
 	capture.output({
-		res <- suite$run_all_inference(screen = TRUE, plots = TRUE, pdf = TRUE, compute_conf_intervals = TRUE, output_dir = tmp_dir)
+		res <- suite$run_all_inference(screen = TRUE, plots = TRUE, pdf = TRUE, output_dir = tmp_dir)
 	})
 
 	expect_true(!is.null(res$files$pdf))

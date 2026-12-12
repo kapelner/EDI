@@ -10,21 +10,19 @@ ordinal responses under a KK matching-on-the-fly design:
 w_i + x_i^\top \gamma) - b_{g(i)}}, for cutpoints \eqn{\alpha_1 < \cdots <
 \alpha_{K-1}}, treatment indicator \eqn{w_i}, covariates \eqn{x_i}, and a
 matched-pair random intercept \eqn{b_g \sim N(0, \sigma_b^2)} that is
-integrated out of the marginal likelihood (either by adaptive Gauss-Hermite
-quadrature when \code{use_rcpp = TRUE}, the default; see
-\code{\link{fast_ordinal_glmm_cpp}} for the quadrature order and optimizer
-details, or by \pkg{glmmTMB}'s Laplace approximation when \code{use_rcpp =
-FALSE}). \eqn{g(i)} is subject \eqn{i}'s matched-pair group id; reservoir
+integrated out of the marginal likelihood by adaptive Gauss-Hermite
+quadrature. The default native implementation is documented in
+\code{\link{fast_ordinal_glmm_cpp}}. Setting \code{use_rcpp = FALSE}
+uses \code{ordinal::clmm()} with 20 quadrature points. \eqn{g(i)} is
+subject \eqn{i}'s matched-pair group id; reservoir
 (unmatched) subjects each get their own singleton group, contributing no
 within-group correlation but still entering the joint likelihood. The
 treatment coefficient \eqn{\beta_T} is a log-odds-ratio: \eqn{\exp(\beta_T)}
 is the (conditional-on-\eqn{b_g}) odds ratio of being at or above any given
 response category. \code{likelihood_tier = "full"}: likelihood-ratio, score,
 Wald, and gradient tests are available when \code{use_rcpp = TRUE} and the
-fit converges; \code{use_rcpp = FALSE} disables likelihood-test support
-(\code{private$supports_likelihood_tests()} returns \code{FALSE}) because
-\pkg{glmmTMB}'s Laplace-approximate likelihood is not wired into this
-package's score/gradient/LR machinery. Validity requires the random-intercept
+fit converges. The R backend supports Wald inference.
+Validity requires the random-intercept
 structure to correctly capture the design's matching dependence, proportional
 odds (the treatment/covariate effect is constant across cutpoints), and
 correct specification of the fixed-effects formula.
@@ -39,6 +37,35 @@ same data, and the correct choice depends on whether a
 subject-specific/conditional or population-averaged/marginal treatment
 effect is of interest.
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+every term containing \eqn{W} removed, on the design's pairs, each reservoir
+unit its own group). The null fit does not depend on the assignment, so it
+serves every redraw and each redraw is a dot product; the test is exact under
+the sharp null of no effect. Opt-in (the default statistic is unchanged).
+p-values at \code{delta = 0} only, so \code{delta != 0} and transformed
+responses are refused.
+Here \eqn{r_i} is the posterior mean, over unit \eqn{i}'s pair random
+intercept, of \eqn{\partial \log P(Y_i = y_i \mid \eta_i + b) / \partial \eta_i}
+at the null cumulative-logit GLMM fit, as for the KK CLMM logit class.
+The null fit is computed in C++ (the package's own kernels, never
+glmmTMB / geepack) and polished to a stationary point; when it is not
+available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
+Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+approximate for KK21stepwise exactly as the default statistic is). On a KK21
+replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+\code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+matching cutoff's own random draws, never on the assignment, so scores built on
+the observed pairs serve every replayed assignment (the replays' own pairings are
+ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+replay designs are refused (their weights regress on \code{w}, so their pairs
+depend on the assignment).
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the
@@ -64,6 +91,21 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab unknown \tab pairs + reservoir \tab variance component \tab unknown \tab [SelfLiang1987], [StramLee1994] \cr
 \code{rand_bootstrap} \tab asymptotic \tab unknown \tab pairs + reservoir \tab variance component \tab unknown \tab [SelfLiang1987], [StramLee1994]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+991 to 4,993 replicates per cell. Each entry is the median (and range) over the 8 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceOrdinalKKGLMM")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.049 (0.039 to 0.061) \tab 0.052 (0.046 to 0.065) \tab - \tab - \cr
+\code{wald} \tab 0.049 (0.030 to 0.060) \tab 0.048 (0.046 to 0.062) \tab 0.951 (0.940 to 0.970) \tab 0.952 (0.938 to 0.954) \cr
+\code{score} \tab 0.059 (0.039 to 0.077) \tab 0.048 (0.046 to 0.062) \tab 0.942 (0.925 to 0.961) \tab 0.952 (0.938 to 0.954) \cr
+\code{lik_ratio} \tab 0.067 (0.043 to 0.079) \tab 0.048 (0.046 to 0.063) \tab 0.936 (0.928 to 0.957) \tab 0.952 (0.937 to 0.954) \cr
+\code{gradient} \tab 0.072 (0.048 to 0.081) \tab 0.048 (0.046 to 0.063) \tab 0.931 (0.924 to 0.952) \tab 0.952 (0.937 to 0.954)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with order \emph{unknown}: no rate is known for this class and procedure, so none is
@@ -72,8 +114,15 @@ excess of unquantified size.
 
 Regularity \emph{variance component}: a random-effect variance near zero is a non-standard limit that affects the standard tests.
 
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
+
 The procedure list is by declared capability; an object can still report a procedure
-(for example a Bartlett correction) as unavailable through \code{get_supported_testing_types()}.
+(for example a Bartlett correction) as unavailable through \code{get_supported_values("asymp", "test")}.
 }
 
 \examples{
@@ -124,23 +173,23 @@ Comparable Python API:
   \itemize{
     \item \href{#method-InferenceOrdinalKKGLMM-initialize}{\code{InferenceOrdinalKKGLMM$new()}}
     \item \href{#method-InferenceOrdinalKKGLMM-compute_estimate}{\code{InferenceOrdinalKKGLMM$compute_estimate()}}
-    \item \href{#method-InferenceOrdinalKKGLMM-compute_asymp_confidence_interval}{\code{InferenceOrdinalKKGLMM$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceOrdinalKKGLMM-compute_asymp_two_sided_pval}{\code{InferenceOrdinalKKGLMM$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferenceOrdinalKKGLMM-compute_estimate_with_bootstrap_weights}{\code{InferenceOrdinalKKGLMM$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceOrdinalKKGLMM-clone}{\code{InferenceOrdinalKKGLMM$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -148,14 +197,43 @@ Comparable Python API:
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsympLik</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_source_used'><code>InferenceAsympLik$get_information_source_used()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_diagnostics()</code></a></li>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_estimate_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_estimate_diagnostics()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
@@ -187,11 +265,15 @@ Comparable Python API:
 the formula from the design object is used and its pre-computed design matrix is
 reused. If a formula is provided, a new design matrix is constructed from the
 design's imputed covariates.}
-      \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), use internal Rcpp.}
+      \item{\code{use_rcpp}}{Logical. Use the native fit by default. If \code{FALSE},
+use \code{ordinal::clmm()}.}
       \item{\code{verbose}}{Whether to print progress messages.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A new object of this class.
   }
 }
 
@@ -200,14 +282,12 @@ design's imputed covariates.}
 \if{latex}{\out{\hypertarget{method-InferenceOrdinalKKGLMM-compute_estimate}{}}}
 \subsection{\code{InferenceOrdinalKKGLMM$compute_estimate()}}{
   Fits the cumulative-logit random-intercept mixed model by
-  (adaptive-Gauss-Hermite- or Laplace-)approximate maximum likelihood and
+  adaptive Gauss-Hermite quadrature and
   returns \eqn{\hat\beta_T}, the estimated treatment log-odds-ratio,
-  conditional on the matched-pair random intercept. Caches the fitted
-  model object, full parameter vector, and (when \code{estimate_only =
-  FALSE}) the standard error and degrees of freedom for reuse by
-  \code{compute_asymp_confidence_interval()},
-  \code{compute_asymp_two_sided_pval()}, and likelihood-test methods; a
-  fit that fails the kernel's projected-gradient convergence check,
+  conditional on the matched-pair random intercept. Both backends cache
+  the estimate and, when requested, the Wald standard error. The native
+  backend also caches the fitted model and full parameter vector for
+  likelihood tests. A native fit that fails the projected-gradient convergence check,
   produces non-finite parameters, reaches the upper random-effect variance
   boundary, exceeds \code{private$max_abs_reasonable_coef}, or lacks a
   finite positive treatment-coefficient variance is cached as nonestimable
@@ -234,54 +314,9 @@ replicate.}
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceOrdinalKKGLMM-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceOrdinalKKGLMM-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceOrdinalKKGLMM$compute_asymp_confidence_interval()}}{
-  Wald confidence interval for \eqn{\beta_T} using the fitted
-  model's standard error and degrees of freedom; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-  \eqn{\hat\beta_T \pm t_{\alpha/2, df} \cdot \widehat{se}(\hat\beta_T)}
-  (or z-based when \code{df = Inf}) contract. Fits the model first if not
-  already cached.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceOrdinalKKGLMM$compute_asymp_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Two-sided miscoverage rate; the returned interval targets
-\code{1 - alpha} coverage.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceOrdinalKKGLMM-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceOrdinalKKGLMM-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceOrdinalKKGLMM$compute_asymp_two_sided_pval()}}{
-  Two-sided Wald test of \eqn{H_0: \beta_T = \code{delta}}
-  against \eqn{H_1: \beta_T \ne \code{delta}}, using the fitted model's
-  standard error and degrees of freedom; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-  \eqn{t}/\eqn{z} test contract. Fits the model first if not already
-  cached.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceOrdinalKKGLMM$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Treatment log-odds-ratio value under the null hypothesis.}
-    }
-    \if{html}{\out{</div>}}
+  \subsection{Returns}{
+    The treatment log-odds-ratio estimate \eqn{\hat\beta_T} from the ordinal random-intercept model, a numeric scalar, or \code{NA_real_} when it cannot be estimated.
+  The value is cached on the object.
   }
 }
 
@@ -320,6 +355,11 @@ bootstrap weights.}
 estimate.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
   }
 }
 

@@ -28,8 +28,10 @@
 # assignment + null responses; set.seed(seed + 10^7) -> B = 101 materialized
 # assignments from the class's own generate_rand_bootstrap_draws() (a private
 # method, reached through the R6 enclosure); the SAME draws feed
-#   percentile: compute_rand_bootstrap_two_sided_pval(type = "percentile", rand_bootstrap_draws = draws)
-#   smoothed:   set.seed(seed + 2*10^7); compute_rand_bootstrap_two_sided_pval(type = "smoothed", rand_bootstrap_draws = draws)
+#   percentile: compute_pval(procedure = edi_rand_bootstrap(type = "percentile", seed = seed + 10^7))
+#   smoothed:   compute_pval(procedure = edi_rand_bootstrap(type = "smoothed", seed = seed + 10^7))
+# (v1.1.0-TODO-299: the spec seed replaces the shared rand_bootstrap_draws; the historical runs used
+# 1.0.x methods with the materialized draws and set.seed(seed + 2*10^7) before the smoothed call)
 # (the smoothed call adds its own kernel noise, bandwidth sd(y)/sqrt(n), from that seed).
 # Cases are drawn per cell until both variants have >= --target-finite finite
 # p-values (default 500; the plan's ">= 500 estimable" reading of #20) or
@@ -124,7 +126,7 @@ todo18_guard_check <- function() {
 			for (t in seq_len(n)) des$add_one_subject_to_experiment_and_assign(X[t, , drop = FALSE])
 			des$add_all_subject_responses(spec$y())
 			inf <- get(spec$cls, envir = asNamespace("EDI"))$new(des, verbose = FALSE)
-			v <- inf$compute_rand_bootstrap_two_sided_pval(B = 11, type = "smoothed", show_progress = FALSE)
+			v <- inf$compute_pval(procedure = edi_rand_bootstrap(B = 11, type = "smoothed"), control = edi_control(show_progress = FALSE))
 			list(rejected = FALSE, message = paste("returned", format(v)))
 		}, error = function(e) list(rejected = TRUE, message = conditionMessage(e)))
 		out[[length(out) + 1L]] <- data.frame(response_type = spec$rt, class = spec$cls, smoothed_rejected = res$rejected,
@@ -213,9 +215,10 @@ main <- function(args) {
 			stage <- function() calib_clean_msg(tryCatch(s$inf$get_nonestimable_reason(), error = function(e) NA_character_))
 			for (m in c("percentile", "smoothed")) {
 				r <- calib_eval(function() {
-					if (m == "smoothed") set.seed(seed + 20000000L)
-					s$inf$compute_rand_bootstrap_two_sided_pval(B = B, rand_bootstrap_draws = s$draws, type = m,
-						show_progress = FALSE)
+					# v1.1.0-TODO-299: rand_bootstrap_draws is gone; both variants take the same spec seed, so they
+					# share the B assignments (the memo keys draws on spec and seed).
+					s$inf$compute_pval(procedure = edi_rand_bootstrap(B = B, type = m, seed = seed + 10000000L),
+						control = edi_control(show_progress = FALSE))
 				}, is_ok = function(v) length(v) == 1L && is.finite(v) && v >= 0 && v <= 1, timeout_sec = timeout)
 				p <- calib_num(r$value)
 				if (r$status == "ok") fin[[m]] <- fin[[m]] + 1L

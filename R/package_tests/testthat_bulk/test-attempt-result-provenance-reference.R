@@ -1,6 +1,9 @@
 library(testthat)
 library(EDI)
 
+# v1.1.0-TODO-299 Phase 4: function_run labels are procedure labels (compute_pval:randomization, ...), see
+# package_tests/unified_api_csv_value_rename_map.csv.
+
 source(testthat::test_path("..", "comprehensive_run_provenance.R"), local = TRUE)
 source(testthat::test_path("..", "validate_todo23_attempt_reconciliation.R"), local = TRUE)
 source(testthat::test_path("..", "validate_todo14_candidate.R"), local = TRUE)
@@ -15,7 +18,7 @@ test_that("TODO-14 post-run validation binds exact results, attempt lifecycle, v
 		rep = c(1L, 1L), beta_T = c(0, 0.5), dataset = c("diamonds", "cars"),
 		response_type = "survival", design = "KK21stepwise",
 		inference_class = rep(.todo14_expected_classes[1L], 2L),
-		function_run = c("compute_rand_two_sided_pval", "compute_rand_confidence_interval"),
+		function_run = c("compute_pval:randomization", "compute_ci:randomization"),
 		stringsAsFactors = FALSE
 	)
 	manifest$id <- .todo14_build_id(manifest)
@@ -23,7 +26,7 @@ test_that("TODO-14 post-run validation binds exact results, attempt lifecycle, v
 		rep = c(1L, 1L, 1L), beta_T = c(0.5, 0.5, 0.5), dataset = c("airquality", "boston", "fuel"),
 		response_type = "survival", design = "KK21stepwise",
 		inference_class = rep(.todo14_expected_classes[1L], 3L),
-		function_run = c("compute_rand_two_sided_pval", "compute_rand_confidence_interval", "compute_rand_two_sided_pval(delta=0.5)"),
+		function_run = c("compute_pval:randomization", "compute_ci:randomization", "compute_pval:randomization(delta=0.5)"),
 		stringsAsFactors = FALSE
 	)
 	skipped_candidates$id <- .todo14_build_id(skipped_candidates)
@@ -254,7 +257,7 @@ test_that("TODO-14 attempt reconciliation maps approved setup skips and nothing 
 	attempted <- data.frame(
 		rep = 1L, beta_T = 0.5, dataset = "pte_example", response_type = "survival",
 		design = "FixedBinaryMatch", inference_class = .todo14_expected_classes[2L],
-		function_run = "compute_rand_two_sided_pval", stringsAsFactors = FALSE
+		function_run = "compute_pval:randomization", stringsAsFactors = FALSE
 	)
 	attempted$id <- .todo14_build_id(attempted)
 	candidate_manifest <- rbind(attempted, approved[names(attempted)])

@@ -42,10 +42,26 @@ test_that("edi_tuning_verify_optimizer_deviation() confirms a real from==to comp
 })
 
 test_that("edi_tuning_verify_parallel_deviation() compares the point estimate, not the resampling CI, and passes for a real family", {
-	dev = list(class = "InferenceCountPoisson", response_type = "count", crossover_n = 40L)
+	dev = list(class = "InferenceCountPoisson", response_type = "count", crossover_n = 40L, num_cores = 2L)
 	v = edi_tuning_verify_parallel_deviation(dev)
 	expect_true(v$agree)
 	expect_true(is.finite(v$value_from) && is.finite(v$value_to))
+})
+
+test_that("the parallel check detects a core-dependent estimate and restores the core count", {
+	dev = list(class = "InferenceCountPoisson", response_type = "count", crossover_n = 40L, num_cores = 2L)
+	cores = 4L
+	with_stub("get_num_cores", function() cores,
+		with_stub("set_num_cores", function(num_cores, force_mirai = FALSE) cores <<- num_cores,
+			with_stub("InferenceCountPoisson", list(new = function(des) {
+				# `cores`, not get_num_cores(): with_stub() replaces only the namespace binding, and a
+				# test run against the attached package would find the real, unstubbed export.
+				list(compute_estimate = function(estimate_only) cores)
+			}), {
+				v = edi_tuning_verify_parallel_deviation(dev)
+				expect_identical(v, list(agree = FALSE, value_from = 1, value_to = 2))
+				expect_identical(cores, 4L)
+			})))
 })
 
 test_that("edi_tuning_verify_warm_start_deviation() resets the RNG identically before each side and confirms a real from==to comparison", {

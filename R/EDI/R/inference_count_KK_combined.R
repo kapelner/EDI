@@ -33,7 +33,7 @@
 #' that is larger, so the Wald standard error is the larger of the two (on
 #' three simulated n = 60 KK14 fits 9\% to 26\% above the model value). The same
 #' standard error is used by every Wald interval and p-value
-#' (\code{compute_asymp_*()} and \code{compute_wald_*()}) and by
+#' (\code{compute_ci()}/\code{compute_pval()} with \code{edi_wald()}) and by
 #' \code{InferenceSuite}'s \code{se} column.
 #'
 #' \strong{Assumptions.} Count response modeled as conditionally Poisson given
@@ -60,6 +60,43 @@
 #' inf = InferenceCountKKGLMM$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed, on the design's pairs, each reservoir
+#' unit its own group). The null fit does not depend on the assignment, so it
+#' serves every redraw and each redraw is a dot product; the test is exact under
+#' the sharp null of no effect. Opt-in (the default statistic is unchanged).
+#' At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) = \mathrm{round}(Y_i(0) e^{\delta})}
+#' (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts: the null fit is refit on the
+#' imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units). This null is
+#' \strong{approximate}: rounding is not invertible and zero counts never move under a multiplicative shift, so
+#' with many zeros it is a poor model of a rate change. Transformed responses are refused.
+#' Here \eqn{r_i} is the posterior mean, over unit \eqn{i}'s pair random
+#' intercept, of \eqn{y_i - \exp(\eta_i + b)} at the null Poisson GLMM fit
+#' (60-node Gauss-Hermite rule, as the class's kernel).
+#' The null fit is computed in C++ (the package's own kernels, never
+#' glmmTMB / geepack) and polished to a stationary point; when it is not
+#' available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
+#' Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+#' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+#' approximate for KK21stepwise exactly as the default statistic is). On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' interval is for the log rate ratio \eqn{\delta} and is approximate, as the null is (through the rounding the
+#' p-value is a step function of \eqn{\delta}).
 #' @eval rd_small_sample_section("InferenceCountKKGLMM")
 #' @export
 InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
@@ -77,17 +114,6 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 	),
 	metadata = list(likelihood_tier = "full"),
 	public = list(
-		# Pinned from InferenceRand -- same flattened-super$ rationale as
-		# every other count KK migration this stretch.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
-		# Generic-`self$`-aliased overrides for the two compute_lik_ratio_*
-		# methods below, whose bodies call `super$...()` under the old R6
-		# ladder (reaching InferenceAsympLik's generic dispatch, now the
-		# LikelihoodTests component) -- same pattern as
-		# CountKKHurdlePoissonOneLikLikelihoodSource/
-		# CountKKCondPoissonOneLikLikelihoodSource earlier this stretch.
-		compute_lik_ratio_confidence_interval_generic = InferenceAsympLik$public_methods$compute_lik_ratio_confidence_interval,
-		compute_lik_ratio_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_lik_ratio_two_sided_pval,
 		#' @description Initialize a KK Poisson-GLMM inference object for a matched-pair KK
 		#'   design with a count response and prepare the matched-pair random-intercept
 		#'   likelihood machinery; see the class topic for the model.
@@ -103,6 +129,7 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		#'   \code{NULL} (default), an algorithm is dispatched via the package's optimizer policy.
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart starting values for the optimizer.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
@@ -122,6 +149,8 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		#' @return Numeric scalar: the treatment coefficient on the log-rate (link) scale, i.e.
 		#'   \eqn{\exp(\hat\beta_T)} is a rate ratio.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -156,91 +185,20 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 			private$cached_values$df = Inf
 			private$cached_values$summary_table = NULL
 			private$cached_values$beta_hat_T
-		},
-		#' @description Wald confidence interval for the treatment log-rate coefficient:
-		#'   \eqn{\hat\beta_T \pm t_{1-\alpha/2,\,df}\cdot \hat{se}(\hat\beta_T)}, using the
-		#'   Wald standard error described in the class details (the larger of the
-		#'   model-based and delete-one jackknife standard errors). See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared contract.
-		#' @param alpha The confidence level in the computed confidence interval is 1 -
-		#'   \code{alpha}. The default is 0.05.
-		#' @return A length-2 numeric vector \code{c(lower, upper)} on the log-rate scale.
-		compute_wald_confidence_interval = function(alpha = 0.05){
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Two-sided Wald p-value for \eqn{H_0: \beta_T = \code{delta}} vs.
-		#'   \eqn{H_1: \beta_T \neq \code{delta}}, using the Wald standard error described in
-		#'   the class details (the larger of the model-based and delete-one jackknife
-		#'   standard errors).
-		#' @param delta The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
-		#'   any treatment effect at all.
-		#' @return Numeric scalar p-value in \eqn{[0, 1]}.
-		compute_wald_two_sided_pval = function(delta = 0){
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-		},
-		#' @description Likelihood-ratio confidence interval for the treatment log-rate
-		#'   coefficient, inverting the GLMM's profile likelihood-ratio test against
-		#'   \eqn{\chi^2_1}.
-		#' @param alpha The confidence level in the computed confidence interval is 1 -
-		#'   \code{alpha}. The default is 0.05.
-		#' @return A length-2 numeric vector \code{c(lower, upper)} on the log-rate scale.
-		compute_lik_ratio_confidence_interval = function(alpha = 0.05){
-			self$compute_lik_ratio_confidence_interval_generic(alpha = alpha)
-		},
-		#' @description Two-sided likelihood-ratio p-value for \eqn{H_0: \beta_T = \code{delta}},
-		#'   from the GLMM's profile likelihood-ratio test referred to \eqn{\chi^2_1}.
-		#' @param delta The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
-		#'   any treatment effect at all.
-		#' @return Numeric scalar p-value in \eqn{[0, 1]}.
-		compute_lik_ratio_two_sided_pval = function(delta = 0){
-			self$compute_lik_ratio_two_sided_pval_generic(delta = delta)
-		},
-		#' @description Asymptotic confidence interval, dispatching on
-		#'   \code{self$get_testing_type()} to \code{compute_wald_confidence_interval()},
-		#'   \code{compute_lik_ratio_confidence_interval()}, or the score or gradient test
-		#'   inversion; any other testing type is an error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#'   testing-type dispatch contract.
-		#' @param alpha The confidence level in the computed confidence interval is 1 -
-		#'   \code{alpha}. The default is 0.05.
-		#' @return A length-2 numeric vector \code{c(lower, upper)} on the log-rate scale.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			# TODO-121 / TODO-171: score, gradient and lik_ratio are the model's own
-			# tests, as in the sibling KK GLMM classes (no max with the Wald result).
-			switch(
-				self$get_testing_type(),
-				wald = self$compute_wald_confidence_interval(alpha = alpha),
-				lik_ratio = self$compute_lik_ratio_confidence_interval(alpha = alpha),
-				score = private$compute_score_confidence_interval_impl(alpha),
-				gradient = private$compute_gradient_confidence_interval_impl(alpha),
-				# v1.0.6-TODO-327: listed by get_supported_testing_types() but used to
-				# fall through to the stop() below.
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
-				stop("Unsupported testing_type for ", class(self)[1L], ": ", self$get_testing_type())
-			)
-		},
-		#' @description Asymptotic two-sided p-value, dispatching on
-		#'   \code{self$get_testing_type()} to \code{compute_wald_two_sided_pval()},
-		#'   \code{compute_lik_ratio_two_sided_pval()}, or the score or gradient test; any
-		#'   other testing type is an error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#'   testing-type dispatch contract.
-		#' @param delta The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
-		#'   any treatment effect at all.
-		#' @return Numeric scalar p-value in \eqn{[0, 1]}.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			switch(
-				self$get_testing_type(),
-				wald = self$compute_wald_two_sided_pval(delta = delta),
-				lik_ratio = self$compute_lik_ratio_two_sided_pval(delta = delta),
-				score = private$compute_score_two_sided_pval_impl(delta),
-				gradient = private$compute_gradient_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
-				stop("Unsupported testing_type for ", class(self)[1L], ": ", self$get_testing_type())
-			)
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-9): the score randomization statistic's null
+		# scores, the Poisson random-intercept GLMM on the null design (kk_poisson_glmm_rand_score_residuals()).
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, "kk_poisson_glmm", function() kk_poisson_glmm_rand_score_residuals(private), delta),
+		# Generic-`self$`-aliased overrides for the two compute_lik_ratio_*
+		# methods below, whose bodies call `super$...()` under the old R6
+		# ladder (reaching InferenceAsympLik's generic dispatch, now the
+		# LikelihoodTests component) -- same pattern as
+		# CountKKHurdlePoissonOneLikLikelihoodSource/
+		# CountKKCondPoissonOneLikLikelihoodSource earlier this stretch.
+		compute_lik_ratio_confidence_interval_generic = InferenceAsympLik$private_methods$compute_lik_ratio_confidence_interval_private,
+		compute_lik_ratio_two_sided_pval_generic = InferenceAsympLik$private_methods$compute_lik_ratio_two_sided_pval_private,
 		use_rcpp = TRUE,
 		cached_vc_params = NULL,
 		glmm_response_type = function() "count",
@@ -257,13 +215,7 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 			if (!isTRUE(private$use_rcpp)) {
 				return(private$compute_weighted_glmm_bootstrap_estimate_generic(row_weights))
 			}
-			m_vec = private$m
-			if (is.null(m_vec)) m_vec = rep(NA_integer_, private$n)
-			m_vec[is.na(m_vec)] = 0L
-			group_id = m_vec
-			reservoir_idx = which(group_id == 0L)
-			if (length(reservoir_idx) > 0L)
-				group_id[reservoir_idx] = max(group_id) + seq_along(reservoir_idx)
+			group_id = kk_glmm_group_ids(private$m, private$n)
 			# drop rows with zero or non-finite weight
 			ok = is.finite(row_weights) & row_weights > 0 & is.finite(as.numeric(private$y))
 			if (!any(ok)) return(NA_real_)
@@ -315,26 +267,18 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 			if (isTRUE(private$use_rcpp)) c("wald", "score", "lik_ratio", "gradient") else "wald"
 		},
 		shared = function(estimate_only = FALSE){
-			if (private$use_rcpp) {
-				private$shared_rcpp(estimate_only)
-			} else {
-				private$shared_glmm_tmb(estimate_only)
+			fit_kk_glmm(private, estimate_only)
+			if (!estimate_only) {
+				.inflate_kk_onelik_standard_error_with_jackknife(private, self)
+				# v1.0.7-TODO-137: the glmmTMB (use_rcpp = FALSE) summary table carries
+				# glmmTMB's model SE; show the Wald SE (the larger of model and
+				# jackknife) in its treatment row so get_summary() matches the Wald CI.
+				kk_glmm_sync_summary_treatment_se(private)
 			}
-			if (!estimate_only) .inflate_kk_onelik_standard_error_with_jackknife(private, self)
 		},
 		shared_rcpp = function(estimate_only = FALSE){
-			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
-			if (!estimate_only && !is.null(private$cached_values$s_beta_hat_T)) return(invisible(NULL))
-			private$clear_nonestimable_state()
-			private$cached_mod = NULL
-			private$cached_values$likelihood_test_context = NULL
-			m_vec = private$m
-			if (is.null(m_vec)) m_vec = rep(NA_integer_, private$n)
-			m_vec[is.na(m_vec)] = 0L
-			group_id = m_vec
-			reservoir_idx = which(group_id == 0L)
-			if (length(reservoir_idx) > 0L)
-				group_id[reservoir_idx] = max(group_id) + seq_along(reservoir_idx)
+			if (!prepare_kk_glmm_fit(private, estimate_only)) return(invisible(NULL))
+			group_id = kk_glmm_group_ids(private$m, private$n)
 			if (ncol(as.matrix(private$get_X())) > 0){
 				X_fit = private$create_design_matrix()
 			} else {
@@ -346,7 +290,7 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 			j_T_r = which(colnames(X_fit) == "w")
 			if (length(j_T_r) == 0L) j_T_r = 2L
 			j_T = as.integer(j_T_r - 1L)
-			
+
 			n_params = ncol(X_fit) + 1L
 			fit = tryCatch(
 				fast_poisson_glmm_cpp(
@@ -363,13 +307,16 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 				error = function(e) NULL
 			)
 
+			# v1.1.0-TODO-304 (owner ruling 2026-12-06, DECISION-v1.1.0-TODO-304): no glmmTMB fallback when the C++ fit
+			# fails; glmmTMB is not stable enough to rescue it (slow, often unconverged, ~1 s per randomization draw).
 			if (is.null(fit) || !isTRUE(fit$converged)) {
-				# Rcpp failed; fall back to glmmTMB
-				return(private$shared_glmm_tmb(estimate_only = estimate_only))
+				private$cache_nonestimable_estimate("kk_glmm_fit_failed")
+				return(invisible(NULL))
 			}
 			beta_hat_T = as.numeric(fit$b[j_T_r])
 			if (!is.finite(beta_hat_T) || abs(beta_hat_T) > private$max_abs_reasonable_coef) {
-				return(private$shared_glmm_tmb(estimate_only = estimate_only))
+				private$cache_nonestimable_estimate("kk_glmm_fit_failed")
+				return(invisible(NULL))
 			}
 			private$cached_mod = fit
 			private$cached_vc_params = as.numeric(fit$log_sigma)
@@ -391,13 +338,7 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 			if (!isTRUE(private$use_rcpp) || is.null(private$cached_vc_params)) {
 				return(self$compute_estimate(estimate_only = estimate_only))
 			}
-			m_vec = private$m
-			if (is.null(m_vec)) m_vec = rep(NA_integer_, private$n)
-			m_vec[is.na(m_vec)] = 0L
-			group_id = m_vec
-			reservoir_idx = which(group_id == 0L)
-			if (length(reservoir_idx) > 0L)
-				group_id[reservoir_idx] = max(group_id) + seq_along(reservoir_idx)
+			group_id = kk_glmm_group_ids(private$m, private$n)
 			if (ncol(as.matrix(private$get_X())) > 0) {
 				X_fit = private$create_design_matrix()
 			} else {
@@ -532,22 +473,114 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 				},
 				neg_loglik = function(fit){ as.numeric(fit$neg_loglik %||% fit$neg_ll) }
 			)
+		},
+		# Pinned from InferenceRand -- same flattened-super$ rationale as
+		# every other count KK migration this stretch.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Wald confidence interval for the treatment log-rate coefficient:
+		#   \eqn{\hat\beta_T \pm t_{1-\alpha/2,\,df}\cdot \hat{se}(\hat\beta_T)}, using the
+		#   Wald standard error described in the class details (the larger of the
+		#   model-based and delete-one jackknife standard errors). See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared contract.
+		# @param alpha The confidence level in the computed confidence interval is 1 -
+		#   \code{alpha}. The default is 0.05.
+		# @return A length-2 numeric vector \code{c(lower, upper)} on the log-rate scale.
+		compute_wald_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Two-sided Wald p-value for \eqn{H_0: \beta_T = \code{delta}} vs.
+		#   \eqn{H_1: \beta_T \neq \code{delta}}, using the Wald standard error described in
+		#   the class details (the larger of the model-based and delete-one jackknife
+		#   standard errors).
+		# @param delta The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
+		#   any treatment effect at all.
+		# @return Numeric scalar p-value in \eqn{[0, 1]}.
+		compute_wald_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+		},
+		# @description Likelihood-ratio confidence interval for the treatment log-rate
+		#   coefficient, inverting the GLMM's profile likelihood-ratio test against
+		#   \eqn{\chi^2_1}.
+		# @param alpha The confidence level in the computed confidence interval is 1 -
+		#   \code{alpha}. The default is 0.05.
+		# @return A length-2 numeric vector \code{c(lower, upper)} on the log-rate scale.
+		compute_lik_ratio_confidence_interval_private = function(alpha = 0.05){
+			private$compute_lik_ratio_confidence_interval_generic(alpha = alpha)
+		},
+		# @description Two-sided likelihood-ratio p-value for \eqn{H_0: \beta_T = \code{delta}},
+		#   from the GLMM's profile likelihood-ratio test referred to \eqn{\chi^2_1}.
+		# @param delta The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
+		#   any treatment effect at all.
+		# @return Numeric scalar p-value in \eqn{[0, 1]}.
+		compute_lik_ratio_two_sided_pval_private = function(delta = 0){
+			private$compute_lik_ratio_two_sided_pval_generic(delta = delta)
+		},
+		# @description Asymptotic confidence interval, dispatching on
+		#   \code{edi_call_testing_type(private)} to \code{compute_wald_confidence_interval()},
+		#   \code{compute_lik_ratio_confidence_interval()}, the score or gradient test
+		#   inversion, or the approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio
+		#   interval (\code{"lik_ratio_bartlett_approx"}); any other testing type is an error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   testing-type dispatch contract.
+		# @param alpha The confidence level in the computed confidence interval is 1 -
+		#   \code{alpha}. The default is 0.05.
+		# @return A length-2 numeric vector \code{c(lower, upper)} on the log-rate scale.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			# TODO-121 / TODO-171: score, gradient and lik_ratio are the model's own
+			# tests, as in the sibling KK GLMM classes (no max with the Wald result).
+			switch(
+				edi_call_testing_type(private),
+				wald = private$compute_wald_confidence_interval_private(alpha = alpha),
+				lik_ratio = private$compute_lik_ratio_confidence_interval_private(alpha = alpha),
+				score = private$compute_score_confidence_interval_impl(alpha),
+				gradient = private$compute_gradient_confidence_interval_impl(alpha),
+				# v1.0.6-TODO-208: listed by get_supported_testing_types() but used to
+				# fall through to the stop() below.
+				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
+				stop("Unsupported testing_type for ", class(self)[1L], ": ", edi_call_testing_type(private))
+			)
+		},
+		# @description Asymptotic two-sided p-value, dispatching on
+		#   \code{edi_call_testing_type(private)} to \code{compute_wald_two_sided_pval()},
+		#   \code{compute_lik_ratio_two_sided_pval()}, the score or gradient test, or the
+		#   approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio test
+		#   (\code{"lik_ratio_bartlett_approx"}); any other testing type is an error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   testing-type dispatch contract.
+		# @param delta The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
+		#   any treatment effect at all.
+		# @return Numeric scalar p-value in \eqn{[0, 1]}.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			switch(
+				edi_call_testing_type(private),
+				wald = private$compute_wald_two_sided_pval_private(delta = delta),
+				lik_ratio = private$compute_lik_ratio_two_sided_pval_private(delta = delta),
+				score = private$compute_score_two_sided_pval_impl(delta),
+				gradient = private$compute_gradient_two_sided_pval_impl(delta),
+				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
+				stop("Unsupported testing_type for ", class(self)[1L], ": ", edi_call_testing_type(private))
+			)
 		}
 	),
 	overrides = list(
 		public = c(
 			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type",
-			"compute_wald_two_sided_pval",
-			"compute_wald_confidence_interval",
-			"compute_lik_ratio_two_sided_pval",
-			"compute_lik_ratio_confidence_interval"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"check_testing_type_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"compute_rand_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"compute_wald_two_sided_pval_private",
+			"compute_wald_confidence_interval_private",
+			"compute_lik_ratio_two_sided_pval_private",
+			"compute_lik_ratio_confidence_interval_private",
 			"compute_weighted_glmm_bootstrap_estimate",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
@@ -574,3 +607,19 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		)
 	)
 )
+
+# v1.0.7-TODO-137: write the Wald treatment SE (private$cached_values$s_beta_hat_T, after
+# the jackknife inflation) into the cached summary table's "w" row, recomputing its z
+# value and p-value, so get_summary() shows the SE the Wald CI and p-value use.
+kk_glmm_sync_summary_treatment_se = function(private) {
+	st = private$cached_values$summary_table
+	if (!is.matrix(st) || !("w" %in% rownames(st)) || ncol(st) < 4L) return(invisible(NULL))
+	se = suppressWarnings(as.numeric(private$cached_values$s_beta_hat_T %||% NA_real_)[1L])
+	if (!is.finite(se) || se <= 0) return(invisible(NULL))
+	est = st["w", 1L]
+	st["w", 2L] = se
+	st["w", 3L] = est / se
+	st["w", 4L] = 2 * stats::pnorm(-abs(est / se))
+	private$cached_values$summary_table = st
+	invisible(NULL)
+}

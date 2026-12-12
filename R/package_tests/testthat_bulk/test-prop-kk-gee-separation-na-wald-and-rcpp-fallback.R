@@ -33,19 +33,27 @@ test_that("InferencePropKKGEE under separation: one warning, NA p-value and CI, 
 		est_first = suppressWarnings(InferencePropKKGEE$new(des, use_rcpp = use_rcpp)$compute_estimate(estimate_only = TRUE))
 		inf = InferencePropKKGEE$new(des, use_rcpp = use_rcpp)
 		res = collect_warning_classes_prop_gee(list(
-			p = inf$compute_asymp_two_sided_pval(),
-			ci = inf$compute_asymp_confidence_interval(),
+			p = edi_result_strip(inf$compute_pval(procedure = edi_wald())),
+			ci = edi_result_strip(inf$compute_ci(procedure = edi_wald())),
 			est = inf$compute_estimate()
 		))
 		expect_identical(sum(res$classes == "edi_logistic_separation_warning"), 1L)
 		expect_true(is.na(res$value$p))
 		expect_length(res$value$ci, 2L)
 		expect_true(all(is.na(res$value$ci)))
-		expect_true(is.finite(res$value$est))
-		expect_gt(abs(res$value$est), 10)
-		# The separation check does not change the point estimate.
-		expect_equal(res$value$est, est_first, tolerance = 1e-6)
-		expect_true(inf$is_nonestimable("se"))
+		if (use_rcpp) {
+			# v1.1.0-TODO-302 (DECISION-v1.1.0-TODO-302): no geepack fallback, so the C++ fit fails on separated
+			# data; the exact data check still names separation, and the estimate is NA rather than a huge value.
+			expect_true(is.na(res$value$est))
+			expect_true(is.na(est_first))
+			expect_identical(inf$get_nonestimable_reason(), "kk_gee_logistic_separation")
+		} else {
+			expect_true(is.finite(res$value$est))
+			expect_gt(abs(res$value$est), 10)
+			# The separation check does not change the point estimate.
+			expect_equal(res$value$est, est_first, tolerance = 1e-6)
+			expect_true(inf$is_nonestimable("se"))
+		}
 	}
 })
 
@@ -54,27 +62,29 @@ test_that("InferencePropKKGEE separation warning is not repeated by resampling o
 	des = prop_kk_gee_design(function(w) ifelse(w == 1, 1, runif(length(w), 0.2, 0.6)))
 	inf = InferencePropKKGEE$new(des)
 	res = collect_warning_classes_prop_gee({
-		inf$compute_asymp_two_sided_pval()
-		inf$compute_rand_two_sided_pval(r = 19, show_progress = FALSE)
-		inf$approximate_jackknife_distribution_beta_hat_T()
+		inf$compute_pval(procedure = edi_wald())
+		inf$compute_pval(procedure = edi_randomization(r = 19), control = edi_control(show_progress = FALSE))
+		resampled_draws(inf$compute_se(procedure = edi_jackknife()))
 	})
 	expect_identical(sum(res$classes == "edi_logistic_separation_warning"), 1L)
 
 	# Resampling first, on a fresh object: still at most one warning in total.
 	inf2 = InferencePropKKGEE$new(des)
 	res2 = collect_warning_classes_prop_gee({
-		inf2$compute_rand_two_sided_pval(r = 19, show_progress = FALSE)
-		inf2$approximate_jackknife_distribution_beta_hat_T()
-		inf2$compute_asymp_confidence_interval()
+		inf2$compute_pval(procedure = edi_randomization(r = 19), control = edi_control(show_progress = FALSE))
+		resampled_draws(inf2$compute_se(procedure = edi_jackknife()))
+		edi_result_strip(inf2$compute_ci(procedure = edi_wald()))
 	})
 	expect_lte(sum(res2$classes == "edi_logistic_separation_warning"), 1L)
 })
 
-test_that("InferencePropKKGEE(use_rcpp = TRUE) falls back to geepack::geeglm when the Rcpp GEE solver errors", {
+test_that("InferencePropKKGEE(use_rcpp = TRUE) does not fall back to geepack::geeglm when the Rcpp GEE solver errors", {
+	# v1.1.0-TODO-302 (DECISION-v1.1.0-TODO-302): the geepack fallback is gone; a failed C++ fit is NA.
 	skip_if_not_installed("geepack")
 	des = prop_kk_gee_design(function(w) plogis(rnorm(length(w), 0.3 * w)), seed = 3)
-	est_geepack = InferencePropKKGEE$new(des, use_rcpp = FALSE)$compute_estimate()
 	n_calls = 0L
+	n_geeglm = 0L
+	local_mocked_bindings(geeglm = function(...) { n_geeglm <<- n_geeglm + 1L; stop("geeglm must not be called") }, .package = "geepack")
 	with_mocked_bindings(
 		gee_pairs_singletons_cpp = function(...) {
 			n_calls <<- n_calls + 1L
@@ -83,12 +93,13 @@ test_that("InferencePropKKGEE(use_rcpp = TRUE) falls back to geepack::geeglm whe
 		.package = "EDI",
 		code = {
 			inf = InferencePropKKGEE$new(des, use_rcpp = TRUE)
-			est = inf$compute_estimate()
+			est = suppressWarnings(inf$compute_estimate())
 			mod = inf$.__enclos_env__$private$fit_gee_with_fallback(std_err = TRUE)
 		}
 	)
 	expect_gt(n_calls, 0L)
-	expect_s3_class(mod, "geeglm")
-	expect_true(is.finite(est))
-	expect_equal(est, est_geepack, tolerance = 1e-8)
+	expect_identical(n_geeglm, 0L)
+	expect_null(mod)
+	expect_true(is.na(est))
+	expect_identical(inf$get_nonestimable_reason(), "kk_gee_fit_failed")
 })

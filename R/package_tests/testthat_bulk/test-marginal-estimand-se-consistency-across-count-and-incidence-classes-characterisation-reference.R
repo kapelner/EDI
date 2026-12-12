@@ -17,10 +17,10 @@ mkd <- function(rt, yfun) {
 }
 di <- mkd("incidence", function(w) rbinom(n, 1, 0.3 + 0.3 * w))
 dc <- mkd("count", function(w) rpois(n, exp(0.2 + 0.4 * w)))
-ci_half <- function(inf, a = 0.05) unname(diff(inf$compute_asymp_confidence_interval(a))) / 2 / qnorm(1 - a / 2)
+ci_half <- function(inf, a = 0.05) unname(diff(edi_test_removed_method(inf, "compute_asymp_confidence_interval")(a))) / 2 / qnorm(1 - a / 2)
 
 test_that("logistic regression: the cached marginal SE equals the delta-method reference, and the CI is built from it", {
-	inf <- InferenceIncidLogRegr$new(di, verbose = FALSE); inf$set_estimand("marginal_mean_diff"); est <- inf$compute_estimate()
+	inf <- InferenceIncidLogRegr$new(di, verbose = FALSE); edi_test_set_estimand(inf, "marginal_mean_diff"); est <- edi_result_strip(inf$compute_estimate(estimand = "marginal_mean_diff"))
 	p <- inf$.__enclos_env__$private
 	dat <- data.frame(y = di$get_y(), w = di$get_w(), di$get_X_raw())
 	fit <- glm(y ~ w + x1 + x2, data = dat, family = binomial)
@@ -33,7 +33,7 @@ test_that("logistic regression: the cached marginal SE equals the delta-method r
 })
 
 test_that("logistic: get_standard_error() under a marginal estimand is the cached delta-method SE (and the conditional SE is unchanged)", {
-	inf <- InferenceIncidLogRegr$new(di, verbose = FALSE); inf$set_estimand("marginal_mean_diff"); inf$compute_estimate()
+	inf <- InferenceIncidLogRegr$new(di, verbose = FALSE); edi_test_set_estimand(inf, "marginal_mean_diff"); inf$compute_estimate(estimand = "marginal_mean_diff")
 	p <- inf$.__enclos_env__$private
 	expect_equal(p$get_standard_error(), p$cached_values$s_beta_hat_T, tolerance = 1e-10)
 	expect_equal(p$get_standard_error(), ci_half(inf), tolerance = 1e-6)
@@ -42,15 +42,15 @@ test_that("logistic: get_standard_error() under a marginal estimand is the cache
 	g <- glm(di$get_y() ~ di$get_w() + ., data = di$get_X_raw(), family = binomial)
 	expect_equal(cond$.__enclos_env__$private$get_standard_error(), unname(summary(g)$coefficients[2, 2]), tolerance = 1e-3)
 	expect_gt(cond$.__enclos_env__$private$get_standard_error(), 3 * p$get_standard_error())
-	inf$set_estimand("conditional"); inf$compute_estimate()                       # switching back restores the conditional SE
+	edi_test_set_estimand(inf, "conditional"); inf$compute_estimate()                       # switching back restores the conditional SE
 	expect_equal(inf$.__enclos_env__$private$get_standard_error(), cond$.__enclos_env__$private$get_standard_error(), tolerance = 1e-10)
 })
 
 test_that("zero-inflated Poisson, degenerate fit (no zero inflation): SE, CI and p-value are consistently NA under a marginal estimand", {
-	inf <- InferenceCountZeroInflatedPoisson$new(dc, verbose = FALSE); inf$set_estimand("marginal_mean_diff"); est <- inf$compute_estimate()
+	inf <- InferenceCountZeroInflatedPoisson$new(dc, verbose = FALSE); edi_test_set_estimand(inf, "marginal_mean_diff"); est <- edi_result_strip(inf$compute_estimate(estimand = "marginal_mean_diff"))
 	p <- inf$.__enclos_env__$private
 	expect_true(is.finite(est)); expect_true(is.na(p$get_standard_error()))
-	expect_true(all(is.na(inf$compute_asymp_confidence_interval()))); expect_true(is.na(inf$compute_asymp_two_sided_pval()))
+	expect_true(all(is.na(inf$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald())))); expect_true(is.na(inf$compute_pval(estimand = "marginal_mean_diff", procedure = edi_wald())))
 })
 
 test_that("zero-inflated Poisson with genuine zero inflation: SE == CI half-width / z and the p-value follows from it, for both marginal estimands", {
@@ -59,25 +59,25 @@ test_that("zero-inflated Poisson with genuine zero inflation: SE == CI half-widt
 	d$add_all_subjects_to_experiment(data.frame(x1 = rnorm(m), x2 = runif(m))); d$assign_w_to_all_subjects()
 	zi <- rbinom(m, 1, plogis(-0.3 + 0.4 * d$get_X_raw()$x1)); d$add_all_subject_responses(ifelse(zi == 1, 0L, rpois(m, exp(0.8 + 0.4 * d$get_w()))))
 	for (est in c("marginal_mean_diff", "marginal_ratio")) {
-		inf <- InferenceCountZeroInflatedPoisson$new(d, verbose = FALSE); inf$set_estimand(est); e <- inf$compute_estimate()
+		inf <- InferenceCountZeroInflatedPoisson$new(d, verbose = FALSE); edi_test_set_estimand(inf, est); e <- inf$compute_estimate(estimand = est)
 		se <- inf$.__enclos_env__$private$get_standard_error()
 		expect_true(is.finite(se) && se > 0, info = est)
 		expect_equal(se, ci_half(inf), tolerance = 1e-6, info = est)
-		expect_equal(inf$compute_asymp_two_sided_pval(), 2 * pnorm(-abs(e / se)), tolerance = 1e-6, info = est)
+		expect_equal(edi_result_strip(inf$compute_pval(estimand = est, procedure = edi_wald())), 2 * pnorm(-abs(e / se)), tolerance = 1e-6, info = est)
 	}
 })
 
 test_that("consistent classes: the standard error equals the Wald CI half-width divided by z (binomial identity, hurdle Poisson)", {
-	b <- InferenceIncidBinomialIdentityRiskDiff$new(di, verbose = FALSE); b$set_estimand("marginal_mean_diff"); b$compute_estimate()
+	b <- InferenceIncidBinomialIdentityRiskDiff$new(di, verbose = FALSE); edi_test_set_estimand(b, "marginal_mean_diff"); b$compute_estimate(estimand = "marginal_mean_diff")
 	expect_equal(b$.__enclos_env__$private$get_standard_error(), ci_half(b), tolerance = 1e-6)
-	h <- InferenceCountHurdlePoisson$new(dc, verbose = FALSE); h$set_estimand("marginal_mean_diff"); h$compute_estimate()
+	h <- InferenceCountHurdlePoisson$new(dc, verbose = FALSE); edi_test_set_estimand(h, "marginal_mean_diff"); h$compute_estimate(estimand = "marginal_mean_diff")
 	expect_equal(h$.__enclos_env__$private$get_standard_error(), ci_half(h), tolerance = 1e-6)
 })
 
 test_that("marginal_ratio: hurdle Poisson and logistic regression are consistent (SE == CI half-width / z, p-value from SE)", {
-	get_se <- function(cls, data, est) { inf <- cls$new(data, verbose = FALSE); inf$set_estimand(est); inf$compute_estimate(); list(inf = inf, se = inf$.__enclos_env__$private$get_standard_error()) }
+	get_se <- function(cls, data, est) { inf <- cls$new(data, verbose = FALSE); edi_test_set_estimand(inf, est); inf$compute_estimate(); list(inf = inf, se = inf$.__enclos_env__$private$get_standard_error()) }
 	h <- get_se(InferenceCountHurdlePoisson, dc, "marginal_ratio")
-	expect_equal(h$inf$compute_asymp_two_sided_pval(), 2 * pnorm(-abs(h$inf$compute_estimate() / h$se)), tolerance = 1e-6)
+	expect_equal(edi_test_removed_method(h$inf, "compute_asymp_two_sided_pval")(), 2 * pnorm(-abs(h$inf$compute_estimate() / h$se)), tolerance = 1e-6)
 	expect_equal(h$se, ci_half(h$inf), tolerance = 1e-6)
 	l <- get_se(InferenceIncidLogRegr, di, "marginal_ratio")
 	expect_equal(l$se, ci_half(l$inf), tolerance = 1e-6)                        # SE now matches the marginal delta-method CI
@@ -88,15 +88,15 @@ test_that("marginal_ratio: hurdle Poisson and logistic regression are consistent
 test_that("Poisson: get_standard_error() is the finite delta-method SE; the design-conservative Wald CI / p-value are at least as wide / large as the plain z ones", {
 	# InferenceCountPoisson combines its model Wald with a jackknife Wald (max rule), so its CI/p-value may exceed the plain z values.
 	for (est in c("marginal_mean_diff", "marginal_ratio")) {
-		inf <- InferenceCountPoisson$new(dc, verbose = FALSE); inf$set_estimand(est); e <- inf$compute_estimate()
+		inf <- InferenceCountPoisson$new(dc, verbose = FALSE); edi_test_set_estimand(inf, est); e <- inf$compute_estimate(estimand = est)
 		p <- inf$.__enclos_env__$private
 		se <- p$get_standard_error()
 		expect_true(is.finite(se) && se > 0, info = est)
 		expect_equal(se, p$cached_values$s_beta_hat_T, tolerance = 1e-10, info = est)
-		ci <- inf$compute_asymp_confidence_interval()
+		ci <- inf$compute_ci(estimand = est, procedure = edi_wald())
 		expect_true(all(is.finite(ci)) && ci[1] < e && e < ci[2], info = est)
 		expect_gte(diff(ci) / 2 / qnorm(0.975), se * (1 - 1e-6))
-		pv <- inf$compute_asymp_two_sided_pval()
+		pv <- inf$compute_pval(estimand = est, procedure = edi_wald())
 		expect_true(is.finite(pv), info = est)
 		expect_gte(pv, 2 * pnorm(-abs(e / se)) * (1 - 1e-6))
 	}
@@ -107,19 +107,19 @@ test_that("Poisson: get_standard_error() is the finite delta-method SE; the desi
 test_that("Poisson marginal_mean_diff: the jackknife-Wald CI targets the marginal functional and the public CI is its union with the delta-method CI", {
 	inf <- InferenceCountPoisson$new(dc, verbose = FALSE)
 	beta_T <- inf$compute_estimate()
-	inf$set_estimand("marginal_mean_diff"); e <- inf$compute_estimate()
+	edi_test_set_estimand(inf, "marginal_mean_diff"); e <- inf$compute_estimate(estimand = "marginal_mean_diff")
 	p <- inf$.__enclos_env__$private
 	expect_gt(abs(e - beta_T), 0.1)                                          # the two targets are far apart here
-	jci <- as.numeric(inf$compute_jackknife_wald_confidence_interval(alpha = 0.05))
-	jse <- inf$compute_jackknife_std_error()
+	jci <- as.numeric(inf$compute_ci(alpha = 0.05, estimand = "marginal_mean_diff", procedure = edi_wald(se = edi_jackknife())))
+	jse <- inf$compute_se(estimand = "marginal_mean_diff", procedure = edi_jackknife())
 	expect_true(all(is.finite(jci)) && is.finite(jse))
 	# centre of the jackknife-Wald interval is the marginal jackknife estimate, near the marginal point, not beta_T
 	expect_lt(abs(mean(jci) - e), 0.25 * jse)
 	expect_gt(abs(mean(jci) - beta_T), abs(mean(jci) - e))
 	dm <- e + c(-1, 1) * qnorm(0.975) * p$get_standard_error()
-	expect_equal(unname(inf$compute_asymp_confidence_interval(0.05)), c(min(dm[1], jci[1]), max(dm[2], jci[2])), tolerance = 1e-8)
-	expect_equal(inf$compute_asymp_two_sided_pval(0),
-		max(2 * pnorm(-abs(e / p$get_standard_error())), inf$compute_jackknife_wald_two_sided_pval(0)), tolerance = 1e-8)
+	expect_equal(unname(edi_result_strip(inf$compute_ci(alpha = 0.05, estimand = "marginal_mean_diff", procedure = edi_wald()))), c(min(dm[1], jci[1]), max(dm[2], jci[2])), tolerance = 1e-8)
+	expect_equal(edi_result_strip(inf$compute_pval(delta = 0, estimand = "marginal_mean_diff", procedure = edi_wald())),
+		max(2 * pnorm(-abs(e / p$get_standard_error())), inf$compute_pval(delta = 0, estimand = "marginal_mean_diff", procedure = edi_wald(se = edi_jackknife()))), tolerance = 1e-8)
 })
 
 # docs-claims audit, finding docs-claims-df753035f (InferenceIncidLogRegr):
@@ -132,24 +132,24 @@ test_that("logistic: estimand switches reuse the identical cached fit (no refit)
 	gm <- p$generate_mod
 	unlockBinding("generate_mod", p)
 	p$generate_mod <- function(...) { n_fits <<- n_fits + 1L; gm(...) }
-	inf$set_estimand("marginal_mean_diff")
-	est_marg <- inf$compute_estimate()
-	ci_marg <- inf$compute_asymp_confidence_interval()
+	edi_test_set_estimand(inf, "marginal_mean_diff")
+	est_marg <- edi_result_strip(inf$compute_estimate(estimand = "marginal_mean_diff"))
+	ci_marg <- edi_result_strip(inf$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald()))
 	mod_ref <- p$cached_mod
 	fits_after_first <- n_fits
 	expect_gte(fits_after_first, 1L)  # the counter sees the fit
 	expect_false(is.null(mod_ref))
 
-	inf$set_estimand("conditional")
+	edi_test_set_estimand(inf, "conditional")
 	est_cond <- inf$compute_estimate()
 	expect_identical(p$cached_mod, mod_ref)
 	g <- glm(di$get_y() ~ di$get_w() + ., data = di$get_X_raw(), family = binomial)
 	expect_equal(est_cond, unname(coef(g)[2]), tolerance = 1e-5)
 	expect_equal(est_cond, as.numeric(mod_ref$b[2L]))
 
-	inf$set_estimand("marginal_mean_diff")
+	edi_test_set_estimand(inf, "marginal_mean_diff")
 	expect_identical(p$cached_mod, mod_ref)
-	expect_identical(inf$compute_estimate(), est_marg)
-	expect_identical(inf$compute_asymp_confidence_interval(), ci_marg)
+	expect_identical(edi_result_strip(inf$compute_estimate(estimand = "marginal_mean_diff")), est_marg)
+	expect_identical(edi_result_strip(inf$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald())), ci_marg)
 	expect_identical(n_fits, fits_after_first)
 })

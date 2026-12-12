@@ -31,14 +31,14 @@ test_that("ci_studentized(): a non-finite/non-positive original SE errors via th
 	f <- make_studentized_fixture(seed = 1L)
 	f$priv$infer_original_se <- function(...) NA_real_
 	expect_error(
-		f$inf$compute_bootstrap_confidence_interval(type = "studentized", B = 100, show_progress = FALSE),
+		f$inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 100), control = edi_control(show_progress = FALSE)),
 		"Studentized bootstrap CI requires a finite standard error\\."
 	)
 
 	g <- make_studentized_fixture(seed = 2L)
 	g$priv$infer_original_se <- function(...) 0
 	expect_error(
-		g$inf$compute_bootstrap_confidence_interval(type = "studentized", B = 100, show_progress = FALSE),
+		g$inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 100), control = edi_control(show_progress = FALSE)),
 		"Studentized bootstrap CI requires a finite standard error\\."
 	)
 })
@@ -47,14 +47,14 @@ test_that("ci_symmetric_studentized(): a non-finite/non-positive original SE err
 	f <- make_studentized_fixture(seed = 3L)
 	f$priv$infer_original_se <- function(...) NA_real_
 	expect_error(
-		f$inf$compute_bootstrap_confidence_interval(type = "symmetric-percentile-t", B = 100, show_progress = FALSE),
+		f$inf$compute_ci(procedure = edi_bootstrap(type = "symmetric-percentile-t", B = 100), control = edi_control(show_progress = FALSE)),
 		"Symmetric percentile-t bootstrap CI requires a finite standard error\\."
 	)
 
 	g <- make_studentized_fixture(seed = 4L)
 	g$priv$infer_original_se <- function(...) -1
 	expect_error(
-		g$inf$compute_bootstrap_confidence_interval(type = "symmetric-percentile-t", B = 100, show_progress = FALSE),
+		g$inf$compute_ci(procedure = edi_bootstrap(type = "symmetric-percentile-t", B = 100), control = edi_control(show_progress = FALSE)),
 		"Symmetric percentile-t bootstrap CI requires a finite standard error\\."
 	)
 })

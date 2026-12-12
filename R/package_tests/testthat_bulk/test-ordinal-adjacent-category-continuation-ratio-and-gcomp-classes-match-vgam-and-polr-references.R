@@ -29,7 +29,7 @@ test_that("adjacent-category logit class equals vglm(acat, parallel): estimate a
 	fit <- VGAM::vglm(y ~ w + x, family = VGAM::acat(parallel = TRUE, reverse = FALSE), data = f$d)
 	inf <- new_inf("InferenceOrdinalAdjCatLogitRegr", f$des)
 	expect_equal(unname(inf$compute_estimate()), unname(VGAM::coef(fit)["w"]), tolerance = 1e-4)
-	expect_equal(unname(inf$compute_asymp_confidence_interval(0.05)), unname(VGAM::confint(fit)["w", ]), tolerance = 5e-3, scale = 1)
+	expect_equal(unname(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))), unname(VGAM::confint(fit)["w", ]), tolerance = 5e-3, scale = 1)
 })
 
 test_that("continuation-ratio class equals vglm(cratio, parallel): estimate and interval", {
@@ -37,7 +37,7 @@ test_that("continuation-ratio class equals vglm(cratio, parallel): estimate and 
 	fit <- VGAM::vglm(y ~ w + x, family = VGAM::cratio(parallel = TRUE), data = f$d)
 	inf <- new_inf("InferenceOrdinalContRatioRegr", f$des)
 	expect_equal(unname(inf$compute_estimate()), unname(VGAM::coef(fit)["w"]), tolerance = 1e-3)
-	expect_equal(unname(inf$compute_asymp_confidence_interval(0.05)), unname(VGAM::confint(fit)["w", ]), tolerance = 1e-2, scale = 1)
+	expect_equal(unname(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))), unname(VGAM::confint(fit)["w", ]), tolerance = 1e-2, scale = 1)
 })
 
 test_that("g-computation mean-difference class equals the standardized difference of expected category scores", {
@@ -47,7 +47,7 @@ test_that("g-computation mean-difference class equals the standardized differenc
 	ref <- mean(p1 %*% 1:4) - mean(p0 %*% 1:4)
 	inf <- new_inf("InferenceOrdinalGCompMeanDiff", f$des)
 	expect_equal(unname(inf$compute_estimate()), ref, tolerance = 2e-3, scale = 1)
-	ci <- unname(inf$compute_asymp_confidence_interval(0.05))
+	ci <- unname(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
 	expect_true(ci[1] < ref && ref < ci[2])
 })
 
@@ -66,11 +66,11 @@ test_that("continuation-ratio class advertises and runs Wald/score/gradient/LR t
 	f <- fx()
 	inf <- new_inf("InferenceOrdinalContRatioRegr", f$des)
 	expect_true(is.finite(inf$compute_estimate()))
-	expect_true(all(c("wald", "score", "gradient", "lik_ratio") %in% inf$get_supported_testing_types()))
-	pv <- c(wald = inf$compute_wald_two_sided_pval(delta = 0),
-		score = inf$compute_score_two_sided_pval(delta = 0),
-		gradient = inf$compute_gradient_two_sided_pval(delta = 0),
-		lik_ratio = inf$compute_lik_ratio_two_sided_pval(delta = 0))
+	expect_true(all(c("wald", "score", "gradient", "lik_ratio") %in% edi_test_removed_method(inf, "get_supported_testing_types")()))
+	pv <- c(wald = inf$compute_pval(delta = 0, procedure = edi_wald()),
+		score = inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score")),
+		gradient = inf$compute_pval(delta = 0, procedure = edi_asymp(test = "gradient")),
+		lik_ratio = inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio")))
 	expect_true(all(is.finite(pv) & pv >= 0 & pv <= 1))
 	full <- VGAM::vglm(y ~ w + x, family = VGAM::cratio(parallel = TRUE), data = f$d)
 	null <- VGAM::vglm(y ~ x, family = VGAM::cratio(parallel = TRUE), data = f$d)

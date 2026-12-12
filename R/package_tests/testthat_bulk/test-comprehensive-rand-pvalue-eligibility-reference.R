@@ -116,7 +116,7 @@ test_that("proportion plain-rand source cases expose the two runner p-value keys
 	)
 	runner_source <- testthat::test_path("..", "comprehensive_tests.R")
 	manifest <- comprehensive_rand_pvalue_attempt_manifest(cases, runner_source)
-	expected_functions <- c("compute_rand_two_sided_pval", "compute_rand_two_sided_pval(delta=0.5)")
+	expected_functions <- c("compute_pval:randomization", "compute_pval:randomization(delta=0.5)")
 	expect_identical(names(manifest), c(
 		"rep", "beta_T", "dataset", "response_type", "design", "inference_class", "function_run"
 	))
@@ -230,7 +230,7 @@ test_that("a delta-only slow-path rule removes only its own function key", {
 		supports_randomization_test = TRUE,
 		skip_rand_delta_pval_slow = TRUE
 	)
-	expect_identical(functions, "compute_rand_two_sided_pval")
+	expect_identical(functions, "compute_pval:randomization")
 })
 
 test_that("plain-rand p-value and CI attempts project to runner result IDs", {
@@ -290,14 +290,14 @@ test_that("plain-rand p-value and CI attempts project to runner result IDs", {
 	# Literal expected IDs independently pin the runner's seven-field layout and
 	# beta token for this fixture, rather than deriving expectations from its key function.
 	expect_identical(combined$function_run, c(
-		"compute_rand_two_sided_pval",
-		"compute_rand_two_sided_pval(delta=0.5)",
-		"compute_rand_confidence_interval"
+		"compute_pval:randomization",
+		"compute_pval:randomization(delta=0.5)",
+		"compute_ci:randomization"
 	))
 	expect_identical(combined$id, c(
-		"7||5e-01||fixture||proportion||Bernoulli||InferencePropGCompMeanDiff (model_formula=~.)||compute_rand_two_sided_pval",
-		"7||5e-01||fixture||proportion||Bernoulli||InferencePropGCompMeanDiff (model_formula=~.)||compute_rand_two_sided_pval(delta=0.5)",
-		"7||5e-01||fixture||proportion||Bernoulli||InferencePropGCompMeanDiff (model_formula=~.)||compute_rand_confidence_interval"
+		"7||5e-01||fixture||proportion||Bernoulli||InferencePropGCompMeanDiff (model_formula=~.)||compute_pval:randomization",
+		"7||5e-01||fixture||proportion||Bernoulli||InferencePropGCompMeanDiff (model_formula=~.)||compute_pval:randomization(delta=0.5)",
+		"7||5e-01||fixture||proportion||Bernoulli||InferencePropGCompMeanDiff (model_formula=~.)||compute_ci:randomization"
 	))
 })
 
@@ -378,24 +378,24 @@ test_that("reduced source-derived proportion case lattice has exact rand attempt
 	expect_identical(nrow(combined), 9L)
 	expect_false(anyDuplicated(combined$id) > 0L)
 	expect_setequal(combined$function_run, c(
-		"compute_rand_two_sided_pval",
-		"compute_rand_two_sided_pval(delta=0.5)",
-		"compute_rand_confidence_interval"
+		"compute_pval:randomization",
+		"compute_pval:randomization(delta=0.5)",
+		"compute_ci:randomization"
 	))
 
 	# Independent expected row roster: reps 1/2 use ~1, then reps 1/2 use ~.;
 	# case 2 contributes only CI, and case 4 contributes only the two p-values.
 	expected_case <- c(1L, 1L, 3L, 3L, 4L, 4L, 1L, 2L, 3L)
 	expected_function <- c(
-		"compute_rand_two_sided_pval",
-		"compute_rand_two_sided_pval(delta=0.5)",
-		"compute_rand_two_sided_pval",
-		"compute_rand_two_sided_pval(delta=0.5)",
-		"compute_rand_two_sided_pval",
-		"compute_rand_two_sided_pval(delta=0.5)",
-		"compute_rand_confidence_interval",
-		"compute_rand_confidence_interval",
-		"compute_rand_confidence_interval"
+		"compute_pval:randomization",
+		"compute_pval:randomization(delta=0.5)",
+		"compute_pval:randomization",
+		"compute_pval:randomization(delta=0.5)",
+		"compute_pval:randomization",
+		"compute_pval:randomization(delta=0.5)",
+		"compute_ci:randomization",
+		"compute_ci:randomization",
+		"compute_ci:randomization"
 	)
 	expected_ids <- paste(
 		cases$rep[expected_case], "5e-01", "fixture", "proportion", "Bernoulli",
@@ -547,10 +547,10 @@ test_that("full proportion rand candidate inventory has source-derived count and
 		"rep", "beta_T", "dataset", "response_type", "design", "inference_class", "function_run"
 	)]))
 	expect_setequal(combined$function_run, c(
-		"compute_rand_two_sided_pval",
-		"compute_rand_two_sided_pval(delta=0.5)"
+		"compute_pval:randomization",
+		"compute_pval:randomization(delta=0.5)"
 	))
-	expect_false("compute_rand_confidence_interval" %in% combined$function_run)
+	expect_false("compute_ci:randomization" %in% combined$function_run)
 
 	# Project using the exact pure key definitions from the runner. This is an
 	# inventory conditional on successful case setup, not proof that those rows
@@ -583,7 +583,7 @@ test_that("full proportion rand candidate inventory has source-derived count and
 		response_val = "proportion",
 		design_val = "Bernoulli",
 		inference_val = "InferencePropGCompMeanDiff (model_formula=~1) [design_formula=~1]",
-		function_run_val = "compute_rand_two_sided_pval"
+		function_run_val = "compute_pval:randomization"
 	)
 	expect_length(unique(result_key_by_beta), 2L)
 	estimate_cache_key_by_beta <- key_env$screen_estimate_theta_key(
@@ -603,7 +603,7 @@ test_that("full proportion rand candidate inventory has source-derived count and
 	expect_identical(combined$id[1L], paste(
 		"1", "0e+00", "diamonds", "proportion", "Bernoulli",
 		"InferencePropGCompMeanDiff (model_formula=~1) [design_formula=~1]",
-		"compute_rand_two_sided_pval", sep = "||"
+		"compute_pval:randomization", sep = "||"
 	))
 
 	generated <- comprehensive_proportion_rand_candidate_manifest(
@@ -614,7 +614,7 @@ test_that("full proportion rand candidate inventory has source-derived count and
 		test_family_filter = "rand"
 	)
 	expect_identical(nrow(generated), 28800L)
-	expect_false("compute_rand_confidence_interval" %in% generated$function_run)
+	expect_false("compute_ci:randomization" %in% generated$function_run)
 	expect_identical(attr(generated, "candidate_context_count"), 14400L)
 	expect_setequal(generated$id, combined$id)
 	expect_setequal(generated$function_run, combined$function_run)

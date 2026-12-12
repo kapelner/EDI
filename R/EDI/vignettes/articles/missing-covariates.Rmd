@@ -171,7 +171,7 @@ one_trial = function(n = 100, tau = 1) {
     des$add_all_subject_responses(y)
     inf = InferenceContinOLS$new(des, verbose = FALSE)
     inf$num_cores = 1L
-    c(inf$compute_estimate(), inf$compute_asymp_confidence_interval(alpha = 0.05))
+    c(inf$compute_estimate(), inf$compute_ci(alpha = 0.05))
   }
   X_with_y = missRanger::missRanger(data.frame(X_obs, y = y), num.trees = 100,
                                     num.threads = 1, verbose = 0)[, c("x1", "x2")]

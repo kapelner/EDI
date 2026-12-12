@@ -1,5 +1,12 @@
 # Covariate Coefficient Table (`get_coefficient_table()`) for Likelihood Classes
 
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
+> DECISION-v1.1.0-TODO-5h (d)): the table takes the same per-call arguments as the verbs,
+> `get_coefficient_table(procedure = edi_wald(se = "auto"), estimate_type = "auto")`, and returns the resolved spec
+> with it, so its SEs follow `edi_wald(se = )` (model-based, HC or CR per v1.1.0-TODO-294) rather than one fixed
+> SE per class. It overlaps `get_coefficients()` / `get_vcov()` (v1.1.0-TODO-298 part 1) and `get_summary()`'s β_j
+> rows (`unified_procedure_api.md` §7, TODO-8): build it on the same vcov path, see TODO-1 item 6.
+
 > **Depends on:** nothing architectural. Touches the shared fit cache
 > (`inference_all_abstract_asymp_lik_std_mod_cache.R`,
 > `inference_all_abstract_mle_or_KM_summary_table.R`), `InferenceAsymp$get_summary()`
@@ -58,7 +65,9 @@ A class **supports** the table when all three of these hold:
 
 **Invariant (tested):** `get_coefficient_table()["treatment", "Std. Error"]`
 equals `sqrt(cached ssq)`, the SE behind the class's own
-`compute_asymp_confidence_interval()`. It must match to a tight tolerance,
+`compute_asymp_confidence_interval()` (after v1.1.0-TODO-299: equals
+`compute_se(procedure = edi_wald(se = s))` for every `se` value `s` the class
+accepts, with the same `s` passed to both). It must match to a tight tolerance,
 and to the bit where the treatment SE already comes from the same inverse.
 
 Excluded by construction, with no method on these classes:
@@ -218,6 +227,9 @@ through it) can reach. Specifically:
   3. Python parity yes or no.
   4. `InferenceSuite` exposure yes or no (recommended: no).
   5. Tier 3 include/exclude, per class.
+  6. (added 2026-12-04, unified procedure API) Keep `get_coefficient_table()` as its own accessor, or fold it into
+     `get_summary()`'s β_j rows and `get_vcov()` (`unified_procedure_api.md` §3b, §7; v1.1.0-TODO-298), so there is
+     one full-vector vcov path, taking `procedure = edi_wald(se = )` and `estimate_type`.
 - [ ] TODO-2: Per-class audit. For every Tier 0–3 class, confirm which
   estimator produces its treatment SE (model-based, sandwich, or
   dispersion-scaled), where the full β lives (`b` vs `params` vs
@@ -246,7 +258,8 @@ through it) can reach. Specifically:
 - [ ] TODO-4: Wire Tier 0, plus the invariant and parity tests.
 - [ ] TODO-5: Wire Tier 1, plus the invariant and parity tests.
 - [ ] TODO-6: Wire Tier 2, including the sandwich classes (reuse each class's
-  own meat; HC0 parity) and the ordinal threshold surfacing.
+  own meat; HC0 parity; after v1.1.0-TODO-294 the full HC/CR matrix from `hc_meat_cpp()` for the requested
+  `edi_wald(se = )`) and the ordinal threshold surfacing.
 - [ ] TODO-7: Tier 3, per the TODO-1 decisions.
 - [ ] TODO-8: Registry-wide wiring gate in pre-push, the structural
   separation guard (call-graph check plus builder call counter), the kernel

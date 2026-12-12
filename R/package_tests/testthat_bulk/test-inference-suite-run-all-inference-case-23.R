@@ -15,7 +15,7 @@ test_that("run_all_inference: plots = TRUE builds real ggplot objects when ggplo
 	null_dev = grDevices::pdf(NULL)
 	on.exit(grDevices::dev.off(), add = TRUE)
 	capture.output({
-		res <- suite$run_all_inference(screen = TRUE, plots = TRUE, compute_conf_intervals = TRUE)
+		res <- suite$run_all_inference(screen = TRUE, plots = TRUE)
 	})
 	# `plots$ci_forest` is a named list of one ggplot per estimand (the
 	# former separate `plots$estimates` was folded into it, 2026-08-21).

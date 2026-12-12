@@ -1,4 +1,13 @@
-test_that("fast_log_pnorm matches R::pnorm on representative range", {
+test_that("fast_log_pnorm matches base R in the center and in both tails", {
+  x <- sort(unique(c(seq(-40, 8, by = 0.02), -20 - 1e-10, -20 + 1e-10, 9, 15)))
+  expected <- stats::pnorm(x, log.p = TRUE)
+  actual <- EDI::fast_log_pnorm_vec_cpp(x)
+  expect_lt(max(abs((actual - expected) / expected)), 1e-12)
+  expect_true(all(diff(actual) > 0))
+  expect_equal(EDI::fast_log_pnorm_vec_cpp(c(-Inf, Inf)), c(-Inf, 0))
+})
+
+test_that("the dependent-censoring score is near zero at the fitted optimum", {
   # Indirect test: dep-cens-transform gradient at MLE should be near-zero.
   # If fast_log_pnorm/fast_log_dnorm are wrong, the gradient will diverge.
   set.seed(7L)

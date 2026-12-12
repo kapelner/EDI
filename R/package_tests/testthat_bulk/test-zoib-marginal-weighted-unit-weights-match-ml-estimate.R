@@ -8,10 +8,9 @@
 # Where: R/EDI/R/inference_proportion_zero_one_inflated_beta.R:262 (kind: other_numerical).
 # On commit 0231668c948b this test failed with: Expected `abs(est_unit - est_full)` < 0.005. Actual
 # comparison: 0.029 >= 0.005 Difference: 0.024 >= 0
-# Tracked as v1.0.6-TODO-401; remove the skip() when it is fixed.
+# Tracked as v1.0.7-TODO-98; fixed 2026-11-27 (the weighted refit now fits one weighted multinomial logit).
 
 test_that("ZOIB marginal mean diff under unit bootstrap weights matches the unweighted ML estimate", {
-	skip("v1.0.6-TODO-401: the weighted refit uses two binary logits instead of the softmax parameterization")
 		set.seed(11)
 		n = 400L
 		seq_des = DesignSeqOneByOneBernoulli$new(n = n, response_type = "proportion", verbose = FALSE)
@@ -24,7 +23,7 @@ test_that("ZOIB marginal mean diff under unit bootstrap weights matches the unwe
 		y = ifelse(u < p_zero, 0, ifelse(u < p_zero + p_one, 1, rbeta(n, 5, 5)))
 		seq_des$add_all_subject_responses(y)
 		inf = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
-		inf$set_estimand("marginal_mean_diff")
+		edi_test_set_estimand(inf, "marginal_mean_diff")
 		est_full = as.numeric(inf$compute_estimate(estimate_only = TRUE))
 		inf$.__enclos_env__$private$current_bayesian_bootstrap_context = list(
 			row_to_unit = seq_len(n),

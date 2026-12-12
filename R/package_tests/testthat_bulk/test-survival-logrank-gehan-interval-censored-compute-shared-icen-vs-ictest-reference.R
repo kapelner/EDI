@@ -26,7 +26,7 @@ ic_fx <- function(seed, n = 40L, class = InferenceSurvivalLogRank) {
 }
 
 # ictest()'s estimate is "row-1 arm minus the other"; EDI reports treatment minus control
-# (v1.0.6-TODO-117/-121), so orient the reference the same way.
+# (v1.0.6-TODO-71 / v1.0.6-TODO-75), so orient the reference the same way.
 ref_est <- function(ref) EDI:::ictest_treatment_minus_control_sign(ref) * as.numeric(ref$estimate)
 
 ref_wald_ci <- function(ref, alpha = 0.05) {
@@ -41,13 +41,15 @@ test_that("log-rank under interval censoring: estimate, Wald CI and p-value matc
 	ref <- suppressWarnings(interval::ictest(f$yL, f$yR, f$w, scores = "logrank1"))
 	est <- suppressWarnings(f$inf$compute_estimate())
 	expect_equal(est, ref_est(ref), tolerance = 1e-6)
-	ci <- suppressWarnings(f$inf$compute_asymp_confidence_interval(0.05))
+	ci <- suppressWarnings(f$inf$compute_ci(alpha = 0.05, procedure = "auto"))
 	expect_equal(as.numeric(ci), ref_wald_ci(ref), tolerance = 1e-6)
-	pv <- suppressWarnings(f$inf$compute_asymp_two_sided_pval())
+	pv <- suppressWarnings(edi_result_strip(f$inf$compute_pval(procedure = "auto")))
 	expect_equal(pv, as.numeric(ref$p.value), tolerance = 1e-6)
-	lrpv <- suppressWarnings(f$inf$compute_asymp_log_rank_two_sided_pval_for_treatment_effect())
+	lrpv <- suppressWarnings(edi_result_strip(f$inf$compute_pval(procedure = edi_asymp(test = "log_rank"))))
 	expect_equal(lrpv, as.numeric(ref$p.value), tolerance = 1e-6)
-	expect_error(f$inf$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(delta = 0.3), "not yet implemented")
+	# v1.1.0-TODO-299: the registry refuses it (EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED), classed and worded "at a nonzero delta".
+	expect_error(f$inf$compute_pval(delta = 0.3, procedure = edi_asymp(test = "log_rank")), "at a nonzero delta",
+		class = "edi_unsupported_procedure")
 })
 
 test_that("Gehan-Wilcox under interval censoring: estimate, Wald CI and p-value match interval::ictest(scores = 'wmw'), and differ from log-rank on the same data", {
@@ -55,9 +57,9 @@ test_that("Gehan-Wilcox under interval censoring: estimate, Wald CI and p-value 
 	ref <- suppressWarnings(interval::ictest(f$yL, f$yR, f$w, scores = "wmw"))
 	est <- suppressWarnings(f$inf$compute_estimate())
 	expect_equal(est, ref_est(ref), tolerance = 1e-6)
-	ci <- suppressWarnings(f$inf$compute_asymp_confidence_interval(0.05))
+	ci <- suppressWarnings(f$inf$compute_ci(alpha = 0.05, procedure = "auto"))
 	expect_equal(as.numeric(ci), ref_wald_ci(ref), tolerance = 1e-6)
-	pv <- suppressWarnings(f$inf$compute_asymp_two_sided_pval())
+	pv <- suppressWarnings(edi_result_strip(f$inf$compute_pval(procedure = "auto")))
 	expect_equal(pv, as.numeric(ref$p.value), tolerance = 1e-6)
 
 	logrank_ref <- suppressWarnings(interval::ictest(f$yL, f$yR, f$w, scores = "logrank1"))
@@ -89,13 +91,13 @@ test_that("an estimate-only interval-censored call can be followed by a full cal
 		est <- suppressWarnings(f$inf$compute_estimate(estimate_only = TRUE))
 		expect_equal(est, ref_est(ref), tolerance = 1e-6)
 		expect_null(p$cached_values$s_beta_hat_T)
-		ci <- suppressWarnings(f$inf$compute_asymp_confidence_interval(0.05))
+		ci <- suppressWarnings(f$inf$compute_ci(alpha = 0.05, procedure = "auto"))
 		expect_equal(p$cached_values$s_beta_hat_T,
 		             abs(as.numeric(ref$estimate) / as.numeric(ref$statistic)), tolerance = 1e-6)
 		expect_true(is.finite(p$cached_values$s_beta_hat_T))
 		expect_equal(as.numeric(ci), ref_wald_ci(ref), tolerance = 1e-6)
 		expect_equal(suppressWarnings(f$inf$compute_estimate()), est, tolerance = 1e-6)
-		expect_equal(as.numeric(suppressWarnings(f$inf$compute_asymp_confidence_interval(0.05))),
+		expect_equal(as.numeric(suppressWarnings(f$inf$compute_ci(alpha = 0.05, procedure = "auto"))),
 		             as.numeric(ci), tolerance = 1e-6)
 	}
 })

@@ -24,8 +24,7 @@ A numeric vector representing the score.
 }
 \description{
 Score vector for the Weibull AFT log-likelihood extended to
-  left-, right-, and interval-censored responses (see TODO-3 in
-  interval_censored_survival_response.md). Each subject is either exact
+  left-, right-, and interval-censored responses. Each subject is either exact
   (\code{y[i]} finite, \code{y_L[i]} and \code{y_R[i]} \code{NA}) or censored
   (\code{y[i]} \code{NA}, \code{y_L[i]} finite, \code{y_R[i]} finite or \code{Inf}).
 }

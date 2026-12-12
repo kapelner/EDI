@@ -84,17 +84,25 @@ inline double dnorm_fast(double x) {
     return k1_Sqrt2Pi * std::exp(-0.5 * x * x);
 }
 
-// Log standard normal CDF: log(Phi(x)); avoids R::pnorm dispatch overhead.
-inline double fast_log_pnorm(double x) {
-    if (x >= 8.0)  return -6.661e-16;        // log(1 - 6e-16)
-    if (x <= -8.0) return -35.0496;           // log(6e-16)
-    return std::log(0.5 * fast_erfc(-x * kSqrt1_2));
-}
-
 // Log standard normal PDF: log(phi(x)) = -x^2/2 - log(sqrt(2*pi)).
 inline double fast_log_dnorm(double x) {
     constexpr double kLnSqrt2Pi = 0.9189385332046728;
     return -0.5 * x * x - kLnSqrt2Pi;
+}
+
+// Log standard normal CDF: log(Phi(x)).
+inline double fast_log_pnorm(double x) {
+    if (x >= 0.0) return std::log1p(-0.5 * fast_erfc(x * kSqrt1_2));
+    if (x >= -20.0) return std::log(0.5 * fast_erfc(-x * kSqrt1_2));
+
+    // Phi(x) ~ phi(x)/|x| * (1 - 1/x^2 + 3/x^4 - ...).
+    // Evaluate in log space to retain the lower tail after erfc underflows.
+    static constexpr double coefficients[] = {
+        -135135.0, 10395.0, -945.0, 105.0, -15.0, 3.0, -1.0, 1.0
+    };
+    const double inverse_x = 1.0 / x;
+    const double mills_correction = fast_erfc_polevl(inverse_x * inverse_x, coefficients, 7);
+    return fast_log_dnorm(x) - std::log(-x) + std::log(mills_correction);
 }
 
 // Standard normal quantile function (inverse CDF), i.e. R::qnorm5(p, 0, 1, 1, 0).

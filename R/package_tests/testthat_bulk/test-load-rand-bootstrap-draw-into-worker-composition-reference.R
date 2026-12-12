@@ -52,7 +52,8 @@ test_that("loads the row-resample via load_bootstrap_sample_into_worker(i_b, m_v
 	expect_null(res)
 
 	expect_identical(sample_call$worker_state, ws)
-	expect_identical(sample_call$boot_sample, list(i_b = draw$i_b, m_vec_b = draw$m_vec_b))
+	# DECISION-v1.0.7-TODO-242: the row draw also carries reimputed_Ximp (NULL unless the resample re-imputes).
+	expect_identical(sample_call$boot_sample, list(i_b = draw$i_b, m_vec_b = draw$m_vec_b, reimputed_Ximp = NULL))
 
 	expect_identical(assign_call$worker_state, ws)
 	expect_identical(assign_call$draw, draw)  # the FULL draw (including w_b), not just i_b/m_vec_b

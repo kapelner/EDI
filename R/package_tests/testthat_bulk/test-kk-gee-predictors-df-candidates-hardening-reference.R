@@ -79,7 +79,9 @@ test_that("fit_with_hardened_qr_column_dropping()'s reduced design matrix is ret
 		fit_fun = function(X_fit) X_fit,
 		fit_ok = function(mod, X_fit, keep) TRUE
 	)
-	expect_setequal(names(attempt), c("fit", "X", "keep"))
+	# fit_accepted: fit_ok's verdict, reported on every path since v1.0.7-TODO-222.
+	expect_setequal(names(attempt), c("fit", "X", "keep", "fit_accepted"))
+	expect_true(attempt$fit_accepted)
 	expect_null(attempt$X_fit)
 	expect_false(is.null(attempt$fit))
 	expect_true("w" %in% colnames(attempt$fit))

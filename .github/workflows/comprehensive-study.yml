@@ -404,9 +404,18 @@ jobs:
       - name: Upload rows and logs to the campaign's prerelease
         run: |
           tag="comprehensive-$C"
-          gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
-            gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$SHA" --prerelease \
-              --title "Comprehensive study $C" --notes "Raw comprehensive_tests.R rows and logs of campaign $C (commit $SHA). Summary: branch $RESULTS_BRANCH, comprehensive/campaigns/$C/."
+          # The tag goes on the run's branch tip, not on the campaign commit $SHA (recorded in the
+          # notes). Creating a tag counts as writing the tagged commit's .github/workflows, and the
+          # workflow token can never hold the `workflows` permission, so GitHub refuses (HTTP 403
+          # "Resource not accessible by integration") a tag on any commit whose workflows differ
+          # from the branch tip -- as $SHA's do once main moves on (campaign 2026-12-01-e36c7710).
+          # One retry covers the branch moving between the lookup and the create.
+          create_release() {
+            target="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)"
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$target" --prerelease \
+              --title "Comprehensive study $C" --notes "Raw comprehensive_tests.R rows and logs of campaign $C (commit $SHA; the tag sits on $GITHUB_REF_NAME at publish time). Summary: branch $RESULTS_BRANCH, comprehensive/campaigns/$C/."
+          }
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || create_release || { sleep 10; create_release; }
           up=()
           for f in handoff/rows/*/wave-*.csv.xz; do [ -f "$f" ] || continue; n="$RUNNER_TEMP/rows-$(basename "$(dirname "$f")")-$(basename "$f")"; cp "$f" "$n"; up+=("$n"); done
           for f in handoff/rows/*.csv.xz; do [ -f "$f" ] || continue; n="$RUNNER_TEMP/rows-$(basename "$f")"; cp "$f" "$n"; up+=("$n"); done

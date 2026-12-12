@@ -34,8 +34,8 @@ InferenceExtLikelihoodTestMemoization = list(
 				# never overwrites the stored start.
 				fit = edi_fit_null_with_warm_retry(private, spec, cache_key, delta, start, accepts_start)
 				extract_start = spec$extract_start %||% function(fit_obj) {
-					fit_obj$params %||% fit_obj$b %||% {
-						co = fit_obj$coefficients
+					fit_obj[["params"]] %||% fit_obj[["b"]] %||% {
+						co = fit_obj[["coefficients"]]
 						if (is.numeric(co)) as.numeric(co) else NULL
 					}
 				}
@@ -80,8 +80,8 @@ InferenceExtLikelihoodTestMemoization = list(
 				fit_null = private$make_warm_fit_null_wrapper(spec, cache_key = warm_cache_key)
 				null_fit = tryCatch(fit_null(delta), error = function(e) { edi_note_lik_test_failure(private, testing_type, e); NULL })
 				null_params = if (!is.null(null_fit)) {
-					null_fit$params %||% null_fit$b %||% {
-						co = null_fit$coefficients
+					null_fit[["params"]] %||% null_fit[["b"]] %||% {
+						co = null_fit[["coefficients"]]
 						if (is.numeric(co)) as.numeric(co) else NULL
 					}
 				} else NULL
@@ -134,9 +134,15 @@ InferenceExtLikelihoodTestMemoization = list(
 				stop(class(self)[1], " does not expose a likelihood-test specification.", call. = FALSE)
 			}
 
-			bartlett_types = c("lik_ratio_bartlett_approx", "lik_ratio_bartlett_exact")
+			# v1.1.0-TODO-299: the test names come from the asymptotic family's schema (unified_api_family_wald_asymp.R).
+			bartlett_types = EDI_LIKELIHOOD_BARTLETT_TESTING_TYPES
+			# v1.1.0-TODO-174: set_likelihood_test_variance("robust") recalibrates
+			# score / gradient / LR by the sandwich variance at the null fit, so
+			# those need the information matrix too.
+			robust = identical(edi_call_likelihood_test_variance(private), "robust") &&
+				testing_type %in% EDI_LIKELIHOOD_SIGNED_ROOT_TESTING_TYPES
 			need_score = testing_type %in% c("score", "gradient")
-			need_information = identical(testing_type, "score")
+			need_information = identical(testing_type, "score") || robust
 			need_full_negloglik = testing_type %in% c("lik_ratio", bartlett_types)
 			need_null_negloglik = testing_type %in% c("lik_ratio", bartlett_types)
 			entry = private$get_memoized_likelihood_test_eval(
@@ -161,10 +167,23 @@ InferenceExtLikelihoodTestMemoization = list(
 
 			j = entry$j
 			p_value = NA_real_
-			if (testing_type == "score") {
+			# v1.1.0-TODO-299 (plan §4b): the chi-square statistic and its signed root (positive <=> the
+			# estimate lies above delta), kept in the entry for one-sided p-values and test_statistic().
+			statistic = NA_real_
+			signed_root = NA_real_
+			if (robust) {
+				rob = edi_robust_likelihood_test_statistic(self, private, spec, entry, delta, testing_type)
+				statistic = rob$statistic
+				signed_root = rob$signed_root
+				p_value = if (is.finite(statistic)) stats::pchisq(statistic, df = 1, lower.tail = FALSE) else NA_real_
+			} else if (testing_type == "score") {
 				if (is.null(entry$score) || is.null(entry$information)) return(NA_real_)
 				res = score_test_from_score_information_cpp(as.numeric(entry$score), as.matrix(entry$information), j)
 				p_value = as.numeric(res$p_value %||% res)
+				statistic = as.numeric(res$statistic %||% NA_real_)[1L]
+				# The signed score U_j / sqrt(I_eff): U is the log-likelihood gradient at the null fit, so it
+				# points from delta towards the estimate.
+				signed_root = edi_signed_root(statistic, as.numeric(res$score %||% NA_real_)[1L])
 				if (!is.finite(p_value)) {
 					# Ridge-regularized fallback (2026-09-07): the C++ score
 					# test requires the nuisance-parameter Schur complement
@@ -175,12 +194,16 @@ InferenceExtLikelihoodTestMemoization = list(
 					# why regularizing here is safe: this branch is reached
 					# only after the primary computation already failed.
 					p_value = private$score_test_with_ridge_fallback(entry$score, entry$information, j)
+					statistic = if (is.finite(p_value)) stats::qchisq(p_value, df = 1, lower.tail = FALSE) else NA_real_
+					signed_root = edi_signed_root(statistic, as.numeric(entry$score)[j])
 				}
 			} else if (testing_type == "gradient") {
 				est = self$compute_estimate()
 				if (is.null(entry$score) || !is.finite(est)) return(NA_real_)
 				res = gradient_test_from_restricted_score_cpp(as.numeric(entry$score), est, delta, j)
 				p_value = as.numeric(res$p_value %||% res)
+				statistic = as.numeric(res$statistic %||% NA_real_)[1L]
+				signed_root = edi_signed_root(statistic, est - delta)
 			} else if (testing_type == "lik_ratio") {
 				f_nll = entry$full_negloglik
 				n_nll = entry$null_negloglik
@@ -188,44 +211,60 @@ InferenceExtLikelihoodTestMemoization = list(
 				if (!is.finite(f_nll) || !is.finite(n_nll)) return(NA_real_)
 				res = likelihood_ratio_test_from_negloglik_cpp(f_nll, n_nll, df = 1L)
 				p_value = as.numeric(res$p_value %||% res)
-			} else if (testing_type == "lik_ratio_bartlett_approx") {
-				if (!isTRUE(private$supports_bartlett_likelihood_ratio_approx())) return(NA_real_)
+				statistic = as.numeric(res$statistic %||% NA_real_)[1L]
+				# r = sign(beta_hat - delta) sqrt(LR), the sign from the unrestricted fit's tested coefficient.
+				signed_root = edi_signed_root(statistic, edi_likelihood_spec_estimate(spec, j, self) - delta)
+			} else if (is_bartlett_approx || testing_type == "lik_ratio_bartlett_exact") {
+				supported = if (is_bartlett_approx) private$supports_bartlett_likelihood_ratio_approx() else
+					private$supports_bartlett_likelihood_ratio_exact()
+				if (!isTRUE(supported)) return(NA_real_)
 				f_nll = entry$full_negloglik
 				n_nll = entry$null_negloglik
 				if (is.null(f_nll) || !length(f_nll) || is.null(n_nll) || !length(n_nll)) return(NA_real_)
 				if (!is.finite(f_nll) || !is.finite(n_nll)) return(NA_real_)
 				factor = tryCatch(
-					private$get_bartlett_factor_approx(spec = spec, delta = delta, full_fit = spec$full_fit, null_fit = entry$null_fit, B = bartlett_B_resolved),
+					if (is_bartlett_approx) {
+						private$get_bartlett_factor_approx(spec = spec, delta = delta, full_fit = spec$full_fit, null_fit = entry$null_fit, B = bartlett_B_resolved)
+					} else {
+						private$get_bartlett_factor_exact(spec = spec, delta = delta, full_fit = spec$full_fit, null_fit = entry$null_fit)
+					},
 					error = function(e) { edi_note_lik_test_failure(private, testing_type, paste0("Bartlett factor failed: ", conditionMessage(e))); NULL }
 				)
 				if (is.null(factor) || length(factor) != 1L || !is.finite(factor) || factor <= 0) return(NA_real_)
 				res = likelihood_ratio_test_from_negloglik_cpp(f_nll, n_nll, df = 1L)
 				statistic = as.numeric(res$statistic %||% NA_real_)
 				if (!is.finite(statistic)) return(NA_real_)
-				p_value = as.numeric(stats::pchisq(statistic / factor, df = 1, lower.tail = FALSE))
-			} else if (testing_type == "lik_ratio_bartlett_exact") {
-				if (!isTRUE(private$supports_bartlett_likelihood_ratio_exact())) return(NA_real_)
-				f_nll = entry$full_negloglik
-				n_nll = entry$null_negloglik
-				if (is.null(f_nll) || !length(f_nll) || is.null(n_nll) || !length(n_nll)) return(NA_real_)
-				if (!is.finite(f_nll) || !is.finite(n_nll)) return(NA_real_)
-				factor = tryCatch(
-					private$get_bartlett_factor_exact(spec = spec, delta = delta, full_fit = spec$full_fit, null_fit = entry$null_fit),
-					error = function(e) { edi_note_lik_test_failure(private, testing_type, paste0("Bartlett factor failed: ", conditionMessage(e))); NULL }
-				)
-				if (is.null(factor) || length(factor) != 1L || !is.finite(factor) || factor <= 0) return(NA_real_)
-				res = likelihood_ratio_test_from_negloglik_cpp(f_nll, n_nll, df = 1L)
-				statistic = as.numeric(res$statistic %||% NA_real_)
-				if (!is.finite(statistic)) return(NA_real_)
-				p_value = as.numeric(stats::pchisq(statistic / factor, df = 1, lower.tail = FALSE))
+				statistic = statistic / factor
+				p_value = as.numeric(stats::pchisq(statistic, df = 1, lower.tail = FALSE))
+				# No signed root: a Bartlett factor corrects the chi-square mean, not the signed root's bias
+				# (plan §4b), so one-sided p-values are refused for these tests.
 			} else {
 				stop("Unsupported testing_type: ", testing_type, call. = FALSE)
 			}
 
 			entry$p_value = p_value
+			entry$statistic = statistic
+			entry$signed_root = signed_root
 			if (is_bartlett_approx) entry$bartlett_B = bartlett_B_resolved
 			private$set_likelihood_test_eval_entry(testing_type, delta, entry)
 			p_value
+		},
+
+		# v1.1.0-TODO-174: the misspecification-robust score / gradient / LR
+		# p-value at `delta` (set_likelihood_test_variance("robust")). With A the
+		# information at the null fit, B the summed outer products of the spec's
+		# per-subject score contributions times its HC1-type robust_meat_scale(),
+		# a = row j of A^{-1} and V = a' B a (the sandwich variance of the tested
+		# coefficient): score = (a' U)^2 / V (the generalized score test of Kent
+		# 1982 and Boos 1992; a' U = U_j / Schur complement when the nuisance
+		# score is 0), and LR and gradient are multiplied by A^{-1}_jj / V (the
+		# scalar case of Kent's 1982 adjusted LR). All three are chi-square(1)
+		# whether or not the model is correctly specified, as long as the
+		# estimating equations are unbiased.
+		compute_robust_likelihood_test_pval = function(spec, entry, delta, testing_type){
+			statistic = edi_robust_likelihood_test_statistic(self, private, spec, entry, delta, testing_type)$statistic
+			if (!is.finite(statistic)) return(NA_real_)
+			stats::pchisq(statistic, df = 1, lower.tail = FALSE)
 		},
 
 		compute_likelihood_test_two_sided_pval = function(delta, testing_type, bartlett_B = NULL){
@@ -253,3 +292,112 @@ InferenceExtLikelihoodTestMemoization = list(
 		}
 	)
 )
+
+# v1.1.0-TODO-174: the robust (sandwich) recalibration of a likelihood test of
+# coefficient j, from the score U, the information A and the n x p per-subject
+# score contributions S, all at the null-restricted fit. Returns
+# list(score_statistic = (a' U)^2 / V, variance_ratio = A^{-1}_jj / V), with a =
+# row j of A^{-1} and V = meat_scale * a' S' S a; NULL when A is singular, the
+# dimensions disagree or V is not positive. See
+# compute_robust_likelihood_test_pval().
+edi_robust_likelihood_adjustment = function(score, information, contributions, j, meat_scale = 1) {
+	A = as.matrix(information)
+	S = as.matrix(contributions)
+	U = as.numeric(score)
+	k = nrow(A)
+	j = as.integer(j)
+	if (ncol(A) != k || ncol(S) != k || length(U) != k || length(j) != 1L || !is.finite(j) || j < 1L || j > k) return(NULL)
+	if (any(!is.finite(A)) || any(!is.finite(S)) || any(!is.finite(U))) return(NULL)
+	if (length(meat_scale) != 1L || !is.finite(meat_scale) || meat_scale <= 0) return(NULL)
+	A_inv = tryCatch(solve((A + t(A)) / 2), error = function(e) NULL)
+	if (is.null(A_inv) || any(!is.finite(A_inv))) return(NULL)
+	a = A_inv[j, ]
+	model_var = as.numeric(A_inv[j, j])
+	robust_var = meat_scale * sum(as.numeric(S %*% a)^2)
+	if (!is.finite(model_var) || model_var <= 0 || !is.finite(robust_var) || robust_var <= .Machine$double.eps * model_var) return(NULL)
+	list(score_statistic = sum(a * U)^2 / robust_var, variance_ratio = model_var / robust_var,
+		signed_score = sum(a * U) / sqrt(robust_var))
+}
+
+# v1.1.0-TODO-299 (plan §4b): the signed root sign(direction) * sqrt(statistic) of a chi-square(1)
+# statistic; positive when the estimate lies above the null value. NA when either is unavailable.
+edi_signed_root = function(statistic, direction) {
+	statistic = as.numeric(statistic)[1L]
+	direction = as.numeric(direction)[1L]
+	if (length(statistic) != 1L || !is.finite(statistic) || statistic < 0 || length(direction) != 1L || is.na(direction)) return(NA_real_)
+	sign(direction) * sqrt(statistic)
+}
+
+# The unrestricted fit's tested coefficient (params[j]) of a likelihood-test spec, else the class
+# estimate: the sign of the signed likelihood-ratio root.
+edi_likelihood_spec_estimate = function(spec, j, self) {
+	est = edi_likelihood_fit_param(spec$full_fit, j)
+	if (is.finite(est)) return(est)
+	est = tryCatch(as.numeric(self$compute_estimate())[1L], error = function(e) NA_real_)
+	if (length(est) == 1L) est else NA_real_
+}
+
+# Parameter j of a likelihood fit (params, b or coefficients, as the null refits are read), NA when absent.
+edi_likelihood_fit_param = function(fit, j) {
+	j = suppressWarnings(as.integer(j)[1L])
+	if (!is.list(fit) || length(j) != 1L || is.na(j) || j < 1L) return(NA_real_)
+	params = fit[["params"]] %||% fit[["b"]] %||% {
+		co = fit[["coefficients"]]
+		if (is.numeric(co)) as.numeric(co) else NULL
+	}
+	if (is.numeric(params) && length(params) >= j && is.finite(params[j])) as.numeric(params[j]) else NA_real_
+}
+
+# v1.1.0-TODO-299: the robust statistic and its signed root, list(statistic, signed_root)
+# (NA when unavailable). The signed root of the generalized score test is a'U / sqrt(V); LR and
+# gradient take sign(beta_hat - delta).
+edi_robust_likelihood_test_statistic = function(self, private, spec, entry, delta, testing_type){
+	na = list(statistic = NA_real_, signed_root = NA_real_)
+	if (!is.function(spec$score_contributions) || is.null(entry$null_fit) || is.null(entry$information)) return(na)
+	# spec$robust_parameter_block (optional): the parameters whose information
+	# block holds the tested one when the information is block-diagonal (the
+	# hurdle count part); restricting to it keeps a separated or singular
+	# other block out of the inverse.
+	adj = tryCatch({
+		U = as.numeric(entry$score %||% spec$score(entry$null_fit))
+		idx = as.integer(spec$robust_parameter_block %||% seq_along(U))
+		A = as.matrix(entry$information)
+		edi_robust_likelihood_adjustment(
+			score = U[idx],
+			information = A[idx, idx, drop = FALSE],
+			contributions = as.matrix(spec$score_contributions(entry$null_fit))[, idx, drop = FALSE],
+			j = match(entry$j, idx),
+			meat_scale = if (is.function(spec$robust_meat_scale)) spec$robust_meat_scale(entry$null_fit) else 1
+		)},
+		error = function(e) { edi_note_lik_test_failure(private, testing_type, paste0("robust variance failed: ", conditionMessage(e))); NULL }
+	)
+	if (is.null(adj)) return(na)
+	direction = NA_real_
+	statistic = if (testing_type == "score") {
+		direction = adj$signed_score
+		adj$score_statistic
+	} else if (testing_type == "gradient") {
+		est = self$compute_estimate()
+		if (is.null(entry$score) || !is.finite(est)) return(na)
+		direction = est - delta
+		res = gradient_test_from_restricted_score_cpp(as.numeric(entry$score), est, delta, entry$j)
+		as.numeric(res$statistic %||% NA_real_) * adj$variance_ratio
+	} else {
+		f_nll = entry$full_negloglik
+		n_nll = entry$null_negloglik
+		if (!length(f_nll) || !length(n_nll) || !is.finite(f_nll) || !is.finite(n_nll)) return(na)
+		direction = edi_likelihood_spec_estimate(spec, entry$j, self) - delta
+		res = likelihood_ratio_test_from_negloglik_cpp(f_nll, n_nll, df = 1L)
+		as.numeric(res$statistic %||% NA_real_) * adj$variance_ratio
+	}
+	if (length(statistic) != 1L || !is.finite(statistic) || statistic < 0) return(na)
+	list(statistic = statistic, signed_root = edi_signed_root(statistic, direction))
+}
+
+# v1.1.0-TODO-299 (plan §4b): the statistic, signed root and df of the likelihood test last
+# computed at `delta` (NULL when that test has not run there or left no statistic).
+edi_likelihood_test_statistic = function(private, delta, testing_type){
+	entry = private$get_likelihood_test_eval_entry(testing_type, delta)
+	if (is.null(entry) || is.null(entry$statistic) || !is.finite(entry$statistic)) return(NULL)
+	list(statistic = as.numeric(entry$statistic), signed_root = as.numeric(entry$signed_root %||% NA_real_), df = 1)
+}

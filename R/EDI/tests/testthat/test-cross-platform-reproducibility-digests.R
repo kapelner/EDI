@@ -42,7 +42,7 @@ library(EDI)
 # EDI_REPRO_OVERWRITE_FIXTURE=true as well, or the write refuses.
 # EDI_REPRO_FIXTURE_PATH points the test at another fixture file.
 #
-# v1.0.6-TODO-45 (2026-11-17): both DesignSeqOneByOneKK14 rows (w_md5 and
+# v1.0.6-TODO-10 (2026-11-17): both DesignSeqOneByOneKK14 rows (w_md5 and
 # w_seq_md5) were regenerated this way. KK14's match test now uses the
 # published T^2 = 1/2 d'S^-1 d (it was twice as strict), so the seeded KK14
 # allocation forms more pairs and its digests changed. No other row changed;
@@ -158,6 +158,40 @@ repro_design_cases = list(
 		DesignSeqOneByOneUrn$new(n = repro_n, response_type = "continuous"))
 )
 
+repro_discrete_X = local({
+	set.seed(137L)
+	data.frame(a = sample(0:2, 24L, TRUE), b = sample(0:2, 24L, TRUE),
+		c = sample(0:4, 24L, TRUE))
+})
+repro_discrete_cases = list(
+	DesignFixedGreedy = function()
+		DesignFixedGreedy$new(n = 24L, response_type = "continuous"),
+	DesignFixedGreedyDOptimal = function()
+		DesignFixedGreedyDOptimal$new(n = 24L, response_type = "continuous"),
+	DesignFixedMatchingGreedyPairSwitching = function()
+		DesignFixedMatchingGreedyPairSwitching$new(n = 24L, response_type = "continuous"),
+	DesignFixedRerandomization = function()
+		DesignFixedRerandomization$new(n = 24L, response_type = "continuous", prop_acceptable = 0.2)
+)
+for (class_name in names(repro_discrete_cases)) {
+	repro_design_cases[[paste0(class_name, ".discrete")]] = list(
+		class = class_name, build = repro_discrete_cases[[class_name]], X = repro_discrete_X, r = 32L)
+}
+
+test_that("optimizer draws are invariant to reordering discrete covariate columns", {
+	for (class_name in names(repro_discrete_cases)) {
+		packages = EDI:::get_design_class_metadata(class_name)$required_packages
+		if (length(packages) && !all(vapply(packages, requireNamespace, logical(1), quietly = TRUE))) next
+		draw = function(X) {
+			des = repro_discrete_cases[[class_name]]()
+			des$add_all_subjects_to_experiment(X)
+			set.seed(20261013L)
+			suppressMessages(des$draw_ws_according_to_design(32L))
+		}
+		expect_identical(draw(repro_discrete_X), draw(repro_discrete_X[, c(3L, 1L, 2L)]), info = class_name)
+	}
+})
+
 # Resampling methods: capability name in the inference registry -> the class
 # that runs it and a function returning its seed-pinned draw distribution. The
 # distributions are doubles, so they are digested after formatting to 8
@@ -168,17 +202,17 @@ repro_design_cases = list(
 # *_ci inversions, which reuse their test's draws).
 repro_resampling_cases = list(
 	randomization_test = list(class = "InferenceAllSimpleAverageDiff", run = function(inf)
-		inf$approximate_randomization_distribution_beta_hat_T(r = 99L, show_progress = FALSE)),
+		resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 99L), control = edi_control(show_progress = FALSE)))),
 	nonparametric_bootstrap = list(class = "InferenceAllSimpleAverageDiff", run = function(inf)
-		inf$approximate_bootstrap_distribution_beta_hat_T(B = 99L, show_progress = FALSE)),
+		resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 99L), control = edi_control(show_progress = FALSE)))),
 	randomization_bootstrap = list(class = "InferenceAllSimpleAverageDiff", run = function(inf)
-		inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 99L, show_progress = FALSE)),
+		resampled_draws(inf$compute_pval(procedure = edi_rand_bootstrap(B = 99L), control = edi_control(show_progress = FALSE)))),
 	bayesian_bootstrap = list(class = "InferenceAllSimpleAverageDiff", run = function(inf)
-		inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 99L, show_progress = FALSE)),
+		resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 99L), control = edi_control(show_progress = FALSE)))),
 	jackknife = list(class = "InferenceAllSimpleAverageDiff", run = function(inf)
-		inf$approximate_jackknife_distribution_beta_hat_T()),
+		resampled_draws(inf$compute_se(procedure = edi_jackknife()))),
 	parametric_likelihood_bootstrap = list(class = "InferenceContinOLS", run = function(inf)
-		inf$compute_param_bootstrap_estimate(B = 49L))
+		edi_result_strip(inf$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate", B = 49L))))
 )
 
 repro_num_md5 = function(x) {
@@ -207,7 +241,8 @@ repro_digest_rows = function() {
 	rows = list()
 	for (name in names(repro_design_cases)) {
 		case = repro_design_cases[[name]]
-		packages = EDI:::get_design_class_metadata(name)$required_packages
+		class_name = if (is.null(case$class)) name else case$class
+		packages = EDI:::get_design_class_metadata(class_name)$required_packages
 		if (length(packages) && !all(vapply(packages, requireNamespace, logical(1), quietly = TRUE))) next
 		for (threads in repro_thread_counts()) {
 			EDI:::set_package_threads(threads)
@@ -262,12 +297,12 @@ repro_float_rows = function() {
 	des = repro_inference_design()
 	inf = InferenceAllSimpleAverageDiff$new(des)
 	inf$set_seed(99L)
-	ci = inf$compute_wald_confidence_interval()
+	ci = inf$compute_ci(procedure = edi_wald())
 	values = c(
 		estimate = inf$compute_estimate(),
 		wald_ci_lower = ci[[1]],
 		wald_ci_upper = ci[[2]],
-		rand_pval = inf$compute_rand_two_sided_pval(r = 199L, show_progress = FALSE)
+		rand_pval = inf$compute_pval(procedure = edi_randomization(r = 199L), control = edi_control(show_progress = FALSE))
 	)
 	lapply(names(values), function(q) data.frame(
 		kind = "inference_float", name = "InferenceAllSimpleAverageDiff", threads = 1L,

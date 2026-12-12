@@ -91,7 +91,7 @@ test_that("b-grid selection: exponent grid maps to unique floor(n^p) sizes; an e
 
 test_that("the sensitivity wrapper returns the grid table with the selection fields removed and its own class", {
 	f <- ps_fx(draws = function(est) est + rnorm(60, 0, 0.2))
-	s <- f$inf$compute_subsampling_sensitivity(B = 60L, b_grid = c(10L, 14L, 18L), show_progress = FALSE)
+	s <- f$inf$get_subsampling_sensitivity(b_grid = c(10L, 14L, 18L), procedure = edi_subsampling(B = 60L), control = edi_control(show_progress = FALSE))
 	expect_s3_class(s, "EDISubsamplingSensitivity")
 	expect_false(inherits(s, "EDISubsamplingBSelection"))
 	expect_equal(s$grid_table$b, c(10L, 14L, 18L))

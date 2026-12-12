@@ -20,11 +20,11 @@ test_that("ordinal g-computation exposes coherent mean-difference inference", {
 	estimate <- inf$compute_estimate()
 	expect_equal(estimate, estimate_only, tolerance = 1e-10)
 	expect_true(is.finite(estimate))
-	expect_length(inf$compute_asymp_confidence_interval(alpha = 0.1), 2L)
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
-	expect_equal(inf$compute_wald_confidence_interval(alpha = 0.1),
-		inf$compute_asymp_confidence_interval(alpha = 0.1))
-	expect_equal(inf$compute_wald_two_sided_pval(), inf$compute_asymp_two_sided_pval())
+	expect_length(inf$compute_ci(alpha = 0.1, procedure = edi_wald()), 2L)
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
+	expect_equal(edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald())),
+		edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald())))
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald())), edi_result_strip(inf$compute_pval(procedure = edi_wald())))
 })
 
 test_that("ordinal conditional-logit setup creates singleton reservoir strata", {

@@ -54,36 +54,55 @@ test_that("an unresolvable inference class name errors with the documented messa
 	)
 })
 
-test_that("inference_types_and_params must be NULL or a named list", {
-	expect_error(
-		mk(inference_types_and_params = "not a list"),
-		"inference_types_and_params must be NULL or a named list", fixed = TRUE
-	)
+test_that("the removed inference_types_and_params errors (edi_defunct_argument) naming inference_procedures", {
+	# v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299b, no deprecation period).
+	expect_error(mk(inference_types_and_params = list(asymp_pval = list())), class = "edi_defunct_argument")
+	expect_error(mk(inference_types_and_params = "not a list"), "inference_procedures", fixed = TRUE)
 })
 
-test_that("an unknown inference_types_and_params name errors listing every valid value", {
-	expect_error(
-		mk(inference_types_and_params = list(bogus_type = list())),
-		"Invalid inference_types_and_params names: bogus_type.  Valid values: asymp_ci, asymp_pval, exact_ci, exact_pval, boot_ci, boot_pval, rand_ci, rand_pval",
-		fixed = TRUE
-	)
-})
-
-test_that("a non-list (or unnamed-list) value for a valid inference type errors with the documented message", {
-	expect_error(
-		mk(inference_types_and_params = list(asymp_ci = "not a list")),
-		"inference_types_and_params[['asymp_ci']] must be a named list", fixed = TRUE
-	)
-	expect_error(
-		mk(inference_types_and_params = list(asymp_ci = list(1, 2))),
-		"inference_types_and_params[['asymp_ci']] must be a named list", fixed = TRUE
-	)
+test_that("inference_procedures must be NULL or a list of specs, quantities among estimate / se / pval / ci; inference_quantities is defunct", {
+	expect_error(mk(inference_procedures = list(42)), class = "edi_invalid_argument")
+	expect_error(mk(inference_procedures = list("not_a_procedure")), class = "edi_invalid_argument")
+	expect_error(mk(quantities = "power"), class = "edi_invalid_argument")
+	expect_error(mk(inference_quantities = "pval"), class = "edi_defunct_argument")
+	expect_error(mk(inference_procedures = list(edi_wald(), edi_wald(df = 5))), class = "edi_invalid_argument")
 })
 
 test_that("valid, well-formed classes-and-params arguments construct without error", {
 	expect_no_error(mk(
 		design_classes_and_params = list(DesignFixedBernoulli = list(prob_T = 0.5)),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff = list()),
-		inference_types_and_params = list(asymp_ci = list(), asymp_pval = list(delta = 0))
+		inference_procedures = "wald", quantities = c("estimate", "pval", "ci")
 	))
+})
+
+test_that("alpha and sd_noise are validated at construction", {
+	for (bad_alpha in list(0, 1, 1.5, NA_real_, Inf, c(0.05, 0.1), "0.05")) {
+		expect_error(mk(alpha = bad_alpha), "alpha must be a finite numeric scalar", fixed = TRUE)
+	}
+	for (bad_sd in list(-1, NA_real_, Inf, c(0, 1), "0")) {
+		expect_error(mk(sd_noise = bad_sd), "sd_noise must be a finite nonnegative numeric scalar", fixed = TRUE)
+	}
+	expect_no_error(mk(alpha = 0.05, sd_noise = 0))
+})
+
+test_that("planning preserves the original design constructor error", {
+	bad_design <- list(DesignFixediBCRD = list(foo = 1))
+	make_sim <- function(designs, stop_on_error) {
+		mk(
+			design_classes_and_params = designs,
+			inference_classes_and_params = list(InferenceAllSimpleAverageDiff = list()),
+			inference_procedures = "wald", quantities = c("estimate", "pval"),
+			stop_on_error = stop_on_error, num_cores = 1L
+		)
+	}
+
+	expect_error(make_sim(bad_design, TRUE)$run(), "unused argument (foo = 1)", fixed = TRUE)
+	sim <- make_sim(c(bad_design, list(DesignFixedBernoulli = list())), FALSE)
+	expect_no_error(sim$run())
+	report <- SimulationFrameworkReport$new(sim)
+	planning_errors <- Filter(function(e) identical(e$stage, "design_planning"), report$get_errors())
+	expect_length(planning_errors, 1L)
+	expect_match(planning_errors[[1L]]$error_message, "unused argument (foo = 1)", fixed = TRUE)
+	expect_gt(nrow(report$get_results()), 0L)
 })

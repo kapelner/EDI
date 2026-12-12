@@ -22,22 +22,25 @@ fx <- function(seed = 1L, n = 20L) {
 
 test_that("compute_rand_two_sided_pval(): a non-NULL type on a non-incidence instance errors with the documented message", {
 	inf <- fx(seed = 1L)
-	expect_error(
-		inf$compute_rand_two_sided_pval(r = 50, type = "Zhang", show_progress = FALSE),
-		"Randomization type dispatch is only supported for incidence outcomes\\."
+	# v1.1.0-TODO-299: under the verbs the registry refuses the incidence-only type (classed, with a reason)
+	# before the 1.0.x guard is reached.
+	err <- expect_error(
+		inf$compute_pval(procedure = edi_randomization(r = 50, type = "Zhang"), control = edi_control(show_progress = FALSE)),
+		class = "edi_unsupported_procedure_error"
 	)
+	expect_identical(err$reason, "zhang_incidence_randomization_not_met")
 })
 
 test_that("compute_rand_two_sided_pval(): a non-NULL args_for_type on a non-incidence instance errors with the documented message", {
 	inf <- fx(seed = 2L)
 	expect_error(
-		inf$compute_rand_two_sided_pval(r = 50, args_for_type = list(a = 1), show_progress = FALSE),
+		edi_test_removed_method(inf, "compute_rand_two_sided_pval")(r = 50, args_for_type = list(a = 1), show_progress = FALSE),
 		"args_for_type is only used for incidence randomization inference\\."
 	)
 })
 
 test_that("compute_rand_two_sided_pval(): neither incidence-only arg supplied does NOT error on a non-incidence instance", {
 	inf <- fx(seed = 3L)
-	pv <- inf$compute_rand_two_sided_pval(r = 50, show_progress = FALSE)
+	pv <- inf$compute_pval(procedure = edi_randomization(r = 50), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pv) && pv >= 0 && pv <= 1)
 })

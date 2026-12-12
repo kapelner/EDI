@@ -25,28 +25,27 @@ fx_nf_116 = function(n = 40L, seed = 111, k = 7L, B = 101L, stub = TRUE){
 	inf
 }
 
-test_that("NA p-value from non-finite replicates warns once, values unchanged, CI/na.rm = TRUE still finite", {
+test_that("NA p-value from non-finite replicates warns on every call, values unchanged, CI/na.rm = TRUE still finite", {
 	inf = fx_nf_116()
 	expect_warning(
-		p <- inf$compute_bootstrap_two_sided_pval(B = 101, type = "percentile", show_progress = FALSE),
+		p <- inf$compute_pval(procedure = edi_bootstrap(B = 101, type = "percentile"), control = edi_control(show_progress = FALSE)),
 		class = "edi_bootstrap_nonfinite_na_warning")
 	expect_true(is.na(p))
-	# once per object: a second NA p-value is silent
-	expect_no_warning(p2 <- inf$compute_bootstrap_two_sided_pval(B = 101, type = "percentile", show_progress = FALSE),
-		message = "edi_bootstrap_nonfinite_na_warning")
+	# DECISION-v1.0.7-TODO-234 (a): a second NA p-value warns again (once per call)
+	expect_warning(p2 <- inf$compute_pval(procedure = edi_bootstrap(B = 101, type = "percentile"), control = edi_control(show_progress = FALSE)),
+		class = "edi_bootstrap_nonfinite_na_warning")
 	expect_true(is.na(p2))
 	# na.rm = TRUE: finite p-value, no such warning. 94 of 101 replicates are finite, below the
-	# default 95% minimum (v1.0.6-TODO-12), so the minimum is lowered to 0.9 here.
+	# default 95% minimum (v1.0.6-TODO-2), so the minimum is lowered to 0.9 here.
 	p3 = withCallingHandlers(
-		inf$compute_bootstrap_two_sided_pval(B = 101, type = "percentile", na.rm = TRUE, show_progress = FALSE,
-			min_fraction_usable_samples = 0.9),
+		inf$compute_pval(procedure = edi_bootstrap(B = 101, type = "percentile"), control = edi_control(na.rm = TRUE, show_progress = FALSE, min_fraction_usable_samples = 0.9)),
 		edi_bootstrap_nonfinite_na_warning = function(w) stop("unexpected edi_bootstrap_nonfinite_na_warning"))
 	expect_true(is.finite(p3))
 })
 
 test_that("warning message reports counts and can be suppressed by class", {
 	inf = fx_nf_116(seed = 2, k = 7L, B = 101L)
-	w = tryCatch(inf$compute_bootstrap_two_sided_pval(B = 101, type = "percentile", show_progress = FALSE),
+	w = tryCatch(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 101, type = "percentile"), control = edi_control(show_progress = FALSE))),
 		edi_bootstrap_nonfinite_na_warning = function(w) w)
 	expect_s3_class(w, "edi_bootstrap_nonfinite_na_warning")
 	expect_match(conditionMessage(w), "7 of 101 bootstrap replicates were non-finite")
@@ -55,24 +54,24 @@ test_that("warning message reports counts and can be suppressed by class", {
 	expect_identical(w$n_total, 101L)
 	inf2 = fx_nf_116(seed = 2)
 	expect_no_warning(suppressWarnings(
-		inf2$compute_bootstrap_two_sided_pval(B = 101, type = "percentile", show_progress = FALSE),
+		inf2$compute_pval(procedure = edi_bootstrap(B = 101, type = "percentile"), control = edi_control(show_progress = FALSE)),
 		classes = "edi_bootstrap_nonfinite_na_warning"), message = "edi_bootstrap_nonfinite_na_warning")
 })
 
-test_that("Bayesian bootstrap p-value path warns once with the same class", {
+test_that("Bayesian bootstrap p-value path warns on every call with the same class", {
 	inf = fx_nf_116(k = 5L)
-	w = tryCatch(inf$compute_bayesian_bootstrap_two_sided_pval(B = 101, type = "percentile", show_progress = FALSE),
+	w = tryCatch(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 101, type = "percentile"), control = edi_control(show_progress = FALSE))),
 		edi_bootstrap_nonfinite_na_warning = function(w) w)
 	expect_s3_class(w, "edi_bootstrap_nonfinite_na_warning")
 	expect_identical(w$n_nonfinite, 5L)
 	expect_identical(w$n_total, 101L)
-	expect_match(conditionMessage(w), "compute_bayesian_bootstrap_two_sided_pval")
+	expect_match(conditionMessage(w), "compute_pval(procedure = edi_bootstrap(weights = \"bayesian\"))", fixed = TRUE)  # v1.1.0-TODO-299: messages name the verb call
 	expect_match(conditionMessage(w), "na.rm = TRUE")
-	expect_no_warning(p2 <- inf$compute_bayesian_bootstrap_two_sided_pval(B = 101, type = "percentile", show_progress = FALSE),
-		message = "edi_bootstrap_nonfinite_na_warning")
+	expect_warning(p2 <- inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 101, type = "percentile"), control = edi_control(show_progress = FALSE)),
+		class = "edi_bootstrap_nonfinite_na_warning")
 	expect_true(is.na(p2))
 	p3 = withCallingHandlers(
-		inf$compute_bayesian_bootstrap_two_sided_pval(B = 101, type = "percentile", na.rm = TRUE, show_progress = FALSE),
+		inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 101, type = "percentile"), control = edi_control(na.rm = TRUE, show_progress = FALSE)),
 		edi_bootstrap_nonfinite_na_warning = function(w) stop("unexpected warning"))
 	expect_true(is.finite(p3))
 })
@@ -80,7 +79,7 @@ test_that("Bayesian bootstrap p-value path warns once with the same class", {
 test_that("no warning when every replicate is finite", {
 	inf = fx_nf_116(k = 0L)
 	p = withCallingHandlers(
-		inf$compute_bootstrap_two_sided_pval(B = 101, type = "percentile", show_progress = FALSE),
+		inf$compute_pval(procedure = edi_bootstrap(B = 101, type = "percentile"), control = edi_control(show_progress = FALSE)),
 		edi_bootstrap_nonfinite_na_warning = function(w) stop("unexpected warning"))
 	expect_true(is.finite(p))
 	# real (unstubbed) healthy fit stays silent as well
@@ -91,7 +90,7 @@ test_that("no warning when every replicate is finite", {
 	des$add_all_subject_responses(rnorm(n) + des$get_w())
 	inf2 = InferenceContinOLS$new(des, verbose = FALSE)
 	p2 = withCallingHandlers(
-		inf2$compute_bootstrap_two_sided_pval(B = 51, type = "percentile", show_progress = FALSE),
+		inf2$compute_pval(procedure = edi_bootstrap(B = 51, type = "percentile"), control = edi_control(show_progress = FALSE)),
 		edi_bootstrap_nonfinite_na_warning = function(w) stop("unexpected warning"))
 	expect_true(is.finite(p2))
 })
@@ -101,10 +100,10 @@ test_that("warning is silent while a resampling operation is active", {
 	priv = inf$.__enclos_env__$private
 	priv$active_resampling_operation = "bootstrap"
 	p = withCallingHandlers(
-		inf$compute_bootstrap_two_sided_pval(B = 101, type = "percentile", show_progress = FALSE),
+		inf$compute_pval(procedure = edi_bootstrap(B = 101, type = "percentile"), control = edi_control(show_progress = FALSE)),
 		edi_bootstrap_nonfinite_na_warning = function(w) stop("unexpected warning"))
 	expect_true(is.na(p))
 	priv$active_resampling_operation = NULL
-	expect_warning(inf$compute_bootstrap_two_sided_pval(B = 101, type = "percentile", show_progress = FALSE),
+	expect_warning(inf$compute_pval(procedure = edi_bootstrap(B = 101, type = "percentile"), control = edi_control(show_progress = FALSE)),
 		class = "edi_bootstrap_nonfinite_na_warning")
 })

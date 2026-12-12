@@ -42,11 +42,51 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab pairs + reservoir \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab pairs + reservoir \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 replicates per cell. Each entry is the median (and range) over the 8 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceIncidKKModifiedPoisson")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{wald} \tab 0.042 (0.033 to 0.051) \tab 0.056 (0.052 to 0.058) \tab 0.958 (0.949 to 0.967) \tab 0.944 (0.942 to 0.948)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
 regular parametric model, and the cited works establish it for that case only. EDI has not
 derived it for this class.
+
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
+}
+
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+every term containing \eqn{W} removed). The null fit does not depend on the
+assignment, so it serves every redraw and each redraw is a dot product; the
+test is exact under the sharp null of no effect. Opt-in (the default
+statistic is unchanged); p-values at \code{delta = 0} only, so
+\code{delta != 0} and transformed responses are refused.
+Here \eqn{r_i = y_i - \hat\mu_i} from the all-subject Poisson working model
+fit on the intercept and covariates (the pairs enter only the cluster-robust
+standard error). On a KK21
+replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+\code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+matching cutoff's own random draws, never on the assignment, so scores built on
+the observed pairs serve every replayed assignment (the replays' own pairings are
+ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+replay designs are refused (their weights regress on \code{w}, so their pairs
+depend on the assignment).
 }
 
 \examples{
@@ -90,77 +130,30 @@ Zou, G. (2004). "A Modified Poisson Regression Approach to
   for the non-KK analog.
 }
 \section{Super classes}{
-\code{\link[EDI:Inference]{Inference}} -> \code{\link[EDI:InferenceAbstractKKMarginalIncid]{InferenceAbstractKKMarginalIncid}} -> \code{\link[EDI:InferenceAbstractKKModifiedPoisson]{InferenceAbstractKKModifiedPoisson}} -> \code{InferenceIncidKKModifiedPoisson}
+\code{\link[EDI:Inference]{Inference}} -> \code{\link[EDI:InferenceAbstractKKMarginalIncid]{InferenceAbstractKKMarginalIncid}} -> \code{InferenceIncidKKModifiedPoisson}
 }
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
+    \item \href{#method-InferenceIncidKKModifiedPoisson-initialize}{\code{InferenceIncidKKModifiedPoisson$new()}}
+    \item \href{#method-InferenceIncidKKModifiedPoisson-compute_estimate}{\code{InferenceIncidKKModifiedPoisson$compute_estimate()}}
+    \item \href{#method-InferenceIncidKKModifiedPoisson-compute_estimate_with_bootstrap_weights}{\code{InferenceIncidKKModifiedPoisson$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceIncidKKModifiedPoisson-clone}{\code{InferenceIncidKKModifiedPoisson$clone()}}
   }
 }
-\if{html}{\out{<details><summary>+ inherited public methods from InferenceAbstractKKModifiedPoisson</summary>
+\if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceAbstractKKModifiedPoisson.html#method-InferenceAbstractKKModifiedPoisson-compute_asymp_confidence_interval'><code>InferenceAbstractKKModifiedPoisson$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKModifiedPoisson.html#method-InferenceAbstractKKModifiedPoisson-compute_asymp_two_sided_pval'><code>InferenceAbstractKKModifiedPoisson$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKModifiedPoisson.html#method-InferenceAbstractKKModifiedPoisson-compute_estimate'><code>InferenceAbstractKKModifiedPoisson$compute_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKModifiedPoisson.html#method-InferenceAbstractKKModifiedPoisson-compute_estimate_with_bootstrap_weights'><code>InferenceAbstractKKModifiedPoisson$compute_estimate_with_bootstrap_weights()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceAbstractKKMarginalIncid</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-approximate_bayesian_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKMarginalIncid$approximate_bayesian_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKMarginalIncid$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-approximate_jackknife_distribution_beta_hat_T'><code>InferenceAbstractKKMarginalIncid$approximate_jackknife_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-approximate_m_out_of_n_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKMarginalIncid$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-approximate_rand_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKMarginalIncid$approximate_rand_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-approximate_randomization_distribution_beta_hat_T'><code>InferenceAbstractKKMarginalIncid$approximate_randomization_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-approximate_subsampling_distribution_beta_hat_T'><code>InferenceAbstractKKMarginalIncid$approximate_subsampling_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_bayesian_bootstrap_confidence_interval'><code>InferenceAbstractKKMarginalIncid$compute_bayesian_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_bayesian_bootstrap_two_sided_pval'><code>InferenceAbstractKKMarginalIncid$compute_bayesian_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_bootstrap_confidence_interval'><code>InferenceAbstractKKMarginalIncid$compute_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_bootstrap_two_sided_pval'><code>InferenceAbstractKKMarginalIncid$compute_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_jackknife_bias_estimate'><code>InferenceAbstractKKMarginalIncid$compute_jackknife_bias_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_jackknife_estimate'><code>InferenceAbstractKKMarginalIncid$compute_jackknife_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_jackknife_std_error'><code>InferenceAbstractKKMarginalIncid$compute_jackknife_std_error()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_jackknife_wald_confidence_interval'><code>InferenceAbstractKKMarginalIncid$compute_jackknife_wald_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_jackknife_wald_two_sided_pval'><code>InferenceAbstractKKMarginalIncid$compute_jackknife_wald_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_m_out_of_n_bootstrap_confidence_interval'><code>InferenceAbstractKKMarginalIncid$compute_m_out_of_n_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_m_out_of_n_bootstrap_two_sided_pval'><code>InferenceAbstractKKMarginalIncid$compute_m_out_of_n_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_rand_bootstrap_confidence_interval'><code>InferenceAbstractKKMarginalIncid$compute_rand_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_rand_bootstrap_two_sided_pval'><code>InferenceAbstractKKMarginalIncid$compute_rand_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_rand_confidence_interval'><code>InferenceAbstractKKMarginalIncid$compute_rand_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_rand_two_sided_pval'><code>InferenceAbstractKKMarginalIncid$compute_rand_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_subsampling_confidence_interval'><code>InferenceAbstractKKMarginalIncid$compute_subsampling_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_subsampling_sensitivity'><code>InferenceAbstractKKMarginalIncid$compute_subsampling_sensitivity()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_subsampling_two_sided_pval'><code>InferenceAbstractKKMarginalIncid$compute_subsampling_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_wald_confidence_interval'><code>InferenceAbstractKKMarginalIncid$compute_wald_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_wald_two_sided_pval'><code>InferenceAbstractKKMarginalIncid$compute_wald_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-get_mod'><code>InferenceAbstractKKMarginalIncid$get_mod()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-get_supported_bayesian_bootstrap_ci_types'><code>InferenceAbstractKKMarginalIncid$get_supported_bayesian_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-get_supported_bayesian_bootstrap_pval_types'><code>InferenceAbstractKKMarginalIncid$get_supported_bayesian_bootstrap_pval_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-get_supported_bootstrap_ci_types'><code>InferenceAbstractKKMarginalIncid$get_supported_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-get_supported_bootstrap_pval_types'><code>InferenceAbstractKKMarginalIncid$get_supported_bootstrap_pval_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-get_supported_rand_bootstrap_ci_types'><code>InferenceAbstractKKMarginalIncid$get_supported_rand_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-get_supported_rand_bootstrap_pval_types'><code>InferenceAbstractKKMarginalIncid$get_supported_rand_bootstrap_pval_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-get_supported_testing_types'><code>InferenceAbstractKKMarginalIncid$get_supported_testing_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-initialize'><code>InferenceAbstractKKMarginalIncid$initialize()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-select_optimal_b_subsampling'><code>InferenceAbstractKKMarginalIncid$select_optimal_b_subsampling()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-select_optimal_m_out_of_n_bootstrap'><code>InferenceAbstractKKMarginalIncid$select_optimal_m_out_of_n_bootstrap()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-set_testing_type'><code>InferenceAbstractKKMarginalIncid$set_testing_type()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-supports_rand_pval_for_incidence'><code>InferenceAbstractKKMarginalIncid$supports_rand_pval_for_incidence()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from Inference</summary>
-<ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -168,16 +161,129 @@ Zou, G. (2004). "A Modified Poisson Regression Approach to
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
+</ul>
 </details>}}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKModifiedPoisson-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKModifiedPoisson-initialize}{}}}
+\subsection{\code{InferenceIncidKKModifiedPoisson$new()}}{
+  Initialize KK modified-Poisson (log-link, robust variance) inference for a completed
+  incidence design; validates the binary matched/reservoir design and prepares the
+  caches it uses. All arguments are passed to the constructor of
+  \code{\link[EDI:InferenceAbstractKKMarginalIncid]{InferenceAbstractKKMarginalIncid}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKModifiedPoisson$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  smart_cold_start_default = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed KK \code{Design} object with an incidence response.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+the design object is used and its pre-computed design matrix is reused. If a formula
+is provided, a new design matrix is constructed from the design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages. Default \code{FALSE}.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by default for the model fit. \code{NULL}
+(default) consults the global cold-start dispatch policy.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A new object of this class.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKModifiedPoisson-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKModifiedPoisson-compute_estimate}{}}}
+\subsection{\code{InferenceIncidKKModifiedPoisson$compute_estimate()}}{
+  Compute the KK marginal incidence treatment-effect estimate
+  using the class-specific marginal risk-difference or risk-ratio
+  estimator and cache it for related
+  \code{\link[EDI:InferenceAbstractKKMarginalIncid]{InferenceAbstractKKMarginalIncid}}
+  methods.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKModifiedPoisson$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{Logical. If TRUE, skip variance component calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar on this class's estimand
+  scale (see Details), or \code{NA_real_} when it cannot be estimated. The value is
+  cached on the object for the other inference methods.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKModifiedPoisson-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKModifiedPoisson-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceIncidKKModifiedPoisson$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the KK marginal incidence estimate under
+  Bayesian-bootstrap weights.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKModifiedPoisson$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Numeric vector. Subject- or block-level
+bootstrap weights (expanded internally to row weights).}
+      \item{\code{estimate_only}}{Logical. If TRUE, skip the weighted cluster-robust
+sandwich variance calculation.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
+  }
+}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidKKModifiedPoisson-clone"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidKKModifiedPoisson-clone}{}}}

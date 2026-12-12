@@ -75,8 +75,8 @@ test_that("log-rank class: estimate = mean martingale-residual difference under 
 	lr <- survival::survdiff(f$S ~ f$w)
 	# compute_asymp_two_sided_pval() is the Wald-style p-value of the martingale estimate / its SE ...
 	pv <- inf$.__enclos_env__$private$cached_values
-	expect_equal(inf$compute_asymp_two_sided_pval(0), 2 * pnorm(-abs(pv$beta_hat_T / pv$s_beta_hat_T)), tolerance = 1e-5)   # obtained by CI inversion, hence the tolerance
+	expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = "auto")), 2 * pnorm(-abs(pv$beta_hat_T / pv$s_beta_hat_T)), tolerance = 1e-5)   # obtained by CI inversion, hence the tolerance
 	# ... while the dedicated log-rank method is the classical chi-square test, equal to survdiff's p-value.
-	expect_equal(inf$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(0), pchisq(lr$chisq, 1, lower.tail = FALSE), tolerance = 1e-8)
+	expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "log_rank"))), pchisq(lr$chisq, 1, lower.tail = FALSE), tolerance = 1e-8)
 	expect_equal(pv$logrank_score^2 / pv$logrank_var, lr$chisq, tolerance = 1e-8)
 })

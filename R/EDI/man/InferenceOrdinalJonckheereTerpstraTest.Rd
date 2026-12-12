@@ -10,12 +10,12 @@ estimate is the \strong{stochastic superiority} probability, centered at 0
 under the null: \eqn{\hat\beta_T = \widehat{\Pr}(Y_T > Y_C) +
 \tfrac{1}{2}\widehat{\Pr}(Y_T = Y_C) - \tfrac{1}{2}}, computed from category
 counts as \eqn{U/(n_T n_C) - 1/2}. Asymptotic inference
-(\code{$compute_asymp_confidence_interval()}, \code{$compute_asymp_two_sided_pval()})
+(\code{$compute_ci()}, \code{$compute_pval()} with \code{procedure = edi_wald()})
 uses the classical null variance of the Mann-Whitney \eqn{U} statistic,
 \eqn{\mathrm{Var}(U) = n_T n_C (n_T+n_C+1)/12} (no tie correction), matching
 \code{clinfun::jonckheere.test()}'s normal approximation. This class also
 provides an \strong{exact}, permutation-distribution-based two-sided p-value
-via \code{$compute_exact_two_sided_pval_for_treatment_effect()}
+via \code{$compute_pval(procedure = edi_exact())}
 (\code{exact_jonckheere_terpstra_pval_cpp}). The exact null distribution is
 the permutation distribution of the statistic given the observed category
 totals \eqn{n_1, \dots, n_K} and \eqn{n_T}. It is computed without listing the
@@ -46,6 +46,7 @@ complete-randomization design; it is not a measured size. Reference keys are exp
 under References.
 
 \tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
+\code{exact} \tab finite sample \tab exact \tab subjects \tab regular \tab theory \tab [LehmannRomano2005] \cr
 \code{rand} \tab finite sample \tab exact \tab subjects \tab regular \tab theory \tab [Fisher1935], [LehmannRomano2005] \cr
 \code{wald} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992] \cr
 \code{jackknife} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [ShaoTu1995] \cr
@@ -53,11 +54,30 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceOrdinalJonckheereTerpstraTest")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.050 (0.037 to 0.067) \tab 0.050 (0.039 to 0.067) \tab - \tab - \cr
+\code{wald} \tab 0.032 (0.015 to 0.056) \tab 0.029 (0.017 to 0.050) \tab 0.968 (0.944 to 0.985) \tab 0.971 (0.950 to 0.983)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
 regular parametric model, and the cited works establish it for that case only. EDI has not
 derived it for this class.
+
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
 
 Design-specific differences from the table:
 \itemize{
@@ -82,8 +102,8 @@ infer <- InferenceOrdinalJonckheereTerpstraTest$
   new(seq_des, verbose = FALSE)
 infer
 infer$compute_estimate()
-infer$compute_asymp_two_sided_pval()
-infer$compute_exact_two_sided_pval_for_treatment_effect()
+infer$compute_pval()
+infer$compute_pval(procedure = edi_exact())
 
 }
 \references{
@@ -93,9 +113,9 @@ Jonckheere, A. R. (1954). "A Distribution-Free k-Sample Test
   Normality and Consistency of Kendall's Test Against Trend, When Ties Are
   Present in One Ranking." \emph{Indagationes Mathematicae}, 14, 327-333.
 
-[Fisher1935] Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
-
 [LehmannRomano2005] Lehmann, E. L., and Romano, J. P. (2005). \emph{Testing Statistical Hypotheses} (3rd ed.). Springer.
+
+[Fisher1935] Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
 
 [Hall1992] Hall, P. (1992). \emph{The Bootstrap and Edgeworth Expansion}. Springer.
 
@@ -118,22 +138,22 @@ Jonckheere, A. R. (1954). "A Distribution-Free k-Sample Test
     \item \href{#method-InferenceOrdinalJonckheereTerpstraTest-initialize}{\code{InferenceOrdinalJonckheereTerpstraTest$new()}}
     \item \href{#method-InferenceOrdinalJonckheereTerpstraTest-compute_estimate}{\code{InferenceOrdinalJonckheereTerpstraTest$compute_estimate()}}
     \item \href{#method-InferenceOrdinalJonckheereTerpstraTest-compute_estimate_with_bootstrap_weights}{\code{InferenceOrdinalJonckheereTerpstraTest$compute_estimate_with_bootstrap_weights()}}
-    \item \href{#method-InferenceOrdinalJonckheereTerpstraTest-compute_exact_two_sided_pval_for_treatment_effect}{\code{InferenceOrdinalJonckheereTerpstraTest$compute_exact_two_sided_pval_for_treatment_effect()}}
-    \item \href{#method-InferenceOrdinalJonckheereTerpstraTest-compute_asymp_confidence_interval}{\code{InferenceOrdinalJonckheereTerpstraTest$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceOrdinalJonckheereTerpstraTest-compute_asymp_two_sided_pval}{\code{InferenceOrdinalJonckheereTerpstraTest$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferenceOrdinalJonckheereTerpstraTest-clone}{\code{InferenceOrdinalJonckheereTerpstraTest$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -141,24 +161,38 @@ Jonckheere, A. R. (1954). "A Distribution-Free k-Sample Test
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceOrdinalJonckheereTerpstraTest-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceOrdinalJonckheereTerpstraTest-initialize}{}}}
 \subsection{\code{InferenceOrdinalJonckheereTerpstraTest$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
   Initialize the JT test object for a completed design with
   an ordinal, uncensored response.
   \subsection{Usage}{
@@ -182,6 +216,9 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -203,6 +240,12 @@ design's imputed covariates.}
       \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The stochastic-superiority treatment effect
+  \eqn{\widehat{\Pr}(Y_T > Y_C) + \tfrac12\widehat{\Pr}(Y_T=Y_C) - \tfrac12}, a numeric
+  scalar in \eqn{[-1/2, 1/2]} (0 under no effect), or \code{NA_real_} when an arm is empty.
+  The value is cached on the object.
   }
 }
 
@@ -235,70 +278,10 @@ computes variance components regardless of its value.}
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceOrdinalJonckheereTerpstraTest-compute_exact_two_sided_pval_for_treatment_effect"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceOrdinalJonckheereTerpstraTest-compute_exact_two_sided_pval_for_treatment_effect}{}}}
-\subsection{\code{InferenceOrdinalJonckheereTerpstraTest$compute_exact_two_sided_pval_for_treatment_effect()}}{
-  Returns the \strong{exact}, permutation-distribution-based
-  two-sided p-value (\code{exact_jonckheere_terpstra_pval_cpp}), twice the
-  smaller exact one-sided tail probability, capped at 1. The enumeration is over
-  the per-category treated counts, not the individual allocations (see the class
-  description); when there are more than one million such count vectors, this
-  method warns and returns the asymptotic normal p-value instead.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceOrdinalJonckheereTerpstraTest$compute_exact_two_sided_pval_for_treatment_effect(
-  
-)}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceOrdinalJonckheereTerpstraTest-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceOrdinalJonckheereTerpstraTest-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceOrdinalJonckheereTerpstraTest$compute_asymp_confidence_interval()}}{
-  Computes the asymptotic normal confidence interval, using the
-  same Mann-Whitney \eqn{U} null-variance approximation
-  (\eqn{n_T n_C(n_T+n_C+1)/12}, no tie correction) as
-  \code{clinfun::jonckheere.test()}; see class documentation.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceOrdinalJonckheereTerpstraTest$compute_asymp_confidence_interval(
-  alpha = 0.05
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{The significance level (default 0.05).}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceOrdinalJonckheereTerpstraTest-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceOrdinalJonckheereTerpstraTest-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceOrdinalJonckheereTerpstraTest$compute_asymp_two_sided_pval()}}{
-  Computes the asymptotic normal two-sided p-value, using the
-  same \eqn{Z}-approximation as \code{clinfun::jonckheere.test()}; see
-  class documentation and \code{$compute_exact_two_sided_pval_for_treatment_effect()}
-  for the exact (non-approximate) alternative.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceOrdinalJonckheereTerpstraTest$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{The null treatment effect (default 0).}
-    }
-    \if{html}{\out{</div>}}
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
   }
 }
 

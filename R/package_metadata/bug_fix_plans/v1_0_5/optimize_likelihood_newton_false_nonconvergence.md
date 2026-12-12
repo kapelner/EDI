@@ -315,6 +315,9 @@ Computed offline from the wrappers' `gradient_norm` and `fisher_information` (la
 
 ### CLMM tolerance (2026-10-22, follow-up to Survey 2)
 
+> Superseded 2026-10-22: `clmm_eps_g` is now 1e-12 (clmm_sigma_collapse_false_convergence.md TODO-3); the 1e-6 value
+> and test pin below are historical.
+
 Where set: `R/EDI/R/inference_ordinal_KK_clmm_abstract.R`, both `fast_ordinal_clmm_cpp` call sites (`shared_rcpp`, the
 observed/full fit; `compute_ri_estimate_rcpp`, the cold-start randomization refit) hard-coded `eps_g = 1e-3`. No
 rationale exists in the repo: `git log -S` only reaches the initial commit, benchmark files have no CLMM tolerance

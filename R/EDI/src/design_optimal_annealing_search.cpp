@@ -31,6 +31,7 @@
 
 #include <RcppEigen.h>
 #include "RNG.h"
+#include "design_objective_tolerance.h"
 #include "user_compiled_fns.h"
 #ifdef _OPENMP
 #include <omp.h>
@@ -69,12 +70,18 @@ struct AnnealState {
 	VectorXd wd;
 };
 
+double ratio_objective(const double quad_P, const double quad_H, const int n_T) {
+	const double denominator = static_cast<double>(n_T) - quad_P;
+	if (!(denominator > 1e-12)) return std::numeric_limits<double>::infinity();
+	return (quad_H + 1.0) / denominator;
+}
+
 double state_objective(const ObjKind kind, const AnnealState& st, const int n_T,
 		const MatrixXd& M1, const edi_design_objective_fn custom_fn){
 	switch (kind) {
 		case ObjKind::quadratic: return st.quad_P;
 		case ObjKind::l1:        return st.v.cwiseAbs().sum();
-		case ObjKind::ratio:     return (st.quad_H + 1.0) / (static_cast<double>(n_T) - st.quad_P);
+		case ObjKind::ratio:     return ratio_objective(st.quad_P, st.quad_H, n_T);
 		case ObjKind::custom:    return custom_fn(M1, st.wd);
 	}
 	return std::numeric_limits<double>::quiet_NaN();
@@ -90,7 +97,7 @@ double exact_objective(const ObjKind kind, const std::vector<int>& w,
 	switch (kind) {
 		case ObjKind::quadratic: return wd.dot(M1 * wd);
 		case ObjKind::l1:        return (M1 * wd).cwiseAbs().sum();
-		case ObjKind::ratio:     return (wd.dot(M2 * wd) + 1.0) / (static_cast<double>(n_T) - wd.dot(M1 * wd));
+		case ObjKind::ratio:     return ratio_objective(wd.dot(M1 * wd), wd.dot(M2 * wd), n_T);
 		case ObjKind::custom:    return custom_fn(M1, wd);
 	}
 	return std::numeric_limits<double>::quiet_NaN();
@@ -176,6 +183,12 @@ Rcpp::List annealing_design_search_cpp(
 		AnnealState st;
 		init_state(st, kind, M1, M2, n, n_T, rng);
 		double f_cur = state_objective(kind, st, n_T, M1, custom_fn);
+		// Try other starts before spending the chain's budget on swaps. If
+		// none is feasible yet, a later finite swap improves on +Inf.
+		for (int redraw = 0; kind == ObjKind::ratio && !std::isfinite(f_cur) && redraw < 32; ++redraw) {
+			init_state(st, kind, M1, M2, n, n_T, rng);
+			f_cur = state_objective(kind, st, n_T, M1, custom_fn);
+		}
 		std::vector<int> chain_best_w = st.w;
 		double           chain_best_f = f_cur;
 
@@ -202,14 +215,15 @@ Rcpp::List annealing_design_search_cpp(
 					f_new = st.quad_P + dP;
 				} else {
 					dH = 2.0 * (st.gH[b] - st.gH[a]) + M2(b, b) + M2(a, a) - 2.0 * M2(a, b);
-					const double den = static_cast<double>(n_T) - (st.quad_P + dP);
-					if (den <= 1e-12) { feasible = false; f_new = f_cur; }
-					else f_new = (st.quad_H + dH + 1.0) / den;
+					f_new = ratio_objective(st.quad_P + dP, st.quad_H + dH, n_T);
+					feasible = std::isfinite(f_new);
 				}
 			}
 			if (feasible) {
 				const double delta = f_new - f_cur;
-				if (delta < 0.0 || rng.unif_rand() < std::exp(-delta / T)) {
+				const double margin = edi_search::objective_tie_margin(f_cur);
+				const double annealing_delta = std::abs(delta) <= margin ? 0.0 : delta;
+				if (annealing_delta < 0.0 || rng.unif_rand() < std::exp(-annealing_delta / T)) {
 					// Accept: swap a <-> b and update caches (custom's wd is
 					// already flipped from the evaluation above).
 					st.treated[static_cast<std::size_t>(ti)] = b;
@@ -227,7 +241,7 @@ Rcpp::List annealing_design_search_cpp(
 						}
 					}
 					f_cur = f_new;
-					if (f_cur < chain_best_f) {
+					if (chain_best_f > edi_search::objective_tie_upper(f_cur)) {
 						chain_best_f = f_cur;
 						chain_best_w = st.w;
 					}
@@ -243,9 +257,16 @@ Rcpp::List annealing_design_search_cpp(
 		best_w[static_cast<std::size_t>(c)] = chain_best_w;
 	}
 
-	int argmin = 0;
-	for (int c = 1; c < n_chains; c++)
-		if (best_f[static_cast<std::size_t>(c)] < best_f[static_cast<std::size_t>(argmin)]) argmin = c;
+	const double minimum = *std::min_element(best_f.begin(), best_f.end());
+	const double tie_upper = edi_search::objective_tie_upper(minimum);
+	const auto chosen = std::find_if(best_f.begin(), best_f.end(), [&](double value) {
+		return value <= tie_upper;
+	});
+	const auto argmin = chosen == best_f.end() ? 0U : static_cast<std::size_t>(chosen - best_f.begin());
+
+	if (kind == ObjKind::ratio && !std::isfinite(best_f[static_cast<std::size_t>(argmin)])) {
+		Rcpp::stop("Ratio annealing found no feasible allocation.");
+	}
 
 	Rcpp::IntegerVector w_out(n);
 	for (int i = 0; i < n; i++) w_out[i] = best_w[static_cast<std::size_t>(argmin)][static_cast<std::size_t>(i)];

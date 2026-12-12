@@ -23,10 +23,8 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 			#' @param smart_cold_start_default   Whether to use smart cold start values.
 			#' @param max_abs_reasonable_coef Cap for reasonable modified-Poisson coefficients.
 			#' @param max_abs_reasonable_linear_predictor Cap for reasonable fitted log means.
+			#' @template return-new
 			initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE, max_abs_reasonable_coef = 25, max_abs_reasonable_linear_predictor = 25){
-				if (should_run_asserts()) {
-					assertResponseType(des_obj$get_response_type(), "incidence")
-				}
 				super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 				private$max_abs_reasonable_coef = max_abs_reasonable_coef
 				private$max_abs_reasonable_linear_predictor = max_abs_reasonable_linear_predictor
@@ -40,28 +38,13 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 		#' @param estimate_only If TRUE, skip standard-error computation and cache
 		#'   only the point estimate; used by randomization and bootstrap resampling
 		#'   paths.
+		#' @return The log risk ratio \eqn{\hat\beta_T} from the modified Poisson fit, a numeric scalar, or \code{NA_real_} when the fit is not estimable.
+		#'   The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
-		},
-		#' @description Wald confidence interval for \eqn{\beta_T} using Zou's
-		#'   (2004) robust/sandwich standard error; see
-		#'   \code{\link[EDI:InferenceIncidModifiedPoisson]{InferenceIncidModifiedPoisson}}
-		#'   and \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#'   Wald contract.
-		#' @param alpha Two-sided miscoverage rate; the returned interval targets
-		#'   \code{1 - alpha} coverage.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Two-sided Wald test of \eqn{H_0: \beta_T = \code{delta}}
-		#'   using Zou's (2004) robust/sandwich standard error; see
-		#'   \code{\link[EDI:InferenceIncidModifiedPoisson]{InferenceIncidModifiedPoisson}}.
-		#' @param delta Log-risk-ratio value under the null hypothesis.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		},
 		#' @description Refits the modified Poisson model with subject/block-level
 		#'   weights applied to the working log-likelihood (Bayesian-bootstrap or
@@ -75,6 +58,7 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 		#' @param estimate_only If TRUE, skip the weighted robust/sandwich
 		#'   variance calculation. Otherwise, cache a weighted HC0 standard error
 		#'   for studentized Bayesian-bootstrap inference.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 				attempt = private$fit_with_hardened_qr_column_dropping(
@@ -93,7 +77,7 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 					ssq_b_j = NA_real_
 					if (!estimate_only && !is.null(res$mu) && !is.null(res$XtWX)) {
 						weighted_resid = (as.numeric(private$y) - as.numeric(res$mu)) * sqrt(row_weights)
-						ssq_b_j = robust_sandwich_variance_from_xtwx(
+						ssq_b_j = robust_sandwich_variance_from_xtwx_cpp(
 							X = X_fit,
 							residuals = weighted_resid,
 							XtWX = res$XtWX,
@@ -126,6 +110,10 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 		}
 	),
 	private = list(
+			# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-4): the score randomization hook read by
+			# the shared compute_score_rand_pval(). Null fit: the Poisson working model of y on [1 | X] (no treatment
+			# column); r_i = y_i - mu_i (C++ incidence_null_unit_scores_cpp()). The robust variance only rescales T.
+			rand_score_residuals = function() count_rand_score_cached(private, "incid_modified_poisson", function() incidence_rand_score_glm(private, "poisson")),
 			best_X_colnames = NULL,
 			cached_mod = NULL,
 			max_abs_reasonable_coef = 25,
@@ -154,25 +142,46 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 				X_cov = X_data[, intersect(X_cols, colnames(X_data)), drop = FALSE]
 				X = cbind(1, treatment = private$w, X_cov)
 			}
-			res = tryCatch(
-				fast_poisson_regression_cpp(
-					X = X, y = as.numeric(private$y),
-					warm_start_beta = private$get_fit_warm_start_for_length("beta", ncol(X)),
-					smart_cold_start = private$smart_cold_start_default,
-					warm_start_fisher_info = private$get_fit_warm_start_fisher(ncol(X))
-				),
-				error = function(e) NULL
-			)
+			fit_observed = function(warm_beta, warm_fisher){
+				tryCatch(
+					fast_poisson_regression_cpp(
+						X = X, y = as.numeric(private$y),
+						warm_start_beta = warm_beta,
+						smart_cold_start = private$smart_cold_start_default,
+						warm_start_fisher_info = warm_fisher,
+						estimate_only = TRUE
+					),
+					error = function(e) {
+						if (is_edi_control_condition(e)) stop(e)
+						NULL
+					}
+				)
+			}
+			fit_usable = function(res){
+				!is.null(res) && is.finite(res$b[2]) &&
+					isTRUE(private$is_modified_poisson_fit_reasonable(res, X, 2L))
+			}
+			warm_beta = private$get_fit_warm_start_for_length("beta", ncol(X))
+			warm_fisher = private$get_fit_warm_start_fisher(ncol(X))
+			res = fit_observed(warm_beta, warm_fisher)
+			# v1.0.7-TODO-239: retry without the stored Fisher (the state a fresh
+			# object has), then cold; see InferenceIncidLogRegr's identical step.
+			if (!fit_usable(res) && !is.null(warm_fisher)) res = fit_observed(warm_beta, NULL)
+			if (!fit_usable(res) && !is.null(warm_beta)) res = fit_observed(NULL, NULL)
 
-				if (is.null(res) || !is.finite(res$b[2])){
-					return(NA_real_)
-				}
-				if (!isTRUE(private$is_modified_poisson_fit_reasonable(res, X, 2L))){
-					return(NA_real_)
-				}
-				private$set_fit_warm_start(res$b, "beta", fisher = res$XtWX)
-				as.numeric(res$b[2])
-			},
+			if (!fit_usable(res)){
+				return(NA_real_)
+			}
+			# The estimate-only kernel omits XtWX. Keep the Fisher warm start
+			# for chained refits, using the same floor and cap as the full fit.
+			fisher = NULL
+			if (isTRUE(private$fit_warm_start_enabled)) {
+				mu = pmax(exp(pmin(as.numeric(X %*% res$b), 700)), 1e-10)
+				fisher = crossprod(X, X * mu)
+			}
+			private$set_fit_warm_start(res$b, "beta", fisher = fisher)
+			as.numeric(res$b[2])
+		},
 		supports_reusable_bootstrap_worker = function(){
 			TRUE
 		},
@@ -186,15 +195,13 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 				"wald"
 			},
 			is_modified_poisson_fit_reasonable = function(mod, X_fit = NULL, j_treat = 2L){
-				if (is.null(mod) || is.null(mod$b)) return(FALSE)
-				j_treat = as.integer(j_treat %||% mod$j_treat %||% 2L)
-				if (length(j_treat) != 1L || !is.finite(j_treat) || j_treat < 1L) return(FALSE)
-				b = as.numeric(mod$b)
-				if (length(b) < j_treat || any(!is.finite(b))) return(FALSE)
-				if (any(abs(b) > private$max_abs_reasonable_coef)) return(FALSE)
-				if (!is.null(mod$converged) && !isTRUE(mod$converged)) return(FALSE)
+				b = edi_reasonable_glm_coefficients(mod, j_treat, private$max_abs_reasonable_coef)
+				if (is.null(b)) return(FALSE)
 				if (!is.null(X_fit)) {
-					eta = tryCatch(as.numeric(as.matrix(X_fit) %*% b), error = function(e) NA_real_)
+					eta = tryCatch(as.numeric(as.matrix(X_fit) %*% b), error = function(e) {
+						if (is_edi_control_condition(e)) stop(e)
+						NA_real_
+					})
 					if (any(!is.finite(eta))) return(FALSE)
 					if (any(abs(eta) > private$max_abs_reasonable_linear_predictor)) return(FALSE)
 				}
@@ -226,7 +233,10 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 				mu = as.numeric(res$mu)
 				resid = as.numeric(private$y) - mu
 				if (length(resid) != nrow(X_fit) || any(!is.finite(resid))) return(res)
-				bread = tryCatch(solve(res$fisher_information), error = function(e) NULL)
+				bread = tryCatch(solve(res$fisher_information), error = function(e) {
+					if (is_edi_control_condition(e)) stop(e)
+					NULL
+				})
 				if (is.null(bread)) return(res)
 				meat = crossprod(X_fit * resid)
 				var_robust = bread %*% meat %*% bread
@@ -249,7 +259,10 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 					X = X_fit, y = y_sim,
 					smart_cold_start = private$smart_cold_start_default
 				),
-				error = function(e) NULL
+				error = function(e) {
+					if (is_edi_control_condition(e)) stop(e)
+					NULL
+				}
 			)
 			if (is.null(full_fit_b) || length(full_fit_b$b) < j || !is.finite(full_fit_b$b[j])) return(NULL)
 			list(
@@ -263,7 +276,10 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 							fixed_idx = j, fixed_values = d,
 							smart_cold_start = TRUE
 						),
-						error = function(e) NULL
+						error = function(e) {
+							if (is_edi_control_condition(e)) stop(e)
+							NULL
+						}
 					)
 				},
 				neg_loglik = function(fit){
@@ -317,6 +333,13 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 				}
 			)
 		},
+		# v1.1.0-TODO-294 TODO-4: the fit behind edi_wald(se = <"classical", HC, CR>): its C++ sandwich_parts and the
+		# treatment column, for the C++ sandwich engine (edi_unified_wald_glm_sandwich_fit(), helper_robust_sandwich.R).
+		# Its class-default SE is Zou's HC0; "classical" is the Poisson model-based SE (the parts' bread).
+		wald_glm_parts = function(){
+			private$shared(estimate_only = FALSE)
+			edi_wald_glm_parts_from_mod(private, private$cached_mod)
+		},
 		generate_mod = function(estimate_only = FALSE){
 				# Use the common GLM fitting pattern
 				attempt = private$fit_with_hardened_qr_column_dropping(
@@ -354,6 +377,7 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 						is.finite(mod$ssq_b_j) && mod$ssq_b_j > 0
 					}
 				)
+					# Keep a reasonable log-risk-ratio point estimate when only robust variance failed.
 					if (!isTRUE(private$is_modified_poisson_fit_reasonable(attempt$fit, attempt$X, match(2L, attempt$keep)))){
 						private$cache_nonestimable_estimate("modified_poisson_fit_unavailable")
 						private$cached_values$likelihood_test_context = NULL
@@ -366,9 +390,38 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 					if (!is.null(attempt$fit$b)) {
 						private$set_fit_warm_start(attempt$fit$b, "beta", fisher = attempt$fit$XtWX %||% attempt$fit$fisher_information)
 					}
+					if (!estimate_only && edi_poisson_wald_separated(attempt$X, private$y, attempt$fit$b)) {
+						attempt$fit$ssq_b_2 = NA_real_
+						attempt$fit$ssq_b_j = NA_real_
+						attempt$fit$se_na_reason = "modified_poisson_separation"
+						edi_warn_modified_poisson_separation_once(self, private)
+					}
 				}
 				attempt$fit
-			}
+			},
+		# @description Wald confidence interval for \eqn{\beta_T} using Zou's
+		#   (2004) robust/sandwich standard error; see
+		#   \code{\link[EDI:InferenceIncidModifiedPoisson]{InferenceIncidModifiedPoisson}}
+		#   and \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   Wald contract.
+		# @param alpha Two-sided miscoverage rate; the returned interval targets
+		#   \code{1 - alpha} coverage.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Two-sided Wald test of \eqn{H_0: \beta_T = \code{delta}}
+		#   using Zou's (2004) robust/sandwich standard error; see
+		#   \code{\link[EDI:InferenceIncidModifiedPoisson]{InferenceIncidModifiedPoisson}}.
+		# @param delta Log-risk-ratio value under the null hypothesis.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+		}
 	)
 )
 
@@ -387,7 +440,11 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 #' \code{\link[EDI:InferenceIncidLogBinomial]{InferenceIncidLogBinomial}}'s
 #' log-binomial model, but modified Poisson never produces a fit failure from
 #' the \eqn{[0,1]}-probability constraint that a genuine binomial log-link
-#' model can hit. Standard errors use Zou's (2004) robust/sandwich
+#' model can hit. The estimate, confidence interval and \code{delta} use the log
+#' risk-ratio scale (\code{delta = 0} is no effect). For a standardized risk ratio
+#' reported on the ratio scale (\code{delta = 1} is no effect), see
+#' \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.
+#' Standard errors use Zou's (2004) robust/sandwich
 #' correction, not the ordinary (model-based) Poisson Fisher information: the
 #' misspecified Poisson working model assumes \eqn{\mathrm{Var}(Y_i) = \mu_i},
 #' but \eqn{Y_i} is actually Bernoulli with \eqn{\mathrm{Var}(Y_i) = p_i(1 -
@@ -436,13 +493,12 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @section Subsampling and m-out-of-n:
-#' (v1.0.6-TODO-230.) At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
+#' At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
 #' \emph{degenerate}: a treatment arm with no events. Its log risk ratio then sits where the fitter stopped (about \eqn{\pm 20}),
 #' not in the sampling law the pivot estimates, so the draw is \code{NaN} in
-#' \code{approximate_subsampling_distribution_beta_hat_T()} and
-#' \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()} (also with \code{debug = TRUE})
-#' and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8, user-settable since
-#' v1.0.6-TODO-269) of the \code{B} draws are usable (degenerate and failed draws both count against
+#' the \code{resampled_draws()} of the \code{edi_subsampling()} and
+#' \code{edi_bootstrap(m = "auto")} procedures
+#' and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8) of the \code{B} draws are usable (degenerate and failed draws both count against
 #' it), the subsampling / m-out-of-n p-value or interval is \code{NA} with reason
 #' \code{"subsampling_too_few_usable_draws_fraction"} or \code{"m_out_of_n_too_few_usable_draws_fraction"}
 #' and one \code{edi_procedure_na_warning}. The p-value is symmetric: the share of usable pivot draws
@@ -453,50 +509,23 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 #' (equal-tailed) one. Null size at \eqn{n = 80} (200 data sets, \code{B = 199}, nominal 0.05, before and
 #' after): Wald 0.060; subsampling 0.005 to 0.020, m-out-of-n 0.000 to 0.015; intervals that were \code{NA} (17\% and 37\% of data sets) are now finite. The ordinary bootstrap is the better resampling method for this estimand.
 #' @eval rd_small_sample_section("InferenceIncidModifiedPoisson")
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here \eqn{r_i = y_i - \hat\mu_i}, the residuals of the Poisson working
+#' model fit on the intercept and covariates (the robust variance only rescales
+#' \eqn{T}, which leaves the p-value unchanged).
 #' @export
-InferenceIncidModifiedPoisson = define_inference_class(
-	classname = "InferenceIncidModifiedPoisson",
-	inherit = Inference,
-	components = c(
-		"RandomizationCI",
-		"RandomizationBootstrapCI",
-		"BayesianBootstrap",
-		"Jackknife",
-		"ParametricLikelihoodBootstrap",
-		"IncidenceModifiedPoissonLikelihood"
-	),
-	metadata = list(likelihood_tier = "full"),
-	overrides = list(
-		public = c(
-			"compute_estimate", "compute_rand_two_sided_pval",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type", "compute_estimate_with_bootstrap_weights"
-		),
-		private = c(
-			"compute_treatment_estimate_during_randomization_inference",
-			"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
-			"generate_mod", "get_likelihood_test_spec", "apply_robust_sandwich_variance",
-			"supports_lik_ratio_param_bootstrap", "simulate_under_lik_null",
-			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
-			"mark_jackknife_nonestimable_if_block_unsupported",
-			"create_bootstrap_worker_state", "load_bootstrap_sample_into_worker",
-			"compute_bootstrap_worker_estimate", "get_supported_testing_types_impl",
-			"get_standard_error", "get_degrees_of_freedom", "make_warm_fit_null_wrapper",
-			"compute_likelihood_test_two_sided_pval", "compute_score_two_sided_pval_impl",
-			"compute_gradient_two_sided_pval_impl", "compute_lik_ratio_two_sided_pval_impl",
-			"supports_bartlett_likelihood_ratio_approx", "get_bartlett_factor_approx",
-			"get_complexity_tier", "supports_fisher_information"
-		)
-	),
-	public = list(
-		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval
-	)
+InferenceIncidModifiedPoisson = define_incidence_likelihood_class(
+	"InferenceIncidModifiedPoisson", "IncidenceModifiedPoissonLikelihood", "apply_robust_sandwich_variance"
 )
 
-
-#' @R6method InferenceIncidModifiedPoisson$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
 
 #' @R6method InferenceIncidModifiedPoisson$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence

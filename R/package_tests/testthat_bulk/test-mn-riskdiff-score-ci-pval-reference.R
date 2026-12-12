@@ -73,7 +73,7 @@ test_that("Miettinen-Nurminen score p-value matches an independently-derived res
 			counts <- inf$.__enclos_env__$private$cached_values$mn_counts
 		}
 		for (delta in c(0, -0.2, 0.15)) {
-			pval_pkg <- inf$compute_asymp_two_sided_pval(delta)
+			pval_pkg <- edi_result_strip(inf$compute_pval(delta = delta, procedure = edi_asymp(test = "native")))
 			pval_ref <- mn_score_pval_reference(delta, counts$x_t, counts$n_t, counts$x_c, counts$n_c)
 			expect_equal(pval_pkg, pval_ref, tolerance = 1e-6)
 		}
@@ -93,7 +93,7 @@ test_that("Miettinen-Nurminen score CI bounds match an independent uniroot-bisec
 		counts <- inf$.__enclos_env__$private$cached_values$mn_counts
 	}
 	for (alpha in c(0.05, 0.1)) {
-		ci_pkg <- inf$compute_asymp_confidence_interval(alpha = alpha)
+		ci_pkg <- edi_result_strip(inf$compute_ci(alpha = alpha, procedure = edi_asymp(test = "native")))
 		ci_ref <- mn_score_ci_reference(counts$x_t, counts$n_t, counts$x_c, counts$n_c, alpha)
 		expect_equal(unname(ci_pkg), ci_ref, tolerance = 1e-5)
 	}
@@ -105,6 +105,6 @@ test_that("Miettinen-Nurminen score CI/p-value are unavailable when an arm is em
 	y <- rbinom(n, 1, 0.5)
 	des <- make_mn_design(y, w)
 	inf <- InferenceIncidMiettinenNurminenRiskDiff$new(des)
-	expect_true(all(is.na(inf$compute_asymp_confidence_interval())))
-	expect_true(is.na(inf$compute_asymp_two_sided_pval()))
+	expect_true(all(is.na(inf$compute_ci(procedure = edi_asymp(test = "native")))))
+	expect_true(is.na(inf$compute_pval(procedure = edi_asymp(test = "native"))))
 })

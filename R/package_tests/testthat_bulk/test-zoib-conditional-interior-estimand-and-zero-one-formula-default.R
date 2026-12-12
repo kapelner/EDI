@@ -41,12 +41,11 @@ test_that("with 0/1 mass the conditional estimate equals betareg's treatment coe
 test_that("treatment that only shifts the point masses gives a null conditional coefficient but a non-zero marginal effect", {
 	f = zoib_sim(2L, 1000L, beta_T = 0, p0_w = -1.5, p1_w = 1.5)
 	inf = InferencePropZeroOneInflatedBetaRegr$new(f$des)
-	ci_cond = inf$compute_asymp_confidence_interval()
+	ci_cond = inf$compute_ci(procedure = edi_wald())
 	expect_lt(ci_cond[1], 0)
 	expect_gt(ci_cond[2], 0)
-	inf$set_estimand("marginal_mean_diff")
-	ci_marg = inf$compute_asymp_confidence_interval()
-	expect_gt(inf$compute_estimate(), 0.1)
+	ci_marg = inf$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald())
+	expect_gt(inf$compute_estimate(estimand = "marginal_mean_diff"), 0.1)
 	expect_gt(ci_marg[1], 0)
 })
 
@@ -66,4 +65,6 @@ test_that("model_formula_zero_one defaults to ~ . without model_formula and to m
 
 	inf_explicit = InferencePropZeroOneInflatedBetaRegr$new(f$des, model_formula = ~ x1, model_formula_zero_one = ~ x2)
 	expect_equal(inf_explicit$.__enclos_env__$private$model_formula_zero_one, ~ x2, ignore_attr = TRUE)
+	expect_error(InferencePropZeroOneInflatedBetaRegr$new(f$des, model_formula_zero_one = ~ bogus),
+		"model_formula_zero_one.*bogus")
 })

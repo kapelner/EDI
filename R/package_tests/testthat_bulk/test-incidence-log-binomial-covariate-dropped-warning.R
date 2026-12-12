@@ -32,12 +32,14 @@ diverged_covariate_design <- function() {
 test_that("log-binomial warns exactly once naming the dropped column, and not again during a bootstrap", {
 	inf <- InferenceIncidLogBinomial$new(diverged_covariate_design(), verbose = FALSE)
 	inf$num_cores <- 1L
+	# DECISION-v1.1.0-TODO-299af (a): estimate and Wald share the fit (one warning per object); the
+	# bootstrap verb call runs on an isolated work object and warns once for that call, never per draw.
 	res <- catch_drop_warnings({
-		set.seed(1)
-		c(inf$compute_estimate(), inf$compute_asymp_two_sided_pval(),
-			inf$compute_estimate(), inf$compute_bootstrap_two_sided_pval(B = 19, show_progress = FALSE))
+		c(inf$compute_estimate(), edi_result_strip(inf$compute_pval(procedure = edi_wald())),
+			inf$compute_estimate(), edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 19, seed = 1L),
+				control = edi_control(show_progress = FALSE))))
 	})
-	expect_length(res$warnings, 1L)
+	expect_length(res$warnings, 2L)
 	w <- res$warnings[[1L]]
 	expect_identical(w$dropped, "xt")
 	expect_identical(w$reason, "coefficient_diverged")
@@ -56,7 +58,7 @@ test_that("log-binomial: a column dropped only for linear dependence (x1_copy = 
 	des$assign_w_to_all_subjects()
 	des$add_all_subject_responses(rbinom(n, 1, exp(-1.5 + 0.3 * as.numeric(des$get_w()) + 0.2 * X$x1)))
 	inf <- InferenceIncidLogBinomial$new(des, verbose = FALSE)
-	res <- catch_drop_warnings({ inf$compute_estimate(); inf$compute_asymp_two_sided_pval() })
+	res <- catch_drop_warnings({ inf$compute_estimate(); edi_result_strip(inf$compute_pval(procedure = edi_wald())) })
 	expect_true(is.finite(res$value))
 	expect_length(res$warnings, 0L)
 })

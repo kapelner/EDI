@@ -20,7 +20,8 @@
 # `KKQuantileRegrIVWCSource` in inference_all_KK_quantile_regr_ivwc_abstract.R
 # (see that file's header comment for the full rationale) -- this file
 # previously defined `InferenceAbstractKKQuantileRegrOneLik` R6-inheriting
-# the hybrid `InferenceAbstractQuantileRandCI`. Registered as the
+# the hybrid `InferenceAbstractQuantileRandCI` (deleted under
+# v1.1.0-TODO-272). Registered as the
 # `KKQuantileRegrOneLik` component with `dependencies = c("KKCompound",
 # "RandomizationCI")` (no `ParametricLikelihoodBootstrap`: despite
 # the "combined-likelihood"/"OneLik" naming, this class has no real
@@ -36,7 +37,7 @@
 .init_kk_quantile_regr_one_lik = function(self, private, super, des_obj, model_formula, tau, transform_y_fn, verbose){
 	if (should_run_asserts()) {
 		assertFormula(model_formula, null.ok = TRUE)
-		assertNumeric(tau, len = 1, lower = .Machine$double.eps, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+		assert_open_unit_interval(tau, lower = .Machine$double.eps)
 	}
 	if (should_run_asserts()) {
 		if (!check_package_installed("quantreg")) {
@@ -95,6 +96,8 @@ KKQuantileRegrOneLikSource = list(
 		#' @return Numeric scalar: the \eqn{\tau}-quantile treatment-effect estimate on the
 		#'   outcome's natural scale.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared_combined_likelihood(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -104,43 +107,8 @@ KKQuantileRegrOneLikSource = list(
 		#' @param estimate_only Logical. If TRUE, skip variance component calculations.
 		#' @return The treatment estimate.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
-			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
-			if (weights_are_effectively_constant(row_weights)) {
-				self$compute_estimate(estimate_only = estimate_only)
-				beta_hat_T = as.numeric(private$cached_values$beta_hat_T)[1L]
-				if (is.finite(beta_hat_T)) {
-					return(private$cached_values$beta_hat_T)
-				}
-			}
-			result = private$compute_weighted_combined_estimate(row_weights, estimate_only = estimate_only)
-			if (is.list(result)) {
-				private$cached_values$beta_hat_T = result$beta
-				private$cached_values$s_beta_hat_T = result$se
-			} else {
-				private$cached_values$beta_hat_T = result
-				private$cached_values$s_beta_hat_T = NA_real_
-			}
-			private$cached_values$beta_hat_T
-		},
-		#' @description Compute an asymptotic confidence interval.
-		#' @param alpha Significance level.
-		#' @return A confidence interval.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared_combined_likelihood(estimate_only = FALSE)
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Compute an asymptotic two-sided p-value for the treatment effect.
-		#' @param delta Null treatment effect value.
-		#' @return A two-sided p-value.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared_combined_likelihood(estimate_only = FALSE)
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			kk_stacked_weighted_estimate(self, private, subject_or_block_weights, estimate_only,
+				private$compute_weighted_combined_estimate)
 		}
 	),
 	private = list(
@@ -228,8 +196,8 @@ KKQuantileRegrOneLikSource = list(
 				return(invisible(NULL))
 			}
 			# QR-reduce to full rank, preserving beta_T column
-			reduced = qr_reduce_preserve_cols_cpp(X_stack, j_beta_T)
-			X_stack  = reduced$X_reduced
+			reduced = edi_reduce_preserve_cols(X_stack, j_beta_T, treatment_col = j_beta_T, self = self, private = private)
+			X_stack  = reduced$X
 			j_beta_T = match(j_beta_T, reduced$keep)
 			n_total  = nrow(X_stack)
 			n_params = ncol(X_stack)
@@ -324,8 +292,8 @@ KKQuantileRegrOneLikSource = list(
 			X_stack = X_stack[ok, , drop = FALSE]
 			y_stack = y_stack[ok]
 			w_stack = w_stack[ok]
-			reduced = qr_reduce_preserve_cols_cpp(X_stack, j_beta_T)
-			X_stack = reduced$X_reduced
+			reduced = edi_reduce_preserve_cols(X_stack, j_beta_T, treatment_col = j_beta_T, self = self, private = private)
+			X_stack = reduced$X
 			j_beta_T = match(j_beta_T, reduced$keep)
 			if (nrow(X_stack) <= ncol(X_stack)) return(NA_real_)
 			cn = paste0("x", seq_len(ncol(X_stack)))
@@ -343,6 +311,28 @@ KKQuantileRegrOneLikSource = list(
 			if (estimate_only) return(beta)
 			se = tryCatch(private$extract_se_from_rq(fit, "trt__"), error = function(e) NA_real_)
 			list(beta = beta, se = if (!is.na(se) && se > 0) se else NA_real_)
+		},
+		# @description Compute an asymptotic confidence interval.
+		# @param alpha Significance level.
+		# @return A confidence interval.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$shared_combined_likelihood(estimate_only = FALSE)
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Compute an asymptotic two-sided p-value for the treatment effect.
+		# @param delta Null treatment effect value.
+		# @return A two-sided p-value.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared_combined_likelihood(estimate_only = FALSE)
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	)
 )

@@ -18,8 +18,11 @@ cases_path = file.path(repo_root, "package_tests", "public_argument_combination_
 rejected_path = file.path(repo_root, "package_tests", "public_argument_combination_rejected_candidates.csv")
 coverage_path = file.path(repo_root, "package_tests", "public_argument_combination_coverage.csv")
 
+# Inference targets are verb x procedure family entries (unified_verb_entries() below), keyed
+# "<class>::<verb>:<family>"; their `target` column stays "<class>::<verb>" (the public method).
 default_smoke_target_filter = paste(
-	"^InferenceAllSimpleAverageDiff::compute_bootstrap_confidence_interval$",
+	"^InferenceAllSimpleAverageDiff::compute_ci:bootstrap$",
+	"^InferenceAllSimpleAverageDiff::compute_pval:randomization$",
 	"^DesignFixedBernoulli::add_all_subject_responses$",
 	sep = "|"
 )
@@ -34,6 +37,227 @@ read_registry = function(path = registry_path) {
 		stop("Missing package_tests/public_argument_contract_registry.rds. Run Phase 2 first.", call. = FALSE)
 	}
 	readRDS(path)
+}
+
+# ---------------------------------------------------------------------------------------------
+# v1.1.0-TODO-299 Phase 4 (DECISION-v1.1.0-TODO-299w (a)): the unified verbs. The per-procedure methods
+# (compute_bootstrap_confidence_interval(), compute_rand_two_sided_pval(), ...) are gone; a public
+# inference call is now a verb with a procedure spec, e.g.
+#   inf$compute_ci(alpha = 0.05, procedure = EDI::edi_bootstrap(B = 5L, type = 'bca'))
+# The registry holds the argument domains of the verbs, the procedure specs and edi_control() as
+# class-less entries ("compute_ci::compute_ci", "edi_bootstrap::edi_bootstrap", "edi_control::edi_control",
+# built from the family schema by extract_unified_api_schema_contracts.R), never per class. This section
+# crosses them into one entry per (inference class, verb, procedure family):
+#   - the classes are those declared in the class-support table (EDI_UNIFIED_CLASS_SUPPORT) and exported;
+#   - the families are those of the family schema (EDI_UNIFIED_FAMILY_SCHEMA), each with the spec arguments
+#     the schema applies to that verb;
+#   - the domains are the verb's arguments (bare names), the spec's ("procedure.<arg>") and, for a
+#     resampling family, a few edi_control() arguments ("control.<arg>").
+# case_candidate() folds the prefixed domains back into one `procedure = EDI::edi_<family>(...)` and one
+# `control = EDI::edi_control(...)` argument, and asks the package's own validator (edi_validate_call(),
+# the check every verb call runs first) whether the class takes that call on the fixture: a call it
+# refuses is "unsupported", as a method a class did not have was before.
+# ---------------------------------------------------------------------------------------------
+
+unified_verb_methods = high_priority_fixture_methods
+
+# edi_jackknife() is a standard-error spec (edi_wald(se = edi_jackknife())), never the procedure of
+# compute_ci() / compute_pval(); it is reached through edi_wald()'s `se` domain.
+unified_non_procedure_families = "jackknife"
+
+# The edi_control() arguments a resampling family's cases vary (the 1.0.x resampling methods took them as
+# formals); the rest of edi_control() keeps its defaults.
+unified_control_args = c("min_number_usable_samples", "na.rm", "show_progress")
+unified_resampling_count_args = c("B", "r", "b")
+
+# The validator's refusals: the conditions inf$get_supported_values() treats as "not offered".
+unified_refusal_classes = c("edi_unsupported_procedure", "edi_invalid_argument", "edi_estimand_not_supported",
+	"edi_estimate_type_procedure_unsupported", "edi_estimate_type_not_supported")
+
+edi_internal = function(name) {
+	load_edi_for_fixtures()
+	get(name, envir = asNamespace("EDI"))
+}
+
+unified_procedure_families = function() {
+	setdiff(sort(ls(edi_internal("EDI_UNIFIED_FAMILY_SCHEMA"))), unified_non_procedure_families)
+}
+
+unified_inference_classes = function() {
+	support = edi_internal("EDI_UNIFIED_CLASS_SUPPORT")
+	declared = if (is.environment(support)) ls(support) else names(support)
+	sort(intersect(declared, getNamespaceExports("EDI")))
+}
+
+is_unified_verb_entry = function(entry) !is.null(entry$unified_family)
+
+unified_component_entry = function(registry, name) {
+	entry = registry[[paste(name, name, sep = "::")]]
+	if (is.null(entry)) {
+		stop("Registry has no entry for ", name, ": rerun extract_unified_api_schema_contracts.R and public_argument_contract_registry.R.", call. = FALSE)
+	}
+	entry
+}
+
+prefixed_domains = function(domains, prefix) {
+	if (!length(domains)) return(list())
+	stats::setNames(domains, paste0(prefix, names(domains)))
+}
+
+unified_verb_invariants = function(verb) {
+	switch(verb,
+		compute_ci = c("no_unexpected_error", "ci_length_2", "ci_ordered"),
+		compute_pval = c("no_unexpected_error", "pval_in_0_1"),
+		"no_unexpected_error"
+	)
+}
+
+real_labels = function(x) {
+	x = as.character(x %||% character())
+	x[!is.na(x) & nzchar(x) & !x %in% c("none", "no_extra_combination_constraints")]
+}
+
+unified_verb_entry = function(class_name, verb, family, registry, family_schema) {
+	verb_entry = unified_component_entry(registry, verb)
+	spec_entry = unified_component_entry(registry, paste0("edi_", family))
+	control_entry = unified_component_entry(registry, "edi_control")
+	short_verb = sub("^compute_", "", verb)
+	schema_args = get(family, envir = family_schema)$args
+	spec_args = names(schema_args)[vapply(schema_args, function(a) short_verb %in% (a$verbs %||% short_verb), logical(1))]
+	spec_args = intersect(spec_args, names(spec_entry$domains))
+	resampling = any(spec_args %in% unified_resampling_count_args)
+	control_args = if (resampling) intersect(unified_control_args, names(control_entry$domains)) else character()
+	components = list(verb_entry, spec_entry, if (resampling) control_entry)
+	components = components[!vapply(components, is.null, logical(1))]
+	constraints = unique(real_labels(unlist(lapply(components, function(e) e$constraints))))
+	slow = sort(unique(real_labels(unlist(lapply(components, function(e) e$slow_path_labels)))))
+	domains = c(verb_entry$domains, prefixed_domains(spec_entry$domains[spec_args], "procedure."),
+		prefixed_domains(control_entry$domains[control_args], "control."))
+	tiers = sort(unique(unlist(lapply(domains, function(d) d$tier))))
+	list(
+		target = paste(class_name, verb, sep = "::"),
+		api_name = class_name,
+		api_kind = "r6_public_method",
+		class_name = class_name,
+		method_name = verb,
+		unified_family = family,
+		unified_constructor = paste0("edi_", family),
+		domains = domains,
+		constraints = if (length(constraints)) constraints else "no_extra_combination_constraints",
+		invariants = unified_verb_invariants(verb),
+		tier_metadata = list(available_tiers = tiers, min_tier = if ("smoke" %in% tiers) "smoke" else tiers[1L]),
+		optional_dependencies = "none",
+		slow_path_labels = if (length(slow)) slow else "none",
+		unsupported_contexts = "none",
+		source_contract_count = sum(vapply(domains, nrow, integer(1))),
+		source_contract_lines = c(paste0("unified_schema:", verb), paste0("unified_schema:edi_", family),
+			if (resampling) "unified_schema:edi_control")
+	)
+}
+
+# Named "<class>::<verb>:<family>"; generate_public_argument_combinations() filters on these names.
+unified_verb_entries = function(registry, class_names = unified_inference_classes(), verbs = unified_verb_methods, families = unified_procedure_families()) {
+	family_schema = edi_internal("EDI_UNIFIED_FAMILY_SCHEMA")
+	out = list()
+	for (class_name in class_names) for (verb in verbs) for (family in families) {
+		out[[paste0(class_name, "::", verb, ":", family)]] = unified_verb_entry(class_name, verb, family, registry, family_schema)
+	}
+	out
+}
+
+# The class-less schema entries only feed unified_verb_entries(); they are not called on their own.
+expand_registry_for_generation = function(registry) {
+	schema_only = vapply(registry, function(entry) identical(entry$api_kind %||% "", "unified_schema"), logical(1))
+	if (!any(schema_only)) return(registry)
+	c(registry[!schema_only], unified_verb_entries(registry))
+}
+
+# Folds the "procedure.<arg>" / "control.<arg>" expressions into one spec constructor call each. A spec
+# argument at its schema default is left out (the spec resolves it, as a user's call would); the verb's own
+# arguments keep their explicit defaults, as every registry target's do. Returns the call's argument
+# expressions, labels, and the bare-named argument values the constraint layer reads (B, type,
+# show_progress, min_number_usable_samples, ...).
+unified_verb_call = function(entry, exprs, labels, fixture) {
+	nms = names(exprs)
+	is_spec = startsWith(nms, "procedure.")
+	is_control = startsWith(nms, "control.")
+	keep = labels != "default" & !grepl("^<fixture", exprs)
+	fold = function(sel, prefix, constructor) {
+		parts = exprs[sel & keep]
+		inner = if (length(parts)) paste(paste0(sub(prefix, "", names(parts)), "=", parts), collapse = ",") else ""
+		sprintf("EDI::%s(%s)", constructor, inner)
+	}
+	out_exprs = exprs[!is_spec & !is_control]
+	out_exprs = out_exprs[order(names(out_exprs))]
+	out_exprs[["procedure"]] = fold(is_spec, "^procedure\\.", entry$unified_constructor)
+	if (any(is_control & keep)) out_exprs[["control"]] = fold(is_control, "^control\\.", "edi_control")
+	out_labels = labels[!is_spec & !is_control]
+	out_labels = c(out_labels[order(names(out_labels))], procedure = entry$unified_constructor, labels[is_spec | is_control])
+	constraint_args = lapply(exprs, eval_value_expr, fixture = fixture)
+	names(constraint_args) = sub("^(procedure|control)\\.", "", nms)
+	# A resampling count left at "auto" is the class's default size (hundreds of draws): the slow-path
+	# constraint treats it as large, as it treated the 1.0.x formal default B = 501.
+	for (nm in intersect(unified_resampling_count_args, names(constraint_args))) {
+		if (identical(constraint_args[[nm]], "auto")) constraint_args[[nm]] = Inf
+	}
+	list(exprs = out_exprs, labels = out_labels, constraint_args = constraint_args)
+}
+
+# One receiver per (class, fixture), built as the runner builds it (construct_r6_receiver()).
+unified_receiver_cache = new.env(parent = emptyenv())
+
+unified_receiver = function(class_name, fixture) {
+	key = paste(class_name, fixture$fixture_id, sep = "\r")
+	if (!exists(key, envir = unified_receiver_cache, inherits = FALSE)) {
+		constructor = tryCatch(getExportedValue("EDI", class_name), error = function(e) NULL)
+		obj = if (is.null(constructor)) NULL else tryCatch(constructor$new(des_obj = fixture$design), error = function(e) NULL)
+		if (is.null(obj) && !is.null(constructor)) obj = tryCatch(constructor$new(fixture$design), error = function(e) NULL)
+		assign(key, obj, envir = unified_receiver_cache)
+	}
+	get(key, envir = unified_receiver_cache, inherits = FALSE)
+}
+
+# The documented size rule of an m-out-of-n bootstrap (edi_bootstrap(m = )) and of subsampling
+# (edi_subsampling(b = )): max(5, p_eff + 2) <= size <= floor(n_units / 2) (?InferenceAllSimpleAverageDiff,
+# resolve_resampling_size()). The schema only knows size >= 1 and edi_validate_call() does not check the
+# data, so a size outside the rule is "unsupported" on this fixture (on the n = 8 fixtures every explicit
+# size is); p_eff is approximated by the fixture's covariate count.
+unified_size_refusal = function(constraint_args, fixture) {
+	meta = fixture$metadata
+	n_units = as_numberish(meta$n_exchangeable_units %||% meta$n)
+	if (is.na(n_units)) return("")
+	lo = max(5, as_numberish(meta$p %||% 0) + 2)
+	hi = floor(n_units / 2)
+	for (nm in intersect(c("m", "b"), names(constraint_args))) {
+		size = as_numberish(constraint_args[[nm]])
+		if (!is.na(size) && is.finite(size) && (size < lo || size > hi)) {
+			return(sprintf("%s = %s is outside the documented size rule %s <= %s <= %s for this fixture", nm, size, lo, nm, hi))
+		}
+	}
+	""
+}
+
+# "" when the class takes the call on this fixture, else why not. Validation only (nothing is fitted or
+# drawn): a family with a seed gets seed = 1L, as inf$get_supported_values() does. An error that is not a
+# refusal is left to the runner, which records it as the case's outcome.
+unified_validator_refusal = function(entry, fixture, call_exprs) {
+	inf = unified_receiver(entry$class_name, fixture)
+	if (is.null(inf)) return(paste("Cannot construct receiver for", entry$class_name, "on", fixture$fixture_id))
+	family_args = names(get(entry$unified_family, envir = edi_internal("EDI_UNIFIED_FAMILY_SCHEMA"))$args)
+	proc = call_exprs[["procedure"]]
+	if ("seed" %in% family_args && !grepl("(\\(|,)seed=", proc)) {
+		proc = sub("\\)$", if (grepl("\\(\\)$", proc)) "seed=1L)" else ",seed=1L)", proc)
+	}
+	call_exprs[["procedure"]] = proc
+	args = tryCatch(lapply(call_exprs, eval_value_expr, fixture = fixture), error = function(e) e)
+	if (inherits(args, "error")) return("")
+	validate = edi_internal("edi_validate_call")
+	tryCatch({
+		validate(sub("^compute_", "", entry$method_name), inf, args)
+		""
+	}, error = function(e) {
+		if (any(class(e) %in% unified_refusal_classes)) paste("validator refuses:", conditionMessage(e)) else ""
+	})
 }
 
 tier_allows = function(value_tier, requested_tier) {
@@ -186,10 +410,25 @@ case_candidate = function(entry, fixture, tier, coverage_kind, value_rows_by_arg
 	exprs = vapply(value_rows_by_arg, function(row) row$value_expr[1L], character(1))
 	exprs = mapply(fixture_arg_expr, names(exprs), exprs, USE.NAMES = TRUE)
 	labels = vapply(value_rows_by_arg, function(row) row$label[1L], character(1))
-	args = lapply(exprs, eval_value_expr, fixture = fixture)
-	names(args) = names(exprs)
+	if (is_unified_verb_entry(entry)) {
+		call = unified_verb_call(entry, exprs, labels, fixture)
+		exprs = call$exprs
+		labels = call$labels
+		constraint = constraint_context_result(args = call$constraint_args, fixture = fixture$metadata, tier = tier, registry_entry = entry)
+		if (identical(constraint$status, "valid")) {
+			refusal = unified_size_refusal(call$constraint_args, fixture)
+			if (!nzchar(refusal)) refusal = unified_validator_refusal(entry, fixture, exprs)
+			if (nzchar(refusal)) {
+				constraint = list(status = "unsupported", reason = refusal,
+					results = data.frame(source = "edi_validate_call", status = "unsupported", stringsAsFactors = FALSE))
+			}
+		}
+	} else {
+		args = lapply(exprs, eval_value_expr, fixture = fixture)
+		names(args) = names(exprs)
+		constraint = constraint_context_result(args = args, fixture = fixture$metadata, tier = tier, registry_entry = entry)
+	}
 	signature = signature_from_exprs(exprs)
-	constraint = constraint_context_result(args = args, fixture = fixture$metadata, tier = tier, registry_entry = entry)
 	data.frame(
 		case_id = case_id_for(entry, fixture$fixture_id, coverage_kind, signature),
 		api_kind = entry$api_kind %||% "",
@@ -258,7 +497,10 @@ targeted_three_way_candidates = function(entry, tier) {
 		c("type", "B", "min_number_usable_samples"),
 		c("type", "B", "show_progress"),
 		c("model_formula", "transform_responses", "type"),
-		c("strata_cols", "cluster_col", "B")
+		c("strata_cols", "cluster_col", "B"),
+		# The same resampling triples on a verb entry (spec and edi_control() arguments, unified_verb_entry()).
+		c("procedure.type", "procedure.B", "control.min_number_usable_samples"),
+		c("procedure.type", "procedure.B", "control.show_progress")
 	)
 	defaults = default_case_values(entry, tier)
 	out = list()
@@ -301,7 +543,20 @@ generate_cases_for_entry = function(entry, fixtures, tier) {
 	rows = list()
 	expand_combinations = has_extra_constraints(entry) || is_high_priority_target(entry)
 	for (fixture in fixtures) {
-		rows[[length(rows) + 1L]] = case_candidate(entry, fixture, tier, "default", default_case_values(entry, tier))
+		default_row = case_candidate(entry, fixture, tier, "default", default_case_values(entry, tier))
+		# A procedure family the class refuses outright on this fixture (its default spec is refused, e.g.
+		# edi_exact() on a regression class) keeps only the default row, marked "unsupported".
+		family_refusal = if (is_unified_verb_entry(entry)) {
+			unified_validator_refusal(entry, fixture, list(procedure = sprintf("EDI::%s()", entry$unified_constructor)))
+		} else ""
+		if (nzchar(family_refusal)) {
+			default_row$constraint_status = "unsupported"
+			default_row$constraint_reason = family_refusal
+			default_row$constraint_sources = "edi_validate_call"
+			rows[[length(rows) + 1L]] = default_row
+			next
+		}
+		rows[[length(rows) + 1L]] = default_row
 		for (vals in one_nondefault_candidates(entry, tier)) {
 			rows[[length(rows) + 1L]] = case_candidate(entry, fixture, tier, "one_non_default", vals)
 		}
@@ -321,7 +576,7 @@ generate_cases_for_entry = function(entry, fixtures, tier) {
 }
 
 generate_public_argument_combinations = function(tier = "smoke", target_filter = NULL, fixture_ids = NULL) {
-	registry = read_registry()
+	registry = expand_registry_for_generation(read_registry())
 	if (!is.null(target_filter)) {
 		keep = grepl(target_filter, names(registry)) |
 			vapply(registry, function(entry) grepl(target_filter, entry$target %||% ""), logical(1))
@@ -357,14 +612,14 @@ write_generation_outputs = function(cases, cases_file = cases_path, rejected_fil
 }
 
 # ---------------------------------------------------------------------------------------------
-# Data-shape cases (v1.0.6-TODO-97). The cases above vary argument values on the canonical
+# Data-shape cases (v1.0.7-TODO-41). The cases above vary argument values on the canonical
 # fixtures; these vary the data (public_argument_combination_fixtures.R, "Data-shape axes") and run
 # a fixed set of inference methods at their defaults on each cell. Cells cover every legal pair of
 # axis values (a greedy covering array over the full factorial, filtered by
 # data_shape_cell_violations()), not the full factorial: ~2,000 legal cells shrink to the number
 # needed to cover the largest pair product (inference class x design). Results go through
 # run_case() like every other case, with an output_outcome column that separates a silent NA from
-# a documented one, so the NA gate (v1.0.6-TODO-95) can fail on it.
+# a documented one, so the NA gate (v1.0.6-TODO-54) can fail on it.
 # ---------------------------------------------------------------------------------------------
 
 data_shape_inference_classes = list(
@@ -382,27 +637,32 @@ data_shape_inference_classes = list(
 data_shape_kk_classes = c("InferenceContinKKOLSOneLik", "InferenceIncidKKCondLogitOneLik", "InferencePropKKGEE",
 	"InferenceCountKKCondPoissonOneLik", "InferenceOrdinalKKGEE", "InferenceSurvivalKKStratCoxPHOneLik")
 
-# Method -> (argument signature, invariants). Every method runs at its defaults except the
+# Procedure -> (verb, argument signature, invariants). Every procedure runs at its defaults except the
 # resampling size. B = 501 is the smallest B the BCa boundary warning accepts; below it the
 # bootstrap interval is NA by design, which would hide every other failure. r = 101 is enough for a
 # finite randomization p-value (the matrix checks finiteness and errors, not calibration).
+# v1.1.0-TODO-299: each entry is a verb (`method`) with a procedure spec in its signature; the names
+# are the comprehensive-harness labels. The asymptotic entries call the verb at procedure = "auto"
+# (the class's default procedure; 1.0.x called compute_asymp_*()). Signatures are evaluated in baseenv(),
+# hence the EDI:: prefixes.
+ds_quiet = "control=EDI::edi_control(show_progress=FALSE)"
 data_shape_methods = list(
-	compute_estimate = list(args = "", invariants = "numeric_finite_or_documented_missing;estimate_shape_valid"),
-	compute_asymp_confidence_interval = list(args = "", invariants = "ci_length_2;ci_ordered;numeric_finite_or_documented_missing"),
-	compute_asymp_two_sided_pval = list(args = "", invariants = "pval_in_0_1;strong_effect_detected"),
-	compute_bootstrap_confidence_interval = list(args = "B=501L;show_progress=FALSE", invariants = "ci_length_2;ci_ordered;numeric_finite_or_documented_missing"),
-	compute_bootstrap_two_sided_pval = list(args = "B=501L;show_progress=FALSE", invariants = "pval_in_0_1;strong_effect_detected"),
-	compute_rand_two_sided_pval = list(args = "r=101L;show_progress=FALSE", invariants = "pval_in_0_1;strong_effect_detected"),
-	# unit = "auto": the jackknife is where clustered designs silently gave NA (v1.0.6-TODO-74).
-	compute_jackknife_wald_confidence_interval = list(args = "", invariants = "ci_length_2;ci_ordered;numeric_finite_or_documented_missing")
+	compute_estimate = list(method = "compute_estimate", args = "", invariants = "numeric_finite_or_documented_missing;estimate_shape_valid"),
+	"compute_ci:auto" = list(method = "compute_ci", args = "", invariants = "ci_length_2;ci_ordered;numeric_finite_or_documented_missing"),
+	"compute_pval:auto" = list(method = "compute_pval", args = "", invariants = "pval_in_0_1;strong_effect_detected"),
+	"compute_ci:bootstrap" = list(method = "compute_ci", args = paste0("procedure=EDI::edi_bootstrap(B=501L);", ds_quiet), invariants = "ci_length_2;ci_ordered;numeric_finite_or_documented_missing"),
+	"compute_pval:bootstrap" = list(method = "compute_pval", args = paste0("procedure=EDI::edi_bootstrap(B=501L);", ds_quiet), invariants = "pval_in_0_1;strong_effect_detected"),
+	"compute_pval:randomization" = list(method = "compute_pval", args = paste0("procedure=EDI::edi_randomization(r=101L);", ds_quiet), invariants = "pval_in_0_1;strong_effect_detected"),
+	# unit = "auto": the jackknife is where clustered designs silently gave NA (v1.0.7-TODO-37).
+	"compute_ci:wald:se=jackknife" = list(method = "compute_ci", args = "procedure=EDI::edi_wald(se=EDI::edi_jackknife())", invariants = "ci_length_2;ci_ordered;numeric_finite_or_documented_missing")
 )
 
-# Methods only some drawn classes have. A drawn class that lacks one of data_shape_methods records
+# Procedures only some drawn classes have. A drawn class that refuses one of data_shape_methods records
 # "unsupported" for it (run_case()); these are the procedures it has instead.
 data_shape_extra_methods = list(
 	InferenceIncidExactFisher = list(
-		compute_exact_two_sided_pval_for_treatment_effect = list(args = "", invariants = "pval_in_0_1;strong_effect_detected"),
-		compute_exact_confidence_interval = list(args = "", invariants = "ci_length_2;ci_ordered;numeric_finite_or_documented_missing")
+		"compute_pval:exact" = list(method = "compute_pval", args = "procedure=EDI::edi_exact()", invariants = "pval_in_0_1;strong_effect_detected"),
+		"compute_ci:exact" = list(method = "compute_ci", args = "procedure=EDI::edi_exact()", invariants = "ci_length_2;ci_ordered;numeric_finite_or_documented_missing")
 	)
 )
 
@@ -430,7 +690,7 @@ legal_data_shape_cells = function() {
 # ties go to the first cell in expand.grid order.
 #
 # Two passes. n = NULL breaks the whole design for some classes today (KK21 cannot even assign,
-# v1.0.6-TODO-76; no n = NULL design can be analyzed, v1.0.6-TODO-77), so a single pass would cover
+# v1.0.6-TODO-38; no n = NULL design can be analyzed, v1.0.6-TODO-39), so a single pass would cover
 # many (inference class, censoring)-style pairs only on n = NULL cells that never reach the
 # inference call. Pass 1 covers every pair among fixed-n cells; pass 2 adds cells only for the
 # pairs that involve n = NULL.
@@ -490,8 +750,8 @@ data_shape_case_row = function(fixture_id, class_name, method_name, args, invari
 
 # The InferenceRandCustom block: R and C++ statistics returning one value, several values, NA, and
 # (R only) NA on some permutations. The documented contract is one finite scalar
-# (?InferenceRandCustom), so a several-value statistic must be refused (v1.0.6-TODO-83) and a nonzero
-# delta on an incidence response must be refused however the statistic is given (v1.0.6-TODO-81).
+# (?InferenceRandCustom), so a several-value statistic must be refused (v1.0.6-TODO-44) and a nonzero
+# delta on an incidence response must be refused however the statistic is given (v1.0.6-TODO-42).
 custom_statistic_kinds = c("r_scalar", "r_vector", "r_na", "r_sometimes_na", "cpp_scalar", "cpp_vector", "cpp_na")
 
 custom_statistic_value = function(kind) {
@@ -545,14 +805,15 @@ custom_statistic_cases = function(tier = "nightly") {
 					receiver_args = receiver_args, cell_label = paste0("custom_stat=", kind))
 			}
 			add("compute_estimate", "", "numeric_finite_or_documented_missing")
-			add("compute_rand_two_sided_pval", "r=101L;show_progress=FALSE", "pval_in_0_1;strong_effect_detected")
-			add("compute_rand_two_sided_pval", "r=101L;na.rm=FALSE;show_progress=FALSE", "pval_in_0_1")
+			rand = "procedure=EDI::edi_randomization(r=101L)"
+			add("compute_pval", paste0(rand, ";control=EDI::edi_control(show_progress=FALSE)"), "pval_in_0_1;strong_effect_detected")
+			add("compute_pval", paste0(rand, ";control=EDI::edi_control(show_progress=FALSE,na.rm=FALSE)"), "pval_in_0_1")
 			if (identical(cell$response_type, "incidence")) {
-				# The roxygen bans a nonzero delta on incidence responses (v1.0.6-TODO-81).
-				add("compute_rand_two_sided_pval", "r=101L;delta=0.1;show_progress=FALSE", "documented_refusal")
+				# The roxygen bans a nonzero delta on incidence responses (v1.0.6-TODO-42).
+				add("compute_pval", paste0("delta=0.1;", rand, ";control=EDI::edi_control(show_progress=FALSE)"), "documented_refusal")
 			}
 			if (identical(cell$response_type, "continuous") && kind %in% c("r_scalar", "cpp_scalar")) {
-				add("compute_rand_confidence_interval", "r=101L;show_progress=FALSE", "ci_length_2;ci_ordered;numeric_finite_or_documented_missing")
+				add("compute_ci", paste0(rand, ";control=EDI::edi_control(show_progress=FALSE)"), "ci_length_2;ci_ordered;numeric_finite_or_documented_missing")
 			}
 		}
 	}
@@ -577,9 +838,9 @@ generate_public_argument_data_shape_cases = function(tier = "nightly", cell_filt
 	for (i in seq_len(nrow(cells))) {
 		label = paste(paste(names(cells), unlist(cells[i, , drop = TRUE]), sep = "="), collapse = ";")
 		methods = c(data_shape_methods, data_shape_extra_methods[[cells$inference_class[i]]])
-		for (method in names(methods)) {
-			spec = methods[[method]]
-			rows[[length(rows) + 1L]] = data_shape_case_row(fixture_ids[i], cells$inference_class[i], method, spec$args, spec$invariants, tier, cell_label = label)
+		for (key in names(methods)) {
+			spec = methods[[key]]
+			rows[[length(rows) + 1L]] = data_shape_case_row(fixture_ids[i], cells$inference_class[i], spec$method %||% key, spec$args, spec$invariants, tier, cell_label = label)
 		}
 	}
 	if (isTRUE(include_custom_statistics)) {

@@ -159,8 +159,8 @@ if (file.exists(res_file_new)) {
 		cat("\n--- Comparative timing per metric (top speedups) ---\n")
 		print_top_speedups(comparison, n_rows = 20)
 
-		cat("\n--- Specific comparison for randomization p-value (compute_rand_two_sided_pval) ---\n")
-		rand_comp <- comparison[metric == "compute_rand_two_sided_pval"]
+		cat("\n--- Specific comparison for randomization p-value (compute_pval:randomization) ---\n")
+		rand_comp <- comparison[metric == "compute_pval:randomization"]
 		if (nrow(rand_comp) > 0) {
 			print(rand_comp[order(-speedup), .(
 				response_type,

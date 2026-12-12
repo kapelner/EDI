@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-233: the combined exact p-value of InferenceIncidExactZhang is not monotone in the log
+# v1.0.6-TODO-167: the combined exact p-value of InferenceIncidExactZhang is not monotone in the log
 # odds ratio (each component is a two-sided "minimum likelihood" exact p-value that jumps where
 # another outcome ties the observed one), so the set of accepted values can have gaps. The bisection
 # used to return only the piece around its starting point (8 of 323 random KK CIs). The CI is now the
@@ -46,7 +46,7 @@ test_that("the CI is the convex hull of every log odds ratio the combined test a
 	for (g in gapped) {
 		inf <- fx_of(g)
 		p <- pval(inf, g$cm)
-		ci <- inf$compute_exact_confidence_interval(0.05, args_for_type = list(Zhang = list(combination_method = g$cm)))
+		ci <- inf$compute_ci(alpha = 0.05, procedure = edi_exact(combination = g$cm))
 		expect_length(ci, 2L)
 		expect_true(all(is.finite(ci)))
 		# Wider than the old connected piece on at least one side.
@@ -67,16 +67,16 @@ test_that("the CI is the convex hull of every log odds ratio the combined test a
 
 test_that("an endpoint on a p0 = 0.5 tie is exactly 0, where the test accepts", {
 	inf <- fx_of(gapped[[2]])                                                  # Stouffer, lower end on the tie
-	ci <- inf$compute_exact_confidence_interval(0.05, args_for_type = list(Zhang = list(combination_method = "Stouffer")))
+	ci <- inf$compute_ci(alpha = 0.05, procedure = edi_exact(combination = "Stouffer"))
 	expect_identical(ci[[1]], 0)
 	p <- pval(inf, "Stouffer")
 	expect_gt(p(0), 0.05)
 	expect_lt(p(-1e-6), 0.05)
 	# The CI agrees with the test of delta = 0: it is accepted and inside the CI.
-	expect_gt(inf$compute_exact_two_sided_pval_for_treatment_effect(args_for_type = list(Zhang = list(combination_method = "Stouffer"))), 0.05)
+	expect_gt(inf$compute_pval(procedure = edi_exact(combination = "Stouffer")), 0.05)
 	inf <- fx_of(gapped[[1]])                                                  # Fisher: the old upper end was -1.27e-7
-	ci <- inf$compute_exact_confidence_interval(0.05)
-	expect_gt(inf$compute_exact_two_sided_pval_for_treatment_effect(), 0.05)
+	ci <- inf$compute_ci(alpha = 0.05, procedure = edi_exact())
+	expect_gt(inf$compute_pval(procedure = edi_exact()), 0.05)
 	expect_true(ci[[1]] < 0 && ci[[2]] > 0)
 })
 
@@ -103,7 +103,7 @@ test_that("with no gap the CI is the bisection result around the start point", {
 	des$.__enclos_env__$private$m <- c(rep(seq_len(np), each = 2L), rep(0L, ns))
 	w <- des$get_w(); des$add_all_subject_responses(rbinom(n, 1, plogis(0.8 * w)))
 	inf <- InferenceIncidExactZhang$new(des, verbose = FALSE)
-	ci <- inf$compute_exact_confidence_interval(0.1)
+	ci <- inf$compute_ci(alpha = 0.1, procedure = edi_exact())
 	p <- pval(inf, "Fisher")
 	grid <- seq(ci[[1]] - 1.5, ci[[2]] + 1.5, by = 2e-3)
 	acc <- grid[vapply(grid, p, numeric(1)) >= 0.1]

@@ -1,11 +1,11 @@
-# v1.0.6-TODO-42: draw_ws_according_to_design() on a live sequential design must leave
+# v1.0.6-TODO-8: draw_ws_according_to_design() on a live sequential design must leave
 # every piece of design state exactly as it was: the realized w, urn/block/match
 # bookkeeping, per-subject caches. The generic DesignSeqOneByOne replay (used by the
 # Urn design and by custom sequential designs) rebuilt private$w subject by subject
 # and left the last replayed vector in place of the subjects' real assignments, so
 # InferenceIncidCMH's SE path (which redraws from the design) silently changed the
 # allocation every later inference saw.
-# v1.0.6-TODO-183: mid-trial redraws are consistent: every sequential design returns one
+# v1.0.6-TODO-129: mid-trial redraws are consistent: every sequential design returns one
 # row per enrolled subject (t, not the planned n), Pocock-Simon no longer errors before
 # the last subject arrives, and the generic replay advances private$t so a custom
 # assignment_rule() that reads t sees the subject being replayed.
@@ -64,7 +64,7 @@ test_that("redraws leave a completed sequential design's state unchanged", {
 		w0 = des$get_w()
 		inf0 = InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)
 		est0 = inf0$compute_estimate()
-		se0 = inf0$compute_asymp_confidence_interval()
+		se0 = edi_result_strip(inf0$compute_ci(procedure = edi_wald()))
 		# Snapshot after the first inference: it fills the design's lazy model-matrix
 		# cache (X, Ximp), which is not something a redraw should be blamed for.
 		before = redraw_state(des)
@@ -78,13 +78,13 @@ test_that("redraws leave a completed sequential design's state unchanged", {
 		expect_same_state(before, redraw_state(des), info)
 		inf1 = InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)
 		expect_identical(inf1$compute_estimate(), est0, info = info)
-		expect_identical(inf1$compute_asymp_confidence_interval(), se0, info = info)
+		expect_identical(edi_result_strip(inf1$compute_ci(procedure = edi_wald())), se0, info = info)
 	}
 })
 
 test_that("a redraw mid-trial does not change the rest of a seeded sequential trial", {
 	t_mid = 20L
-	# Pocock-Simon included since v1.0.6-TODO-183 (its redraw used to read all n
+	# Pocock-Simon included since v1.0.6-TODO-129 (its redraw used to read all n
 	# preallocated rows and error on the unfilled ones).
 	for (cls in redraw_classes) {
 		set.seed(1)
@@ -116,7 +116,7 @@ test_that("InferenceIncidCMH's SE path leaves the sequential design and later in
 
 		cmh = InferenceIncidCMH$new(des, se_est_num_vectors = 50L, verbose = FALSE)
 		# The realized allocation need not be exactly balanced; the SE path then warns.
-		suppressWarnings(cmh$compute_asymp_two_sided_pval())
+		suppressWarnings(cmh$compute_pval(procedure = edi_wald()))
 
 		expect_identical(des$get_w(), w0, info = cls)
 		expect_same_state(before, redraw_state(des), cls)

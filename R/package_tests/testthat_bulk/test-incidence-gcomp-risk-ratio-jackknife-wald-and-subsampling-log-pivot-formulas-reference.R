@@ -45,13 +45,13 @@ test_that("jackknife-Wald guards: non-positive null ratio, unusable estimate or 
 
 test_that("resampling pivot: finite positive draws only, centred on log(est) and scaled by sqrt(size)", {
 	f <- mk(sub = grid)
-	pv <- f$p$compute_rr_resampling_pivot(f$inf$approximate_subsampling_distribution_beta_hat_T, "b", 50L, 101, NULL, FALSE)
+	pv <- f$p$compute_rr_resampling_pivot(edi_test_removed_method(f$inf, "approximate_subsampling_distribution_beta_hat_T"), "b", 50L, 101, NULL, FALSE)
 	expect_true(pv$ok); expect_equal(pv$log_est, log(f$est), tolerance = 1e-12); expect_equal(pv$n_units, n)
 	expect_equal(pv$centered_scaled, sqrt(50) * grid, tolerance = 1e-10)
 	bad <- mk(sub = c(grid, NA, -Inf))
-	expect_equal(length(bad$p$compute_rr_resampling_pivot(bad$inf$approximate_subsampling_distribution_beta_hat_T, "b", 50L, 103, NULL, FALSE)$finite), 101L)
+	expect_equal(length(bad$p$compute_rr_resampling_pivot(edi_test_removed_method(bad$inf, "approximate_subsampling_distribution_beta_hat_T"), "b", 50L, 103, NULL, FALSE)$finite), 101L)
 	none <- mk(sub = rep(NA_real_, 5))
-	r <- none$p$compute_rr_resampling_pivot(none$inf$approximate_subsampling_distribution_beta_hat_T, "b", 50L, 5, NULL, FALSE)
+	r <- none$p$compute_rr_resampling_pivot(edi_test_removed_method(none$inf, "approximate_subsampling_distribution_beta_hat_T"), "b", 50L, 5, NULL, FALSE)
 	expect_false(r$ok); expect_identical(r$reason, "resampling_too_few_finite_estimates")
 })
 
@@ -60,7 +60,7 @@ test_that("subsampling p-value: symmetric empirical tail of the centred pivot at
 	cs <- sqrt(50) * grid
 	for (delta in c(1, 1.2, 0.9)) {
 		t_obs <- sqrt(n) * (log(f$est) - log(delta))
-		# v1.0.6-TODO-230: symmetric, mean(|pivot| >= |t_obs|), floored at 1/B.
+		# v1.0.6-TODO-164: symmetric, mean(|pivot| >= |t_obs|), floored at 1/B.
 		ref <- min(1, max(1 / 101, mean(abs(cs) >= abs(t_obs))))
 		expect_equal(f$p$compute_rr_subsampling_two_sided_pval(delta, B = 101, b = 50L), ref, tolerance = 1e-12, info = delta)
 	}

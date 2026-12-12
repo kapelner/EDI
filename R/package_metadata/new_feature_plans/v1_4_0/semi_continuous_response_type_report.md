@@ -424,7 +424,8 @@ assessment rather than inheriting this report's easier verdict.
 Added 2026-08-14, derived from this report's own recommendation sections
 (restated for the completed shallow-hierarchy/component architecture).
 
-- [ ] TODO-1: **Make a decision about whether to implement this at all — ask the user.** Do not start the items below until that decision is recorded here.
+- [x] TODO-1: **Make a decision about whether to implement this at all — ask the user.** Do not start the items below until that decision is recorded here.
+  - Decided 2026-11-27 (owner): go; see [DECISION-v1.4.0-TODO-1](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.4.0-TODO-1).
 - [ ] TODO-2: Stage 1 — generalize Pattern A's abstract base (or write a lightweight sibling) — under the completed hierarchy this means a shared component for the two-part likelihood, not a new base class.
 - [ ] TODO-3: Stage 2 — new C++ kernel(s) for the two-part / Tweedie-style fits, following the `EDI_CORE_ONLY`/`edi::ResultMap` conventions from the completed SEXP-removal spec.
 - [ ] TODO-4: Stage 3 — concrete classes via `define_inference_class()` (components: `Wald`, `LikelihoodTests`, `StandardModelCache`, count-likelihood components as applicable).

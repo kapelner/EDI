@@ -4,17 +4,17 @@ library(EDI)
 test_that("sandwich helpers agree with direct matrix algebra and reject malformed inputs", {
   X <- cbind(1, c(-1, 0, 1, 2))
   residuals <- c(-0.5, 0.2, 0.4, -0.1)
-  meat <- EDI:::robust_sandwich_meat_from_residuals(X, residuals)
+  # The R sandwich helpers were ported to C++ (hc_sandwich_standard_errors_all_classes.md TODO-13, fc14c6d9):
+  # robust_sandwich_meat_cpp() and robust_sandwich_variance_from_xtwx_cpp(); the bread-meat-bread product and the
+  # element extraction (robust_sandwich_vcov() / robust_sandwich_variance()) are internal to the latter.
+  meat <- EDI:::robust_sandwich_meat_cpp(X, residuals)
   expect_equal(meat, crossprod(X, X * residuals^2))
   bread <- solve(crossprod(X))
-  vcov <- EDI:::robust_sandwich_vcov(bread, meat)
-  expect_equal(vcov, bread %*% meat %*% bread)
-  expect_equal(EDI:::robust_sandwich_variance(vcov, 2), vcov[2, 2])
-  expect_equal(EDI:::robust_sandwich_variance_from_xtwx(X, residuals, crossprod(X), 2), vcov[2, 2])
-  expect_null(EDI:::robust_sandwich_meat_from_residuals(X, residuals[-1]))
-  expect_null(EDI:::robust_sandwich_vcov(diag(2), diag(3)))
-  expect_true(is.na(EDI:::robust_sandwich_variance(vcov, 3)))
-  expect_true(is.na(EDI:::robust_sandwich_variance_from_xtwx(X, residuals, matrix(0, 2, 2), 2)))
+  vcov <- bread %*% meat %*% bread
+  expect_equal(EDI:::robust_sandwich_variance_from_xtwx_cpp(X, residuals, crossprod(X), 2), vcov[2, 2])
+  expect_null(EDI:::robust_sandwich_meat_cpp(X, residuals[-1]))
+  expect_true(is.na(EDI:::robust_sandwich_variance_from_xtwx_cpp(X, residuals, crossprod(X), 3)))
+  expect_true(is.na(EDI:::robust_sandwich_variance_from_xtwx_cpp(X, residuals, matrix(0, 2, 2), 2)))
 })
 
 test_that("logit transforms clamp extremes and round-trip interior probabilities", {
@@ -81,13 +81,13 @@ test_that("Poisson and negative-binomial public fits match established R impleme
   pois <- InferenceCountPoisson$new(des, model_formula = ~ x)
   expect_equal(pois$compute_estimate(estimate_only = TRUE),
                unname(coef(glm(y ~ w + x, data = dat, family = poisson()))["w"]), tolerance = 1e-5)
-  expect_true(is.finite(pois$compute_asymp_two_sided_pval()))
+  expect_true(is.finite(pois$compute_pval(procedure = edi_wald())))
 
   skip_if_not_installed("MASS")
   nb <- InferenceCountNegBin$new(des, model_formula = ~ x)
   expect_equal(nb$compute_estimate(estimate_only = TRUE),
                unname(coef(MASS::glm.nb(y ~ w + x, data = dat))["w"]), tolerance = 2e-3)
-  expect_true(is.finite(nb$compute_asymp_two_sided_pval()))
+  expect_true(is.finite(nb$compute_pval(procedure = edi_wald())))
 })
 
 test_that("quasi and robust Poisson estimate-only caching remains stable", {
@@ -98,6 +98,9 @@ test_that("quasi and robust Poisson estimate-only caching remains stable", {
     second <- inf$compute_estimate(estimate_only = TRUE)
     expect_true(is.finite(first))
     expect_equal(second, first)
-    expect_identical(inf$get_supported_testing_types(), "wald")
+    expect_null(names(first))
+    expect_null(names(inf$compute_pval(procedure = edi_wald())))
+    expect_named(inf$compute_ci(procedure = edi_wald()), c("2.5%", "97.5%"))
+    expect_identical(edi_test_removed_method(inf, "get_supported_testing_types")(), "wald")
   }
 })

@@ -71,7 +71,7 @@ uses gradient-based stopping criteria (`epsilon`/`epsilon_rel`) to decide when
 to stop *before* the cap, but the gradient norm at that stopping point is
 computed inside the library and discarded on the way out. This is the exact
 mechanism behind the separation problem already documented in
-[firth_penalties_report.md](firth_penalties_report.md) and in the earlier
+[firth_penalties_report.md](../v1_4_0/firth_penalties_report.md) and in the earlier
 diagnosis of `glm_fit_helpers.R`'s `SEPARATION_THRESHOLD`: a separated
 logistic log-likelihood is asymptotically flat, so the optimizer's own
 gradient-norm stopping criterion is satisfied while the coefficients have
@@ -129,7 +129,7 @@ with no refit-with-more-nodes-and-compare pattern anywhere in the codebase.
 ### A ninth failure mode this session measured directly
 
 The Nelder-Mead benchmark run earlier in this session
-([firth_penalties_report.md](firth_penalties_report.md), "Why Not Just Use A
+([firth_penalties_report.md](../v1_4_0/firth_penalties_report.md), "Why Not Just Use A
 Derivative-Free Optimizer?") found R's own `optim(method = "Nelder-Mead")`
 hitting its "degenerate simplex" convergence code (`10`) on one run and
 succeeding on an *identical* rerun — same data, same seed — specifically on
@@ -335,7 +335,7 @@ narrower blast radius (rank-deficiency visibility only matters where hardening i
 This isn't an isolated cleanup. It's a direct prerequisite for two things
 already discussed this session:
 
-- **Firth vs. Cox-Snell MC dispatch** ([firth_penalties_report.md](firth_penalties_report.md)): cleanly gating which bias-correction path to use requires a *reliable* separation signal. The current heuristic — a magnitude threshold that varies by file and is absent from most families — cannot support that gate today.
+- **Firth vs. Cox-Snell MC dispatch** ([firth_penalties_report.md](../v1_4_0/firth_penalties_report.md)): cleanly gating which bias-correction path to use requires a *reliable* separation signal. The current heuristic — a magnitude threshold that varies by file and is absent from most families — cannot support that gate today.
 - **Any derivative-free optimization of a Firth-penalized objective**: the degenerate-simplex flip-flopping measured empirically this session is exactly failure mode #7 in the taxonomy above. A diagnostics layer that classifies `optim()`'s own convergence code would have caught it automatically instead of requiring a manual rerun-and-compare to notice.
 
 ## Final Assessment

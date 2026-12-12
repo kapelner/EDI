@@ -1,4 +1,4 @@
-# v1.0.6-TODO-161: on unscaled covariates (survival::colon: age in years, node
+# v1.0.6-TODO-110: on unscaled covariates (survival::colon: age in years, node
 # counts, times in days) the Weibull AFT lbfgs fit stopped at its iteration cap
 # short of the optimum, so InferenceSurvivalWeibullRegr judged the full fit
 # unusable and dropped real covariates (edi_covariate_dropped_warning). A failed
@@ -24,7 +24,7 @@ test_that("Weibull fit on unscaled colon covariates keeps every covariate and ma
 	wb = InferenceSurvivalWeibullRegr$new(z$des, verbose = FALSE)
 	wb$num_cores = 1L
 	expect_no_warning(est <- wb$compute_estimate(), class = "edi_covariate_dropped_warning")
-	ci = wb$compute_asymp_confidence_interval(alpha = 0.05)
+	ci = wb$compute_ci(alpha = 0.05, procedure = edi_wald())
 	expect_setequal(wb$.__enclos_env__$private$best_X_colnames, z$covs)
 
 	f = stats::as.formula(paste("survival::Surv(time, status) ~ w +", paste(z$covs, collapse = " + ")))
@@ -33,7 +33,7 @@ test_that("Weibull fit on unscaled colon covariates keeps every covariate and ma
 	se = (ci[2] - ci[1]) / (2 * stats::qnorm(0.975))
 	expect_equal(unname(se), unname(sqrt(stats::vcov(sr)["w", "w"])), tolerance = 1e-3)
 
-	expect_no_warning(p_lr <- wb$compute_lik_ratio_two_sided_pval(), class = "edi_covariate_dropped_warning")
+	expect_no_warning(p_lr <- edi_result_strip(wb$compute_pval(procedure = edi_asymp(test = "lik_ratio"))), class = "edi_covariate_dropped_warning")
 	sr0 = survival::survreg(stats::update(f, . ~ . - w), data = z$d, dist = "weibull")
 	expect_equal(p_lr, stats::pchisq(2 * (sr$loglik[2] - sr0$loglik[2]), df = 1, lower.tail = FALSE),
 	             tolerance = 1e-3)
@@ -59,7 +59,7 @@ test_that("standardized retry maps the solution back to the original columns", {
 	expect_identical(weibull_fit_standardized_retry(function(X_try, ws) NULL, X, failed_res = failed), failed)
 })
 
-# v1.0.6-TODO-163 (docs-scenarios survival-censoring F1): on installed 1.0.4 the default L-BFGS fit
+# v1.0.6-TODO-112 (docs-scenarios survival-censoring F1): on installed 1.0.4 the default L-BFGS fit
 # stopped short of the MLE (0.4776586 vs survreg 0.4771847); fixed by the internal column scaling.
 test_that("default Weibull AFT fit matches survreg on the survival-censoring F1 repro", {
 	skip_if_not_installed("survival")

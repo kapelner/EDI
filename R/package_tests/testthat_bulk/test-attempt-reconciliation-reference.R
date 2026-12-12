@@ -187,7 +187,7 @@ test_that("TODO-23 structural skips cover exactly the three owner-approved gaps"
 		dataset = c("cars", "iris"),
 		design = c("FixedBinaryMatch", "FixedMatchingGreedy", "KK21stepwise", "Bernoulli"),
 		design_formula = c("~1", "~."),
-		function_run = c("compute_subsampling_confidence_interval", "compute_wald_confidence_interval"),
+		function_run = c("compute_ci:subsampling", "compute_ci:wald"),
 		stringsAsFactors = FALSE
 	)
 	skips <- todo23_structural_skips(grid)
@@ -195,8 +195,9 @@ test_that("TODO-23 structural skips cover exactly the three owner-approved gaps"
 		hit <- skips[skips$dataset == ds & skips$design == des & skips$design_formula == fm & skips$function_run == fn, ]
 		if (nrow(hit)) hit$skip_reason else NA_character_
 	}
-	sub <- "compute_subsampling_confidence_interval"
-	wald <- "compute_wald_confidence_interval"
+	# v1.1.0-TODO-299: the roster's operations are procedure labels (unified_api_csv_value_rename_map.csv)
+	sub <- "compute_ci:subsampling"
+	wald <- "compute_ci:wald"
 	expect_identical(reason("iris", "FixedBinaryMatch", "~1", wald), "fbm_design_formula_1_setup_skipped")
 	expect_identical(reason("iris", "KK21stepwise", "~.", sub), "design_lacks_nonparametric_bootstrap")
 	expect_identical(reason("cars", "FixedBinaryMatch", "~.", sub), "too_few_exchangeable_units")

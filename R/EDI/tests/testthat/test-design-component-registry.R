@@ -18,11 +18,11 @@ test_that("active components have real method references and pass body-reference
 	blocking = EDI:::get_design_component("BlockingStructure")
 	expect_identical(blocking$status, "active")
 	expect_setequal(blocking$provides_public_methods, c(
-		"is_blocking_design", "assert_blocking_design", "is_complete_blocking_design",
-		"assert_equal_block_sizes", "add_all_subject_matched_pair_ids", "set_m",
+		"is_blocking_design", "is_complete_blocking_design",
+		"add_all_subject_matched_pair_ids", "set_m",
 		"get_block_ids", "summarize_blocks", "inject_cmh_se_w_mat", "get_cmh_se_w_mat"
 	))
-	expect_setequal(blocking$provides_private_methods, c("assert_min_block_size", "get_strata_keys", "draw_bootstrap_indices"))
+	expect_setequal(blocking$provides_private_methods, c("assert_blocking_design", "assert_equal_block_sizes", "assert_min_block_size", "get_strata_keys", "draw_bootstrap_indices"))
 	expect_identical(blocking$dependencies, character())
 	expect_identical(blocking$provides_capabilities, "blocking")
 	# Real references to the canonical literal component source, with no generator.

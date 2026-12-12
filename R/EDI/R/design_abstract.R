@@ -98,7 +98,7 @@
 #' sequential designs alike; see \code{Inference$set_seed()} and
 #' \code{clear_randomization_cache()}. Under the design's own seed a fixed design's
 #' first redraw would be its realized allocation again, so that draw is skipped and the
-#' reference draws start with the next one (v1.2.0-TODO-263).
+#' reference draws start with the next one.
 #'
 #' \strong{Save and reload.} A seeded sequential design saved with
 #' \code{saveRDS()} keeps its seed, so after \code{readRDS()} the next
@@ -151,14 +151,17 @@ Design = R6::R6Class("Design",
 		#'   design (sequential KK or its fixed binary-match equivalent)? Default
 		#'   \code{FALSE}; overridden to \code{TRUE} on
 		#'   \code{DesignSeqOneByOneKK14} and \code{DesignFixedBinaryMatch}.
+		#' @return A logical scalar: \code{TRUE} for KK matching-capable designs, \code{FALSE} otherwise.
 		is_a_kk_matching_capable = function() FALSE,
 		#' @description Characterization: is this a cluster-structured design?
 		#'   Default \code{FALSE}; overridden to \code{TRUE} on
 		#'   \code{DesignFixedCluster} and \code{DesignFixedBlockedCluster}.
+		#' @return A logical scalar: \code{TRUE} for cluster-structured designs, \code{FALSE} otherwise.
 		is_a_cluster_capable = function() FALSE,
 		#' @description Characterization: is this a Bernoulli-randomized design?
 		#'   Default \code{FALSE}; overridden to \code{TRUE} on
 		#'   \code{DesignSeqOneByOneBernoulli} and \code{DesignFixedBernoulli}.
+		#' @return A logical scalar: \code{TRUE} for Bernoulli-randomized designs, \code{FALSE} otherwise.
 		is_a_bernoulli_capable = function() FALSE,
 		#' @description Initialize an experimental design
 		#'
@@ -240,13 +243,13 @@ Design = R6::R6Class("Design",
 				)
 			}
 			# Always enforced: an NA prob_T gives NA assignments rather than an
-			# error when asserts are off (v1.0.6-TODO-100).
+			# error when asserts are off (v1.0.6-TODO-58).
 			if (length(prob_T) > 0L && anyNA(prob_T)){
 				stop("prob_T may not be NA.", call. = FALSE)
 			}
 			if (should_run_asserts()) {
 				assertChoice(response_type, c("continuous", "incidence", "proportion", "count", "survival", "ordinal"))
-				assertNumeric(prob_T, len = 1, lower = .Machine$double.eps, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(prob_T, lower = .Machine$double.eps)
 				assertFlag(include_is_missing_as_a_new_feature)
 				assertFlag(verbose)
 				assertCount(n, positive = TRUE, null.ok = TRUE)
@@ -305,6 +308,7 @@ Design = R6::R6Class("Design",
 		#' @param t The subject index.
 		#' @param y The exact response value. Supply this XOR both \code{y_L}
 		#'   and \code{y_R} -- never together, never just one of the two.
+		#'   An exact survival event time must be greater than zero.
 		#' @param y_L For a censored survival response, the lower bound of the
 		#'   event-time interval. Right-censored: the last known event-free
 		#'   time (pair with \code{y_R = Inf}). Left-censored: \code{0},
@@ -318,12 +322,13 @@ Design = R6::R6Class("Design",
 		#' @param y_R For a censored survival response, the upper bound of the
 		#'   event-time interval. Right-censored: \code{Inf}. Left-/
 		#'   interval-censored: the confirmed-by time / interval upper bound.
+		#' @return Called for its side effect of recording subject \code{t}'s response; the return value is not meaningful.
 		add_one_subject_response = function(t, y = NULL, y_L = NULL, y_R = NULL) {
 			# Always enforced, and before the checkmate asserts so the message is
-			# the same with asserts on or off (v1.0.6-TODO-94): an NA y used to be
+			# the same with asserts on or off (v1.0.6-TODO-53): an NA y used to be
 			# stored silently, and the error only came much later from inference
 			# ("This experiment is incomplete..."), far from the cause. Same
-			# message as add_all_subject_responses() (v1.0.6-TODO-93).
+			# message as add_all_subject_responses() (v1.0.6-TODO-52).
 			if (length(y) == 1L && is.na(y)){
 				stop(missing_response_error_message(private$response_type, t), call. = FALSE)
 			}
@@ -370,6 +375,7 @@ Design = R6::R6Class("Design",
 			if (has_bounds && private$response_type != "survival"){
 				stop("censored observations are only available for survival response types")
 			}
+			private$reject_exact_survival_zero(y)
 			if (length(private$y) >= t & !(is.na(private$y[t]) && is.na(private$y_L[t]) && is.na(private$y_R[t]))){
 				warning(paste("Overwriting previous response for t =", t))
 			}
@@ -386,10 +392,6 @@ Design = R6::R6Class("Design",
 					y = as.integer(y)
 				}
 				private$assert_y(y, private$response_type)
-				if (private$response_type == "survival" && y == 0){
-					warning("0 survival responses not allowed --- recording .Machine$double.eps as its value instead")
-					y = .Machine$double.eps
-				}
 			} else {
 				# Always enforced -- see the note above add_one_subject_response's
 				# earlier shape checks.
@@ -404,7 +406,7 @@ Design = R6::R6Class("Design",
 				}
 			}
 			# Any arrived subject may get its response in any order, with or without a fixed n
-			# (v1.0.6-TODO-78): indexed assignment pads y, y_original, y_L and y_R with NA up to t
+			# (v1.0.6-TODO-40): indexed assignment pads y, y_original, y_L and y_R with NA up to t
 			# (they start as NULL when n = NULL). Only a subject that has not arrived yet is
 			# refused; always on, since storing it would leave y longer than w.
 			if (!isTRUE(private$fixed_sample) && t > private$t){
@@ -421,7 +423,7 @@ Design = R6::R6Class("Design",
 		#'
 		#' @param ys The exact responses as a numeric vector, \code{NA} for any
 		#'   subject whose response is censored (supply \code{y_Ls}/\code{y_Rs}
-		#'   for those instead).
+		#'   for those instead). Exact survival event times must be greater than zero.
 		#' @param y_Ls The censored-response lower bounds, \code{NA} for any
 		#'   subject with an exact response in \code{ys}. Right-censored:
 		#'   the last known event-free time (pair with \code{y_Rs = Inf}).
@@ -436,16 +438,18 @@ Design = R6::R6Class("Design",
 		#'   subject with an exact response in \code{ys}. Right-censored:
 		#'   \code{Inf}. Left-/interval-censored: the confirmed-by time /
 		#'   interval upper bound.
+		#' @return Called for its side effect of recording every subject's response; the return value is not meaningful.
 		add_all_subject_responses = function(ys = NULL, y_Ls = NULL, y_Rs = NULL) {
 			if (is.null(ys)) ys = rep(NA_real_, private$t)
 			if (is.null(y_Ls)) y_Ls = rep(NA_real_, private$t)
 			if (is.null(y_Rs)) y_Rs = rep(NA_real_, private$t)
 			if (should_run_asserts()) {
+				if (inherits(self, "DesignFixed")) self$assert_fixed_sample()
 				if (private$response_type == "ordinal" && is.factor(ys)){
 					assertFactor(ys, len = private$t, ordered = TRUE, any.missing = FALSE)
 				} else {
 					# NA allowed: an NA in ys marks a censored subject entered through y_Ls/y_Rs;
-					# non-survival NAs are rejected below, always on (v1.0.6-TODO-93).
+					# non-survival NAs are rejected below, always on (v1.0.6-TODO-52).
 					# checkmate-loose: NA in ys marks a censored row whose response is in y_Ls/y_Rs.
 					assertNumeric(ys, len = private$t)
 				}
@@ -475,6 +479,7 @@ Design = R6::R6Class("Design",
 			if (any(has_bounds) && private$response_type != "survival"){
 				stop("censored observations are only available for survival response types")
 			}
+			private$reject_exact_survival_zero(ys)
 			if (any(has_bounds)){
 				if (any(!is.finite(y_Ls[has_bounds]) | y_Ls[has_bounds] < 0)){
 					stop("y_L must be finite and >= 0 for every censored subject.")
@@ -503,8 +508,9 @@ Design = R6::R6Class("Design",
 		#' @description For analysis on already-completed experimental data
 		#'
 		#' @param w A \{0,1\} vector of subject assignments (1 = treated, 0 = control).
+		#' @return Called for its side effect of replacing the stored assignments with \code{w}; the return value is not meaningful.
 		overwrite_all_subject_assignments = function(w) {
-			# One body for both families (v1.0.6-TODO-154): DesignFixed no longer overrides it.
+			# One body for both families (v1.0.6-TODO-106): DesignFixed no longer overrides it.
 			# The w being overwritten is the whole trial's, so all subjects must be in: for
 			# a fixed design add_all_subjects_to_experiment() sets t = n, and for a sequential
 			# design with n given every subject must have arrived. A mid-trial overwrite would
@@ -530,16 +536,18 @@ Design = R6::R6Class("Design",
 			private$fixed_sample
 		},
 		#' @description Asserts if all subjects arrived.
+		#' @return \code{NULL}, invisibly, when the check passes; otherwise an error.
 		assert_all_subjects_arrived = function(){
 			if (should_run_asserts()) {
 				# && with the fixed_sample test first: with n = NULL, private$n is NULL and `&` gave
-				# logical(0), so if() errored "argument is of length zero" (v1.0.6-TODO-77).
+				# logical(0), so if() errored "argument is of length zero" (v1.0.6-TODO-39).
 				if (isTRUE(private$fixed_sample) && private$t < private$n){
 					stop("This experiment is incomplete as all n subjects haven't arrived yet.")
 				}
 			}
 		},
 		#' @description Asserts if all responses are recorded.
+		#' @return \code{NULL}, invisibly, when the check passes; otherwise an error.
 		assert_all_responses_recorded = function(){
 			if (should_run_asserts()) {
 				self$assert_all_subjects_arrived()
@@ -552,7 +560,7 @@ Design = R6::R6Class("Design",
 		#'
 		#' @return  \code{TRUE} if experiment is complete, \code{FALSE} otherwise.
 		check_experiment_completed = function(){
-			# An open-ended design (n = NULL) is complete once every enrolled subject has a response (v1.0.6-TODO-77).
+			# An open-ended design (n = NULL) is complete once every enrolled subject has a response (v1.0.6-TODO-39).
 			if (isTRUE(private$fixed_sample) && private$t < private$n){
 				FALSE
 			} else if (sum(!(is.na(private$y) & is.na(private$y_L) & is.na(private$y_R))) != length(private$w)){
@@ -567,6 +575,7 @@ Design = R6::R6Class("Design",
 		#'   Atkinson, Pocock-Simon, KK, urn, matching, factorial and observational designs).
 		#' @param always If \code{TRUE}, check even when asserts are disabled via
 		#'   \code{options(edi.run_asserts = FALSE)}.
+		#' @return \code{NULL}, invisibly, when the check passes; otherwise an error.
 		assert_even_allocation = function(always = FALSE){
 			if (always || should_run_asserts()) {
 				if (private$prob_T != 0.5){
@@ -575,6 +584,7 @@ Design = R6::R6Class("Design",
 			}
 		},
 		#' @description Checks if the experiment has a fixed sample size.
+		#' @return \code{NULL}, invisibly, when the check passes; otherwise an error.
 		assert_fixed_sample = function(){
 			if (should_run_asserts()) {
 				if (!private$fixed_sample){
@@ -665,11 +675,9 @@ Design = R6::R6Class("Design",
 			private$check_version_compat()
 			private$draw_ws_raw(r)
 		},
-		#' @description Returns the capabilities this design \strong{instance} exposes
-		#'   (see \code{fix_design_hierarchy.md}, "Capability Model").
+		#' @description Returns the capabilities this design \strong{instance} exposes.
 		#'
-		#'   Deliberately instance-level, not a class-registry read (fix_design_hierarchy.md,
-		#'   TODO-28): \code{is_blocking_design()}/\code{is_matching_design()} depend on
+		#'   For this instance, \code{is_blocking_design()}/\code{is_matching_design()} depend on
 		#'   real construction-time state (e.g. \code{private$m}/\code{private$blocking_capable}),
 		#'   not just which components a class composes -- \code{DesignFixediBCRD}
 		#'   constructed with an unknown \code{n}, for instance, composes
@@ -774,7 +782,7 @@ Design = R6::R6Class("Design",
 			incompatible_inference_classes_due_to_design_structure_for_design(self)
 		},
 		#' @description Returns this design object's registry-backed randomization
-		#'   family (see \code{fix_design_hierarchy.md}, "Class Metadata"), e.g.
+		#'   family, for example
 		#'   \code{"kk14"}, \code{"bernoulli"}, \code{"rerandomization"}. Replaces
 		#'   class-identity (\code{inherits()}/\code{is()}) dispatch at call sites that
 		#'   need to distinguish design variants (see "Class-Identity Dispatch
@@ -801,9 +809,7 @@ Design = R6::R6Class("Design",
 		#'   \code{supports_resampling_replay()} below, which gate the narrower set of
 		#'   methods that actually do need to invoke the design's mechanism (a plain
 		#'   randomization test/CI, or a bootstrap randomization test that re-randomizes
-		#'   resampled data) and are therefore \code{FALSE} for \code{ObservationalDesign}
-		#'   specifically -- see \code{fix_design_hierarchy.md}, "Observational Design
-		#'   Migration" for the live bug that split fixes.
+		#'   resampled data) and are therefore \code{FALSE} for \code{ObservationalDesign}.
 		#'
 		#' @return 	TRUE if supported.
 		supports_resampling = function(){
@@ -811,19 +817,14 @@ Design = R6::R6Class("Design",
 		},
 		#' @description Check if this design can draw a fresh treatment assignment
 		#'   from its own randomization mechanism -- the eligibility condition for
-		#'   permutation-style randomization tests/CIs (\code{compute_rand_two_sided_pval()}
-		#'   and friends), which redraw \eqn{w} directly. \code{FALSE} for the abstract
+		#'   permutation-style randomization tests/CIs (\code{compute_pval()}/\code{compute_ci()} with
+		#'   \code{procedure = edi_randomization()}), which redraw \eqn{w} directly. \code{FALSE} for the abstract
 		#'   timing-family bases themselves (same as \code{supports_resampling()}) and,
 		#'   unlike \code{supports_resampling()}, also \code{FALSE} for
 		#'   \code{ObservationalDesign} (no draw mechanism at all -- \eqn{w} is supplied
 		#'   by the user, so there is nothing to redraw); \code{TRUE} for every other
-		#'   concrete subclass. See \code{supports_resampling()}'s documentation for why
-		#'   this is a narrower, separate capability rather than reusing that one, and
-		#'   "Observational Design Migration" for the live bug this fixes
-		#'   (\code{ObservationalDesign} previously answered the old, unsplit
-		#'   \code{supports_resampling()} \code{TRUE}, silently passing the
-		#'   randomization-test eligibility assert before failing later and deeper,
-		#'   inside \code{draw_ws_raw()}'s throwing stub).
+		#'   concrete subclass. See \code{supports_resampling()} for procedures that
+		#'   resample observed assignments without drawing new ones.
 		#'
 		#' @return 	TRUE if a fresh randomization draw is supported.
 		supports_randomization_draw = function(){
@@ -985,6 +986,7 @@ Design = R6::R6Class("Design",
 		#' @param transform_fun A function that takes y_original and returns a new y.
 		#' @param transformed_response_type The response type of the transformed y.
 		#' @param ordinal_levels If the transformed response type is "ordinal", the labels for the levels.
+		#' @return The transformed response vector, invisibly.
 		transform_y = function(transform_fun, transformed_response_type, ordinal_levels = NULL) {
 			if (should_run_asserts()) {
 				assertFunction(transform_fun)
@@ -1037,7 +1039,7 @@ Design = R6::R6Class("Design",
 		num_cores = function() get_num_cores()
 	),
 	private = list(
-		# v1.0.6-TODO-350: R6's clone(deep = TRUE) copies a data.table field by reference, and a
+		# v1.0.6-TODO-218: R6's clone(deep = TRUE) copies a data.table field by reference, and a
 		# preallocated Xraw (DesignSeqOneByOnePocockSimon) is filled in place with
 		# data.table::set(), so a copy's new subjects overwrote the original's rows (and the
 		# reverse). Copy data.tables; deep-clone R6 fields as R6's default deep_clone() does.
@@ -1048,6 +1050,13 @@ Design = R6::R6Class("Design",
 		},
 		edi_version_created = NULL,
 		model_matrix_stale = FALSE,
+		# v1.0.7-TODO-242: set only on a bootstrap draw's worker / subset design. TRUE makes a
+		# model-matrix rebuild start from the design's current Ximp (the resampled rows of the
+		# original imputation) instead of re-running the missing-data step on Xraw.
+		rebuild_model_matrix_from_ximp = FALSE,
+		# v1.0.7-TODO-237: a sequential design with sequential_imputation = "incremental" keeps its last missRanger
+		# fit here (see edi_sequential_missranger()); NULL otherwise.
+		seq_imputation_state = NULL,
 		assignment_rule_reads_model_matrix = TRUE,
 		preallocate_Xraw = FALSE,
 		Xraw_preallocated = FALSE,
@@ -1127,7 +1136,7 @@ Design = R6::R6Class("Design",
 		lin_centered_covariates = NULL,
 		draw_bootstrap_indices = function(bootstrap_type = NULL){
 			# get_n(), not private$n: with n = NULL private$n is NULL and the C++ call errored
-			# "Expecting a single value" (v1.0.6-TODO-77). get_n() is private$n when n is fixed.
+			# "Expecting a single value" (v1.0.6-TODO-39). get_n() is private$n when n is fixed.
 			n = self$get_n()
 			list(i_b = sample_int_replace_cpp(n, n), m_vec_b = NULL)
 		},
@@ -1143,6 +1152,7 @@ Design = R6::R6Class("Design",
 		verbose = NULL,
 		y_i_t_i = list(),	 #at what point during the experiment are the subjects recorded?
 		uses_covariates = FALSE, #does this design use the covariates to make assignments? The default is FALSE
+		no_covariates_left_warning_emitted = FALSE,
 		resample_assignment = function(){
 			n = private$n
 			i_b = sample_int_replace_cpp(n, n)
@@ -1152,6 +1162,13 @@ Design = R6::R6Class("Design",
 			private$y_L  = private$y_L[i_b]
 			private$y_R  = private$y_R[i_b]
 			invisible(self)
+		},
+		reject_exact_survival_zero = function(y) {
+			if (private$response_type == "survival" && any(y == 0, na.rm = TRUE)){
+				stop("Exact survival event times must be greater than 0. If the event had already occurred ",
+					"by the first assessment, record it as left-censored with lower bound 0 and the first ",
+					"assessment time as the upper bound.", call. = FALSE)
+			}
 		},
 		assert_y = function(y, response_type) {
 			if (should_run_asserts()) {
@@ -1181,11 +1198,15 @@ Design = R6::R6Class("Design",
 			#and this function's data.table `..` syntax below requires a data.table;
 			#as.data.table copies either way, so behavior is unchanged for the
 			#ordinary data.table path)
-			column_has_missingness = columns_have_missingness_cpp(Xraw_current)
+			# v1.0.7-TODO-242: a bootstrap draw's design keeps the original imputation (its Ximp
+			# holds the resampled imputed rows); only the model matrix below is rebuilt.
+			reuse_ximp = isTRUE(private$rebuild_model_matrix_from_ximp) && !is.null(private$Ximp) &&
+				NROW(private$Ximp) == NROW(Xraw_current)
+			column_has_missingness = if (reuse_ximp) rep(FALSE, ncol(Xraw_current)) else columns_have_missingness_cpp(Xraw_current)
 			# Keep Ximp independent of Xraw. get_X_imp() exposes this data.table,
 			# so aliasing the no-missingness path would let a caller's := mutation
 			# silently rewrite the raw covariates as well.
-			private$Ximp = copy(as.data.table(Xraw_current))
+			private$Ximp = if (reuse_ximp) copy(as.data.table(private$Ximp)) else copy(as.data.table(Xraw_current))
 			if (any(column_has_missingness)){
 				if (private$missingness_method == "error"){
 					if (should_run_asserts()) {
@@ -1197,8 +1218,29 @@ Design = R6::R6Class("Design",
 				} else if (private$missingness_method == "drop_column"){
 					cols_to_keep = which(!column_has_missingness)
 					private$Ximp = private$Ximp[, ..cols_to_keep]
+					if (!length(cols_to_keep) && isTRUE(private$uses_covariates) &&
+						!isTRUE(private$no_covariates_left_warning_emitted)) {
+						dropped_covariates = names(Xraw_current)[column_has_missingness]
+						warning(structure(list(
+							message = paste0(
+								'Missingness method "drop_column" removed all covariates used for assignment: ',
+								paste(dropped_covariates, collapse = ", "),
+								'. Consider setting missingness_method = "impute".'
+							),
+							call = NULL,
+							dropped_covariates = dropped_covariates
+						), class = c("edi_no_covariates_left_warning", "warning", "condition")))
+						private$no_covariates_left_warning_emitted = TRUE
+					}
 				} else {
 					# "impute": random-forest imputation (missRanger with missForest fallback)
+					if (isTRUE(private$verbose)) {
+						all_missing = edi_all_missing_covariates(Xraw_current, names(Xraw_current)[column_has_missingness])
+						if (length(all_missing)) {
+							warning("Covariates missing for every subject are unavailable for analysis after imputation: ",
+								paste(all_missing, collapse = ", "), ".", call. = FALSE)
+						}
+					}
 					#deal with include_is_missing_as_a_new_feature here
 					if (private$include_is_missing_as_a_new_feature){
 						missing_cols_idx = which(column_has_missingness)
@@ -1216,7 +1258,7 @@ Design = R6::R6Class("Design",
 					idx_cols_to_convert_to_factor = which(col_types == "character")
 					private$Ximp[, (idx_cols_to_convert_to_factor) := lapply(.SD, as.factor), .SDcols = idx_cols_to_convert_to_factor]
 					#now do the imputation here by using missRanger (fast but fragile) and if that fails, use missForest (slow but more robust)
-					# v1.0.6-TODO-44: impute from the baseline covariates only. The response used to be
+					# v1.0.6-TODO-9: impute from the baseline covariates only. The response used to be
 					# an extra predictor; since treated subjects have shifted responses, the imputed
 					# covariate then carried part of the treatment effect, and adjusting for it biased
 					# the estimate toward 0 (n = 200, 30% missing: mean 0.90 for a true 1.00, 95% CI
@@ -1231,7 +1273,7 @@ Design = R6::R6Class("Design",
 					private$Ximp = tryCatch({
 											set.seed(impute_seed)
 											tryCatch(
-												suppressWarnings(missRanger(private$Ximp, verbose = FALSE, num.threads = self$num_cores)),
+												edi_sequential_missranger(self, private, impute_seed),
 												error = function(e){
 													set.seed(impute_seed)
 													suppressWarnings(missForest(private$Ximp, num.threads = self$num_cores)$ximp)
@@ -1256,7 +1298,7 @@ Design = R6::R6Class("Design",
 			num_unique_values_per_column = count_unique_values_cpp(private$Ximp)
 			cols_for_model = which(analysis_col & num_unique_values_per_column > 1)
 			Ximp_for_model = private$Ximp[, .SD, .SDcols = cols_for_model]
-			# v1.0.6-TODO-107: a column the formula names may still be constant among the
+			# v1.0.6-TODO-61: a column the formula names may still be constant among the
 			# subjects enrolled so far; dropping it made model.matrix() fail ("object 'g'
 			# not found"). Put such columns back as placeholders; their model-matrix
 			# columns are constant and are dropped after model.matrix().
@@ -1353,8 +1395,8 @@ Design = R6::R6Class("Design",
 
 # Error message for a missing (NA) exact response. Shared by
 # add_one_subject_response() and both add_all_subject_responses() methods
-# (Design and FixedDesign) so the wording stays the same (v1.0.6-TODO-93,
-# v1.0.6-TODO-94). For a non-survival response there is no censored
+# (Design and FixedDesign) so the wording stays the same (v1.0.6-TODO-52,
+# v1.0.6-TODO-53). For a non-survival response there is no censored
 # alternative, so the message says NA is not allowed and points to the
 # missing-outcomes section of the missing-covariates article; for survival it
 # keeps the y_L/y_R wording, since a censored subject is entered that way.
@@ -1379,7 +1421,7 @@ missing_response_error_message = function(response_type, subject, vectorized = F
 }
 
 # Always-on check for overwrite_all_subject_assignments() (Design and FixedDesign), outside
-# should_run_asserts() by the v1.0.6-TODO-100 rule (v1.0.6-TODO-106): a w of the wrong length
+# should_run_asserts() by the v1.0.6-TODO-58 rule (v1.0.6-TODO-60): a w of the wrong length
 # or with a value other than 0/1 is stored as is and later gives wrong estimates (e.g. a
 # subject with w = 2 is in neither arm), not an error. O(n) and called once per user call.
 assert_overwritten_w_always = function(w, t){
@@ -1393,4 +1435,45 @@ assert_overwritten_w_always = function(w, t){
 		stop("overwrite_all_subject_assignments: w must contain only 0 (control) or 1 (treated).", call. = FALSE)
 	}
 	invisible(NULL)
+}
+
+# v1.0.7-TODO-237: the "impute" step of covariate_impute_if_necessary_and_then_create_model_matrix().
+# A fixed design, or a sequential design built with sequential_imputation = "full", makes the historical
+# call: missRanger on all t current rows, every time. A sequential design with "incremental" (the default
+# since the owner ruling of 2026-11-27) keeps the forests of its last full fit and imputes only the newly
+# arrived rows from them (missRanger's predict method), keeping the earlier rows' imputed values; it refits
+# in full once t has grown by imputation_refit_proportion since the last full fit, or whenever the earlier
+# rows, the columns or the new rows' levels differ from what the forests were fit on. Only subjects 1..t
+# are ever used. The caller has already set the imputation seed.
+edi_sequential_missranger = function(self, private, impute_seed) {
+	incremental = inherits(self, "DesignSeqOneByOne") && identical(private$sequential_imputation, "incremental")
+	if (!incremental) {
+		private$seq_imputation_state = NULL
+		return(suppressWarnings(missRanger(private$Ximp, verbose = FALSE, num.threads = self$num_cores)))
+	}
+	Xin = private$Ximp
+	t_now = NROW(Xin)
+	st = private$seq_imputation_state
+	refit_at = ceiling(st$t_fit * (1 + private$imputation_refit_proportion))
+	if (!is.null(st) && t_now > st$t && t_now < refit_at && identical(names(Xin), st$names) &&
+			isTRUE(all.equal(as.data.frame(Xin[seq_len(st$t)]), st$Xin_prev, check.attributes = FALSE))) {
+		new_rows = as.data.frame(Xin[(st$t + 1L):t_now])
+		imp_new = tryCatch(
+			suppressWarnings(stats::predict(st$fit, newdata = new_rows, seed = impute_seed, verbose = 0L, num.threads = self$num_cores)),
+			error = function(e) NULL
+		)
+		if (!is.null(imp_new) && NROW(imp_new) == NROW(new_rows) && !anyNA(imp_new)) {
+			out = rbindlist(list(st$Ximp, as.data.table(imp_new)), use.names = TRUE)
+			private$seq_imputation_state = list(t = t_now, t_fit = st$t_fit, names = st$names,
+				Xin_prev = as.data.frame(Xin), Ximp = copy(out), fit = st$fit)
+			return(out)
+		}
+	}
+	private$seq_imputation_state = NULL
+	fit = suppressWarnings(missRanger(Xin, verbose = FALSE, num.threads = self$num_cores,
+		keep_forests = TRUE, data_only = FALSE))
+	out = as.data.table(fit$data)
+	private$seq_imputation_state = list(t = t_now, t_fit = t_now, names = names(Xin),
+		Xin_prev = as.data.frame(Xin), Ximp = copy(out), fit = fit)
+	out
 }

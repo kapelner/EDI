@@ -1,17 +1,98 @@
-#' Abstract class for all-subject modified-Poisson inference in KK designs
+#' Modified-Poisson Inference for KK Designs with Binary Responses
 #'
-#' @keywords internal
-InferenceAbstractKKModifiedPoisson = R6::R6Class("InferenceAbstractKKModifiedPoisson",
+#' Fits Zou's (2004) modified-Poisson working model for binary incidence
+#' outcomes under a KK matching-on-the-fly design: a log-link Poisson model
+#' \eqn{\log E[Y_i \mid w_i, x_i] = \beta_0 + \beta_T w_i + x_i^\top \gamma}
+#' is fit to the binary (0/1) response by ordinary Poisson maximum likelihood
+#' (a working, misspecified likelihood — the true response is Bernoulli, not
+#' Poisson), and the coefficient standard errors are corrected by a
+#' cluster-robust sandwich covariance rather than the (invalid, for a
+#' misspecified likelihood) model-based Poisson information. Matched pairs
+#' are treated as clusters (2 members) and reservoir subjects as singleton
+#' clusters when computing the sandwich covariance, so the matched-pair
+#' correlation induced by the design is accounted for even though the
+#' modified-Poisson working model itself does not encode it directly.
+#' \eqn{\exp(\hat\beta_T)} is the estimated risk ratio, directly interpretable
+#' unlike a logistic regression's odds ratio (which only approximates the
+#' risk ratio when the outcome is rare). \code{likelihood_tier = "none"}
+#' (the sandwich-corrected inference is not a normalized model likelihood):
+#' only Wald inference is exposed. See
+#' \code{\link[EDI:InferenceAbstractKKMarginalIncid]{InferenceAbstractKKMarginalIncid}}
+#' for the shared marginal-incidence fitting contract.
+#'
+#' @references Zou, G. (2004). "A Modified Poisson Regression Approach to
+#'   Prospective Studies with Binary Data." \emph{American Journal of
+#'   Epidemiology}, 159(7), 702-706, \doi{10.1093/aje/kwh090}; Kapelner, A.
+#'   and Krieger, A. M. (2014). "Matching on-the-fly: Sequential allocation
+#'   with higher power and efficiency." \emph{Biometrics}, 70(2), 378-388,
+#'   \doi{10.1111/biom.12148}, for the KK matching-on-the-fly design this
+#'   class is built for.
+#'
+#' @seealso \code{\link[EDI:InferenceIncidModifiedPoisson]{InferenceIncidModifiedPoisson}}
+#'   for the non-KK analog.
+#'
+#' @examples
+#' \donttest{
+#' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'incidence')
+#' for (i in 1:10) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+#' }
+#' seq_des$add_all_subject_responses(rbinom(10, 1, 0.5))
+#' inf = InferenceIncidKKModifiedPoisson$new(seq_des)
+#' inf$compute_estimate()
+#' }
+#' @eval rd_small_sample_section("InferenceIncidKKModifiedPoisson")
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here \eqn{r_i = y_i - \hat\mu_i} from the all-subject Poisson working model
+#' fit on the intercept and covariates (the pairs enter only the cluster-robust
+#' standard error). On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
+#' @export
+InferenceIncidKKModifiedPoisson = R6::R6Class("InferenceIncidKKModifiedPoisson",
 	lock_objects = FALSE,
 	inherit = InferenceAbstractKKMarginalIncid,
 	public = list(
+		# DECISION-v1.1.0-TODO-272h: pass-through so this class's own help page
+		# documents the constructor arguments it inherits.
+		#' @description Initialize KK modified-Poisson (log-link, robust variance) inference for a completed
+		#'   incidence design; validates the binary matched/reservoir design and prepares the
+		#'   caches it uses. All arguments are passed to the constructor of
+		#'   \code{\link[EDI:InferenceAbstractKKMarginalIncid]{InferenceAbstractKKMarginalIncid}}.
+		#' @param des_obj A completed KK \code{Design} object with an incidence response.
+		#' @param model_formula Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+		#'   the design object is used and its pre-computed design matrix is reused. If a formula
+		#'   is provided, a new design matrix is constructed from the design's imputed covariates.
+		#' @param verbose Whether to print progress messages. Default \code{FALSE}.
+		#' @param smart_cold_start_default Whether to use smart cold start values by default for the model fit. \code{NULL}
+		#'   (default) consults the global cold-start dispatch policy.
+		#' @template return-new
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
+		},
 		#' @description Compute the KK marginal incidence treatment-effect estimate
 		#'   using the class-specific marginal risk-difference or risk-ratio
 		#'   estimator and cache it for related
 		#'   \code{\link[EDI:InferenceAbstractKKMarginalIncid]{InferenceAbstractKKMarginalIncid}}
 		#'   methods.
 		#' @param estimate_only Logical. If TRUE, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -21,6 +102,7 @@ InferenceAbstractKKModifiedPoisson = R6::R6Class("InferenceAbstractKKModifiedPoi
 		#'   bootstrap weights (expanded internally to row weights).
 		#' @param estimate_only Logical. If TRUE, skip the weighted cluster-robust
 		#'   sandwich variance calculation.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {
@@ -78,31 +160,13 @@ InferenceAbstractKKModifiedPoisson = R6::R6Class("InferenceAbstractKKModifiedPoi
 				}
 			}
 			private$cached_values$beta_hat_T
-		},
-		#' @description Compute the KK marginal incidence asymptotic confidence
-		#'   interval using the cached marginal effect and design-aware standard
-		#'   error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param alpha Numeric. Significance level (default 0.05).
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Compute the KK marginal incidence asymptotic two-sided
-		#'   p-value using the cached marginal effect and design-aware standard
-		#'   error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param delta Numeric. Null value of the log risk ratio (default 0, i.e. risk ratio 1).
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-4): the score randomization hook read by
+		# the shared compute_score_rand_pval(). The all-subject Poisson working model (pairs only enter the cluster-robust
+		# SE): null fit of y on [1 | X] (no treatment column), r_i = y_i - mu_i (C++ incidence_null_unit_scores_cpp()).
+		rand_score_residuals = function() count_rand_score_cached(private, "incid_modified_poisson", function() incidence_rand_score_glm(private, "poisson")),
 		is_a_kk_modified_poisson = function() TRUE,
 		max_abs_reasonable_coef = 25,
 		best_X_colnames = NULL,
@@ -119,7 +183,7 @@ InferenceAbstractKKModifiedPoisson = R6::R6Class("InferenceAbstractKKModifiedPoi
 			# Use the same design matrix structure as the original fit
 			X_cols = private$best_X_colnames
 			X_data = private$get_X()
-			
+
 			if (length(X_cols) == 0L){
 				# Univariate case
 				X = cbind("(Intercept)" = 1, treatment = private$w)
@@ -134,7 +198,9 @@ InferenceAbstractKKModifiedPoisson = R6::R6Class("InferenceAbstractKKModifiedPoi
 			}
 			as.numeric(fit$beta_hat)
 		},
-		build_design_matrix = function() stop(class(self)[1], " must implement build_design_matrix()."),
+		build_design_matrix = function(){
+			private$create_design_matrix()
+		},
 		set_failed_fit_cache = function(){
 			private$cache_nonestimable_estimate("kk_modified_poisson_fit_unavailable")
 			private$cached_values$full_coefficients = NULL
@@ -237,6 +303,7 @@ InferenceAbstractKKModifiedPoisson = R6::R6Class("InferenceAbstractKKModifiedPoi
 		},
 		shared = function(estimate_only = FALSE){
 			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
+			if (identical(private$cached_values$nonestimable_reason, "modified_poisson_separation")) return(invisible(NULL))
 			if (!estimate_only && isTRUE(private$cached_values$s_beta_hat_T > 0)) return(invisible(NULL))
 			X_full = private$build_design_matrix()
 			if (is.null(dim(X_full))){
@@ -271,7 +338,7 @@ InferenceAbstractKKModifiedPoisson = R6::R6Class("InferenceAbstractKKModifiedPoi
 			private$cached_mod = fit$mod %||% fit
 			# Save warm start
 			private$set_fit_warm_start(private$cached_mod$b, "beta", fisher = private$cached_mod$fisher_information)
-			
+
 			private$cached_values$fit_context = list(
 				X = X_fit,
 				j_treat = j_treat
@@ -283,6 +350,38 @@ InferenceAbstractKKModifiedPoisson = R6::R6Class("InferenceAbstractKKModifiedPoi
 			private$cached_values$full_coefficients = fit$coefficients
 			private$cached_values$full_vcov = fit$vcov
 			private$cached_values$summary_table = fit$summary_table
+			if (edi_poisson_wald_separated(X_fit, private$y, private$cached_mod$b)) {
+				private$cached_values$full_vcov = NULL
+				private$cached_values$summary_table = NULL
+				private$cache_nonestimable_se("modified_poisson_separation")
+				edi_warn_modified_poisson_separation_once(self, private)
+			}
+		},
+		# @description Compute the KK marginal incidence asymptotic confidence
+		#   interval using the cached marginal effect and design-aware standard
+		#   error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param alpha Numeric. Significance level (default 0.05).
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Compute the KK marginal incidence asymptotic two-sided
+		#   p-value using the cached marginal effect and design-aware standard
+		#   error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param delta Numeric. Null value of the log risk ratio (default 0, i.e. risk ratio 1).
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	)
 )
@@ -305,7 +404,7 @@ InferenceAbstractKKModifiedPoisson = R6::R6Class("InferenceAbstractKKModifiedPoi
 #' sandwich/bootstrap-based, not likelihood-based. \code{compute_estimate()} fits
 #' the model and returns \eqn{\hat\theta} on the risk-difference (probability)
 #' scale; \code{compute_estimate_with_bootstrap_weights()} refits under
-#' Bayesian-bootstrap subject weights for \code{compute_bayesian_bootstrap_confidence_interval()}.
+#' Bayesian-bootstrap subject weights for \code{compute_ci(procedure = edi_bootstrap(weights = "bayesian"))}.
 #' Those weights affect the working-model fit only: the resulting predictions
 #' are still averaged equally over the retained empirical covariate rows, so
 #' every g-computation implementation in EDI targets the same
@@ -341,6 +440,32 @@ InferenceAbstractKKModifiedPoisson = R6::R6Class("InferenceAbstractKKModifiedPoi
 #' inf$compute_estimate()
 #' }
 #' @eval rd_small_sample_section("InferenceIncidKKGCompRiskDiff")
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here \eqn{r_i = y_i - \hat p_i} from the all-subject logistic working model
+#' fit on the intercept and covariates (the pairs enter only the standard
+#' error), the logistic score as for the marginal risk difference of
+#' \code{\link[EDI:InferenceIncidGCompRiskDiff]{InferenceIncidGCompRiskDiff}}.
+#' Under separation (the treatment's maximum-likelihood estimate does not
+#' exist) the null fit still exists, so this p-value stays finite where the
+#' refit statistic is \code{NA}. Units the null fit separates (fitted mean
+#' numerically equal to \eqn{y}) score 0; if every unit is separated the
+#' p-value is 1.
+#' On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
 #' @export
 InferenceIncidKKGCompRiskDiff = define_inference_class(
 	classname = "InferenceIncidKKGCompRiskDiff",
@@ -353,6 +478,11 @@ InferenceIncidKKGCompRiskDiff = define_inference_class(
 		"IncidenceKKGComputation"
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-4): the score randomization hook read by
+		# the shared compute_score_rand_pval(). The all-subject g-computation working model (pairs only enter the SE) is logistic, and at beta_T = 0 the gradient
+		# of the marginal risk difference in the coefficients points along beta_T, so the statistic is the logistic score: null fit of
+		# y on [1 | X] (no treatment column), r_i = y_i - expit(eta_i) (C++ incidence_null_unit_scores_cpp()).
+		rand_score_residuals = function() count_rand_score_cached(private, "incid_logit", function() incidence_rand_score_glm(private, "logit")),
 		build_design_matrix = function(){
 			private$create_design_matrix()
 		},
@@ -361,18 +491,27 @@ InferenceIncidKKGCompRiskDiff = define_inference_class(
 	overrides = list(
 		public = c(
 			"initialize",
-			"compute_estimate", "get_standard_error", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_wald_two_sided_pval", "compute_wald_confidence_interval",
-			"approximate_bootstrap_distribution_beta_hat_T", "compute_rand_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type",
-			"compute_bootstrap_confidence_interval", "compute_bootstrap_two_sided_pval",
-			"compute_bayesian_bootstrap_two_sided_pval", "compute_bayesian_bootstrap_confidence_interval",
-			"compute_jackknife_wald_two_sided_pval", "compute_jackknife_wald_confidence_interval",
-			"compute_subsampling_two_sided_pval", "compute_subsampling_confidence_interval",
-			"compute_m_out_of_n_bootstrap_two_sided_pval", "compute_m_out_of_n_bootstrap_confidence_interval"
+			"compute_estimate", "get_standard_error", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_wald_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
+			"check_testing_type_private",
+			"compute_bootstrap_two_sided_pval_private",
+			"compute_bayesian_bootstrap_confidence_interval_private",
+			"compute_jackknife_wald_confidence_interval_private",
+			"compute_subsampling_confidence_interval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_wald_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
+			"get_supported_testing_types_private",
+			"compute_bootstrap_confidence_interval_private",
+			"compute_bayesian_bootstrap_two_sided_pval_private",
+			"compute_jackknife_wald_two_sided_pval_private",
+			"compute_subsampling_two_sided_pval_private",
+			"compute_m_out_of_n_bootstrap_two_sided_pval_private",
+			"compute_m_out_of_n_bootstrap_confidence_interval_private",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
 			"compute_treatment_estimate_during_randomization_inference",
@@ -391,8 +530,16 @@ InferenceIncidKKGCompRiskDiff = define_inference_class(
 )
 
 
-#' @R6method InferenceIncidKKGCompRiskDiff$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
+#' @R6method InferenceIncidKKGCompRiskDiff$get_standard_error
+#' @description Standard error of the g-computation effect estimate (see
+#'   \code{compute_estimate()}): for the risk difference, the delta-method standard
+#'   error of the difference of the standardized all-treated and all-control risks; for the
+#'   risk ratio, the delta-method standard error of the ratio (the ratio times the
+#'   standard error of its logarithm). It is built from the sandwich covariance of the
+#'   logistic working model's coefficients and conditions on the observed covariates used
+#'   for standardization. The model is fit on first use and the result cached.
+#' @return A single numeric standard error, or \code{NA_real_} if it is unavailable
+#'   (for example when the working model could not be fit).
 NULL
 
 #' @R6method InferenceIncidKKGCompRiskDiff$supports_rand_pval_for_incidence
@@ -420,7 +567,7 @@ NULL
 #'
 #' \strong{Bayesian-bootstrap intervals.} The \code{type = "studentized"}
 #' (\code{"bootstrap-t"}) interval of
-#' \code{$compute_bayesian_bootstrap_confidence_interval()} is studentized on the
+#' \code{$compute_ci(procedure = edi_bootstrap(weights = "bayesian"))} is studentized on the
 #' raw risk-ratio scale and undercovers in small samples: in a simulation with a
 #' logistic outcome model, two covariates and a true risk ratio of about 1.4, a nominal
 #' 95\% interval covered about 89\% of the time at \eqn{n = 60} and about 93\% at
@@ -456,8 +603,8 @@ NULL
 #' test uses and put a floor of about twice their fraction under the p-value. Kept, they made
 #' the tests almost never reject (null size 0.005 for subsampling and 0.000 for m-out-of-n at
 #' \eqn{n = 80}, nominal 0.05). Degenerate draws are therefore unusable: the
-#' \code{approximate_subsampling_distribution_beta_hat_T()} and
-#' \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()} replicates are
+#' \code{edi_subsampling()} and \code{edi_bootstrap(m = "auto")}
+#' replicates (\code{resampled_draws()}) are
 #' \code{NaN} for them. If fewer than \code{min_fraction_usable_samples} (default 0.8) of
 #' the \code{B} draws are usable (not degenerate and not failed), the p-value or interval is
 #' \code{NA}, the reason (\code{"subsampling_too_few_usable_draws_fraction"} or
@@ -474,7 +621,7 @@ NULL
 #' no data set was \code{NA} and the sizes stayed 0.040 and 0.030. Set
 #' \code{min_fraction_usable_samples} higher to return \code{NA} sooner, or lower (down to 0) to use
 #' whatever usable draws there are.
-#' \strong{The p-value is symmetric} (since v1.0.6-TODO-230): with the pivot draws
+#' \strong{The p-value is symmetric.} With the pivot draws
 #' \eqn{T^*_j = \sqrt{b}(\log\widehat{RR}^*_j - \log\widehat{RR})} (\eqn{\sqrt{m}} for m-out-of-n) and
 #' \eqn{t = \sqrt{n}(\log\widehat{RR} - \log\delta)}, it is the share of usable draws with
 #' \eqn{|T^*_j| \ge |t|} (at least \eqn{1/B}), not the equal-tailed
@@ -488,7 +635,7 @@ NULL
 #' confidence intervals are unchanged (basic, equal-tailed quantiles of the same pivot), so a
 #' p-value and an interval can disagree at the boundary.
 #' For the risk ratio the ordinary bootstrap
-#' (\code{compute_bootstrap_two_sided_pval()}, \code{compute_bootstrap_confidence_interval()})
+#' (\code{compute_pval()}/\code{compute_ci()} with \code{procedure = edi_bootstrap()})
 #' is the recommended resampling method: the estimator is smooth, the \eqn{n}-out-of-\eqn{n}
 #' bootstrap is consistent, and resampling fewer than \eqn{n} units only adds these
 #' small-sample failures. Firth-penalized fits inside the draws are planned as an option.
@@ -509,6 +656,32 @@ NULL
 #' inf$compute_estimate()
 #' }
 #' @eval rd_small_sample_section("InferenceIncidKKGCompRiskRatio")
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here \eqn{r_i = y_i - \hat p_i} from the all-subject logistic working model
+#' fit on the intercept and covariates (the pairs enter only the standard
+#' error), the logistic score as for the marginal risk ratio of
+#' \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.
+#' Under separation (the treatment's maximum-likelihood estimate does not
+#' exist) the null fit still exists, so this p-value stays finite where the
+#' refit statistic is \code{NA}. Units the null fit separates (fitted mean
+#' numerically equal to \eqn{y}) score 0; if every unit is separated the
+#' p-value is 1.
+#' On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
 #' @export
 InferenceIncidKKGCompRiskRatio = define_inference_class(
 	classname = "InferenceIncidKKGCompRiskRatio",
@@ -521,28 +694,42 @@ InferenceIncidKKGCompRiskRatio = define_inference_class(
 		"IncidenceKKGComputation"
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-4): the score randomization hook read by
+		# the shared compute_score_rand_pval(). The all-subject g-computation working model (pairs only enter the SE) is logistic, and at beta_T = 0 the gradient
+		# of the marginal risk ratio in the coefficients points along beta_T, so the statistic is the logistic score: null fit of
+		# y on [1 | X] (no treatment column), r_i = y_i - expit(eta_i) (C++ incidence_null_unit_scores_cpp()).
+		rand_score_residuals = function() count_rand_score_cached(private, "incid_logit", function() incidence_rand_score_glm(private, "logit")),
 		build_design_matrix = function(){
 			private$create_design_matrix()
 		},
 		get_estimand_type = function() "RR",
-		# v1.0.6-TODO-168 (a): adds the log(RR) symmetric studentized interval.
-		bayesian_bootstrap_ci_types = c("percentile", "basic", "wald", "studentized", "bootstrap-t", "bca", "symmetric-percentile-t")
+		# v1.0.6-TODO-116 (a): adds the log(RR) symmetric studentized interval.
+		bayesian_bootstrap_ci_types = gcomp_rr_bayesian_bootstrap_ci_types
 	),
 	overrides = list(
 		public = c(
 			"initialize",
-			"compute_estimate", "get_standard_error", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_wald_two_sided_pval", "compute_wald_confidence_interval",
-			"approximate_bootstrap_distribution_beta_hat_T", "compute_rand_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type",
-			"compute_bootstrap_confidence_interval", "compute_bootstrap_two_sided_pval",
-			"compute_bayesian_bootstrap_two_sided_pval", "compute_bayesian_bootstrap_confidence_interval",
-			"compute_jackknife_wald_two_sided_pval", "compute_jackknife_wald_confidence_interval",
-			"compute_subsampling_two_sided_pval", "compute_subsampling_confidence_interval",
-			"compute_m_out_of_n_bootstrap_two_sided_pval", "compute_m_out_of_n_bootstrap_confidence_interval"
+			"compute_estimate", "get_standard_error", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_wald_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
+			"check_testing_type_private",
+			"compute_bootstrap_two_sided_pval_private",
+			"compute_bayesian_bootstrap_confidence_interval_private",
+			"compute_jackknife_wald_confidence_interval_private",
+			"compute_subsampling_confidence_interval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_wald_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
+			"get_supported_testing_types_private",
+			"compute_bootstrap_confidence_interval_private",
+			"compute_bayesian_bootstrap_two_sided_pval_private",
+			"compute_jackknife_wald_two_sided_pval_private",
+			"compute_subsampling_two_sided_pval_private",
+			"compute_m_out_of_n_bootstrap_two_sided_pval_private",
+			"compute_m_out_of_n_bootstrap_confidence_interval_private",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
 			"compute_treatment_estimate_during_randomization_inference",
@@ -562,66 +749,22 @@ InferenceIncidKKGCompRiskRatio = define_inference_class(
 )
 
 
-#' @R6method InferenceIncidKKGCompRiskRatio$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceIncidKKGCompRiskRatio$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
 NULL
-#' Modified-Poisson Inference for KK Designs with Binary Responses
-#'
-#' Fits Zou's (2004) modified-Poisson working model for binary incidence
-#' outcomes under a KK matching-on-the-fly design: a log-link Poisson model
-#' \eqn{\log E[Y_i \mid w_i, x_i] = \beta_0 + \beta_T w_i + x_i^\top \gamma}
-#' is fit to the binary (0/1) response by ordinary Poisson maximum likelihood
-#' (a working, misspecified likelihood — the true response is Bernoulli, not
-#' Poisson), and the coefficient standard errors are corrected by a
-#' cluster-robust sandwich covariance rather than the (invalid, for a
-#' misspecified likelihood) model-based Poisson information. Matched pairs
-#' are treated as clusters (2 members) and reservoir subjects as singleton
-#' clusters when computing the sandwich covariance, so the matched-pair
-#' correlation induced by the design is accounted for even though the
-#' modified-Poisson working model itself does not encode it directly.
-#' \eqn{\exp(\hat\beta_T)} is the estimated risk ratio, directly interpretable
-#' unlike a logistic regression's odds ratio (which only approximates the
-#' risk ratio when the outcome is rare). \code{likelihood_tier = "none"}
-#' (the sandwich-corrected inference is not a normalized model likelihood):
-#' only Wald inference is exposed. See
-#' \code{\link[EDI:InferenceAbstractKKMarginalIncid]{InferenceAbstractKKMarginalIncid}}
-#' for the shared marginal-incidence fitting contract.
-#'
-#' @references Zou, G. (2004). "A Modified Poisson Regression Approach to
-#'   Prospective Studies with Binary Data." \emph{American Journal of
-#'   Epidemiology}, 159(7), 702-706, \doi{10.1093/aje/kwh090}; Kapelner, A.
-#'   and Krieger, A. M. (2014). "Matching on-the-fly: Sequential allocation
-#'   with higher power and efficiency." \emph{Biometrics}, 70(2), 378-388,
-#'   \doi{10.1111/biom.12148}, for the KK matching-on-the-fly design this
-#'   class is built for.
-#'
-#' @seealso \code{\link[EDI:InferenceIncidModifiedPoisson]{InferenceIncidModifiedPoisson}}
-#'   for the non-KK analog.
-#'
-#' @examples
-#' \donttest{
-#' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'incidence')
-#' for (i in 1:10) {
-#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
-#' }
-#' seq_des$add_all_subject_responses(rbinom(10, 1, 0.5))
-#' inf = InferenceIncidKKModifiedPoisson$new(seq_des)
-#' inf$compute_estimate()
-#' }
-#' @eval rd_small_sample_section("InferenceIncidKKModifiedPoisson")
-#' @export
-InferenceIncidKKModifiedPoisson = R6::R6Class("InferenceIncidKKModifiedPoisson",
-	lock_objects = FALSE,
-	inherit = InferenceAbstractKKModifiedPoisson,
-	public = list(
-	),
-	private = list(
-		build_design_matrix = function(){
-			private$create_design_matrix()
-		}
-	)
-)
+
+# DECISION-v1.1.0-TODO-272h: this class's constructor comes from a component or abstract
+# parent documented on another page, so its arguments are documented here too.
+#' @R6method InferenceIncidKKGCompRiskRatio$initialize
+#' @description Initialize KK marginal g-computation inference for the risk ratio of a completed
+#'   incidence design; prepares the KK match structure used by the cluster-robust sandwich
+#'   covariance.
+#' @param des_obj A completed KK \code{Design} object with an incidence response.
+#' @param model_formula Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+#'   the design object is used and its pre-computed design matrix is reused. If a formula
+#'   is provided, a new design matrix is constructed from the design's imputed covariates.
+#' @param verbose Whether to print progress messages. Default \code{FALSE}.
+#' @param smart_cold_start_default Whether to use smart cold start values by default for the model fit. \code{NULL}
+#'   (default) consults the global cold-start dispatch policy.
+#' @return A new \code{InferenceIncidKKGCompRiskRatio} object.
+NULL

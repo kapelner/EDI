@@ -45,21 +45,21 @@ test_that("with an interaction column the functional is the average of the impli
 
 test_that("marginal_mean_diff succeeds with point = conditional coefficient and SE from the fitted vcov (df = Inf)", {
 	f <- bi_fx()
-	est <- f$inf$compute_estimate(); f$inf$compute_asymp_confidence_interval()
+	est <- f$inf$compute_estimate(); f$inf$compute_ci(procedure = edi_wald())
 	cond_se <- f$p$cached_values$s_beta_hat_T
 	mod <- f$p$cached_mod
 	expect_equal(est, unname(mod$b[2]), tolerance = 1e-10)
 	expect_equal(cond_se, sqrt(mod$vcov[2, 2]), tolerance = 1e-4)
 
 	g <- bi_fx()
-	g$inf$set_estimand("marginal_mean_diff")
-	pt <- g$inf$compute_estimate()
+	edi_test_set_estimand(g$inf, "marginal_mean_diff")
+	pt <- edi_result_strip(g$inf$compute_estimate(estimand = "marginal_mean_diff"))
 	expect_equal(pt, est, tolerance = 1e-8)
 	expect_equal(g$p$cached_values$s_beta_hat_T, cond_se, tolerance = 1e-4)     # gradient is e_2, so var = vcov[2, 2]
 	expect_equal(g$p$cached_values$df, Inf)
 	expect_false(g$inf$is_nonestimable("any"))
 	# estimate_only returns the point without an SE.
-	h <- bi_fx(); h$inf$set_estimand("marginal_mean_diff")
+	h <- bi_fx(); edi_test_set_estimand(h$inf, "marginal_mean_diff")
 	expect_equal(h$inf$compute_estimate(estimate_only = TRUE), est, tolerance = 1e-8)
 })
 

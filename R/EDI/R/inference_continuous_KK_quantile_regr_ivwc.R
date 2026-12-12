@@ -75,26 +75,28 @@ InferenceContinKKQuantileRegrIVWC = define_inference_class(
 		"RandomizationCI",
 		"RandomizationBootstrapCI",
 		"BayesianBootstrap",
-		"Jackknife",
+		# No "Jackknife" (v1.0.7-TODO-156): the delete-1 jackknife is inconsistent for
+		# sample quantiles (Efron 1982, ch. 3; Shao & Tu 1995), so it is not offered.
+		# BCa still gets its acceleration from the NonparametricBootstrap jackknife.
 		"Wald",
 		"KKQuantileRegrIVWC"
 	),
-	# v1.0.6-TODO-235 (2): the Bayesian bootstrap is back (v1.0.6-TODO-217 had opted
+	# v1.0.6-TODO-169 (2): the Bayesian bootstrap is back (v1.0.6-TODO-158 had opted
 	# out); the KKQuantileRegrIVWC component's compute_weighted_estimate_ivwc() refits
 	# both halves by weighted quantreg::rq().
 	metadata = list(likelihood_tier = "none"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_rand_confidence_interval",
-			"approximate_bootstrap_distribution_beta_hat_T",
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"compute_rand_confidence_interval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -109,9 +111,6 @@ InferenceContinKKQuantileRegrIVWC = define_inference_class(
 		)
 	),
 	public = list(
-		# Pinned from InferenceRand -- same flattened-super$ rationale as every
-		# other continuous/survival KK migration this stretch.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize continuous-response KK IVWC quantile-regression
 		#'   inference; see
 		#'   \code{\link[EDI:InferenceContinKKQuantileRegrIVWC]{InferenceContinKKQuantileRegrIVWC}}.
@@ -144,10 +143,8 @@ InferenceContinKKQuantileRegrIVWC = define_inference_class(
 		#' infer <- InferenceContinKKQuantileRegrIVWC$new(seq_des, verbose = FALSE)
 		#' infer
 		#'
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE){
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "continuous")
-			}
 			# Calls the KKQuantileRegrIVWC component's shared init logic via the
 			# free-function helper, not super$initialize() -- see
 			# .init_kk_quantile_regr_ivwc()'s comment in
@@ -158,5 +155,10 @@ InferenceContinKKQuantileRegrIVWC = define_inference_class(
 				assertNoCensoring(private$any_censoring)
 			}
 		}
+	),
+	private = list(
+		# Pinned from InferenceRand -- same flattened-super$ rationale as every
+		# other continuous/survival KK migration this stretch.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	)
 )

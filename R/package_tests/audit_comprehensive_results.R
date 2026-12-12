@@ -48,7 +48,7 @@
 #                        a third data slice again). `detail` reports which
 #                        direction (under/over) plus the raw coverage and
 #                        p-value.
-#   biased_estimate      >= 30 ok compute_estimate/compute_jackknife_estimate
+#   biased_estimate      >= 30 ok compute_estimate/compute_estimate:estimate_type=jackknife_bc
 #                        rows, tested two ways on the SAME per-row error
 #                        vector (estimate - truth): (a) a one-sample
 #                        t-distribution test (df=n-1, exact not normal-
@@ -352,7 +352,7 @@ audit_one = function(path, rt) {
 	if (nrow(bad)) out[[length(out) + 1L]] = bad[, finding("pval_out_of_range", rt, class, formula, function_run, sprintf("%d rows", n))]
 
 	# Exclude delta-shifted pval variants (function_run containing
-	# "(delta=...)", e.g. compute_rand_two_sided_pval(delta=0.5)) from the
+	# "(delta=...)", e.g. compute_pval:randomization(delta=0.5)) from the
 	# two beta_T-partitioned families below: those test H0: beta_T == <delta>,
 	# not H0: beta_T == 0, so at beta_T == 0 rows a high rejection rate is
 	# correct POWER against a false null (delta != 0), not inflated Type-I
@@ -412,7 +412,7 @@ audit_one = function(path, rt) {
 		lp[, response_type := rt]
 	}
 
-	ci_attempts = dt[grepl("confidence_interval", function_run, fixed = TRUE) & status %in% c("ok", "error")]
+	ci_attempts = dt[grepl("compute_ci", function_run, fixed = TRUE) & status %in% c("ok", "error")]
 	ci_attempts[, `:=`(
 		lo = suppressWarnings(as.numeric(result_1)),
 		hi = suppressWarnings(as.numeric(result_2)),
@@ -467,7 +467,7 @@ audit_one = function(path, rt) {
 	}
 
 	# --- bias candidates ---
-	est = dt[status == "ok" & function_run %in% c("compute_estimate", "compute_jackknife_estimate")]
+	est = dt[status == "ok" & function_run %in% c("compute_estimate", "compute_estimate:estimate_type=jackknife_bc")]
 	est[, `:=`(est_val = suppressWarnings(as.numeric(result)), truth = null_truth(class, beta_T))]
 	est = est[is.finite(est_val) & is.finite(truth)]
 	bias_tbl = data.table()

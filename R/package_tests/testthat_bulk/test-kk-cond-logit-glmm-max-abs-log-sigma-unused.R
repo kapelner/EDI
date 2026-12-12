@@ -27,7 +27,7 @@ for (cls in c("InferenceIncidKKCondLogitGLMMIVWC", "InferenceIncidKKCondLogitGLM
 		expect_true(is.finite(est_a))
 		expect_identical(est_a, b$compute_estimate())
 		expect_identical(a$.__enclos_env__$private$get_standard_error(), b$.__enclos_env__$private$get_standard_error())
-		expect_identical(a$compute_asymp_two_sided_pval(), b$compute_asymp_two_sided_pval())
-		expect_identical(a$compute_asymp_confidence_interval(), b$compute_asymp_confidence_interval())
+		expect_identical(edi_result_strip(a$compute_pval(procedure = edi_wald())), edi_result_strip(b$compute_pval(procedure = edi_wald())))
+		expect_identical(edi_result_strip(a$compute_ci(procedure = edi_wald())), edi_result_strip(b$compute_ci(procedure = edi_wald())))
 	})
 }

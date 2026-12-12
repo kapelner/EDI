@@ -58,19 +58,17 @@ test_that("InferenceIncidExactZhang's combined p-value and estimate match indepe
 	tab <- matrix(c(n11, n10, n01, n00), nrow = 2, byrow = TRUE)
 	fisher_ref <- fisher.test(tab)$p.value
 	for (method in c("Fisher", "Stouffer", "min_p")) {
-		p_combined <- inf$compute_exact_two_sided_pval_for_treatment_effect(
-			delta = 0, args_for_type = list(Zhang = list(combination_method = method))
-		)
+		p_combined <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_exact(combination = method)))
 		expect_equal(p_combined, fisher_ref, tolerance = 1e-8)
 	}
 
 	# CI bisection: the interval must bracket the point estimate and shrink as alpha grows.
-	ci_90 <- inf$compute_exact_confidence_interval(alpha = 0.10, pval_epsilon = 0.005)
-	ci_50 <- inf$compute_exact_confidence_interval(alpha = 0.50, pval_epsilon = 0.005)
+	ci_90 <- inf$compute_ci(alpha = 0.10, procedure = edi_exact(pval_epsilon = 0.005))
+	ci_50 <- inf$compute_ci(alpha = 0.50, procedure = edi_exact(pval_epsilon = 0.005))
 	expect_length(ci_90, 2)
 	expect_true(ci_90[1] <= est_ref && est_ref <= ci_90[2])
 	expect_true((ci_90[2] - ci_90[1]) > (ci_50[2] - ci_50[1]))
 
 	# Unsupported exact type and combination_method both rejected.
-	expect_error(inf$compute_exact_confidence_interval(alpha = 0.10, type = "not-a-type"), regexp = ".")
+	expect_error(inf$compute_ci(alpha = 0.10, procedure = edi_exact(type = "not-a-type")), regexp = ".")
 })

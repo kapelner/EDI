@@ -23,7 +23,7 @@ test_that("a B too small for the requested alpha emits the documented 'too small
 	inf$num_cores <- 1L
 
 	expect_message(
-		ci <- inf$compute_rand_bootstrap_confidence_interval(B = 25L, alpha = 0.05, show_progress = FALSE, type = "percentile"),
+		ci <- inf$compute_ci(alpha = 0.05, procedure = edi_rand_bootstrap(B = 25L, type = "percentile"), control = edi_control(show_progress = FALSE)),
 		"B = 25 is too small for alpha = 0.05.*smallest p-value 2/\\(B\\+1\\) = 0\\.0769.*Use B >= 40"
 	)
 	expect_length(ci, 2L)
@@ -40,7 +40,7 @@ test_that("a B large enough for the requested alpha does NOT emit the 'too small
 	inf$num_cores <- 1L
 
 	expect_no_message(
-		inf$compute_rand_bootstrap_confidence_interval(B = 201L, alpha = 0.05, show_progress = FALSE, type = "percentile"),
+		inf$compute_ci(alpha = 0.05, procedure = edi_rand_bootstrap(B = 201L, type = "percentile"), control = edi_control(show_progress = FALSE)),
 		message = "is too small for alpha"
 	)
 })

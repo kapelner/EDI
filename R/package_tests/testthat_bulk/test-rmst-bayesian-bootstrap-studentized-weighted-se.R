@@ -57,12 +57,12 @@ test_that("RMST Bayesian-bootstrap studentized / bootstrap-t CI and p-value are 
 	est = inf$compute_estimate()
 	for (type in c("studentized", "bootstrap-t")) {
 		set.seed(11)
-		ci = inf$compute_bayesian_bootstrap_confidence_interval(B = 99, type = type, show_progress = FALSE)
+		ci = inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 99, type = type), control = edi_control(show_progress = FALSE))
 		expect_true(all(is.finite(ci)), info = type)
 		expect_lt(ci[1L], est)
 		expect_gt(ci[2L], est)
 	}
 	set.seed(11)
-	p = inf$compute_bayesian_bootstrap_two_sided_pval(B = 99, type = "studentized", show_progress = FALSE)
+	p = inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 99, type = "studentized"), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p) && p >= 0 && p <= 1)
 })

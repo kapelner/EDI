@@ -3,10 +3,6 @@
 \name{InferenceAllSimpleAverageDiff}
 \alias{InferenceAllSimpleAverageDiff}
 \title{Simple Mean-Difference Inference for Continuous Responses}
-\value{
-The difference in sample means (treated minus control) as a single
-  number, or \code{NA_real_} if either arm has no observations.
-}
 \description{
 Fits the simplest possible treatment-effect estimator for a continuous
 response: the unadjusted difference in sample means between the treated and
@@ -14,62 +10,12 @@ control arms, \eqn{\hat\beta_T = \bar y_T - \bar y_C}, with no covariate
 adjustment. Inference is by \strong{Welch's unequal-variance t-test}: standard
 error \eqn{\sqrt{s_T^2/n_T + s_C^2/n_C}} (per-arm sample variances, not
 pooled) with Satterthwaite-Welch degrees of freedom — see
-\code{$compute_asymp_confidence_interval()} for the exact formula. This class
+\code{$compute_ci(procedure = edi_wald())} for the exact formula. This class
 has no likelihood tier (\code{likelihood_tier = "none"}) and provides
 asymptotic Wald, randomization, and bootstrap (including Bayesian bootstrap)
 confidence intervals and p-values. Warm starts are disabled for this class,
 since the simple mean difference is a closed-form estimator (no iterative fit
 to warm-start).
-
-Initialize a simple mean-difference inference object.
-
-Computes a \eqn{1-\alpha} level confidence interval for the
-  simple (unadjusted) mean-difference treatment effect
-  \eqn{\hat\beta_T = \bar y_T - \bar y_C}, using \strong{Welch's
-  unequal-variance} formula: standard error
-  \eqn{\widehat{\mathrm{SE}}(\hat\beta_T) = \sqrt{s_T^2/n_T + s_C^2/n_C}}
-  (sample variances \eqn{s_T^2}, \eqn{s_C^2} computed separately per arm,
-  not pooled) with Satterthwaite-Welch degrees of freedom
-  \eqn{\mathrm{df} = (s_T^2/n_T + s_C^2/n_C)^2 \big/ \left(\frac{(s_T^2/n_T)^2}{n_T-1}
-  + \frac{(s_C^2/n_C)^2}{n_C-1}\right)}; the interval is
-  \eqn{\hat\beta_T \pm t_{\mathrm{df}, 1-\alpha/2}\,\widehat{\mathrm{SE}}(\hat\beta_T)}.
-  Requires at least 2 observations per arm; otherwise the standard error
-  and interval are \code{NA}. See
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-  asymptotic confidence-interval contract this delegates to.
-
-Computes a two-sided Welch's t-test p-value testing
-  \eqn{H_0: \beta_T = \code{delta}}, from the same Welch
-  unequal-variance standard error and Satterthwaite-Welch degrees of
-  freedom used by \code{$compute_asymp_confidence_interval()} — see that
-  method's documentation for the full formula. See
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-  asymptotic two-sided p-value contract this delegates to.
-
-Computes the simple (unadjusted) mean-difference point
-  estimate \eqn{\hat\beta_T = \bar y_T - \bar y_C}, the difference in
-  sample means between the treated and control arms. \code{NA} if
-  either arm has zero observations. See
-  \code{\link[EDI:InferenceMLEorKMSummaryTable]{InferenceMLEorKMSummaryTable}}
-  for the shared estimate-contract this participates in.
-
-Recomputes the simple mean-difference estimate under
-  subject/block bootstrap weights (used by the Bayesian bootstrap and
-  related weighted-resampling machinery — see
-  \code{\link[EDI:InferenceNonParamBootstrap]{InferenceNonParamBootstrap}}).
-  The weighted point estimate is \eqn{\hat\beta_T = \bar y_T^w - \bar
-  y_C^w}, weighted arm means \eqn{\bar y_T^w = \sum_i r_i y_i \mathbb{1}[w_i=1]
-  / \sum_i r_i \mathbb{1}[w_i=1]} (and analogously for control), where
-  \eqn{r_i} are the expanded row weights. Unless \code{estimate_only =
-  TRUE}, the standard error treats the bootstrap weights as frequency
-  weights. Within each arm, with total weight \eqn{W = \sum r_i} and
-  weighted residual sum of squares \eqn{Q = \sum r_i(y_i - \bar y_w)^2},
-  the variance contribution is \eqn{Q / [W(W - 1)]}; the
-  Satterthwaite-Welch degrees of freedom likewise use \eqn{W - 1}.
-  This reduces exactly to the ordinary Welch formula for unit weights.
-  Rows with non-finite or non-positive weight, or a
-  non-finite response, are dropped before computing; if no rows survive,
-  returns \code{NA} with all cached variance components set to \code{NA}.
 }
 \section{Small-sample behaviour}{
 
@@ -89,11 +35,30 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+999 to 5,000 replicates per cell. Each entry is the median (and range) over the 396 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceAllSimpleAverageDiff")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.051 (0.026 to 0.069) \tab 0.051 (0.034 to 0.072) \tab - \tab - \cr
+\code{wald} \tab 0.045 (0.000 to 0.088) \tab 0.040 (0.000 to 0.070) \tab 0.955 (0.912 to 1.000) \tab 0.960 (0.930 to 1.000)}
+
 The point estimate is unbiased under randomization (theory: [Neyman1923], [ImbensRubin2015]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
 regular parametric model, and the cited works establish it for that case only. EDI has not
 derived it for this class.
+
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
 
 Design-specific differences from the table:
 \itemize{
@@ -115,8 +80,8 @@ seq_des$add_all_subject_responses(c(4.71, 1.23, 4.78, 6.11, 5.95, 8.43))
 
 seq_des_inf = InferenceAllSimpleAverageDiff$new(seq_des)
 seq_des_inf$compute_estimate()
-seq_des_inf$compute_asymp_confidence_interval()
-seq_des_inf$compute_asymp_two_sided_pval()
+seq_des_inf$compute_ci()
+seq_des_inf$compute_pval()
 }
 \references{
 Welch, B. L. (1947). "The Generalization of 'Student's' Problem
@@ -157,10 +122,7 @@ Welch, B. L. (1947). "The Generalization of 'Student's' Problem
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-InferenceAllSimpleAverageDiff-compute_rand_two_sided_pval}{\code{InferenceAllSimpleAverageDiff$compute_rand_two_sided_pval()}}
     \item \href{#method-InferenceAllSimpleAverageDiff-initialize}{\code{InferenceAllSimpleAverageDiff$new()}}
-    \item \href{#method-InferenceAllSimpleAverageDiff-compute_asymp_confidence_interval}{\code{InferenceAllSimpleAverageDiff$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceAllSimpleAverageDiff-compute_asymp_two_sided_pval}{\code{InferenceAllSimpleAverageDiff$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferenceAllSimpleAverageDiff-compute_estimate}{\code{InferenceAllSimpleAverageDiff$compute_estimate()}}
     \item \href{#method-InferenceAllSimpleAverageDiff-compute_estimate_with_bootstrap_weights}{\code{InferenceAllSimpleAverageDiff$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceAllSimpleAverageDiff-clone}{\code{InferenceAllSimpleAverageDiff$clone()}}
@@ -168,15 +130,17 @@ Welch, B. L. (1947). "The Generalization of 'Student's' Problem
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -184,100 +148,39 @@ Welch, B. L. (1947). "The Generalization of 'Student's' Problem
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
+</ul>
 </details>}}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleAverageDiff-compute_rand_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleAverageDiff-compute_rand_two_sided_pval}{}}}
-\subsection{\code{InferenceAllSimpleAverageDiff$compute_rand_two_sided_pval()}}{
-  Uses the randomization-CI layer's two-sided p-value contract
-  (\code{InferenceRandCI}'s version, not \code{InferenceRand}'s): for
-  incidence responses it does not refuse outright; the default p-value
-  comes from the randomization draws, and the Zhang exact randomization
-  test is used only when \code{type = "Zhang"} is passed explicitly
-  (where applicable), matching this class's pre-migration old-ladder
-  behavior of not refusing (see
-  \code{InferenceIncidRiskDiff}'s identical rationale). Previously bound
-  to \code{InferenceRand}'s version instead, which silently regressed
-  Zhang dispatch after migration -- see
-  \code{inference_all_abstract_rand_ci.R}'s
-  \code{compute_rand_two_sided_pval} for why it's now safe to splice
-  this in outside the old inheritance chain.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleAverageDiff$compute_rand_two_sided_pval(
-  r = 501,
-  delta = 0,
-  transform_responses = "none",
-  na.rm = TRUE,
-  show_progress = TRUE,
-  permutations = NULL,
-  type = NULL,
-  args_for_type = NULL,
-  zero_one_logit_clamp = .Machine$double.eps,
-  alternative = "two.sided"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{r}}{Number of randomization vectors.}
-      \item{\code{delta}}{Null treatment effect value.}
-      \item{\code{delta}}{Null treatment effect value.}
-      \item{\code{transform_responses}}{Response transformation to apply during the test. For
-survival responses the default \code{"log"} multiplies the recorded times of the
-units treated under each reference allocation by \eqn{e^\delta}, event and
-censoring times alike, with censoring indicators unchanged -- the rank-based
-AFT residual construction (Tsiatis 1990; Wei, Ying and Lin 1990; Jin, Lin, Wei
-and Ying 2003); see \code{compute_rand_confidence_interval()} for the assumptions.}
-      \item{\code{na.rm}}{Whether to remove non-finite simulated statistics.}
-      \item{\code{show_progress}}{Whether to show progress.}
-      \item{\code{permutations}}{Optional pre-generated assignment draws.}
-      \item{\code{type}}{\code{NULL} (default) or \code{"Zhang"}, the only accepted value.
-\code{NULL} computes the p-value from the randomization draws. \code{"Zhang"}
-instead returns the Zhang exact combined test (see
-\code{\link[EDI:InferenceIncidExactZhang]{InferenceIncidExactZhang}}); it applies
-only to incidence responses on a Bernoulli or matching design. For any other
-response or design, a non-\code{NULL} \code{type} is an error; other strings
-(for example \code{"Fisher"} or \code{"exact"}) are rejected.}
-      \item{\code{args_for_type}}{\code{NULL} or a list keyed by \code{type}, used only with
-\code{type = "Zhang"}: \code{list(Zhang = list(combination_method = "Stouffer"))},
-where \code{combination_method} is \code{"Fisher"} (default), \code{"Stouffer"}
-or \code{"min_p"}.}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
-      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"};
-use \code{"greater"} for a non-negative, one-tailed-by-construction statistic.
-The observed allocation counts as one of the \eqn{B} finite draws: two-sided is
-\eqn{\min(1, 2(1 + \min(b_{\ge}, b_{\le}))/(1 + B))}{min(1, 2 (1 + min(b_ge, b_le)) / (1 + B))}
-(doubled smaller tail, smallest value \eqn{2/(B + 1)}); \code{"greater"} is
-\eqn{(1 + b_{\ge})/(1 + B)}{(1 + b_ge) / (1 + B)} (smallest \eqn{1/(B + 1)}), where
-\eqn{b_{\ge}}{b_ge} and \eqn{b_{\le}}{b_le} count the draws at least as large / as
-small as the observed statistic. This exact Monte Carlo p-value (Phipson and Smyth
-2010) has size at most \eqn{\alpha} and is never 0; the realized allocation is never
-counted twice (a seeded design's replay of it is skipped, a full enumeration's copy
-removed); see
-\code{InferenceRand$compute_rand_two_sided_pval()}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A two-sided p-value (a single-tail p-value when \code{alternative} is not \code{"two.sided"}).
-  }
-}
-
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceAllSimpleAverageDiff-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleAverageDiff-initialize}{}}}
 \subsection{\code{InferenceAllSimpleAverageDiff$new()}}{
+  Initialize a simple mean-difference inference object.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleAverageDiff$new(
@@ -307,42 +210,8 @@ Must be a positive integer. Default \code{50L}.}
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleAverageDiff-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleAverageDiff-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceAllSimpleAverageDiff$compute_asymp_confidence_interval()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleAverageDiff$compute_asymp_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level; the interval has confidence level 1 - alpha. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleAverageDiff-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleAverageDiff-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceAllSimpleAverageDiff$compute_asymp_two_sided_pval()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleAverageDiff$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect value.}
-      \item{\code{delta}}{Null treatment effect value.}
-    }
-    \if{html}{\out{</div>}}
+  \subsection{Returns}{
+    A new object of this class.
   }
 }
 
@@ -350,6 +219,12 @@ Must be a positive integer. Default \code{50L}.}
 \if{html}{\out{<a id="method-InferenceAllSimpleAverageDiff-compute_estimate"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleAverageDiff-compute_estimate}{}}}
 \subsection{\code{InferenceAllSimpleAverageDiff$compute_estimate()}}{
+  Computes the simple (unadjusted) mean-difference point
+  estimate \eqn{\hat\beta_T = \bar y_T - \bar y_C}, the difference in
+  sample means between the treated and control arms. \code{NA} if
+  either arm has zero observations. See
+  \code{\link[EDI:InferenceMLEorKMSummaryTable]{InferenceMLEorKMSummaryTable}}
+  for the shared estimate-contract this participates in.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleAverageDiff$compute_estimate(estimate_only = FALSE)}
@@ -359,9 +234,12 @@ Must be a positive integer. Default \code{50L}.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
-      \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The difference in sample means (treated minus control), a numeric scalar, or
+  \code{NA_real_} if either arm has no observations.
   }
 }
 
@@ -369,6 +247,23 @@ Must be a positive integer. Default \code{50L}.}
 \if{html}{\out{<a id="method-InferenceAllSimpleAverageDiff-compute_estimate_with_bootstrap_weights"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleAverageDiff-compute_estimate_with_bootstrap_weights}{}}}
 \subsection{\code{InferenceAllSimpleAverageDiff$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the simple mean-difference estimate under
+  subject/block bootstrap weights (used by the Bayesian bootstrap and
+  related weighted-resampling machinery — see
+  \code{\link[EDI:InferenceNonParamBootstrap]{InferenceNonParamBootstrap}}).
+  The weighted point estimate is \eqn{\hat\beta_T = \bar y_T^w - \bar
+  y_C^w}, weighted arm means \eqn{\bar y_T^w = \sum_i r_i y_i \mathbb{1}[w_i=1]
+  / \sum_i r_i \mathbb{1}[w_i=1]} (and analogously for control), where
+  \eqn{r_i} are the expanded row weights. Unless \code{estimate_only =
+  TRUE}, the standard error treats the bootstrap weights as frequency
+  weights. Within each arm, with total weight \eqn{W = \sum r_i} and
+  weighted residual sum of squares \eqn{Q = \sum r_i(y_i - \bar y_w)^2},
+  the variance contribution is \eqn{Q / [W(W - 1)]}; the
+  Satterthwaite-Welch degrees of freedom likewise use \eqn{W - 1}.
+  This reduces exactly to the ordinary Welch formula for unit weights.
+  Rows with non-finite or non-positive weight, or a
+  non-finite response, are dropped before computing; if no rows survive,
+  returns \code{NA} with all cached variance components set to \code{NA}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleAverageDiff$compute_estimate_with_bootstrap_weights(
@@ -381,10 +276,15 @@ Must be a positive integer. Default \code{50L}.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{subject_or_block_weights}}{Row weights for the bootstrap sample.}
-      \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
       \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The weighted difference in arm means (treated minus control), a numeric scalar, or
+  \code{NA_real_} when no row has a finite positive weight and a finite response. The Welch
+  standard error and degrees of freedom are cached for the studentized methods unless
+  \code{estimate_only = TRUE}.
   }
 }
 

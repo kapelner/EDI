@@ -7,31 +7,7 @@
 IncidenceBinomialIdentityLikelihoodSource
 }
 \description{
-Initialize inference for the identity-link binomial risk-
-  difference model \eqn{P(Y_i = 1) = \beta_0 + \beta_T W_i + X_i^\top
-  \gamma}; see \code{\link[EDI:InferenceIncidBinomialIdentityRiskDiff]{
-  InferenceIncidBinomialIdentityRiskDiff}} for the model form. Does not
-  fit the model; the fit is deferred to the first call to
-  \code{compute_estimate()} or a method that requires it.
-
-Refits the identity-link binomial model with subject/block-level
-  weights applied to the fitting log-likelihood (Bayesian-bootstrap or
-  nonparametric-bootstrap draw weights, expanded to row level via
-  \code{private$expand_subject_or_block_weights_to_row_weights()}) via
-  \code{\link{fast_identity_binomial_regression_weighted_cpp}}, and returns
-  the reweighted risk-difference estimate \eqn{\hat\beta_T^{(w)}}. Uses the
-  same QR column-dropping hardening and fit-reasonableness check as
-  \code{compute_estimate()}; a hardened-but-still-unreasonable fit is
-  cached as nonestimable and returns \code{NA}.
-
-Likelihood-ratio confidence interval for \eqn{\beta_T} by test
-  inversion (find the set of \code{delta} not rejected at level
-  \code{alpha} by the likelihood-ratio test); see
-  \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}} for the shared
-  inversion contract. If the underlying root-finding fails, returns
-  \code{NA} bounds and records a likelihood-ratio procedure failure; the
-  Wald estimate, standard error and \code{is_nonestimable()} are kept
-  (unless the Wald fit itself is unusable).
+Identity-link binomial regression component source
 }
 \details{
 Source list for the \code{IncidenceBinomialIdentityLikelihood} component composed by \code{InferenceIncidBinomialIdentityRiskDiff}.

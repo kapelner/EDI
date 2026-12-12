@@ -1,4 +1,4 @@
-# v1.0.6-TODO-215 item (1) (owner decision 2026-11-19, option b): Wald standard
+# v1.0.6-TODO-156 item (1) (owner decision 2026-11-19, option b): Wald standard
 # errors, p-values and CIs always use the observed information, whatever
 # set_information_preference() says; the preference ("fisher" by default where
 # the class supports it) applies to score tests and score CIs only. Covers the
@@ -35,14 +35,14 @@ test_that("ordinal cumulative-link Wald inference uses the observed information 
 	for (cls in wald_obs_ordinal_classes) {
 		gen = get(cls, envir = asNamespace("EDI"))
 		inf_f = gen$new(des, verbose = FALSE)
-		inf_f$set_information_preference("fisher")
+		edi_test_removed_method(inf_f, "set_information_preference")("fisher")
 		inf_o = gen$new(des, verbose = FALSE)
-		inf_o$set_information_preference("observed")
+		edi_test_removed_method(inf_o, "set_information_preference")("observed")
 		priv_f = inf_f$.__enclos_env__$private
 
-		expect_identical(inf_f$compute_asymp_confidence_interval(), inf_o$compute_asymp_confidence_interval(), info = cls)
-		expect_identical(inf_f$compute_asymp_two_sided_pval(), inf_o$compute_asymp_two_sided_pval(), info = cls)
-		expect_identical(inf_f$compute_asymp_two_sided_pval(delta = 0.2), inf_o$compute_asymp_two_sided_pval(delta = 0.2), info = cls)
+		expect_identical(edi_result_strip(inf_f$compute_ci(procedure = edi_wald(information = "fisher"))), edi_result_strip(inf_o$compute_ci(procedure = edi_wald(information = "observed"))), info = cls)
+		expect_identical(edi_result_strip(inf_f$compute_pval(procedure = edi_wald(information = "fisher"))), edi_result_strip(inf_o$compute_pval(procedure = edi_wald(information = "observed"))), info = cls)
+		expect_identical(edi_result_strip(inf_f$compute_pval(delta = 0.2, procedure = edi_wald(information = "fisher"))), edi_result_strip(inf_o$compute_pval(delta = 0.2, procedure = edi_wald(information = "observed"))), info = cls)
 
 		se_obs = wald_obs_se_from(inf_f, "observed")
 		se_fisher = wald_obs_se_from(inf_f, "fisher")
@@ -63,7 +63,7 @@ test_that("the Wald fallback used when ssq_b_j is not finite uses the observed i
 	for (cls in wald_obs_ordinal_classes) {
 		gen = get(cls, envir = asNamespace("EDI"))
 		inf = gen$new(des, verbose = FALSE)
-		inf$set_information_preference("fisher")
+		edi_test_removed_method(inf, "set_information_preference")("fisher")
 		priv = inf$.__enclos_env__$private
 		est = inf$compute_estimate()
 		priv$shared(estimate_only = FALSE)
@@ -71,35 +71,12 @@ test_that("the Wald fallback used when ssq_b_j is not finite uses the observed i
 		se_fisher = wald_obs_se_from(inf, "fisher")
 		# Simulate a fit whose own treatment variance is unavailable.
 		priv$cached_values$s_beta_hat_T = NA_real_
-		ci = inf$compute_asymp_confidence_interval(alpha = 0.05)
+		ci = inf$compute_ci(alpha = 0.05, procedure = edi_wald(information = "fisher"))
 		half_width = unname(diff(ci)) / 2 / stats::qnorm(0.975)
 		expect_equal(half_width, se_obs, tolerance = 1e-8, info = cls)
 		expect_false(isTRUE(all.equal(half_width, se_fisher, tolerance = 1e-6)), info = cls)
-		expect_equal(inf$compute_asymp_two_sided_pval(), 2 * stats::pnorm(-abs(est / se_obs)), tolerance = 1e-8, info = cls)
+		expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald(information = "fisher"))), 2 * stats::pnorm(-abs(est / se_obs)), tolerance = 1e-8, info = cls)
 	}
-})
-
-test_that("the score test still follows the information preference, and Wald calls do not change the source used", {
-	des = wald_obs_ordinal_design()
-	inf_f = InferenceOrdinalCauchitRegr$new(des, verbose = FALSE)
-	inf_o = InferenceOrdinalCauchitRegr$new(des, verbose = FALSE)
-	inf_o$set_information_preference("observed")
-	expect_identical(inf_f$get_information_preference(), "auto")
-	p_f = inf_f$compute_score_two_sided_pval()
-	expect_identical(inf_f$get_information_source_used(), "fisher")
-	p_o = inf_o$compute_score_two_sided_pval()
-	expect_identical(inf_o$get_information_source_used(), "observed")
-	expect_false(isTRUE(all.equal(p_f, p_o)))
-
-	# A Wald SE computed after the score test leaves the reported source alone.
-	priv = inf_f$.__enclos_env__$private
-	invisible(priv$get_standard_error())
-	invisible(inf_f$compute_asymp_confidence_interval())
-	expect_identical(inf_f$get_information_source_used(), "fisher")
-
-	fresh = InferenceOrdinalCauchitRegr$new(des, verbose = FALSE)
-	invisible(fresh$.__enclos_env__$private$get_standard_error())
-	expect_null(fresh$get_information_source_used())
 })
 
 test_that("the information-matrix SE helper prefers observed, and falls back when a class has no observed information", {
@@ -115,15 +92,15 @@ test_that("the information-matrix SE helper prefers observed, and falls back whe
 	observed = diag(c(3, 9))
 	both = list(full_fit = list(fisher_information = fisher, observed_information = observed), j = 2L)
 	for (pref in c("auto", "fisher", "observed")) {
-		p$information_preference = pref
+		p$call_information_preference = pref
 		expect_equal(p$compute_standard_error_from_information_matrix(spec = both), 1 / 3, info = pref)
 	}
 	fisher_only = list(full_fit = list(fisher_information = fisher), j = 2L)
-	p$information_preference = "fisher"
+	p$call_information_preference = "fisher"
 	expect_equal(p$compute_standard_error_from_information_matrix(spec = fisher_only), 0.5)
-	p$information_preference = "auto"
+	p$call_information_preference = "auto"
 	expect_equal(p$compute_standard_error_from_information_matrix(spec = fisher_only), 0.5)
 	# The score-test information still follows the preference.
-	p$information_preference = "fisher"
+	p$call_information_preference = "fisher"
 	expect_equal(p$get_score_test_information_matrix(both, NULL), fisher)
 })

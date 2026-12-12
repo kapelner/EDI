@@ -1,6 +1,19 @@
 # Internal cross-argument assertions promoted from the public argument
 # combination runner. These helpers intentionally remain unexported.
 
+assert_open_unit_interval = function(x, name = paste(deparse(substitute(x)), collapse = ""), lower = .Machine$double.xmin){
+	assertNumeric(x, len = 1, finite = TRUE, any.missing = FALSE, .var.name = name)
+	if (x <= 0 || x >= 1) {
+		stop(name, " must be strictly between 0 and 1 (got ",
+			format(x, digits = 17L, trim = TRUE), ").", call. = FALSE)
+	}
+	# Retain the numerical margins used by the callers' computations.
+	if (x < lower || x > 1 - .Machine$double.eps) {
+		stop(name, " is too close to 0 or 1 for this computation.", call. = FALSE)
+	}
+	invisible(NULL)
+}
+
 assertBootstrapArgs = function(B, min_number_usable_samples = NULL, type = NULL, allowed_types = NULL, context = "bootstrap"){
 	if (!should_run_asserts()) return(invisible(NULL))
 	assertCount(B, positive = TRUE)
@@ -9,7 +22,7 @@ assertBootstrapArgs = function(B, min_number_usable_samples = NULL, type = NULL,
 		if (as.integer(min_number_usable_samples) > as.integer(B)) {
 			stop(
 				"min_number_usable_samples must be less than or equal to B for ",
-				context,
+				edi_procedure_display(context),
 				", but min_number_usable_samples = ",
 				as.integer(min_number_usable_samples),
 				" and B = ",
@@ -25,7 +38,7 @@ assertBootstrapArgs = function(B, min_number_usable_samples = NULL, type = NULL,
 	invisible(NULL)
 }
 
-# v1.0.6-TODO-347 (2026-11-24): no inference class honours an offset() term in
+# v1.0.6-TODO-217 (2026-11-24): no inference class honours an offset() term in
 # a model formula; create_model_matrix_from_features() silently dropped it, so a
 # fit "with" an offset equalled the fit without it. Refuse it, whatever the
 # assertion setting (offset support is v1.1.0-TODO-17a).
@@ -46,6 +59,21 @@ edi_refuse_formula_offset = function(model_formula, context = "model_formula"){
 		)
 	}
 	invisible(NULL)
+}
+
+# Check incoming rows before enrollment mutates the design.
+assert_complete_enrollment_covariates = function(data, first_subject = 1L){
+	if (!anyNA(data)) return(invisible(NULL))
+	missing = is.na(data)
+	rows = which(rowSums(missing) > 0L)
+	details = vapply(utils::head(rows, 5L), function(row) {
+		sprintf("subject %d (%s)", first_subject + row - 1L,
+			paste(names(data)[missing[row, ]], collapse = ", "))
+	}, character(1L))
+	stop("Missing values detected in covariates for ", paste(details, collapse = "; "),
+		if (length(rows) > length(details)) sprintf("; and %d more subjects", length(rows) - length(details)),
+		". Set missingness_method = \"impute\" or \"drop_column\" to handle missing data automatically.",
+		call. = FALSE)
 }
 
 assertFormulaContext = function(model_formula, data, context = "model_formula"){

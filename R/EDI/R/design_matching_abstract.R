@@ -8,14 +8,6 @@ DESIGN_MATCHING_STRUCTURE_PUBLIC = list(
 		is_matching_design = function(){
 			isTRUE(private$matching_capable)
 		},
-		# @description Assert that this design supports matching-specific operations.
-		assert_matching_design = function(){
-			if (should_run_asserts()) {
-				if (!self$is_matching_design()) {
-					stop("This design requires a matching design.")
-				}
-			}
-		},
 		# @description Return cluster IDs implied by the current matching structure.
 		#
 		# @param m_vec Optional integer match vector. Defaults to this design's match vector.
@@ -27,6 +19,14 @@ DESIGN_MATCHING_STRUCTURE_PUBLIC = list(
 	)
 
 DESIGN_MATCHING_STRUCTURE_PRIVATE = list(
+		# @description Assert that this design supports matching-specific operations.
+		assert_matching_design = function(){
+			if (should_run_asserts()) {
+				if (!self$is_matching_design()) {
+					stop("This design requires a matching design.")
+				}
+			}
+		},
 		xm_structural     = NULL,
 		xm_m_vec          = NULL,
 		lin_xm_structural = NULL,

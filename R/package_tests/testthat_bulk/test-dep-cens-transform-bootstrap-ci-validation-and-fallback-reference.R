@@ -54,7 +54,8 @@ test_that("percentile interval is unavailable with too few finite draws or a fai
 test_that("validation retains finite bootstrap intervals independent of Wald agreement", {
 	f <- dc_fx(); set_state(f, est = -0.3, se = 0.2)
 	for (ci in list(c(-0.7, 0.1), c(0.5, 0.9), c(-10, 12), c(0.01, 0.4))) {
-		expect_identical(f$p$dep_cens_validate_bootstrap_ci(ci, alpha = 0.05), ci)
+		# the validated interval is named by edi_ci_names(alpha) (DECISION-v1.1.0-TODO-292)
+		expect_identical(f$p$dep_cens_validate_bootstrap_ci(ci, alpha = 0.05), stats::setNames(ci, EDI:::edi_ci_names(0.05)))
 	}
 })
 

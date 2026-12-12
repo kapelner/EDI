@@ -44,23 +44,30 @@ if (length(missing_tiers)) {
 	stop("Missing expected tiers: ", paste(missing_tiers, collapse = ", "), call. = FALSE)
 }
 
+# v1.1.0-TODO-299 Phase 4 (DECISION-v1.1.0-TODO-299w (a)): the per-procedure methods are gone; the inference
+# API is the verbs and the procedure specs, whose domains come from the registry schema
+# (unified_api_schema_contracts.csv). The generator crosses them per class (unified_verb_entries()).
 high_priority_methods = c(
-	"compute_asymp_two_sided_pval",
-	"compute_asymp_confidence_interval",
-	"compute_bootstrap_two_sided_pval",
-	"compute_bootstrap_confidence_interval",
-	"compute_bayesian_bootstrap_two_sided_pval",
-	"compute_bayesian_bootstrap_confidence_interval",
-	"compute_rand_two_sided_pval",
-	"compute_rand_confidence_interval"
+	"compute_pval",
+	"compute_ci",
+	"edi_wald",
+	"edi_asymp",
+	"edi_bootstrap",
+	"edi_randomization",
+	"edi_control"
 )
 missing_hp = setdiff(high_priority_methods, unique(flat$method_name))
 if (length(missing_hp)) {
-	stop("Missing high-priority methods with argument contracts: ", paste(missing_hp, collapse = ", "), call. = FALSE)
+	stop("Missing high-priority verbs / procedure specs with argument contracts: ", paste(missing_hp, collapse = ", "), call. = FALSE)
+}
+schema_flat = flat[flat$api_kind == "unified_schema", , drop = FALSE]
+if (!all(c("B", "type") %in% schema_flat$arg[schema_flat$method_name == "edi_bootstrap"]) ||
+	!"min_number_usable_samples" %in% schema_flat$arg[schema_flat$method_name == "edi_control"]) {
+	stop("Expected edi_bootstrap(B, type) and edi_control(min_number_usable_samples) domains from the registry schema.", call. = FALSE)
 }
 
-if (!any(grepl("min_number_usable_samples <= B", flat$constraints, fixed = TRUE))) {
-	stop("Expected min_number_usable_samples <= B combination constraint.", call. = FALSE)
+if (!any(grepl("type != 'bca' || fixture$supports_jackknife", flat$constraints, fixed = TRUE))) {
+	stop("Expected the bca/jackknife combination constraint.", call. = FALSE)
 }
 if (!any(grepl("ci_length_2", flat$invariants, fixed = TRUE))) {
 	stop("Expected confidence interval invariants.", call. = FALSE)

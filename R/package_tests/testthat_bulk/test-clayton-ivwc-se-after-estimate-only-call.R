@@ -6,7 +6,7 @@
 # Where: R/EDI/R/inference_survival_GLMM_weibull_frailty_loggamma.R:354 (kind: na_where_defined).
 # On commit 0231668c948b this test failed with: Expected `all(is.finite(ci))` to be TRUE.
 # Differences: `actual`: FALSE `expected`: TRUE
-# Covered and fixed by v1.0.6-TODO-132 (2026-11-19): estimate_only now runs the full fit, which caches the SE.
+# Covered and fixed by v1.0.6-TODO-86 (2026-11-19): estimate_only now runs the full fit, which caches the SE.
 
 test_that("Clayton IVWC Wald CI stays finite after an estimate-only call", {
 		make_des = function() {
@@ -22,11 +22,11 @@ test_that("Clayton IVWC Wald CI stays finite after an estimate-only call", {
 			des
 		}
 		inf_ref = InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC$new(make_des(), verbose = FALSE)
-		ci_ref = suppressWarnings(inf_ref$compute_asymp_confidence_interval(0.05))
+		ci_ref = suppressWarnings(edi_result_strip(inf_ref$compute_ci(alpha = 0.05, procedure = edi_wald())))
 		expect_true(all(is.finite(ci_ref)))
 		inf = InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC$new(make_des(), verbose = FALSE)
 		inf$compute_estimate(estimate_only = TRUE)
-		ci = suppressWarnings(inf$compute_asymp_confidence_interval(0.05))
+		ci = suppressWarnings(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald())))
 		expect_true(all(is.finite(ci)))
 		expect_equal(unname(ci), unname(ci_ref), tolerance = 1e-6)
 })

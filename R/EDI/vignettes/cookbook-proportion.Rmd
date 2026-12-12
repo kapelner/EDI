@@ -73,15 +73,15 @@ des$add_all_subject_responses(y)
 inf = InferencePropFractionalLogit$new(des, verbose = FALSE)
 inf$num_cores = 1L
 inf$compute_estimate()                    # treatment effect on the logit scale
-inf$compute_asymp_confidence_interval(alpha = 0.05)
-inf$compute_asymp_two_sided_pval()
+inf$compute_ci(alpha = 0.05)
+inf$compute_pval()
 ```
 
 ```{r fixed-resampling}
 inf$set_seed(1)
-inf$compute_rand_two_sided_pval(r = 200, show_progress = FALSE)
+inf$compute_pval(procedure = edi_randomization(r = 200))
 inf$set_seed(1)
-inf$compute_bootstrap_confidence_interval(alpha = 0.05, B = 501, show_progress = FALSE)
+inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(B = 501))
 ```
 
 ## Beta regression on the same design
@@ -90,7 +90,7 @@ inf$compute_bootstrap_confidence_interval(alpha = 0.05, B = 501, show_progress =
 inf_beta = InferencePropBetaRegr$new(des, verbose = FALSE)
 inf_beta$num_cores = 1L
 inf_beta$compute_estimate()
-inf_beta$compute_asymp_confidence_interval(alpha = 0.05)
+inf_beta$compute_ci(alpha = 0.05)
 ```
 
 ## Everything at once
@@ -98,7 +98,10 @@ inf_beta$compute_asymp_confidence_interval(alpha = 0.05)
 ```{r suite}
 suite = InferenceSuite$new(des)
 res = suite$run_all_inference(screen = TRUE, plots = FALSE, num_cores = 1L,
-                              methods = c("wald", "score", "lik_ratio"), max_secs_per_class = 15)
+                              procedures = list(edi_wald(), edi_asymp(test = "score"),
+                                                edi_asymp(test = "lik_ratio")),
+                              quantities = c("estimate", "se", "pval"),
+                              max_secs_per_class = 15)
 ```
 
 ## Sequential design
@@ -116,7 +119,7 @@ inf_seq = InferencePropFractionalLogit$new(des_seq, verbose = FALSE)
 inf_seq$num_cores = 1L
 inf_seq$compute_estimate()
 inf_seq$set_seed(1)
-inf_seq$compute_rand_two_sided_pval(r = 200, show_progress = FALSE)
+inf_seq$compute_pval(procedure = edi_randomization(r = 200))
 ```
 
 ## Where to go next

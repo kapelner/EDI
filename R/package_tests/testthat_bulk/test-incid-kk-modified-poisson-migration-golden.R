@@ -15,7 +15,7 @@ library(EDI)
 # define_inference_class() via IncidenceKKGComputation, but deliberately
 # kept as a real R6 generator for component harvesting and as the ancestor
 # of test-incid-kk-gcomp-migration-golden.R's legacy fixture):
-#   (1) six `super$compute_bootstrap_confidence_interval()`/`compute_bootstrap_
+#   (1) six `super$compute_bootstrap_confidence_interval_private()`/`compute_bootstrap_
 #       two_sided_pval()`/`compute_bayesian_bootstrap_*()`/`compute_jackknife_
 #       wald_*()` calls in InferenceIncidKKGCompAbstract's OWN class body
 #       (distinct from the separately-harvested IncidenceKKGComputationSource,
@@ -98,7 +98,7 @@ test_that("InferenceIncidKKModifiedPoisson preserves valid outputs and removes w
 })
 
 test_that("InferenceAbstractKKMarginalIncid base is marked migrated", {
-	# InferenceAbstractKKModifiedPoisson/InferenceIncidKKModifiedPoisson
+	# InferenceIncidKKModifiedPoisson (which absorbed InferenceAbstractKKModifiedPoisson)
 	# plain-R6-inherit rather than composing directly, so their own
 	# migration_status stays "pending" under
 	# build_inference_hierarchy_migration_record()'s heuristic (it only

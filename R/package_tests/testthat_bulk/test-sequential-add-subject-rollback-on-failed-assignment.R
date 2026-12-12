@@ -1,12 +1,12 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-316 (docs-scenarios missing-data F3): a refused
+# v1.0.6-TODO-196 (docs-scenarios missing-data F3): a refused
 # add_one_subject_to_experiment_and_assign() used to leave the subject enrolled
 # (t advanced, row stored, w = NA), so every retry added another unassigned
 # subject. The call now rolls the design back when the add or the assignment
 # fails. The KK n = NULL failure at the 5th assignment
-# (ds-sequential-designs-44358267779-f2, v1.0.6-TODO-76) left the same
+# (ds-sequential-designs-44358267779-f2, v1.0.6-TODO-38) left the same
 # half-added subject.
 
 seq_rollback_state = function(d) {
@@ -14,19 +14,31 @@ seq_rollback_state = function(d) {
 	list(t = d$get_t(), w = d$get_w(), X = as.data.frame(d$get_X_raw()), m = p$m)
 }
 
-test_that("a refused subject (missingness_method = 'error') is not enrolled", {
+test_that("missingness_method = 'error' rejects a subject before enrollment", {
 	set.seed(1)
-	n = 20
-	X = data.frame(x1 = rnorm(n), x2 = rnorm(n))
-	X$x2[1] = NA
-	des = DesignSeqOneByOneAtkinson$new(n = n, response_type = "continuous", missingness_method = "error", verbose = FALSE)
-	for (t in 1:4) des$add_one_subject_to_experiment_and_assign(X[t, , drop = FALSE])
+	X = data.frame(x1 = rnorm(20), x2 = rnorm(20))
+	make = function() DesignSeqOneByOneAtkinson$new(n = nrow(X), response_type = "continuous",
+		missingness_method = "error", seed = 11L, verbose = FALSE)
+	des = make()
+	ref = make()
+	bad = X[1L, , drop = FALSE]
+	bad$x2 = NA_real_
 	before = seq_rollback_state(des)
-	for (t in 5:6) {
-		expect_error(des$add_one_subject_to_experiment_and_assign(X[t, , drop = FALSE]), "Missing values")
-	}
-	expect_identical(des$get_t(), 4L)
+	expect_error(des$add_one_subject(bad), "subject 1 \\(x2\\)")
+	expect_error(des$add_one_subject_to_experiment_and_assign(bad), "subject 1 \\(x2\\)")
 	expect_identical(seq_rollback_state(des), before)
+
+	for (t in seq_len(4L)) {
+		expect_identical(des$add_one_subject_to_experiment_and_assign(X[t, , drop = FALSE]),
+			ref$add_one_subject_to_experiment_and_assign(X[t, , drop = FALSE]))
+	}
+	bad = X[5L, , drop = FALSE]
+	bad$x1 = NA_real_
+	before = seq_rollback_state(des)
+	expect_error(des$add_one_subject_to_experiment_and_assign(bad), "subject 5 \\(x1\\)")
+	expect_identical(seq_rollback_state(des), before)
+	expect_identical(des$add_one_subject_to_experiment_and_assign(X[5L, , drop = FALSE]),
+		ref$add_one_subject_to_experiment_and_assign(X[5L, , drop = FALSE]))
 })
 
 test_that("a failing assign_wt() leaves t, w, X and the KK match state as they were, and a retry matches an uninterrupted run", {

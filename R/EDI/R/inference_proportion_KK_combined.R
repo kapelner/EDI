@@ -21,7 +21,7 @@
 #' (not a spurious \eqn{p \approx 0}), with one warning of class
 #' \code{edi_logistic_separation_warning} per object (silent inside resampling).
 #' The point estimate is returned unchanged. Use a randomization test
-#' (\code{$compute_rand_two_sided_pval()}) or fewer
+#' (\code{$compute_pval(procedure = edi_randomization())}) or fewer
 #' covariates instead.
 #'
 #' @references Liang, K.-Y., and Zeger, S. L. (1986). "Longitudinal Data
@@ -39,6 +39,32 @@
 #' inf = InferencePropKKGEE$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed, on the design's pairs, each reservoir
+#' unit its own group). The null fit does not depend on the assignment, so it
+#' serves every redraw and each redraw is a dot product; the test is exact under
+#' the sharp null of no effect. Opt-in (the default statistic is unchanged).
+#' p-values at \code{delta = 0} only, so \code{delta != 0} and transformed
+#' responses are refused.
+#' Here \eqn{r_i = \mu_i(1 - \mu_i) [V_g^{-1}(y_g - \mu_g)]_i}, the treatment
+#' component of the quasi-binomial GEE estimating function at the null GEE fit,
+#' with the exchangeable working correlation estimated at that fit.
+#' The null fit is computed in C++ (the package's own kernels, never
+#' glmmTMB / geepack) and polished to a stationary point; when it is not
+#' available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
+#' Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+#' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+#' approximate for KK21stepwise exactly as the default statistic is). On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
 #' @eval rd_small_sample_section("InferencePropKKGEE")
 #' @export
 InferencePropKKGEE = define_inference_class(
@@ -59,10 +85,12 @@ InferencePropKKGEE = define_inference_class(
 		#' @param model_formula   Optional formula for covariate adjustment.
 		#' @param verbose Whether to print progress messages.
 		#' @param use_rcpp Whether to use the internal Rcpp GEE solver (\code{TRUE},
-		#'   default) with automatic fallback to \code{geepack::geeglm} on failure,
-		#'   or always use \code{geepack::geeglm} directly (\code{FALSE}, requires
-		#'   \pkg{geepack} to be installed).
+		#'   default) or \code{geepack::geeglm} (\code{FALSE}, requires
+		#'   \pkg{geepack} to be installed). When the Rcpp solver does not
+		#'   converge the estimate is \code{NA} (reason \code{"kk_gee_fit_failed"});
+		#'   there is no \pkg{geepack} fallback.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts() && !use_rcpp) {
 				if (!check_package_installed("geepack")){
@@ -73,36 +101,9 @@ InferencePropKKGEE = define_inference_class(
 			private$init_kk_gee_shared(des_obj, use_rcpp = use_rcpp, model_formula = model_formula)
 		}
 	),
-	private = list(
-		gee_response_type = function() "proportion",
-		gee_family        = function() stats::binomial(link = "logit"),
-		shared_gee_dispatch = function(estimate_only = FALSE) private$shared_gee_default(estimate_only)
-	),
+	private = kk_binomial_gee_private("proportion"),
 	metadata = list(likelihood_tier = "quasi"),
-	overrides = list(
-		public = c(
-			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval"
-		),
-		private = c(
-			"shared",
-			"resolve_jackknife_unit",
-			"jackknife_block_size_gt_one_unsupported",
-			"mark_jackknife_nonestimable_if_block_unsupported",
-			"jackknife_full_fit_is_separated",
-			"supports_reusable_bootstrap_worker",
-			"create_bootstrap_worker_state",
-			"load_bootstrap_sample_into_worker",
-			"compute_bootstrap_worker_estimate",
-			"compute_treatment_estimate_during_randomization_inference",
-			"compute_wald_confidence_interval_impl",
-			"compute_wald_two_sided_pval_impl",
-			"get_complexity_tier"
-		)
-	)
+	overrides = kk_binomial_gee_overrides
 )
 #' KK GLMM Inference for Proportion Responses
 #'
@@ -136,6 +137,45 @@ InferencePropKKGEE = define_inference_class(
 #'   \doi{10.2307/2290687}, for the GLMM likelihood framework combined with the
 #'   conditional-logit term here.
 #'
+#' @examples
+#' \donttest{
+#' seq_des = DesignSeqOneByOneKK14$new(n = 20, response_type = 'proportion')
+#' for (i in 1:20) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+#' }
+#' seq_des$add_all_subject_responses(runif(20, 0.05, 0.95))
+#' inf = InferencePropKKGLMM$new(seq_des)
+#' inf$compute_estimate()
+#' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed, on the design's pairs, each reservoir
+#' unit its own group). The null fit does not depend on the assignment, so it
+#' serves every redraw and each redraw is a dot product; the test is exact under
+#' the sharp null of no effect. Opt-in (the default statistic is unchanged).
+#' p-values at \code{delta = 0} only, so \code{delta != 0} and transformed
+#' responses are refused.
+#' Here the null fit is the class's joint likelihood with \eqn{\beta_T = 0}:
+#' a pair with responses exactly 0 and 1 is a conditional-logit row (in a fixed
+#' orientation, its units get \eqn{\pm(y_a - \hat p)}), every other unit a
+#' logistic quasi-likelihood row with its group's random intercept; \eqn{r_i} is
+#' the posterior mean of \eqn{y_i - \mathrm{expit}(\eta_i + b)} over that
+#' intercept.
+#' The null fit is computed in C++ (the package's own kernels, never
+#' glmmTMB / geepack) and polished to a stationary point; when it is not
+#' available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
+#' Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+#' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+#' approximate for KK21stepwise exactly as the default statistic is). On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
 #' @eval rd_small_sample_section("InferencePropKKGLMM")
 #' @export
 InferencePropKKGLMM = R6::R6Class("InferencePropKKGLMM",
@@ -151,15 +191,23 @@ InferencePropKKGLMM = R6::R6Class("InferencePropKKGLMM",
 		#' @param des_obj A completed \code{Design} object with a proportion response.
 		#' @param model_formula Optional formula for covariate adjustment.
 		#' @param max_abs_reasonable_coef Cap for reasonable coefficient estimates.
+		#' @param max_abs_reasonable_treatment_coef Largest believable |treatment logit-scale effect|
+		#'   (default 10). A fit whose treatment coefficient is larger is reported non-estimable
+		#'   (\code{NA}, with one warning) instead of returning a diverged estimate.
 		#' @param max_abs_log_sigma Cap for reasonable log random effect variance.
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @param optimization_alg Character. Optimization algorithm (default "lbfgs").
-		initialize = function(des_obj, model_formula = NULL, max_abs_reasonable_coef = 1e4, max_abs_log_sigma = 8, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
-			super$initialize(des_obj, model_formula = model_formula, max_abs_reasonable_coef = max_abs_reasonable_coef, max_abs_log_sigma = max_abs_log_sigma, verbose = verbose, smart_cold_start_default = smart_cold_start_default, optimization_alg = optimization_alg)
+		#' @template return-new
+		initialize = function(des_obj, model_formula = NULL, max_abs_reasonable_coef = 1e4, max_abs_reasonable_treatment_coef = 10, max_abs_log_sigma = 8, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
+			super$initialize(des_obj, model_formula = model_formula, max_abs_reasonable_coef = max_abs_reasonable_coef, max_abs_reasonable_treatment_coef = max_abs_reasonable_treatment_coef, max_abs_log_sigma = max_abs_log_sigma, verbose = verbose, smart_cold_start_default = smart_cold_start_default, optimization_alg = optimization_alg)
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-9): the score randomization statistic's null
+		# scores, the conditional-logit + random-intercept logistic likelihood with beta_T = 0 on the design's pairs
+		# (kk_prop_glmm_rand_score_residuals()).
+		rand_score_residuals = function() count_rand_score_cached(private, "kk_prop_glmm", function() kk_prop_glmm_rand_score_residuals(private)),
 		combine_reservoir_into_glmm = function() TRUE,
 		supports_likelihood_tests = function() TRUE,
 		get_likelihood_test_spec = function(){

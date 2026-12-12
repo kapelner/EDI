@@ -23,16 +23,27 @@ nonestimable when the fitted linear predictor produces implausible
 coefficients (see \code{private$is_identity_binomial_fit_reasonable()});
 this is a real practical limitation of the identity link relative to
 logit/probit, not a bug. When the full-data MLE is on the boundary (some
-fitted probability equal to 0 or 1), the object warns once
+fitted probability within \eqn{10^{-6}} of 0 or 1), the object warns once
 (\code{edi_binomial_mle_boundary_warning}) that Wald and score standard
-errors and intervals may be unreliable. The Wald standard error is the
+errors and intervals may be unreliable. With covariates in the model, the
+Wald p-value and confidence interval are then \code{NA}, as on
+\code{\link[EDI:InferenceIncidLogBinomial]{InferenceIncidLogBinomial}}, with
+the classed warning \code{edi_wald_mle_boundary_unavailable} pointing to the
+likelihood-ratio test and interval (\code{edi_asymp(test = "lik_ratio")}); the
+reason \code{"wald_mle_on_parameter_space_boundary"} is recorded, and the
+estimate and its standard error are still reported. In a five-covariate
+null study the adjusted Wald test rejected 13.7\% of boundary fits at n = 50
+(7.2\% at n = 200). Every \code{edi_wald(se = )} type is \code{NA} there too.
+The treatment-only model is exempt, for the class's own Wald and every
+\code{edi_wald(se = )} type alike: its boundary is an arm whose responses
+are all 0 or all 1. The Wald standard error is the
 inverse of the expected (Fisher) information \eqn{X^\top W X},
 \eqn{W = \mathrm{diag}\{1 / (\hat\mu_i (1 - \hat\mu_i))\}}, of the
 Fisher-scoring fit, as \code{glm()} reports for a non-canonical link; it is
 not the observed information, which the score test uses (a documented
 exception to the package's observed-information rule for Wald standard
 errors). The same standard error is used by every Wald interval and
-p-value (\code{compute_asymp_*()} and \code{compute_wald_*()}) and by
+p-value (\code{compute_ci()}/\code{compute_pval()} with \code{edi_wald()}) and by
 \code{InferenceSuite}'s \code{se} column. Validity requires the additive risk-difference
 model to be correctly specified over the covariate range actually observed
 (an identity-link fit can be well-behaved in-sample yet imply
@@ -40,7 +51,7 @@ out-of-range probabilities for other covariate values).
 
 \strong{Estimand.} Composes
 \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}}
-(\code{set_estimand()}/\code{get_estimand()}/\code{get_supported_estimands()}).
+(the verbs' \code{estimand} argument, \code{attr(result, "estimand")} and \code{get_supported_estimands()}).
 \code{estimand = "marginal_mean_diff"} is supported for API consistency
 with the other GLM families, but \strong{it is algebraically identical to
 the default \code{estimand = "conditional"} for this class}: the
@@ -110,6 +121,20 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab unknown \tab events \tab boundary \tab unknown \tab [SelfLiang1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab unknown \tab events \tab boundary \tab unknown \tab [SelfLiang1987]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+968 to 4,995 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceIncidBinomialIdentityRiskDiff")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{wald} \tab 0.080 (0.036 to 0.138) \tab 0.048 (0.026 to 0.060) \tab 0.920 (0.862 to 0.964) \tab 0.952 (0.940 to 0.974) \cr
+\code{score} \tab 0.052 (0.021 to 0.082) \tab 0.048 (0.026 to 0.063) \tab 0.947 (0.918 to 0.979) \tab 0.952 (0.939 to 0.974) \cr
+\code{lik_ratio} \tab 0.055 (0.026 to 0.082) \tab 0.047 (0.026 to 0.062) \tab 0.945 (0.918 to 0.974) \tab 0.953 (0.938 to 0.974) \cr
+\code{gradient} \tab 0.052 (0.021 to 0.082) \tab 0.047 (0.026 to 0.063) \tab 0.950 (0.918 to 0.979) \tab 0.953 (0.939 to 0.974)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with order \emph{unknown}: no rate is known for this class and procedure, so none is
@@ -118,8 +143,33 @@ excess of unquantified size.
 
 Regularity \emph{boundary}: the maximum-likelihood estimate can sit on the boundary of the parameter space, where the usual chi-square and normal limits fail.
 
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
+
 The procedure list is by declared capability; an object can still report a procedure
-(for example a Bartlett correction) as unavailable through \code{get_supported_testing_types()}.
+(for example a Bartlett correction) as unavailable through \code{get_supported_values("asymp", "test")}.
+}
+
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+every term containing \eqn{W} removed). The null fit does not depend on the
+assignment, so it serves every redraw and each redraw is a dot product; the
+test is exact under the sharp null of no effect. Opt-in (the default
+statistic is unchanged); p-values at \code{delta = 0} only, so
+\code{delta != 0} and transformed responses are refused.
+Here \eqn{r_i = (y_i - \hat\mu_i) / (\hat\mu_i (1 - \hat\mu_i))} at the
+constrained identity-link binomial fit of \eqn{Y} on the intercept and
+covariates (the class's kernel); the risk difference is \eqn{\beta_T} under
+both estimands. A unit whose null mean is on a bound (\eqn{y_i = 1} at 1,
+\eqn{y_i = 0} at 0) gets the one-sided derivative \eqn{\pm 1}; the test
+stays exact.
 }
 
 \section{Blocking designs}{
@@ -163,7 +213,7 @@ x1 = seq_des$get_X()[, 1]
 seq_des$add_all_subject_responses(rbinom(100, 1, 0.3 + 0.2 * w + 0.1 * x1))
 inf = InferenceIncidBinomialIdentityRiskDiff$new(seq_des)
 inf$compute_estimate()   # true risk difference 0.2
-inf$compute_asymp_confidence_interval()
+inf$compute_ci()
 }
 }
 \references{
@@ -196,23 +246,25 @@ McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
+    \item \href{#method-InferenceIncidBinomialIdentityRiskDiff-compute_estimate_with_bootstrap_weights}{\code{InferenceIncidBinomialIdentityRiskDiff$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceIncidBinomialIdentityRiskDiff-compute_estimate}{\code{InferenceIncidBinomialIdentityRiskDiff$compute_estimate()}}
-    \item \href{#method-InferenceIncidBinomialIdentityRiskDiff-compute_asymp_confidence_interval}{\code{InferenceIncidBinomialIdentityRiskDiff$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceIncidBinomialIdentityRiskDiff-compute_asymp_two_sided_pval}{\code{InferenceIncidBinomialIdentityRiskDiff$compute_asymp_two_sided_pval()}}
+    \item \href{#method-InferenceIncidBinomialIdentityRiskDiff-initialize}{\code{InferenceIncidBinomialIdentityRiskDiff$new()}}
     \item \href{#method-InferenceIncidBinomialIdentityRiskDiff-clone}{\code{InferenceIncidBinomialIdentityRiskDiff$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -220,17 +272,85 @@ McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-initialize'><code>Inference$initialize()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsympLik</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_source_used'><code>InferenceAsympLik$get_information_source_used()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceMarginalEstimand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceMarginalEstimand.html#method-InferenceMarginalEstimand-get_supported_estimands'><code>InferenceMarginalEstimand$get_supported_estimands()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_diagnostics()</code></a></li>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_estimate_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_estimate_diagnostics()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
+</ul>
 </details>}}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidBinomialIdentityRiskDiff-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidBinomialIdentityRiskDiff-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceIncidBinomialIdentityRiskDiff$compute_estimate_with_bootstrap_weights()}}{
+  Refits the identity-link binomial model with subject/block-level
+  weights applied to the fitting log-likelihood (Bayesian-bootstrap or
+  nonparametric-bootstrap draw weights, expanded to row level via
+  \code{private$expand_subject_or_block_weights_to_row_weights()}) via
+  \code{\link{fast_identity_binomial_regression_weighted_cpp}}, and returns
+  the reweighted risk-difference estimate \eqn{\hat\beta_T^{(w)}}. Uses the
+  same QR column-dropping hardening and fit-reasonableness check as
+  \code{compute_estimate()}; a hardened-but-still-unreasonable fit is
+  cached as nonestimable and returns \code{NA}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidBinomialIdentityRiskDiff$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Bootstrap weights at the subject or block level.}
+      \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
+  }
+}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidBinomialIdentityRiskDiff-compute_estimate"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidBinomialIdentityRiskDiff-compute_estimate}{}}}
@@ -238,8 +358,8 @@ McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
   Fits the identity-link binomial regression model by
   maximum likelihood. Under the default \code{estimand =
   "conditional"}, returns \eqn{\hat\beta_T}, the risk difference
-  coefficient. Under \code{estimand = "marginal_mean_diff"} (set via
-  \code{set_estimand()}), returns the g-computation marginal risk
+  coefficient. Under \code{estimand = "marginal_mean_diff"} (given by
+  the call's \code{estimand} argument), returns the g-computation marginal risk
   difference — see the class-level \code{@details} for why this is
   algebraically identical to the conditional estimate for this
   family. The underlying model fit is identical either way (a pure
@@ -258,57 +378,46 @@ bootstrap resampling paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar on this class's estimand
+  scale (see Details), or \code{NA_real_} when it cannot be estimated. The value is
+  cached on the object for the other inference methods.
+  }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidBinomialIdentityRiskDiff-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidBinomialIdentityRiskDiff-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceIncidBinomialIdentityRiskDiff$compute_asymp_confidence_interval()}}{
-  Wald confidence interval, dispatched by
-  \code{testing_type} for the conditional estimand; under a
-  marginal estimand \code{testing_type} is always \code{"wald"} (the
-  only value \code{set_estimand()} permits there). Calls
-  \code{self$compute_estimate()} first (not \code{private$shared()}
-  directly) so the estimand-aware cache is always current
-  regardless of call order.
+\if{html}{\out{<a id="method-InferenceIncidBinomialIdentityRiskDiff-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidBinomialIdentityRiskDiff-initialize}{}}}
+\subsection{\code{InferenceIncidBinomialIdentityRiskDiff$new()}}{
+  Initialize inference for the identity-link binomial risk-
+  difference model \eqn{P(Y_i = 1) = \beta_0 + \beta_T W_i + X_i^\top
+  \gamma}; see \code{\link[EDI:InferenceIncidBinomialIdentityRiskDiff]{
+  InferenceIncidBinomialIdentityRiskDiff}} for the model form. Does not
+  fit the model; the fit is deferred to the first call to
+  \code{compute_estimate()} or a method that requires it.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidBinomialIdentityRiskDiff$compute_asymp_confidence_interval(
-  alpha = 0.05
+    \preformatted{InferenceIncidBinomialIdentityRiskDiff$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE
 )}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{alpha}}{Two-sided miscoverage rate; the returned interval
-targets \code{1 - alpha} coverage.}
+      \item{\code{des_obj}}{A completed \code{Design} object with an incidence response.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
+the formula from the design object is used and its pre-computed design matrix is
+reused. If a formula is provided, a new design matrix is constructed from the
+design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages.}
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidBinomialIdentityRiskDiff-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidBinomialIdentityRiskDiff-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceIncidBinomialIdentityRiskDiff$compute_asymp_two_sided_pval()}}{
-  Wald two-sided p-value, dispatched by
-  \code{testing_type} exactly as
-  \code{compute_asymp_confidence_interval()}; see that method's
-  description for the marginal-estimand always-Wald note.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidBinomialIdentityRiskDiff$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment-effect value under the current estimand
-(both scales coincide for this family — see the class-level
-\code{@details}).}
-    }
-    \if{html}{\out{</div>}}
+  \subsection{Returns}{
+    A new object of this class.
   }
 }
 

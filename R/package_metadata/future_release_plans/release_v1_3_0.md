@@ -42,6 +42,11 @@ user decision, with the other eight pilot families moving to v2.0.0). The two ha
   `../new_research_ideas/design_seq_many_by_many_greedy_pair_switch.md`
   follows if wanted.
 
+### Shared visualization theme (added 2026-11-26, from v3.0.0)
+- `edi_visualization_theme.md → TODO-1..4` — `theme_edi()` / `edi_palette()` and the
+  `InferenceSuite` plot retrofit, pulled forward from v3.0.0 so every later plotting
+  system is built on it (DECISION-v3.0.0-TODO-7; `TODO-8` below).
+
 ### Model diagnostics (added 2026-10-20)
 - `model_diagnostics_framework.md → TODO-1..6` — registry-declared assumption
   checks returning typed results with pre-specified gate thresholds, one shared
@@ -64,8 +69,18 @@ user decision, with the other eight pilot families moving to v2.0.0). The two ha
   `prob_T` capability, new `timing_family`) and the design-side vignette
   update.
 - [ ] TODO-5 (moved 2026-10-20, user decision, from v1.1.0 `TODO-17z` via v1.2.0 `TODO-35`): **`ModelDiagnostics` — contract** (`model_diagnostics_framework.md → TODO-1, 2, 4, 5, 6`). Small and first; every family item below depends on it.
-  - Owner decision pending: [DECISION-v1.3.0-TODO-5](PENDING_DECISIONS.md#DECISION-v1.3.0-TODO-5) (the plan TODO-1 decision gate: registry field shape, check-result contract, severity taxonomy, pilot ratification).
-  - **Declaration contract** (plan TODO-2): an `assumption_checks` registry field naming each check, its applicability, its implementation and its **declared gate-threshold constant** (so a selection pipeline is a pure, pre-specified function). `ModelDiagnostics$new(des_obj)` discovers applicable classes as `InferenceSuite` does; a class with no declared checks is a typed `no_declared_checks` row, never silently omitted; `likelihood_tier = "none"` classes never disqualify. Results are typed (statistic, p-value or flag, severity, optional plot), never free text.
+  - Decided 2026-11-27 (owner): hybrid registry, typed result row, Incidence GLM pilot approved, SolverDiagnostics' severity scale, every threshold user-settable; see [DECISION-v1.3.0-TODO-5](COMPLETED_DECISIONS.md#DECISION-v1.3.0-TODO-5).
+  - Decided 2026-11-27 (owner): thresholds passed only as the diagnostics run's `thresholds` argument, no global option; see [DECISION-v1.3.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.3.0-TODO-5a).
+  - Decided 2026-11-29 (owner): Holm within each (class × formula cell) for the p-value checks; see [DECISION-v1.3.0-TODO-5b](COMPLETED_DECISIONS.md#DECISION-v1.3.0-TODO-5b).
+  - Decided 2026-11-29 (owner): a p-value check fails only when its effect statistic also reaches `min_effect`; see [DECISION-v1.3.0-TODO-5c](COMPLETED_DECISIONS.md#DECISION-v1.3.0-TODO-5c).
+  - Decided 2026-11-29 (owner): bootstrap and Bartlett outputs are gated with the asymptotic ones, exact tests with randomization; see [DECISION-v1.3.0-TODO-5d](COMPLETED_DECISIONS.md#DECISION-v1.3.0-TODO-5d).
+  - Decided 2026-11-29 (owner): a check that errors: computability counts as a failure, assumption gates nothing; see [DECISION-v1.3.0-TODO-5f](COMPLETED_DECISIONS.md#DECISION-v1.3.0-TODO-5f).
+  - Decided 2026-11-29 (owner): no Python port of `ModelDiagnostics`; see [DECISION-v1.3.0-TODO-5g](COMPLETED_DECISIONS.md#DECISION-v1.3.0-TODO-5g).
+  - Decided 2026-11-29 (owner): small-n "underpowered" warning; `variance_component` warns at the zero boundary; `dependence_sensitivity` in SE units; see [DECISION-v1.3.0-TODO-5h](COMPLETED_DECISIONS.md#DECISION-v1.3.0-TODO-5h).
+  - Decided 2026-11-29 (owner): computability checks read the actual randomization run, no screening redraws; see [DECISION-v1.3.0-TODO-5i](COMPLETED_DECISIONS.md#DECISION-v1.3.0-TODO-5i).
+  - Owner decision pending: [DECISION-v1.3.0-TODO-5j](PENDING_DECISIONS.md#DECISION-v1.3.0-TODO-5j) (no C++ change in v1.3.0: computability checks read the R-side redraw cache, no per-redraw failure reasons?).
+  - Owner decision pending: [DECISION-v1.3.0-TODO-5e](PENDING_DECISIONS.md#DECISION-v1.3.0-TODO-5e) (confirm §2B's effect statistics and default `min_effect` values).
+  - **Declaration contract** (plan TODO-2): an `assumption_checks` registry field naming each check, its applicability, its implementation and its **declared gate-threshold constant** (so a selection pipeline is a pure, pre-specified function). `ModelDiagnostics$new(des_obj)` discovers applicable classes as `InferenceSuite` does; every one of the 103 classes has a declared battery (a class without one fails the completeness test; checks not yet implemented return `not_implemented`); assumption checks gate only the model-based outputs (asymptotic, Bartlett, bootstrap), computability checks gate all outputs (randomization and exact tests included); p-value checks are Holm-adjusted within each (class × formula cell) and also need a practically significant effect (`min_effect`). Results are typed (statistic, p-value or flag, severity, optional plot), never free text.
   - **Formula-grid wiring** (plan TODO-4): checks run across `~w`, `~w + .`, `~w * .` and splines, shown per cell.
   - **Shared report surface** (plan TODO-2, with `public_diagnostics_api_spec.md`): one table with `SolverDiagnostics`' rows, so a user sees "converged fine, PH violated" as one row; minimal assumption table and plain HTML (plan TODO-5; the plot layer is v2.0.0).
   - **Documentation** (plan TODO-6): vignette fronting the report-alongside-prespecified-analysis workflow, roxygen.
@@ -77,6 +92,22 @@ user decision, with the other eight pilot families moving to v2.0.0). The two ha
   - **Checks:** separation (surfacing the existing internal `EDI_SEPARATION_THRESHOLD` / `is_separated_coefficient_magnitude()` machinery as a user-visible diagnostic); calibration (Hosmer–Lemeshow-style plus calibration plots); link linearity. Log- and identity-link members additionally need a boundary check, since fitted probabilities can leave [0, 1] under those links.
   - **Known-violation recovery test:** completely separated data and a nonlinear-link truth must be flagged; for log/identity links a fit with out-of-range fitted probabilities must be flagged. Each check also gets a no-violation test at the nominal false-flag rate.
   - **Depends on:** `TODO-5` (contract).
+- [ ] TODO-8 (added 2026-11-26, owner decision DECISION-v3.0.0-TODO-7; pulled forward from v3.0.0): **Shared
+  visualization theme `theme_edi()` / `edi_palette()`** (`../new_feature_plans/v1_3_0/edi_visualization_theme.md →
+  TODO-1..4`).
+  - Build both as exported functions: `theme_edi(base_size, base_family)` on `ggplot2::theme_minimal()` (what
+    `InferenceSuite` already uses, so nothing changes visually) and `edi_palette(n, type = c("arm", "sequential",
+    "flag"))` with a colorblind-safe arm / flag palette (Okabe-Ito; cite it).
+  - Retrofit the existing plots in the same change: `InferenceSuite`'s CI forest plot and box plot
+    (`R/EDI/R/inference_suite.R` ~L3076-3210, which hard-code `scale_color_manual()` and `theme_minimal()`), and any
+    other `ggplot2` call in `R/EDI/R`.
+  - Add a test (or a lint in the pre-push hook) that fails when package plotting code hard-codes colors or themes
+    instead of using `edi_palette()` / `theme_edi()`, so later plots cannot drift.
+  - Land it before or with any new plotting code in this release (the `ModelDiagnostics` pilot, TODO-5/6), so new
+    plots are built on it.
+  - Docs: roxygen for both functions and a short "house style" section in the reporting vignette.
+  - Done when: both functions are exported and documented, the `InferenceSuite` plots use them (visual output
+    unchanged apart from the palette), and the no-hard-coded-colors check runs in CI.
 - [ ] TODO-7: **Release mechanics** per `release.md`.
 
 ## Standing constraints

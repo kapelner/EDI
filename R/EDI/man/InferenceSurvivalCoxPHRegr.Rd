@@ -16,16 +16,46 @@ interval-censored} data (a genuinely different likelihood, with no
 closed-form partial-likelihood score/information), fitting instead dispatches
 to \code{icenReg::ic_sp(model = "ph")}, a semiparametric NPMLE Cox fit whose
 standard errors come from \pkg{icenReg}'s own internal bootstrap (not a
-closed-form covariance) — only Wald inference (\code{testing_type = "wald"})
-is supported on that path; score/gradient/likelihood-ratio/Bartlett testing
-types raise an informative error for such data. This is a partial-likelihood
+closed-form covariance). On that path \code{get_supported_values("asymp", "test")}
+returns only \code{"wald"}. Use \code{procedure = edi_wald()} with the
+asymptotic methods. Direct score, gradient, likelihood-ratio, and Bartlett
+tests and intervals raise an error for such data. This is a partial-likelihood
 class (\code{likelihood_tier = "partial"}) supporting score, gradient, and
 likelihood-ratio tests, plus parametric likelihood-ratio bootstrap
 calibration (both only for the exact/right-censored path), in addition to
-Wald and resampling-based inference. Fitted coefficients exceeding a fixed
-magnitude threshold (20, on the log-hazard-ratio scale) are treated as
-non-estimable (a numerical-divergence guard) rather than returned.
+Wald and resampling-based inference. A treatment coefficient exceeding a
+fixed magnitude threshold (20, on the log-hazard-ratio scale) is treated as
+non-estimable (a numerical-divergence guard) rather than returned. A
+diverged nuisance coefficient (typically a covariate level with no events)
+leaves the treatment estimate well defined: it is reported, as
+\code{survival::coxph()} does, with a warning of class
+\code{edi_coxph_nuisance_diverged_warning} naming the column(s). Its Wald
+standard error then comes from the generalized inverse of the information
+matrix, and is \code{NA} when the treatment variance is not stable there.
+On the \pkg{icenReg} path (left-/interval-censored data) the treatment
+estimate is likewise kept, but its standard error is \code{NA} (reason
+\code{coxph_icenreg_nuisance_diverged}), since the internal bootstrap
+standard error has no such stability check.
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+the treatment term removed, every unit, censoring indicators as data). The
+null fit does not depend on the assignment, so it serves every redraw and
+each redraw is a dot product; the test is exact under the sharp null of no
+effect. Opt-in (the default statistic is unchanged); p-values at
+\code{delta = 0} only, so \code{delta != 0} and transformed responses are
+refused.
+Here the null fit is the Breslow partial likelihood on the covariates and
+\eqn{r_i} is its martingale residual \eqn{\delta_i - e^{x_i^\top\hat\gamma}
+\hat\Lambda_0(y_i)} (Breslow ties, as the class's own fit), so with no
+covariates \eqn{T} is the log-rank statistic. Refused (reason
+\code{rand_score_cox_requires_right_censoring}) for left- or
+interval-censored data, which this class fits with \pkg{icenReg}.
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the
@@ -51,14 +81,36 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+999 to 5,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceSurvivalCoxPHRegr")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.052 (0.032 to 0.070) \tab 0.052 (0.032 to 0.070) \tab - \tab - \cr
+\code{wald} \tab 0.060 (0.019 to 0.097) \tab 0.046 (0.008 to 0.071) \tab 0.940 (0.903 to 0.981) \tab 0.954 (0.929 to 0.992) \cr
+\code{score} \tab 0.067 (0.022 to 0.106) \tab 0.047 (0.008 to 0.071) \tab 0.933 (0.894 to 0.978) \tab 0.953 (0.929 to 0.992) \cr
+\code{lik_ratio} \tab 0.061 (0.021 to 0.100) \tab 0.047 (0.008 to 0.071) \tab 0.939 (0.900 to 0.979) \tab 0.953 (0.929 to 0.992) \cr
+\code{gradient} \tab 0.061 (0.021 to 0.095) \tab 0.047 (0.008 to 0.071) \tab 0.938 (0.905 to 0.979) \tab 0.953 (0.929 to 0.992)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
 regular parametric model, and the cited works establish it for that case only. EDI has not
 derived it for this class.
 
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
+
 The procedure list is by declared capability; an object can still report a procedure
-(for example a Bartlett correction) as unavailable through \code{get_supported_testing_types()}.
+(for example a Bartlett correction) as unavailable through \code{get_supported_values("asymp", "test")}.
 }
 
 \section{Blocking designs}{
@@ -147,23 +199,23 @@ Cox, D. R. (1972). "Regression Models and Life-Tables."
   \itemize{
     \item \href{#method-InferenceSurvivalCoxPHRegr-initialize}{\code{InferenceSurvivalCoxPHRegr$new()}}
     \item \href{#method-InferenceSurvivalCoxPHRegr-compute_estimate}{\code{InferenceSurvivalCoxPHRegr$compute_estimate()}}
-    \item \href{#method-InferenceSurvivalCoxPHRegr-compute_asymp_confidence_interval}{\code{InferenceSurvivalCoxPHRegr$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceSurvivalCoxPHRegr-compute_asymp_two_sided_pval}{\code{InferenceSurvivalCoxPHRegr$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferenceSurvivalCoxPHRegr-compute_estimate_with_bootstrap_weights}{\code{InferenceSurvivalCoxPHRegr$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceSurvivalCoxPHRegr-clone}{\code{InferenceSurvivalCoxPHRegr$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -171,37 +223,49 @@ Cox, D. R. (1972). "Regression Models and Life-Tables."
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsympLik</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_source_used'><code>InferenceAsympLik$get_information_source_used()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_diagnostics()</code></a></li>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_estimate_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_estimate_diagnostics()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceSurvivalCoxPHRegr-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalCoxPHRegr-initialize}{}}}
 \subsection{\code{InferenceSurvivalCoxPHRegr$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}. Deliberately pulled from
-  \code{InferenceRand}, not \code{InferenceRandCI} -- despite
-  \code{InferenceRandCI}'s override having a richer signature
-  (\code{type}/\code{args_for_type}), its body calls \code{super$...()},
-  which resolves against this class's *actual* R6 superclass
-  (\code{Inference}, which has no such method) once the method body is
-  extracted and merged flatly by the component system -- not against
-  \code{InferenceRand} the way it would inside \code{InferenceRandCI}'s
-  own real inheritance chain. \code{InferenceRandCI}'s only other content
-  is an incidence-response special case (Zhang exact test) that never
-  applies to survival data anyway, so the two are behaviorally identical
-  for this class -- confirmed by tracing the body, not assumed. Matches
-  the pattern already used by the sibling migrated classes (LogRank/
-  GehanWilcox/KMDiff/RestrictedMeanDiff).
-
-
   Initialize a Cox PH inference object for a completed design
   with a survival response. Unlike most survival inference classes in
   this package, this one accepts left- and interval-censored data (via
@@ -232,6 +296,9 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -242,8 +309,8 @@ design's imputed covariates.}
   (log hazard ratio) — see class documentation for the fitting backend
   used (partial-likelihood C++/\code{survival} solver for exact/
   right-censored data; \pkg{icenReg} NPMLE for left-/interval-censored
-  data). \code{NA} if the fit fails or the fitted coefficients are
-  numerically extreme.
+  data). \code{NA} if the fit fails or the fitted treatment coefficient
+  is numerically extreme.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceSurvivalCoxPHRegr$compute_estimate(estimate_only = FALSE)}
@@ -256,43 +323,10 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalCoxPHRegr-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalCoxPHRegr-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceSurvivalCoxPHRegr$compute_asymp_confidence_interval()}}{
-  Computes an asymptotic confidence interval using the configured likelihood-backed test.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalCoxPHRegr$compute_asymp_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level 1 - \code{alpha}. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalCoxPHRegr-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalCoxPHRegr-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceSurvivalCoxPHRegr$compute_asymp_two_sided_pval()}}{
-  Computes an asymptotic two-sided p-value using the configured likelihood-backed test.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalCoxPHRegr$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect to test against. Default 0.}
-    }
-    \if{html}{\out{</div>}}
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar on this class's estimand
+  scale (see Details), or \code{NA_real_} when it cannot be estimated. The value is
+  cached on the object for the other inference methods.
   }
 }
 
@@ -327,6 +361,12 @@ bootstrap weights.}
 computes variance components regardless of its value.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The reweighted Cox log-hazard-ratio estimate, a numeric scalar, or \code{NA_real_} when the
+  weighted fit fails or its treatment coefficient is non-finite or numerically extreme (cached as
+  nonestimable). With effectively constant weights it returns the unweighted estimate. Does not return
+  for left- or interval-censored data: it raises an error. No standard error is computed.
   }
 }
 

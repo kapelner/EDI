@@ -6,7 +6,7 @@
 # Where: R/EDI/R/inference_incidence_KK_cond_logit.R:854 (kind: na_where_defined).
 # On commit 48765322fe90 this test failed with: Expected `ci` to equal `ci_ref`. Differences: 2/2
 # mismatches (average diff: NaN) [1] NA - -0.258 == NA [2] NA - 1.350 == NA
-# Covered and fixed by v1.0.6-TODO-132 (2026-11-19): inference_incidence_KK_cond_logit.R no longer returns before caching the SE.
+# Covered and fixed by v1.0.6-TODO-86 (2026-11-19): inference_incidence_KK_cond_logit.R no longer returns before caching the SE.
 
 test_that("KK cond-logit IVWC Wald CI after an estimate-only call matches a fresh object", {
 		set.seed(20261117)
@@ -18,9 +18,9 @@ test_that("KK cond-logit IVWC Wald CI after an estimate-only call matches a fres
 			des$add_one_subject_response(i, stats::rbinom(1L, 1L, stats::plogis(-0.2 + 0.8 * w_i + 0.5 * X$x1[i])))
 		}
 		ref = InferenceIncidKKCondLogitIVWC$new(des)
-		ci_ref = as.numeric(ref$compute_asymp_confidence_interval())
+		ci_ref = as.numeric(ref$compute_ci(procedure = edi_wald()))
 		inf = InferenceIncidKKCondLogitIVWC$new(des)
 		inf$compute_estimate(estimate_only = TRUE)
-		ci = as.numeric(inf$compute_asymp_confidence_interval())
+		ci = as.numeric(inf$compute_ci(procedure = edi_wald()))
 		expect_equal(ci, ci_ref, tolerance = 1e-10)
 })

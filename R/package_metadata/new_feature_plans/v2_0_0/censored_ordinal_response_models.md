@@ -329,7 +329,7 @@ classes that admit ordinal.
 
 ### Decision (blocks everything else)
 
-- [ ] TODO-1: **Decision batch** (joins `release_v2_0_0.md → TODO-1`).
+- [x] TODO-1: **Decision batch** (joins `release_v2_0_0.md → TODO-1`).
   (a) Go/no-go. (b) Bounds convention — recommended: closed interval on
   level codes, matching `rms::Ocens`. (c) Canonical-form rules as listed
   under "Proposed Semantics". (d) Native kernels vs runtime delegation to
@@ -337,6 +337,7 @@ classes that admit ordinal.
   test oracles only. (e) First-wave membership — recommended: Tier 1 plus
   TODO-12 and TODO-17. (f) Parametric bootstrap under censoring —
   recommended: refuse.
+  - Decided 2026-11-27 (owner): go, with the plan's recommended answers: closed-interval bounds on level codes (as `rms::Ocens`); its canonical-form rules; native kernels with `rms::orm` / `tram::Polr` as test oracles only; first wave Tier 1 plus TODO-12 and TODO-17; refuse the parametric bootstrap under censoring; see [DECISION-v2.0.0-TODO-1d](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v2.0.0-TODO-1d).
 
 ### Design and inference root
 

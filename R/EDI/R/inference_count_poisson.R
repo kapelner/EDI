@@ -1,4 +1,4 @@
-# v1.0.6-TODO-345 (2026-11-24): when a cell has no events (e.g. every control
+# v1.0.6-TODO-216 (2026-11-24): when a cell has no events (e.g. every control
 # count is 0) the Poisson log-link MLE does not exist; IRLS stops on the
 # separation boundary with coefficients around +-20 (the observed fit was
 # -22.0 / +23.1). A fit warm-started there cannot move (fitted means ~1e-10,
@@ -30,8 +30,8 @@ edi_poisson_warm_start_on_boundary = function(start) {
 #' \strong{Design-conservative testing.} Every asymptotic/likelihood test
 #' method on this class does not report the raw model-based result directly.
 #' Instead, it also computes a design-based jackknife-Wald test
-#' (\code{compute_jackknife_wald_two_sided_pval()}/
-#' \code{compute_jackknife_wald_confidence_interval()}, which do not assume
+#' (\code{compute_pval()}/\code{compute_ci()} with
+#' \code{procedure = edi_wald(se = edi_jackknife())}, which do not assume
 #' the Poisson mean-variance relationship) and combines the two
 #' conservatively: p-values report \eqn{\max} of the model-based and
 #' design-based p-values, and confidence intervals report the \emph{union} of
@@ -49,16 +49,15 @@ edi_poisson_warm_start_on_boundary = function(start) {
 #' This combination applies to the asymptotic likelihood methods and
 #' likelihood-ratio bootstrap calibration. The Bartlett-corrected
 #' likelihood-ratio test is the exception: \code{"lik_ratio_bartlett_approx"}
-#' (and \code{compute_lik_ratio_bartlett_approx_confidence_interval()} /
-#' \code{compute_lik_ratio_bartlett_approx_two_sided_pval()} and the
-#' best-available \code{compute_lik_ratio_bartlett_*()} pair) is the model-only
+#' (in both \code{compute_ci()} and \code{compute_pval()}, as is the
+#' best-available \code{"lik_ratio_bartlett"} test) is the model-only
 #' Bartlett-corrected test, so its interval can be narrower than the
 #' design-conservative \code{"lik_ratio"} one; its design-conservative version is
 #' the separate testing type \code{"lik_ratio_bartlett_approx_design_conservative"}
 #' (the larger of the model-only Bartlett p-value and the design jackknife-Wald
 #' p-value, the union of the two intervals). Before EDI 1.0.6,
 #' \code{"lik_ratio_bartlett_approx"} itself returned the design-conservative
-#' result (v1.0.6-TODO-380).
+#' result.
 #' Generic estimate-resampling intervals (Bayesian bootstrap, ordinary
 #' bootstrap, and the direct parametric-bootstrap estimate interval) retain
 #' their standard component definitions and are not unioned with a second
@@ -85,11 +84,11 @@ edi_poisson_warm_start_on_boundary = function(start) {
 #' \code{\link[EDI:DesignSeqOneByOneSPBR]{DesignSeqOneByOneSPBR}} and current
 #' \code{DesignSeqOneByOneRandomBlockSize} objects the automatic unit is the permuted
 #' block, or this same within-stratum jackknife when any stratum has fewer than 10
-#' permuted blocks (v1.0.6-TODO-270), so no fallback is needed there.
+#' permuted blocks, so no fallback is needed there.
 #'
 #' \strong{Estimand.} Composes
 #' \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}}
-#' (\code{set_estimand()}/\code{get_estimand()}/\code{get_supported_estimands()}).
+#' (the verbs' \code{estimand} argument, \code{attr(result, "estimand")} and \code{get_supported_estimands()}).
 #' Under the default \code{estimand = "conditional"}, \eqn{\hat\beta_T} is the
 #' log-rate-ratio above. Under \code{estimand = "marginal_mean_diff"}, the
 #' reported quantity is instead the g-computation marginal rate difference
@@ -148,17 +147,16 @@ edi_poisson_warm_start_on_boundary = function(start) {
 #' }
 #' \donttest{
 #' inf$set_seed(1)
-#' inf$compute_lik_ratio_bootstrap_two_sided_pval(delta = 0, B = 9, show_progress = FALSE)
+#' inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = 9))
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @section Subsampling and m-out-of-n:
-#' (v1.0.6-TODO-230.) At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
+#' At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
 #' \emph{degenerate}: a treatment arm whose counts are all zero. Its log rate ratio then sits where the fitter stopped (about \eqn{\pm 20}),
 #' not in the sampling law the pivot estimates, so the draw is \code{NaN} in
-#' \code{approximate_subsampling_distribution_beta_hat_T()} and
-#' \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()} (also with \code{debug = TRUE})
-#' and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8, user-settable since
-#' v1.0.6-TODO-269) of the \code{B} draws are usable (degenerate and failed draws both count against
+#' the \code{resampled_draws()} of the \code{edi_subsampling()} and
+#' \code{edi_bootstrap(m = "auto")} procedures
+#' and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8) of the \code{B} draws are usable (degenerate and failed draws both count against
 #' it), the subsampling / m-out-of-n p-value or interval is \code{NA} with reason
 #' \code{"subsampling_too_few_usable_draws_fraction"} or \code{"m_out_of_n_too_few_usable_draws_fraction"}
 #' and one \code{edi_procedure_na_warning}. The p-value is symmetric: the share of usable pivot draws
@@ -168,6 +166,30 @@ edi_poisson_warm_start_on_boundary = function(start) {
 #' toward the observed effect and the equal-tailed rule doubles the heavy tail. The interval is the basic
 #' (equal-tailed) one. Null size at \eqn{n = 80} (200 data sets, \code{B = 199}, nominal 0.05, before and
 #' after): Wald 0.020; subsampling 0.010 to 0.005, m-out-of-n 0.000 to 0.010; 0.5\% of data sets are \code{NA} by the 80\% rule. The ordinary bootstrap is the better resampling method for this estimand.
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
+#' \mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
+#' This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
+#' multiplicative shift, so with many zeros it is a poor model of a rate change. Transformed responses are
+#' refused.
+#' Here \eqn{r_i = y_i - \hat\mu_i}, the residuals of the Poisson fit of
+#' \eqn{Y} on the intercept and covariates; the same for the marginal estimands
+#' (at \eqn{\beta_T = 0} their gradient points along \eqn{\beta_T}).
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' interval is for the log rate ratio \eqn{\delta} and is approximate, as the null is (through the rounding the
+#' p-value is a step function of \eqn{\delta}).
 #' @eval rd_small_sample_section("InferenceCountPoisson")
 #' @export
 InferenceCountPoisson = define_inference_class(
@@ -185,18 +207,29 @@ InferenceCountPoisson = define_inference_class(
 	metadata = list(likelihood_tier = "full", response_types = "count"),
 	overrides = list(
 		public = c(
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_wald_confidence_interval", "compute_wald_two_sided_pval",
-			"compute_score_confidence_interval", "compute_score_two_sided_pval",
-			"compute_lik_ratio_confidence_interval", "compute_lik_ratio_two_sided_pval",
-			"compute_lik_ratio_bartlett_approx_confidence_interval", "compute_lik_ratio_bartlett_approx_two_sided_pval",
-			"compute_lik_ratio_bartlett_confidence_interval", "compute_lik_ratio_bartlett_two_sided_pval",
-			"compute_gradient_confidence_interval", "compute_gradient_two_sided_pval",
-			"compute_lik_ratio_bootstrap_two_sided_pval", "compute_lik_ratio_bootstrap_confidence_interval",
-			"compute_rand_two_sided_pval", "get_supported_testing_types", "set_testing_type", "compute_estimate",
+			"compute_estimate",
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_wald_two_sided_pval_private",
+			"compute_score_two_sided_pval_private",
+			"compute_lik_ratio_two_sided_pval_private",
+			"compute_lik_ratio_bartlett_approx_two_sided_pval_private",
+			"compute_lik_ratio_bartlett_two_sided_pval_private",
+			"compute_gradient_two_sided_pval_private",
+			"compute_lik_ratio_bootstrap_confidence_interval_private",
+			"get_supported_testing_types_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_wald_confidence_interval_private",
+			"compute_score_confidence_interval_private",
+			"compute_lik_ratio_confidence_interval_private",
+			"compute_lik_ratio_bartlett_approx_confidence_interval_private",
+			"compute_lik_ratio_bartlett_confidence_interval_private",
+			"compute_gradient_confidence_interval_private",
+			"compute_lik_ratio_bootstrap_two_sided_pval_private",
+			"compute_rand_two_sided_pval_private",
+			"check_testing_type_private",
 			"cached_mod", "supports_lik_ratio_param_bootstrap", "supports_likelihood_tests",
 			"simulate_under_lik_null", "get_likelihood_test_spec",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
@@ -229,10 +262,8 @@ InferenceCountPoisson = define_inference_class(
 		#' @param verbose               Whether to print progress messages.
 		#' @param harden                Whether to apply robustness measures.
 		#' @param smart_cold_start_default Whether to use smart cold start values by default.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE){
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "count")
-			}
 			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
@@ -241,8 +272,8 @@ InferenceCountPoisson = define_inference_class(
 		#' @description Fits the Poisson regression model by maximum likelihood.
 		#'   Under the default \code{estimand = "conditional"}, returns
 		#'   \eqn{\hat\beta_T}, the treatment log-rate-ratio. Under
-		#'   \code{estimand = "marginal_mean_diff"}/\code{"marginal_ratio"} (set
-		#'   via \code{set_estimand()}), returns the g-computation marginal
+		#'   \code{estimand = "marginal_mean_diff"}/\code{"marginal_ratio"} (given by
+		#'   the call's \code{estimand} argument), returns the g-computation marginal
 		#'   rate difference/log-rate-ratio instead — see the "Estimand"
 		#'   paragraph of the class description for the formula. The underlying model fit is
 		#'   identical either way (a pure post-fit transform of the same
@@ -250,9 +281,15 @@ InferenceCountPoisson = define_inference_class(
 		#' @param estimate_only If TRUE, skip standard-error computation and
 		#'   cache only the point estimate; used by randomization and
 		#'   bootstrap resampling paths.
+		#' @return The treatment-effect point estimate, a numeric scalar: the conditional log rate ratio
+		#'   \eqn{\hat\beta_T} by default, or the g-computation marginal rate difference or log rate ratio
+		#'   when the call's \code{estimand} argument selects a marginal estimand. \code{NA_real_} when the model
+		#'   cannot be fit. The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
-			estimand = self$get_estimand()
+			estimand = edi_effective_estimand(private)
 			if (estimand %in% c("marginal_mean_diff", "marginal_ratio")) {
 				return(private$compute_marginal_estimand_estimate(estimand, estimate_only = estimate_only))
 			}
@@ -279,284 +316,6 @@ InferenceCountPoisson = define_inference_class(
 			}
 			private$cached_values$beta_hat_T
 		},
-		#' @description Design-conservative confidence interval for \eqn{\beta_T}
-		#'   using whichever test type is configured
-		#'   (\code{private$testing_type}: \code{"wald"}, \code{"score"},
-		#'   \code{"gradient"}, \code{"lik_ratio"}, or
-		#'   \code{"lik_ratio_bartlett_approx_design_conservative"}; the model-only
-		#'   \code{"lik_ratio_bartlett_approx"} is not combined); see
-		#'   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
-		#'   union-with-jackknife-Wald combination rule.
-		#' @param alpha Significance level. Default 0.05.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
-			switch(
-				private$testing_type,
-				wald = self$compute_wald_confidence_interval(alpha = alpha),
-				score = self$compute_score_confidence_interval(alpha = alpha),
-				gradient = self$compute_gradient_confidence_interval(alpha = alpha),
-				lik_ratio = self$compute_lik_ratio_confidence_interval(alpha = alpha),
-				# v1.0.6-TODO-327: listed by get_supported_testing_types() but had no
-				# branch here, so the CI came back NULL. Same public method a direct
-				# call reaches; model-only since v1.0.6-TODO-380.
-				lik_ratio_bartlett_approx = self$compute_lik_ratio_bartlett_approx_confidence_interval(alpha = alpha),
-				# v1.0.6-TODO-380: what "lik_ratio_bartlett_approx" returned before 1.0.6.
-				lik_ratio_bartlett_approx_design_conservative = private$design_conservative_ci(
-					self$compute_lik_ratio_bartlett_approx_confidence_interval(alpha = alpha), alpha = alpha),
-				stop("Unsupported testing_type: ", private$testing_type)
-			)
-		},
-		#' @description Design-conservative two-sided p-value for \eqn{H_0: \beta_T =
-		#'   \code{delta}} using whichever test type is configured
-		#'   (\code{private$testing_type}); see
-		#'   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
-		#'   max-with-jackknife-Wald combination rule.
-		#' @param delta Null treatment effect. Default 0.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
-			switch(
-				private$testing_type,
-				wald = self$compute_wald_two_sided_pval(delta = delta),
-				score = self$compute_score_two_sided_pval(delta = delta),
-				gradient = self$compute_gradient_two_sided_pval(delta = delta),
-				lik_ratio = self$compute_lik_ratio_two_sided_pval(delta = delta),
-				# v1.0.6-TODO-327: see compute_asymp_confidence_interval().
-				lik_ratio_bartlett_approx = self$compute_lik_ratio_bartlett_approx_two_sided_pval(delta = delta),
-				# v1.0.6-TODO-380: see compute_asymp_confidence_interval().
-				lik_ratio_bartlett_approx_design_conservative = private$design_conservative_pval(
-					self$compute_lik_ratio_bartlett_approx_two_sided_pval(delta = delta), delta = delta),
-				stop("Unsupported testing_type: ", private$testing_type)
-			)
-		},
-		#' @description Wald confidence interval for \eqn{\beta_T} using the fitted
-		#'   Poisson model's Fisher-information-based standard error, unioned with
-		#'   the design-based jackknife-Wald interval; see
-		#'   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
-		#'   combination rule and \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}
-		#'   for the underlying Wald contract.
-		#' @param alpha Significance level. Default 0.05.
-		compute_wald_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
-			ci_model = private$compute_wald_confidence_interval_impl(alpha)
-			private$design_conservative_ci(ci_model, alpha = alpha)
-		},
-		#' @description Wald test of \eqn{H_0: \beta_T = \code{delta}} using the
-		#'   fitted Poisson model's Fisher-information-based standard error, taking
-		#'   the max with the design-based jackknife-Wald p-value; see
-		#'   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
-		#'   combination rule.
-		#' @param delta Null treatment effect. Default 0.
-		compute_wald_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
-			p_model = private$compute_wald_two_sided_pval_impl(delta)
-			private$design_conservative_pval(p_model, delta = delta)
-		},
-		#' @description Score-test confidence interval for \eqn{\beta_T} (inverting
-		#'   the Poisson score test at each candidate null, no full re-fit needed at
-		#'   the observed information), unioned with the design-based jackknife-Wald
-		#'   interval; see \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}}
-		#'   for the combination rule. The score test uses the configured information
-		#'   preference (\code{"fisher"} by default, identical to the observed
-		#'   information for the canonical log link); Wald inference always uses
-		#'   the observed information.
-		#' @param alpha Significance level. Default 0.05.
-		compute_score_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
-			ci_model = private$compute_score_confidence_interval_impl(alpha)
-			private$design_conservative_ci(ci_model, alpha = alpha)
-		},
-		#' @description Score test of \eqn{H_0: \beta_T = \code{delta}}, taking the
-		#'   max with the design-based jackknife-Wald p-value; see
-		#'   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
-		#'   combination rule.
-		#' @param delta Null treatment effect. Default 0.
-		compute_score_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
-			p_model = private$compute_score_two_sided_pval_impl(delta)
-			private$design_conservative_pval(p_model, delta = delta)
-		},
-		#' @description Likelihood-ratio-test confidence interval for \eqn{\beta_T}
-		#'   (test inversion, requiring a null refit at each candidate value),
-		#'   unioned with the design-based jackknife-Wald interval; see
-		#'   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
-		#'   combination rule.
-		#' @param alpha Significance level. Default 0.05.
-		compute_lik_ratio_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
-			ci_model = private$compute_lik_ratio_confidence_interval_impl(alpha)
-			private$design_conservative_ci(ci_model, alpha = alpha)
-		},
-		#' @description Likelihood-ratio test of \eqn{H_0: \beta_T = \code{delta}},
-		#'   taking the max with the design-based jackknife-Wald p-value; see
-		#'   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
-		#'   combination rule.
-		#' @param delta Null treatment effect. Default 0.
-		compute_lik_ratio_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
-			p_model = private$compute_lik_ratio_two_sided_pval_impl(delta)
-			private$design_conservative_pval(p_model, delta = delta)
-		},
-		#' @description Approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio
-		#'   confidence interval: the model-only test, not unioned with the
-		#'   design-based jackknife-Wald interval (v1.0.6-TODO-380; it was unioned
-		#'   before EDI 1.0.6). For the union use
-		#'   \code{set_testing_type("lik_ratio_bartlett_approx_design_conservative")}
-		#'   and \code{compute_asymp_confidence_interval()}.
-		#' @param alpha Significance level. Default 0.05.
-		#' @param B Number of Monte-Carlo replicates used for the Bartlett factor.
-		compute_lik_ratio_bartlett_approx_confidence_interval = function(alpha = 0.05, B = 99){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
-			private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha, B = B)
-		},
-		#' @description Approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio
-		#'   p-value: the model-only test, not combined with the design-based
-		#'   jackknife-Wald p-value (v1.0.6-TODO-380). For the larger of the two use
-		#'   \code{set_testing_type("lik_ratio_bartlett_approx_design_conservative")}
-		#'   and \code{compute_asymp_two_sided_pval()}.
-		#' @param delta Null treatment effect. Default 0.
-		#' @param B Number of Monte-Carlo replicates used for the Bartlett factor.
-		compute_lik_ratio_bartlett_approx_two_sided_pval = function(delta = 0, B = 99){
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
-			private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta, B = B)
-		},
-		#' @description Best-available Bartlett-corrected likelihood-ratio confidence
-		#'   interval (the approximate correction for this class): model-only, like
-		#'   \code{compute_lik_ratio_bartlett_approx_confidence_interval()}
-		#'   (v1.0.6-TODO-380).
-		#' @param alpha Significance level. Default 0.05.
-		#' @param B Number of Monte-Carlo replicates when the approximate correction is used.
-		compute_lik_ratio_bartlett_confidence_interval = function(alpha = 0.05, B = 99){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
-			private$compute_lik_ratio_bartlett_confidence_interval_impl(alpha, B = B, B_missing = missing(B))
-		},
-		#' @description Best-available Bartlett-corrected likelihood-ratio p-value:
-		#'   model-only, like \code{compute_lik_ratio_bartlett_approx_two_sided_pval()}
-		#'   (v1.0.6-TODO-380).
-		#' @param delta Null treatment effect. Default 0.
-		#' @param B Number of Monte-Carlo replicates when the approximate correction is used.
-		compute_lik_ratio_bartlett_two_sided_pval = function(delta = 0, B = 99){
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
-			private$compute_lik_ratio_bartlett_two_sided_pval_impl(delta, B = B, B_missing = missing(B))
-		},
-		#' @description Gradient-test confidence interval for \eqn{\beta_T} (a
-		#'   score-test variant using the observed rather than expected
-		#'   information), unioned with the design-based jackknife-Wald interval;
-		#'   see \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for
-		#'   the combination rule.
-		#' @param alpha Significance level. Default 0.05.
-		compute_gradient_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
-			ci_model = private$compute_gradient_confidence_interval_impl(alpha)
-			private$design_conservative_ci(ci_model, alpha = alpha)
-		},
-		#' @description Gradient test of \eqn{H_0: \beta_T = \code{delta}}, taking
-		#'   the max with the design-based jackknife-Wald p-value; see
-		#'   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
-		#'   combination rule.
-		#' @param delta Null treatment effect. Default 0.
-		compute_gradient_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
-			p_model = private$compute_gradient_two_sided_pval_impl(delta)
-			private$design_conservative_pval(p_model, delta = delta)
-		},
-		#' @description Parametric-likelihood-bootstrap-calibrated likelihood-ratio
-		#'   test of \eqn{H_0: \beta_T = \code{delta}} (simulating new Poisson
-		#'   responses from the null-constrained fit to calibrate the LR statistic's
-		#'   null distribution), taking the max with the design-based jackknife-Wald
-		#'   p-value; see \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}}
-		#'   for the combination rule.
-		#' @param delta Null treatment effect. Default 0.
-		#' @param B Number of bootstrap replicates. Default 199. The smallest
-		#'   attainable bootstrap p-value is \eqn{2 / (B + 1)}.
-		#' @param show_progress Whether to show progress.
-		#' @param min_number_usable_samples Minimum usable bootstrap samples.
-		#' @param max_attempts_per_replicate Maximum attempts per replicate.
-		compute_lik_ratio_bootstrap_two_sided_pval = function(delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L){
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
-			# Hold the model p-value's NA warning (v1.0.6-TODO-207): it is shown only when the
-			# design-based fallback is NA too.
-			held = edi_hold_procedure_na_warnings(private$param_boot_compute_lik_ratio_bootstrap_two_sided_pval(
-				delta = delta,
-				B = B,
-				show_progress = show_progress,
-				min_number_usable_samples = min_number_usable_samples,
-				max_attempts_per_replicate = max_attempts_per_replicate
-			))
-			p = private$design_conservative_pval(held$value, delta = delta)
-			if (!is.finite(p)) edi_resignal_warnings(held$warnings)
-			p
-		},
-		#' @description Parametric-likelihood-bootstrap-calibrated likelihood-ratio
-		#'   confidence interval for \eqn{\beta_T} (test inversion using the
-		#'   bootstrap-calibrated null distribution), unioned with the design-based
-		#'   jackknife-Wald interval; see
-		#'   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
-		#'   combination rule.
-		#' @param alpha Significance level. Default 0.05.
-		#' @param B Number of bootstrap replicates. Default 199. The smallest
-		#'   attainable bootstrap p-value is \eqn{2 / (B + 1)}, so \code{B} must be
-		#'   at least \eqn{2/\alpha - 1} (39 for \code{alpha = 0.05}); smaller
-		#'   values error.
-		#' @param show_progress Whether to show progress.
-		#' @param min_number_usable_samples Minimum usable bootstrap samples.
-		#' @param max_attempts_per_replicate Maximum attempts per replicate.
-		#' @param root_tolerance Root tolerance.
-		#' @param max_root_iterations Maximum root iterations.
-		compute_lik_ratio_bootstrap_confidence_interval = function(alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L, root_tolerance = NULL, max_root_iterations = 8L){
-			# B too small for alpha errors up front (v1.0.6-TODO-210), before the design-based fallback.
-			edi_assert_lik_ratio_bootstrap_ci_B(B, alpha)
-			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
-			# Hold the model interval's NA warning (v1.0.6-TODO-207): it is shown only when the
-			# design-based fallback leaves the interval NA too.
-			held = edi_hold_procedure_na_warnings(private$param_boot_compute_lik_ratio_bootstrap_confidence_interval(
-				alpha = alpha,
-				B = B,
-				show_progress = show_progress,
-				min_number_usable_samples = min_number_usable_samples,
-				max_attempts_per_replicate = max_attempts_per_replicate,
-				root_tolerance = root_tolerance,
-				max_root_iterations = max_root_iterations
-			))
-			ci = private$design_conservative_ci(held$value, alpha = alpha)
-			if (!all(is.finite(ci))) edi_resignal_warnings(held$warnings)
-			ci
-		},
 		#' @description Refits the Poisson model with subject/block-level weights
 		#'   applied to the fitting log-likelihood (Bayesian-bootstrap or
 		#'   nonparametric-bootstrap draw weights, expanded to row level via
@@ -570,6 +329,7 @@ InferenceCountPoisson = define_inference_class(
 		#'   estimand-aware).
 		#' @param subject_or_block_weights Row weights for the bootstrap sample.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			X_data = private$get_X()
@@ -624,7 +384,11 @@ InferenceCountPoisson = define_inference_class(
 		}
 	),
 	private = list(
-		# v1.0.6-TODO-345: never warm-start from a separated fit (see
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-5): the score randomization hook read by
+		# the shared compute_score_rand_pval(). Null fit: Poisson of y on [1 | X] (no treatment column); r_i = y_i -
+		# mu_i (C++ count_null_unit_scores_cpp()). The score is the same for the marginal estimands (single index).
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, "poisson", function() count_rand_score_poisson(private), delta),
+		# v1.0.6-TODO-216: never warm-start from a separated fit (see
 		# edi_poisson_warm_start_on_boundary()).
 		warm_start_on_separation_boundary = function(start) edi_poisson_warm_start_on_boundary(start),
 		cached_mod = NULL,
@@ -650,7 +414,7 @@ InferenceCountPoisson = define_inference_class(
 		# current regardless of call order.
 		get_standard_error = function(){
 			self$compute_estimate(estimate_only = FALSE)
-			if (!identical(self$get_estimand(), "conditional")) {
+			if (!identical(edi_effective_estimand(private), "conditional")) {
 				return(private$cached_values$s_beta_hat_T)
 			}
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
@@ -688,15 +452,15 @@ InferenceCountPoisson = define_inference_class(
 		},
 		# Pinned from InferenceParamBootstrap's own generator: composed
 		# classes have no real super$ chain, so the old ladder's
-		# super$compute_lik_ratio_bootstrap_two_sided_pval()/
+		# super$compute_lik_ratio_bootstrap_two_sided_pval_private()/
 		# _confidence_interval() calls above are replaced with calls to
 		# these -- the real, self-contained implementations from
 		# ParametricLikelihoodBootstrap's source generator, pinned under a
 		# non-colliding private name (same pattern used throughout this
 		# migration for compute_rand_two_sided_pval/compute_bayesian_
 		# bootstrap_two_sided_pval pins).
-		param_boot_compute_lik_ratio_bootstrap_two_sided_pval = InferenceParamBootstrap$public_methods$compute_lik_ratio_bootstrap_two_sided_pval,
-		param_boot_compute_lik_ratio_bootstrap_confidence_interval = InferenceParamBootstrap$public_methods$compute_lik_ratio_bootstrap_confidence_interval,
+		param_boot_compute_lik_ratio_bootstrap_two_sided_pval = InferenceParamBootstrap$private_methods$compute_lik_ratio_bootstrap_two_sided_pval_private,
+		param_boot_compute_lik_ratio_bootstrap_confidence_interval = InferenceParamBootstrap$private_methods$compute_lik_ratio_bootstrap_confidence_interval_private,
 		best_X_colnames = NULL,
 		poisson_X_full_cache = NULL,
 		poisson_w_cache = NULL,
@@ -704,21 +468,21 @@ InferenceCountPoisson = define_inference_class(
 		get_complexity_tier = function() "medium",
 		# v1.1.0-TODO-218: the design-based half of the design-conservative rule. The automatic jackknife is
 		# tried first. On a blocking design whose automatic deletion unit is still the whole block (= stratum;
-		# every blocking design except DesignFixedBlocking and DesignSeqOneByOneSPBR, which v1.0.6-TODO-4 moved
+		# every blocking design except DesignFixedBlocking and DesignSeqOneByOneSPBR, which v1.0.6-TODO-1 moved
 		# to within-stratum units), that jackknife is NA with fewer than EDI_JACKKNIFE_MIN_DELETION_UNITS
-		# blocks (v1.0.6-TODO-135). Without a fallback the class then reported the raw Poisson test alone,
+		# blocks (v1.0.6-TODO-89). Without a fallback the class then reported the raw Poisson test alone,
 		# which is anti-conservative under overdispersion (calibration: size 0.08-0.19 with ~1 on
 		# DesignSeqOneByOneRandomBlockSize with 4 strata). The fallback is the stratified delete-1 ("JKn")
 		# jackknife, unit = "observation_within_block" (Wolter 2007, Sec. 4.5; see InferenceJackknife), the
 		# same estimator DesignFixedBlocking uses automatically: strata are fixed by the design, so one subject
 		# at a time is deleted and only the within-stratum spread enters the variance.
-		# Since v1.0.6-TODO-231 / v1.0.6-TODO-270 SPBR and RandomBlockSize resolve "auto" to "permuted_block"
+		# Since v1.0.6-TODO-165 / v1.0.7-TODO-122 SPBR and RandomBlockSize resolve "auto" to "permuted_block"
 		# or, with fewer than EDI_JACKKNIFE_MIN_PERMUTED_BLOCKS_PER_STRATUM blocks in a stratum, to
 		# "observation_within_block" itself, so the fallback (which needs "block") does not fire on them.
 		design_jackknife_pval = function(delta = 0){
 			jackknife_p = function(unit) tryCatch({
-				# An NA here falls back to the model result, so its v1.0.6-TODO-113 warning is noise.
-				p = suppressWarnings(self$compute_jackknife_wald_two_sided_pval(delta = delta, unit = unit), classes = "edi_procedure_na_warning")
+				# An NA here falls back to the model result, so its v1.0.6-TODO-67 warning is noise.
+				p = suppressWarnings(private$compute_jackknife_wald_two_sided_pval_private(delta = delta, unit = unit), classes = "edi_procedure_na_warning")
 				p = as.numeric(p)[1L]
 				if (is.finite(p) && p >= 0 && p <= 1) p else NA_real_
 			}, error = function(e) {
@@ -731,7 +495,7 @@ InferenceCountPoisson = define_inference_class(
 		},
 		design_jackknife_ci = function(alpha = 0.05){
 			jackknife_ci = function(unit) tryCatch({
-				ci = as.numeric(suppressWarnings(self$compute_jackknife_wald_confidence_interval(alpha = alpha, unit = unit), classes = "edi_procedure_na_warning"))
+				ci = as.numeric(suppressWarnings(private$compute_jackknife_wald_confidence_interval_private(alpha = alpha, unit = unit), classes = "edi_procedure_na_warning"))
 				if (length(ci) >= 2L && all(is.finite(ci[1:2])) && ci[1L] <= ci[2L]) ci[1:2] else c(NA_real_, NA_real_)
 			}, error = function(e) {
 				if (private$is_resampling_control_condition(e)) stop(e)
@@ -748,7 +512,7 @@ InferenceCountPoisson = define_inference_class(
 			isTRUE(des$is_blocking_design()) && identical(private$resolve_jackknife_unit("auto"), "block") &&
 				length(unique(stats::na.omit(des$get_block_ids()))) >= 2L
 		},
-		# v1.0.6-TODO-380: the base set plus the design-conservative Bartlett option
+		# v1.0.6-TODO-225: the base set plus the design-conservative Bartlett option
 		# (get_supported_testing_types_with_bartlett() appends "lik_ratio_bartlett_approx").
 		get_supported_testing_types_impl = function(){
 			types = if (isTRUE(private$supports_likelihood_tests())) c("wald", "score", "gradient", "lik_ratio") else "wald"
@@ -767,7 +531,7 @@ InferenceCountPoisson = define_inference_class(
 		},
 		design_conservative_ci = function(model_ci, alpha = 0.05){
 			model_ci = as.numeric(model_ci)
-			if (length(model_ci) < 2L) model_ci = c(NA_real_, NA_real_)
+			if (length(model_ci) < 2L) model_ci = edi_na_ci(alpha)
 			model_ci = model_ci[1:2]
 			design_ci = private$design_jackknife_ci(alpha = alpha)
 			ci = if (all(is.finite(model_ci)) && all(is.finite(design_ci))) {
@@ -777,9 +541,9 @@ InferenceCountPoisson = define_inference_class(
 			} else if (all(is.finite(design_ci))) {
 				design_ci
 			} else {
-				c(NA_real_, NA_real_)
+				edi_na_ci(alpha)
 			}
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
@@ -814,9 +578,9 @@ InferenceCountPoisson = define_inference_class(
 				return(NA_real_)
 			}
 			private$set_fit_warm_start(res$b, "beta", fisher = res$XtWX)
-			# v1.0.6-TODO-189: under a marginal estimand return the g-computed
+			# v1.0.6-TODO-135: under a marginal estimand return the g-computed
 			# functional, the scale compute_estimate() and the reused worker use.
-			estimand = self$get_estimand()
+			estimand = edi_effective_estimand(private)
 			if (identical(estimand, "conditional")) return(as.numeric(res$b[2]))
 			edi_rand_statistic_marginal_point(function() private$poisson_marginal_functional(as.numeric(res$b), X, estimand))
 		},
@@ -923,6 +687,13 @@ InferenceCountPoisson = define_inference_class(
 				}
 			)
 		},
+		# v1.1.0-TODO-294 TODO-4: the fit behind edi_wald(se = <"classical", HC, CR>): its C++ sandwich_parts and the
+		# treatment column, for the C++ sandwich engine (edi_unified_wald_glm_sandwich_fit(), helper_robust_sandwich.R).
+		# "classical" is the class's own model-based SE.
+		wald_glm_parts = function(){
+			private$shared(estimate_only = FALSE)
+			edi_wald_glm_parts_from_mod(private, private$cached_mod, classical_variance = edi_wald_glm_class_variance(private))
+		},
 		generate_mod = function(estimate_only = FALSE){
 			X_data = private$get_X()
 			if (is.null(private$poisson_X_full_cache) ||
@@ -937,7 +708,7 @@ InferenceCountPoisson = define_inference_class(
 				private$poisson_X_cov_cache = X_data
 			}
 			X_full = private$poisson_X_full_cache
-			
+
 			if (!private$harden) {
 				ws_args = private$get_backend_warm_start_args(ncol(X_full))
 				if (estimate_only) {
@@ -974,7 +745,7 @@ InferenceCountPoisson = define_inference_class(
 				res$vcov = if (!is.null(info_mat)) tryCatch(solve(info_mat), error = function(e) NULL) else NULL
 				return(res)
 			}
-			
+
 			attempt = private$fit_with_hardened_qr_column_dropping(
 				X_full = X_full,
 				required_cols = 2L,
@@ -1005,15 +776,19 @@ InferenceCountPoisson = define_inference_class(
 				},
 				fit_ok = function(mod, X_fit, keep){
 					if (is.null(mod)) return(FALSE)
-					j_treat = mod$j_treat
-					if (is.null(mod) || length(mod$b) < j_treat || !is.finite(mod$b[j_treat])) return(FALSE)
-					# v1.0.6-TODO-394: an unconverged IRLS fit (e.g. stuck at the zero start for
+					if (!fit_has_finite_treatment_coefficient(mod)) return(FALSE)
+					# v1.0.6-TODO-199: an unconverged IRLS fit (e.g. stuck at the zero start for
 					# large counts) is not an estimate.
 					if (isFALSE(mod$converged)) return(FALSE)
 					if (estimate_only) return(TRUE)
 					is.finite(mod$ssq_b_j) && mod$ssq_b_j > 0
 				}
 			)
+			# Keep a converged point estimate if the suitability check failed only on variance.
+			if (isFALSE(attempt$fit_accepted) && !is.null(attempt$fit) && (!fit_has_finite_treatment_coefficient(attempt$fit) || isFALSE(attempt$fit$converged))) {
+				private$cache_nonestimable_estimate("poisson_irls_fit_unusable")
+				attempt["fit"] = list(NULL)
+			}
 			if (!is.null(attempt$fit)){
 				private$best_X_colnames = setdiff(colnames(attempt$X), c("(Intercept)", "treatment"))
 				private$cached_values$likelihood_test_context = list(
@@ -1035,6 +810,289 @@ InferenceCountPoisson = define_inference_class(
 				private$cached_values$likelihood_test_context = NULL
 			}
 			attempt$fit
+		},
+		# @description Design-conservative confidence interval for \eqn{\beta_T}
+		#   using whichever test type is configured
+		#   (\code{edi_call_testing_type(private)}: \code{"wald"}, \code{"score"},
+		#   \code{"gradient"}, \code{"lik_ratio"}, or
+		#   \code{"lik_ratio_bartlett_approx_design_conservative"}; the model-only
+		#   \code{"lik_ratio_bartlett_approx"} is not combined); see
+		#   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
+		#   union-with-jackknife-Wald combination rule.
+		# @param alpha Significance level. Default 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
+			switch(
+				edi_call_testing_type(private),
+				wald = private$compute_wald_confidence_interval_private(alpha = alpha),
+				score = private$compute_score_confidence_interval_private(alpha = alpha),
+				gradient = private$compute_gradient_confidence_interval_private(alpha = alpha),
+				lik_ratio = private$compute_lik_ratio_confidence_interval_private(alpha = alpha),
+				# v1.0.6-TODO-208: listed by get_supported_testing_types() but had no
+				# branch here, so the CI came back NULL. Same public method a direct
+				# call reaches; model-only since v1.0.6-TODO-225.
+				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_private(alpha = alpha),
+				# v1.0.6-TODO-225: what "lik_ratio_bartlett_approx" returned before 1.0.6.
+				lik_ratio_bartlett_approx_design_conservative = private$design_conservative_ci(
+					private$compute_lik_ratio_bartlett_approx_confidence_interval_private(alpha = alpha), alpha = alpha),
+				stop("Unsupported testing_type: ", edi_call_testing_type(private))
+			)
+		},
+		# @description Design-conservative two-sided p-value for \eqn{H_0: \beta_T =
+		#   \code{delta}} using whichever test type is configured
+		#   (\code{edi_call_testing_type(private)}); see
+		#   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
+		#   max-with-jackknife-Wald combination rule.
+		# @param delta Null treatment effect. Default 0.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
+			switch(
+				edi_call_testing_type(private),
+				wald = private$compute_wald_two_sided_pval_private(delta = delta),
+				score = private$compute_score_two_sided_pval_private(delta = delta),
+				gradient = private$compute_gradient_two_sided_pval_private(delta = delta),
+				lik_ratio = private$compute_lik_ratio_two_sided_pval_private(delta = delta),
+				# v1.0.6-TODO-208: see compute_asymp_confidence_interval().
+				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_private(delta = delta),
+				# v1.0.6-TODO-225: see compute_asymp_confidence_interval().
+				lik_ratio_bartlett_approx_design_conservative = private$design_conservative_pval(
+					private$compute_lik_ratio_bartlett_approx_two_sided_pval_private(delta = delta), delta = delta),
+				stop("Unsupported testing_type: ", edi_call_testing_type(private))
+			)
+		},
+		# @description Wald confidence interval for \eqn{\beta_T} using the fitted
+		#   Poisson model's Fisher-information-based standard error, unioned with
+		#   the design-based jackknife-Wald interval; see
+		#   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
+		#   combination rule and \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}
+		#   for the underlying Wald contract.
+		# @param alpha Significance level. Default 0.05.
+		# @template return-asymp-confidence-interval
+		compute_wald_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
+			count_design_conservative_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha))
+		},
+		# @description Wald test of \eqn{H_0: \beta_T = \code{delta}} using the
+		#   fitted Poisson model's Fisher-information-based standard error, taking
+		#   the max with the design-based jackknife-Wald p-value; see
+		#   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
+		#   combination rule.
+		# @param delta Null treatment effect. Default 0.
+		# @template return-asymp-two-sided-pval
+		compute_wald_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
+			count_design_conservative_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta))
+		},
+		# @description Score-test confidence interval for \eqn{\beta_T} (inverting
+		#   the Poisson score test at each candidate null, no full re-fit needed at
+		#   the observed information), unioned with the design-based jackknife-Wald
+		#   interval; see \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}}
+		#   for the combination rule. The score test uses the configured information
+		#   preference (\code{"fisher"} by default, identical to the observed
+		#   information for the canonical log link); Wald inference always uses
+		#   the observed information.
+		# @param alpha Significance level. Default 0.05.
+		# @template return-asymp-confidence-interval
+		compute_score_confidence_interval_private = function(alpha = 0.05){
+			count_design_conservative_ci(private, alpha, private$compute_score_confidence_interval_impl(alpha))
+		},
+		# @description Score test of \eqn{H_0: \beta_T = \code{delta}}, taking the
+		#   max with the design-based jackknife-Wald p-value; see
+		#   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
+		#   combination rule.
+		# @param delta Null treatment effect. Default 0.
+		# @template return-asymp-two-sided-pval
+		compute_score_two_sided_pval_private = function(delta = 0){
+			count_design_conservative_pval(private, delta, private$compute_score_two_sided_pval_impl(delta))
+		},
+		# @description Likelihood-ratio-test confidence interval for \eqn{\beta_T}
+		#   (test inversion, requiring a null refit at each candidate value),
+		#   unioned with the design-based jackknife-Wald interval; see
+		#   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
+		#   combination rule.
+		# @param alpha Significance level. Default 0.05.
+		# @template return-asymp-confidence-interval
+		compute_lik_ratio_confidence_interval_private = function(alpha = 0.05){
+			count_design_conservative_ci(private, alpha, private$compute_lik_ratio_confidence_interval_impl(alpha))
+		},
+		# @description Likelihood-ratio test of \eqn{H_0: \beta_T = \code{delta}},
+		#   taking the max with the design-based jackknife-Wald p-value; see
+		#   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
+		#   combination rule.
+		# @param delta Null treatment effect. Default 0.
+		# @template return-asymp-two-sided-pval
+		compute_lik_ratio_two_sided_pval_private = function(delta = 0){
+			count_design_conservative_pval(private, delta, private$compute_lik_ratio_two_sided_pval_impl(delta))
+		},
+		# @description Approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio
+		#   confidence interval: the model-only test, not unioned with the
+		#   design-based jackknife-Wald interval (it was unioned
+		#   before EDI 1.0.6). For the union use
+		#   \code{set_testing_type("lik_ratio_bartlett_approx_design_conservative")}
+		#   and \code{compute_asymp_confidence_interval()}.
+		# @param alpha Significance level. Default 0.05.
+		# @param B Number of Monte-Carlo replicates used for the Bartlett factor.
+		# @template return-asymp-confidence-interval
+		compute_lik_ratio_bartlett_approx_confidence_interval_private = function(alpha = 0.05, B = 99){
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
+			edi_name_ci(private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha, B = B), alpha)
+		},
+		# @description Approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio
+		#   p-value: the model-only test, not combined with the design-based
+		#   jackknife-Wald p-value. For the larger of the two use
+		#   \code{set_testing_type("lik_ratio_bartlett_approx_design_conservative")}
+		#   and \code{compute_asymp_two_sided_pval()}.
+		# @param delta Null treatment effect. Default 0.
+		# @param B Number of Monte-Carlo replicates used for the Bartlett factor.
+		# @template return-asymp-two-sided-pval
+		compute_lik_ratio_bartlett_approx_two_sided_pval_private = function(delta = 0, B = 99){
+			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
+			private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta, B = B)
+		},
+		# @description Best-available Bartlett-corrected likelihood-ratio confidence
+		#   interval (the approximate correction for this class): model-only, like
+		#   \code{compute_lik_ratio_bartlett_approx_confidence_interval()}
+		#  .
+		# @param alpha Significance level. Default 0.05.
+		# @param B Number of Monte-Carlo replicates when the approximate correction is used.
+		# @template return-asymp-confidence-interval
+		compute_lik_ratio_bartlett_confidence_interval_private = function(alpha = 0.05, B = 99){
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
+			private$compute_lik_ratio_bartlett_confidence_interval_impl(alpha, B = B, B_missing = missing(B))
+		},
+		# @description Best-available Bartlett-corrected likelihood-ratio p-value:
+		#   model-only, like \code{compute_lik_ratio_bartlett_approx_two_sided_pval()}
+		#  .
+		# @param delta Null treatment effect. Default 0.
+		# @param B Number of Monte-Carlo replicates when the approximate correction is used.
+		# @template return-asymp-two-sided-pval
+		compute_lik_ratio_bartlett_two_sided_pval_private = function(delta = 0, B = 99){
+			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
+			private$compute_lik_ratio_bartlett_two_sided_pval_impl(delta, B = B, B_missing = missing(B))
+		},
+		# @description Gradient-test confidence interval for \eqn{\beta_T} (a
+		#   score-test variant using the observed rather than expected
+		#   information), unioned with the design-based jackknife-Wald interval;
+		#   see \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for
+		#   the combination rule.
+		# @param alpha Significance level. Default 0.05.
+		# @template return-asymp-confidence-interval
+		compute_gradient_confidence_interval_private = function(alpha = 0.05){
+			count_design_conservative_ci(private, alpha, private$compute_gradient_confidence_interval_impl(alpha))
+		},
+		# @description Gradient test of \eqn{H_0: \beta_T = \code{delta}}, taking
+		#   the max with the design-based jackknife-Wald p-value; see
+		#   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
+		#   combination rule.
+		# @param delta Null treatment effect. Default 0.
+		# @template return-asymp-two-sided-pval
+		compute_gradient_two_sided_pval_private = function(delta = 0){
+			count_design_conservative_pval(private, delta, private$compute_gradient_two_sided_pval_impl(delta))
+		},
+		# @description Parametric-likelihood-bootstrap-calibrated likelihood-ratio
+		#   test of \eqn{H_0: \beta_T = \code{delta}} (simulating new Poisson
+		#   responses from the null-constrained fit to calibrate the LR statistic's
+		#   null distribution), taking the max with the design-based jackknife-Wald
+		#   p-value; see \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}}
+		#   for the combination rule.
+		# @param delta Null treatment effect. Default 0.
+		# @param B Number of bootstrap replicates. Default 199. The smallest
+		#   attainable bootstrap p-value is \eqn{2 / (B + 1)}.
+		# @param show_progress Whether to show progress.
+		# @param min_number_usable_samples Minimum usable bootstrap samples.
+		# @param max_attempts_per_replicate Maximum attempts per replicate.
+		# @template return-asymp-two-sided-pval
+		compute_lik_ratio_bootstrap_two_sided_pval_private = function(delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L){
+			edi_estimate_type_gate(self, private, "likelihood", "compute_lik_ratio_bootstrap_two_sided_pval")
+			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
+			# Hold the model p-value's NA warning (v1.0.6-TODO-148): it is shown only when the
+			# design-based fallback is NA too.
+			held = edi_hold_procedure_na_warnings(private$param_boot_compute_lik_ratio_bootstrap_two_sided_pval(
+				delta = delta,
+				B = B,
+				show_progress = show_progress,
+				min_number_usable_samples = min_number_usable_samples,
+				max_attempts_per_replicate = max_attempts_per_replicate
+			))
+			p = private$design_conservative_pval(held$value, delta = delta)
+			if (!is.finite(p)) edi_resignal_warnings(held$warnings)
+			p
+		},
+		# @description Parametric-likelihood-bootstrap-calibrated likelihood-ratio
+		#   confidence interval for \eqn{\beta_T} (test inversion using the
+		#   bootstrap-calibrated null distribution), unioned with the design-based
+		#   jackknife-Wald interval; see
+		#   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
+		#   combination rule.
+		# @param alpha Significance level. Default 0.05.
+		# @param B Number of bootstrap replicates. Default 199. The smallest
+		#   attainable bootstrap p-value is \eqn{2 / (B + 1)}, so \code{B} must be
+		#   at least \eqn{2/\alpha - 1} (39 for \code{alpha = 0.05}); smaller
+		#   values error.
+		# @param show_progress Whether to show progress.
+		# @param min_number_usable_samples Minimum usable bootstrap samples.
+		# @param max_attempts_per_replicate Maximum attempts per replicate.
+		# @param root_tolerance Root tolerance.
+		# @param max_root_iterations Maximum root iterations.
+		# @template return-asymp-confidence-interval
+		compute_lik_ratio_bootstrap_confidence_interval_private = function(alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L, root_tolerance = NULL, max_root_iterations = 8L){
+			edi_estimate_type_gate(self, private, "likelihood", "compute_lik_ratio_bootstrap_confidence_interval")
+			# B too small for alpha errors up front (v1.0.6-TODO-151), before the design-based fallback.
+			edi_assert_lik_ratio_bootstrap_ci_B(B, alpha)
+			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
+			# Hold the model interval's NA warning (v1.0.6-TODO-148): it is shown only when the
+			# design-based fallback leaves the interval NA too.
+			held = edi_hold_procedure_na_warnings(private$param_boot_compute_lik_ratio_bootstrap_confidence_interval(
+				alpha = alpha,
+				B = B,
+				show_progress = show_progress,
+				min_number_usable_samples = min_number_usable_samples,
+				max_attempts_per_replicate = max_attempts_per_replicate,
+				root_tolerance = root_tolerance,
+				max_root_iterations = max_root_iterations
+			))
+			ci = private$design_conservative_ci(held$value, alpha = alpha)
+			if (!all(is.finite(ci))) edi_resignal_warnings(held$warnings)
+			ci
 		}
 	)
 )
+
+fit_has_finite_treatment_coefficient = function(mod) {
+	j_treat = mod$j_treat
+	length(j_treat) == 1L && isTRUE(j_treat >= 1L && j_treat <= length(mod$b)) && is.finite(mod$b[j_treat])
+}
+
+count_design_conservative_ci = function(private, alpha, model_result) {
+	if (should_run_asserts()) {
+		assert_open_unit_interval(alpha)
+	}
+	if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
+	force(model_result)
+	private$design_conservative_ci(model_result, alpha = alpha)
+}
+
+count_design_conservative_pval = function(private, delta, model_result) {
+	if (should_run_asserts()) {
+		assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+	}
+	if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
+	force(model_result)
+	private$design_conservative_pval(model_result, delta = delta)
+}

@@ -18,7 +18,7 @@ InferenceExtMinimumVolatilitySelector = list(
 			if (should_run_asserts()) {
 				assertIntegerish(size_grid, lower = 1, min.len = 1, any.missing = FALSE)
 				assertFunction(evaluator)
-				assertChoice(objective, c("ci_width", "pval_stability", "estimate_stability", "finite_fraction_penalized_ci_width"))
+				assertChoice(objective, EDI_BOOTSTRAP_FAMILY_VOCABULARY$size_objectives)
 				assertCount(volatility_window, positive = TRUE)
 				assertNumber(min_finite_fraction, lower = 0, upper = 1)
 			}
@@ -39,7 +39,7 @@ InferenceExtMinimumVolatilitySelector = list(
 				res_k = tryCatch(evaluator(size_k), error = function(e) {
 					# Timeouts and other control conditions abort the whole selection instead of
 					# marking this candidate non-estimable (same rule as resampling_error_to_na;
-					# v1.0.6-TODO-196).
+					# v1.0.6-TODO-141).
 					if (private$is_resampling_control_condition(e)) stop(e)
 					list(
 						estimate = NA_real_,

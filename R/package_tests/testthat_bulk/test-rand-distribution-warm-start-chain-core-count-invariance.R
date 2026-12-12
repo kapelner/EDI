@@ -10,7 +10,7 @@
 # Where: R/EDI/R/inference_all_abstract_rand.R:672 (kind: core_count_dependence).
 # On commit 4fc58cd063bc this test failed with: Expected `r1$t0` to be identical to `r2$t0`.
 # Differences: Objects equal but not identical
-# Regression test for v1.0.6-TODO-61 (fixed 2026-11-19; the skip() was removed).
+# Regression test for v1.0.6-TODO-25 (fixed 2026-11-19; the skip() was removed).
 
 test_that("seeded randomization distribution of a warm-started GLM is identical with 1 and 2 cores", {
 		child = function(cores) {
@@ -29,7 +29,7 @@ test_that("seeded randomization distribution of a warm-started GLM is identical 
 			inf$set_seed(3L)
 			set.seed(1000L + cores)
 			invisible(runif(7L * cores))
-			t0 = inf$approximate_randomization_distribution_beta_hat_T(r = 200L, show_progress = FALSE)
+			t0 = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 200L), control = edi_control(show_progress = FALSE)))
 			list(cores = EDI:::get_num_cores(), inf_cores = as.integer(inf$num_cores), t0 = as.numeric(t0))
 		}
 		run = function(cores) callr::r(

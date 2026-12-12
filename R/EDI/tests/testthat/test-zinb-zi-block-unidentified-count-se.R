@@ -37,7 +37,7 @@ test_that("ZINB Wald SE is finite and matches pscl when only the zero-inflation 
 		sm = summary(ref)$coefficients$count
 		expect_lt(abs(est - unname(sm["w", 1])), 0.01 * unname(sm["w", 2]))
 		expect_equal(se, unname(sm["w", 2]), tolerance = 0.05)
-		p = inf$compute_asymp_two_sided_pval()
+		p = inf$compute_pval(procedure = edi_wald())
 		expect_true(is.finite(p) && p > 0 && p <= 1)
 	}
 })

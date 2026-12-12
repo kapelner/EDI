@@ -1,0 +1,9 @@
+# Allowlist for scripts/check_cpp_safety.py (v1.1.0-TODO-275). Columns: file,rule,match,reason.
+# `match` is a substring of the reported text (the source line, or for *-via-call the call chain without
+# its trailing file:line). Every row needs a reason; a row that matches nothing fails the check.
+# r-api-in-omp cannot be allowlisted.
+file,rule,match,reason
+fast_adjacent_category_logit.cpp,throw-via-call,optimize_likelihood() -> normalize_optimizer_algorithm(): `throw`,"Unreachable: the region passes the literal algorithm ""newton_raphson"", which normalize_optimizer_algorithm() accepts (2026-11-29)."
+fast_coxph_regression.cpp,throw-via-call,cox_fit() -> require_length(): `throw`,"Unreachable: the region passes std::nullopt as the warm start, and require_length() checks only a value that is present (2026-11-29)."
+fast_robust_regression.cpp,throw-via-call,fast_robust_regression_internal(): `throw`,"Unreachable: compute_robust_rand_bootstrap_parallel_cpp() validates `method` with Rcpp::stop before the OpenMP region (2026-11-29)."
+fast_stereotype_logit.cpp,throw-via-call,fast_stereotype_logit_internal(): `throw`,"Unreachable: the region passes std::nullopt for every warm start, so the length checks cannot throw (2026-11-29)."

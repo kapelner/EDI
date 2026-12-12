@@ -1,8 +1,30 @@
-.cloglog_full_data_multistart = function(X, y, primary_fit, estimate_only){
+.cloglog_full_data_multistart = function(X, y, primary_fit, estimate_only, optimization_alg = NULL){
 	params = as.numeric(primary_fit$params)
-	n_alpha = length(sort(unique(as.numeric(y)))) - 1L
+	levels = sort(unique(as.numeric(y)))
+	n_alpha = length(levels) - 1L
 	j_treat = n_alpha + 1L
-	primary_nll = suppressWarnings(as.numeric(primary_fit$neg_loglik)[1L])
+	y_index = match(as.numeric(y), levels)
+	fit_nll = function(fit){
+		nll = as.numeric(fit[["neg_loglik"]])[1L]
+		if (is.finite(nll)) return(nll)
+		params = as.numeric(fit[["params"]])
+		if (n_alpha < 1L || length(params) != n_alpha + ncol(X) || any(!is.finite(params))) return(Inf)
+		alpha = params[seq_len(n_alpha)]
+		if (is.unsorted(alpha, strictly = TRUE)) return(Inf)
+		eta = drop(X %*% params[-seq_len(n_alpha)])
+		bounds = c(-Inf, alpha, Inf)
+		# Match the native objective's CDF and category probability floor.
+		cloglog_cdf = function(z) {
+			prob = 1 - exp(-exp(z))
+			prob[which(z < -37)] = 0
+			prob[which(z > 5)] = 1
+			prob
+		}
+		upper = cloglog_cdf(bounds[y_index + 1L] + eta)
+		lower = cloglog_cdf(bounds[y_index] + eta)
+		-sum(log(pmax(upper - lower, 1e-12)))
+	}
+	primary_nll = fit_nll(primary_fit)
 	if (!length(params) || j_treat > length(params) || !is.finite(primary_nll)) return(primary_fit)
 
 	starts = list(
@@ -18,37 +40,43 @@
 			ordinal_fit_scaled(fast_ordinal_cloglog_regression_cpp, linpred_sign = 1,
 				X, y, warm_start_params = start,
 				warm_start_fisher_info = NULL,
-				smart_cold_start = FALSE, estimate_only = TRUE
+				smart_cold_start = FALSE, estimate_only = TRUE, optimization_alg = optimization_alg
 			),
 			error = function(e) NULL
 		)
-		nll = suppressWarnings(as.numeric(candidate$neg_loglik)[1L])
+		nll = fit_nll(candidate)
 		if (!is.null(candidate) && length(candidate$b) && is.finite(candidate$b[1L]) &&
 			is.finite(nll) && nll < best_nll - 1e-6) {
 			best = candidate
+			best$neg_loglik = nll
 			best_nll = nll
 		}
 	}
 	if (is.null(best)) return(primary_fit)
-	if (estimate_only) return(best)
 
+	# The candidate fits stop at the estimate-only kernel's tolerance; the variance refit below
+	# polishes the winner further. Run it in both modes so an estimate-only fit (bootstrap and
+	# jackknife workers) returns the same beta_T as the full fit on the same data (it differed
+	# by about 1e-4 on flat likelihoods). It runs only when a restart beat the primary fit.
 	refit = tryCatch(
 		ordinal_fit_scaled(fast_ordinal_cloglog_regression_with_var_cpp, linpred_sign = 1,
 			X, y, warm_start_params = best$params,
-			warm_start_fisher_info = NULL, smart_cold_start = FALSE
+			warm_start_fisher_info = NULL, smart_cold_start = FALSE, optimization_alg = optimization_alg
 		),
 		error = function(e) NULL
 	)
-	refit_nll = suppressWarnings(as.numeric(refit$neg_loglik)[1L])
-	if (!is.null(refit) && length(refit$b) && is.finite(refit$b[1L]) &&
+	refit_nll = fit_nll(refit)
+	refit_ok = !is.null(refit) && length(refit$b) && is.finite(refit$b[1L]) &&
 		is.finite(refit$ssq_b_j) && refit$ssq_b_j > 0 &&
-		is.finite(refit_nll) && refit_nll < primary_nll - 1e-6) refit else primary_fit
+		is.finite(refit_nll) && refit_nll < primary_nll - 1e-6
+	if (refit_ok) return(refit)
+	if (estimate_only) best else primary_fit
 }
 
 # Interim class (documentation demoted to plain comments): only consumed via
 # inference_component_source_parts() below; the composed class is documented on the
 # final define_inference_class() assignment.
-#' @inheritSection InferenceContinOLS Blocking designs
+# @inheritSection InferenceContinOLS Blocking designs
 InferenceOrdinalCloglogRegr = R6::R6Class("InferenceOrdinalCloglogRegr",
 	lock_objects = FALSE,
 	inherit = InferenceAsympLikStdModCache,
@@ -63,7 +91,6 @@ InferenceOrdinalCloglogRegr = R6::R6Class("InferenceOrdinalCloglogRegr",
 		# @param smart_cold_start_default Whether to use smart cold start values by default.
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "ordinal")
 				assertFormula(model_formula, null.ok = TRUE)
 			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
@@ -85,29 +112,17 @@ InferenceOrdinalCloglogRegr = R6::R6Class("InferenceOrdinalCloglogRegr",
 		# @param estimate_only Accepted for interface compatibility; standard errors
 		#   are never computed for a single bootstrap replicate regardless of this flag.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
-			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
-			X_fit = private$build_design_matrix()
-			if (!is.null(private$best_X_colnames)) {
-				keep = c("treatment", intersect(private$best_X_colnames, colnames(X_fit)))
-				X_fit = X_fit[, keep, drop = FALSE]
-			}
-			fit = weighted_ordinal_bootstrap_surrogate_fit(X_fit, private$y, row_weights, method = "cloglog")
-			if (is.null(fit) || !is.finite(fit$beta_hat)) {
-				private$cached_values$beta_hat_T = NA_real_
-				private$cached_values$s_beta_hat_T = NA_real_
-				private$cached_values$df = NA_real_
-				return(NA_real_)
-			}
-			private$cached_values$beta_hat_T = as.numeric(fit$beta_hat)
-			private$cached_values$s_beta_hat_T = NA_real_
-			private$cached_values$df = NA_real_
-			private$cached_values$full_coefficients = fit$coefficients
-			private$cached_values$summary_table = NULL
-			private$cached_values$beta_hat_T
+			ordinal_surrogate_estimate_with_bootstrap_weights(private, subject_or_block_weights, method = "cloglog")
 		}
 	),
 	private = list(
 		best_X_colnames = NULL,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-6): the score randomization hook read by
+		# the shared compute_score_rand_pval(). Null fit: the cumulative-cloglog model on the w-free covariates (the
+		# kernel's fit polished in C++); r_i = d log P(Y_i = y_i) / d eta_i in the reported direction
+		# (ordinal_null_unit_scores_cpp("cumulative")).
+		rand_score_residuals = function() ordinal_rand_score_cached(private, "cumulative|cloglog",
+			function() ordinal_rand_score_cumulative(private, "cloglog")),
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
 			if (is.null(private$best_X_colnames)){
 				private$shared(estimate_only = TRUE)
@@ -151,6 +166,15 @@ InferenceOrdinalCloglogRegr = R6::R6Class("InferenceOrdinalCloglogRegr",
 		},
 		supports_lik_ratio_param_bootstrap = function(){
 			TRUE
+		},
+		# The parametric-bootstrap estimate / CI / p-value read the treatment
+		# coefficient straight from the kernel's params, whose slopes have the
+		# opposite orientation to compute_estimate() (-b_native). Without this
+		# flip compute_param_bootstrap_estimate() and its CI came back negated
+		# and compute_param_bootstrap_pval(delta) tested -delta (v1.0.7-TODO-216).
+		# Every caller indexes the treatment column, so negating here is enough.
+		extract_param_bootstrap_estimate_coef = function(fit, j, field = NULL){
+			-edi_extract_param_bootstrap_coef(fit, j, field = field)
 		},
 		supports_likelihood_tests = function(){
 			TRUE
@@ -275,8 +299,8 @@ InferenceOrdinalCloglogRegr = R6::R6Class("InferenceOrdinalCloglogRegr",
 					-get_ordinal_cloglog_regression_hessian_cpp(X_fit, y, as.numeric(fit$params))
 				},
 				# Expected information in the solver's native orientation
-				# (eta_sign = +1, as the Hessian above; v1.0.6-TODO-201). The
-				# C++ fit returns only the observed information (v1.0.6-TODO-215).
+				# (eta_sign = +1, as the Hessian above; v1.0.6-TODO-142). The
+				# C++ fit returns only the observed information (v1.0.6-TODO-156).
 				fisher_information = function(fit){
 					ordinal_cumlink_expected_information(X_fit, y, fit$params, "cloglog", eta_sign = 1)
 				},
@@ -287,75 +311,36 @@ InferenceOrdinalCloglogRegr = R6::R6Class("InferenceOrdinalCloglogRegr",
 			)
 		},
 		generate_mod = function(estimate_only = FALSE){
-			X_full = private$build_design_matrix()
-			attempt = private$fit_with_hardened_qr_column_dropping(implicit_intercept = TRUE, 
-				X_full = X_full,
-				required_cols = 1L,
-				fit_fun = function(X_fit){
-					n_params = ncol(X_fit) + length(sort(unique(private$y))) - 1L
-					warm_start_params = private$get_fit_warm_start_for_length("params", n_params)
-					warm_fisher = private$get_fit_warm_start_fisher(n_params)
-					if (estimate_only) {
-						res = ordinal_fit_scaled(fast_ordinal_cloglog_regression_cpp, linpred_sign = 1,
-							X_fit, private$y,
-							warm_start_params = warm_start_params,
-							warm_start_fisher_info = warm_fisher,
-							smart_cold_start = private$smart_cold_start_default,
-							estimate_only = TRUE
-						)
-						if (is.null(res) || length(res) == 0) return(NULL)
-						res = .cloglog_full_data_multistart(X_fit, private$y, res, TRUE)
-						list(b = res$b, ssq_b_j = NA_real_, params = res$params, observed_information = warm_fisher)
-					} else {
-						res = ordinal_fit_scaled(fast_ordinal_cloglog_regression_with_var_cpp, linpred_sign = 1,
-							X_fit, private$y,
-							warm_start_params = warm_start_params,
-							warm_start_fisher_info = warm_fisher,
-							smart_cold_start = private$smart_cold_start_default
-						)
-						if (is.null(res) || length(res$b) == 0 || is.na(res$b[1])) return(NULL)
-						res = .cloglog_full_data_multistart(X_fit, private$y, res, FALSE)
-						list(b = res$b, ssq_b_j = res$ssq_b_j, params = res$params, neg_loglik = res$neg_loglik, observed_information = res$observed_information)
-					}
-				},
-				fit_ok = function(mod, X_fit, keep){
-					# treatment is b[1] (X's first column); see the comment on
-					# compute_treatment_estimate_during_randomization_inference()
-					# above -- this used to gate on b[length(mod$b)], the last
-					# covariate's coefficient, not treatment's.
-					if (is.null(mod) || length(mod$b) < 1L || !is.finite(mod$b[1])) return(FALSE)
-					if (estimate_only) return(TRUE)
-					ssq = mod$ssq_b_j
-					!is.null(ssq) && is.finite(ssq) && ssq > 0
-				}
-			)
-			if (!is.null(attempt$fit)){
-				private$set_fit_warm_start(attempt$fit$params, "params", fisher = attempt$fit$observed_information)
-				private$best_X_colnames = setdiff(colnames(attempt$X), "treatment")
-				if (!estimate_only) {
-					n_alpha = length(attempt$fit$params) - ncol(attempt$X)
-					private$cached_values$likelihood_test_context = list(
-						X = attempt$X,
-						j_treat = as.integer(n_alpha + 1L),
-						full_params = attempt$fit$params,
-						full_neg_loglik = attempt$fit$neg_loglik
+			ordinal_cumlink_generate_mod(self, private, estimate_only, function(X_fit){
+				n_params = ncol(X_fit) + length(sort(unique(private$y))) - 1L
+				warm_start_params = private$get_fit_warm_start_for_length("params", n_params)
+				warm_fisher = private$get_fit_warm_start_fisher(n_params)
+				if (estimate_only) {
+					res = ordinal_fit_scaled(fast_ordinal_cloglog_regression_cpp, linpred_sign = 1,
+						X_fit, private$y,
+						warm_start_params = warm_start_params,
+						warm_start_fisher_info = warm_fisher,
+						smart_cold_start = private$smart_cold_start_default,
+						estimate_only = TRUE
 					)
+					if (is.null(res) || length(res) == 0) return(NULL)
+					res = .cloglog_full_data_multistart(X_fit, private$y, res, TRUE, optimization_alg = private$optimization_alg)
+					list(b = res$b, ssq_b_j = NA_real_, params = res$params, observed_information = warm_fisher)
+				} else {
+					res = ordinal_fit_scaled(fast_ordinal_cloglog_regression_with_var_cpp, linpred_sign = 1,
+						X_fit, private$y,
+						warm_start_params = warm_start_params,
+						warm_start_fisher_info = warm_fisher,
+						smart_cold_start = private$smart_cold_start_default
+					)
+					if (is.null(res) || length(res$b) == 0 || is.na(res$b[1])) return(NULL)
+					res = .cloglog_full_data_multistart(X_fit, private$y, res, FALSE, optimization_alg = private$optimization_alg)
+					list(b = res$b, ssq_b_j = res$ssq_b_j, params = res$params, neg_loglik = res$neg_loglik, observed_information = res$observed_information)
 				}
-				list(b = c(0, -attempt$fit$b[1]), ssq_b_2 = attempt$fit$ssq_b_j)
-			} else {
-				private$cached_values$likelihood_test_context = NULL
-				NULL
-			}
+			}, negate = TRUE, link = "cloglog")
 		},
 		build_design_matrix = function(){
-			X_cov = private$get_X()
-			if (is.null(X_cov) || ncol(X_cov) == 0) {
-				X = matrix(private$w, ncol = 1L)
-				colnames(X) = "treatment"
-			} else {
-				X = cbind(treatment = private$w, X_cov)
-			}
-			X
+			ordinal_cumlink_design_matrix(private)
 		}
 	)
 )
@@ -381,7 +366,7 @@ OrdinalCloglogLikelihoodSource = inference_component_source_parts(InferenceOrdin
 #' anti-conservative (direct likelihood ratio 12.0\%, Bartlett-corrected 10.8\%,
 #' likelihood-ratio bootstrap 8.2\%); without covariates (\code{~ 1}) they are
 #' calibrated (5.4\%, 5.6\%, 5.2\%).
-#' \code{compute_param_bootstrap_pval()} is conservative (2.8\% at \code{~ 1},
+#' \code{compute_pval(procedure = edi_param_bootstrap(statistic = "estimate"))} is conservative (2.8\% at \code{~ 1},
 #' 0.6\% at \code{~ .}), so it controls false positives but loses power.
 #'
 #' @references Agresti, A. (2010). \emph{Analysis of Ordinal Categorical Data}
@@ -389,28 +374,32 @@ OrdinalCloglogLikelihoodSource = inference_component_source_parts(InferenceOrdin
 #'   "Regression Models for Ordinal Data." \emph{JRSS-B}, 42(2), 109-127.
 #' @seealso \url{https://en.wikipedia.org/wiki/Ordinal_regression}
 #'
-#' @eval rd_small_sample_section("InferenceOrdinalCloglogRegr")
-#' @section Constructor:
-#' \code{InferenceOrdinalCloglogRegr$new(des_obj, model_formula = NULL, verbose = FALSE,
-#' smart_cold_start_default = NULL)}
-#' \describe{
-#'   \item{\code{des_obj}}{A completed \code{Design} object with an ordinal,
-#'     uncensored response.}
-#'   \item{\code{model_formula}}{Optional formula for covariate adjustment. If
-#'     \code{NULL} (default), the formula from the design object is used and its
-#'     pre-computed design matrix is reused. If a formula is provided, a new design
-#'     matrix is constructed from the design's imputed covariates.}
-#'   \item{\code{verbose}}{Whether to print progress messages. Default \code{FALSE}.}
-#'   \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by
-#'     default for the likelihood fit. Explicit starts always override this
-#'     object-level policy. \code{NULL} (default) consults the global cold-start
-#'     dispatch policy.}
+#' @examples
+#' \donttest{
+#' seq_des = DesignSeqOneByOneBernoulli$new(n = 10, response_type = 'ordinal')
+#' for (i in 1:10) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 #' }
-#' These are the only arguments. The inherited \code{Inference$new()} entry below
-#' also lists \code{harden} and \code{seed}, but this constructor does not take
-#' them (passing either is an "unused argument" error): the base class's default
-#' \code{harden = TRUE} always applies, and the seed for the resampling methods is
-#' set after construction with \code{$set_seed()}.
+#' seq_des$add_all_subject_responses(sample(1:4, 10, replace = TRUE))
+#' inf = InferenceOrdinalCloglogRegr$new(seq_des)
+#' inf$compute_estimate()
+#' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here the null fit is the cumulative-cloglog model on the covariates (the kernel's fit,
+#' polished by Newton steps to a stationary point), and \eqn{r_i = (f(z_{i,y_i-1}) -
+#' f(z_{i,y_i})) / \hat P(Y_i = y_i)} with \eqn{z_{ik} = \hat\alpha_k - x_i^\top\hat\gamma}
+#' and \eqn{f} the link density (the derivative of unit \eqn{i}'s log-likelihood in
+#' its linear predictor).
+#' The sign follows the reported coefficient.
+#' @eval rd_small_sample_section("InferenceOrdinalCloglogRegr")
 #' @export
 InferenceOrdinalCloglogRegr = define_inference_class(
 	classname = "InferenceOrdinalCloglogRegr",
@@ -424,7 +413,9 @@ InferenceOrdinalCloglogRegr = define_inference_class(
 		"OrdinalCloglogLikelihood"
 	),
 	public = list(
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+	),
+	private = list(
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(
 		response_types = "ordinal",
@@ -432,14 +423,15 @@ InferenceOrdinalCloglogRegr = define_inference_class(
 	),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
 			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"get_supported_testing_types", "set_testing_type"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"check_testing_type_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -463,20 +455,46 @@ InferenceOrdinalCloglogRegr = define_inference_class(
 			"supports_fisher_information",
 			"supports_lik_ratio_param_bootstrap",
 			"simulate_under_lik_null",
+			"extract_param_bootstrap_estimate_coef",
 			"generate_mod"
 		)
 	)
 )
 
 
-#' @R6method InferenceOrdinalCloglogRegr$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceOrdinalCloglogRegr$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
 NULL
 
-#' @R6method InferenceOrdinalCloglogRegr$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
+#' @R6method InferenceOrdinalCloglogRegr$compute_estimate_with_bootstrap_weights
+#' @description Refits the complementary log-log cumulative-link model under subject/block
+#'   resampling weights and returns the re-estimated treatment coefficient on the
+#'   cloglog-link scale. Used to build the nonparametric- and Bayesian-bootstrap
+#'   distributions of the treatment effect. The fit is a weighted-likelihood
+#'   surrogate (\code{weighted_ordinal_bootstrap_surrogate_fit()}) on the
+#'   design columns kept by the full fit, not a full refit from a cold start.
+#'   No standard error is computed (the standard error and degrees of freedom
+#'   are always \code{NA}); if the surrogate fit fails or gives a non-finite
+#'   estimate the replicate's estimate is \code{NA}.
+#' @return The weighted treatment coefficient, or \code{NA_real_} on failure.
+#' @param subject_or_block_weights Numeric vector of resampling weights, one per
+#'   subject or resampling block (expanded to one weight per row internally).
+#' @param estimate_only Accepted for interface compatibility; no standard error is
+#'   computed for a bootstrap replicate regardless of this flag.
+NULL
+
+# DECISION-v1.1.0-TODO-272h: this class's constructor comes from a component or abstract
+# parent documented on another page, so its arguments are documented here too.
+#' @R6method InferenceOrdinalCloglogRegr$initialize
+#' @description Initialize a cumulative complementary log-log inference object for a completed design
+#'   with an ordinal, uncensored response. Does not fit the model; the fit is deferred to
+#'   the first call that needs it (for example \code{compute_estimate()}).
+#' @param des_obj A completed \code{Design} object with an ordinal, uncensored response.
+#' @param model_formula Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+#'   the design object is used and its pre-computed design matrix is reused. If a formula
+#'   is provided, a new design matrix is constructed from the design's imputed covariates.
+#' @param verbose Whether to print progress messages. Default \code{FALSE}.
+#' @param smart_cold_start_default Whether to use smart cold start values by default for the model fit. \code{NULL}
+#'   (default) consults the global cold-start dispatch policy.
+#' @return A new \code{InferenceOrdinalCloglogRegr} object.
 NULL

@@ -10,21 +10,6 @@ make_proportion_design_for_helpers = function(n = 12L, seed = 830L) {
 	des
 }
 
-test_that("marginal estimand normalization and cache keys are canonical", {
-	inf = InferencePropZeroOneInflatedBetaRegr$new(make_proportion_design_for_helpers())
-	p = inf$.__enclos_env__$private
-	expect_identical(inf$get_estimand(), "conditional")
-	expect_setequal(inf$get_supported_estimands(), c("conditional", "marginal_mean_diff"))
-	expect_identical(p$normalize_estimand("MARGINAL_MEAN_DIFF"), "marginal_mean_diff")
-	expect_identical(p$normalize_estimand(c("marginal_ratio", "conditional")), "marginal_ratio")
-	expect_error(p$normalize_estimand("risk_difference"), "Unrecognized estimand")
-	expect_error(inf$set_estimand("marginal_ratio"), "does not support")
-	expect_identical(inf$get_estimand(), "conditional")
-	expect_identical(inf$set_estimand("marginal_mean_diff"), inf)
-	expect_identical(inf$get_estimand(), "marginal_mean_diff")
-	expect_identical(p$marginal_estimand_cache_key(), "marginal_mean_diff")
-})
-
 test_that("proportion g-computation standardized effects match direct calculations", {
 	inf = InferencePropGCompMeanDiff$new(make_proportion_design_for_helpers())
 	p = inf$.__enclos_env__$private

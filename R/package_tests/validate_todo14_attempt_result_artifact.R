@@ -55,7 +55,7 @@ if (!exists("read_csv_fast", mode = "function")) local({
 	ok <- status == "ok"
 	function_run <- as.character(rows$function_run)
 	pvalue <- function_run %in% .todo14_expected_functions[1:2]
-	ci <- function_run == "compute_rand_confidence_interval"
+	ci <- function_run == "compute_ci:randomization"
 	if (any(!pvalue & !ci)) issues <- c(issues, "function_run contains a label outside the TODO-14 result contract")
 	result_1 <- suppressWarnings(as.numeric(as.character(rows$result_1)))
 	result_2 <- suppressWarnings(as.numeric(as.character(rows$result_2)))

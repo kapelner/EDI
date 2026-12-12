@@ -28,8 +28,8 @@ test_that("OLS class equals lm's treatment coefficient and confidence interval",
 	m <- lm(y ~ w + x, data = f$d)
 	inf <- K("InferenceContinOLS")$new(f$des, verbose = FALSE)
 	expect_equal(unname(inf$compute_estimate()), unname(coef(m)["w"]), tolerance = 1e-10)
-	expect_equal(unname(inf$compute_asymp_confidence_interval(0.05)), unname(confint(m)["w", ]), tolerance = 1e-6)
-	expect_equal(inf$compute_asymp_two_sided_pval(0), unname(summary(m)$coefficients["w", 4]), tolerance = 1e-6)
+	expect_equal(unname(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))), unname(confint(m)["w", ]), tolerance = 1e-6)
+	expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald())), unname(summary(m)$coefficients["w", 4]), tolerance = 1e-6)
 })
 
 test_that("Lin's adjusted estimator agrees with OLS on a randomized design (to a small interaction adjustment)", {
@@ -45,7 +45,7 @@ test_that("quantile-regression class equals rq's median-regression treatment coe
 	expect_equal(unname(inf$compute_estimate()), unname(coef(qr)["w"]), tolerance = 1e-6)
 	se <- suppressWarnings(summary(qr, se = "nid"))$coefficients["w", 2]
 	ref <- unname(coef(qr)["w"]) + c(-1, 1) * qnorm(0.975) * se
-	expect_equal(unname(inf$compute_asymp_confidence_interval(0.05)), ref, tolerance = 0.02, scale = 1)
+	expect_equal(unname(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))), ref, tolerance = 0.02, scale = 1)
 })
 
 test_that("robust class equals MASS::rlm for M and MM (use_rcpp = FALSE), and the C++ backend is within 0.5%", {

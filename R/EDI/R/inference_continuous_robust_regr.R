@@ -33,6 +33,30 @@
 #' inf$compute_estimate()
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged). At \code{delta != 0} it tests the additive sharp null
+#' \eqn{Y_i(1) = Y_i(0) + \delta}: the null fit is refit on the imputed control outcomes
+#' \eqn{Y_i - \delta W_i}, which do not depend on the assignment either. Transformed
+#' responses are refused.
+#' Here \eqn{r_i = \psi(e_i / \hat s)} with \eqn{e_i} the residuals and \eqn{\hat s}
+#' the MAD scale of the null M/MM fit (Huber \eqn{\psi} for \code{"M"}, bisquare for
+#' \code{"MM"}); the p-value is \code{NA} with a warning if that fit does not converge.
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))}
+#' inverts this test: the
+#' \eqn{\delta} whose score p-value is at least \code{alpha}, all computed on one set of
+#' \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at
+#' every \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw).
+#' The scores are not linear in \eqn{\delta} (one M/MM fit, with its own MAD scale, per
+#' \eqn{\delta}), so each bound is searched: outward from the estimate by doubling steps,
+#' then bisection to \code{pval_epsilon} times a standard-error guess, reporting the
+#' rejected end of the final bracket.
 #' @eval rd_small_sample_section("InferenceContinRobustRegr")
 #' @export
 InferenceContinRobustRegr = define_inference_class(
@@ -46,10 +70,7 @@ InferenceContinRobustRegr = define_inference_class(
 		"Wald"
 	),
 	public = list(
-		#' @description Uses the shared randomization two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
-				
+
 		#' @description Initialize a robust-regression inference object for a
 		#'   completed design with a continuous, uncensored response.
 		#' @param des_obj A completed \code{Design} object with a continuous response.
@@ -63,9 +84,9 @@ InferenceContinRobustRegr = define_inference_class(
 		#'   C++ backend (\code{TRUE}, default) instead of \code{MASS::rlm} (\code{FALSE}).
 		#' @param verbose Whether to print progress messages. Default \code{FALSE}.
 		#' @param smart_cold_start_default Whether to use smart starting values for the optimizer.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, method = "MM", use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "continuous")
 				assertChoice(method, c("M", "MM"))
 				assertFormula(model_formula, null.ok = TRUE)
 				assertFlag(use_rcpp)
@@ -74,7 +95,7 @@ InferenceContinRobustRegr = define_inference_class(
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
-			
+
 			
 			private$rlm_method = method
 			private$use_rcpp = use_rcpp
@@ -85,8 +106,19 @@ InferenceContinRobustRegr = define_inference_class(
 		#'   covariate columns are dropped before fitting via
 		#'   \code{private$fit_with_hardened_qr_column_dropping()}.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @return The robust-regression treatment coefficient, a numeric scalar on the response's natural
+		#'   scale, or \code{NA_real_} (with a warning) when no usable robust fit was found. The value is
+		#'   cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
+			if (identical(private$cached_values$nonestimable_reason, "robust_regression_fit_unavailable")) {
+				backend = if (private$use_rcpp) "the C++ robust regression backend" else
+					sprintf('MASS::rlm(method = "%s")', private$rlm_method)
+				return(edi_estimate_unavailable_na(self, private,
+					detail = paste0("No usable fit was found by ", backend, ".")))
+			}
 			private$cached_values$beta_hat_T
 		},
 		#' @description Recomputes the robust-regression treatment estimate under
@@ -105,6 +137,7 @@ InferenceContinRobustRegr = define_inference_class(
 		#'   path it always uses internally.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
 			X_fit = private$build_design_matrix()
@@ -163,40 +196,20 @@ InferenceContinRobustRegr = define_inference_class(
 			private$cached_values$s_beta_hat_T = NA_real_
 			private$cached_values$df = NA_real_
 			private$cached_values$beta_hat_T
-		},
-		#' @description Computes a \eqn{1-\alpha} level confidence interval for the
-		#'   robust-regression treatment coefficient \eqn{\hat\beta_T}, using the
-		#'   M/MM-estimator's asymptotic standard error (see class documentation
-		#'   for its source depending on \code{use_rcpp}) and residual degrees of
-		#'   freedom \eqn{n - p} in a normal-theory Wald approximation. See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#'   asymptotic confidence-interval contract this delegates to.
-		#' @param alpha The confidence level in the computed confidence
-		#'   interval is 1 - \code{alpha}. The default is 0.05.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Computes a two-sided Wald p-value testing \eqn{H_0:
-		#'   \beta_T = \code{delta}}, from the same M/MM-estimator standard error
-		#'   and residual degrees of freedom used by
-		#'   \code{$compute_asymp_confidence_interval()}. See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#'   asymptotic two-sided p-value contract this delegates to.
-		#' @param delta The null difference to test against. Default is zero.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	private = list(
 		use_rcpp = TRUE,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-3): the score randomization hook read by
+		# the shared compute_score_rand_pval(). Null fit: the class's M / "MM" regression of y on 1 + X (treatment
+		# column dropped; least-squares start, MAD scale, the kernel's default maxit 50 and tol 1e-7); the estimating
+		# equation of beta_T is sum_i w_i psi(e_i / s) / s, so r_i = psi(e_i / s), s the null fit's scale (C++
+		# robust_null_unit_scores_cpp(); the same C++ fit whichever backend, use_rcpp, the class's own fit uses).
+		# NULL (null fit unavailable) when the null IRLS does not converge. Plan TODO-13: at delta != 0 one IRLS (and
+		# its own MAD scale) on y - delta w; the score CI searches delta (the scores are not linear in delta).
+		rand_score_residuals = function(delta = 0) continuous_rand_score_cached(private, function(y)
+			continuous_rand_score_robust(continuous_rand_score_null_design(private$build_design_matrix()), y,
+				method = private$rlm_method), delta),
 		get_complexity_tier = function() "medium",
 		get_backend_warm_start_args = function(expected_length, expected_fisher_dim = expected_length) {
 			private$get_optimal_warm_start_config(expected_length, expected_fisher_dim)
@@ -262,9 +275,13 @@ InferenceContinRobustRegr = define_inference_class(
 			private$shared(estimate_only = FALSE)
 			private$cached_values$df
 		},
-		set_failed_fit_cache = function(){
-			private$cached_values$beta_hat_T = NA_real_
-			private$cached_values$s_beta_hat_T = NA_real_
+		set_failed_fit_cache = function(reason = NULL){
+			if (is.null(reason)) {
+				private$cached_values$beta_hat_T = NA_real_
+				private$cached_values$s_beta_hat_T = NA_real_
+			} else {
+				private$cache_nonestimable_estimate(reason)
+			}
 			private$cached_values$df = NA_real_
 		},
 		get_ci_fit_controls = function(){
@@ -306,7 +323,7 @@ InferenceContinRobustRegr = define_inference_class(
 			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
 			if (!estimate_only && !is.null(private$cached_values$s_beta_hat_T)) return(invisible(NULL))
 			fit_controls = private$get_ci_fit_controls()
-			
+
 			if (is.null(private$best_X_colnames)) {
 				X_full = private$build_design_matrix()
 				attempt = private$fit_with_hardened_qr_column_dropping(
@@ -323,7 +340,7 @@ InferenceContinRobustRegr = define_inference_class(
 						beta_hat = as.numeric(if (private$use_rcpp) mod$coefficients else stats::coef(mod))
 						if (is.null(mod) || length(beta_hat) < j_treat || !is.finite(beta_hat[j_treat])) return(FALSE)
 						if (estimate_only) return(TRUE)
-						
+
 						if (private$use_rcpp) {
 							se_w = as.numeric(sqrt(mod$ssq_b_j))
 						} else {
@@ -335,10 +352,10 @@ InferenceContinRobustRegr = define_inference_class(
 					}
 				)
 				if (is.null(attempt$fit)){
-					private$set_failed_fit_cache()
+					private$set_failed_fit_cache("robust_regression_fit_unavailable")
 					return(invisible(NULL))
 				}
-				
+
 				fit = attempt$fit
 				X_fit = attempt$X
 				j_treat = fit$j_treat
@@ -361,7 +378,7 @@ InferenceContinRobustRegr = define_inference_class(
 				j_treat = 2L
 				fit = private$fit_rlm_model(X_fit, estimate_only = estimate_only, warm_start = fit_controls$warm_start)
 				if (is.null(fit)) {
-					private$set_failed_fit_cache()
+					private$set_failed_fit_cache("robust_regression_fit_unavailable")
 					return(invisible(NULL))
 				}
 				private$set_fit_warm_start(
@@ -388,6 +405,8 @@ InferenceContinRobustRegr = define_inference_class(
 			se_now = private$cached_values$s_beta_hat_T
 			if (is.finite(se_now) && se_now <= se_floor) {
 				private$cache_nonestimable_se("model_standard_error_unavailable")
+			} else {
+				robust_regr_cache_full_coefficients(private, X_fit, j_treat, beta_hat, fit)
 			}
 		},
 		compute_fast_rand_bootstrap_distr = function(y0_full, rand_bootstrap_draws, delta, transform_responses, zero_one_logit_clamp = .Machine$double.eps){
@@ -416,15 +435,46 @@ InferenceContinRobustRegr = define_inference_class(
 			)
 			out[bad_draw] = NA_real_
 			out
+		},
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Computes a \eqn{1-\alpha} level confidence interval for the
+		#   robust-regression treatment coefficient \eqn{\hat\beta_T}, using the
+		#   M/MM-estimator's asymptotic standard error (see class documentation
+		#   for its source depending on \code{use_rcpp}) and residual degrees of
+		#   freedom \eqn{n - p} in a normal-theory Wald approximation. See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   asymptotic confidence-interval contract this delegates to.
+		# @param alpha The confidence level in the computed confidence
+		#   interval is 1 - \code{alpha}. The default is 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
+		},
+		# @description Computes a two-sided Wald p-value testing \eqn{H_0:
+		#   \beta_T = \code{delta}}, from the same M/MM-estimator standard error
+		#   and residual degrees of freedom used by
+		#   \code{$compute_asymp_confidence_interval()}. See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   asymptotic two-sided p-value contract this delegates to.
+		# @param delta The null difference to test against. Default is zero.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}
 	),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
 			"get_standard_error", "get_degrees_of_freedom",
 			"supports_reusable_bootstrap_worker", "create_bootstrap_worker_state",
 			"load_bootstrap_sample_into_worker", "compute_bootstrap_worker_estimate",
@@ -436,3 +486,35 @@ InferenceContinRobustRegr = define_inference_class(
 	),
 	metadata = list(likelihood_tier = "quasi")
 )
+
+# v1.0.7-TODO-86: cache the named coefficient vector and covariance of a robust
+# regression fit so get_summary() prints every coefficient row. Both backends
+# use summary.rlm's default "XXinv" covariance, stddev^2 * (X'X)^{-1} on the
+# unweighted design: MASS directly via summary(); the C++ backend returns only
+# the treatment variance ssq_b_j, so stddev^2 = ssq_b_j / [(X'X)^{-1}]_jj.
+# Any failure leaves the one-row treatment summary in place.
+robust_regr_cache_full_coefficients = function(private, X_fit, j_treat, beta_hat, fit) {
+	private$cached_values$full_coefficients = NULL
+	private$cached_values$full_vcov = NULL
+	p = ncol(X_fit)
+	nms = colnames(X_fit)
+	if (is.null(nms) || length(nms) != p || length(beta_hat) != p) return(invisible(FALSE))
+	if (!nzchar(nms[1L])) nms[1L] = "(Intercept)"
+	if (anyNA(nms) || any(!nzchar(nms)) || anyDuplicated(nms) || nms[j_treat] != "treatment") return(invisible(FALSE))
+	V = tryCatch({
+		if (private$use_rcpp) {
+			XtX_inv = solve(crossprod(X_fit))
+			ssq = as.numeric(fit$ssq_b_j)
+			if (length(ssq) == 1L && is.finite(ssq) && XtX_inv[j_treat, j_treat] > 0) ssq / XtX_inv[j_treat, j_treat] * XtX_inv else NULL
+		} else {
+			st = summary(fit)
+			st$stddev^2 * st$cov.unscaled
+		}
+	}, error = function(e) NULL)
+	private$cached_values$full_coefficients = stats::setNames(as.numeric(beta_hat), nms)
+	if (is.matrix(V) && all(dim(V) == p)) {
+		dimnames(V) = list(nms, nms)
+		private$cached_values$full_vcov = V
+	}
+	invisible(TRUE)
+}

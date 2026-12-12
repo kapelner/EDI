@@ -205,33 +205,42 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 		#'   the formula from the design object is used and its pre-computed design matrix is
 		#'   reused. If a formula is provided, a new design matrix is constructed from the
 		#'   design's imputed covariates.
+		#' @param max_abs_reasonable_treatment_coef Largest believable |treatment log odds ratio|
+		#'   (default 10). A fit whose treatment coefficient is larger is reported non-estimable
+		#'   (\code{NA}, with one warning) instead of returning a diverged estimate.
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default   Whether to use smart optimizer start values.
-		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL){
+		#' @template return-new
+		initialize = function(des_obj, model_formula = NULL, max_abs_reasonable_treatment_coef = 10, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "incidence")
+				checkmate::assertNumber(max_abs_reasonable_treatment_coef, lower = 0, finite = TRUE)
 			}
+			private$max_abs_reasonable_treatment_coef = max_abs_reasonable_treatment_coef
 			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
 			private$init_kk_passthrough(des_obj)
 		},
-		# Generic-`self$`-aliased overrides -- see this Source's header
-		# comment (same pattern as the count OneLik Sources).
-		compute_asymp_confidence_interval_generic = InferenceAsympLik$public_methods$compute_asymp_confidence_interval,
-		compute_asymp_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_asymp_two_sided_pval,
 		#' @description Computes the class-specific treatment-effect estimate; see
 		#'   \code{\link[EDI:Inference]{Inference}}.
 		#' @param estimate_only Logical. If TRUE, skip variance component calculations.
+		#' @return The treatment-effect point estimate, a numeric scalar on this class's estimand
+		#'   scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
+		#'   cached on the object for the other inference methods.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared_combined_likelihood(estimate_only = estimate_only)
+			# DECISION-v1.0.7-TODO-234 (a): re-warn when handing back a cached non-estimable NA.
+			edi_warn_cached_nonestimable_estimate(self, private)
 			private$cached_values$beta_hat_T
 		},
 		#' @description Recomputes the combined conditional-logistic estimate under
 		#'   Bayesian-bootstrap weights.
 		#' @param subject_or_block_weights Numeric vector. Row weights for bootstrap.
 		#' @param estimate_only Logical. If TRUE, skip variance component calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {
@@ -247,40 +256,21 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 				estimate_only = estimate_only
 			)
 			private$cached_values$beta_hat_T
-		},
-		#' @description Uses the shared asymptotic confidence-interval contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param alpha Numeric. Significance level (default 0.05).
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (!identical(self$get_testing_type(), "wald")) {
-				return(self$compute_asymp_confidence_interval_generic(alpha = alpha))
-			}
-			private$shared_combined_likelihood(estimate_only = FALSE)
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Uses the shared asymptotic two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param delta Numeric. Null treatment effect value (default 0).
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (!identical(self$get_testing_type(), "wald")) {
-				return(self$compute_asymp_two_sided_pval_generic(delta = delta))
-			}
-			private$shared_combined_likelihood(estimate_only = FALSE)
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 		# approximate_bootstrap_distribution_beta_hat_T's old eval(body(...))
 		# restatement dropped as a verified no-op (same argument as the count
 		# OneLik Sources).
 	),
 	private = list(
+		# Generic-`self$`-aliased overrides -- see this Source's header
+		# comment (same pattern as the count OneLik Sources).
+		compute_asymp_confidence_interval_generic = InferenceAsympLik$private_methods$compute_asymp_confidence_interval_private,
+		compute_asymp_two_sided_pval_generic = InferenceAsympLik$private_methods$compute_asymp_two_sided_pval_private,
 		# compute_basic_match_data's old restatement (`function()
 		# private$compute_basic_kk_match_data_impl()`) dropped as a verified
 		# no-op -- InferenceMixinKKPassThrough's own default body is
 		# identical.
 		cached_mod = NULL,
-		# Temporary class-local separation ceiling. Replace with the centralized
-		# diagnostics policy when public_diagnostics_api_spec.md is implemented.
-		max_abs_reasonable_coef = 10,
 		assess_combined_fit = function(mod, j_treat, require_variance = FALSE, check_treatment = TRUE, fixed_idx = NULL){
 			fail = function(reason) list(usable = FALSE, reason = reason, variance = NA_real_)
 			if (is.null(mod)) return(fail("fit_unavailable"))
@@ -294,7 +284,7 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 			if (!is.finite(j_treat) || j_treat < 1L || j_treat > length(b) || any(!is.finite(b))) {
 				return(fail("coefficients_nonfinite"))
 			}
-			if (check_treatment && abs(b[j_treat]) > private$max_abs_reasonable_coef) {
+			if (check_treatment && abs(b[j_treat]) > private$max_abs_reasonable_treatment_coef) {
 				return(fail("extreme_treatment_coefficient"))
 			}
 
@@ -363,7 +353,7 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 			}
 			KKstats = private$cached_values$KKstats
 			if (is.null(KKstats)) {
-				private$cache_nonestimable_estimate("kk_clogit_combined_match_data_unavailable")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_clogit_combined_match_data_unavailable") # v1.0.7-TODO-145
 				return(invisible(NULL))
 			}
 
@@ -373,7 +363,7 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 			j_beta_T = design$j_beta_T
 
 			if (is.null(X_comb)){
-				private$cache_nonestimable_estimate("kk_clogit_combined_no_informative_data")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_clogit_combined_no_informative_data") # v1.0.7-TODO-145
 				return(invisible(NULL))
 			}
 
@@ -426,7 +416,7 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 			if (!isTRUE(assessment$usable)){
 				private$cached_mod = NULL
 				private$cached_values$likelihood_test_context = NULL
-				private$cache_nonestimable_estimate(paste0("kk_clogit_combined_", assessment$reason))
+				edi_cache_nonestimable_estimate_and_warn(self, private, paste0("kk_clogit_combined_", assessment$reason)) # v1.0.7-TODO-145
 				return(invisible(NULL))
 			}
 
@@ -602,6 +592,38 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 					conditional_logit_neg_loglik(X, y_sim, fit$b)
 				}
 			)
+		},
+		# @description Uses the shared asymptotic confidence-interval contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param alpha Numeric. Significance level (default 0.05).
+		# @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
+		#   \alpha} confidence interval for the conditional log odds ratio (names are the percentiles,
+		#   e.g. \code{"2.5\%"} and \code{"97.5\%"}). The interval is a Wald interval when
+		#   \code{get_testing_type()} is \code{"wald"}, otherwise it is obtained by inverting the
+		#   configured likelihood-based test. The bounds are \code{NA} when the interval cannot be
+		#   computed.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (!identical(edi_call_testing_type(private), "wald")) {
+				return(private$compute_asymp_confidence_interval_generic(alpha = alpha))
+			}
+			private$shared_combined_likelihood(estimate_only = FALSE)
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Uses the shared asymptotic two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param delta Numeric. Null treatment effect value (default 0).
+		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis that the
+		#   treatment log odds ratio equals \code{delta}, from the Wald test when
+		#   \code{get_testing_type()} is \code{"wald"} and from the configured likelihood-based test
+		#   otherwise; \code{NA_real_} when the test cannot be computed.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (!identical(edi_call_testing_type(private), "wald")) {
+				return(private$compute_asymp_two_sided_pval_generic(delta = delta))
+			}
+			private$shared_combined_likelihood(estimate_only = FALSE)
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	)
 )
@@ -638,7 +660,7 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 #' negative log-likelihood is minimized jointly in
 #' \eqn{(\beta_0, \beta_T, \beta)} via \code{fast_logistic_regression_cpp}/
 #' \code{fast_logistic_regression_with_var_cpp}. When
-#' \code{get_testing_type() != "wald"}, asymptotic CI/p-value calls are
+#' the procedure is an \code{edi_asymp()} test other than \code{"wald"}, asymptotic CI/p-value calls are
 #' routed through \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}'s
 #' generic score/likelihood-ratio/gradient dispatch instead of the
 #' design's own Wald machinery.
@@ -670,6 +692,48 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 #'   \href{https://en.wikipedia.org/wiki/Logistic_regression}{Logistic
 #'   regression} (orientation).
 #' @eval rd_small_sample_section("InferenceIncidKKCondLogitOneLik")
+#' @examples
+#' \donttest{
+#' set.seed(1)
+#' seq_des = DesignSeqOneByOneKK14$new(n = 30, response_type = 'incidence')
+#' for (i in 1:30) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+#' }
+#' seq_des$add_all_subject_responses(rbinom(30, 1, 0.5))
+#' inf = InferenceIncidKKCondLogitOneLik$new(seq_des)
+#' inf$compute_estimate()
+#' inf$compute_ci()
+#' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here the null fit is the class's combined model (conditional logistic
+#' likelihood of the discordant pairs plus a logistic likelihood of the
+#' reservoir) with \eqn{\beta_T = 0} on the observed pairs: a discordant pair's
+#' two units get \eqn{\pm(y_a - \hat p_k)} (\eqn{\hat p_k} the fitted
+#' conditional probability that unit \eqn{a} has the event), a concordant
+#' pair's units 0 and a reservoir unit its logistic residual.
+#' Under separation (the treatment's maximum-likelihood estimate does not
+#' exist) the null fit still exists, so this p-value stays finite where the
+#' refit statistic is \code{NA}. Units the null fit separates (fitted mean
+#' numerically equal to \eqn{y}) score 0; if every unit is separated the
+#' p-value is 1.
+#' Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+#' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+#' approximate for KK21stepwise exactly as the default statistic is). On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
 #' @export
 # Migrated 2026-08-19 (fix_inference_hierarchy.md "Full-Likelihood
 # Estimators" / "KK And IVWC Estimators"): see
@@ -685,6 +749,19 @@ InferenceIncidKKCondLogitOneLik = define_inference_class(
 		"IncidKKCondLogitOneLikLikelihood"
 	),
 	public = list(
+	),
+	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-4): the score randomization hook read by
+		# the shared compute_score_rand_pval(). The class's combined model with beta_T = 0 on the observed pairs in a
+		# fixed orientation (kk_clogit_rand_score_residuals()): discordant pair units +-(y_a - expit(eta_k)),
+		# concordant pair units 0, reservoir units y_i - expit(eta_i).
+		rand_score_residuals = function() count_rand_score_cached(private, "kk_clogit", function() kk_clogit_rand_score_residuals(private)),
+		# Separation ceiling on |treatment log odds ratio| used by
+		# assess_combined_fit(); constructor argument
+		# max_abs_reasonable_treatment_coef, same name and default (10) as the KK
+		# GLMM classes (DECISION-v1.0.7-TODO-145). A class-level field, not a
+		# Source one: component private members are locked bindings.
+		max_abs_reasonable_treatment_coef = 10,
 		# Pinned from InferenceRandCI (incidence class -- Lesson 3): the
 		# non-KK sibling InferenceIncidRiskDiff and every other incidence KK
 		# migration this stretch pin RandCI for the Zhang randomization
@@ -692,33 +769,45 @@ InferenceIncidKKCondLogitOneLik = define_inference_class(
 		# before RandCI can take its incidence-specific Zhang shortcut: an exact
 		# p-value must not be reported for a class whose declared primary
 		# treatment statistic is nonestimable.
-		#' @description Computes a randomization-based two-sided p-value for the
-		#'   treatment effect, preflighting the observed combined-likelihood
-		#'   treatment statistic (see the class-header note above) before
-		#'   delegating to \code{\link[EDI:InferenceRandCI]{InferenceRandCI}}'s
-		#'   Zhang-dispatch-aware implementation.
-		#' @param r Number of randomization (permutation) draws.
-		#' @param delta The null treatment effect. Default 0.
-		#' @param transform_responses Optional response transform applied before
-		#'   the randomization statistic is computed. Default \code{"none"}.
-		#' @param na.rm Drop non-finite draws. They are always dropped (\code{na.rm = FALSE} does not keep
-		#'   them); at least \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
-		#'   required, otherwise \code{NA}. See \code{InferenceRand$compute_rand_two_sided_pval()}.
-		#' @param show_progress Whether to show a progress bar.
-		#' @param permutations Optional pre-generated permutation matrix/list to
-		#'   reuse instead of drawing new permutations.
-		#' @param type Optional randomization-statistic type override.
-		#' @param args_for_type Optional list of extra arguments for \code{type}.
-		#' @param zero_one_logit_clamp Clamp applied to responses at the 0/1
-		#'   boundary before a logit-scale transform, to avoid infinite values.
-		#'   Default \code{.Machine$double.eps}.
-		#' @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"};
-		#'   see \code{InferenceRand$compute_rand_two_sided_pval()}.
-		compute_rand_two_sided_pval = function(
+		# @description Computes a randomization-based two-sided p-value for the
+		#   treatment effect, preflighting the observed combined-likelihood
+		#   treatment statistic (see the class-header note above) before
+		#   delegating to \code{\link[EDI:InferenceRandCI]{InferenceRandCI}}'s
+		#   Zhang-dispatch-aware implementation.
+		# @param r Number of randomization (permutation) draws.
+		# @param delta The null treatment effect. Default 0.
+		# @param transform_responses Optional response transform applied before
+		#   the randomization statistic is computed. Default \code{"none"}.
+		# @param na.rm Drop non-finite draws. They are always dropped (\code{na.rm = FALSE} does not keep
+		#   them); at least \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
+		#   required, otherwise \code{NA}. See \code{InferenceRand$compute_rand_two_sided_pval()}.
+		# @param show_progress Whether to show a progress bar.
+		# @param permutations Optional pre-generated permutation matrix/list to
+		#   reuse instead of drawing new permutations.
+		# @param type Optional randomization-statistic type override.
+		# @param args_for_type Optional list of extra arguments for \code{type}.
+		# @param zero_one_logit_clamp Clamp applied to responses at the 0/1
+		#   boundary before a logit-scale transform, to avoid infinite values.
+		#   Default \code{.Machine$double.eps}.
+		# @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"};
+		#   see \code{InferenceRand$compute_rand_two_sided_pval()}.
+		# @return A numeric scalar randomization p-value in \eqn{[0, 1]} (the exact combined test for
+		#   eligible incidence designs, otherwise a permutation p-value; one-sided when
+		#   \code{alternative} is not \code{"two.sided"}), or \code{NA_real_} when the observed
+		#   combined-likelihood estimate is not estimable or too few randomization draws give a finite
+		#   statistic.
+		compute_rand_two_sided_pval_private = function(
 				r = 501, delta = 0, transform_responses = "none", na.rm = TRUE,
 				show_progress = TRUE, permutations = NULL, type = NULL,
 				args_for_type = NULL, zero_one_logit_clamp = .Machine$double.eps,
 				alternative = "two.sided"){
+			# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-4): the score statistic needs no observed
+			# estimate (it is taken at the null fit, so it stays finite under separation, where the estimate does not
+			# exist); straight to the shared method.
+			if (identical(type, "score")) {
+				return(private$compute_score_rand_pval(r = r, delta = delta, transform_responses = transform_responses,
+					permutations = permutations, args_for_type = args_for_type, alternative = alternative))
+			}
 			private$shared_combined_likelihood(estimate_only = TRUE)
 			observed = suppressWarnings(as.numeric(private$cached_values$beta_hat_T)[1L])
 			if (isTRUE(self$is_nonestimable("estimate")) || !is.finite(observed)) {
@@ -727,7 +816,7 @@ InferenceIncidKKCondLogitOneLik = define_inference_class(
 				}
 				return(NA_real_)
 			}
-			rand_fn = InferenceRandCI$public_methods$compute_rand_two_sided_pval
+			rand_fn = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private
 			environment(rand_fn) = environment()
 			rand_fn(
 				r = r, delta = delta, transform_responses = transform_responses,
@@ -735,25 +824,26 @@ InferenceIncidKKCondLogitOneLik = define_inference_class(
 				permutations = permutations, type = type,
 				args_for_type = args_for_type,
 				zero_one_logit_clamp = zero_one_logit_clamp,
-				alternative = alternative # v1.0.6-TODO-328
+				alternative = alternative # v1.0.6-TODO-209
 			)
 		}
 	),
 	metadata = list(likelihood_tier = "partial"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_asymp_confidence_interval_generic",
-			"compute_asymp_two_sided_pval_generic",
-			"get_supported_testing_types", "set_testing_type",
-			"approximate_bootstrap_distribution_beta_hat_T"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"check_testing_type_private",
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
+			"compute_asymp_two_sided_pval_generic",
+			"compute_asymp_confidence_interval_generic",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -808,10 +898,8 @@ IncidKKCondLogitIVWCSource = list(
 		#'   design's imputed covariates.
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "incidence")
-			}
 			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
@@ -821,24 +909,18 @@ IncidKKCondLogitIVWCSource = list(
 			#' @description Computes the class-specific treatment-effect estimate; see
 			#'   \code{\link[EDI:Inference]{Inference}}.
 			#' @param estimate_only Logical. If TRUE, skip variance component calculations.
+			#' @return The treatment-effect point estimate, a numeric scalar on this class's estimand
+			#'   scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
+			#'   cached on the object for the other inference methods.
 			compute_estimate = function(estimate_only = FALSE){
+				# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+				if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 				private$shared(estimate_only = estimate_only)
+				# DECISION-v1.0.7-TODO-234 (a): a cached non-estimable fit warned when it was fitted; a later public
+				# call that hands back the same cached NA says why again (once per call, silent inside resampling).
+				edi_warn_cached_nonestimable_estimate(self, private)
 				private$cached_values$beta_hat_T
-			},
-			#' @description Uses the shared asymptotic confidence-interval contract; see
-			#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-			#' @param alpha Numeric. Significance level (default 0.05).
-			compute_asymp_confidence_interval = function(alpha = 0.05){
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Uses the shared asymptotic two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param delta Numeric. Null treatment effect value (default 0).
-		compute_asymp_two_sided_pval = function(delta = 0){
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-		}
+			}
 	),
 	private = list(
 		compute_basic_match_data = function() private$compute_basic_kk_match_data_impl(),
@@ -854,52 +936,29 @@ IncidKKCondLogitIVWCSource = list(
 			if (is.null(se) || length(se) != 1L) NA_real_ else se
 		},
 		shared = function(estimate_only = FALSE){
-			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
-			if (!estimate_only && !is.null(private$cached_values$s_beta_hat_T)) return(invisible(NULL))
-			if (!is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
-			private$compute_basic_match_data()
-			KKstats = private$cached_values$KKstats
+			if (kk_ivwc_cache_is_current(private, estimate_only, full_fit_cached = TRUE)) return(invisible(NULL))
+			KKstats = kk_ivwc_match_stats(private, refresh = TRUE)
 			if (is.null(KKstats)) return(invisible(NULL))
 			X_covars = private$get_X()
-			
-			# --- Matched pairs: Conditional Logistic ---
-			if (KKstats$m > 0){
-				private$clogit_for_matched_pairs(KKstats, X_covars)
-			}
-			beta_m   = private$cached_values$beta_T_matched
-			ssq_m    = private$cached_values$ssq_beta_T_matched
-			m_ok     = !is.null(beta_m) && is.finite(beta_m) &&
-			           !is.null(ssq_m)  && is.finite(ssq_m) && ssq_m > 0
-			# --- Reservoir: Logistic Regression ---
-			if (KKstats$nRT > 0 && KKstats$nRC > 0){
-				private$logistic_for_reservoir(KKstats, X_covars)
-			}
-			beta_r   = private$cached_values$beta_T_reservoir
-			ssq_r    = private$cached_values$ssq_beta_T_reservoir
-			r_ok     = !is.null(beta_r) && is.finite(beta_r) &&
-			           !is.null(ssq_r)  && is.finite(ssq_r) && ssq_r > 0
-			# --- Variance-weighted combination ---
-			if (m_ok && r_ok){
-				w_star = ssq_r / (ssq_r + ssq_m)
-				private$cached_values$beta_hat_T   = w_star * beta_m + (1 - w_star) * beta_r
-				# v1.0.6-TODO-132: no early return for estimate_only here. The component
-				# variances are already computed, and shared() returns early on a cached
-				# beta_hat_T, so returning before the SE left a later full call with
-				# no standard error (NA CIs and p-values after an estimate_only call).
-				private$cached_values$s_beta_hat_T = sqrt(ssq_m * ssq_r / (ssq_m + ssq_r))
-			} else if (m_ok){
-				private$cached_values$beta_hat_T   = beta_m
-				private$cached_values$s_beta_hat_T = sqrt(ssq_m)
-			} else if (r_ok){
-				private$cached_values$beta_hat_T   = beta_r
-				private$cached_values$s_beta_hat_T = sqrt(ssq_r)
-			} else {
-				private$cached_values$beta_hat_T   = NA_real_
-				private$cached_values$s_beta_hat_T = NA_real_
-			}
+			fit_and_pool_kk_ivwc_halves(private, KKstats,
+				private$clogit_for_matched_pairs(KKstats, X_covars),
+				private$logistic_for_reservoir(KKstats, X_covars),
+				cache_se = TRUE)
 			private$cached_values$df = Inf
+			pair_y = KKstats$yTs_matched - KKstats$yCs_matched
+			discordant = which(abs(pair_y) == 1)
+			matched_separated = length(discordant) > 0L && isTRUE(edi_binary_data_separated(
+				cbind(treatment = 1, KKstats$X_matched_diffs[discordant, , drop = FALSE]), (pair_y[discordant] + 1) / 2))
+			reservoir_separated = KKstats$nRT > 0L && KKstats$nRC > 0L && isTRUE(edi_binary_data_separated(
+				cbind(1, KKstats$w_reservoir, KKstats$X_reservoir), KKstats$y_reservoir))
+			if (matched_separated || reservoir_separated) {
+				private$cache_nonestimable_se("kk_clogit_ivwc_separation")
+				piece = paste(c("matched pairs"[matched_separated], "reservoir"[reservoir_separated]), collapse = " and ")
+				edi_warn_separation_once(self, private, paste("separation in the", piece),
+					link = "logit", advice = "Consider an exact incidence method or a randomization test.")
+			}
 		},
-		# v1.0.6-TODO-217: the Bayesian-bootstrap replicate. It used to fall through to
+		# v1.0.6-TODO-158: the Bayesian-bootstrap replicate. It used to fall through to
 		# the KK compound's generic fallback, a weighted risk difference (0.30 for a
 		# log-odds-ratio estimate of 2.66). Now it is the same estimator as shared():
 		# the discordant-pair conditional logistic fit (weighted by pair) and the
@@ -969,6 +1028,24 @@ IncidKKCondLogitIVWCSource = list(
 			}
 			private$cached_values$beta_T_reservoir = as.numeric(fit$b[2])
 			private$cached_values$ssq_beta_T_reservoir = as.numeric(fit$ssq_b_j)
+		},
+			# @description Uses the shared asymptotic confidence-interval contract; see
+			#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+			# @param alpha Numeric. Significance level (default 0.05).
+			# @template return-asymp-confidence-interval
+			compute_asymp_confidence_interval_private = function(alpha = 0.05){
+				edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Uses the shared asymptotic two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param delta Numeric. Null treatment effect value (default 0).
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	)
 )
@@ -1035,27 +1112,29 @@ InferenceIncidKKCondLogitIVWC = define_inference_class(
 		"IncidKKCondLogitIVWC"
 	),
 	public = list(
+	),
+	private = list(
 		# Pinned from InferenceRandCI (NOT InferenceRand): incidence classes
 		# keep RandCI's Zhang-dispatch-aware version -- Lesson 3, same as the
 		# KK Newcombe migration.
-		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval
+		compute_rand_two_sided_pval_private = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "partial"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
 			# KKCompound chain vs bootstrap/Wald chain: the KK-aware versions win
 			# via component order, matching the old ladder's inherited behavior
 			# -- the source dropped the class's no-op eval(body(...)) restatement
 			# of approximate_bootstrap_distribution_beta_hat_T.
-			"approximate_bootstrap_distribution_beta_hat_T",
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -1074,10 +1153,6 @@ InferenceIncidKKCondLogitIVWC = define_inference_class(
 	)
 )
 
-
-#' @R6method InferenceIncidKKCondLogitIVWC$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
 
 #' @R6method InferenceIncidKKCondLogitIVWC$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence

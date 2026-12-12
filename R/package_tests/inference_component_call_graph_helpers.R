@@ -362,7 +362,7 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 		x <- strsplit(s, "|", fixed = TRUE)[[1L]]
 		paste(x[!startsWith(x, "load_resampling_draw_into_worker@")], collapse = "|")
 	}, character(1L), USE.NAMES = FALSE)
-	# v1.0.6-TODO-380 (2026-11-23) deleted the Wald paths' bootstrap-fallback
+	# v1.0.6-TODO-225 (2026-11-23) deleted the Wald paths' bootstrap-fallback
 	# helpers: CountLikelihoodPlumbing's count_bootstrap_fallback_ci()/_pval() and
 	# the KK hurdle-Poisson OneLik's (already uncalled) warn_bootstrap_fallback_once().
 	# A Wald request now gets Wald or NA. Reviewed removal delta: these names
@@ -530,7 +530,7 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 		expect_false("get_procedure_validity@Inference" %in% x)
 		paste(sort(unique(c(x, "get_procedure_validity@Inference"))), collapse = "|")
 	}, character(1L), USE.NAMES = FALSE)
-	# v1.0.6-TODO-208 item (4) (2026-11-19) added root versions of set_estimand(),
+	# v1.0.6-TODO-149 item (4) (2026-11-19) added root versions of set_estimand(),
 	# get_estimand() and get_supported_estimands() on Inference (classed
 	# "edi_estimand_not_supported" error / "conditional"), which the MarginalEstimand
 	# component's copies override on the classes that compose it, plus the private
@@ -547,7 +547,7 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 		expect_false("stop_estimand_not_supported@Inference" %in% x)
 		paste(sort(unique(c(x, "stop_estimand_not_supported@Inference"))), collapse = "|")
 	}, character(1L), USE.NAMES = FALSE)
-	# v1.0.6 (2026-11-16; release_v1_0_6.md TODO-30 records the change): rand
+	# v1.0.6 (2026-11-16; release_v1_0_6.md TODO-6 records the change): rand
 	# warm-start chaining is gated on the registry's likelihood_concave via the
 	# private helper rand_likelihood_is_nonconcave() on InferenceRand. Reviewed
 	# additive delta: every class with the randomization component gains it, on
@@ -560,8 +560,8 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 		paste(sort(unique(c(x, paste0("rand_likelihood_is_nonconcave@", host)))), collapse = "|")
 	}, character(1L), USE.NAMES = FALSE)
 	# abd7e49d (2026-11-18, v1.0.6 fixes) added private helpers only, none removed
-	# or rehosted: warn_hardened_column_drop (v1.0.6-TODO-138) on Inference; the
-	# randomization / rand-bootstrap censoring-bound helpers (v1.0.6-TODO-143); the
+	# or rehosted: warn_hardened_column_drop (v1.0.6-TODO-92) on Inference; the
+	# randomization / rand-bootstrap censoring-bound helpers (v1.0.6-TODO-95); the
 	# bootstrap link-scale and jackknife separation guards; KM-difference jackknife
 	# and median warnings; RMST horizon helpers; GEE link helpers; the weighted
 	# g-computation SE. Reviewed additive delta: a class may gain exactly these
@@ -582,24 +582,24 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 		"resampling_centered_pivot_for_inference", "select_resampling_size_from_spec",
 		"compute_quantile_estimate_with_bootstrap_weights", "quantile_fit_response",
 		"use_within_block_jackknife_fallback",
-		# v1.0.6-TODO-205 (2026-11-19, addition only): the identity-binomial
+		# v1.0.6-TODO-146 (2026-11-19, addition only): the identity-binomial
 		# warm-then-cold refit used by generate_mod() and the weighted bootstrap refit.
 		"fit_identity_binomial_warm_then_cold",
-		# v1.0.6-TODO-4 (2026-11-19, addition only): the stratified jackknife units'
+		# v1.0.6-TODO-1 (2026-11-19, addition only): the stratified jackknife units'
 		# deletion layout and per-replicate strata on NonparametricBootstrap.
 		"jackknife_stratified_layout", "jackknife_replicate_strata",
-		# v1.0.6-TODO-217 (2026-11-19, addition only): KK IVWC classes' weighted
+		# v1.0.6-TODO-158 (2026-11-19, addition only): KK IVWC classes' weighted
 		# (Bayesian-bootstrap) refit of their own estimator, which the KK compound
 		# dispatcher calls instead of its removed mean-difference fallback.
 		"compute_weighted_estimate_ivwc",
-		# v1.0.6-TODO-286 (2026-11-20, addition only): InferenceRandCustom's flag that its
+		# v1.0.6-TODO-207 (2026-11-20, addition only): InferenceRandCustom's flag that its
 		# survival randomization CI shifts raw times (exp(delta) multiplier), read by the
 		# shared randomization-CI code in inference_all_abstract_rand_ci.R.
 		"randomization_ci_shifts_raw_survival_times",
-		# v1.0.6-TODO-274 (2026-11-20, addition only): the KK GEE mixin's exact
+		# v1.0.6-TODO-173 (2026-11-20, addition only): the KK GEE mixin's exact
 		# separation check that confirms the |eta| screen before the SE is blanked.
 		"gee_fit_data_separated",
-		# d06dbb6f (2026-11-24, v1.0.6-TODO-345, addition only): the Inference root's
+		# d06dbb6f (2026-11-24, v1.0.6-TODO-216, addition only): the Inference root's
 		# warm-start separation-boundary check (Poisson-family classes override it).
 		"warm_start_on_separation_boundary",
 		# 502a3c86 / cf4b5a29 (2026-11-24, addition only): the KK CLMM score-statistic
@@ -613,6 +613,230 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 		gained <- live[sub("@.*$", "", live) %in% abd7e49d_added_private]
 		paste(sort(unique(c(x, gained))), collapse = "|")
 	}, character(1L))
+	# v1.1.0-TODO-174 (2026-11-25, addition only): the LikelihoodTests component
+	# (InferenceAsympLik) gained set/get_likelihood_test_variance() next to
+	# set_information_preference(), and the private robust-test helpers
+	# supports_robust_likelihood_tests() (next to normalize_information_preference())
+	# and compute_robust_likelihood_test_pval() (next to
+	# get_memoized_likelihood_test_pval()), each on its anchor's host.
+	todo174_add <- function(s, anchor, added) {
+		x <- strsplit(s, "|", fixed = TRUE)[[1L]]
+		hosts <- sub("^[^@]*@", "", grep(paste0("^", anchor, "@"), x, value = TRUE))
+		if (!length(hosts)) return(s)
+		paste(sort(unique(c(x, as.vector(outer(added, hosts, paste, sep = "@"))))), collapse = "|")
+	}
+	baseline$public_methods <- vapply(baseline$public_methods, todo174_add, character(1L),
+		anchor = "set_information_preference", added = c("set_likelihood_test_variance", "get_likelihood_test_variance"), USE.NAMES = FALSE)
+	baseline$private_methods <- vapply(baseline$private_methods, todo174_add, character(1L),
+		anchor = "normalize_information_preference", added = "supports_robust_likelihood_tests", USE.NAMES = FALSE)
+	baseline$private_methods <- vapply(baseline$private_methods, todo174_add, character(1L),
+		anchor = "get_memoized_likelihood_test_pval", added = "compute_robust_likelihood_test_pval", USE.NAMES = FALSE)
+	# v1.1.0-TODO-272 (2026-11-27, class-architecture audit): the internal
+	# single-child InferenceAbstractKKModifiedPoisson was merged into
+	# InferenceIncidKKModifiedPoisson, which now inherits
+	# InferenceAbstractKKMarginalIncid directly. Reviewed rehost-only delta: on
+	# that one class every method hosted on the removed abstract is now hosted on
+	# the leaf; no method is added or dropped, and no other class changes.
+	kkmp_row <- which(baseline$class == "InferenceIncidKKModifiedPoisson")
+	expect_length(kkmp_row, 1L)
+	for (slot in c("public_methods", "private_methods")) {
+		x <- strsplit(baseline[[slot]][[kkmp_row]], "|", fixed = TRUE)[[1L]]
+		expect_true(any(endsWith(x, "@InferenceAbstractKKModifiedPoisson")))
+		x <- sub("@InferenceAbstractKKModifiedPoisson$", "@InferenceIncidKKModifiedPoisson", x)
+		baseline[[slot]][[kkmp_row]] <- paste(sort(unique(x)), collapse = "|")
+	}
+	expect_false(any(grepl("@InferenceAbstractKKModifiedPoisson", c(actual$public_methods, actual$private_methods), fixed = TRUE)))
+	# v1.1.0-TODO-5 (2026-12-02, DECISION-v1.1.0-TODO-5a, addition only): the Inference
+	# root gained the stateless estimate-type dispatcher get_supported_estimate_types()
+	# and compute_typed_estimate() (every class, root host). The same change made the
+	# classes whose jackknife methods are permanent unsupported stubs (NegBin,
+	# HurdleNegBin, DepCensTransform, the zero-augmented abstract) override
+	# jackknife_always_nonestimable() to TRUE; that name was already listed on those
+	# hosts (the Jackknife component's default), so the private surface is unchanged.
+	baseline$public_methods <- vapply(baseline$public_methods, function(s) {
+		x <- strsplit(s, "|", fixed = TRUE)[[1L]]
+		paste(sort(unique(c(x, "compute_typed_estimate@Inference", "get_supported_estimate_types@Inference"))), collapse = "|")
+	}, character(1L), USE.NAMES = FALSE)
+	# v1.1.0-TODO-5 (2026-12-03, DECISION-v1.1.0-TODO-5a revised to (a'), -5b ruled (b)):
+	# the stateless dispatcher became a stateful switch. Public: compute_typed_estimate()
+	# removed (compute_estimate() now follows the type), set_estimate_type() and
+	# get_estimate_type() added, all on the Inference root. Private, on the root:
+	# compute_current_typed_estimate() (the single typed-estimate helper),
+	# compute_raw_estimate(), estimate_type_vocabulary() and the flag
+	# randomization_statistic_is_estimate(), which InferenceAllKKWilcoxIVWC also
+	# overrides on its own host (its statistic is a W sum, not its estimate).
+	baseline$public_methods <- vapply(baseline$public_methods, function(s) {
+		x <- strsplit(s, "|", fixed = TRUE)[[1L]]
+		x <- x[x != "compute_typed_estimate@Inference"]
+		paste(sort(unique(c(x, "get_estimate_type@Inference", "set_estimate_type@Inference"))), collapse = "|")
+	}, character(1L), USE.NAMES = FALSE)
+	baseline$private_methods <- vapply(seq_along(baseline$private_methods), function(i) {
+		x <- strsplit(baseline$private_methods[[i]], "|", fixed = TRUE)[[1L]]
+		added <- c("compute_current_typed_estimate@Inference", "compute_raw_estimate@Inference",
+			"estimate_type_vocabulary@Inference", "randomization_statistic_is_estimate@Inference")
+		if (identical(baseline$class[[i]], "InferenceAllKKWilcoxIVWC")) {
+			added <- c(added, "randomization_statistic_is_estimate@InferenceAllKKWilcoxIVWC")
+		}
+		paste(sort(unique(c(x, added))), collapse = "|")
+	}, character(1L), USE.NAMES = FALSE)
+	# v1.1.0-TODO-299 Phase 4 (2026-12-07; unified_procedure_api.md §9, §14 "Phase 4 gate"): reviewed
+	# delta of the unified verb API's removal step, asserted per group:
+	# (1) the 70 public per-procedure methods, setters and getters were removed (DECISION-v1.1.0-TODO-299b).
+	#     Calling one gives the defunct stub that initialize() installs on each object (an instance binding,
+	#     not a generator method), so every name of EDI_DEFUNCT_PROCEDURE_METHODS leaves the public surface.
+	#     The length is pinned: a stub added later needs its own review here.
+	# (2) each removed public method's implementation is private: `<name>_private`, or a special name (the
+	#     jackknife replicates and the three estimate types, run by compute_estimate(estimate_type = )), and
+	#     the setters of the asymptotic switches became check_*_private(): the testing type, information
+	#     preference and likelihood-test variance are each call's resolved spec, applied as a call-scoped
+	#     context (v1.1.0-TODO-299 R7 leftover (d), 2026-12-07; no stored slot, setter or getter remains).
+	#     A class gains such a name, on whatever host now defines it, only when it had the public method.
+	# (3) the verbs and the memo controls on the Inference root (compute_ci / compute_pval / compute_se,
+	#     get_supported_values(), cache_size() / clear_cache(), get_subsampling_sensitivity()).
+	# (4) private helpers of the verb families, each cited to v1.1.0-TODO-299 in its source: the memo /
+	#     pool state key (unified_state_key, R5), the one-sided p-values of the rank / sign tests
+	#     (unified_one_sided_*, DECISION-v1.1.0-TODO-299a), the jackknife-Wald p-value core (and KMDiff's
+	#     one-sided version), the exact family's type list and dispatch (supported_exact_types,
+	#     compute_exact_pval_impl), and the randomization CI fallback at the requested level
+	#     (randomization_ci_fallback_at_level, DECISION-v1.1.0-TODO-299r). On whatever host has them.
+	# Deltas of the same period NOT explained by v1.1.0-TODO-299 are deliberately not accepted here (see the
+	# plan's §14 log of 2026-12-07): they still fail this comparison until reviewed on their own.
+	todo299_stubs <- names(EDI:::EDI_DEFUNCT_PROCEDURE_METHODS)
+	expect_identical(length(todo299_stubs), 70L)
+	todo299_special <- c(approximate_jackknife_distribution_beta_hat_T = "jackknife_replicates_private",
+		compute_jackknife_estimate = "estimate_type_jackknife_bc", compute_jackknife_bias_estimate = "estimate_type_jackknife_bias",
+		compute_param_bootstrap_estimate = "estimate_type_param_bootstrap", set_testing_type = "check_testing_type_private",
+		set_information_preference = "check_information_preference_private",
+		set_likelihood_test_variance = "check_likelihood_test_variance_private")
+	todo299_private_name <- function(m) ifelse(m %in% names(todo299_special), todo299_special[m], paste0(m, "_private"))
+	todo299_helpers <- c("unified_state_key", "unified_one_sided_pval", "unified_one_sided_tests", "jackknife_wald_pval_core",
+		"jackknife_wald_one_sided", "supported_exact_types", "compute_exact_pval_impl", "randomization_ci_fallback_at_level")
+	todo299_public_added <- paste0(c("cache_size", "clear_cache", "compute_ci", "compute_pval", "compute_se",
+		"get_subsampling_sensitivity", "get_supported_values"), "@Inference")
+	actual_public_by_class <- stats::setNames(strsplit(actual$public_methods, "|", fixed = TRUE), actual$class)
+	actual_private_by_class <- stats::setNames(strsplit(actual$private_methods, "|", fixed = TRUE), actual$class)
+	for (i in seq_len(nrow(baseline))) {
+		cls <- baseline$class[[i]]
+		pub <- strsplit(baseline$public_methods[[i]], "|", fixed = TRUE)[[1L]]
+		priv <- strsplit(baseline$private_methods[[i]], "|", fixed = TRUE)[[1L]]
+		pub_names <- sub("@.*$", "", pub)
+		removed <- unique(pub_names[pub_names %in% todo299_stubs])
+		expect_false(any(sub("@.*$", "", actual_public_by_class[[cls]] %||% character()) %in% todo299_stubs), info = cls)
+		expect_false(any(todo299_public_added %in% pub), info = cls)
+		pub <- c(pub[!(pub_names %in% todo299_stubs)], todo299_public_added)
+		live <- actual_private_by_class[[cls]] %||% character()
+		live_names <- sub("@.*$", "", live)
+		gained <- live[live_names %in% c(todo299_private_name(removed), todo299_helpers)]
+		expect_false(any(gained %in% priv), info = cls)
+		baseline$public_methods[[i]] <- paste(sort(unique(pub)), collapse = "|")
+		baseline$private_methods[[i]] <- paste(sort(unique(c(priv, gained))), collapse = "|")
+	}
+	# Reviewed deltas recorded 2026-12-11 (owner request): the changes of 2026-11-26 .. 2026-12-07 that
+	# landed while this comparison was already failing (it failed at fc14c6d9 before any v1.1.0-TODO-299
+	# work). Each group was checked against its TODO / decision and the commit that introduced it. In each,
+	# a class may gain exactly the listed private names, on whatever host it has them; the total number of
+	# gained rows is pinned, so any further spread of a name needs its own review.
+	reviewed_gain <- function(baseline, names, rows, label) {
+		live_by_class <- stats::setNames(strsplit(actual$private_methods, "|", fixed = TRUE), actual$class)
+		n <- 0L
+		baseline$private_methods <- vapply(seq_len(nrow(baseline)), function(i) {
+			x <- strsplit(baseline$private_methods[[i]], "|", fixed = TRUE)[[1L]]
+			live <- live_by_class[[baseline$class[[i]]]] %||% character()
+			gained <- setdiff(live[sub("@.*$", "", live) %in% names], x)
+			n <<- n + length(gained)
+			paste(sort(unique(c(x, gained))), collapse = "|")
+		}, character(1L))
+		expect_identical(n, as.integer(rows), info = label)
+		baseline
+	}
+	# v1.0.7-TODO-226 (fc14c6d9, 2026-12-03): exact randomization tests at delta != 0 on KK21 / KK21stepwise
+	# replay designs. InferenceRand gained rand_draws_depend_on_delta() and permutations_for_delta(); 103 classes x 2.
+	baseline <- reviewed_gain(baseline, c("rand_draws_depend_on_delta", "permutations_for_delta"), 206L, "v1.0.7-TODO-226")
+	# v1.1.0-TODO-300 (plan randomization_score_statistic_all_classes.md TODO-1..13, with v1.1.0-TODO-296 and
+	# DECISION-v1.1.0-TODO-300e; 5927ab99, 2026-12-06): the score-statistic randomization test for every class.
+	# The shared plumbing is on InferenceRand (103 classes x 4); the per-family residual hooks are
+	# rand_score_residuals (65 classes); the additive-family CI slope is rand_score_delta_slope (3 OLS classes).
+	baseline <- reviewed_gain(baseline, c("compute_score_rand_pval", "compute_score_rand_confidence_interval",
+		"rand_score_draw_matrix", "rand_score_reason_names", "rand_score_residuals", "rand_score_delta_slope"), 480L, "v1.1.0-TODO-300")
+	# v1.0.7-TODO-48 (4afef59c): the smoothed randomization-bootstrap bandwidth (sd(log y) / sqrt(n) for
+	# survival), shared by the p-value and CI generators: rand_bootstrap_smooth_bandwidth(), 99 classes.
+	baseline <- reviewed_gain(baseline, "rand_bootstrap_smooth_bandwidth", 99L, "v1.0.7-TODO-48")
+	# v1.0.7-TODO-146 (docs-scenario finding ds-incidence-44883784401-f8; 4afef59c): separated parametric-
+	# bootstrap refits count as extreme through a per-class hook. The default is FALSE on the
+	# ParametricBootstrapEstimate mixin; InferenceIncidLogRegr overrides it. 40 classes.
+	baseline <- reviewed_gain(baseline, "param_bootstrap_estimate_refit_separated", 40L, "v1.0.7-TODO-146")
+	# v1.1.0-TODO-294 (plan hc_sandwich_standard_errors_all_classes.md TODO-2..4; 5927ab99): the HC / CR sandwich
+	# SEs read each class's Wald pieces: wald_glm_parts (13), wald_linear_parts (8) and
+	# wald_class_default_se (4). DECISION-v1.1.0-TODO-294l: InferenceIncidLogBinomial's
+	# inverted_ci_wald_fallback_withheld (1).
+	baseline <- reviewed_gain(baseline, c("wald_glm_parts", "wald_linear_parts", "wald_class_default_se"), 25L, "v1.1.0-TODO-294")
+	baseline <- reviewed_gain(baseline, "inverted_ci_wald_fallback_withheld", 1L, "DECISION-v1.1.0-TODO-294l")
+	# Same plan, TODO-13 (fc14c6d9): the sandwich machinery moved to C++ (robust_sandwich_engine.cpp), so the
+	# RobustSandwich component's R helpers robust_sandwich_vcov() / robust_sandwich_variance(), uncalled after
+	# the port, left InferenceCountRobustPoisson. Reviewed removal, those 2 rows only.
+	rp_row <- which(baseline$class == "InferenceCountRobustPoisson")
+	rp <- strsplit(baseline$private_methods[[rp_row]], "|", fixed = TRUE)[[1L]]
+	rp_gone <- paste0(c("robust_sandwich_vcov", "robust_sandwich_variance"), "@InferenceCountRobustPoisson")
+	expect_true(all(rp_gone %in% rp))
+	baseline$private_methods[[rp_row]] <- paste(setdiff(rp, rp_gone), collapse = "|")
+	# v1.1.0-TODO-302 (KK GEE hang on sparse matched data; 124770d7 / 5927ab99): the KK GEE mixin's
+	# pre-fit guards gee_response_is_constant() and gee_data_separated_without_fit(). 4 classes x 2.
+	baseline <- reviewed_gain(baseline, c("gee_response_is_constant", "gee_data_separated_without_fit"), 8L, "v1.1.0-TODO-302")
+	# v1.0.7-TODO-138 then v1.1.0-TODO-299: the 5 g-computation classes gained a Wald-only testing-type setter
+	# (v1.0.7-TODO-138; never in this baseline). v1.1.0-TODO-299 Phase 4 made it check_testing_type_private()
+	# (R7 leftover (d)). 5 rows.
+	baseline <- reviewed_gain(baseline, "check_testing_type_private", 5L, "v1.0.7-TODO-138 + v1.1.0-TODO-299")
+	# Single-class helpers, each cited in its source: InferenceSurvivalCoxPHRegr's nuisance-divergence
+	# handling (DECISION-v1.0.7-TODO-240: coxph_treatment_ssq, record_coxph_nuisance_divergence,
+	# warn_coxph_nuisance_diverged) and non-estimable warning (v1.0.7-TODO-235: warn_coxph_nonestimable);
+	# InferenceSurvivalKMDiff's median-not-reached warnings (v1.0.7-TODO-234: explain_median_na,
+	# km_median_warn_count, rand_pval_impl); InferencePropZeroOneInflatedBetaRegr's standardized fit
+	# (v1.0.7-TODO-152: zoib_fit_standardized, zoib_standardization_map) and weighted inflation fit
+	# (v1.0.7-TODO-98: zoib_weighted_inflation_softmax_fit); InferenceSurvivalDepCensTransformRegr's
+	# unbounded-likelihood refusal (v1.0.7-TODO-252); InferencePropBetaRegr's warm-start length guard
+	# (v1.1.0-TODO-272: beta_regr_warm_start_beta). One row each (12), on the class's own host.
+	baseline <- reviewed_gain(baseline, c("coxph_treatment_ssq", "record_coxph_nuisance_divergence", "warn_coxph_nuisance_diverged",
+		"warn_coxph_nonestimable", "explain_median_na", "km_median_warn_count", "rand_pval_impl", "zoib_fit_standardized",
+		"zoib_standardization_map", "zoib_weighted_inflation_softmax_fit", "dep_cens_unbounded_likelihood_reason",
+		"beta_regr_warm_start_beta"), 12L, "single-class helpers (v1.0.7-TODO-234/235/240/252/98/152, v1.1.0-TODO-272)")
+	# DECISION-v1.1.0-TODO-272f (owner 2026-11-29, b00ad7f9): the 19 `*_generic` aliases became private. On the
+	# 10 classes that carry them, each name moves from the public to the private list on the same host:
+	# 64 rows each way.
+	generic_moved <- 0L
+	for (i in seq_len(nrow(baseline))) {
+		pub <- strsplit(baseline$public_methods[[i]], "|", fixed = TRUE)[[1L]]
+		moving <- pub[grepl("_generic@", pub, fixed = TRUE)]
+		if (!length(moving)) next
+		generic_moved <- generic_moved + length(moving)
+		baseline$public_methods[[i]] <- paste(setdiff(pub, moving), collapse = "|")
+		priv <- strsplit(baseline$private_methods[[i]], "|", fixed = TRUE)[[1L]]
+		baseline$private_methods[[i]] <- paste(sort(unique(c(priv, moving))), collapse = "|")
+	}
+	expect_identical(generic_moved, 64L)
+	# DECISION-v1.1.0-TODO-272h (b00ad7f9): pass-through initialize() on InferenceIncidKKCondLogitGLMMIVWC and
+	# InferenceIncidKKModifiedPoisson, so each class's own help page documents its constructor. 2 rows, own host.
+	for (cls in c("InferenceIncidKKCondLogitGLMMIVWC", "InferenceIncidKKModifiedPoisson")) {
+		row <- which(baseline$class == cls)
+		pub <- strsplit(baseline$public_methods[[row]], "|", fixed = TRUE)[[1L]]
+		expect_false(paste0("initialize@", cls) %in% pub, info = cls)
+		baseline$public_methods[[row]] <- paste(sort(unique(c(pub, paste0("initialize@", cls)))), collapse = "|")
+	}
+	# DECISION-v1.0.7-TODO-156 (owner 2026-12-03): the delete-1 jackknife is inconsistent for sample quantiles,
+	# so the six quantile classes no longer compose the Jackknife component. They lose that component and its
+	# three host-level private methods (compute_jackknife_summary, jackknife_always_nonestimable,
+	# jackknife_cache_key). 6 x 3 rows. BCa keeps its acceleration from NonparametricBootstrap.
+	quantile_classes <- c("InferenceContinQuantileRegr", "InferenceContinKKQuantileRegrIVWC", "InferenceContinKKQuantileRegrOneLik",
+		"InferencePropQuantileRegr", "InferencePropKKQuantileRegrIVWC", "InferencePropKKQuantileRegrOneLik")
+	for (cls in quantile_classes) {
+		row <- which(baseline$class == cls)
+		comps <- strsplit(baseline$components[[row]], "|", fixed = TRUE)[[1L]]
+		expect_true("Jackknife" %in% comps, info = cls)
+		baseline$components[[row]] <- paste(setdiff(comps, "Jackknife"), collapse = "|")
+		priv <- strsplit(baseline$private_methods[[row]], "|", fixed = TRUE)[[1L]]
+		gone <- paste0(c("compute_jackknife_summary", "jackknife_always_nonestimable", "jackknife_cache_key"), "@", cls)
+		expect_true(all(gone %in% priv), info = cls)
+		baseline$private_methods[[row]] <- paste(setdiff(priv, gone), collapse = "|")
+	}
 	rownames(actual) <- rownames(baseline) <- NULL
 	expect_identical(nrow(actual), 106L)
 	expect_identical(actual$class, baseline$class)

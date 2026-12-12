@@ -17,8 +17,7 @@ library(EDI)
 # betareg()-per-step R reference disagrees by several percent, unlike the exact OLS/logistic
 # siblings), so this file pins the verifiable structural invariants of the greedy selection
 # procedure instead of an exact numeric reference: shape, positivity for well-conditioned data,
-# perfectly-collinear-covariate handling (a redundant duplicate column gets weight exactly 0, not
-# NA -- confirmed empirically below), determinism, and the p = 0 edge case.
+# perfectly-collinear-covariate handling, determinism, and the p = 0 edge case.
 
 K <- function(nm) get(nm, envir = asNamespace("EDI"))
 
@@ -50,7 +49,7 @@ test_that("kk21_stepwise_negbin_weights_cpp returns a length-p vector, all covar
 	expect_identical(out, K("kk21_stepwise_negbin_weights_cpp")(d$X, d$y_count, d$w))
 })
 
-test_that("a perfectly redundant duplicate column gets weight exactly 0 (not NA) once its twin is already selected, for both kernels", {
+test_that("redundant duplicates get zero beta weight and remain unselected for negative binomial", {
 	d <- fx(seed = 99L)
 	X_dup <- cbind(d$X[, 1], d$X[, 1], d$X[, 2])   # column 2 is an exact duplicate of column 1
 
@@ -59,8 +58,22 @@ test_that("a perfectly redundant duplicate column gets weight exactly 0 (not NA)
 	expect_true(any(out_beta == 0))
 
 	out_negbin <- K("kk21_stepwise_negbin_weights_cpp")(X_dup, d$y_count, d$w)
-	expect_false(anyNA(out_negbin))
-	expect_true(any(out_negbin == 0))
+	expect_identical(sum(is.na(out_negbin[1:2])), 1L)
+	expect_true(all(out_negbin[!is.na(out_negbin)] > 0))
+})
+
+test_that("negative-binomial stepwise selection keeps a valid zero and skips every failed candidate", {
+	n <- 16L
+	w <- rep(0:1, each = n / 2L)
+	y <- rep(1, n)
+	# The balanced, full-rank model has fitted mean 1 in every row and a
+	# covariate coefficient of exactly zero. A zero column has no information.
+	valid <- rep(c(-1, 1), length.out = n)
+	X <- cbind(failed_first = rep(0, n), valid = valid, failed_last = rep(0, n))
+	kernel <- K("kk21_stepwise_negbin_weights_cpp")
+	expect_identical(kernel(X[, "valid", drop = FALSE], y, w), 0)
+	expect_identical(kernel(X, y, w), c(NA_real_, 0, NA_real_))
+	expect_identical(kernel(X[, c("failed_first", "failed_last")], y, w), rep(NA_real_, 2L))
 })
 
 test_that("both kernels return an empty (length-0) vector when p == 0", {

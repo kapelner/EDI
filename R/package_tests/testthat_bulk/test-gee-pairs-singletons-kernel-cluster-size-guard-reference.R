@@ -41,6 +41,15 @@ test_that("the guard fires identically for binomial and poisson families too", {
 	expect_error(f(d$X, y_pois, d$bad_group_id, "poisson"), pattern)
 })
 
+test_that("both R GEE kernels reject unknown family names", {
+	d <- fx()
+	group_id <- c(1L, 1L, 2L, 2L, 3L, 4L, 4L, 5L, 5L)
+	message <- "family_str must be 'gaussian', 'binomial', or 'poisson'"
+	expect_error(EDI:::gee_pairs_singletons_cpp(d$X, d$y, group_id, "Binomial"), message, fixed = TRUE)
+	expect_error(EDI:::gee_pairs_singletons_weighted_cpp(
+		d$X, d$y, group_id, "logit", rep(1, length(d$y))), message, fixed = TRUE)
+})
+
 test_that("well-formed clusters (all size 1 or 2) do not trigger the guard on either kernel", {
 	d <- fx(seed = 22L)
 	good_group_id <- c(1L, 1L, 2L, 2L, 3L, 4L, 4L, 5L, 5L)

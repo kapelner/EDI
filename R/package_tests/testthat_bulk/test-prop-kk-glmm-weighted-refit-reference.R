@@ -56,12 +56,11 @@ test_that("InferencePropKKGLMM weighted-bootstrap refit matches an independent w
 	# EDI's own random-intercept GLMM kernel and glmmTMB's Laplace-approximation
 	# fit are two independently-implemented optimizers for the same model, not
 	# two code paths that should agree to numerical precision.
-	# 3%, not 1e-3 (v1.1.0 TODO-190): since the v1.0.5 pair-grouping fix
-	# (b1e96231) this weighted fit's optimum has random-intercept variance 0
-	# (glmmTMB, glmer nAGQ = 20 and a weighted glm all give 0.07979), and EDI's
-	# L-BFGS stops early at log sigma -3.81 with gradient norm 0.22 yet reports
-	# converged, giving 0.08168 (2.4% off). Tighten back once TODO-190 lands.
-	expect_equal(actual, expected, tolerance = 0.03)
+	# Back at 1e-3 (v1.0.7-TODO-8, 2026-12-03). From the v1.0.5 pair-grouping fix
+	# (b1e96231) until the shared v1.0.6-TODO-117 / -118 convergence rule, EDI's
+	# L-BFGS stopped early here (gradient norm 0.22) yet reported converged, and
+	# the test ran at 3%. The current kernel agrees with glmmTMB to ~1e-5.
+	expect_equal(actual, expected, tolerance = 1e-3)
 
 	# estimate_only = FALSE reports the same point estimate but never a real SE.
 	full <- suppressWarnings(fx$inf$compute_estimate_with_bootstrap_weights(block_w, estimate_only = FALSE))

@@ -136,7 +136,7 @@ test_that("shared(): the summary table's z-value and two-sided p-value match an 
 	expect_equal(tbl["treatment", "z value"], z_treat)
 	expect_equal(tbl["treatment", "Pr(>|z|)"], 2 * pnorm(-abs(z_treat)))
 	expect_equal(priv$get_standard_error(), se_treat)
-	expect_equal(inf$compute_asymp_two_sided_pval(0), 2 * pnorm(-abs(z_treat)))
+	expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald())), 2 * pnorm(-abs(z_treat)))
 })
 
 test_that("shared()'s two explicit stop() guards fire with a message naming the class", {
@@ -168,12 +168,16 @@ test_that("get_standard_error() returns NA_real_ when the cached SE isn't a leng
 	expect_true(is.na(priv$get_standard_error()))
 })
 
-test_that("compute_asymp_two_sided_pval(delta != 0) is a documented TO-DO stub that errors (not implemented on purpose)", {
+test_that("edi_wald() at delta != 0 is the shifted-null Wald test (the 1.0.x asymp TO-DO stub has no verb)", {
+	# v1.1.0-TODO-299: compute_pval(procedure = edi_wald()) is the 1.0.x Wald test (compute_wald_two_sided_pval()),
+	# which takes a shifted null; the 1.0.x compute_asymp_two_sided_pval() "TO-DO" refusal of a nonzero delta has no
+	# verb. A nonzero delta now gives the Wald p-value at that null.
 	inf <- mle_fixture(11L)
 	priv <- inf$.__enclos_env__$private
 	priv$fake_model <- list(
 		coefficients = c(a = 1, treatment = 2),
 		vcov = matrix(c(0.1, 0, 0, 0.2), 2, 2, dimnames = list(c("a", "treatment"), c("a", "treatment")))
 	)
-	expect_error(inf$compute_asymp_two_sided_pval(1), "TO-DO")
+	pv <- edi_result_strip(inf$compute_pval(delta = 1, procedure = edi_wald()))
+	expect_true(is.numeric(pv) && length(pv) == 1L && is.finite(pv) && pv >= 0 && pv <= 1)
 })

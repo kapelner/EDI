@@ -198,7 +198,7 @@ test_that("randomization p-values for affected fixed designs are invariant at 1 
 		des$assign_w_to_all_subjects()
 		des$add_all_subject_responses(y)
 		inf = InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
-		inf$compute_rand_two_sided_pval(r = 64L, show_progress = FALSE)
+		edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 64L), control = edi_control(show_progress = FALSE)))
 	}
 	for (name in names(factories)) {
 		p1 = p_value(factories[[name]], 1L)

@@ -1,43 +1,3 @@
-#' Marginal (Cluster-Robust) Weibull Inference for KK Matched-Pair Survival Designs
-#'
-#' Fits a single pooled Weibull Accelerated Failure Time (AFT) model across all
-#' subjects (treatment plus, optionally, all recorded covariates), ignoring the
-#' matched-pair structure in the mean model. Standard errors are computed via a
-#' cluster-robust (sandwich) covariance estimator: matched pairs from a KK
-#' matching-on-the-fly or binary-match design form size-2 clusters, and
-#' unmatched reservoir subjects each form their own singleton cluster.
-#'
-#' @details
-#' This is the "marginal" competitor to \code{\link{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik}}:
-#' rather than modeling the within-pair correlation explicitly via a frailty
-#' term, it fits an ordinary (working-independence) Weibull AFT model and
-#' corrects the treatment-effect standard error post hoc for the within-pair
-#' dependence. The model is fit via the package's fast C++ Weibull AFT backend
-#' (\code{fast_weibull_regression_cpp}) and the cluster-robust sandwich is
-#' assembled from per-subject dfbeta contributions collapsed within clusters,
-#' which is numerically equivalent to
-#' \code{survival::survreg(..., cluster = ..., robust = TRUE)} (retained as a
-#' fallback if the C++ fit fails to converge).
-#'
-#' \strong{Small samples.} With covariate adjustment at n = 50, the
-#' cluster-robust Wald test can reject a true null up to about 8.5\% of the
-#' time at a nominal 5\% level (intervals can cover as little as about
-#' 91.5\%), since its normal reference is only an asymptotic approximation.
-#' The excess shrinks as n grows and is close to nominal by n = 200. With
-#' samples this small, use a larger sample or a randomization or bootstrap
-#' test.
-#'
-#' @examples
-#' \donttest{
-#' des = DesignSeqOneByOneKK14$new(n = 20, response_type = 'survival')
-#' for (i in 1:20) {
-#'   des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
-#' }
-#' des$add_all_subject_responses(rexp(20))
-#' inf = InferenceSurvivalKKWeibullMarginal$new(des)
-#' inf$compute_estimate()
-#' }
-#' @name InferenceSurvivalKKWeibullMarginal
 # Static leaf source (2026-08-17 migration): the class used to raw-splice the
 # whole InferenceMixinKKPassThrough public/private lists via modifyList() and
 # then harvest itself back into a component with
@@ -46,22 +6,28 @@
 # dependency), and this source holds only the class's own overrides; the
 # resolution order (KKPassThrough after the bootstrap/Wald chains, this leaf
 # last) reproduces the old modifyList precedence exactly.
+#' KK marginal Weibull component source
+#'
+#' Source list for the KK marginal (cluster-robust) Weibull survival component.
+#'
+#' @keywords internal
 SurvivalKKWeibullMarginalSource = list(
 	public = list(
 		#' @description Initialize the marginal (cluster-robust) Weibull inference object.
 		#' @param des_obj A completed KK or BinaryMatch design with survival response.
 		#' @param model_formula Optional formula for covariate adjustment.
 		#' @param verbose Whether to print progress messages.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "survival")
-			}
 			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula)
 			private$init_kk_passthrough(des_obj)
 		},
 		#' @description Returns the pooled treatment effect estimate (log-time-ratio scale).
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -69,6 +35,7 @@ SurvivalKKWeibullMarginalSource = list(
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, cache only the weighted point estimate.
 		#'   Otherwise, also cache the cluster-robust surrogate-fit standard error.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {
@@ -95,24 +62,6 @@ SurvivalKKWeibullMarginalSource = list(
 			private$cached_values$s_beta_hat_T = if (!estimate_only && !is.null(fit)) as.numeric(fit$se) else NA_real_
 			private$cached_values$beta_hat_T
 		},
-		#' @description Computes the asymptotic (cluster-robust) confidence interval.
-		#' @param alpha The significance level. Default 0.05.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Computes the asymptotic (cluster-robust) two-sided p-value.
-		#' @param delta Null treatment effect value. Default 0.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-		},
 		# The old evaluated-body override of the mixin's
 		# approximate_bootstrap_distribution_beta_hat_T was a byte-copy of the
 		# mixin's own method; it is deliberately GONE -- the KKPassThrough
@@ -122,6 +71,8 @@ SurvivalKKWeibullMarginalSource = list(
 		#'   \code{\link[EDI:Inference]{Inference}}.
 		#' @param verbose Whether the duplicate should be verbose.
 		#' @param make_fork_cluster Whether the duplicate should be allowed to create a fork cluster.
+		#' @return A new object of the same class with the same data; the fit caches are
+		#'   reset, as in \code{\link[EDI:Inference]{Inference}}'s \code{duplicate()}.
 		duplicate = function(verbose = FALSE, make_fork_cluster = FALSE){
 			super$duplicate(verbose = verbose, make_fork_cluster = make_fork_cluster)
 		}
@@ -402,7 +353,7 @@ SurvivalKKWeibullMarginalSource = list(
 		},
 		compute_fast_rand_bootstrap_distr = function(y0_full, rand_bootstrap_draws, delta, transform_responses, zero_one_logit_clamp = .Machine$double.eps){
 			if (delta != 0 && !identical(transform_responses, "log")) return(NULL)
-			mats = private$rand_bootstrap_draw_matrices(rand_bootstrap_draws)
+			mats = private$rand_bootstrap_draw_matrices(rand_bootstrap_draws, y0 = y0_full)
 			if (is.null(mats)) return(NULL)
 			X_data = private$get_X()
 			Xc = if (!is.null(private$best_X_colnames)) {
@@ -417,10 +368,104 @@ SurvivalKKWeibullMarginalSource = list(
 				as.numeric(y0_full), as.integer(private$dead), Xc, mats$i_mat, mats$w_mat,
 				as.numeric(delta), mats$noise_mat, private$n_cpp_threads(ncol(mats$w_mat))
 			)
+		},
+		# @description Computes the asymptotic (cluster-robust) confidence interval.
+		# @param alpha The significance level. Default 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Computes the asymptotic (cluster-robust) two-sided p-value.
+		# @param delta Null treatment effect value. Default 0.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	)
 )
 
+#' Marginal (Cluster-Robust) Weibull Inference for KK Matched-Pair Survival Designs
+#'
+#' Fits a single pooled Weibull Accelerated Failure Time (AFT) model across all
+#' subjects (treatment plus, optionally, all recorded covariates), ignoring the
+#' matched-pair structure in the mean model. Standard errors are computed via a
+#' cluster-robust (sandwich) covariance estimator: matched pairs from a KK
+#' matching-on-the-fly or binary-match design form size-2 clusters, and
+#' unmatched reservoir subjects each form their own singleton cluster.
+#'
+#' @details
+#' This is the "marginal" competitor to \code{\link{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik}}:
+#' rather than modeling the within-pair correlation explicitly via a frailty
+#' term, it fits an ordinary (working-independence) Weibull AFT model and
+#' corrects the treatment-effect standard error post hoc for the within-pair
+#' dependence. The model is fit via the package's fast C++ Weibull AFT backend
+#' (\code{fast_weibull_regression_cpp}) and the cluster-robust sandwich is
+#' assembled from per-subject dfbeta contributions collapsed within clusters,
+#' which is numerically equivalent to
+#' \code{survival::survreg(..., cluster = ..., robust = TRUE)} (retained as a
+#' fallback if the C++ fit fails to converge).
+#'
+#' \strong{Small samples.} With covariate adjustment at n = 50, the
+#' cluster-robust Wald test can reject a true null up to about 8.5\% of the
+#' time at a nominal 5\% level (intervals can cover as little as about
+#' 91.5\%), since its normal reference is only an asymptotic approximation.
+#' The excess shrinks as n grows and is close to nominal by n = 200. With
+#' samples this small, use a larger sample or a randomization or bootstrap
+#' test.
+#'
+#' @examples
+#' \donttest{
+#' des = DesignSeqOneByOneKK14$new(n = 20, response_type = 'survival')
+#' for (i in 1:20) {
+#'   des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
+#' }
+#' des$add_all_subject_responses(rexp(20))
+#' inf = InferenceSurvivalKKWeibullMarginal$new(des)
+#' inf$compute_estimate()
+#' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' the treatment term removed, every unit, censoring indicators as data). The
+#' null fit does not depend on the assignment, so it serves every redraw and
+#' each redraw is a dot product; the test is exact under the sharp null of no
+#' effect. Opt-in (the default statistic is unchanged). At \code{delta != 0} it tests the log-time sharp null
+#' \eqn{Y_i(1) = Y_i(0) e^{\delta}} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' event and censoring times are shifted alike (the censoring indicators unchanged), and the null fit is refit on
+#' the imputed control times \eqn{Y_i e^{-\delta W_i}}, which do not depend on the assignment either. Transformed
+#' responses are refused.
+#' The class's estimate is the pooled Weibull AFT fit over every unit (the
+#' pairs enter only its standard error), so the null fit and \eqn{r_i} are
+#' those of
+#' \code{\link[EDI:InferenceSurvivalWeibullRegr]{InferenceSurvivalWeibullRegr}}.
+#' On KK21stepwise with the default
+#' \code{condition_on_ws_for_rand_tests = TRUE} the test is approximate, as the default
+#' statistic is. On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' interval is for the log time ratio \eqn{\delta}.
 #' @eval rd_small_sample_section("InferenceSurvivalKKWeibullMarginal")
 #' @export
 InferenceSurvivalKKWeibullMarginal = define_inference_class(
@@ -435,13 +480,20 @@ InferenceSurvivalKKWeibullMarginal = define_inference_class(
 		"SurvivalKKWeibullMarginal"
 	),
 	public = list(
+	),
+	private = list(
 		# Pinned from InferenceRand, NOT InferenceRandCI: RandCI's richer version
-		# calls super$compute_rand_two_sided_pval(), which resolves against this
+		# calls super$compute_rand_two_sided_pval_private(), which resolves against this
 		# class's real R6 parent (Inference, no such method) once flattened --
 		# the exact trap documented in InferenceSurvivalCoxPHRegr's factory call.
 		# RandCI's only other behavior is an incidence-only Zhang dispatch that
 		# never applies to survival data.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-8): the score randomization hook read by the
+		# shared compute_score_rand_pval(). The class's point estimate is the pooled Weibull AFT fit over every unit (the
+		# pairs enter only its cluster-robust SE), so the null model is the Weibull AFT without the treatment column on
+		# the w-free covariates, as InferenceSurvivalWeibullRegr; r_i = d log L_i / d eta_i at the null fit.
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, "kk_weibull", function() weibull_rand_score_residuals(private), delta)
 	),
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
@@ -450,18 +502,18 @@ InferenceSurvivalKKWeibullMarginal = define_inference_class(
 		# after BayesianBootstrap/Wald), reproducing the pre-migration
 		# modifyList precedence.
 		public = c(
-			"compute_rand_two_sided_pval",
-			"approximate_bootstrap_distribution_beta_hat_T",
 			"compute_estimate_with_bootstrap_weights",
 			# Leaf-vs-chain collisions: this source's own estimator methods win
 			# (leaf merges last).
 			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
 			"initialize",
 			"duplicate"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
 			# Jackknife-vs-NonparametricBootstrap chain (byte-identical bodies,
 			# winner immaterial -- same note as every other migrated class) plus
 			# KKPassThrough-vs-chain and leaf-vs-KKPassThrough collisions.

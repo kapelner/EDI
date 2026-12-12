@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-294 (DECISION-v1.0.6-TODO-294, option (b), owner 2026-11-23): with
+# v1.0.6-TODO-181 (DECISION-v1.0.6-TODO-294, option (b), owner 2026-11-23): with
 # prop_acceptable, DesignFixedRerandomization realizes its allocation as the best of
 # k = round(1 / prop_acceptable) draws, but the randomization reference used to keep the
 # best r of r / prop_acceptable draws, a tighter law (n = 40, two covariates,
@@ -96,7 +96,7 @@ test_that("seeded reference draws and rand p-values do not depend on the core co
 		W = d$draw_ws_according_to_design(50L)
 		inf = InferenceAllSimpleMeanDiffPooledVar$new(d)
 		inf$set_seed(3L)
-		p = inf$compute_rand_two_sided_pval(r = 99L, show_progress = FALSE)
+		p = edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 99L), control = edi_control(show_progress = FALSE)))
 		list(W = W, p = p)
 	}
 	r1 = run(1L)

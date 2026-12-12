@@ -145,10 +145,10 @@ for (cs in cases) {
     if (is.null(stat)) {
       sprintf("%s\n  EDI %.4f | R adjusted %.4f | R unadjusted %.4f -> NO MATCH, not timed\n", cs$label, edi_est, r_adj, r_unadj)
     } else {
-      edi_draws = inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE)
+      edi_draws = resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = B), control = edi_control(show_progress = FALSE)))
       bb_draws = bayesboot(cs$d, stat, R = B, use.weights = TRUE)[[1]]
       edi_run = function() { i = get(cs$cls)$new(cs$des); i$compute_estimate()
-                             i$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE) }
+                             resampled_draws(i$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = B), control = edi_control(show_progress = FALSE))) }
       set_num_cores(1);     t_edi = time_med(edi_run)
       set_num_cores(CORES); t_edi3 = time_med(edi_run); set_num_cores(1)
       t_bb  = time_med(function() bayesboot(cs$d, stat, R = B, use.weights = TRUE))

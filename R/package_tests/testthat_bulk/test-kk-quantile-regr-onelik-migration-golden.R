@@ -23,8 +23,15 @@ library(EDI)
 # NOTE: the "abstract" layer is reconstructed as a real R6 generator below,
 # same reasoning and same lazy-`inherit=`-evaluation constraint as the IVWC
 # golden's legacy generators (see that file's header comment).
+# v1.1.0-TODO-272: `InferenceAbstractQuantileRandCI` is no longer a package
+# class, so its tier is rebuilt inline with `EDI:::define_inference_class()`
+# (see the IVWC golden's header comment).
+# v1.1.0-TODO-272: `InferenceKKPassThroughCompoundNoParamBootstrap` is no longer a
+# package class; `LegacyKKPassThroughCompoundNoParamBootstrap` below is its verbatim
+# rebuild, injected by with_legacy_kk_passthrough_compound_no_param_bootstrap()
+# (helper-legacy-kk-passthrough-compound-no-param-bootstrap.R).
 make_contin_kk_quantile_regr_one_lik_legacy_generator = function() {
-	R6::R6Class(
+	with_legacy_kk_passthrough_compound_no_param_bootstrap(R6::R6Class(
 		"InferenceContinKKQuantileRegrOneLik",
 		lock_objects = FALSE,
 		parent_env = asNamespace("EDI"),
@@ -32,7 +39,21 @@ make_contin_kk_quantile_regr_one_lik_legacy_generator = function() {
 			"InferenceAbstractKKQuantileRegrOneLikLegacy",
 			lock_objects = FALSE,
 			parent_env = asNamespace("EDI"),
-			inherit = EDI:::InferenceAbstractQuantileRandCI,
+			inherit = EDI:::define_inference_class(
+				# Former InferenceAbstractQuantileRandCI (deleted
+				# v1.1.0-TODO-272), rebuilt verbatim as the legacy middle tier.
+				classname = "InferenceAbstractQuantileRandCI",
+				inherit = LegacyKKPassThroughCompoundNoParamBootstrap,
+				components = "QuantileRandomizationCI",
+				public = list(
+					initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+						super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+					}
+				),
+				private = list(
+					is_a_quantile_rand_ci = function() TRUE
+				)
+			),
 			public = EDI:::KKQuantileRegrOneLikSource$public,
 			private = EDI:::KKQuantileRegrOneLikSource$private
 		),
@@ -48,11 +69,11 @@ make_contin_kk_quantile_regr_one_lik_legacy_generator = function() {
 			},
 			compute_estimate = function(estimate_only = FALSE) super$compute_estimate()
 		)
-	)
+	))
 }
 
 make_prop_kk_quantile_regr_one_lik_legacy_generator = function() {
-	R6::R6Class(
+	with_legacy_kk_passthrough_compound_no_param_bootstrap(R6::R6Class(
 		"InferencePropKKQuantileRegrOneLik",
 		lock_objects = FALSE,
 		parent_env = asNamespace("EDI"),
@@ -60,7 +81,21 @@ make_prop_kk_quantile_regr_one_lik_legacy_generator = function() {
 			"InferenceAbstractKKQuantileRegrOneLikLegacy",
 			lock_objects = FALSE,
 			parent_env = asNamespace("EDI"),
-			inherit = EDI:::InferenceAbstractQuantileRandCI,
+			inherit = EDI:::define_inference_class(
+				# Former InferenceAbstractQuantileRandCI (deleted
+				# v1.1.0-TODO-272), rebuilt verbatim as the legacy middle tier.
+				classname = "InferenceAbstractQuantileRandCI",
+				inherit = LegacyKKPassThroughCompoundNoParamBootstrap,
+				components = "QuantileRandomizationCI",
+				public = list(
+					initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+						super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+					}
+				),
+				private = list(
+					is_a_quantile_rand_ci = function() TRUE
+				)
+			),
 			public = EDI:::KKQuantileRegrOneLikSource$public,
 			private = EDI:::KKQuantileRegrOneLikSource$private
 		),
@@ -82,7 +117,7 @@ make_prop_kk_quantile_regr_one_lik_legacy_generator = function() {
 			},
 			compute_estimate = function(estimate_only = FALSE) super$compute_estimate()
 		)
-	)
+	))
 }
 
 kk_quantile_regr_one_lik_golden_design = function(response_type, seed = 20260817L, n = 24L) {
@@ -100,6 +135,11 @@ kk_quantile_regr_one_lik_golden_design = function(response_type, seed = 20260817
 		des
 	})
 }
+
+# v1.0.7-TODO-156 removed the Jackknife component from the migrated classes on purpose: the delete-1
+# jackknife is inconsistent for sample quantiles (Efron 1982, ch. 3; Shao & Tu 1995). The legacy
+# generators still carry it, so these labels are expected to be absent on the migrated side.
+kk_quantile_regr_one_lik_dropped_by_design_labels = c("jackknife_estimate", "jackknife_se", "jackknife_ci", "jackknife_pval")
 
 kk_quantile_regr_one_lik_maybe_dropped_labels = c(
 	"score_ci", "score_pval", "gradient_ci", "gradient_pval",
@@ -128,12 +168,16 @@ run_kk_quantile_regr_one_lik_golden = function(legacy, migrated) {
 				migrated_result$status %in% c("absent", "unsupported")) {
 			next
 		}
+		if (label %in% kk_quantile_regr_one_lik_dropped_by_design_labels) {
+			expect_identical(migrated_result$status, "absent", info = label)
+			next
+		}
 		if (label %in% kk_quantile_regr_one_lik_maybe_dropped_labels && identical(migrated_result$status, "absent")) {
 			if (identical(legacy_result$status, "ok")) {
 				legacy_value = as.numeric(legacy_result$value)
 				legacy_call_target$set_seed(20260817L)
 				legacy_wald_ci = inference_migration_with_seed(20260817L,
-					as.numeric(legacy_call_target$compute_wald_confidence_interval(alpha = 0.2)))
+					as.numeric(legacy_call_target$compute_ci(alpha = 0.2, procedure = edi_wald())))
 				degenerate = all(is.na(legacy_value))
 				if (!degenerate && length(legacy_value) == 2L && all(is.finite(legacy_value)) &&
 						isTRUE(all.equal(legacy_value[1L], legacy_value[2L], tolerance = 1e-8))) {
@@ -169,10 +213,7 @@ test_that("InferenceContinKKQuantileRegrOneLik replaces the broken legacy random
 	des = kk_quantile_regr_one_lik_golden_design("continuous")
 	migrated = InferenceContinKKQuantileRegrOneLik$new(des)
 	migrated$set_seed(20260817L)
-	ci = suppressMessages(migrated$compute_rand_confidence_interval(
-		alpha = 0.2, r = 51L, pval_epsilon = 0.05, show_progress = FALSE,
-		ci_search_control = list(mc_enable = FALSE, high_precision_confirm = FALSE)
-	))
+	ci = suppressMessages(migrated$compute_ci(alpha = 0.2, procedure = edi_randomization(r = 51L, pval_epsilon = 0.05), control = edi_control(show_progress = FALSE, numerics = edi_numerics(mc_enable = FALSE, high_precision_confirm = FALSE))))
 	expect_true(all(is.finite(ci)))
 	expect_gt(diff(ci), 1e-8)
 	expect_lte(ci[1L], migrated$compute_estimate())

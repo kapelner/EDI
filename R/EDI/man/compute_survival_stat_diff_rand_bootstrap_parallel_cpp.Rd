@@ -39,7 +39,7 @@ position with the rows of \code{i_mat}.}
 
 \item{num_cores}{Number of OpenMP threads.}
 
-\item{rmst_tau}{Optional user RMST horizon (v1.0.5-TODO-108). \code{NA} (default) keeps the
+\item{rmst_tau}{Optional user RMST horizon. \code{NA} (default) keeps the
 shared horizon \code{min(arm maxima)}; a finite value uses
 \code{min(rmst_tau, arm maxima)} (equivalent to right-truncating at tau).
 Ignored when \code{do_rmst} is FALSE.}

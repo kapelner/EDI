@@ -61,9 +61,9 @@ for (class_name in count_focused_zero_inflated_fragile_classes) {
 			r = 15L
 
 			inf$set_seed(99L)
-			boot_1 = inf$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE)
+			boot_1 = resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = B), control = edi_control(show_progress = FALSE)))
 			inf$set_seed(99L)
-			boot_2 = inf$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE)
+			boot_2 = resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = B), control = edi_control(show_progress = FALSE)))
 			expect_true(is.numeric(boot_1))
 			expect_length(boot_1, B)
 			expect_gte(sum(is.finite(boot_1)), B - 10L, label = paste(class_name, "finite bootstrap draws"))
@@ -71,16 +71,16 @@ for (class_name in count_focused_zero_inflated_fragile_classes) {
 			expect_gt(stats::sd(boot_1[is.finite(boot_1)]), 0, label = paste(class_name, "bootstrap draws vary"))
 
 			inf$set_seed(5L)
-			rand_1 = inf$approximate_randomization_distribution_beta_hat_T(r = r, show_progress = FALSE)
+			rand_1 = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = r), control = edi_control(show_progress = FALSE)))
 			inf$set_seed(5L)
-			rand_2 = inf$approximate_randomization_distribution_beta_hat_T(r = r, show_progress = FALSE)
+			rand_2 = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = r), control = edi_control(show_progress = FALSE)))
 			expect_true(is.numeric(rand_1))
 			expect_length(rand_1, r)
 			expect_gte(sum(is.finite(rand_1)), 5L, label = paste(class_name, "finite randomization draws"))
 			expect_identical(rand_1, rand_2, info = paste(class_name, "randomization distribution is seed-deterministic"))
 
 			inf$set_seed(5L)
-			p_rand = inf$compute_rand_two_sided_pval(r = r, show_progress = FALSE)
+			p_rand = inf$compute_pval(procedure = edi_randomization(r = r), control = edi_control(show_progress = FALSE))
 			if (is.na(p_rand)) {
 				skip(paste(class_name, "randomization p-value was NA for this seed -- too few finite permuted draws survived (see file header)"))
 			}

@@ -1,11 +1,11 @@
-# v1.0.6-TODO-217 (1): a KK IVWC class's Bayesian-bootstrap replicate must be a weighted refit
+# v1.0.6-TODO-158 (1): a KK IVWC class's Bayesian-bootstrap replicate must be a weighted refit
 # of its own estimator. Classes without compute_weighted_estimate_ivwc() used to fall through
 # to the KK compound's generic fallback, a weighted raw mean difference of
 # KKstats$y_matched_diffs and the reservoir responses pooled with the observed w_star. For
 # InferenceSurvivalKKStratCoxPHIVWC (no y_matched_diffs) every replicate was 0 and the CI
 # [0, 0]; the other Cox / AFT / logit / OLS classes got replicates of a different, raw-scale
 # quantity. The fixed classes refit both halves under the weights and pool them by inverse
-# variance (v1.0.6-TODO-132 rule); the classes without a weighted refit opt out.
+# variance (v1.0.6-TODO-86 rule); the classes without a weighted refit opt out.
 
 kk_bb_design = function(response_type, seed = 1L, n = 80L){
 	set.seed(seed)
@@ -46,10 +46,10 @@ expect_near_uniform_replicate_is_estimate = function(inf, tolerance = 1e-5){
 # standard errors of the estimate, with spread comparable to the asymptotic SE.
 expect_bb_replicates_on_estimate_scale = function(inf, B = 60L){
 	est = quiet_bb(inf$compute_estimate())
-	ci = quiet_bb(inf$compute_asymp_confidence_interval())
+	ci = quiet_bb(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
 	se = (ci[2] - ci[1]) / (2 * qnorm(0.975))
 	set.seed(5)
-	bb = quiet_bb(inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE))
+	bb = quiet_bb(resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = B), control = edi_control(show_progress = FALSE))))
 	expect_true(all(is.finite(bb)))
 	expect_gt(sd(bb), 0.25 * se)
 	expect_lt(sd(bb), 4 * se)
@@ -64,7 +64,7 @@ fixed_cases = list(
 	list(gen = "InferenceIncidKKCondLogitIVWC", rt = "incidence"),
 	list(gen = "InferenceAllKKMeanDiffIVWC", rt = "continuous"),
 	list(gen = "InferenceIncidKKNewcombeRiskDiff", rt = "incidence"),
-	# v1.0.6-TODO-235 (2): weighted quantreg::rq() refits of both halves.
+	# v1.0.6-TODO-169 (2): weighted quantreg::rq() refits of both halves.
 	list(gen = "InferenceContinKKQuantileRegrIVWC", rt = "continuous")
 )
 
@@ -95,10 +95,10 @@ test_that("KK StratCox IVWC: the Bayesian-bootstrap CI is no longer [0, 0]", {
 	inf = InferenceSurvivalKKStratCoxPHIVWC$new(kk_bb_design("survival", seed = 1L), verbose = FALSE)
 	inf$num_cores = 1L
 	set.seed(3)
-	bb = quiet_bb(inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 40, show_progress = FALSE))
+	bb = quiet_bb(resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 40), control = edi_control(show_progress = FALSE))))
 	expect_false(any(bb == 0))
 	set.seed(3)
-	ci = quiet_bb(inf$compute_bayesian_bootstrap_confidence_interval(B = 40, type = "percentile", show_progress = FALSE))
+	ci = quiet_bb(edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 40, type = "percentile"), control = edi_control(show_progress = FALSE))))
 	expect_true(all(is.finite(ci)))
 	expect_lt(ci[1], quiet_bb(inf$compute_estimate()))
 	expect_gt(ci[2], quiet_bb(inf$compute_estimate()))
@@ -112,8 +112,9 @@ test_that("KK RankRegr IVWC: Bayesian-bootstrap replicates are weighted aftsrr r
 	# weights included, so a near-uniform replicate moves the IVW weights slightly.
 	expect_near_uniform_replicate_is_estimate(inf, tolerance = 0.05)
 	est = quiet_bb(inf$compute_estimate())
-	set.seed(5)
-	bb = quiet_bb(inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 8, show_progress = FALSE))
+	# v1.1.0-TODO-299: explicit seed; equals the 1.0.x method with set_seed(5L) exactly.
+	bb = quiet_bb(resampled_draws(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 8, seed = 5L),
+		control = edi_control(show_progress = FALSE))))
 	expect_true(all(is.finite(bb)))
 	# The old fallback averaged raw survival-time differences (around 2.3 on this fixture).
 	expect_lt(abs(mean(bb) - est), 0.6)
@@ -125,7 +126,7 @@ refused = list(
 	InferenceContinKKRobustRegrIVWC = "continuous",
 	InferenceSurvivalGLMMWeibullFrailtyNormalIVWC = "survival",
 	InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik = "survival",
-	# v1.0.6-TODO-235 (1): its own weighted hook refit a marginal-Weibull surrogate
+	# v1.0.6-TODO-169 (1): its own weighted hook refit a marginal-Weibull surrogate
 	# (no copula, no IVW pooling), not this estimator; removed, so it refuses too.
 	InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC = "survival"
 )
@@ -146,8 +147,8 @@ test_that("KK compound classes without a weighted refit refuse the Bayesian boot
 		} else kk_bb_design(refused[[nm]], seed = 1L, n = 40L)
 		inf = get(nm)$new(des, verbose = FALSE)
 		expect_false(inf$.__enclos_env__$private$supports_bayesian_bootstrap(), info = nm)
-		expect_error(inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 5, show_progress = FALSE),
-			"does not support Bayesian bootstrap", info = nm)
+		expect_error(resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 5), control = edi_control(show_progress = FALSE))),
+			class = "edi_unsupported_procedure_error", info = nm)
 		# A direct call of the weighted hook no longer returns a raw mean difference.
 		p = inf$.__enclos_env__$private
 		draw = p$bayesian_bootstrap_sample_weight_draws(B = 1L, weighting_unit_type = NULL)[[1L]]

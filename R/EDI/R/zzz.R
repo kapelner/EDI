@@ -98,6 +98,7 @@ edi_onload_trace_step = function(label) {
 	# (the parallel diff is recorded-only). EDI_SKIP_LOCAL_TUNING=1 disables it.
 	edi_tuning_import_saved_policies(quiet = FALSE)
 	edi_onload_trace_step("after edi_tuning_import_saved_policies")
+	edi_install_inference_test_argument_guards(environment(.onLoad))
 	edi_onload_trace_step("end")
 }
 

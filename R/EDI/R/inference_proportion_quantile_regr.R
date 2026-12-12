@@ -18,7 +18,7 @@
 #' i.i.d.-errors \code{"iid"} estimator if \code{"nid"} extraction fails. The asymptotic
 #' CI/p-value paths are Wald-type (estimate divided by this standard error, not a
 #' resampling-based reference distribution):
-#' \code{compute_asymp_confidence_interval}/\code{compute_asymp_two_sided_pval} use the
+#' \code{compute_ci(procedure = edi_wald())}/\code{compute_pval(procedure = edi_wald())} use the
 #' fit's residual degrees of freedom \eqn{n - p} in a \eqn{t}-reference (via
 #' \code{compute_z_or_t_ci_from_s_and_df}) rather than a plain normal reference, so the
 #' interval/test remain slightly conservative in small samples relative to a bare Wald z.
@@ -48,6 +48,30 @@
 #' }
 #' }
 #' @concept quantile regression
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' the treatment term removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged). At \code{delta != 0} it tests the logit-shift sharp null \eqn{\mathrm{logit}\, Y_i(1)
+#' = \mathrm{logit}\, Y_i(0) + \delta} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' the null fit is refit on the imputed control outcomes \eqn{\mathrm{expit}(\mathrm{logit}\, Y_i - \delta W_i)},
+#' which do not depend on the assignment either; refused when any response is exactly 0 or 1 (no logit).
+#' Transformed responses are refused.
+#' Here \eqn{r_i} are the regression rank scores of the null quantile fit of
+#' \eqn{\mathrm{logit}(Y_i)} at \code{tau} (Koenker's rank-score test), as in
+#' \code{\link[EDI:InferenceContinQuantileRegr]{InferenceContinQuantileRegr}};
+#' responses of exactly 0 or 1 enter through the class's clamped logit.
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' interval is for the logit-scale shift \eqn{\delta} (the class's logit-scale estimand; one rank-score fit per
+#' \eqn{\delta}, a step-function p-value); exact 0 or 1 responses refuse it.
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @eval rd_small_sample_section("InferencePropQuantileRegr")
 #' @export
@@ -58,13 +82,12 @@ InferencePropQuantileRegr = define_inference_class(
 		"RandomizationCI",
 		"RandomizationBootstrapCI",
 		"BayesianBootstrap",
-		"Jackknife",
+		# No "Jackknife" (v1.0.7-TODO-156): the delete-1 jackknife is inconsistent for
+		# sample quantiles (Efron 1982, ch. 3; Shao & Tu 1995), so it is not offered.
+		# BCa still gets its acceleration from the NonparametricBootstrap jackknife.
 		"Wald"
 	),
 	public = list(
-		#' @description Uses the shared randomization two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 
 		#' @description Initialize a quantile-regression inference object for a completed design
 		#' with a proportion response.
@@ -75,10 +98,10 @@ InferencePropQuantileRegr = define_inference_class(
 		#'   design's imputed covariates.
 		#' @param tau The quantile to estimate. Default 0.5.
 		#' @param verbose Whether to print progress messages. Default FALSE.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE){
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "proportion")
-				assertNumeric(tau, len = 1, lower = .Machine$double.eps, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(tau, lower = .Machine$double.eps)
 				assertFormula(model_formula, null.ok = TRUE)
 			}
 			if (should_run_asserts()) {
@@ -103,9 +126,12 @@ InferencePropQuantileRegr = define_inference_class(
 		#'   \code{NA_real_} if the reduced design matrix is degenerate (fewer usable rows
 		#'   than columns) or the \pkg{quantreg} fit fails/errors.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @return The treatment log-odds-ratio shift \eqn{\hat\beta_T} at quantile \code{tau}, a numeric scalar, or \code{NA_real_} when the design matrix is degenerate or the
+		#'   \pkg{quantreg} fit fails. The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
-			private$shared(estimate_only = estimate_only)
-			private$cached_values$beta_hat_T
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
+			quantile_regr_estimate(private, estimate_only, self)
 		},
 		#' @description Recomputes \code{compute_estimate}'s treatment log-odds-ratio-shift
 		#'   coefficient with each subject's (or block's) contribution to the \code{tau}-quantile
@@ -119,45 +145,55 @@ InferencePropQuantileRegr = define_inference_class(
 		#'   \code{compute_estimate}.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @return The reweighted treatment log-odds-ratio shift, a numeric scalar, or \code{NA_real_} under the same conditions as \code{compute_estimate()}.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			private$compute_quantile_estimate_with_bootstrap_weights(subject_or_block_weights, estimate_only = estimate_only)
-		},
-		#' @description Uses the shared asymptotic confidence-interval contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param alpha The confidence level in the computed confidence
-		#'   interval is 1 - \code{alpha}. The default is 0.05.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Uses the shared asymptotic two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param delta The null difference to test against. Default is zero.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	# Shared with the other quantile class (QuantileRegrSharedPrivate,
-	# v1.0.6-TODO-193); only the response scale and the quantreg solvers differ.
+	# v1.0.7-TODO-54); only the response scale and the quantreg solvers differ.
 	private = c(QuantileRegrSharedPrivate, list(
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Uses the shared asymptotic confidence-interval contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param alpha The confidence level in the computed confidence
+		#   interval is 1 - \code{alpha}. The default is 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			quantile_regr_wald_ci(private, alpha, self)
+		},
+		# @description Uses the shared asymptotic two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param delta The null difference to test against. Default is zero.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			quantile_regr_wald_pval(private, delta, self)
+		},
 		quantile_logit_response = TRUE,
 		quantile_estimate_method = "fn",
-		quantile_full_method = "fn"
+		quantile_full_method = "fn",
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-7): the score randomization hook read by
+		# the shared compute_score_rand_pval(), as InferenceContinQuantileRegr's (Koenker's rank-score statistic; the
+		# null fit is quantreg::rq.fit(method = "br") of the class's response logit(y) on 1 + X at tau, treatment column
+		# dropped; scores by quantile_null_rank_scores_cpp(); DECISION-v1.1.0-TODO-300h), on logit(y) with the class's
+		# own clamp of exact 0 / 1. delta = 0 only for now (no `delta` formal): the logit-shift score CI is plan TODO-13.
+		rand_score_residuals = function(delta = 0) continuous_rand_score_cached(private, function(y)
+			continuous_rand_score_quantile(continuous_rand_score_null_design(private$build_design_matrix()),
+				y, private$tau), delta, response = private$quantile_fit_response())
 	)),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
 			"get_standard_error", "get_degrees_of_freedom",
 			"supports_reusable_bootstrap_worker", "create_bootstrap_worker_state",
 			"load_bootstrap_sample_into_worker", "compute_bootstrap_worker_estimate",

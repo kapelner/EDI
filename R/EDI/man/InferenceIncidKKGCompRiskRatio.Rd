@@ -3,16 +3,6 @@
 \name{InferenceIncidKKGCompRiskRatio}
 \alias{InferenceIncidKKGCompRiskRatio}
 \title{G-Computation Risk-Ratio Inference for KK Designs with Binary Responses}
-\value{
-When \code{debug = FALSE} (default), a numeric vector of length \code{r}. When
-  \code{debug = TRUE}, a list with: \code{values}, \code{errors} (list of character
-  vectors, one per iteration), \code{warnings} (list of character vectors, one per
-  iteration), \code{num_errors}, \code{num_warnings},
-  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
-  \code{prop_illegal_values}.
-
-A single logical.
-}
 \description{
 Fits the same all-subject logistic working model as
 \code{\link[EDI:InferenceIncidKKGCompRiskDiff]{InferenceIncidKKGCompRiskDiff}}
@@ -26,23 +16,6 @@ and reservoir subjects are treated as singletons when computing the sandwich
 covariance; the delta method is applied on the log-risk-ratio scale to keep
 the reported ratio and its confidence interval positive, then
 back-transformed for reporting.
-
-Computes the randomization distribution of the treatment effect estimate under the sharp null.
-
-Whether \code{compute_rand_two_sided_pval()} is actually
-  usable on this instance right now -- \code{FALSE} exactly when it
-  would \code{stop()}: an \code{incidence}-response instance with no
-  custom randomization statistic and a design not eligible for
-  design-randomization-based incidence inference (see
-  \code{private$should_use_design_randomization_for_incidence()}).
-  \code{TRUE} for every other case, including every non-incidence
-  response type. Public, self-contained (only reads already-set
-  instance state, no side effects), so \code{InferenceSuite} can
-  check this before attempting the sentinel instead of relying on
-  the \code{stop()} being silently swallowed into a \code{pval = NA}
-  "ok" row -- the single source of truth for both this check and
-  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
-  never drift apart.
 }
 \details{
 This estimator has \code{likelihood_tier = "none"}. If the working model
@@ -52,7 +25,7 @@ non-estimable via \code{is_nonestimable()}.
 
 \strong{Bayesian-bootstrap intervals.} The \code{type = "studentized"}
 (\code{"bootstrap-t"}) interval of
-\code{$compute_bayesian_bootstrap_confidence_interval()} is studentized on the
+\code{$compute_ci(procedure = edi_bootstrap(weights = "bayesian"))} is studentized on the
 raw risk-ratio scale and undercovers in small samples: in a simulation with a
 logistic outcome model, two covariates and a true risk ratio of about 1.4, a nominal
 95\% interval covered about 89\% of the time at \eqn{n = 60} and about 93\% at
@@ -88,8 +61,8 @@ to the law at size \eqn{n} (Politis, Romano and Wolf 1999, Theorem 2.2.1; 2001);
 test uses and put a floor of about twice their fraction under the p-value. Kept, they made
 the tests almost never reject (null size 0.005 for subsampling and 0.000 for m-out-of-n at
 \eqn{n = 80}, nominal 0.05). Degenerate draws are therefore unusable: the
-\code{approximate_subsampling_distribution_beta_hat_T()} and
-\code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()} replicates are
+\code{edi_subsampling()} and \code{edi_bootstrap(m = "auto")}
+replicates (\code{resampled_draws()}) are
 \code{NaN} for them. If fewer than \code{min_fraction_usable_samples} (default 0.8) of
 the \code{B} draws are usable (not degenerate and not failed), the p-value or interval is
 \code{NA}, the reason (\code{"subsampling_too_few_usable_draws_fraction"} or
@@ -106,7 +79,7 @@ rest fell to 0.016 and 0.000 (0.90: \code{NA} for 2\% and 5\%, size 0.031 and 0.
 no data set was \code{NA} and the sizes stayed 0.040 and 0.030. Set
 \code{min_fraction_usable_samples} higher to return \code{NA} sooner, or lower (down to 0) to use
 whatever usable draws there are.
-\strong{The p-value is symmetric} (since v1.0.6-TODO-230): with the pivot draws
+\strong{The p-value is symmetric.} With the pivot draws
 \eqn{T^*_j = \sqrt{b}(\log\widehat{RR}^*_j - \log\widehat{RR})} (\eqn{\sqrt{m}} for m-out-of-n) and
 \eqn{t = \sqrt{n}(\log\widehat{RR} - \log\delta)}, it is the share of usable draws with
 \eqn{|T^*_j| \ge |t|} (at least \eqn{1/B}), not the equal-tailed
@@ -120,7 +93,7 @@ m-out-of-n 0.030 to 0.035; \code{InferenceIncidKKGCompRiskRatio} 0.015 to 0.045 
 confidence intervals are unchanged (basic, equal-tailed quantiles of the same pivot), so a
 p-value and an interval can disagree at the boundary.
 For the risk ratio the ordinary bootstrap
-(\code{compute_bootstrap_two_sided_pval()}, \code{compute_bootstrap_confidence_interval()})
+(\code{compute_pval()}/\code{compute_ci()} with \code{procedure = edi_bootstrap()})
 is the recommended resampling method: the estimator is smooth, the \eqn{n}-out-of-\eqn{n}
 bootstrap is consistent, and resampling fewer than \eqn{n} units only adds these
 small-sample failures. Firth-penalized fits inside the draws are planned as an option.
@@ -143,11 +116,58 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab pairs + reservoir \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab pairs + reservoir \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 replicates per cell. Each entry is the median (and range) over the 8 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceIncidKKGCompRiskRatio")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{wald} \tab 0.053 (0.037 to 0.065) \tab 0.056 (0.050 to 0.059) \tab 0.946 (0.935 to 0.963) \tab 0.944 (0.941 to 0.950)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
 regular parametric model, and the cited works establish it for that case only. EDI has not
 derived it for this class.
+
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
+}
+
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+every term containing \eqn{W} removed). The null fit does not depend on the
+assignment, so it serves every redraw and each redraw is a dot product; the
+test is exact under the sharp null of no effect. Opt-in (the default
+statistic is unchanged); p-values at \code{delta = 0} only, so
+\code{delta != 0} and transformed responses are refused.
+Here \eqn{r_i = y_i - \hat p_i} from the all-subject logistic working model
+fit on the intercept and covariates (the pairs enter only the standard
+error), the logistic score as for the marginal risk ratio of
+\code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.
+Under separation (the treatment's maximum-likelihood estimate does not
+exist) the null fit still exists, so this p-value stays finite where the
+refit statistic is \code{NA}. Units the null fit separates (fitted mean
+numerically equal to \eqn{y}) score 0; if every unit is separated the
+p-value is 1.
+On a KK21
+replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+\code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+matching cutoff's own random draws, never on the assignment, so scores built on
+the observed pairs serve every replayed assignment (the replays' own pairings are
+ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+replay designs are refused (their weights regress on \code{w}, so their pairs
+depend on the assignment).
 }
 
 \examples{
@@ -189,25 +209,25 @@ Robins, J. (1986). A new approach to causal inference in
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-InferenceIncidKKGCompRiskRatio-approximate_randomization_distribution_beta_hat_T}{\code{InferenceIncidKKGCompRiskRatio$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceIncidKKGCompRiskRatio-supports_rand_pval_for_incidence}{\code{InferenceIncidKKGCompRiskRatio$supports_rand_pval_for_incidence()}}
+    \item \href{#method-InferenceIncidKKGCompRiskRatio-initialize}{\code{InferenceIncidKKGCompRiskRatio$new()}}
     \item \href{#method-InferenceIncidKKGCompRiskRatio-clone}{\code{InferenceIncidKKGCompRiskRatio$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -215,60 +235,93 @@ Robins, J. (1986). A new approach to causal inference in
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-initialize'><code>Inference$initialize()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from InferenceIncidKKGCompRiskDiff</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceIncidKKGCompRiskDiff.html#method-InferenceIncidKKGCompRiskDiff-compute_estimate_with_bootstrap_weights'><code>InferenceIncidKKGCompRiskDiff$compute_estimate_with_bootstrap_weights()</code></a></li>
+  <li><a href='../../EDI/html/InferenceIncidKKGCompRiskDiff.html#method-InferenceIncidKKGCompRiskDiff-get_standard_error'><code>InferenceIncidKKGCompRiskDiff$get_standard_error()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
 </details>}}
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidKKGCompRiskRatio-approximate_randomization_distribution_beta_hat_T"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidKKGCompRiskRatio-approximate_randomization_distribution_beta_hat_T}{}}}
-\subsection{\code{InferenceIncidKKGCompRiskRatio$approximate_randomization_distribution_beta_hat_T()}}{
+\if{html}{\out{<a id="method-InferenceIncidKKGCompRiskRatio-supports_rand_pval_for_incidence"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKGCompRiskRatio-supports_rand_pval_for_incidence}{}}}
+\subsection{\code{InferenceIncidKKGCompRiskRatio$supports_rand_pval_for_incidence()}}{
+  Whether \code{compute_pval(procedure = edi_randomization())} is actually
+  usable on this instance right now -- \code{FALSE} exactly when it
+  would \code{stop()}: an \code{incidence}-response instance with no
+  custom randomization statistic and a design not eligible for
+  design-randomization-based incidence inference (see
+  \code{private$should_use_design_randomization_for_incidence()}).
+  \code{TRUE} for every other case, including every non-incidence
+  response type. Public, self-contained (only reads already-set
+  instance state, no side effects), so \code{InferenceSuite} can
+  check this before attempting the sentinel instead of relying on
+  the \code{stop()} being silently swallowed into a \code{pval = NA}
+  "ok" row -- the single source of truth for both this check and
+  the randomization procedure's own guard, so the two can
+  never drift apart.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidKKGCompRiskRatio$approximate_randomization_distribution_beta_hat_T(
-  r = 501,
-  delta = 0,
-  transform_responses = "none",
-  show_progress = TRUE,
-  permutations = NULL,
-  debug = FALSE,
-  zero_one_logit_clamp = .Machine$double.eps
+    \preformatted{InferenceIncidKKGCompRiskRatio$supports_rand_pval_for_incidence()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A single logical: \code{FALSE} exactly when \code{compute_pval(procedure = edi_randomization())} would raise
+  an error for this instance (an incidence response on a design with no randomization basis
+  for incidence inference and no custom randomization statistic), \code{TRUE} otherwise.
+  Always \code{TRUE} for a non-incidence response.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKGCompRiskRatio-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKGCompRiskRatio-initialize}{}}}
+\subsection{\code{InferenceIncidKKGCompRiskRatio$new()}}{
+  Initialize KK marginal g-computation inference for the risk ratio of a completed
+  incidence design; prepares the KK match structure used by the cluster-robust sandwich
+  covariance.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKGCompRiskRatio$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  smart_cold_start_default = NULL
 )}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{r}}{Number of randomization vectors. Default 501.}
-      \item{\code{delta}}{The null difference. Default 0.}
-      \item{\code{transform_responses}}{Type of transformation. Default "none".}
-      \item{\code{show_progress}}{Show progress bar. Default TRUE.}
-      \item{\code{permutations}}{Pre-computed permutations. Default NULL.}
-      \item{\code{debug}}{If \code{TRUE}, return a list with the distribution values and
-per-iteration diagnostics including error messages, warning messages, counts of each,
-and summary proportions for iterations with errors, warnings, and illegal (non-finite)
-values. Runs serially. Default \code{FALSE}.}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
+      \item{\code{des_obj}}{A completed KK \code{Design} object with an incidence response.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+the design object is used and its pre-computed design matrix is reused. If a formula
+is provided, a new design matrix is constructed from the design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages. Default \code{FALSE}.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by default for the model fit. \code{NULL}
+(default) consults the global cold-start dispatch policy.}
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidKKGCompRiskRatio-supports_rand_pval_for_incidence"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidKKGCompRiskRatio-supports_rand_pval_for_incidence}{}}}
-\subsection{\code{InferenceIncidKKGCompRiskRatio$supports_rand_pval_for_incidence()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidKKGCompRiskRatio$supports_rand_pval_for_incidence()}
-    \if{html}{\out{</div>}}
+  \subsection{Returns}{
+    A new \code{InferenceIncidKKGCompRiskRatio} object.
   }
 }
 

@@ -660,13 +660,15 @@ test_that("the TODO-19 estimate-family roster is derived from the runner's class
 })
 
 test_that("one fixed Wald-eligible case yields the runner's exact direct-method keys", {
+	# v1.1.0-TODO-299 Phase 4: the runner's direct asymptotic calls are verb calls labelled by procedure
+	# ("compute_pval:wald", "compute_ci:asymp:test=score", ...; R/package_tests/unified_api_csv_value_rename_map.csv).
 	runner_source = readLines(test_path("..", "comprehensive_tests.R"), warn = FALSE)
 	wald_pval_call = grep(
-		'call_direct_asymp\\("compute_wald_two_sided_pval", "wald"',
+		'call_direct_asymp\\("compute_pval:wald", "wald", "compute_pval"',
 		runner_source, value = TRUE
 	)
 	wald_ci_call = grep(
-		'call_direct_asymp\\("compute_wald_confidence_interval", "wald"',
+		'call_direct_asymp\\("compute_ci:wald", "wald", "compute_ci"',
 		runner_source, value = TRUE
 	)
 	expect_length(wald_pval_call, 1L)
@@ -676,16 +678,16 @@ test_that("one fixed Wald-eligible case yields the runner's exact direct-method 
 	helper_end = helper_end[helper_end > helper_start][[1L]]
 	direct_helper = paste(runner_source[helper_start:helper_end], collapse = " ")
 	expect_true(grepl('should_run_test_family(testing_type)', direct_helper, fixed = TRUE))
-	expect_true(grepl('seq_des_inf[[method_name]]', direct_helper, fixed = TRUE))
+	expect_true(grepl('seq_des_inf[[verb]]', direct_helper, fixed = TRUE))
 	expect_true(grepl('supports_direct_testing_type(testing_type)', direct_helper, fixed = TRUE))
-	expect_true(grepl('safe_call(method_name, do.call(method_fn, list(...)))', direct_helper, fixed = TRUE))
+	expect_true(grepl('safe_call(label, seq_des_inf[[verb]](..., procedure = procedure))', direct_helper, fixed = TRUE))
 
 	# This reduced roster fixes the source's relevant eligibility gates to true:
 	# family filter = wald, skip_asymp = FALSE, and both direct methods exist and
 	# support wald. It is a declared attempt slice, not a claim that a full run
 	# attempted every class method or case.
 	formula_suffixes = c(" (model_formula=~1)", " (model_formula=~.)")
-	methods = c("compute_wald_two_sided_pval", "compute_wald_confidence_interval")
+	methods = c("compute_pval:wald", "compute_ci:wald")
 	case = data.frame(
 		rep = 1L, beta_T = 0.25, dataset = "mtcars",
 		response_type = "incidence", design = "KK21",
@@ -726,8 +728,8 @@ test_that("unsupported score and likelihood-ratio paths add no TODO-19 keys", {
 	expect_true(grepl('"wald"', modified_poisson_source[type_impl_lines[[1L]] + 1L], fixed = TRUE))
 
 	runner_source = readLines(test_path("..", "comprehensive_tests.R"), warn = FALSE)
-	score_calls = grep('call_direct_asymp\\("compute_score_(two_sided_pval|confidence_interval)", "score"', runner_source, value = TRUE)
-	likelihood_ratio_calls = grep('call_direct_asymp\\("compute_lik_ratio_(two_sided_pval|confidence_interval)", "lik_ratio"', runner_source, value = TRUE)
+	score_calls = grep('call_direct_asymp\\("compute_(pval|ci):asymp:test=score", "score"', runner_source, value = TRUE)
+	likelihood_ratio_calls = grep('call_direct_asymp\\("compute_(pval|ci):asymp:test=lik_ratio", "lik_ratio"', runner_source, value = TRUE)
 	expect_length(score_calls, 2L)
 	expect_length(likelihood_ratio_calls, 2L)
 	helper_start = grep("^call_direct_asymp = function", runner_source)
@@ -735,7 +737,7 @@ test_that("unsupported score and likelihood-ratio paths add no TODO-19 keys", {
 	helper_end = helper_end[helper_end > helper_start][[1L]]
 	direct_helper = paste(runner_source[helper_start:helper_end], collapse = " ")
 	expect_true(grepl("supports_direct_testing_type(testing_type)", direct_helper, fixed = TRUE))
-	expect_true(grepl("safe_call(method_name, do.call(method_fn, list(...)))", direct_helper, fixed = TRUE))
+	expect_true(grepl("safe_call(label, seq_des_inf[[verb]](..., procedure = procedure))", direct_helper, fixed = TRUE))
 
 	# Fixed source-derived eligibility: one caller-scoped case, both class
 	# formula paths, and only wald in the declared testing-type set. Thus
@@ -750,8 +752,8 @@ test_that("unsupported score and likelihood-ratio paths add no TODO-19 keys", {
 	case_paths = case[rep(1L, length(formula_suffixes)), , drop = FALSE]
 	case_paths$inference_class = paste0("InferenceIncidKKModifiedPoisson", formula_suffixes)
 	declared_methods = data.frame(
-		function_run = c("compute_score_two_sided_pval", "compute_score_confidence_interval",
-			"compute_lik_ratio_two_sided_pval", "compute_lik_ratio_confidence_interval"),
+		function_run = c("compute_pval:asymp:test=score", "compute_ci:asymp:test=score",
+			"compute_pval:asymp:test=lik_ratio", "compute_ci:asymp:test=lik_ratio"),
 		testing_type = c("score", "score", "lik_ratio", "lik_ratio"),
 		stringsAsFactors = FALSE
 	)
@@ -773,11 +775,11 @@ test_that("a likelihood-capable runner class produces a source-backed score rost
 		runner_source, value = TRUE
 	)
 	score_dispatch = grep(
-		'call_direct_asymp\\("compute_score_two_sided_pval", "score"',
+		'call_direct_asymp\\("compute_pval:asymp:test=score", "score", "compute_pval"',
 		runner_source, value = TRUE
 	)
 	score_ci_dispatch = grep(
-		'call_direct_asymp\\("compute_score_confidence_interval", "score"',
+		'call_direct_asymp\\("compute_ci:asymp:test=score", "score", "compute_ci"',
 		runner_source, value = TRUE
 	)
 	expect_length(class_dispatch, 1L)
@@ -789,14 +791,16 @@ test_that("a likelihood-capable runner class produces a source-backed score rost
 	expect_true(any(grepl("TRUE", class_source[grep("supports_likelihood_tests = function(){", class_source, fixed = TRUE) + 1L], fixed = TRUE)))
 	likelihood_base = readLines(test_path("..", "..", "EDI", "R", "inference_all_abstract_asymp_lik.R"), warn = FALSE)
 	base_source = paste(likelihood_base, collapse = " ")
-	expect_true(grepl('if (isTRUE(private$supports_likelihood_tests())) { c("wald", "score", "gradient", "lik_ratio") }', gsub("[[:space:]]+", " ", base_source), fixed = TRUE))
+	# v1.1.0-TODO-299: the likelihood test list is the shared constant of the signed-root tests (score, gradient, lik_ratio)
+	expect_true(grepl('if (isTRUE(private$supports_likelihood_tests())) { c("wald", EDI_LIKELIHOOD_SIGNED_ROOT_TESTING_TYPES) }', gsub("[[:space:]]+", " ", base_source), fixed = TRUE))
+	expect_setequal(EDI:::EDI_LIKELIHOOD_SIGNED_ROOT_TESTING_TYPES, c("score", "gradient", "lik_ratio"))
 
 	helper_start = grep("^call_direct_asymp = function", runner_source)
 	helper_end = grep("^}", runner_source)
 	helper_end = helper_end[helper_end > helper_start][[1L]]
 	direct_helper = paste(runner_source[helper_start:helper_end], collapse = " ")
 	expect_true(grepl("should_run_test_family(testing_type)", direct_helper, fixed = TRUE))
-	expect_true(grepl("seq_des_inf[[method_name]]", direct_helper, fixed = TRUE))
+	expect_true(grepl("seq_des_inf[[verb]]", direct_helper, fixed = TRUE))
 	expect_true(grepl("supports_direct_testing_type(testing_type)", direct_helper, fixed = TRUE))
 
 	# Fixed reduced eligibility: family filter = score, skip_asymp = FALSE,
@@ -810,7 +814,7 @@ test_that("a likelihood-capable runner class produces a source-backed score rost
 	)
 	manifest = case[rep(1L, length(formula_suffixes)), , drop = FALSE]
 	manifest$inference_class = paste0("InferenceIncidLogRegr", formula_suffixes, " [design_formula=~1]")
-	manifest$function_run = rep("compute_score_two_sided_pval", length(formula_suffixes))
+	manifest$function_run = rep("compute_pval:asymp:test=score", length(formula_suffixes))
 	manifest = manifest[c("rep", "beta_T", "dataset", "response_type", "design", "inference_class", "function_run")]
 	rownames(manifest) = NULL
 	expected = data.frame(
@@ -821,7 +825,7 @@ test_that("a likelihood-capable runner class produces a source-backed score rost
 			"InferenceIncidLogRegr (model_formula=~1) [design_formula=~1]",
 			"InferenceIncidLogRegr (model_formula=~.) [design_formula=~1]"
 		),
-		function_run = c("compute_score_two_sided_pval", "compute_score_two_sided_pval"),
+		function_run = c("compute_pval:asymp:test=score", "compute_pval:asymp:test=score"),
 		stringsAsFactors = FALSE
 	)
 	expect_identical(manifest, expected)

@@ -44,8 +44,8 @@ test_that("Wald class: crude risk difference, prop.test's uncorrected CI, and th
 	p1 <- mean(f$y[f$w == 1]); p0 <- mean(f$y[f$w == 0]); n1 <- sum(f$w == 1); n0 <- sum(f$w == 0)
 	rd <- p1 - p0; se <- sqrt(p1 * (1 - p1) / n1 + p0 * (1 - p0) / n0)
 	expect_equal(unname(inf$compute_estimate()), rd, tolerance = 1e-12)
-	expect_equal(unname(inf$compute_asymp_confidence_interval(0.05)), unname(prop.test(c(sum(f$y[f$w == 1]), sum(f$y[f$w == 0])), c(n1, n0), correct = FALSE)$conf.int[1:2]), tolerance = 1e-8)
-	expect_equal(inf$compute_asymp_two_sided_pval(0), 2 * pnorm(-abs(rd / se)), tolerance = 1e-8)
+	expect_equal(unname(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = "auto"))), unname(prop.test(c(sum(f$y[f$w == 1]), sum(f$y[f$w == 0])), c(n1, n0), correct = FALSE)$conf.int[1:2]), tolerance = 1e-8)
+	expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = "auto")), 2 * pnorm(-abs(rd / se)), tolerance = 1e-8)
 })
 
 test_that("Newcombe and Miettinen-Nurminen classes share the crude risk difference; Newcombe's interval is the hybrid-Wilson interval", {
@@ -56,10 +56,10 @@ test_that("Newcombe and Miettinen-Nurminen classes share the crude risk differen
 	expect_equal(unname(nw$compute_estimate()), rd, tolerance = 1e-12)
 	w1 <- wilson(x1, n1); w0 <- wilson(x0, n0); p1 <- x1 / n1; p0 <- x0 / n0
 	hyb <- c(rd - sqrt((p1 - w1[1])^2 + (w0[2] - p0)^2), rd + sqrt((w1[2] - p1)^2 + (p0 - w0[1])^2))
-	expect_equal(unname(nw$compute_asymp_confidence_interval(0.05)), hyb, tolerance = 1e-8)
+	expect_equal(unname(edi_result_strip(nw$compute_ci(alpha = 0.05, procedure = "auto"))), hyb, tolerance = 1e-8)
 	mn <- new_inf("InferenceIncidMiettinenNurminenRiskDiff", f$des)
 	expect_equal(unname(mn$compute_estimate()), rd, tolerance = 1e-12)
-	ci <- unname(mn$compute_asymp_confidence_interval(0.05))
+	ci <- unname(mn$compute_ci(alpha = 0.05, procedure = "auto"))
 	expect_true(ci[1] < rd && rd < ci[2])
 	expect_lt(abs(ci[1] - hyb[1]), 0.01); expect_lt(abs(ci[2] - hyb[2]), 0.01)      # score and hybrid intervals are close
 })
@@ -69,7 +69,7 @@ test_that("exact-Fisher class reports log of fisher.test's conditional odds rati
 	ft <- fisher.test(table(f$w, f$y))
 	inf <- new_inf("InferenceIncidExactFisher", f$des)
 	expect_equal(unname(inf$compute_estimate()), unname(log(ft$estimate)), tolerance = 1e-6)
-	expect_equal(as.numeric(inf$compute_exact_confidence_interval()), as.numeric(log(ft$conf.int)), tolerance = 1e-5)
+	expect_equal(as.numeric(inf$compute_ci(procedure = edi_exact())), as.numeric(log(ft$conf.int)), tolerance = 1e-5)
 })
 
 test_that("g-computation classes equal the standardized risk difference / ratio from the logistic fit", {

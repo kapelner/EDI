@@ -64,7 +64,12 @@ test_that("no discordant pairs: CI is NA-named and the estimate path is marked n
 
 test_that("p-value: central exact binomial of d+ vs d- under the null log-OR; 1 when no discordant pairs", {
 	central_p <- function(x, n, p) min(1, 2 * min(pbinom(x, n, p), pbinom(x - 1L, n, p, lower.tail = FALSE)))
-	for (d0 in c(0, 0.5, -1)) expect_equal(f$p$pval_exact_binomial(d0), central_p(7, 9, plogis(d0)), tolerance = 1e-9)
+	# v1.1.0-TODO-299 (plan TODO-3, test_statistic()): the p-value carries its test statistic as attribute "statistic".
+	for (d0 in c(0, 0.5, -1)) {
+		pv = f$p$pval_exact_binomial(d0)
+		expect_equal(as.numeric(pv), central_p(7, 9, plogis(d0)), tolerance = 1e-9)
+		expect_identical(attr(pv, "statistic")$statistic, 7)
+	}
 	expect_equal(mk(0L, 0L, 4L)$p$pval_exact_binomial(0), 1)
 })
 

@@ -23,7 +23,7 @@ zhang_combine_exact_pvals(p_M, p_R, m, nRT, nRC, method)
 \value{
 A single p-value. A component is usable when its sample is non-empty
   (\code{m > 0}, or \code{nRT > 0} and \code{nRC > 0}) and its p-value is finite
-  and positive. If both are usable they are combined by \code{method}; if only
+  and nonnegative. If both are usable they are combined by \code{method}; if only
   one is, its p-value is returned unchanged; if neither is, \code{NA_real_}.
 }
 \description{

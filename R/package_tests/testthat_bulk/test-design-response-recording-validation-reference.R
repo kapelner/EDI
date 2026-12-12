@@ -4,7 +4,7 @@ library(EDI)
 # Design's response-recording validation and storage:
 # add_one_subject_response() / add_all_subject_responses() (exact vs
 # left-/interval-/right-censored bounds, always-enforced shape checks, overwrite
-# warning, zero-survival clamp, ordinal-factor coding) and
+# warning, zero-survival rejection, ordinal-factor coding) and
 # check_experiment_completed(). None of the stop() messages guarding the
 # y / y_L / y_R contract had a direct test reference.
 
@@ -48,14 +48,35 @@ test_that("valid exact and bounded responses are stored in the right slots", {
 	expect_false(des$check_experiment_completed())
 })
 
-test_that("overwriting a recorded response warns, and a zero survival time is clamped with a warning", {
+test_that("overwriting a recorded response warns", {
 	des <- response_design("survival")
 	des$add_one_subject_response(1, y = 2)
 	expect_warning(des$add_one_subject_response(1, y = 3), "Overwriting previous response")
 	expect_equal(des$get_y()[1], 3)
+})
 
-	expect_warning(des$add_one_subject_response(2, y = 0), "0 survival responses not allowed")
-	expect_equal(des$get_y()[2], .Machine$double.eps)
+test_that("response entry rejects exact survival time zero even with assertions off", {
+	old <- EDI:::edi_env$asserts_user
+	withr::defer(toggle_asserts(if (is.null(old)) TRUE else old))
+	for (asserts in c(TRUE, FALSE)) {
+		toggle_asserts(asserts)
+		des <- response_design("survival", n = 3L)
+		ys <- c(2, NA_real_, 3)
+		y_Ls <- c(NA_real_, 0, NA_real_)
+		y_Rs <- c(NA_real_, 1, NA_real_)
+		des$add_all_subject_responses(ys, y_Ls, y_Rs)
+
+		message <- "Exact survival event times must be greater than 0.*left-censored"
+		expect_error(des$add_one_subject_response(1, y = 0), message)
+		expect_error(des$add_all_subject_responses(c(4, NA_real_, 0), y_Ls, y_Rs), message)
+		expect_equal(des$get_y(), ys)
+		expect_equal(des$get_y_L(), y_Ls)
+		expect_equal(des$get_y_R(), y_Rs)
+
+		expect_warning(des$add_one_subject_response(1, y_L = 0, y_R = 0.5), "Overwriting")
+		expect_equal(des$get_y_L()[1], 0)
+		expect_equal(des$get_y_R()[1], 0.5)
+	}
 })
 
 test_that("a response cannot be added for a subject that has not arrived", {

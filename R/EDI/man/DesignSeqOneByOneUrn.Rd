@@ -127,7 +127,9 @@ Wei, L. J. (1977). "A class of designs for sequential clinical trials."
   verbose = FALSE,
   missingness_method = "impute",
   design_formula = ~.,
-  seed = NULL
+  seed = NULL,
+  sequential_imputation = c("incremental", "full"),
+  imputation_refit_proportion = 0.25
 )}
     \if{html}{\out{</div>}}
   }
@@ -148,6 +150,15 @@ urn after each assignment; \code{beta = 0} recovers an unbiased
       \item{\code{missingness_method}}{How to handle missing values in covariates.}
       \item{\code{design_formula}}{A formula object.}
       \item{\code{seed}}{Integer seed for reproducibility.}
+      \item{\code{sequential_imputation}}{How missing covariate values are imputed as subjects arrive
+(with \code{missingness_method = "impute"}). \code{"incremental"} (default) imputes each new
+arrival with the forests of the last full imputation and refits them once \code{t} has grown
+by \code{imputation_refit_proportion}, using only subjects \code{1..t}: fast, but earlier
+subjects keep their imputed values between refits. \code{"full"} re-imputes all \code{t}
+rows at every arrival: exact but slow (about one random-forest imputation per arrival).
+This design's rule does not read the covariate model matrix, so it only stores the setting.}
+      \item{\code{imputation_refit_proportion}}{With \code{"incremental"}, refit the imputation forests once
+\code{t} has grown by this proportion since the last fit (default \code{0.25}). A number > 0.}
     }
     \if{html}{\out{</div>}}
   }

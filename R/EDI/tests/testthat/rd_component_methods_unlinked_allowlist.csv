@@ -1,0 +1,3 @@
+class,method,classification,reason
+*,get_cmh_se_w_mat,internal,"BlockingStructure CMH weight cache read by InferenceIncidCMH via private$des_obj; plumbing between design and inference"
+*,inject_cmh_se_w_mat,internal,"BlockingStructure CMH weight cache written by the simulation framework; plumbing"

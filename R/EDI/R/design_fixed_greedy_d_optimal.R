@@ -75,8 +75,9 @@
 #' \strong{Search algorithm.} For each of the \code{r} requested allocations
 #' independently: start from a uniformly random balanced-count allocation (a BCRD
 #' draw with exactly \eqn{n_T} treated), then repeatedly apply the single best
-#' improving treated/control pairwise exchange until no exchange improves the
-#' criterion (a strict local optimum). The returned allocations therefore form a
+#' improving treated/control pairwise exchange until no improvement exceeds
+#' \eqn{\sqrt{\epsilon}}. Near-tied exchanges use the lowest subject indices.
+#' The returned allocations therefore form a
 #' restricted-randomization distribution over locally optimal allocations, which is
 #' what makes randomization inference possible for this design. \strong{The search is
 #' reproducible via the constructor's \code{seed} argument}: the C++ kernels seed a
@@ -154,9 +155,8 @@
 #' default covariate set downstream inference adjusts for
 #' (\code{Inference$initialize()} inherits the design's formula), whereas
 #' \code{interest} affects the allocation criterion only. General \emph{contrast
-#' matrices} (D_A), and interest sets excluding the treatment coefficient, arrive
-#' with Stage 2 of the merge plan (the generalized-criterion kernel; see
-#' \code{package_metadata/finished_features/v1_0_0/fix_design_hierarchy.md}).
+#' matrices} (D_A) and interest sets excluding the treatment coefficient are
+#' currently unavailable.
 #'
 #' \strong{Constraints and fallbacks.} \code{prob_T} may be any value in \eqn{(0, 1)}
 #' for which \eqn{1 \le \mathrm{round}(n \cdot \mathrm{prob}_T) \le n - 1}. If no
@@ -219,7 +219,7 @@ DesignFixedGreedyDOptimal = define_design_class(
 		#'   to unit variance before the penalized criterion matrices are built.
 		#'   Ignored otherwise.
 		#' @param n_iter Number of exchange iterations. \code{Inf} (default) runs the
-		#'   exhaustive best-improvement search to a strict local optimum. Finite
+		#'   exhaustive best-improvement search to a local optimum within numerical tolerance. Finite
 		#'   values (the stochastic swap mode shared with
 		#'   \code{\link[EDI:DesignFixedGreedy]{DesignFixedGreedy}}) arrive with the
 		#'   Stage-2 shared search engine and currently raise an error.
@@ -304,22 +304,10 @@ DesignFixedGreedyDOptimal = define_design_class(
 	),
 	private = list(
 		draw_ws_raw = function(r = 100){
-			private$maybe_set_seed()
-			if (should_run_asserts()) {
-				assertCount(r, positive = TRUE)
-				self$assert_all_subjects_arrived()
-			}
-			n = self$get_n()
-			private$ensure_model_matrix_current()
-			n_T = as.integer(round(n * private$prob_T))
-			if (n_T < 1L || n_T > n - 1L) {
-				stop(sprintf("prob_T = %g with n = %d yields a treated count of %d; need at least one treated and one control subject.", private$prob_T, n, n_T))
-			}
-			if (is.null(private$X) || ncol(private$X) == 0){
-				# No covariates: nothing to optimize -- pure random allocation with
-				# exactly n_T treated (consistent with the kernel path's treated count).
-				return(replicate(r, sample(c(rep(1, n_T), rep(0, n - n_T)))))
-			}
+			draw_setup = edi_greedy_draw_setup(self, private, r)
+			if (!is.null(draw_setup$draws)) return(draw_setup$draws)
+			n = draw_setup$n
+			n_T = draw_setup$n_T
 			X_now = private$X[1:n, , drop = FALSE]
 			# Bootstrap-randomization replay (2026-10-23, release_v1_0_5.md
 			# TODO-131): a duplicated design whose X was replaced by a bootstrap

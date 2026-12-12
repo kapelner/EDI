@@ -123,7 +123,7 @@ cases <- list(
 	KKMeanDiffIVWC = list(InferenceAllKKMeanDiffIVWC, make_kk()),
 	KKWilcoxIVWC = list(InferenceAllKKWilcoxIVWC, make_kk()),
 	SimpleWilcox = list(InferenceAllSimpleWilcox, make_fixed()),
-	# v1.0.6-TODO-45 (2026-11-17): KK14's match test now uses the published
+	# v1.0.6-TODO-10 (2026-11-17): KK14's match test now uses the published
 	# T^2 = 1/2 d'S^-1 d (it was twice as strict), so at lambda = 0.1 this seed
 	# formed 6 pairs and the matched OLS fit left the n <= p fallback the
 	# reference below relies on. With two covariates the F(2, .) cutoff near 0
@@ -300,9 +300,7 @@ test_that("Simple-Wilcoxon R6 p-value agrees with its kernel at n = r = 1000", {
 	p <- inf$.__enclos_env__$private
 	set.seed(641002L)
 	perms <- p$generate_permutations(1000L)
-	pval_r6 <- inf$compute_rand_two_sided_pval(
-		r = 1000L, delta = 0, show_progress = FALSE, permutations = perms
-	)
+	pval_r6 <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 1000L, permutations = perms), control = edi_control(show_progress = FALSE)))
 	t_obs <- inf$compute_estimate(estimate_only = TRUE)
 	t_kernel <- p$compute_fast_randomization_distr(p$y, perms, 0, "none")
 	n_valid <- sum(is.finite(t_kernel))

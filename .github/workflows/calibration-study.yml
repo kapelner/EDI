@@ -45,8 +45,8 @@ on:
         description: 'Sample sizes that also get the power effects (new campaign only)'
         default: '50,200'
       effects:
-        description: 'Effects (new campaign only): null,power20,power50,power80'
-        default: 'null,power20,power50,power80'
+        description: 'Effects (new campaign only): real_null,null,power20,power50,power80 (real_null = the real-data null wave, v1.1.0-TODO-271)'
+        default: 'real_null,null,power20,power50,power80'
       designs:
         description: 'Designs, comma-separated, or all (new campaign only)'
         default: 'all'
@@ -89,6 +89,11 @@ jobs:
       sha: ${{ steps.campaign.outputs.sha }}
       new: ${{ steps.campaign.outputs.new }}
     steps:
+      # apt retries (2026-11-30): on 2026-11-29 08:28-08:57 UTC security.ubuntu.com timed out ("Could not wait for
+      # server fd") and failed 8 shards inside setup-r / pak sysreqs, which run apt with no retries. This config file
+      # makes every later apt call in the job (ours, setup-r's, pak's) retry each fetch with backoff.
+      - name: Make apt retry a flaky mirror
+        run: printf '%s\n' 'Acquire::Retries "10";' 'Acquire::http::Timeout "60";' 'Acquire::https::Timeout "60";' | sudo tee /etc/apt/apt.conf.d/80-ci-retries
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -111,7 +116,7 @@ jobs:
               echo "STARTED=$(date -u +%Y-%m-%dT%H:%MZ)"
               echo "NS=${{ inputs.ns || '50,200,1000' }}"
               echo "POWER_NS=${{ inputs.power_ns || '50,200' }}"
-              echo "EFFECTS=${{ inputs.effects || 'null,power20,power50,power80' }}"
+              echo "EFFECTS=${{ inputs.effects || 'real_null,null,power20,power50,power80' }}"
               echo "DESIGNS=${{ inputs.designs || 'all' }}"
               echo "RESPONSE_TYPES=${{ inputs.response_types || 'all' }}"
               echo "NULL_REPS=${{ inputs.null_reps || '1000' }}"
@@ -146,6 +151,11 @@ jobs:
     env:
       EDI_PORTABLE: 1
     steps:
+      # apt retries (2026-11-30): on 2026-11-29 08:28-08:57 UTC security.ubuntu.com timed out ("Could not wait for
+      # server fd") and failed 8 shards inside setup-r / pak sysreqs, which run apt with no retries. This config file
+      # makes every later apt call in the job (ours, setup-r's, pak's) retry each fetch with backoff.
+      - name: Make apt retry a flaky mirror
+        run: printf '%s\n' 'Acquire::Retries "10";' 'Acquire::http::Timeout "60";' 'Acquire::https::Timeout "60";' | sudo tee /etc/apt/apt.conf.d/80-ci-retries
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.plan.outputs.sha }}
@@ -177,11 +187,14 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true' || steps.rt.outputs.cache-hit != 'true'
         with:
           use-public-rspm: true
+      # httr2: the real-data null wave's dataset fetcher (R/package_metadata/download_experimental_datasets.R, v1.1.0-TODO-271)
+      # needs it when a shard misses the data cache.
       - uses: r-lib/actions/setup-r-dependencies@v2
         if: steps.cache.outputs.cache-hit != 'true' || steps.rt.outputs.cache-hit != 'true'
         with:
           working-directory: R/EDI
           dependencies: '"all"'
+          extra-packages: any::httr2
       - name: Pack the R runtime for the shards
         if: steps.rt.outputs.cache-hit != 'true'
         run: |
@@ -239,6 +252,11 @@ jobs:
       OMP_NUM_THREADS: 1
       C: ${{ needs.plan.outputs.campaign }}
     steps:
+      # apt retries (2026-11-30): on 2026-11-29 08:28-08:57 UTC security.ubuntu.com timed out ("Could not wait for
+      # server fd") and failed 8 shards inside setup-r / pak sysreqs, which run apt with no retries. This config file
+      # makes every later apt call in the job (ours, setup-r's, pak's) retry each fetch with backoff.
+      - name: Make apt retry a flaky mirror
+        run: printf '%s\n' 'Acquire::Retries "10";' 'Acquire::http::Timeout "60";' 'Acquire::https::Timeout "60";' | sudo tee /etc/apt/apt.conf.d/80-ci-retries
       # The roster script: the campaign's pinned commit (it enumerates the classes of the EDI the shards simulate).
       - uses: actions/checkout@v7
         with:
@@ -259,6 +277,7 @@ jobs:
         with:
           working-directory: R/EDI
           dependencies: '"all"'
+          extra-packages: any::httr2
       # EDI's compiled library, keyed by the campaign's commit and the runner OS (ImageOS, e.g. ubuntu24 / ubuntu26;
       # owner ruling 2026-11-11): one build per OS, so a binary built on a newer OS never runs on an older one during
       # GitHub's image rollout. Not ImageVersion: it changes with routine image updates and would recompile mid-campaign.
@@ -302,7 +321,17 @@ jobs:
         run: |
           git clone --depth 1 --branch "$RESULTS_BRANCH" "https://github.com/${{ github.repository }}.git" results \
             || mkdir -p results
+      # Real-data null wave (v1.1.0-TODO-271): the trials' data, fetched from their pinned CRAN releases (source tarballs,
+      # never installed, committed or uploaded) by the roster script below and cached for the shards. Keyed by the
+      # catalog, its fetcher and the wave's unit list at the pinned commit.
+      - id: realdata
+        uses: actions/cache@v6
+        with:
+          path: .real-data-cache
+          key: calibration-real-data-${{ hashFiles('R/package_metadata/experimental_datasets.csv', 'R/package_metadata/download_experimental_datasets.R', 'R/package_tests/calibration/calibration_real_null_units.csv') }}
       - name: The campaign's class roster
+        env:
+          EDI_REAL_DATA_CACHE: ${{ github.workspace }}/.real-data-cache
         run: |
           set -a; . ./campaign.env; set +a
           d="results/campaigns/$C"
@@ -321,6 +350,14 @@ jobs:
             done
             Rscript R/package_tests/calibration/build_calibration_study_roster.R --out roster.csv \
               --response-types "$RESPONSE_TYPES" --designs "$DESIGNS" --prev-stats-dir "$prev"
+          fi
+          rm -rf .real-data-cache/work
+          # The same fetch on every wave, so the cache holds the data even when the roster is reused (a no-op on a hit).
+          if [ -f R/package_tests/calibration/calibration_real_null.R ]; then
+            Rscript -e 'suppressPackageStartupMessages(library(EDI)); script_dir <- "R/package_tests/calibration";
+              source(file.path(script_dir, "calibration_study_common.R")); source(file.path(script_dir, "calibration_real_null.R"));
+              for (l in cal_real_units_config()$label) { u <- cal_real_load(l); if (!is.null(u[["skip"]])) message("::warning title=Calibration setup::real-data unit ", l, ": ", u[["skip"]]) }' || true
+            rm -rf .real-data-cache/work
           fi
       - name: Plan the next wave
         id: plan
@@ -355,7 +392,7 @@ jobs:
     # shards end near 30 min; a slow-class shard whose single replicate outlasts the
     # deadline (InferenceCountKKGLMM at n = 1000: ~37 single-core min measured
     # locally) needs the headroom on a slower runner. Per shard from the planner (matrix.timeout_minutes,
-    # v1.0.6-TODO-409, owner 2026-11-22): 75 normally, 180 for a unit that has already lost a shard to a death or
+    # v1.0.6-TODO-227, owner 2026-11-22): 75 normally, 180 for a unit that has already lost a shard to a death or
     # this timeout (plan_calibration_study.R --dead-timeout-minutes; GitHub-hosted runners allow 360 at most).
     timeout-minutes: ${{ matrix.timeout_minutes || 75 }}
     strategy:
@@ -371,6 +408,11 @@ jobs:
       MKL_NUM_THREADS: 1
       OPENBLAS_NUM_THREADS: 1
     steps:
+      # apt retries (2026-11-30): on 2026-11-29 08:28-08:57 UTC security.ubuntu.com timed out ("Could not wait for
+      # server fd") and failed 8 shards inside setup-r / pak sysreqs, which run apt with no retries. This config file
+      # makes every later apt call in the job (ours, setup-r's, pak's) retry each fetch with backoff.
+      - name: Make apt retry a flaky mirror
+        run: printf '%s\n' 'Acquire::Retries "10";' 'Acquire::http::Timeout "60";' 'Acquire::https::Timeout "60";' | sudo tee /etc/apt/apt.conf.d/80-ci-retries
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.plan.outputs.sha }}
@@ -417,8 +459,13 @@ jobs:
           done < .r-runtime/APT_PACKAGES
           if [ -n "$need" ]; then
             echo "installing system packages:$need"
-            sudo apt-get install -y -qq --no-install-recommends $need \
-              || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends $need; }
+            # Up to 3 attempts, 90 s apart, refreshing the index each time (a mirror outage outlasts apt's own retries).
+            for a in 1 2 3; do
+              sudo apt-get install -y -qq --no-install-recommends $need && break
+              [ "$a" = 3 ] && exit 1
+              echo "::warning title=Calibration setup::apt install failed (attempt $a); retrying in 90 s."
+              sleep 90; sudo apt-get update -qq || true
+            done
           fi
           missing="$(find "/opt/R/$ver" "$lib" "$GITHUB_WORKSPACE/.edi-install-scratch" -name '*.so*' -type f -print0 \
             | LD_LIBRARY_PATH="/opt/R/$ver/lib/R/lib" xargs -0 ldd 2>/dev/null | grep 'not found' | sort -u || true)"
@@ -436,15 +483,42 @@ jobs:
       - name: Fall back to the normal setup
         if: steps.fastr.outputs.ok != 'true'
         run: echo "::warning title=Calibration setup::no usable cached R runtime (cache hit '${{ steps.rt.outputs.cache-hit }}'); running setup-r and setup-r-dependencies."
-      - uses: r-lib/actions/setup-r@v2
+      # setup-r and setup-r-dependencies get one more attempt after 3 minutes if apt (or the package mirror) is down:
+      # the 2026-11-29 outage failed 8 shards here. Only the second attempt's failure fails the job.
+      - id: setupr
+        uses: r-lib/actions/setup-r@v2
         if: steps.fastr.outputs.ok != 'true'
+        continue-on-error: true
         with:
           use-public-rspm: true
-      - uses: r-lib/actions/setup-r-dependencies@v2
+      - name: Wait before retrying setup-r
+        if: steps.setupr.outcome == 'failure'
+        run: |
+          echo "::warning title=Calibration setup::setup-r failed (apt or mirror outage?); retrying in 3 minutes."
+          sleep 180; sudo apt-get update -qq || true
+      - uses: r-lib/actions/setup-r@v2
+        if: steps.setupr.outcome == 'failure'
+        with:
+          use-public-rspm: true
+      - id: setuprdeps
+        uses: r-lib/actions/setup-r-dependencies@v2
         if: steps.fastr.outputs.ok != 'true'
+        continue-on-error: true
         with:
           working-directory: R/EDI
           dependencies: '"all"'
+          extra-packages: any::httr2
+      - name: Wait before retrying setup-r-dependencies
+        if: steps.setuprdeps.outcome == 'failure'
+        run: |
+          echo "::warning title=Calibration setup::setup-r-dependencies failed (apt or mirror outage?); retrying in 3 minutes."
+          sleep 180; sudo apt-get update -qq || true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        if: steps.setuprdeps.outcome == 'failure'
+        with:
+          working-directory: R/EDI
+          dependencies: '"all"'
+          extra-packages: any::httr2
       - name: Compile EDI for this runner OS (no cached build for it)
         if: steps.edic.outputs.cache-hit != 'true'
         run: |
@@ -456,7 +530,16 @@ jobs:
           echo "R_LIBS=$GITHUB_WORKSPACE/.edi-install-scratch${R_LIBS:+:$R_LIBS}" >> "$GITHUB_ENV"
       # `nproc --all`, not `nproc`: GNU nproc honours OMP_NUM_THREADS=1 (see
       # calibration-fast-tier.yml). The deadline starts when R does, after setup.
+      # Real-data null shards (v1.1.0-TODO-271): the trials' data the roster job fetched (on a miss the shard fetches them
+      # from CRAN itself).
+      - if: matrix.effect == 'real_null'
+        uses: actions/cache/restore@v6
+        with:
+          path: .real-data-cache
+          key: calibration-real-data-${{ hashFiles('R/package_metadata/experimental_datasets.csv', 'R/package_metadata/download_experimental_datasets.R', 'R/package_tests/calibration/calibration_real_null_units.csv') }}
       - name: Run shard ${{ matrix.id }}
+        env:
+          EDI_REAL_DATA_CACHE: ${{ github.workspace }}/.real-data-cache
         run: |
           Rscript R/package_tests/calibration/run_calibration_study.R \
             --response-type "${{ matrix.response_type }}" --design "${{ matrix.design }}" --n "${{ matrix.n }}" \
@@ -509,6 +592,11 @@ jobs:
       OMP_NUM_THREADS: 1
       C: ${{ needs.plan.outputs.campaign }}
     steps:
+      # apt retries (2026-11-30): on 2026-11-29 08:28-08:57 UTC security.ubuntu.com timed out ("Could not wait for
+      # server fd") and failed 8 shards inside setup-r / pak sysreqs, which run apt with no retries. This config file
+      # makes every later apt call in the job (ours, setup-r's, pak's) retry each fetch with backoff.
+      - name: Make apt retry a flaky mirror
+        run: printf '%s\n' 'Acquire::Retries "10";' 'Acquire::http::Timeout "60";' 'Acquire::https::Timeout "60";' | sudo tee /etc/apt/apt.conf.d/80-ci-retries
       - name: Does the campaign need a balance backfill?
         id: need
         run: |
@@ -617,6 +705,11 @@ jobs:
       # The campaign's own acceptance list (see the comment above this job), from the `pinned` checkout.
       ACCEPTED: pinned/R/package_tests/calibration/calibration_study_accepted.csv
     steps:
+      # apt retries (2026-11-30): on 2026-11-29 08:28-08:57 UTC security.ubuntu.com timed out ("Could not wait for
+      # server fd") and failed 8 shards inside setup-r / pak sysreqs, which run apt with no retries. This config file
+      # makes every later apt call in the job (ours, setup-r's, pak's) retry each fetch with backoff.
+      - name: Make apt retry a flaky mirror
+        run: printf '%s\n' 'Acquire::Retries "10";' 'Acquire::http::Timeout "60";' 'Acquire::https::Timeout "60";' | sudo tee /etc/apt/apt.conf.d/80-ci-retries
       # Analysis scripts and the registry: this run's own commit.
       - uses: actions/checkout@v7
         with:
@@ -702,7 +795,7 @@ jobs:
           Rscript pinned/R/package_tests/calibration/merge_calibration_study_wave.R --campaign-dir "$d" --wave-dir wave
           # Every planned shard, finished or not, with its replicates: a shard that never wrote shard.csv (died or timed
           # out) halves its unit's next shards, and the planner abandons a unit after repeated dead 1-replicate shards
-          # (v1.0.6-TODO-409). A planned.csv from before the reps column gets it, empty, on its old rows.
+          # (v1.0.6-TODO-227). A planned.csv from before the reps column gets it, empty, on its old rows.
           [ -f "$d/planned.csv" ] || echo "id,response_type,design,n,effect,group,wave,run_id,reps" > "$d/planned.csv"
           hdr="$(head -n 1 "$d/planned.csv")"
           case "$hdr" in

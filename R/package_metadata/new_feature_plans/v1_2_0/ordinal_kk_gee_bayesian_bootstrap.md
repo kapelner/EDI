@@ -1,4 +1,4 @@
-# Ordinal KK GEE Bayesian Bootstrap — v1.1.0 Implementation Plan
+# Ordinal KK GEE Bayesian Bootstrap — v1.2.0 Implementation Plan (moved 2026-09-06, `release_v1_2_0.md → TODO-17`)
 
 Written 2026-08-24.
 
@@ -96,7 +96,7 @@ treatment-effect sign and estimand conventions.
 - Replace the disabled-behavior test with capability, numerical parity, and
   end-to-end Bayesian-bootstrap tests.
 - Run the comprehensive ordinal matrix and review estimate/CI alignment,
-  finite-replicate rates, warnings, and runtime before releasing v1.1.0.
+  finite-replicate rates, warnings, and runtime before releasing v1.2.0.
 
 ## Acceptance criteria
 

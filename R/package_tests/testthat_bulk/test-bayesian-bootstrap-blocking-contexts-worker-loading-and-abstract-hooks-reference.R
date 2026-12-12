@@ -132,8 +132,8 @@ test_that("worker estimate takes the first value of the weighted estimate, and r
 
 test_that("the abstract weighted-estimation hook and the supported-type accessors", {
 	f <- blk_fixture()
-	expect_equal(f$inf$get_supported_bayesian_bootstrap_pval_types(), c("percentile", "symmetric", "wald", "studentized", "bootstrap-t", "bca"))
-	expect_equal(f$inf$get_supported_bayesian_bootstrap_ci_types(), c("percentile", "basic", "wald", "studentized", "bootstrap-t", "bca"))
+	expect_equal(edi_test_removed_method(f$inf, "get_supported_bayesian_bootstrap_pval_types")(), c("percentile", "symmetric", "wald", "studentized", "bootstrap-t", "bca"))
+	expect_equal(edi_test_removed_method(f$inf, "get_supported_bayesian_bootstrap_ci_types")(), c("percentile", "basic", "wald", "studentized", "bootstrap-t", "bca"))
 	expect_true(f$priv$supports_bayesian_bootstrap())
 	# The base class's hook is abstract (the concrete class overrides it, so fetch the parent's).
 	base <- get("InferenceBayesianBootstrap", envir = asNamespace("EDI"))

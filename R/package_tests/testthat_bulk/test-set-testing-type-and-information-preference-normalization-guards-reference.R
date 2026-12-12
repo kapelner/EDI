@@ -24,28 +24,10 @@ fx <- function() {
 	InferenceCountNegBin$new(des, verbose = FALSE)
 }
 
-test_that("set_testing_type() rejects an unrecognized value with the documented alias list", {
-	inf <- fx()
-	expect_error(
-		inf$set_testing_type("bogus_type"),
-		"testing_type must be one of: wald, score, gradient, lik_ratio, lik_ratio_bartlett_approx, lik_ratio_bartlett_exact",
-		fixed = TRUE
-	)
-})
-
-test_that("set_information_preference() rejects an unrecognized value with the documented alias list", {
-	inf <- fx()
-	expect_error(
-		inf$set_information_preference("bogus_pref"),
-		"information_preference must be one of: auto, fisher, observed",
-		fixed = TRUE
-	)
-})
-
 test_that("a legal alias for each normalizes without error (contrast against the guards above)", {
 	inf <- fx()
-	expect_silent(inf$set_testing_type("lrt"))
-	expect_identical(inf$.__enclos_env__$private$testing_type, "lik_ratio")
-	expect_silent(inf$set_information_preference("obs"))
-	expect_identical(inf$.__enclos_env__$private$information_preference, "observed")
+	expect_silent(edi_test_removed_method(inf, "set_testing_type")("lrt"))
+	expect_identical(inf$.__enclos_env__$private$call_testing_type, "lik_ratio")
+	expect_silent(edi_test_removed_method(inf, "set_information_preference")("obs"))
+	expect_identical(inf$.__enclos_env__$private$call_information_preference, "observed")
 })

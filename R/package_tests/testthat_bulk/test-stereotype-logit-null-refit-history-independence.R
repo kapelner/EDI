@@ -34,12 +34,12 @@ test_that("score and LR p-values on one object after a grid scan equal those of 
 	for (method in c("compute_score_two_sided_pval", "compute_lik_ratio_two_sided_pval")) {
 		chained <- stereotype_null_rep()
 		chained$compute_estimate()
-		invisible(vapply(grid, function(d) suppressWarnings(chained[[method]](delta = d)), numeric(1)))
-		p_chained <- vapply(probe, function(d) suppressWarnings(chained[[method]](delta = d)), numeric(1))
+		invisible(vapply(grid, function(d) suppressWarnings(edi_test_removed_method(chained, method)(delta = d)), numeric(1)))
+		p_chained <- vapply(probe, function(d) suppressWarnings(edi_test_removed_method(chained, method)(delta = d)), numeric(1))
 		p_fresh <- vapply(probe, function(d) {
 			fresh <- stereotype_null_rep()
 			fresh$compute_estimate()
-			suppressWarnings(fresh[[method]](delta = d))
+			suppressWarnings(edi_test_removed_method(fresh, method)(delta = d))
 		}, numeric(1))
 		expect_true(all(is.finite(p_fresh)), info = method)
 		expect_identical(p_chained, p_fresh, info = method)
@@ -49,12 +49,12 @@ test_that("score and LR p-values on one object after a grid scan equal those of 
 test_that("the LR confidence interval is the inversion of the class's own LR test", {
 	skip_on_cran()
 	inf <- stereotype_null_rep()
-	ci <- suppressWarnings(inf$compute_lik_ratio_confidence_interval())
+	ci <- suppressWarnings(inf$compute_ci(procedure = edi_asymp(test = "lik_ratio")))
 	expect_true(all(is.finite(ci)))
 	for (end in ci) {
 		fresh <- stereotype_null_rep()
 		fresh$compute_estimate()
-		expect_equal(suppressWarnings(fresh$compute_lik_ratio_two_sided_pval(delta = end)), 0.05, tolerance = 0.005)
+		expect_equal(suppressWarnings(edi_result_strip(fresh$compute_pval(delta = end, procedure = edi_asymp(test = "lik_ratio")))), 0.05, tolerance = 0.005)
 	}
 })
 
@@ -79,8 +79,8 @@ test_that("converged stereotype fit advertises wald/score/gradient/lik_ratio and
 	inf <- InferenceOrdinalStereotypeLogitRegr$new(stereotype_small_fixture(11L), model_formula = ~ x1, verbose = FALSE)
 	inf$num_cores <- 1L
 	expect_true(is.finite(inf$compute_estimate()))
-	expect_true(all(c("wald", "score", "gradient", "lik_ratio") %in% inf$get_supported_testing_types()))
-	for (pv in c(inf$compute_gradient_two_sided_pval(delta = 0), inf$compute_wald_two_sided_pval(delta = 0))) {
+	expect_true(all(c("wald", "score", "gradient", "lik_ratio") %in% edi_test_removed_method(inf, "get_supported_testing_types")()))
+	for (pv in c(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "gradient")), inf$compute_pval(delta = 0, procedure = edi_wald()))) {
 		expect_true(is.finite(pv) && pv >= 0 && pv <= 1)
 	}
 })
@@ -88,13 +88,9 @@ test_that("converged stereotype fit advertises wald/score/gradient/lik_ratio and
 test_that("with 3+ categories a fit whose only covariate is dropped (collinear with treatment) is non-estimable as treatment-only", {
 	skip_on_cran()
 	inf <- InferenceOrdinalStereotypeLogitRegr$new(stereotype_small_fixture(1L), model_formula = ~ xdup, verbose = FALSE)
-	expect_true(is.na(inf$compute_estimate()))
+	expect_warning(est <- inf$compute_estimate(), class = "edi_estimate_unavailable_warning")
+	expect_true(is.na(est))
 	expect_true(inf$is_nonestimable())
-	# Observed reason on this data: "stereotype_treatment_only_fit_at_loading_boundary" (5 of 8
-	# seeds tried; the other 3 give the documented reason). generate_mod() only assigns the
-	# documented reason after the hardened refit returns a usable treatment-only fit; when that
-	# refit is rejected at a loading boundary the boundary reason wins instead.
-	skip("v1.0.6-TODO-257: all-covariates-dropped fit reports stereotype_treatment_only_fit_at_loading_boundary, not the documented stereotype_treatment_only_fit_not_identified")
 	expect_identical(inf$.__enclos_env__$private$cached_values$nonestimable_reason,
 		"stereotype_treatment_only_fit_not_identified")
 })
@@ -105,6 +101,24 @@ test_that("compute_lik_ratio_bartlett_two_sided_pval() returns a valid p-value o
 	inf$num_cores <- 1L
 	expect_true(is.finite(inf$compute_estimate()))
 	inf$set_seed(5L)
-	pv <- inf$compute_lik_ratio_bartlett_two_sided_pval(delta = 0, B = 9)
+	pv <- inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett", B = 9))
 	expect_true(is.finite(pv) && pv >= 0 && pv <= 1)
+})
+
+
+test_that("a cached treatment-only failure explains every unavailable public result", {
+	inf <- InferenceOrdinalStereotypeLogitRegr$new(stereotype_small_fixture(), model_formula = ~1)
+	calls <- list(
+		inf$compute_estimate,
+		edi_test_removed_method(inf, "compute_asymp_two_sided_pval"),
+		edi_test_removed_method(inf, "compute_asymp_confidence_interval"),
+		# the refit statistic: the score statistic (the default since DECISION-v1.1.0-TODO-300w (c)) needs only the
+		# null fit, so it does not hit the treatment-only failure
+		function() edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 19, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
+	)
+	for (call in calls) {
+		expect_warning(out <- call(), "stereotype_treatment_only_fit_not_identified",
+			class = "edi_estimate_unavailable_warning")
+		expect_true(all(is.na(out)))
+	}
 })

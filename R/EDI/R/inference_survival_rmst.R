@@ -21,10 +21,10 @@
 #' standard error of the difference comes from the Greenwood-type variance of
 #' each arm's RMST, combined across the two (independent) arms via
 #' \code{get_restricted_mean_se_diff()}. When that standard error is
-#' unavailable or non-finite, \code{$compute_asymp_confidence_interval()} and
-#' \code{$compute_asymp_two_sided_pval()} return \code{NA}, with the reason
+#' unavailable or non-finite, \code{$compute_ci(procedure = edi_wald())} and
+#' \code{$compute_pval(procedure = edi_wald())} return \code{NA}, with the reason
 #' recorded and an \code{edi_wald_unavailable_warning}; before EDI 1.0.6 they
-#' fell back to a nonparametric bootstrap (v1.0.6-TODO-380). On left- or
+#' fell back to a nonparametric bootstrap. On left- or
 #' interval-censored data, which have no analytic standard error, they return
 #' the nonparametric bootstrap interval and p-value.
 #' Randomization confidence intervals are not supported (the RMST-difference
@@ -56,9 +56,9 @@
 #' interval the curve is not identified; it is taken to step down at the
 #' interval's left endpoint. An arm with no events before \eqn{\tau} has RMST
 #' equal to \eqn{\tau}. The Bayesian bootstrap
-#' (\code{$compute_bayesian_bootstrap_confidence_interval()},
-#' \code{$compute_bayesian_bootstrap_two_sided_pval()} and
-#' \code{$approximate_bayesian_bootstrap_distribution_beta_hat_T()}) stops
+#' (\code{procedure = edi_bootstrap(weights = "bayesian")} in
+#' \code{$compute_ci()}, \code{$compute_pval()} and
+#' \code{$compute_se()}) stops
 #' with an error on left- or interval-censored data, because \code{icfit()} has no weights argument; use the
 #' nonparametric bootstrap there instead. On right-censored data it is
 #' unaffected.
@@ -97,9 +97,6 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 		"Wald"
 	),
 	public = list(
-		#' @description Uses the shared randomization two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize restricted-mean-survival-time difference
 		#'   inference and prepare treatment-group survival summaries used by
 		#'   \code{\link[EDI:InferenceSurvivalRestrictedMeanDiff]{InferenceSurvivalRestrictedMeanDiff}}.
@@ -124,16 +121,14 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 		#'   falls below \eqn{\tau}, the smaller maximum is used for that resample. For
 		#'   left-/interval-censored data the Turnbull step function is integrated exactly up
 		#'   to \eqn{\tau}.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, tau = NULL) {
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "survival")
-			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (!is.null(tau)) {
 				if (!is.numeric(tau) || length(tau) != 1L || !is.finite(tau) || tau <= 0) {
 					stop("`tau` must be NULL or a single finite positive number.", call. = FALSE)
 				}
-				# v1.0.6-TODO-125: the same rule as the default horizon, so under general
+				# v1.0.6-TODO-79: the same rule as the default horizon, so under general
 				# censoring exact-event y values (folded in as [y, y]) count toward an
 				# arm's largest observed time.
 				arm_max = private$rmst_default_horizon()
@@ -146,7 +141,7 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 				}
 				private$rmst_tau = as.numeric(tau)
 			}
-			# v1.0.6-TODO-115: with no user tau, fix the default horizon from the
+			# v1.0.6-TODO-69: with no user tau, fix the default horizon from the
 			# observed assignment now. Workers are clones of this object, so every
 			# randomization / bootstrap / jackknife draw integrates to this same tau
 			# instead of recomputing min(arm maxima) from the draw's arms (which made
@@ -159,6 +154,8 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 		#' @return  The setting-appropriate (see description) numeric estimate of the treatment effect
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			if (is.null(private$cached_values$beta_hat_T)){
 				if (isTRUE(private$has_general_censoring)) {
 					# Turnbull-NPMLE restricted-mean contrast (TODO-8,
@@ -200,6 +197,11 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 		#'   \code{\link[EDI:InferenceNonParamBootstrap]{InferenceNonParamBootstrap}}.
 		#' @param subject_or_block_weights Row weights for the bootstrap sample.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @return The restricted-mean-survival-time difference (treatment minus control) under the
+		#'   supplied weights, a numeric scalar on the response-time scale; it is cached together with its
+		#'   weighted Greenwood-type standard error (the standard error is skipped when
+		#'   \code{estimate_only = TRUE}). Does not return for left- or interval-censored data: it raises an
+		#'   error.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			if (isTRUE(private$has_general_censoring)) {
 				stop(
@@ -220,98 +222,26 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 			private$cached_values$s_beta_hat_T = if (isTRUE(estimate_only)) NA_real_ else
 				private$weighted_restricted_mean_se_diff(row_weights)
 			private$cached_values$beta_hat_T
-		},
-		#' @description Computes a \eqn{1-\alpha} level Wald confidence interval for
-		#'   the RMST-difference treatment effect \eqn{\hat\mu_T(\tau) -
-		#'   \hat\mu_C(\tau)}, using its Greenwood-based standard error (see class
-		#'   documentation). \code{NA} (reason recorded, with an
-		#'   \code{edi_wald_unavailable_warning}) if that standard error is
-		#'   unavailable or non-finite; no bootstrap is substituted
-		#'   (v1.0.6-TODO-380). On left- or interval-censored data, which have no
-		#'   analytic standard error, the nonparametric bootstrap interval.
-		#'
-		#' @param alpha The confidence level in the computed confidence
-		#'   interval is 1 - \code{alpha}. The default is 0.05.
-		#'
-		#' @return  A (1 - alpha)-sized frequentist confidence interval for the treatment effect
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			if (is.null(private$cached_values$beta_hat_T)){
-				self$compute_estimate()
-			}
-			if (is.null(private$cached_values$s_beta_hat_T)){
-				private$compute_s_beta_hat_T()
-			}
-			# Turnbull restricted-mean contrast: no analytic SE, so the documented
-			# variance strategy is the bootstrap (TODO-8, see compute_s_beta_hat_T()).
-			if (isTRUE(private$has_general_censoring)) {
-				return(self$compute_bootstrap_confidence_interval(alpha = alpha))
-			}
-			if (!is.finite(private$cached_values$beta_hat_T) ||
-					is.na(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0) {
-				# v1.0.6-TODO-380: was a bootstrap fallback; a Wald request gets Wald or NA.
-				return(edi_wald_unavailable_na(self, private, alpha = alpha))
-			}
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Computes a two-sided Wald p-value testing \eqn{H_0:
-		#'   \mu_T(\tau) - \mu_C(\tau) = 0} (only \code{delta = 0} is currently
-		#'   supported; a non-zero null raises an error), using the RMST-difference
-		#'   estimate and its Greenwood-based standard error — see class
-		#'   documentation. \code{NA} (reason recorded, with an
-		#'   \code{edi_wald_unavailable_warning}) if that standard error is
-		#'   unavailable (v1.0.6-TODO-380); the nonparametric bootstrap p-value on
-		#'   left- or interval-censored data.
-		#'
-		#' @param delta The null difference to test against. For any
-		#'   treatment effect at all this is set to zero (the default).
-		#'
-		#' @return  The approximate frequentist p-value
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			if (delta == 0){
-				if (is.null(private$cached_values$beta_hat_T)){
-					self$compute_estimate()
-				}
-				if (is.null(private$cached_values$s_beta_hat_T)){
-					private$compute_s_beta_hat_T()
-				}
-				if (isTRUE(private$has_general_censoring)) {
-					return(self$compute_bootstrap_two_sided_pval(delta = delta, na.rm = TRUE))
-				}
-				if (!is.finite(private$cached_values$beta_hat_T) ||
-						is.na(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0) {
-					# v1.0.6-TODO-380: was a bootstrap fallback.
-					return(edi_wald_unavailable_na(self, private))
-				}
-				z_beta_hat_T = private$cached_values$beta_hat_T / private$cached_values$s_beta_hat_T
-				2 * min(stats::pnorm(z_beta_hat_T), 1 - stats::pnorm(z_beta_hat_T))
-			} else {
-				if (should_run_asserts()) {
-					stop("TO-DO")
-				}
-				NA_real_
-			}
-		},
-		#' @description Uses the shared randomization confidence-interval contract; see
-		#'   \code{InferenceRandCI}.
-		#'
-		#' @param alpha The confidence level in the computed confidence
-		#'   interval is 1 - \code{alpha}. The default is 0.05.
-		#' @param  r  	The number of randomization vectors. The default is 501.
-		#' @param  pval_epsilon  		The bisection algorithm tolerance. The default is 0.005.
-		#' @param  show_progress  	Show a text progress indicator.
-		#' @param ci_search_control Unused.
-		#' @return  A 1 - alpha sized frequentist confidence interval
-		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
-			stop("Randomization confidence intervals are not supported for InferenceSurvivalRestrictedMeanDiff due to inconsistent estimator units on the transformed scale (estimates time difference, but randomization test searches for log-time ratio).")
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-299 (unified_procedure_api.md §4b, DECISION-v1.1.0-TODO-299a): one-sided p-values and the
+		# test statistic for the unified verbs (protocol: unified_api_family_exact_jackknife.R). Positive statistic
+		# <=> estimate above delta.
+		unified_one_sided_tests = function() "wald",
+		unified_one_sided_pval = function(test, delta, alternative){
+			if (is.null(private$cached_values$beta_hat_T)) self$compute_estimate()
+			if (is.null(private$cached_values$s_beta_hat_T)) private$compute_s_beta_hat_T()
+			if (isTRUE(private$has_general_censoring)) {
+				edi_unified_refuse_one_sided(self, "wald", "on interval-censored data the asymptotic RMST p-value is a bootstrap p-value; use edi_bootstrap()")
+			}
+			if (!is.finite(private$cached_values$beta_hat_T) ||
+					is.na(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0) {
+				return(list(value = edi_wald_unavailable_na(self, private), statistic = NULL))
+			}
+			# compute_asymp_two_sided_pval(): the normal z of the RMST difference, whatever df is cached.
+			edi_unified_cached_wald_pval(self, private, delta, alternative, normal = TRUE)
+		},
 		supports_interval_or_left_censored_data = function() TRUE,
 		compute_fast_rand_bootstrap_distr = function(y0_full, rand_bootstrap_draws, delta, transform_responses, zero_one_logit_clamp = .Machine$double.eps){
 			# compute_survival_stat_diff_rand_bootstrap_parallel_cpp() assumes
@@ -324,12 +254,12 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 			# A user-set tau (TODO-108): the native kernel takes a trailing `rmst_tau`
 			# argument only once cpp patch 05 is built. An older installed binary has
 			# no such formal, so a user tau keeps the generic loop (NULL = no fast path).
-			# v1.0.6-TODO-115: the default horizon is also fixed (observed-data tau), so
+			# v1.0.6-TODO-69: the default horizon is also fixed (observed-data tau), so
 			# without the formal the kernel would recompute it per draw; use the loop.
 			kernel_has_tau = "rmst_tau" %in% names(formals(compute_survival_stat_diff_rand_bootstrap_parallel_cpp))
 			tau_fixed = private$rmst_horizon()
 			if (!is.null(tau_fixed) && !kernel_has_tau) return(NULL)
-			mats = private$rand_bootstrap_draw_matrices(rand_bootstrap_draws)
+			mats = private$rand_bootstrap_draw_matrices(rand_bootstrap_draws, y0 = y0_full)
 			if (is.null(mats)) return(NULL)
 			args = list(
 				as.numeric(y0_full), as.integer(private$dead), mats$i_mat, mats$w_mat,
@@ -339,7 +269,7 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 			do.call(compute_survival_stat_diff_rand_bootstrap_parallel_cpp, args)
 		},
 		rmst_tau = NULL,
-		# v1.0.6-TODO-115: default horizon from the observed assignment, set once in
+		# v1.0.6-TODO-69: default horizon from the observed assignment, set once in
 		# initialize() when the user gave no tau; carried into every resampling worker
 		# (workers are clones), never recomputed per draw.
 		rmst_observed_tau = NULL,
@@ -474,7 +404,7 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 				# is available from interval::icfit(), so s_beta_hat_T stays NA and
 				# compute_asymp_confidence_interval()/compute_asymp_two_sided_pval()
 				# return the nonparametric bootstrap on this path, the variance
-				# strategy TODO-8 asks for (explicitly since v1.0.6-TODO-380).
+				# strategy TODO-8 asks for (explicitly since v1.0.6-TODO-225).
 				private$cached_values$s_beta_hat_T = NA_real_
 				return(invisible(NULL))
 			}
@@ -490,15 +420,106 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 				return(invisible(NULL))
 			}
 			private$cached_values$s_beta_hat_T = se_val
+		},
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Computes a \eqn{1-\alpha} level Wald confidence interval for
+		#   the RMST-difference treatment effect \eqn{\hat\mu_T(\tau) -
+		#   \hat\mu_C(\tau)}, using its Greenwood-based standard error (see class
+		#   documentation). \code{NA} (reason recorded, with an
+		#   \code{edi_wald_unavailable_warning}) if that standard error is
+		#   unavailable or non-finite; no bootstrap is substituted
+		#  . On left- or interval-censored data, which have no
+		#   analytic standard error, the nonparametric bootstrap interval.
+		#
+		# @param alpha The confidence level in the computed confidence
+		#   interval is 1 - \code{alpha}. The default is 0.05.
+		#
+		# @return  A (1 - alpha)-sized frequentist confidence interval for the treatment effect
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			if (is.null(private$cached_values$beta_hat_T)){
+				self$compute_estimate()
+			}
+			if (is.null(private$cached_values$s_beta_hat_T)){
+				private$compute_s_beta_hat_T()
+			}
+			# Turnbull restricted-mean contrast: no analytic SE, so the documented
+			# variance strategy is the bootstrap (TODO-8, see compute_s_beta_hat_T()).
+			if (isTRUE(private$has_general_censoring)) {
+				return(private$compute_bootstrap_confidence_interval_private(alpha = alpha))
+			}
+			if (!is.finite(private$cached_values$beta_hat_T) ||
+					is.na(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0) {
+				# v1.0.6-TODO-225: was a bootstrap fallback; a Wald request gets Wald or NA.
+				return(edi_wald_unavailable_na(self, private, alpha = alpha))
+			}
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Computes a two-sided Wald p-value testing \eqn{H_0:
+		#   \mu_T(\tau) - \mu_C(\tau) = \code{delta}} (any finite \code{delta}), using the RMST-difference
+		#   estimate and its Greenwood-based standard error — see class
+		#   documentation. \code{NA} (reason recorded, with an
+		#   \code{edi_wald_unavailable_warning}) if that standard error is
+		#   unavailable; the nonparametric bootstrap p-value on
+		#   left- or interval-censored data.
+		#
+		# @param delta The null difference to test against. For any
+		#   treatment effect at all this is set to zero (the default).
+		#
+		# @return  The approximate frequentist p-value
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			# v1.1.0-TODO-291: any delta (this used to refuse a nonzero one with a literal "TO-DO" error).
+			if (is.null(private$cached_values$beta_hat_T)){
+				self$compute_estimate()
+			}
+			if (is.null(private$cached_values$s_beta_hat_T)){
+				private$compute_s_beta_hat_T()
+			}
+			if (isTRUE(private$has_general_censoring)) {
+				return(private$compute_bootstrap_two_sided_pval_private(delta = delta, na.rm = TRUE))
+			}
+			if (!is.finite(private$cached_values$beta_hat_T) ||
+					is.na(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0) {
+				# v1.0.6-TODO-225: was a bootstrap fallback.
+				return(edi_wald_unavailable_na(self, private))
+			}
+			z_beta_hat_T = (private$cached_values$beta_hat_T - delta) / private$cached_values$s_beta_hat_T
+			2 * min(stats::pnorm(z_beta_hat_T), 1 - stats::pnorm(z_beta_hat_T))
+		},
+		# @description Uses the shared randomization confidence-interval contract; see
+		#   \code{InferenceRandCI}.
+		#
+		# @param alpha The confidence level in the computed confidence
+		#   interval is 1 - \code{alpha}. The default is 0.05.
+		# @param  r  	The number of randomization vectors. The default is 501.
+		# @param  pval_epsilon  		The bisection algorithm tolerance. The default is 0.005.
+		# @param  show_progress  	Show a text progress indicator.
+		# @param ci_search_control Unused.
+		# @return  A 1 - alpha sized frequentist confidence interval
+		compute_rand_confidence_interval_private = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_confidence_interval")
+			edi_stop_unsupported_procedure(self, "randomization_ci")
 		}
 	),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_rand_confidence_interval", "compute_rand_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_rand_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
 			"supports_reusable_bootstrap_worker", "create_bootstrap_worker_state",

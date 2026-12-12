@@ -89,42 +89,20 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 		#'   design's imputed covariates.
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "survival")
-			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			private$init_kk_passthrough(des_obj)
 		},
 		#' @description Returns the model-specific log-time-ratio treatment estimate; see
 		#'   \code{\link[EDI:Inference]{Inference}}.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
-		},
-		#' @description Uses the shared asymptotic confidence-interval contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param alpha                                   The confidence level in the computed
-		#'   confidence interval is 1 - \code{alpha}. The default is 0.05.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Compute the Clayton-copula survival asymptotic p-value for
-		#'   the treatment effect using the fitted frailty/dependence model. See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for shared p-value
-		#'   semantics.
-		#' @param delta                                   The null difference to test against. Default is 0.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 		# The old evaluated-body override of the mixin's
 		# approximate_bootstrap_distribution_beta_hat_T and the pure-passthrough
@@ -233,7 +211,7 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 					X_r_int = cbind("(Intercept)" = 1, as.matrix(X_r))
 					p_r = ncol(X_r_int)
 					# log sigma is parameter p_r + 1 (one-based); p_r pinned the last
-					# coefficient instead (v1.0.6-TODO-217).
+					# coefficient instead (v1.0.6-TODO-158).
 					fit_fast_r = tryCatch(
 						fast_weibull_regression_cpp(
 							y = y_r, dead = dead_r, X = X_r_int,
@@ -256,8 +234,8 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 					if (!is.null(fit_r) && is.finite(fit_r$beta)) { beta_r = fit_r$beta; ssq_r = fit_r$ssq %||% NA_real_ }
 				}
 			}
-			# Pooling (v1.0.6-TODO-217): weights from this draw's own variances, as in
-			# shared() (v1.0.6-TODO-132 rule); a half without a usable variance is
+			# Pooling (v1.0.6-TODO-158): weights from this draw's own variances, as in
+			# shared() (v1.0.6-TODO-86 rule); a half without a usable variance is
 			# dropped. It used to pool with the observed data's cached variances, or
 			# 50/50 when that cache was empty (a duplicate or a reused worker after
 			# its per-draw reset), so observed and permuted statistics differed.
@@ -265,12 +243,12 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 		},
 		filtered_covariate_candidates = function(X = as.matrix(private$get_X())){
 			if (ncol(X) == 0L) return(list(matrix(nrow = nrow(X), ncol = 0L)))
-			
+
 			# Ensure no linearly dependent columns first
 			res = drop_linearly_dependent_cols(X)
 			X_reduced = res$M
 			if (ncol(X_reduced) == 0L) return(list(matrix(nrow = nrow(X), ncol = 0L)))
-			
+
 			# Generate candidates by dropping highly correlated columns at various thresholds
 			thresholds = c(0.99, 0.9, 0.7)
 			candidates = list(X_reduced)
@@ -306,14 +284,10 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 					if (ncol(X) > 0){
 						M = cbind(M, X)
 					}
-					# Ensure we drop any additional linear dependencies
-					qr_res = qr(M)
-					if (qr_res$rank < ncol(M)){
-						keep = qr_res$pivot[seq_len(qr_res$rank)]
-						if (!(1L %in% keep)) keep = c(1L, keep) # Keep treatment
-						keep = sort(unique(keep))
-						M = M[, keep, drop = FALSE]
-					}
+					# v1.0.7-TODO-251: shared kernel, treatment required; the AFT intercept is
+					# implicit, so a covariate set aliased with it is dropped too.
+					reduced = edi_reduce_preserve_cols(M, 1L, implicit_intercept = TRUE, treatment_col = 1L, self = self, private = private)
+					if (isTRUE(reduced$rank_deficient)) M = M[, sort(unique(c(1L, reduced$keep))), drop = FALSE]
 					candidates[[length(candidates) + 1L]] = M
 				}
 			}
@@ -321,56 +295,12 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 			candidates
 		},
 		shared = function(estimate_only = FALSE){
-			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
-			if (!estimate_only && !is.null(private$cached_values$s_beta_hat_T)) return(invisible(NULL))
-			if (!is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
-			# v1.0.6-TODO-132 (owner decision 2026-11-19): estimate_only = TRUE used to
-			# fit the halves without variances and pool them 50/50 (or accept a half
-			# with no finite variance), a different estimator from the reported
-			# inverse-variance-weighted one, and an estimate_only call left no SE
-			# behind for a later full call (the early return on a cached beta_hat_T
-			# below). Resampling replicates (jackknife, reusable worker, slow subset
-			# refit) all use estimate_only = TRUE, so they were not of the reported
-			# quantity. The IVW weights need both halves' variances, so every call
-			# now runs the full fit; estimate_only only selects the cache check.
-			if (is.null(private$cached_values$KKstats)){
-				private$compute_basic_match_data()
-			}
-			KKstats = private$cached_values$KKstats
-			m   = KKstats$m
-			nRT = KKstats$nRT
-			nRC = KKstats$nRC
-			if (m > 0){
-				private$clayton_copula_for_matched_pairs(estimate_only = FALSE)
-			}
-			beta_m = private$cached_values$beta_T_matched
-			ssq_m = private$cached_values$ssq_beta_T_matched
-			m_ok = !is.null(beta_m) && is.finite(beta_m) && 
-			       !is.null(ssq_m) && is.finite(ssq_m) && ssq_m > 0
-			if (nRT > 0 && nRC > 0){
-				private$weibull_for_reservoir(estimate_only = FALSE)
-			}
-			beta_r = private$cached_values$beta_T_reservoir
-			ssq_r = private$cached_values$ssq_beta_T_reservoir
-			r_ok = !is.null(beta_r) && is.finite(beta_r) &&
-			       !is.null(ssq_r) && is.finite(ssq_r) && ssq_r > 0
-			if (m_ok && r_ok){
-				# Both variances are finite here (m_ok/r_ok); the 2026-09-22 50/50
-				# fallback for estimate_only = TRUE (glmm_weibull_frailty_ivwc_
-				# estimate_only_na_pooling.md) is gone with v1.0.6-TODO-132.
-				w_star = ssq_r / (ssq_r + ssq_m)
-				private$cached_values$beta_hat_T = w_star * beta_m + (1 - w_star) * beta_r
-				private$cached_values$s_beta_hat_T = sqrt(ssq_m * ssq_r / (ssq_m + ssq_r))
-			} else if (m_ok){
-				private$cached_values$beta_hat_T = beta_m
-				private$cached_values$s_beta_hat_T = sqrt(ssq_m)
-			} else if (r_ok){
-				private$cached_values$beta_hat_T = beta_r
-				private$cached_values$s_beta_hat_T = sqrt(ssq_r)
-			} else {
-				private$cached_values$beta_hat_T = NA_real_
-				private$cached_values$s_beta_hat_T = NA_real_
-			}
+			if (kk_ivwc_cache_is_current(private, estimate_only, full_fit_cached = TRUE)) return(invisible(NULL))
+			KKstats = kk_ivwc_match_stats(private)
+			fit_and_pool_kk_ivwc_halves(private, KKstats,
+				private$clayton_copula_for_matched_pairs(estimate_only = FALSE),
+				private$weibull_for_reservoir(estimate_only = FALSE),
+				cache_se = TRUE)
 		},
 		clayton_copula_for_matched_pairs = function(estimate_only = FALSE){
 			split = split_kk_matched_reservoir_idx(private$m, private$n)
@@ -394,7 +324,7 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 				warm_start_fisher_info = private$get_fit_warm_start_fisher(n_params),
 				jitter_seed = private$effective_draw_seed()
 			)
-			
+
 			if (!is.null(fit) && is.finite(fit$beta)){
 				private$cached_values$beta_T_matched = fit$beta
 				private$cached_values$ssq_beta_T_matched = if (estimate_only) NA_real_ else fit$ssq
@@ -415,7 +345,7 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 			# KKstats$X_reservoir carries no column names, so best_X_colnames_reservoir
 			# used to be c("w", "", ...) and the randomization statistic's
 			# fixed-sigma reservoir refit, which selects covariates by name, silently
-			# dropped every covariate (v1.0.6-TODO-217). Name them after get_X().
+			# dropped every covariate (v1.0.6-TODO-158). Name them after get_X().
 			X_names = colnames(private$get_X())
 			if (is.null(colnames(X_r)) && length(X_names) == ncol(X_r)) colnames(X_r) = X_names
 			# Candidate reduced design matrices for the reservoir
@@ -432,13 +362,10 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 					if (ncol(X) > 0){
 						M = cbind(M, X)
 					}
-					qr_res = qr(M)
-					if (qr_res$rank < ncol(M)){
-						keep = qr_res$pivot[seq_len(qr_res$rank)]
-						if (!(1L %in% keep)) keep = c(1L, keep)
-						keep = sort(unique(keep))
-						M = M[, keep, drop = FALSE]
-					}
+					# v1.0.7-TODO-251: shared kernel, treatment required; the AFT intercept is
+					# implicit, so a covariate set aliased with it is dropped too.
+					reduced = edi_reduce_preserve_cols(M, 1L, implicit_intercept = TRUE, treatment_col = 1L, self = self, private = private)
+					if (isTRUE(reduced$rank_deficient)) M = M[, sort(unique(c(1L, reduced$keep))), drop = FALSE]
 					candidates[[length(candidates) + 1L]] = M
 				}
 			}
@@ -472,6 +399,25 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 					return(invisible(NULL))
 				}
 			}
+		},
+		# @description Uses the shared asymptotic confidence-interval contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param alpha                                   The confidence level in the computed
+		#   confidence interval is 1 - \code{alpha}. The default is 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
+		},
+		# @description Compute the Clayton-copula survival asymptotic p-value for
+		#   the treatment effect using the fitted frailty/dependence model. See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for shared p-value
+		#   semantics.
+		# @param delta                                   The null difference to test against. Default is 0.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}
 		)
 	)
@@ -536,30 +482,30 @@ InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC = define_inference_class(
 		"SurvivalGLMMWeibullFrailtyLoggammaIVWC"
 	),
 	public = list(
-		# Pinned from InferenceRand -- same flattened-super$ rationale as the
-		# other survival KK migrations (RandCI's Zhang dispatch never applies).
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
 	),
 	private = list(
-		# v1.0.6-TODO-235 (1): no Bayesian bootstrap. The class's own weighted hook
+		# v1.0.6-TODO-169 (1): no Bayesian bootstrap. The class's own weighted hook
 		# refit a marginal Weibull AFT surrogate (no copula, no IVW pooling), a
 		# different estimator from compute_estimate() (bootstrap mean 0.55 vs
 		# estimate 0.63); the Clayton/Weibull fitter takes no case weights. The
 		# hook is gone, so a direct call reaches the KK compound's refusal.
-		supports_bayesian_bootstrap = function() FALSE
+		supports_bayesian_bootstrap = function() FALSE,
+		# Pinned from InferenceRand -- same flattened-super$ rationale as the
+		# other survival KK migrations (RandCI's Zhang dispatch never applies).
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_estimate_with_bootstrap_weights",
-			"approximate_bootstrap_distribution_beta_hat_T"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"supports_bayesian_bootstrap",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
@@ -582,16 +528,8 @@ InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC = define_inference_class(
 	)
 )
 
-#' @R6method InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
 NULL
 
 #' Clayton Copula Combined-Likelihood Inference for KK Designs
@@ -629,65 +567,20 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 		#'   design's imputed covariates.
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "survival")
-			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			private$init_kk_passthrough(des_obj)
 		},
 		#' @description Returns the model-specific log-time-ratio treatment estimate; see
 		#'   \code{\link[EDI:Inference]{Inference}}.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
-		},
-		#' @description Uses the shared asymptotic confidence-interval contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param alpha                                   The confidence level in the computed
-		#'   confidence interval is 1 - \code{alpha}. The default is 0.05.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			# TODO-121: dispatch on the testing type (was: always Wald).
-			switch(
-				private$testing_type,
-				wald = {
-					private$shared()
-					private$compute_z_or_t_ci_from_s_and_df(alpha)
-				},
-				score = private$compute_score_confidence_interval_impl(alpha),
-				gradient = private$compute_gradient_confidence_interval_impl(alpha),
-				lik_ratio = private$compute_lik_ratio_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha),
-				stop("Unsupported testing_type: ", private$testing_type)
-			)
-		},
-		#' @description Compute the one-likelihood Clayton-copula survival
-		#'   asymptotic p-value for the treatment effect using the fitted dependence
-		#'   model. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param delta                                   The null difference to test against. Default is 0.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			# TODO-121: dispatch on the testing type (was: always Wald).
-			switch(
-				private$testing_type,
-				wald = {
-					private$shared()
-					private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-				},
-				score = private$compute_score_two_sided_pval_impl(delta),
-				gradient = private$compute_gradient_two_sided_pval_impl(delta),
-				lik_ratio = private$compute_lik_ratio_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta),
-				stop("Unsupported testing_type: ", private$testing_type)
-			)
 		},
 		# 2026-08-19 (fix_inference_hierarchy.md "Static Cleanup", "Ban
 		# eval(body(Inference...))"): removed the redundant
@@ -703,6 +596,8 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 		#'   \code{\link[EDI:Inference]{Inference}}.
 		#' @param verbose Whether the duplicate should be verbose.
 		#' @param make_fork_cluster Whether the duplicate should be allowed to create a fork cluster.
+		#' @return A new object of the same class with the same data; the fit caches are
+		#'   reset, as in \code{\link[EDI:Inference]{Inference}}'s \code{duplicate()}.
 		duplicate = function(verbose = FALSE, make_fork_cluster = FALSE){
 			inf_obj = super$duplicate(verbose = verbose, make_fork_cluster = make_fork_cluster)
 			inf_obj
@@ -843,12 +738,12 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 		filtered_covariate_candidates = function(){
 			X = as.matrix(private$get_X())
 			if (ncol(X) == 0L) return(list(matrix(nrow = private$n, ncol = 0L)))
-			
+
 			# Ensure no linearly dependent columns first
 			res = drop_linearly_dependent_cols(X)
 			X_reduced = res$M
 			if (ncol(X_reduced) == 0L) return(list(matrix(nrow = private$n, ncol = 0L)))
-			
+
 			# Generate candidates by dropping highly correlated columns at various thresholds
 			thresholds = c(0.99, 0.9, 0.7)
 			candidates = list(X_reduced)
@@ -894,13 +789,10 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 						M = matrix(private$w, ncol = 1)
 						colnames(M) = "w"
 						M = cbind(M, X_cov)
-						qr_M = qr(M)
-						if (qr_M$rank < ncol(M)){
-							keep = qr_M$pivot[seq_len(qr_M$rank)]
-							if (!(1L %in% keep)) keep = c(1L, keep)
-							keep = sort(unique(keep))
-							M = M[, keep, drop = FALSE]
-						}
+						# v1.0.7-TODO-251: shared kernel, treatment required; the AFT intercept is
+						# implicit, so a covariate set aliased with it is dropped too.
+						reduced = edi_reduce_preserve_cols(M, 1L, implicit_intercept = TRUE, treatment_col = 1L, self = self, private = private)
+						if (isTRUE(reduced$rank_deficient)) M = M[, sort(unique(c(1L, reduced$keep))), drop = FALSE]
 						colnames(M)[1] = "w"
 					}
 					candidates[[length(candidates) + 1L]] = M
@@ -1034,6 +926,38 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 				},
 				neg_loglik = function(fit) as.numeric(fit$neg_loglik %||% fit$neg_ll %||% fit$value)
 			)
+		},
+		# @description Uses the shared asymptotic confidence-interval contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param alpha                                   The confidence level in the computed
+		#   confidence interval is 1 - \code{alpha}. The default is 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			# TODO-121: dispatch on the testing type (was: always Wald).
+			edi_likelihood_asymp_ci(private, alpha, {
+				private$shared()
+				private$compute_z_or_t_ci_from_s_and_df(alpha)
+			})
+		},
+		# @description Compute the one-likelihood Clayton-copula survival
+		#   asymptotic p-value for the treatment effect using the fitted dependence
+		#   model. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param delta                                   The null difference to test against. Default is 0.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			# TODO-121: dispatch on the testing type (was: always Wald).
+			edi_likelihood_asymp_pval(private, delta, {
+				private$shared()
+				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			})
 		}
 	)
 )
@@ -1082,6 +1006,22 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 #' samples this small, use a larger sample or a randomization or bootstrap
 #' test.
 #'
+#' \strong{Score test on the observed information.} The score test uses the
+#' observed information, and in small samples it rejects a true null more often
+#' than the likelihood-ratio test: in a null study at n = 50 with about 20\%
+#' censoring (300 draws), 8.7\% against 7.3\% at a nominal 5\% level. Prefer the
+#' likelihood-ratio test (\code{edi_asymp(test = "lik_ratio")}) or its
+#' approximate Bartlett correction
+#' (\code{edi_asymp(test = "lik_ratio_bartlett_approx")}). A score test on the
+#' expected information is planned (v1.4.0-TODO-23;
+#' DECISION-v1.1.0-TODO-311c).
+#'
+#' \strong{Treatment-only fits on matched designs.} Omitting prognostic
+#' covariates that the design balances can leave residual heterogeneity in
+#' the Weibull margins. The model-based tests can then reject too often,
+#' including in large samples. This was observed in treatment-only
+#' calibration cells for KK14 and KK21.
+#'
 #' \strong{Assumptions.} Weibull AFT margin correctly specified; Clayton
 #' copula correctly captures within-pair dependence (a positive-dependence,
 #' single-parameter Archimedean copula); independent censoring given
@@ -1108,6 +1048,54 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 #'   WeibullAFTFitter}, \href{https://sdv.dev/Copulas/}{copulas}.
 #'   \href{https://en.wikipedia.org/wiki/Copula_(probability_theory)}{Copula
 #'   (probability theory)} (orientation).
+#' @examples
+#' \donttest{
+#' des = DesignSeqOneByOneKK14$new(n = 20, response_type = 'survival')
+#' for (i in 1:20) {
+#'   des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
+#' }
+#' des$add_all_subject_responses(rexp(20))
+#' inf = InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik$new(des)
+#' inf$compute_estimate()
+#' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed, on the design's pairs, each reservoir
+#' unit its own group). The null fit does not depend on the assignment, so it
+#' serves every redraw and each redraw is a dot product; the test is exact under
+#' the sharp null of no effect. Opt-in (the default statistic is unchanged).
+#' At \code{delta != 0} it tests the log-time sharp null \eqn{Y_i(1) = Y_i(0) e^{\delta}}
+#' (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts: event and censoring times are
+#' shifted alike (the censoring indicators unchanged); right-censored data only, and the null fit is refit on the
+#' imputed control times \eqn{Y_i e^{-\delta W_i}}, which do not depend on the assignment either. Transformed
+#' responses are refused.
+#' Here \eqn{r_i = \partial \log L / \partial \eta_i} of the Clayton-copula
+#' Weibull AFT likelihood at the null fit; a dependence parameter at the
+#' independence boundary is fitted as its limit (the Weibull AFT). Right-censored
+#' data only (general censoring refuses with reason
+#' \code{rand_score_frailty_requires_right_censoring}).
+#' The null fit is computed in C++ (the package's own kernels, never
+#' glmmTMB / geepack) and polished to a stationary point; when it is not
+#' available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
+#' Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+#' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+#' approximate for KK21stepwise exactly as the default statistic is). On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' interval is for the log time ratio \eqn{\delta}.
 #' @eval rd_small_sample_section("InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik")
 #' @export
 # Migrated 2026-08-19 (fix_inference_hierarchy.md "Full-Likelihood
@@ -1125,31 +1113,39 @@ InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik = define_inference_class(
 		"SurvivalGLMMWeibullFrailtyLoggammaOneLik"
 	),
 	public = list(
-		# Pinned from InferenceRand -- same flattened-super$ rationale as every
-		# other survival KK migration this stretch.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
 	),
 	private = list(
-		# v1.0.6-TODO-217: no Bayesian bootstrap. Without a weighted refit of this
+		# v1.0.6-TODO-158: no Bayesian bootstrap. Without a weighted refit of this
 		# estimator the replicate fell through to the KK compound's generic
 		# mean-difference fallback, a different estimator from compute_estimate();
 		# the Clayton/Weibull fitter takes no case weights.
-		supports_bayesian_bootstrap = function() FALSE
+		supports_bayesian_bootstrap = function() FALSE,
+		# Pinned from InferenceRand -- same flattened-super$ rationale as every
+		# other survival KK migration this stretch.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-9): the score randomization statistic's null
+		# scores, the Clayton-copula Weibull AFT on the design's pairs on the null design (kk_clayton_rand_score_residuals());
+		# right-censored data only.
+		rand_score_residuals = function(delta = 0) {
+			kk_frailty_rand_score_refuse_general_censoring(self, private)
+			rand_score_at_delta(self, private, "kk_clayton", function() kk_clayton_rand_score_residuals(private), delta)
+		}
 	),
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
 			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type",
-			"approximate_bootstrap_distribution_beta_hat_T",
 			"duplicate"
 		),
 		private = c(
+			"check_testing_type_private",
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"supports_bayesian_bootstrap",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
@@ -1176,14 +1172,6 @@ InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik = define_inference_class(
 	)
 )
 
-#' @R6method InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
 NULL

@@ -1,0 +1,50 @@
+{
+  "type": "object",
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["against-ruling", "against-standing-constraint", "incompatible-open-items", "todo-vs-plan", "ordering", "superseded-unmarked"]
+          },
+          "summary": {"type": "string"},
+          "side_a": {
+            "type": "object",
+            "properties": {
+              "file": {"type": "string"},
+              "line": {"type": "integer"},
+              "quote": {"type": "string"},
+              "date": {"type": "string"}
+            },
+            "required": ["file", "line", "quote", "date"],
+            "additionalProperties": false
+          },
+          "side_b": {
+            "type": "object",
+            "properties": {
+              "file": {"type": "string"},
+              "line": {"type": "integer"},
+              "quote": {"type": "string"},
+              "date": {"type": "string"}
+            },
+            "required": ["file", "line", "quote", "date"],
+            "additionalProperties": false
+          },
+          "current_side": {"type": "string", "enum": ["a", "b", "unclear"]},
+          "current_reason": {"type": "string"},
+          "proposed_edit": {"type": "string"},
+          "needs_owner_ruling": {"type": "boolean"},
+          "owner_question": {"type": "string"},
+          "verdict": {"type": "string", "enum": ["candidate", "confirmed", "rejected"]}
+        },
+        "required": ["kind", "summary", "side_a", "side_b", "current_side", "current_reason", "proposed_edit", "needs_owner_ruling", "owner_question", "verdict"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["findings"],
+  "additionalProperties": false
+}

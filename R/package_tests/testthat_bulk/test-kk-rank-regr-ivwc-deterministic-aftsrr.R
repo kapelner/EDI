@@ -58,9 +58,9 @@ test_that("KKRankRegrIVWC: seeded estimate, SE, randomization p-value and CI dup
 	des = make_kk_rank_regr_seq_design()
 	calls = list(
 		est = function(inf) inf$compute_estimate(),
-		ci = function(inf) inf$compute_asymp_confidence_interval(),
-		rand_p = function(inf) inf$compute_rand_two_sided_pval(r = 15, show_progress = FALSE),
-		rand_ci = function(inf) inf$compute_rand_confidence_interval(r = 15, show_progress = FALSE)
+		ci = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_wald())),
+		rand_p = function(inf) edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 15), control = edi_control(show_progress = FALSE))),
+		rand_ci = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 15), control = edi_control(show_progress = FALSE)))
 	)
 	a = kk_rank_regr_run(des, 5L, 1L, calls)
 	b = kk_rank_regr_run(des, 5L, 2L, calls)
@@ -79,7 +79,7 @@ test_that("KKRankRegrIVWC: unseeded estimate and SE are deterministic and do not
 	des = make_kk_rank_regr_seq_design()
 	calls = list(
 		est = function(inf) inf$compute_estimate(),
-		ci = function(inf) inf$compute_asymp_confidence_interval()
+		ci = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_wald()))
 	)
 	a = kk_rank_regr_run(des, NULL, 1L, calls)
 	b = kk_rank_regr_run(des, NULL, 2L, calls)
@@ -88,15 +88,19 @@ test_that("KKRankRegrIVWC: unseeded estimate and SE are deterministic and do not
 	expect_identical(a[c("est", "ci")], b[c("est", "ci")])
 })
 
+# v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299ac): the bootstrap calls through the verbs; the multinomial
+# bootstrap runs on this fixed matched design.
+kk_rank_regr_boot_calls = list(
+	ci = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_wald())),
+	boot = function(inf) as.numeric(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 11), control = edi_control(show_progress = FALSE)))),
+	boot_ci = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 11, type = "percentile"), control = edi_control(show_progress = FALSE)))
+)
+
 test_that("KKRankRegrIVWC: seeded bootstrap duplicates across fresh objects, leaves the caller's RNG alone and does not depend on the core count", {
 	skip_if_not_installed("aftgee")
 	skip_on_cran()
 	des = make_kk_rank_regr_match_design()
-	calls = list(
-		ci = function(inf) inf$compute_asymp_confidence_interval(),
-		boot = function(inf) inf$approximate_bootstrap_distribution_beta_hat_T(B = 11, show_progress = FALSE),
-		boot_ci = function(inf) inf$compute_bootstrap_confidence_interval(B = 11, type = "percentile", show_progress = FALSE)
-	)
+	calls = kk_rank_regr_boot_calls
 	a = kk_rank_regr_run(des, 5L, 1L, calls)
 	b = kk_rank_regr_run(des, 5L, 2L, calls)
 	expect_true(a$untouched)
@@ -111,11 +115,7 @@ test_that("KKRankRegrIVWC: the seeded bootstrap does not depend on the core coun
 	# cores = 2L spawns real parallel workers, so this needs the shared guard.
 	skip_if_prepush_no_parallel()
 	des = make_kk_rank_regr_match_design()
-	calls = list(
-		ci = function(inf) inf$compute_asymp_confidence_interval(),
-		boot = function(inf) inf$approximate_bootstrap_distribution_beta_hat_T(B = 11, show_progress = FALSE),
-		boot_ci = function(inf) inf$compute_bootstrap_confidence_interval(B = 11, type = "percentile", show_progress = FALSE)
-	)
+	calls = kk_rank_regr_boot_calls
 	a = kk_rank_regr_run(des, 5L, 1L, calls)
 	c2 = kk_rank_regr_run(des, 5L, 1L, calls, cores = 2L)
 	expect_true(c2$untouched)

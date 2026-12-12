@@ -43,8 +43,8 @@ test_that("marginal functional equals hand g-computation for both estimands; the
 
 test_that("class estimate under each marginal estimand equals the g-computation of the glm fit", {
 	for (est in c("marginal_mean_diff", "marginal_ratio")) {
-		f <- mk(); f$inf$set_estimand(est)
-		expect_equal(f$inf$compute_estimate(), gcomp(b, est), tolerance = 1e-5, info = est)
+		f <- mk(); edi_test_set_estimand(f$inf, est)
+		expect_equal(edi_result_strip(f$inf$compute_estimate(estimand = est)), gcomp(b, est), tolerance = 1e-5, info = est)
 	}
 	f <- mk(); expect_equal(f$inf$compute_estimate(), unname(coef(fit)[2]), tolerance = 1e-6)          # conditional stays the treatment coefficient
 })
@@ -52,7 +52,7 @@ test_that("class estimate under each marginal estimand equals the g-computation 
 test_that("delta-method SE equals sqrt(grad' V grad) once the fit carries its vcov; df is Inf", {
 	skip_if_not_installed("numDeriv")
 	for (est in c("marginal_mean_diff", "marginal_ratio")) {
-		f <- mk(); f$inf$set_estimand(est); f$inf$compute_estimate()
+		f <- mk(); edi_test_set_estimand(f$inf, est); f$inf$compute_estimate(estimand = est)
 		f$p$cached_mod$vcov <- V; f$p$cached_mod$b <- b                                # supply the glm coefficients / covariance directly
 		f$p$cached_values$s_beta_hat_T <- NULL
 		f$p$compute_marginal_estimand_estimate(est)
@@ -63,20 +63,20 @@ test_that("delta-method SE equals sqrt(grad' V grad) once the fit carries its vc
 })
 
 test_that("regression: the default cached fit carries a vcov, so the marginal SE is available, finite and matches the delta method", {
-	f <- mk(); f$inf$set_estimand("marginal_mean_diff"); f$inf$compute_estimate()
+	f <- mk(); edi_test_set_estimand(f$inf, "marginal_mean_diff"); f$inf$compute_estimate(estimand = "marginal_mean_diff")
 	expect_false(is.null(f$p$cached_mod$vcov))                                          # solve(fisher_information) of the with_var kernel
 	se <- f$p$get_standard_error()
 	expect_true(is.finite(se) && se > 0)
 	expect_false(isTRUE(f$inf$is_nonestimable("se")))
 	g <- numDeriv::grad(function(th) gcomp(th, "marginal_mean_diff"), as.numeric(f$p$cached_mod$b))
 	expect_equal(se, sqrt(drop(t(g) %*% f$p$cached_mod$vcov %*% g)), tolerance = 1e-4)
-	expect_true(all(is.finite(f$inf$compute_asymp_confidence_interval())))
+	expect_true(all(is.finite(f$inf$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald()))))
 })
 
 test_that("estimate-only path returns the point without a variance; missing fit is reported as nonestimable", {
-	f <- mk(); f$inf$set_estimand("marginal_mean_diff")
+	f <- mk(); edi_test_set_estimand(f$inf, "marginal_mean_diff")
 	expect_equal(f$inf$compute_estimate(estimate_only = TRUE), gcomp(b, "marginal_mean_diff"), tolerance = 1e-5)
-	g <- mk(); g$inf$set_estimand("marginal_mean_diff"); g$p$cached_mod <- NULL
+	g <- mk(); g$p$cached_mod <- NULL
 	expect_true(is.na(g$p$compute_marginal_estimand_estimate("marginal_mean_diff")))
 	expect_true(isTRUE(g$inf$is_nonestimable("estimate")))
 })

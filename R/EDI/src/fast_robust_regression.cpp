@@ -1,5 +1,6 @@
 #ifdef EDI_CORE_ONLY
 #include "_helper_functions_core.h"
+#include "result_map.h"
 #else
 #include "_helper_functions.h"
 #include "result_map_rcpp.h"
@@ -9,6 +10,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <limits>
+#include "_rand_score_helpers.h"
 #ifdef _OPENMP
 #include <omp.h>
 #endif
@@ -148,7 +150,7 @@ RobustModelResult fast_robust_regression_internal(
     // 2. Scale estimation (MAD of residuals, median(|r|) / 0.6745, as MASS::rlm).
     // "M" re-estimates it from the current residuals at the top of every IRLS
     // iteration, exactly like MASS::rlm(method = "M", scale.est = "MAD"); "MM"
-    // keeps it fixed at the start value (v1.0.6-TODO-50).
+    // keeps it fixed at the start value (v1.0.6-TODO-15).
     auto mad_scale = [n](const Eigen::VectorXd& resid) {
         std::vector<double> abs_r(n);
         for (int i = 0; i < n; ++i) abs_r[i] = std::abs(resid[i]);
@@ -178,7 +180,7 @@ RobustModelResult fast_robust_regression_internal(
     // "MM" (fixed scale) floors the scale so the weights never divide by zero.
     // "M" leaves the start scale unclamped so the exact-fit stop at the top of
     // iteration 1 can fire: with a start whose MAD is 0, MASS::rlm returns the
-    // start and reports convergence, and so must this loop (v1.0.6-TODO-273).
+    // start and reports convergence, and so must this loop (v1.0.6-TODO-172).
     // A tiny positive MAD is used as is, as rlm does and as later iterations do.
     if (!update_scale_each_iter && res.scale < 1e-10) res.scale = 1e-10;
 
@@ -201,7 +203,7 @@ RobustModelResult fast_robust_regression_internal(
             // Exact fit (MAD 0): MASS::rlm stops here, returns the current
             // coefficients and reports convergence. At iteration 1 no WLS step
             // has run yet, so the information matrix is built from the current
-            // weights (all 1, as rlm's returned w) (v1.0.6-TODO-273).
+            // weights (all 1, as rlm's returned w) (v1.0.6-TODO-172).
             res.scale = 1e-10;
             res.converged = true;
             if (!estimate_only) {
@@ -259,7 +261,7 @@ RobustModelResult fast_robust_regression_internal(
         // Check convergence. "M" uses MASS::rlm's test.vec = "resid" criterion
         // (relative change in the residual vector <= tol, rlm's `acc`), so that
         // with the same start, scale update and tolerance it stops on the same
-        // iteration as rlm (v1.0.6-TODO-50); "MM" keeps the relative
+        // iteration as rlm (v1.0.6-TODO-15); "MM" keeps the relative
         // coefficient-change criterion.
         const bool conv_now = update_scale_each_iter
             ? std::sqrt((r_old - r).squaredNorm() / std::max(1e-20, r_old.squaredNorm())) <= tol
@@ -345,7 +347,7 @@ std::optional<double> fast_robust_regression_ssq_b_j_internal(
         // Huber's (1981) small-sample correction kappa = 1 + p Var(psi') / (n mean(psi')^2),
         // as MASS:::summary.rlm applies it (Var with denominator n - 1). Without it the
         // SE was low by the factor 1 / kappa and the KK IVWC inverse-variance weights
-        // disagreed with the MASS::rlm path (v1.0.6-TODO-50).
+        // disagreed with the MASS::rlm path (v1.0.6-TODO-15).
         const double p_free_d = double(fixed_spec.free_idx.size());
         const double var_psi_prime = (n > 1) ? (psi_prime - m).square().sum() / double(n - 1) : 0.0;
         const double kappa = 1.0 + p_free_d * var_psi_prime / (double(n) * m * m);
@@ -375,6 +377,63 @@ std::optional<double> fast_robust_regression_ssq_b_j_internal(
     }
 
     return ssq_j;
+}
+
+// v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-3): per-unit scores of the treatment
+// coefficient of the M / "MM" regression at the null fit, for the score randomization statistic
+// T(w) = sum_i w_i r_i. X_null is the design with the treatment column removed (for the KK one-likelihood class the
+// stacked null design of kk_stacked_null_design_cpp()); it is reduced to independent columns first. The null fit is
+// fast_robust_regression_internal() on X_null (least-squares start, MAD scale: re-estimated every iteration for "M",
+// fixed at the start's MAD for "MM", exactly as the class's own fit). The estimating equation of beta_T is
+// sum_i w_i psi(e_i / s) / s = 0, so with s the null fit's scale (a constant for every redraw) r_i = psi(e_i / s):
+// Huber psi (c = 1.345) for "M", Tukey bisquare psi (c = 4.685) for "MM". A MAD of 0 (exact fit) uses the kernel's
+// floor s = 1e-10, as the class's fit does.
+edi::ResultMap robust_null_unit_scores_internal(const Eigen::Ref<const Eigen::MatrixXd>& X_null,
+                                                const Eigen::Ref<const Eigen::VectorXd>& y,
+                                                const std::string& method = "MM",
+                                                int maxit = 50,
+                                                double tol = 1e-7) {
+    if (method != "M" && method != "MM")
+        throw std::invalid_argument("robust_null_unit_scores: method must be \"M\" or \"MM\"");
+    if (X_null.rows() != y.size())
+        throw std::invalid_argument("robust_null_unit_scores: X_null and y must have the same number of rows");
+    if (!X_null.allFinite() || !y.allFinite())
+        throw std::invalid_argument("robust_null_unit_scores: X_null and y must be finite");
+    if (maxit < 1) throw std::invalid_argument("robust_null_unit_scores: maxit must be positive");
+    const double c_huber = 1.345;
+    const double c_bisquare = 4.685;
+    const std::vector<int> keep = edi_rand_score::independent_columns(X_null);
+    Eigen::VectorXd e;
+    double scale;
+    bool converged;
+    int num_iter = 0;
+    if (keep.empty()) {
+        e = y;
+        scale = edi_rand_score::mad_scale(e);
+        converged = true;
+    } else {
+        const Eigen::MatrixXd Xk = edi_rand_score::select_columns(X_null, keep);
+        RobustModelResult fit = fast_robust_regression_internal(Xk, y, std::nullopt, true, method, c_huber, c_bisquare,
+            maxit, tol, -1.0, std::nullopt, std::nullopt, std::nullopt, std::nullopt, true, 0);
+        e = y - Xk * fit.b;
+        scale = fit.scale;
+        converged = fit.converged;
+        num_iter = fit.num_iter;
+    }
+    if (!(scale > 1e-10) || !std::isfinite(scale)) scale = 1e-10;
+    const int n = static_cast<int>(y.size());
+    Eigen::VectorXd r(n);
+    for (int i = 0; i < n; ++i) {
+        const double u = e[i] / scale;
+        r[i] = (method == "M") ? edi_rand_score::huber_psi(u, c_huber) : edi_rand_score::bisquare_psi(u, c_bisquare);
+    }
+    return edi::ResultMap()
+        .set("unit_scores", r)
+        .set("residuals", e)
+        .set("scale", scale)
+        .set("converged", converged)
+        .set("num_iter", num_iter)
+        .set("rank", static_cast<int>(keep.size()));
 }
 
 #ifndef EDI_CORE_ONLY
@@ -586,4 +645,21 @@ NumericVector compute_robust_rand_bootstrap_parallel_cpp(
     }
     return wrap(results);
 }
+
+// v1.1.0-TODO-300: thin wrapper of robust_null_unit_scores_internal(): list(unit_scores = psi(e / s), residuals,
+// scale, converged, num_iter, rank).
+// [[Rcpp::export]]
+List robust_null_unit_scores_cpp(const Rcpp::NumericMatrix& X_null, const Rcpp::NumericVector& y,
+                                 std::string method = "MM", int maxit = 50, double tol = 1e-7) {
+    Eigen::Map<const Eigen::MatrixXd> map_X(X_null.begin(), X_null.rows(), X_null.cols());
+    Eigen::Map<const Eigen::VectorXd> map_y(y.begin(), y.size());
+    edi::ResultMap res;
+    try {
+        res = robust_null_unit_scores_internal(map_X, map_y, method, maxit, tol);
+    } catch (const std::exception& e) {
+        Rcpp::stop(e.what());
+    }
+    return edi::to_rcpp_list(res);
+}
+
 #endif // EDI_CORE_ONLY

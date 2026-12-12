@@ -46,8 +46,10 @@ test_that("run_all_inference: max_secs_per_class actually interrupts a slow R-le
 	elapsed = as.numeric(difftime(Sys.time(), t0, units = "secs"))
 
 	expect_lt(elapsed, 4)  # well under the 5s the fit would otherwise take
-	row = res$results_table
+	row = suite$get_results(wide = TRUE)
 	expect_identical(row$status, "timeout")
+	# Every call of the timed-out task is a timeout row (DECISION-v1.1.0-TODO-299y).
+	expect_true(all(res$results$status == "timeout"))
 	expect_true(grepl("max_secs_per_class", row$message, fixed = TRUE))
 })
 

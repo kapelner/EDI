@@ -3,7 +3,7 @@ library(EDI)
 
 # docs-claims audit, finding docs-claims-dc2095879 (InferenceCountPoissonKKGEE, R/EDI/R/inference_count_KK_gee.R):
 #   - initialize validates the matched/reservoir (KK matching) design;
-#   - use_rcpp = TRUE (default) uses the internal Rcpp solver with automatic fallback to geepack::geeglm on failure.
+#   - use_rcpp = TRUE (default) uses the internal Rcpp solver; since v1.1.0-TODO-302 a failed fit is NA (no geepack fallback).
 
 kk_count_design <- function(seed = 20260423L, n_pairs = 30L, n_single = 10L) {
 	set.seed(seed)
@@ -27,23 +27,22 @@ test_that("a completed non-KK count design is rejected at construction", {
 	expect_error(InferenceCountPoissonKKGEE$new(d), "requires a KK matching")
 })
 
-test_that("use_rcpp defaults to TRUE and falls back to geepack::geeglm when the Rcpp solver fails", {
+test_that("use_rcpp defaults to TRUE and returns NA without geepack when the Rcpp solver fails", {
+	# v1.1.0-TODO-302 (DECISION-v1.1.0-TODO-302): no geepack fallback; a failed C++ fit is NA.
 	skip_if_not_installed("geepack")
 	f <- kk_count_design()
 	inf <- InferenceCountPoissonKKGEE$new(f$des, verbose = FALSE)
 	expect_true(inf$.__enclos_env__$private$use_rcpp)
 	rcpp_calls <- 0L
+	n_geeglm <- 0L
 	local_mocked_bindings(
 		gee_pairs_singletons_cpp = function(...) { rcpp_calls <<- rcpp_calls + 1L; stop("mocked Rcpp GEE failure") },
 		.package = "EDI"
 	)
-	est <- inf$compute_estimate()
+	local_mocked_bindings(geeglm = function(...) { n_geeglm <<- n_geeglm + 1L; stop("geeglm must not be called") }, .package = "geepack")
+	est <- suppressWarnings(inf$compute_estimate())
 	expect_gt(rcpp_calls, 0L)
-	ord <- order(f$gid)
-	dat <- data.frame(y = f$y, w = f$w, x1 = f$x1)[ord, ]
-	ref <- geepack::geeglm(y ~ w + x1, family = poisson("log"), data = dat, id = f$gid[ord],
-		corstr = "exchangeable", std.err = "san.se")
-	expect_equal(est, unname(coef(ref)["w"]), tolerance = 1e-6)
-	expect_equal(inf$.__enclos_env__$private$cached_values$s_beta_hat_T,
-		unname(summary(ref)$coefficients["w", "Std.err"]), tolerance = 1e-6)
+	expect_identical(n_geeglm, 0L)
+	expect_true(is.na(est))
+	expect_identical(inf$get_nonestimable_reason(), "kk_gee_fit_failed")
 })

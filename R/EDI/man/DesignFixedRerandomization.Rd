@@ -21,9 +21,11 @@ well-defined — if truncated — randomization distribution, valid for randomiz
 tests/CIs restricted to that truncated support).
 
 Two mutually exclusive acceptance modes are supported (specifying both errors):
-\code{obj_val_cutoff} accepts/rejects each draw against a fixed threshold \code{a};
-\code{prop_acceptable} instead makes every allocation the one with the \emph{lowest}
-\eqn{M(w)} among \eqn{k = \mathrm{round}(1 / prop\_acceptable)} independent base draws
+\code{obj_val_cutoff} accepts/rejects each draw against a fixed threshold \code{a},
+with numerical tolerance \eqn{\sqrt{\epsilon}\max(1, |a|)};
+\code{prop_acceptable} instead selects the lowest \eqn{M(w)} among
+\eqn{k = \mathrm{round}(1 / prop\_acceptable)} independent base draws,
+with the first draw winning numerical ties
 (best of \eqn{k}). The same rule gives the realized allocation and every redrawn one
 (randomization p-values and CIs, bootstrap-randomization replays), so the realized
 allocation and the randomization reference follow the same law and the randomization
@@ -36,8 +38,10 @@ a truncation at a fixed cutoff.
 \strong{Objective \eqn{M(w)}.} \code{objective = "mahal_dist"} (default) uses the
 squared Mahalanobis distance between treated and control covariate means,
 \eqn{M(w) = (\bar X_T - \bar X_C)^\top S^{-1} (\bar X_T - \bar X_C)}, where \eqn{S} is
-the sample covariance of all covariates (ridge-regularized by \eqn{10^{-6}I} if
-\eqn{|\det S| < 10^{-10}}), cached in \code{private$S_inv} and recomputed
+the sample covariance of the covariates, after dropping constant columns and
+columns that are linear combinations of the others (the distance is then the
+generalized Mahalanobis distance over all covariates, and every draw path uses the same
+columns), cached in \code{private$S_inv} and recomputed
 whenever the covariate matrix changes (e.g. on a bootstrap-randomization replay).
 \code{objective = "abs_sum_diff"} instead uses the sum of absolute
 \emph{standardized} mean differences,
@@ -59,11 +63,12 @@ objective \eqn{f_{\mathrm{cpp}}}: \eqn{f_{\mathrm{cpp}} = M(w)/4} for
 \code{"mahal_dist"} and \eqn{f_{\mathrm{cpp}} = M(w)/2} for \code{"abs_sum_diff"};
 the user-facing \code{obj_val_cutoff} is converted to this internal scale before
 being passed to C++, so the accepted allocations are those with \eqn{M(w) \le a},
-exactly as on the other paths. One exception: if the Cholesky factorization of the
-covariate covariance fails (a covariance that is not numerically positive definite),
-the fast path's \code{"mahal_dist"} falls back to the standardized
-\code{"abs_sum_diff"} criterion (accepting \eqn{M_{\mathrm{abs}}(w) \le a/2}),
-whereas the other paths ridge-regularize \eqn{S}. The
+exactly as on the other paths. Constant and collinear columns are dropped before the
+covariance is formed (as on the other paths), so the Cholesky factorization only fails
+for a covariance that is numerically not positive definite; the fast path's
+\code{"mahal_dist"} then falls back to the standardized \code{"abs_sum_diff"}
+criterion (accepting \eqn{M_{\mathrm{abs}}(w) \le a/2}), whereas the other paths
+ridge-regularize \eqn{S}. The
 sampler draws up to \code{max(r * 1000, 100000)} candidates internally; if fewer than
 \code{r} allocations are accepted within that budget (an overly tight cutoff), this
 errors naming how many were actually found -- loosen \code{obj_val_cutoff} or use
@@ -147,13 +152,13 @@ Morgan, K. L., and Rubin, D. B. (2012). "Rerandomization to improve
 }
 \if{html}{\out{<details><summary>+ inherited public methods from DesignFixed</summary>
 <ul>
-  <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-add_all_subject_responses'><code>DesignFixed$add_all_subject_responses()</code></a></li>
   <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-add_all_subjects_to_experiment'><code>DesignFixed$add_all_subjects_to_experiment()</code></a></li>
   <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-assign_w_to_all_subjects'><code>DesignFixed$assign_w_to_all_subjects()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from Design</summary>
 <ul>
+  <li><a href='../../EDI/html/Design.html#method-Design-add_all_subject_responses'><code>Design$add_all_subject_responses()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-add_one_subject_response'><code>Design$add_one_subject_response()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-any_censoring'><code>Design$any_censoring()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-applicable_inference_class_names'><code>Design$applicable_inference_class_names()</code></a></li>
@@ -240,7 +245,8 @@ Morgan, K. L., and Rubin, D. B. (2012). "Rerandomization to improve
 exactly \code{round(n * prob_T)} treated subjects; drawing errors if that
 leaves no treated or no control subject.}
       \item{\code{obj_val_cutoff}}{The maximum allowable objective value \eqn{a}; a candidate
-allocation is accepted iff \eqn{M(w) \le a}. Exactly one of this and prop_acceptable is required.
+allocation is accepted when \eqn{M(w) \le a} within the numerical tolerance above.
+Exactly one of this and prop_acceptable is required.
 For how to pick \eqn{a} for a target acceptance rate, see "Choosing
 \code{obj_val_cutoff} for a target acceptance rate" in the class details.}
       \item{\code{prop_acceptable}}{The proportion of randomizations to accept, e.g. \code{0.1}: the realized

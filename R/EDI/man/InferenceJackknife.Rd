@@ -6,8 +6,8 @@
 \description{
 Abstract class for delete-1 jackknife estimate correction and jackknife-Wald
 inference layered on top of bootstrap-capable inference classes.
-
-
+}
+\details{
 \strong{Deletion units.} With \code{unit = "auto"} each replicate deletes one unit
 of the design's randomization structure:
 \itemize{
@@ -22,18 +22,18 @@ of the design's randomization structure:
     one permuted block (\code{"permuted_block"}), as recorded when the design drew it
     (block sizes are random), with the same rule for a stratum's trailing unfilled block;
     a design object saved before EDI 1.0.6 has no such record and uses \code{"block"};
-  \item on both of these designs, when any stratum holds fewer than 10 permuted-block
+  \item on both of these designs, when any stratum holds fewer than 5 permuted-block
     units, one subject grouped by its stratum (\code{"observation_within_block"})
     instead: with few blocks in a stratum the permuted-block jackknife-Wald test
-    rejected a true null too often (about 0.06 at a nominal 0.05 with 3-9 blocks in
-    the smallest stratum, against 0.05-0.055 deleting single subjects; v1.0.6-TODO-270);
+    rejected a true null too often (about 0.06 at a nominal 0.05 with 3-4 blocks in
+    the smallest stratum, against 0.05-0.055 deleting single subjects);
   \item \code{\link[EDI:DesignFixedBlocking]{DesignFixedBlocking}}: one subject,
     grouped by its stratum (\code{"observation_within_block"});
   \item \code{\link[EDI:ObservationalDesignBlocks]{ObservationalDesignBlocks}}: one whole
     block (\code{"block"}, right for matched sets and clusters) when there are at least
     5 blocks; with fewer, one subject grouped by its block as a stratum
     (\code{"observation_within_block"}), since leave-one-block-out would have too few
-    units (v1.0.6-TODO-231);
+    units;
   \item other blocking designs: one whole block (\code{"block"});
   \item all other designs: one subject (\code{"observation"}).
 }
@@ -77,7 +77,7 @@ rescaling does not carry it over: on the rescaled refits the formula equals the
 ordinary unstratified bias \eqn{(N - 1)(\bar\theta - \hat\theta)}, which also counts the
 spread of the outcome between strata. For a linear estimator (a difference in means)
 both are 0; for a nonlinear one with strongly different strata the bias correction can
-be too large (v1.0.6-TODO-231). The jackknife-Wald test and interval are centred at the
+be too large. The jackknife-Wald test and interval are centred at the
 bias-corrected estimate.
 The strata are fixed by the design and treatment is randomized within them, so only
 the within-stratum spread of the replicates enters the variance. A stratum with a
@@ -87,14 +87,14 @@ the jackknife standard error. The reference distribution is the normal for the
 unstratified units and, since EDI 1.0.6, the t distribution with
 \eqn{\sum_h (n_h - 1)} degrees of freedom (the degrees of freedom of the stratified
 variance) for the stratified units \code{"permuted_block"} and
-\code{"observation_within_block"} (v1.0.6-TODO-231: on SPBR with about 31 degrees of
+\code{"observation_within_block"} (on SPBR with about 31 degrees of
 freedom the normal-reference 95\% interval covered 0.930 and the t interval 0.943).
 They are \code{NA} when the variance has fewer than 4 degrees of freedom
 (\eqn{G - 1}, or \eqn{\sum_h (n_h - 1)} for the stratified units).
 
 Before EDI 1.0.6 the automatic unit on SPBR and \code{DesignFixedBlocking} was the
 block, which on these designs is the stratum, so a replicate deleted a whole stratum
-and the jackknife had only 2-4 units (v1.0.6-TODO-4).
+and the jackknife had only 2-4 units.
 
 \strong{BCa acceleration.} The BCa bootstrap interval and p-value of the nonparametric
 bootstrap take their acceleration from the same jackknife. On the stratified units it is
@@ -126,82 +126,39 @@ Jones, H. L. (1974). Jackknife estimation of functions of stratum means.
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-InferenceJackknife-approximate_jackknife_distribution_beta_hat_T}{\code{InferenceJackknife$approximate_jackknife_distribution_beta_hat_T()}}
-    \item \href{#method-InferenceJackknife-compute_jackknife_estimate}{\code{InferenceJackknife$compute_jackknife_estimate()}}
-    \item \href{#method-InferenceJackknife-compute_jackknife_bias_estimate}{\code{InferenceJackknife$compute_jackknife_bias_estimate()}}
-    \item \href{#method-InferenceJackknife-compute_jackknife_std_error}{\code{InferenceJackknife$compute_jackknife_std_error()}}
-    \item \href{#method-InferenceJackknife-compute_jackknife_wald_two_sided_pval}{\code{InferenceJackknife$compute_jackknife_wald_two_sided_pval()}}
-    \item \href{#method-InferenceJackknife-compute_jackknife_wald_confidence_interval}{\code{InferenceJackknife$compute_jackknife_wald_confidence_interval()}}
     \item \href{#method-InferenceJackknife-clone}{\code{InferenceJackknife$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from InferenceBayesianBootstrap</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-approximate_bayesian_bootstrap_distribution_beta_hat_T'><code>InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_confidence_interval'><code>InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_two_sided_pval'><code>InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-compute_estimate_with_bootstrap_weights'><code>InferenceBayesianBootstrap$compute_estimate_with_bootstrap_weights()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_ci_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_pval_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_pval_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandBootstrapCI</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-compute_rand_bootstrap_confidence_interval'><code>InferenceRandBootstrapCI$compute_rand_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-get_supported_rand_bootstrap_ci_types'><code>InferenceRandBootstrapCI$get_supported_rand_bootstrap_ci_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandBootstrap</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-approximate_rand_bootstrap_distribution_beta_hat_T'><code>InferenceRandBootstrap$approximate_rand_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-compute_rand_bootstrap_two_sided_pval'><code>InferenceRandBootstrap$compute_rand_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-get_supported_rand_bootstrap_pval_types'><code>InferenceRandBootstrap$get_supported_rand_bootstrap_pval_types()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_m_out_of_n_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_subsampling_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_subsampling_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_confidence_interval'><code>InferenceNonParamBootstrap$compute_subsampling_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_sensitivity'><code>InferenceNonParamBootstrap$compute_subsampling_sensitivity()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_two_sided_pval'><code>InferenceNonParamBootstrap$compute_subsampling_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_ci_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_pval_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_pval_types()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
 </ul>
 </details>
-<details><summary>+ inherited public methods from InferenceRandCI</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_confidence_interval'><code>InferenceRandCI$compute_rand_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_two_sided_pval'><code>InferenceRandCI$compute_rand_two_sided_pval()</code></a></li>
-</ul>
-</details>
 <details><summary>+ inherited public methods from InferenceRand</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-approximate_randomization_distribution_beta_hat_T'><code>InferenceRand$approximate_randomization_distribution_beta_hat_T()</code></a></li>
   <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -209,211 +166,19 @@ Jones, H. L. (1974). Jackknife estimation of functions of stratum means.
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-initialize'><code>Inference$initialize()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
 </details>}}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceJackknife-approximate_jackknife_distribution_beta_hat_T"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceJackknife-approximate_jackknife_distribution_beta_hat_T}{}}}
-\subsection{\code{InferenceJackknife$approximate_jackknife_distribution_beta_hat_T()}}{
-  Returns the leave-one-out jackknife estimate distribution.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceJackknife$approximate_jackknife_distribution_beta_hat_T(unit = "auto")}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{unit}}{Deletion unit: \code{"auto"} (default, design-aware), \code{"observation"},
-\code{"block"}, \code{"cluster"}, \code{"pair"}, \code{"matched_set"},
-\code{"permuted_block"} or \code{"observation_within_block"}; see
-\strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric vector of jackknife replicate estimates.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceJackknife-compute_jackknife_estimate"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceJackknife-compute_jackknife_estimate}{}}}
-\subsection{\code{InferenceJackknife$compute_jackknife_estimate()}}{
-  Computes the delete-1 jackknife bias-corrected treatment estimate.
-
-The automatic deletion unit (\code{unit = "auto"}) follows the design: see
-\strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-The estimate is the full-data estimate minus
-\code{$compute_jackknife_bias_estimate()}; see that method for a caveat on the
-stratified units (\code{"permuted_block"}, \code{"observation_within_block"}).
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceJackknife$compute_jackknife_estimate(unit = "auto")}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{unit}}{Deletion unit: \code{"auto"} (default, design-aware), \code{"observation"},
-\code{"block"}, \code{"cluster"}, \code{"pair"}, \code{"matched_set"},
-\code{"permuted_block"} or \code{"observation_within_block"}; see
-\strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric jackknife bias-corrected treatment estimate.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceJackknife-compute_jackknife_bias_estimate"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceJackknife-compute_jackknife_bias_estimate}{}}}
-\subsection{\code{InferenceJackknife$compute_jackknife_bias_estimate()}}{
-  Computes the jackknife bias estimate.
-
-Unstratified units: \eqn{(G - 1)(\bar\theta - \hat\theta)}. Stratified units
-(\code{"permuted_block"}, \code{"observation_within_block"}): the stratified
-jackknife bias \eqn{\sum_h (n_h - 1)(\bar\theta^*_h - \hat\theta)} (Jones 1974;
-Wolter 2007, Sec. 4.5) applied to EDI's leave-unit-out refits rescaled to their
-first-order reweighted equivalents. That rescaling is exact enough for the variance
-but not for this second-order quantity: the result equals the ordinary
-\eqn{(N - 1)(\bar\theta - \hat\theta)}, which also counts the spread of the outcome
-between strata. It is 0 for a difference in means; for a nonlinear estimator
-(log odds ratio, log hazard ratio, ...) with strongly different strata it can be
-too large (in simulations up to about 0.4 standard errors), and so can the shift of
-\code{$compute_jackknife_estimate()} and of the jackknife-Wald interval centre.
-See \strong{Formulas} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceJackknife$compute_jackknife_bias_estimate(unit = "auto")}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{unit}}{Deletion unit. Default `\"auto\"`.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric jackknife bias estimate.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceJackknife-compute_jackknife_std_error"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceJackknife-compute_jackknife_std_error}{}}}
-\subsection{\code{InferenceJackknife$compute_jackknife_std_error()}}{
-  Computes the delete-1 jackknife standard error.
-
-The automatic deletion unit (\code{unit = "auto"}) follows the design: see
-\strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceJackknife$compute_jackknife_std_error(unit = "auto")}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{unit}}{Deletion unit: \code{"auto"} (default, design-aware), \code{"observation"},
-\code{"block"}, \code{"cluster"}, \code{"pair"}, \code{"matched_set"},
-\code{"permuted_block"} or \code{"observation_within_block"}; see
-\strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric jackknife standard error.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceJackknife-compute_jackknife_wald_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceJackknife-compute_jackknife_wald_two_sided_pval}{}}}
-\subsection{\code{InferenceJackknife$compute_jackknife_wald_two_sided_pval()}}{
-  Computes a two-sided Wald p-value using the jackknife estimate
-  and jackknife standard error.
-
-The automatic deletion unit (\code{unit = "auto"}) follows the design: see
-\strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-The reference distribution is the normal, except for the stratified units
-(\code{"permuted_block"}, \code{"observation_within_block"}), which use t with
-\eqn{\sum_h (n_h - 1)} degrees of freedom (EDI 1.0.6). The statistic is centred at
-the bias-corrected estimate; see \code{$compute_jackknife_bias_estimate()}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceJackknife$compute_jackknife_wald_two_sided_pval(
-  delta = 0,
-  unit = "auto"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment-effect value. Default 0.}
-      \item{\code{unit}}{Deletion unit: \code{"auto"} (default, design-aware), \code{"observation"},
-\code{"block"}, \code{"cluster"}, \code{"pair"}, \code{"matched_set"},
-\code{"permuted_block"} or \code{"observation_within_block"}; see
-\strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A two-sided jackknife-Wald p-value.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceJackknife-compute_jackknife_wald_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceJackknife-compute_jackknife_wald_confidence_interval}{}}}
-\subsection{\code{InferenceJackknife$compute_jackknife_wald_confidence_interval()}}{
-  Computes a Wald confidence interval using the jackknife estimate
-  and jackknife standard error.
-
-The automatic deletion unit (\code{unit = "auto"}) follows the design: see
-\strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-The interval is estimate \eqn{\pm} quantile \eqn{\times} SE with the normal
-quantile, except for the stratified units (\code{"permuted_block"},
-\code{"observation_within_block"}), which use the t quantile with
-\eqn{\sum_h (n_h - 1)} degrees of freedom (EDI 1.0.6). It is centred at the
-bias-corrected estimate; see \code{$compute_jackknife_bias_estimate()}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceJackknife$compute_jackknife_wald_confidence_interval(
-  alpha = 0.05,
-  unit = "auto"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{unit}}{Deletion unit: \code{"auto"} (default, design-aware), \code{"observation"},
-\code{"block"}, \code{"cluster"}, \code{"pair"}, \code{"matched_set"},
-\code{"permuted_block"} or \code{"observation_within_block"}; see
-\strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A jackknife-Wald confidence interval.
-  }
-}
-
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceJackknife-clone"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceJackknife-clone}{}}}

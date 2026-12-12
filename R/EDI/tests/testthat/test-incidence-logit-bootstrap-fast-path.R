@@ -26,9 +26,9 @@ test_that("univariate logit reusable bootstrap worker matches generic bootstrap 
 	slow_inf$num_cores = 1L
 
 	set.seed(123)
-	fast_boot = fast_inf$approximate_bootstrap_distribution_beta_hat_T(B = 21, show_progress = FALSE)
+	fast_boot = resampled_draws(fast_inf$compute_se(procedure = edi_bootstrap(B = 21), control = edi_control(show_progress = FALSE)))
 	set.seed(123)
-	slow_boot = slow_inf$approximate_bootstrap_distribution_beta_hat_T(B = 21, show_progress = FALSE)
+	slow_boot = resampled_draws(slow_inf$compute_se(procedure = edi_bootstrap(B = 21), control = edi_control(show_progress = FALSE)))
 
 	expect_equal(fast_boot, slow_boot, tolerance = 1e-8)
 })
@@ -64,9 +64,9 @@ test_that("multivariate logit reusable bootstrap worker matches generic bootstra
 	slow_inf$num_cores = 1L
 
 	set.seed(456)
-	fast_boot = fast_inf$approximate_bootstrap_distribution_beta_hat_T(B = 21, show_progress = FALSE)
+	fast_boot = resampled_draws(fast_inf$compute_se(procedure = edi_bootstrap(B = 21), control = edi_control(show_progress = FALSE)))
 	set.seed(456)
-	slow_boot = slow_inf$approximate_bootstrap_distribution_beta_hat_T(B = 21, show_progress = FALSE)
+	slow_boot = resampled_draws(slow_inf$compute_se(procedure = edi_bootstrap(B = 21), control = edi_control(show_progress = FALSE)))
 
 	expect_equal(fast_boot, slow_boot, tolerance = 1e-8)
 })

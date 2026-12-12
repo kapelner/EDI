@@ -47,7 +47,7 @@ test_that("InferenceCountZeroInflatedNegBin score test works at the Poisson disp
 
 	inf <- InferenceCountZeroInflatedNegBin$new(des)
 	expect_true(is.finite(inf$compute_estimate()))
-	pval <- inf$compute_score_two_sided_pval()
+	pval <- inf$compute_pval(procedure = edi_asymp(test = "score"))
 	expect_true(is.finite(pval))
 	expect_gte(pval, 0)
 	expect_lte(pval, 1)

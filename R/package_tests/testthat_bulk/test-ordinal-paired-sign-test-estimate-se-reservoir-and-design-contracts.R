@@ -44,7 +44,7 @@ test_that("on a real KK fixture the estimate and Wald CI half-width follow the s
 	p_hat <- pos / n_eff
 	expect_equal(est, p_hat - 0.5)
 	alpha <- 0.1
-	ci <- f$inf$compute_asymp_confidence_interval(alpha = alpha)
+	ci <- edi_result_strip(f$inf$compute_ci(alpha = alpha, procedure = edi_wald()))
 	half <- qnorm(1 - alpha / 2) * sqrt(p_hat * (1 - p_hat) / n_eff)
 	expect_equal(unname(ci), est + c(-1, 1) * half, tolerance = 1e-12)
 	expect_equal(unname(diff(ci)) / 2, half, tolerance = 1e-12)
@@ -62,25 +62,13 @@ test_that("reservoir (unmatched) subjects do not affect the estimate or SE", {
 	inf2 <- InferenceOrdinalPairedSignTest$new(des2, verbose = FALSE)
 	expect_identical(inf2$.__enclos_env__$private$m, m)
 	expect_equal(inf2$compute_estimate(), f1$inf$compute_estimate())
-	expect_equal(inf2$compute_asymp_confidence_interval(), f1$inf$compute_asymp_confidence_interval())
-})
-
-test_that("supports_likelihood_tests() is FALSE and only Wald inference is exposed", {
-	f <- sign_kk_fixture()
-	expect_false(f$p$supports_likelihood_tests())
-	expect_identical(f$inf$get_supported_testing_types(), "wald")
-	for (tt in c("score", "gradient", "lik_ratio")) {
-		expect_error(f$inf$set_testing_type(tt), "does not support testing_type")
-	}
-	expect_null(f$inf$compute_score_two_sided_pval)
-	expect_null(f$inf$compute_lik_ratio_two_sided_pval)
-	expect_null(f$inf$compute_gradient_two_sided_pval)
+	expect_equal(edi_result_strip(inf2$compute_ci(procedure = edi_wald())), edi_result_strip(f1$inf$compute_ci(procedure = edi_wald())))
 })
 
 test_that("compute_rand_two_sided_pval returns a valid p-value on a KK design", {
 	f <- sign_kk_fixture()
 	set.seed(11)
-	pval <- f$inf$compute_rand_two_sided_pval(r = 49, show_progress = FALSE)
+	pval <- f$inf$compute_pval(procedure = edi_randomization(r = 49), control = edi_control(show_progress = FALSE))
 	expect_length(pval, 1L)
 	expect_true(is.finite(pval) && pval >= 0 && pval <= 1)
 })

@@ -20,13 +20,13 @@ check_score_cache_order <- function(des) {
 		private <- ordered$.__enclos_env__$private
 		est <- suppressWarnings(ordered$compute_estimate(estimate_only = TRUE))
 		expect_null(private$cached_values$s_beta_hat_T)
-		ci <- suppressWarnings(ordered$compute_asymp_confidence_interval(0.05))
-		fresh_ci <- suppressWarnings(fresh$compute_asymp_confidence_interval(0.05))
+		ci <- suppressWarnings(ordered$compute_ci(alpha = 0.05, procedure = edi_wald()))
+		fresh_ci <- suppressWarnings(fresh$compute_ci(alpha = 0.05, procedure = edi_wald()))
 		expect_true(is.finite(private$cached_values$s_beta_hat_T) && private$cached_values$s_beta_hat_T > 0)
 		expect_equal(est, suppressWarnings(fresh$compute_estimate()), tolerance = 1e-8)
 		expect_equal(as.numeric(ci), as.numeric(fresh_ci), tolerance = 1e-8)
 		expect_equal(suppressWarnings(ordered$compute_estimate()), est, tolerance = 1e-8)
-		expect_equal(as.numeric(suppressWarnings(ordered$compute_asymp_confidence_interval(0.05))),
+		expect_equal(as.numeric(suppressWarnings(ordered$compute_ci(alpha = 0.05, procedure = edi_wald()))),
 		             as.numeric(ci), tolerance = 1e-8)
 	}
 }

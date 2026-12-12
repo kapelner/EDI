@@ -50,7 +50,7 @@ Benchmarking C++ OpenMP OLS bootstrap with %d core(s) and B = %d...
 
 	start_time = proc.time()[["elapsed"]]
 
-	pval = seq_des_inf$compute_bootstrap_two_sided_pval(B = B_samples, na.rm = TRUE)
+	pval = seq_des_inf$compute_pval(procedure = edi_bootstrap(B = B_samples), control = edi_control(na.rm = TRUE))
 
 	end_time = proc.time()[["elapsed"]]
 	duration = end_time - start_time

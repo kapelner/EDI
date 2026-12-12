@@ -26,7 +26,7 @@ mn_ci_r_bisection_reference <- function(x_t, n_t, x_c, n_c, p_t, p_c,
 
 test_that("Miettinen-Nurminen CI wrapper dispatches once to C++", {
 	method_body <- paste(deparse(body(
-		InferenceIncidMiettinenNurminenRiskDiff$public_methods$compute_asymp_confidence_interval
+		InferenceIncidMiettinenNurminenRiskDiff$private_methods$compute_asymp_confidence_interval_private
 	)), collapse = "\n")
 	calls <- regmatches(method_body, gregexpr("mn_ci_cpp", method_body, fixed = TRUE))[[1L]]
 	expect_length(calls, 1L)

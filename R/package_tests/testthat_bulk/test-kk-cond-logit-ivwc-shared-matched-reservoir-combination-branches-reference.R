@@ -31,12 +31,19 @@ mk_fixture <- function(seed, n = 30L) {
 	InferenceIncidKKCondLogitIVWC$new(des, verbose = FALSE)
 }
 
+# 4afef59c added a separation guard to shared(): separated matched-pair or reservoir data (as these n = 30
+# fixtures can be) mark the SE nonestimable ("kk_clogit_ivwc_separation") whatever the fits return. The fits are
+# mocked here, so the real-data guard is mocked off too, to isolate the combination branches.
+no_separation <- function() local_mocked_bindings(edi_binary_data_separated = function(...) FALSE, .package = "EDI",
+	.env = parent.frame())
+
 fake_matched_ok <- list(converged = TRUE, b = c(1.5), ssq_b_j = 0.3)
 fake_reservoir_ok <- list(converged = TRUE, b = c(0, 0.8), ssq_b_j = 0.5)
 
 test_that("only the matched-pairs piece succeeds: beta_hat_T = beta_m, s_beta_hat_T = sqrt(ssq_m)", {
 	inf <- mk_fixture(1L)
 	priv <- inf$.__enclos_env__$private
+	no_separation()
 	local_mocked_bindings(conditional_logit_fit_matched_pairs = function(...) fake_matched_ok, .package = "EDI")
 	local_mocked_bindings(conditional_logit_fit_reservoir = function(...) NULL, .package = "EDI")
 	est <- inf$compute_estimate()
@@ -47,6 +54,7 @@ test_that("only the matched-pairs piece succeeds: beta_hat_T = beta_m, s_beta_ha
 test_that("only the reservoir piece succeeds: beta_hat_T = beta_r, s_beta_hat_T = sqrt(ssq_r)", {
 	inf <- mk_fixture(2L)
 	priv <- inf$.__enclos_env__$private
+	no_separation()
 	local_mocked_bindings(conditional_logit_fit_matched_pairs = function(...) NULL, .package = "EDI")
 	local_mocked_bindings(conditional_logit_fit_reservoir = function(...) fake_reservoir_ok, .package = "EDI")
 	est <- inf$compute_estimate()
@@ -57,6 +65,7 @@ test_that("only the reservoir piece succeeds: beta_hat_T = beta_r, s_beta_hat_T 
 test_that("both pieces succeed: the IVWC combination matches the closed-form weighted formula exactly", {
 	inf <- mk_fixture(3L)
 	priv <- inf$.__enclos_env__$private
+	no_separation()
 	local_mocked_bindings(conditional_logit_fit_matched_pairs = function(...) fake_matched_ok, .package = "EDI")
 	local_mocked_bindings(conditional_logit_fit_reservoir = function(...) fake_reservoir_ok, .package = "EDI")
 	est <- inf$compute_estimate()
@@ -89,7 +98,7 @@ test_that("KK CondLogit IVWC matched and reservoir components equal survival's c
 	m <- des$.__enclos_env__$private$m[seq_len(n)]
 	inf <- InferenceIncidKKCondLogitIVWC$new(des, verbose = FALSE)
 	inf$compute_estimate()
-	inf$compute_asymp_confidence_interval()
+	inf$compute_ci(procedure = edi_wald())
 	cv <- inf$.__enclos_env__$private$cached_values
 	d <- data.frame(y = y, w = w, X, m = m)
 	pr <- d[d$m > 0, ]

@@ -1,3 +1,1239 @@
+# EDI (development version)
+
+## Deprecations
+
+* `robust_negbinreg()` is deprecated and still available. Use
+  `fast_negbin_regression_with_var()` for a matrix-based negative-binomial fit
+  (v1.0.7-TODO-30).
+
+
+## Breaking changes
+
+
+- Design response entry rejects exact survival event times of zero for both
+  single-subject and bulk entry. When an event is known to have occurred by
+  the first assessment, enter it as left-censored with lower bound zero and
+  the first assessment time as the upper bound.
+
+* **The per-procedure methods are removed; the four verbs replace them**
+  (v1.1.0-TODO-299, no deprecation period: DECISION-v1.1.0-TODO-299b). Every
+  inference class now offers `compute_estimate()`, `compute_se()`,
+  `compute_pval()`, `compute_ci()` and `get_summary()`, each taking a
+  procedure spec (`edi_wald()`, `edi_asymp()`, `edi_param_bootstrap()`,
+  `edi_bootstrap()`, `edi_subsampling()`, `edi_randomization()`,
+  `edi_rand_bootstrap()`, `edi_exact()`, `edi_jackknife()`), an
+  `estimate_type`, an `estimand` (`edi_estimand()`) and a `fit` (`edi_ml()`)
+  per call. Removed, each replaced by a stub that computes nothing and stops
+  with an error of class `edi_defunct_procedure_method` (also `defunctError`)
+  naming the call that replaces it (fields `method`, `replacement`):
+  - every `compute_asymp_*`, `compute_wald_*`, `compute_score_*`,
+    `compute_gradient_*`, `compute_lik_ratio_*` (with the Bartlett and
+    bootstrap variants), `compute_param_bootstrap_*`, `compute_bootstrap_*`
+    (with `_basic`, `_bca`, `_studentized`), `compute_bayesian_bootstrap_*`,
+    `compute_m_out_of_n_bootstrap_*`, `compute_subsampling_*`,
+    `compute_rand_*`, `compute_rand_bootstrap_*`, `compute_exact_*`,
+    `compute_jackknife_*` and `compute_asymp_log_rank_*` method, and
+    `compute_subsampling_sensitivity()` (now `get_subsampling_sensitivity()`);
+  - the public `approximate_*_distribution_beta_hat_T()` methods: a resampling
+    result carries its draws, read with `resampled_draws()`;
+  - the stored switches and their getters: `set_testing_type()` /
+    `get_testing_type()`, `set_information_preference()` /
+    `get_information_preference()`, `set_estimate_type()` /
+    `get_estimate_type()`, `set_estimand()` / `get_estimand()`,
+    `set_likelihood_test_variance()` / `get_likelihood_test_variance()` (the
+    variance is `edi_asymp(variance = )` per call), and the
+    `get_supported_testing_types()`, `get_supported_information_preferences()`
+    and `get_supported_*bootstrap*_types()` getters, replaced by one accessor,
+    `inf$get_supported_values(family, arg, verb, ...)` (below);
+  - the constructors' `estimate_type` argument (`$new(estimate_type = )` is now
+    an unused-argument error; pass `estimate_type =` to each verb call);
+  - the old `type`, `bootstrap_type`, `weighting_unit_type`,
+    `subsampling_type`, `args_for_type` and `transform_responses` arguments,
+    which became spec arguments (`edi_bootstrap(type = , resample = )`,
+    `edi_exact(combination = )`, ...). `edi_randomization()` and
+    `edi_rand_bootstrap()` take no `shift`: the sharp-null shift is the call's
+    estimand's scale, and `shift =` (or `transform_responses =`) is an error of
+    class `edi_defunct_argument` (DECISION-v1.1.0-TODO-299t (c));
+  - the list-valued `m` / `b` selector form of the m-out-of-n bootstrap and
+    subsampling: the specs take `"auto"` or a number;
+    `select_optimal_m_out_of_n_bootstrap()` / `select_optimal_b_subsampling()`
+    stay public as the two-step replacement (DECISION-v1.1.0-TODO-299ad (c));
+  - parametric-bootstrap runs without a seed: under the verbs every resampling
+    call is seeded (`seed = "auto"`: the object's, else the design's seed;
+    DECISION-v1.1.0-TODO-299ae).
+
+  The full map from each 1.0.x call to its replacement (generated from
+  `inst/extdata/unified_api_migration_map.csv`, the table the stubs read):
+
+<!-- unified-api-migration-table:start -->
+
+| 1.0.x call | 1.1.0 call |
+|---|---|
+| `$compute_asymp_confidence_interval()` | `compute_ci(procedure = edi_wald())` |
+| `$compute_asymp_confidence_interval()` on a class with its own asymptotic test (`InferenceIncidMiettinenNurminenRiskDiff`, `InferenceIncidNewcombeRiskDiff`, `InferencePropGCompMeanDiff`, `InferenceSurvivalGehanWilcox`, `InferenceSurvivalKMDiff`) | `compute_ci(procedure = edi_asymp(test = "native"))` |
+| `$compute_asymp_two_sided_pval()` | `compute_pval(procedure = edi_wald())` |
+| `$compute_asymp_two_sided_pval()` on a class with its own asymptotic test (`InferenceIncidMiettinenNurminenRiskDiff`, `InferenceIncidNewcombeRiskDiff`, `InferencePropGCompMeanDiff`, `InferenceSurvivalGehanWilcox`, `InferenceSurvivalKMDiff`) | `compute_pval(procedure = edi_asymp(test = "native"))` |
+| `$compute_wald_confidence_interval()` | `compute_ci(procedure = edi_wald())` |
+| `$compute_wald_two_sided_pval()` | `compute_pval(procedure = edi_wald())` |
+| `$compute_score_confidence_interval()` | `compute_ci(procedure = edi_asymp(test = "score"))` |
+| `$compute_score_two_sided_pval()` | `compute_pval(procedure = edi_asymp(test = "score"))` |
+| `$compute_gradient_confidence_interval()` | `compute_ci(procedure = edi_asymp(test = "gradient"))` |
+| `$compute_gradient_two_sided_pval()` | `compute_pval(procedure = edi_asymp(test = "gradient"))` |
+| `$compute_lik_ratio_confidence_interval()` | `compute_ci(procedure = edi_asymp(test = "lik_ratio"))` |
+| `$compute_lik_ratio_two_sided_pval()` | `compute_pval(procedure = edi_asymp(test = "lik_ratio"))` |
+| `$compute_lik_ratio_bartlett_confidence_interval()` | `compute_ci(procedure = edi_asymp(test = "lik_ratio_bartlett"))` |
+| `$compute_lik_ratio_bartlett_two_sided_pval()` | `compute_pval(procedure = edi_asymp(test = "lik_ratio_bartlett"))` |
+| `$compute_lik_ratio_bartlett_approx_confidence_interval()` | `compute_ci(procedure = edi_asymp(test = "lik_ratio_bartlett_approx"))` |
+| `$compute_lik_ratio_bartlett_approx_two_sided_pval()` | `compute_pval(procedure = edi_asymp(test = "lik_ratio_bartlett_approx"))` |
+| `$compute_lik_ratio_bartlett_exact_confidence_interval()` | `compute_ci(procedure = edi_asymp(test = "lik_ratio_bartlett_exact"))` |
+| `$compute_lik_ratio_bartlett_exact_two_sided_pval()` | `compute_pval(procedure = edi_asymp(test = "lik_ratio_bartlett_exact"))` |
+| `$compute_asymp_log_rank_two_sided_pval_for_treatment_effect()` | `compute_pval(procedure = edi_asymp(test = "log_rank"))` |
+| `$compute_lik_ratio_bootstrap_confidence_interval()` | `compute_ci(procedure = edi_param_bootstrap())` |
+| `$compute_lik_ratio_bootstrap_two_sided_pval()` | `compute_pval(procedure = edi_param_bootstrap())` |
+| `$compute_param_bootstrap_confidence_interval()` | `compute_ci(procedure = edi_param_bootstrap(statistic = "estimate"))` |
+| `$compute_param_bootstrap_pval()` | `compute_pval(procedure = edi_param_bootstrap(statistic = "estimate"))` |
+| `$compute_param_bootstrap_estimate()` | `compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate"))` |
+| `$compute_exact_confidence_interval()` | `compute_ci(procedure = edi_exact())` |
+| `$compute_exact_two_sided_pval_for_treatment_effect()` | `compute_pval(procedure = edi_exact())` |
+| `$compute_exact_two_sided_pval_for_treatment_effect()` on `InferenceOrdinalJonckheereTerpstraTest` | `compute_pval(procedure = edi_exact(type = "Jonckheere_Terpstra"))` |
+| `$compute_rand_two_sided_pval()` | `compute_pval(procedure = edi_randomization())` |
+| `$compute_rand_confidence_interval()` | `compute_ci(procedure = edi_randomization())` |
+| `$approximate_randomization_distribution_beta_hat_T()` | `resampled_draws(compute_pval(procedure = edi_randomization()))` |
+| `$compute_rand_bootstrap_confidence_interval()` | `compute_ci(procedure = edi_rand_bootstrap())` |
+| `$compute_rand_bootstrap_two_sided_pval()` | `compute_pval(procedure = edi_rand_bootstrap())` |
+| `$approximate_rand_bootstrap_distribution_beta_hat_T()` | `resampled_draws(compute_pval(procedure = edi_rand_bootstrap()))` |
+| `$compute_bootstrap_confidence_interval()` | `compute_ci(procedure = edi_bootstrap())` |
+| `$compute_bootstrap_two_sided_pval()` | `compute_pval(procedure = edi_bootstrap())` |
+| `$compute_bootstrap_confidence_interval_basic()` | `compute_ci(procedure = edi_bootstrap(type = "basic"))` |
+| `$compute_bootstrap_confidence_interval_bca()` | `compute_ci(procedure = edi_bootstrap(type = "bca"))` |
+| `$compute_bootstrap_confidence_interval_studentized()` | `compute_ci(procedure = edi_bootstrap(type = "studentized"))` |
+| `$approximate_bootstrap_distribution_beta_hat_T()` | `resampled_draws(compute_se(procedure = edi_bootstrap()))` |
+| `$compute_bayesian_bootstrap_confidence_interval()` | `compute_ci(procedure = edi_bootstrap(weights = "bayesian"))` |
+| `$compute_bayesian_bootstrap_two_sided_pval()` | `compute_pval(procedure = edi_bootstrap(weights = "bayesian"))` |
+| `$approximate_bayesian_bootstrap_distribution_beta_hat_T()` | `resampled_draws(compute_se(procedure = edi_bootstrap(weights = "bayesian")))` |
+| `$compute_m_out_of_n_bootstrap_confidence_interval()` | `compute_ci(procedure = edi_bootstrap(m = "auto"))` |
+| `$compute_m_out_of_n_bootstrap_two_sided_pval()` | `compute_pval(procedure = edi_bootstrap(m = "auto"))` |
+| `$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()` | `resampled_draws(compute_pval(procedure = edi_bootstrap(m = "auto")))` |
+| `$compute_subsampling_confidence_interval()` | `compute_ci(procedure = edi_subsampling())` |
+| `$compute_subsampling_two_sided_pval()` | `compute_pval(procedure = edi_subsampling())` |
+| `$approximate_subsampling_distribution_beta_hat_T()` | `resampled_draws(compute_pval(procedure = edi_subsampling()))` |
+| `$compute_subsampling_sensitivity()` | `get_subsampling_sensitivity(procedure = edi_subsampling())` |
+| `$compute_jackknife_std_error()` | `compute_se(procedure = edi_jackknife())` |
+| `$compute_jackknife_estimate()` | `compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())` |
+| `$compute_jackknife_bias_estimate()` | `estimated_bias(compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife()))` |
+| `$compute_jackknife_wald_confidence_interval()` | `compute_ci(procedure = edi_wald(se = edi_jackknife()))` |
+| `$compute_jackknife_wald_two_sided_pval()` | `compute_pval(procedure = edi_wald(se = edi_jackknife()))` |
+| `$approximate_jackknife_distribution_beta_hat_T()` | `resampled_draws(compute_se(procedure = edi_jackknife()))` |
+| `$set_testing_type()` | procedure = edi_asymp(test = <testing_type>) (or edi_wald() for "wald") on each call |
+| `$get_testing_type()` | `procedure_used(result)$args$test` |
+| `$get_supported_testing_types()` | `get_supported_values("asymp", "test")` |
+| `$set_information_preference()` | `edi_wald(information = ) / edi_asymp(information = ) on each call` |
+| `$get_information_preference()` | `procedure_used(result)$args$information` |
+| `$get_supported_information_preferences()` | `get_supported_values("asymp", "information")` |
+| `$set_estimate_type()` | estimate_type = on each call |
+| `$get_estimate_type()` | `attr(result, "estimate_type")` |
+| `$set_estimand()` | estimand = on each call |
+| `$get_estimand()` | `attr(result, "estimand")` |
+| `$set_likelihood_test_variance()` | `edi_asymp(variance = "model" \| "robust") on each call` |
+| `$get_likelihood_test_variance()` | `procedure_used(result)$args$variance` |
+| `$get_supported_bootstrap_ci_types()` | `get_supported_values("bootstrap", "type", "ci")` |
+| `$get_supported_bootstrap_pval_types()` | `get_supported_values("bootstrap", "type", "pval")` |
+| `$get_supported_bayesian_bootstrap_ci_types()` | `get_supported_values("bootstrap", "type", "ci", weights = "bayesian")` |
+| `$get_supported_bayesian_bootstrap_pval_types()` | `get_supported_values("bootstrap", "type", "pval", weights = "bayesian")` |
+| `$get_supported_rand_bootstrap_ci_types()` | `get_supported_values("rand_bootstrap", "type", "ci")` |
+| `$get_supported_rand_bootstrap_pval_types()` | `get_supported_values("rand_bootstrap", "type", "pval")` |
+| `$new(estimate_type = )` | estimate_type = on each verb call |
+| `delta (InferenceIncidGCompRiskRatio, InferenceIncidKKGCompRiskRatio)` | delta = 0 (no effect, RR = 1) |
+| `edi_bootstrap(na_policy = ) / na.rm` | `edi_control(na.rm = )` |
+| `transform_responses / edi_randomization(shift = ) / edi_rand_bootstrap(shift = )` | removed; set by the estimand |
+
+<!-- unified-api-migration-table:end -->
+
+* Phase 4 review fixes to the verbs (v1.1.0-TODO-299):
+  - On a class whose 1.0.x `compute_asymp_confidence_interval()` /
+    `compute_asymp_two_sided_pval()` was the class's own asymptotic test
+    (`InferenceIncidMiettinenNurminenRiskDiff`, `InferenceIncidNewcombeRiskDiff`,
+    `InferencePropGCompMeanDiff`, `InferenceSurvivalGehanWilcox`,
+    `InferenceSurvivalKMDiff`), the defunct stub names
+    `edi_asymp(test = "native")`, not `edi_wald()`.
+  - Assigning a function to a removed method (`inf$compute_asymp_two_sided_pval = f`)
+    replaces the private implementation only where the replacement verb calls it
+    (e.g. `compute_jackknife_wald_two_sided_pval`); otherwise (a removed setter
+    or getter, `compute_asymp_*` on a class whose replacement is `edi_wald()`, a
+    private method the object does not have) it is an error of class
+    `edi_defunct_procedure_method_assignment` (also
+    `edi_defunct_procedure_method`), instead of an override that silently had
+    no effect. `duplicate()` gives its copy its own stubs.
+  - A jackknife unit the design does not have (`"pair"` / `"matched_set"`
+    without a matching design, `"permuted_block"` without an SPBR or
+    RandomBlockSize design, `"cluster"` without clusters, `"block"` without
+    blocks) is refused with `edi_unsupported_procedure` and a reason naming the
+    requirement, also inside `edi_wald(se = edi_jackknife(unit = ))`, and
+    `get_supported_values("jackknife", "unit")` leaves it out (these calls
+    used to stop with a plain error). A jackknife SE that is `NA` carries the
+    jackknife's own reason (e.g. `jackknife_block_size_gt_one_not_supported`).
+  - Incidence responses no longer advertise the bootstrap-randomization
+    interval (`$supports("randomization_bootstrap_ci")`,
+    `get_supported_values("rand_bootstrap", "type", "ci")`), which every call
+    refused; the refusal (reason
+    `randomization_bootstrap_ci_incidence_not_supported`) now comes from
+    validation. `edi_rand_bootstrap(type = "smoothed")` on data it cannot smooth
+    is refused in validation too.
+  - `get_summary(procedure = edi_bootstrap(type = ))` reports the bootstrap SE
+    (it was `NA`): the SE column's spec keeps only the arguments that apply to
+    `compute_se()`.
+  - `compute_se(procedure = edi_wald(df = ))` resolves `df` to
+    `"not_applicable"` (the SE never used it), so every `df` gives the same
+    result and memo entry.
+  - `compute_pval(delta = NA)` is an `edi_invalid_argument` error, and the
+    parametric-bootstrap likelihood-ratio interval refuses `B < 2 / alpha - 1`
+    with `edi_invalid_argument` before computing (both were plain errors).
+  - `edi_randomization(statistic = "studentized")` is refused with reason
+    `randomization_studentized_statistic_not_yet_available` until
+    v1.1.0-TODO-289 ships the statistic.
+  - `resampled_draws()` of a result whose draws were not yet computed refuses
+    (`edi_no_draws`) when the object's model state changed since (e.g.
+    `set_optimization_alg()`), as it does for a data change, instead of drawing
+    under the new state.
+
+* Asking a class for a procedure it never supports is now an error, not a
+  warning and `NA`. The inference registry declares these opt-outs
+  (`EDI_INFERENCE_EXCLUDED_CAPABILITIES`), so the classes no longer advertise
+  them (`$supports()`, `get_effective_capabilities()`, `InferenceSuite`), and
+  every such call raises an error of class `edi_unsupported_procedure_error`
+  (also `edi_unsupported_procedure`) with fields `reason`, `procedure` and
+  `inference_class`, whether or not assertions are on. This covers:
+  - the jackknife methods of `InferenceCountNegBin`, `InferenceCountHurdleNegBin`,
+    `InferenceCountHurdlePoisson`, `InferenceCountZeroInflatedPoisson`,
+    `InferenceCountZeroInflatedNegBin`, `InferenceAllSimpleWilcox`,
+    `InferenceAllKKWilcoxIVWC` and `InferenceSurvivalDepCensTransformRegr`;
+  - `type = "bca"` bootstrap intervals and p-values of the three zero-augmented
+    count classes;
+  - the randomization and Bayesian-bootstrap methods of
+    `InferenceSurvivalDepCensTransformRegr`;
+  - score, likelihood-ratio and gradient calls on a class that offers only Wald
+    inference (`InferenceIncidModifiedPoisson`, `InferencePropFractionalLogit`);
+  - Bartlett-corrected likelihood-ratio calls on a class with no factor of that
+    kind (this used to be an `edi_bartlett_unsupported_warning` and `NA`; the
+    error also carries class `edi_bartlett_unsupported`).
+
+  - nonzero-`delta` calls the registry says a procedure cannot test
+    (`EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED`): the log-rank tests of
+    `InferenceSurvivalLogRank` and `InferenceSurvivalKMDiff`, the asymptotic
+    tests of `InferenceSurvivalGehanWilcox` and `InferenceOrdinalPairedSignTest`,
+    the stratified Fisher exact test, and randomization and
+    randomization-bootstrap tests on incidence responses. Several of these
+    used to be checked only with assertions on, so with them off a nonzero
+    `delta` was ignored without a word (Gehan-Wilcoxon, stratified Fisher) or
+    used by a test that does not define it (log-rank, paired sign);
+  - the existing refusals of the randomization CI, exact inference on a
+    non-exact class, asymptotic inference on an exact class, the Bayesian
+    bootstrap where it is off, the smoothed randomization bootstrap and the
+    incidence randomization test, which now raise the same classed error
+    (their messages changed; match on the class, not the text);
+  - randomization, bootstrap and subsampling calls on a design that cannot
+    support them (no randomization mechanism to draw or replay, plain
+    `DesignFixed`, or a sequential design's bootstrap restriction),
+    `likelihood_test_variance = "robust"` on a class without robust tests, and
+    `transform_responses` with incidence randomization inference. Their
+    messages are unchanged. The design checks used to run only with
+    assertions on; with them off the call failed later with an unrelated
+    design error.
+
+  Failures that depend on the data (separation, an empty arm, too few usable
+  resamples) still warn and return `NA`, so simulations keep running. Use
+  `$supports()` to check before calling.
+
+* Which designs an inference class can be built on now comes from the
+  inference registry alone. `$new()` refuses a response type outside the
+  class's registered response types, and a design without KK matching
+  (`DesignSeqOneByOneKK14` and subclasses, `DesignFixedBinaryMatch`) for a
+  class that needs one. The error has class `edi_inference_design_incompatible`
+  and fields `reason` and `inference_class`. These checks used to be repeated
+  in about 90 constructors, and ran only with assertions on, so with them off a
+  class could be built on the wrong response type. The wrong-response-type
+  message is now "<class> does not support response type '<type>' (supports:
+  ...)" instead of "This type of inference is only available for ...
+  responses." `InferenceAllKKWilcoxIVWC` no longer lists incidence among its
+  response types, matching what its constructor already refused.
+
+* Internal helper methods are no longer public. The 19 `*_generic` aliases
+  (e.g. `compute_asymp_confidence_interval_generic()`,
+  `compute_bootstrap_two_sided_pval_generic()`) that some inference classes
+  carried, and the design guards `assert_blocking_design()`,
+  `assert_equal_block_sizes()` and `assert_matching_design()`, are now private.
+  They were plumbing for other methods and had no help page; the public methods
+  that use them behave as before (v1.1.0-TODO-272).
+* `edi_randomization()` and `edi_rand_bootstrap()` no longer take a `shift`
+  argument (the 1.0.x `transform_responses`). The sharp null is shifted by response
+  type as in 1.0.x, whatever the call's estimand: count and survival
+  responses shift additively after the log transform (counts rounded),
+  proportions after the logit transform, continuous responses additively;
+  incidence keeps its 1.0.x refusal of a nonzero `delta`, and an ordinal
+  response has no shift (see "Changes that alter results"). Another shift has no replacement,
+  and `shift =` is an error of class `edi_defunct_argument`
+  (DECISION-v1.1.0-TODO-299ah,
+  DECISION-v1.1.0-TODO-299t (c), v1.1.0-TODO-299).
+
+## Changes that alter results
+
+* **The score statistic is now the default randomization statistic**
+  (v1.1.0-TODO-300, DECISION-v1.1.0-TODO-300w). `compute_pval()` and
+  `compute_ci()` with `edi_randomization()` (`statistic = "auto"`) use the
+  score for the treatment effect at the null fit wherever the class offers it:
+  the model is fit once under the null and each redraw is one inner product
+  instead of a refit. Both statistics give exact tests under the sharp null;
+  the p-values and intervals change, and they are much faster (e.g. about
+  600-3,000x for the KK CLMM classes). The refit statistic is still used where
+  the score is not offered for the call: `type = "Zhang"`, a non-raw
+  `estimate_type`, a nonzero `delta` or the interval for classes whose score
+  has no shifted null (Cox), the hurdle classes' interval, marginal estimands
+  at a nonzero `delta`, a one-sided stereotype-logit p-value, replay designs
+  other than KK21 at `delta = 0`, and supplied draws with their own pairings.
+  `edi_randomization(statistic = "estimate")` gives the previous default. The
+  result's procedure names the statistic used.
+
+* `InferenceCountKKCondPoissonOneLik` rebuilds treated-minus-control
+  covariates for each estimate-based randomization draw. Its joint fit
+  retries failed warm starts cold and requires convergence before accepting
+  the treatment estimate (v1.0.7-TODO-258).
+
+* `InferencePropBetaRegr` and `InferencePropZeroOneInflatedBetaRegr`: the
+  asymptotic score test (`edi_asymp(test = "score")`) and the score CI now use
+  the expected (Fisher) information at the null fit (Ferrari and Cribari-Neto
+  2004) by default. Before, they used the observed information, which inflated
+  the statistic and over-rejected: on an n = 48 example the score statistic
+  falls from 69.97 to 18.39 (likelihood ratio 23.45), and on 2,000 null draws
+  (n = 48, beta responses, two covariates) the rejection rate at 0.05 falls
+  from 0.083 to 0.062 (likelihood ratio 0.068; zero/one-inflated beta with 8%
+  exact 0s and 1s: 0.083 to 0.060, 1,000 draws). The C++
+  fits return the expected information as a new `expected_information` field;
+  `fisher_information`, `vcov`, the Wald standard error and the Wald and
+  likelihood-ratio tests are unchanged (still observed information).
+  `information = "fisher"` is now accepted for both classes and is what
+  `"auto"` resolves to; `information = "observed"` gives the old score test
+  (DECISION-v1.1.0-TODO-306; v1.1.0-TODO-306).
+
+* `InferenceCountHurdleNegBin`: the asymptotic score test and score CI now use
+  the expected information of the zero-truncated negative-binomial count part
+  at the null fit (the observed information averaged over y, computed in C++)
+  by default. Before, they used the observed information and over-rejected: on
+  300 null draws (n = 50, NB(size 2) counts) the rejection rate at 0.05 falls
+  from 0.135 to 0.054 (likelihood ratio 0.071, Wald 0.083). The C++ fits return
+  it as a new `expected_information` field, and their `fisher_information`
+  field, which held the observed matrix, now holds it too; `observed_information`,
+  the Wald standard error and the Wald and likelihood-ratio tests are unchanged.
+  `information = "fisher"` is now accepted and is what `"auto"` resolves to;
+  `information = "observed"` gives the old score test
+  (DECISION-v1.1.0-TODO-311a; v1.1.0-TODO-311).
+
+* `InferenceIncidLogBinomial` and `InferenceIncidBinomialIdentityRiskDiff`: the
+  asymptotic score test and score CI now use the expected (Fisher) information
+  X'WX, W = (dmu/deta)^2 / (mu (1 - mu)) (mu / (1 - mu) for the log link,
+  1 / (mu (1 - mu)) for the identity link), at an interior null fit by default.
+  At a null fit on the boundary of the parameter space (a fitted probability at
+  0 or 1 that binds) the Kuhn-Tucker information is kept, as before. On 300 null
+  draws (n = 50) the rejection rate at 0.05 falls from 0.084 to 0.040 for the log
+  link (likelihood ratio 0.043) and from 0.060 to 0.044 for the identity link
+  (likelihood ratio 0.054). The Wald standard error and the Wald and
+  likelihood-ratio tests are unchanged. `information = "fisher"` is now accepted
+  and is what `"auto"` resolves to; `information = "observed"` gives the old
+  score test (DECISION-v1.1.0-TODO-311b; v1.1.0-TODO-311).
+
+* `InferenceIncidProbitRegr`: the observed information is now the observed
+  information of the probit log-likelihood (minus its Hessian, which depends on
+  y); before, it was the expected information. The Wald standard error (always
+  on the observed information) and `edi_asymp(test = "score", information =
+  "observed")` move slightly (on an n = 48 example the observed-information score
+  statistic is 0.4133, the expected-information one 0.4165). The default score
+  test, on the expected information, does not change
+  (DECISION-v1.1.0-TODO-311d; v1.1.0-TODO-311).
+
+* Documentation: `InferenceSurvivalWeibullRegr`,
+  `InferenceSurvivalGLMMWeibullFrailtyNormalOneLik` and
+  `InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik` now say that their score
+  test, on the observed information, over-rejects in small samples (300 null
+  draws, n = 50, about 20% censoring: 0.127, 0.083 and 0.087 at 0.05, against
+  0.080, 0.053 and 0.073 for the likelihood-ratio test) and recommend the
+  likelihood-ratio test or `lik_ratio_bartlett_approx`. No result changes; an
+  expected-information score test is planned (v1.4.0-TODO-23;
+  DECISION-v1.1.0-TODO-311c).
+
+* Explicit BCa inference on two-block fixed blocking designs returns an
+  unavailable result with a classed warning. Request the percentile bootstrap
+  separately where supported.
+
+* `edi_wald()` with the class's own standard error (`se = "auto"` or
+  `"class_default"`) on `InferenceIncidNewcombeRiskDiff` is now refused by
+  `compute_ci()`, `compute_pval()` and `compute_se()` with an
+  `edi_unsupported_procedure` error (reason
+  `wald_no_standard_error_use_native`), instead of returning `NA` with
+  "standard error is unavailable" and a warning. The class has no standard
+  error: its interval is Newcombe's hybrid score interval, which is
+  `edi_asymp(test = "native")` and what `procedure = "auto"` gives (as the
+  1.0.x `compute_asymp_*()` did); `compute_se()` with `"auto"` is the
+  jackknife SE. `get_supported_values("wald", "se")` lists `"jackknife"` only:
+  the jackknife-Wald (`edi_wald(se = edi_jackknife())`) is unchanged. The 1.0.x
+  `compute_wald_*()` stopped with an unclassed "must implement
+  get_standard_error()" error (DECISION-v1.1.0-TODO-299al; v1.1.0-TODO-299).
+
+* New inference capability `asymptotic_inference`: the class offers
+  asymptotic inference through `edi_asymp()` (its own asymptotic test,
+  `test = "native"`, or the log-rank test). `edi_asymp(test = "native")` and
+  `edi_asymp(test = "log_rank")` now check it, and `inf$supports()`,
+  `inf$capabilities()` and `run_all_inference()`'s asymptotic default use it.
+  Before, the `wald` capability meant both "the class has a Wald standard
+  error" and "asymptotic inference is offered"; now `wald` means only the
+  first. Every class that had `wald` also has `asymptotic_inference`, except
+  `InferenceIncidNewcombeRiskDiff`. Newcombe's interval has no standard
+  error, so for that class `supports("wald")` is now `FALSE` and
+  `supports("asymptotic_inference")` is `TRUE`. Its default procedure is
+  still its own Newcombe interval (`edi_asymp(test = "native")`).
+  `edi_wald(se = edi_jackknife())` still works, and `edi_wald()` with the
+  class's own SE is still refused (reason `wald_no_standard_error_use_native`).
+  A class without asymptotic inference now refuses `edi_asymp(test = "native")`
+  with registry reason `asymptotic_inference_not_supported` (was
+  `wald_not_supported`). The internal class-support field `wald_unavailable`
+  is removed: a class with `asymptotic_inference` and without `wald` has no
+  Wald SE (DECISION-v1.1.0-TODO-299am; v1.1.0-TODO-299).
+
+* Randomization and bootstrap-randomization tests on an ordinal response now
+  refuse a nonzero `delta`, and their intervals are refused, with an
+  `edi_unsupported_procedure` error (reason
+  `rand_shift_undefined_for_response_type`): ordinal levels have no sharp-null
+  shift, and 1.0.x shifted them additively as if they were numbers
+  (DECISION-v1.1.0-TODO-299ah; v1.1.0-TODO-299). `delta = 0` p-values are
+  unchanged. Every other response type keeps the 1.0.x shift.
+
+* `compute_ci(procedure = edi_wald())` and `compute_pval(procedure = edi_wald())`
+  now use the same standard error as `compute_se(procedure = edi_wald())` on
+  two classes where they did not (v1.1.0-TODO-305). The 1.0.x
+  `compute_wald_confidence_interval()` / `compute_wald_two_sided_pval()` change
+  with them and now agree with `compute_asymp_confidence_interval()` /
+  `compute_asymp_two_sided_pval()`.
+  - `InferencePropZeroOneInflatedBetaRegr` under
+    `estimand = "marginal_mean_diff"`: the interval and p-value used the
+    conditional treatment coefficient's standard error instead of the
+    delta-method standard error of the marginal mean difference (on one
+    simulated trial, [-0.073, 0.315] and p = 0.22 instead of [0.048, 0.194] and
+    p = 0.0012). Where the delta-method standard error is unavailable (for
+    example, no responses at 0 or 1) the interval and p-value are now `NA` with
+    that reason instead of being formed from the conditional standard error.
+  - `InferenceSurvivalCoxPHRegr` with a diverged nuisance coefficient: when the
+    treatment variance is not stable, the Wald interval and p-value are now
+    `NA` with the reason `coxph_treatment_variance_unstable`, as
+    `compute_asymp_confidence_interval()` already was (DECISION-v1.0.7-TODO-240),
+    instead of a finite interval from the plain inverse of the near-singular
+    information matrix.
+
+* Under the unified verbs (`compute_se()`, `compute_pval()`, `compute_ci()`),
+  a Wald-type quantity whose standard error is missing, zero or not finite is
+  now an `NA` result whose `attr(, "nonestimable_reason")` says why (for
+  example `"standard error is zero (no_outcome_variation_within_arms)"`), in
+  every family: `edi_wald()` with the class SE or the jackknife SE,
+  `edi_jackknife()` and the class's own asymptotic test
+  (`edi_asymp(test = "native")`). Classes whose Wald interval or p-value used
+  to stop with "must implement get_standard_error() to support Wald-type
+  inference" (or the partial proportional-odds "could not compute a finite
+  model-based standard error") now return `NA` with that reason, among them
+  `InferenceOrdinalKKCondAdjCatLogitRegr`,
+  `InferenceContinKKOLSIVWC`, `InferenceOrdinalRidit` and
+  `InferenceSurvivalRestrictedMeanDiff` on data where the SE is unavailable.
+  A zero standard error from `compute_se()` is also `NA` with a reason.
+  Argument errors and refusals still raise (DECISION-v1.1.0-TODO-272d).
+
+* `compute_se()` (and `compute_se(edi_wald())`) now returns the standard error
+  the class's own Wald interval and p-value use for `InferenceIncidWald` (the
+  unpooled two-proportion SE; it returned the Welch SE with n - 1 variances, so
+  the interval's half-width was about 1.92, not 1.96, times `compute_se()`),
+  and for `InferenceIncidCMH` and `InferenceIncidExtendedRobins` (their block
+  SE; on a fresh object `compute_se()` returned the Welch SE, and the class SE
+  only after a Wald interval or p-value had run). The Wald intervals and
+  p-values themselves are unchanged; on `InferenceIncidWald` a Wald interval
+  or p-value with an explicit `df` now uses the unpooled SE (v1.1.0-TODO-294).
+
+* `InferencePropGCompMeanDiff`'s model-based variance fallbacks (`"model_based"`,
+  `"model_based_fd"`, `"model_based_strong_clip"` and `"model_based_fd_strong_clip"`
+  in `variance_fallback_methods`) now scale the working fractional-logit fit's
+  inverse information by its Pearson dispersion (quasi-binomial), the same
+  covariance `edi_wald(se = "classical")` uses, so the class's two model-based
+  standard errors agree. They used the unscaled Bernoulli information, which
+  overstates the variance of a fractional response: 2.5 to 3.5 times the
+  sandwich SE in our examples. Results change only when the default
+  robust-first cascade falls through to a model-based entry, or when you select
+  one; clipping and the 0.25 weight cap are unchanged (DECISION-v1.0.6-TODO-371,
+  v1.0.7-TODO-155).
+
+* `InferenceIncidBinomialIdentityRiskDiff`'s own Wald confidence interval and
+  p-value (`edi_wald()`, `se = "class_default"`, either estimand) are now `NA`
+  when the covariate-adjusted maximum-likelihood estimate is on the boundary of
+  the parameter space (a fitted probability within 1e-6 of 0 or 1). The reason
+  `wald_mle_on_parameter_space_boundary` is recorded and a warning (class
+  `edi_wald_mle_boundary_unavailable`) points to the likelihood-ratio test and
+  interval, as on `InferenceIncidLogBinomial` and for every other `edi_wald(se = )`
+  type. In a five-covariate null study the adjusted Wald test rejected 13.7% of
+  boundary fits at n = 50 (7.2% at n = 200). The estimate and its standard error
+  are still reported. The treatment-only model is unchanged: its boundary is an
+  arm whose responses are all 0 or all 1 (DECISION-v1.0.7-TODO-7b, v1.0.7-TODO-7).
+
+* `InferenceIncidLogBinomial`'s likelihood confidence intervals (score,
+  gradient, likelihood-ratio and Bartlett-corrected likelihood-ratio) are now
+  `NA` when their test inversion fails on a boundary-MLE fit (a fitted probability
+  within 1e-6 of 1). It used to return the Wald interval with a fallback warning,
+  although the class's Wald interval is itself `NA` there. The reason
+  `<test>_ci_inversion_failed_at_boundary_mle` (e.g. `lik_ratio_ci_inversion_failed_at_boundary_mle`) is recorded and a warning
+  (class `edi_lik_ci_wald_fallback_withheld`) points to the parametric-bootstrap
+  interval, `compute_ci(procedure = edi_param_bootstrap())`. The root search
+  still starts from the Wald bounds, and interior fits keep the Wald fallback.
+  In a null study the fallback was returned in 64 of 321 boundary fits at n = 50
+  (DECISION-v1.0.7-TODO-7a and DECISION-v1.1.0-TODO-294s, v1.0.7-TODO-7).
+
+* Under the unified verbs, `seed = "auto"` (the default of every resampling
+  spec: `edi_bootstrap()`, `edi_subsampling()`, `edi_randomization()`,
+  `edi_rand_bootstrap()`, `edi_param_bootstrap()`, `edi_asymp()`) resolves to
+  the inference object's seed (`set_seed()` or its constructor's `seed`), else
+  the design's `seed`, else one integer drawn from the session RNG the first
+  time the object needs it and reused by every later call on that object. A
+  seeded design therefore reproduces its bootstrap, subsampling and
+  randomization results whatever the global RNG state, and the call leaves
+  `.Random.seed` unchanged, as randomization already did in 1.0.x
+  (v1.0.5-TODO-112). Bootstrap and subsampling results on a seeded design with
+  no inference seed change from 1.0.x, which drew them from the global stream
+  (DECISION-v1.1.0-TODO-299ag).
+
+* Under the unified verbs, data warnings that 1.0.x raised once per object
+  (estimate on the boundary, cluster independence, a dropped covariate column,
+  no zero inflation, high dimension for the randomization bootstrap) are raised
+  once per resampling call (`edi_bootstrap()`, `edi_jackknife()` bias
+  correction, `edi_randomization()`, `edi_param_bootstrap()`), because each
+  such call runs on an isolated copy of the object; a repeated call answered
+  from the memo raises the original call's warnings again. The estimate,
+  `edi_wald()` and `edi_asymp()` calls still warn once per object, and no
+  warning repeats per draw (DECISION-v1.1.0-TODO-299af).
+
+* Every verb (`compute_estimate()`, `compute_se()`, `compute_pval()`,
+  `compute_ci()`, `get_summary()`) takes a `fit` argument naming how the model
+  is fitted, as a spec object. `edi_ml()` (plain maximum likelihood) is the
+  default and the only fit in this release; it changes no result. Penalized
+  and adjusted-score fits follow later (DECISION-v1.1.0-TODO-5i).
+
+* The KK GEE and KK GLMM classes no longer fall back to `geepack` or
+  `glmmTMB` when their internal C++ fit does not converge; the estimate is
+  `NA` (reasons `"kk_gee_fit_failed"`, `"kk_glmm_fit_failed"`). This covers
+  `InferenceCountPoissonKKGEE`, `InferenceIncidKKGEE`, `InferencePropKKGEE`,
+  `InferenceContinKKGLMM`, `InferenceCountKKGLMM` and the unweighted fits of the KK
+  conditional-Poisson classes, on the observed data and in every randomization,
+  bootstrap and jackknife refit. Results change only where a fallback used to
+  rescue a fit. Under logistic separation the KK GEE estimate is now `NA` (it was
+  the huge coefficient where geepack stopped), still with one
+  `edi_logistic_separation_warning` and reason `"kk_gee_logistic_separation"`
+  (jackknife: `"jackknife_full_data_separation"`). The fallbacks could hang the
+  R session (geepack loops forever on some near-separated data; no `maxit` bounds
+  it) or cost about a second per randomization draw while mostly failing to
+  converge (v1.1.0-TODO-302, v1.1.0-TODO-304). `use_rcpp = FALSE` still fits with
+  `geepack` / `glmmTMB`.
+
+* When a randomization confidence interval's search cannot bracket the interval
+  and falls back to the Wald (or asymptotic) interval, that interval is now
+  computed at the requested level. It used to reuse the search's internal
+  starting interval, computed with `2 * alpha`, so a 95% request returned a 90%
+  interval. Results change only where the fallback fires; the result's
+  diagnostics say when it did (DECISION-v1.1.0-TODO-299r).
+
+* The affected survival, count, ordinal and proportion models now reject
+  unusable final fits after search over smaller designs, including treatment-only
+  fits. A valid point estimate can still be reported when its variance is
+  unavailable (v1.0.7-TODO-223).
+
+* `InferenceCountKKGLMM`, `InferenceCountKKHurdlePoissonOneLik` and
+  `InferenceCountKKCondPoissonOneLik` still floor their Wald standard error at a
+  pair-clustered robust SE, but the robust SE changes method. It is now a
+  CR3-type sandwich: the one-step version of the delete-one-pair jackknife,
+  computed in C++ from per-pair score vectors and Hessian blocks at the fitted
+  model, with no refits. It used to be the refitted jackknife (one refit per KK
+  pair and per reservoir subject). When the random-intercept variance sits at its
+  boundary and an information matrix is not positive definite, the random-intercept
+  variance is held fixed. Wald SEs, intervals and p-values change slightly: on
+  calibration data the new SE has median ratio 0.996 to the jackknife SE (1st to
+  99th percentile 0.945 to 1.036), with the same null coverage. Each object's
+  floor now costs milliseconds instead of seconds to minutes (n = 1000
+  `InferenceCountKKGLMM`: 217 s to 17 ms). The jackknife floor remains only for
+  `InferenceCountKKGLMM` fits that fall back to `glmmTMB` (v1.2.0-TODO-269).
+
+* On separated data, modified Poisson, KK conditional-logit IVWC and
+  cumulative-link ordinal fits warn and return `NA` for the Wald interval
+  and p-value. Cumulative-link likelihood-ratio intervals report why they
+  are unavailable. Logistic parametric bootstrap bias correction excludes
+  separated refits and counts them in `n_extreme` (v1.0.7-TODO-146).
+
+* `InferenceOrdinalKKGEE` confirms data separation jointly across cutpoints
+  before suppressing Wald inference. An overlapping fit can retain its
+  standard error when one subject has an extreme fitted cumulative
+  probability (v1.0.7-TODO-67).
+
+* `DesignFixedRerandomization` with `objective = "mahal_dist"` now drops
+  constant and collinear covariate columns before forming the covariance, on
+  every draw path. A constant column kept by the design formula (for example
+  `~ x1 + I(x2^0)`) made the fast `obj_val_cutoff` path (even `n`,
+  `prob_T = 0.5`) fall back to the `abs_sum_diff` criterion, so it accepted a
+  much tighter set of allocations than the other paths for the same cutoff.
+  Allocations change only for designs with such a column (v1.0.7-TODO-68).
+
+* `InferenceIncidLogBinomial` (and the other constrained-binomial fits that
+  share `fast_log_binomial_regression.cpp`) now reach the constrained MLE when
+  more than one subject sits at fitted probability 1. Before, the fit could stop
+  holding only one of them, up to about 1e-5 short in log-likelihood, and the
+  gradient interval then fell back to the likelihood-ratio interval. Interior
+  fits are unchanged bit for bit; boundary fits move slightly toward the MLE
+  (v1.0.7-TODO-4).
+* KK mixed-model classes (`InferenceOrdinalKKGLMM`, `InferenceOrdinalKKCLMM` and
+  the other KK GLMM classes) standardize covariates whose scale is far from 1
+  (sd above 100 or below 0.01, or a mean more than 100 standard deviations from
+  0) before fitting. The treatment estimate does not depend on that rescaling,
+  but the optimizer used to stop short, so these classes returned `NA` on, for
+  example, age recorded in thousandths. Ordinary covariates are untouched
+  (v1.0.7-TODO-53).
+
+* The rank check that removes linearly dependent columns from a design matrix
+  (`create_design_matrix()`, used by OLS, Lin, robust and quantile regression,
+  g-computation and others) is now scale-invariant. It used to run on the raw
+  columns, so a covariate with a large offset (for example `age + 3e4`) could
+  push an independent column below the tolerance, and that column was dropped
+  without a word. On `survival::colon`, `InferenceContinOLS` gave 167.94 instead
+  of `lm()`'s 163.77. A column whose entries are tiny but independent of the
+  others is now kept (v1.0.7-TODO-52).
+
+* `DesignSeqOneByOneKK21` and `DesignSeqOneByOneKK21stepwise` (continuous
+  responses and the speed-up paths that use the continuous weights) now give
+  the matching weight to a covariate that predicts the responses so far exactly.
+  Before, it got the smallest weight (KK21) or none (KK21stepwise), so matching
+  ignored the most useful covariate. Once its fit has at least 5 residual degrees
+  of freedom, a perfect predictor takes 90% of the weight (all of it when no
+  other covariate carries weight), and the others share the remaining 10% by
+  their usual weights. Allocations change only on data with a perfect predictor
+  (v1.0.7-TODO-50).
+
+* The smoothed randomization bootstrap (`type = "smoothed"`) now uses
+  multiplicative noise for survival responses: each resampled time is
+  multiplied by `exp(e)`, with `e ~ N(0, sd(log y) / sqrt(n))`. Additive noise on
+  raw time made times negative, so on right-censored data
+  `InferenceSurvivalWeibullRegr` returned `NA` (22 of 31 draws failed). Smoothed
+  survival p-values and intervals move for every survival class (v1.0.7-TODO-48).
+
+* Cluster-robust Cox standard errors now accumulate Breslow risk sets in
+  reverse time. A subject with a dominant early hazard can no longer erase
+  the later risk sums through rounding when that subject leaves the risk set
+  (v1.0.7-TODO-24).
+
+* Randomization tests use the lower empirical 99th percentile of absolute
+  null draws and the absolute observed statistic to set the numerical tie
+  scale. An extreme refit still contributes to its tail, without widening
+  the tie window for the other draws. Samples with at most two finite draws
+  retain the previous scale (v1.0.7-TODO-25).
+
+* Greedy, A- and D-optimal, annealing, and rerandomization searches use a
+  consistent numerical tie tolerance. Near-tied swaps and candidates use
+  stable index order, and a rerandomization candidate within tolerance of
+  the configured cutoff is accepted. Seeded allocations can change where the
+  search encounters near ties (v1.0.7-TODO-26).
+
+* Matched and reservoir means and variances use a fixed summation order.
+  Bai adjusted-t results are independent of the input vector's memory
+  alignment and can change in their last few bits (v1.0.7-TODO-27).
+
+* Quantile IVWC randomization intervals form the reservoir's null-adjusted
+  responses once from the observed assignment and reuse them for each
+  permutation. This fixes intervals that could remain unbounded on one side
+  when the old test shifted each permuted assignment separately
+  (v1.0.7-TODO-33).
+
+* Corrected the negative-binomial dispersion update shared by KK21 and
+  KK21stepwise. Count weights and seeded assignments can change when
+  `count_use_speedup = FALSE` (v1.0.7-TODO-66).
+
+* `DesignSeqOneByOneKK21stepwise` with `condition_on_ws_for_rand_tests =
+  FALSE` now gives exact randomization tests of a nonzero `delta`, and so
+  exact randomization confidence intervals. Each draw used to replay the design
+  on the observed responses, which is right only for the test of no effect. It
+  now replays on the responses implied by the null being tested and by the
+  draw's own assignments, regenerating the draws for every `delta`. Tests and
+  intervals at a nonzero `delta` change in this (opt-in, slow) mode; the default
+  is unchanged (v1.0.7-TODO-226).
+
+* `InferenceCountRobustPoisson` no longer returns `NA` when its
+  covariate-adjusted Poisson fit does not converge (e.g. quasi-separation).
+  It refits with the same column-drop routine its bootstrap refit already
+  used: covariates are dropped one at a time (last first) until a fit
+  converges with a finite treatment coefficient and no fitted mean near zero
+  (below 1e-8 times the mean count, the sign of a fit stuck where a covariate
+  pattern has no events; DECISION-v1.0.7-TODO-235b), ending at the
+  treatment-only model if none does. The estimate, Wald
+  interval and p-value, randomization p-value and bootstrap all use that
+  reduced design, and each public call raises one
+  `edi_covariate_dropped_warning` naming the dropped covariates (silent in
+  resampling draws). Fits that converge are unchanged. On the real trial
+  `laryngoscope` (`failures`) the estimate is now 0.078 (13 of 19 covariates
+  dropped) instead of `NA` (DECISION-v1.0.7-TODO-235).
+
+* `InferenceSurvivalCoxPHRegr` now reports the treatment effect when only a
+  nuisance coefficient diverges (beyond |20|, typically a covariate level or a
+  missingness indicator with no events), as `survival::coxph()` does. Before,
+  any diverged coefficient made the whole fit non-estimable, so the estimate,
+  Wald / likelihood tests, randomization p-value and bootstrap interval were
+  all `NA`. A diverged treatment coefficient is still non-estimable. Each
+  public call on such a fit raises one `edi_coxph_nuisance_diverged_warning`
+  naming the diverged column(s); resampling draws stay silent. The Wald standard
+  error comes from the generalized inverse of the information matrix (it
+  matches `survival::coxph()` to 9 digits on the real-data cases `cgd`,
+  `supraclavicular`, `frailtypack::reduce` and `udca`) and is `NA`, with a
+  reason, when the treatment variance is not stable there. Bootstrap and
+  randomization draws in which only a nuisance coefficient diverges now
+  contribute their treatment estimate instead of being dropped, so bootstrap
+  intervals can change (on two `udca` outcomes the interval, previously built
+  from a few non-diverged draws, now exceeds the stability cap and is `NA`)
+  (DECISION-v1.0.7-TODO-240).
+  On left- and interval-censored data (the `icenReg::ic_sp()` path) the same
+  rule applies, but the standard error is `NA` (reason
+  `coxph_icenreg_nuisance_diverged`), since icenReg's bootstrap standard error
+  has no stability check; before, a finite diverged nuisance coefficient
+  passed silently with that standard error, and a non-finite one made the fit
+  non-estimable (DECISION-v1.0.7-TODO-240b).
+
+* When a covariate set is aliased with the treatment (for example a covariate
+  equal to the treatment plus another covariate, or, in `InferenceContinLin`, a
+  factor level seen in one arm only), the treatment effect is not identified
+  from the covariates and the result depends on which columns are kept. Every
+  class now keeps columns in design order (intercept, treatment, then the
+  covariates as given, dropping each that adds no rank) and raises one
+  `edi_treatment_not_identified_warning` per object naming the dropped columns;
+  resampling draws stay silent and the estimate is still returned
+  (DECISION-v1.0.7-TODO-254). Before, `reduce_design_matrix_preserving_treatment()`
+  callers (Lin, the g-computation classes, hurdle, KK marginal and others), the
+  KK quantile classes and `InferenceSurvivalCoxPHRegr` kept the covariates with
+  the largest residual norm instead, so their estimates change in this case
+  only. `InferenceOrdinalGCompMeanDiff`'s point estimate now uses the same
+  reduced design as its bootstrap: it used to fit the unreduced matrix, so an
+  aliased covariate set, such as both dummies of a factor, also moved its
+  estimate (v1.0.7-TODO-256).
+
+* Every path that drops design-matrix columns for rank deficiency now uses one
+  shared routine built on `qr_reduce_preserve_cols_cpp()`, which keeps the
+  intercept and treatment (v1.0.7-TODO-251). On full-rank designs nothing
+  changes, and on rank-deficient designs the same columns are kept as before,
+  so estimates are unchanged, with these exceptions, where an aliased column
+  used to stay in the fit: `fast_negbin_regression()` and
+  `fast_negbin_regression_with_var()` checked the covariates only among
+  themselves, so they kept a covariate aliased with the intercept or treatment
+  (a constant column, both dummies of a factor, treatment plus a covariate) and
+  could report a wrong estimate and an `NA` variance; the loggamma Weibull
+  frailty classes, `InferenceSurvivalStratCoxPHRegr` and the pair-difference
+  fit of `InferenceContinKKQuantileRegrIVWC` / `InferencePropKKQuantileRegrIVWC`
+  now also drop covariate sets aliased with the model's implicit intercept
+  (e.g. both dummies of a factor). A rank-deficient keep set is reused across
+  resampling draws after a one-QR check.
+
+* `fast_log_pnorm_vec_cpp()` now evaluates the normal log-CDF in both tails.
+  This can change probit and dependent-censoring likelihoods at extreme
+  predictors (v1.0.7-TODO-60).
+
+* `InferenceSurvivalDepCensTransformRegr` now refuses up front, before any
+  optimizer start, a design on which its likelihood has no maximum: the model
+  fits the censored (or the event) log-times exactly and leaves every other
+  subject on the right side of that line, e.g. every censored subject censored
+  at one time in one arm. As that scale goes to 0 the likelihood grows without
+  bound, so any estimate returned there was an optimizer stopping point, not an
+  MLE. The estimate is NA with reason `dep_cens_censoring_times_fit_exactly`
+  (or `dep_cens_event_times_fit_exactly`); with covariates the model first
+  falls back to a smaller design. Before the v1.0.7-TODO-60 log-CDF fix such
+  data could return an estimate, e.g. `Sleuth3::ex0431` (v1.0.7-TODO-252).
+
+* KK21’s beta-regression weights now handle exact 0 and 1 proportion responses
+  through the same interior clamp as the stepwise path. This can change future
+  allocations when `proportion_use_speedup = FALSE` (v1.0.7-TODO-170).
+
+* `InferenceIncidNewcombeRiskDiff` now returns a p-value of 1 when the null
+  equals the endpoint of every Newcombe interval (v1.0.7-TODO-108).
+
+* `InferenceCountHurdlePoisson`'s Wald standard error is now the count-part
+  sandwich SE even when the hurdle (zero vs. positive) part is separated, e.g.
+  on data with no zeros. The separated part's huge variance made the full
+  sandwich matrix fail its degeneracy check, and the Wald SE silently fell back
+  to the model-based Poisson SE. On the overdispersed `polyps` trial (n = 22)
+  that SE was about 0.08 against a re-randomization sd of 0.90, and a true-null
+  Wald test rejected 94% of the time (`~ 1`; 70% with covariates). The hurdle
+  likelihood factorizes, so the count block of the sandwich is computed from
+  the count block alone. Fits with an estimable hurdle part are unchanged.
+
+* `InferenceCountHurdlePoisson`'s score, likelihood-ratio and gradient tests and
+  their confidence intervals now use a robust (sandwich) variance by default
+  (Kent 1982; Boos 1992), evaluated at the null-restricted fit. When prognostic
+  covariates are left out of the formula (e.g. `~ 1`), the zero-truncated count
+  part is overdispersed and the model-based tests rejected a true null about
+  17% of the time at a nominal 5% level, at every n (calibration campaign
+  2026-11-15-e36c7710; the robust tests hold about 4-7%, with or without the
+  covariates). The new `set_likelihood_test_variance("model" | "robust")` /
+  `get_likelihood_test_variance()` on the asymptotic likelihood classes choose
+  the variance; `"model"` restores the old results. Only
+  `InferenceCountHurdlePoisson` and `InferenceCountZeroInflatedPoisson` offer
+  `"robust"`; `InferenceCountZeroInflatedPoisson` keeps `"model"` as its default
+  for now. Wald (already sandwich-based) and the Bartlett-corrected
+  likelihood-ratio test are unchanged. At n = 50 some robust likelihood-ratio and
+  gradient intervals cannot be inverted and fall back to Wald with an
+  `edi_lik_test_wald_fallback` warning (v1.1.0-TODO-174).
+
+* `InferenceIncidKKCondLogitGLMMOneLik` and `InferenceIncidKKCondLogitGLMMIVWC`:
+  a likelihood-ratio or score p-value computed after that test's confidence
+  interval could be exactly 0. During the interval search a warm-started null
+  refit near a quasi-separated profile sent `glm.fit` to coefficients of about
+  1e15, which it still reported as converged; that fit seeded every later refit
+  and was reused for the p-value at the null. A refit now counts only when it is
+  a stationary point of the exact likelihood, and otherwise is redone from a
+  cold start. On matched designs at n = 50 (null, `~ .`, 100 replicates) the LR
+  size falls from 0.12 to 0.015 on `DesignFixedBinaryMatch` and the score size
+  from 0.32 to 0.015; LR and score intervals that came back `NA` are now finite
+  (v1.0.7-TODO-21).
+
+* Sequential designs impute missing covariates incrementally by default
+  (owner ruling, v1.0.7-TODO-237). Every `DesignSeqOneByOne*` constructor has
+  two new arguments: `sequential_imputation = c("incremental", "full")` and
+  `imputation_refit_proportion = 0.25`.
+  - With missing covariate values, Atkinson, KK14, KK21 and KK21stepwise used
+    to re-run the random-forest imputation on every enrolled subject at every
+    arrival.
+  - They now impute each new arrival from the forests of the last full fit.
+    The forests are refitted once the sample has grown 25% since that fit,
+    using only the subjects enrolled so far.
+  - Seeded assignments on data with missing covariates can change: 23 of 602
+    (Atkinson) and 38 of 602 (KK14) on the `indo_rct` trial.
+  - With complete covariates nothing changes.
+  - `sequential_imputation = "full"` restores the old behaviour.
+  - The other sequential designs accept and store both arguments; their rules
+    do not use the imputed covariates.
+* `InferenceContinKKGLMM` uses treatment-free variance estimates for the
+  GLS randomization statistic on both the observed assignment and redraws.
+  Cached variance estimates are reused only when the outcomes, nuisance
+  covariates, and pair memberships match (v1.0.7-TODO-17).
+* `InferencePropZeroOneInflatedBetaRegr`: every Bayesian-bootstrap replicate of
+  the conditional estimate was OLS on `logit(y)` for the interior rows, not the
+  weighted beta regression of the point estimate. The `betareg` call passed a
+  partial `start` (`phi` only), which `betareg` (>= 3.2-6) rejects, and the error
+  was caught silently. The replicates now fit `betareg` without a `start`. The
+  same partial `start` made the `betareg` fallback of `fast_beta_regression()`
+  and `fast_beta_regression_with_var()` always fail through to OLS on
+  `logit(y)`; the fallback now fits, and its `b` holds the mean coefficients
+  only (`phi` is reported separately) (v1.0.7-TODO-55).
+
+* `InferenceOrdinalCloglogRegr`: `compute_param_bootstrap_estimate()` and
+  `compute_param_bootstrap_confidence_interval()` returned the negated
+  estimate and the mirrored interval, and `compute_param_bootstrap_pval(delta)`
+  tested `-delta`, because they read the kernel's treatment slope, which has
+  the opposite sign to `compute_estimate()`. They are now on the public scale.
+  At `delta = 0` the p-value was right and is unchanged.
+
+* `InferenceSurvivalDepCensTransformRegr`: the parametric bootstrap (estimate,
+  confidence interval, p-value and the likelihood-ratio bootstrap null) now
+  draws every unit's censoring time from the fitted bivariate log-normal.
+  Before, units censored in the data kept their observed censoring time, so
+  the replicates were not draws from the model being refit and, with a
+  nonzero effect, the bootstrap estimate sat about 0.6 bootstrap SD from the
+  point estimate at both n = 200 and n = 1000. With no effect the results
+  were close to unbiased and change little.
+
+* Nonparametric bootstrap resamples with missing covariate values now always
+  analyse their rows of the design's original imputation. Before, a resample
+  whose model matrix had to be rebuilt (a rare covariate level absent from it)
+  ran the random-forest imputation again on its own rows, so those resamples
+  got freshly imputed covariates while the others kept the original ones, and
+  each such resample cost a full imputation (on a real trial with 139
+  covariates, 25% missing, about 125 s per resample). The new argument
+  `reimpute_missing_vals_each_resample` of `compute_bootstrap_confidence_interval()`,
+  `compute_bootstrap_two_sided_pval()` and
+  `approximate_bootstrap_distribution_beta_hat_T()` (default `FALSE`) keeps
+  this; `TRUE` re-imputes every resample, so the bootstrap includes the
+  imputation's variability, at one imputation per resample. Results without
+  missing covariates are unchanged (v1.0.7-TODO-242). The classes that override
+  these methods (the g-computation, zero-augmented, dependent-censoring and KK
+  classes) take the argument too; `InferencePropGCompMeanDiff` and the KK
+  matched-pair bootstrap, which run their own resampling, refuse `TRUE` when
+  covariates are missing. The same argument is on the bootstrap-randomization
+  test (`approximate_rand_bootstrap_distribution_beta_hat_T()`,
+  `compute_rand_bootstrap_two_sided_pval()`,
+  `compute_rand_bootstrap_confidence_interval()`), the m-out-of-n bootstrap and
+  PRW subsampling (their distribution, p-value, confidence-interval and
+  size-selection methods, including the g-computation overrides) and
+  `InferenceSurvivalDepCensTransformRegr`'s `_basic` / `_bca` / `_studentized`
+  intervals. With `TRUE` a randomization-bootstrap draw is imputed once, when the
+  draws are made, and reused at every `delta` the confidence-interval search
+  evaluates; the closed-form inversion for affine statistics and the C++ batch
+  kernels are skipped then.
+    within its stratum (`"observation_within_block"`). This brought size to
+    0.051 at nominal 0.05 for treatment-only Poisson jackknife-Wald on
+    RandomBlockSize at prob_T 0.2 and n = 200. The corresponding SPBR cell
+    retains permuted-block deletion and has a documented v1.0.7 calibration
+    exception (measured rejection rate about 0.062).
+  unchanged (v1.0.6-TODO-1, v1.0.6-TODO-165, v1.0.7-TODO-122).
+  (v1.0.6-TODO-72, v1.0.6-TODO-76, v1.0.6-TODO-173).
+  v1.0.6-TODO-166).
+* The ordinal regression fits (proportional odds, ordered probit, cloglog,
+  cauchit, adjacent-category and continuation-ratio, and the likelihood-test
+  null refits that share their fitter) now run L-BFGS to a relative tolerance
+  of 1e-14 (up to 5000 iterations) instead of 1e-6 (100). At 1e-6 L-BFGS
+  stopped 1e-5 to 1e-3 short of the maximum-likelihood estimate, so treatment
+  estimates differed from `ordinal::clm` in the 3rd to 5th significant digit
+  (cauchit worst), and Wald intervals and p-values moved with them. They now
+  match `clm` to 1e-5. `fast_ordinal_cauchit_regression_with_var_cpp()`,
+  `fast_ordinal_cloglog_regression_with_var_cpp()` and
+  `fast_ordinal_probit_regression_with_var_cpp()` gained `maxit` and `tol`
+  arguments (defaults 100 and 1e-6, as before) for this. These classes,
+  `InferenceOrdinalPartialProportionalOddsRegr` included, now also honour
+  `set_optimization_alg()`: `"newton_raphson"` fits with Newton-Raphson only,
+  falling back to L-BFGS if that fit fails. Before, the setting was ignored.
+  `InferenceOrdinalPartialProportionalOddsRegr`'s
+  `benchmark_asymp_two_sided_pval_breakdown()` now times a cold refit and leaves
+  the object's cache and warm start as they were; it used to refit from the warm
+  start, report a slightly different estimate and store it (v1.0.7-TODO-148).
+
+* `InferenceOrdinalKKCondAdjCatLogitRegr` now returns `NA` (reason
+  `ordinal_cond_clogit_fit_unavailable`) for a quasi-separated conditional-logit
+  fit with |beta_T| > 10 under every formula. The class's separation guard
+  ran only inside the hardened column-dropping walk's acceptance check, which
+  the walk skipped when no column could be dropped, so `~ 1` (and a `~ .` fit
+  reduced to the treatment column) reported the diverged estimate, typically
+  beta_T = +-20.54 with an SE of about 1e4 and a Wald p-value near 1, on about
+  2% of n = 50 KK fits. Those estimates, CIs and p-values become `NA`. The walk
+  (`fit_with_hardened_qr_column_dropping()`, internal) now reports its
+  acceptance verdict on every path, and this class honours it
+  (v1.0.7-TODO-222).
+
+* `InferenceOrdinalStereotypeLogitRegr` checks conditioning on the
+  correlation scale of the information matrix. Fits are no longer rejected
+  solely because information is measured in different units across
+  parameters (v1.0.7-TODO-3).
+* Weibull AFT fits no longer report convergence at a wrong optimum when a
+  factor level has no events. The starting values came from a least-squares
+  fit on the event rows only; with such a level and centered columns (as in
+  the class's standardized refits), that fit was singular up to rounding and
+  returned coefficients near 1e14, from which the optimizer stopped at once
+  and called the fit converged. On the `survival::cgd` trial (two centers
+  without events), the full fit's negative log-likelihood was 491 against
+  `survival::survreg()`'s 322, and under re-randomized treatment the `~.`
+  score, Wald and likelihood-ratio tests rejected in 90%, 53% and 39% of
+  redraws at level 0.05. The start now uses the event rows only when they give
+  a full-rank design (else all positive times, else the zero start), and a
+  start far worse than the zero start is dropped. Fits whose event rows were
+  already full rank are unchanged (v1.0.7-TODO-217).
+
+## New features
+
+* `inf$get_supported_values(family, arg, verb, ...)` lists the values of a
+  procedure spec's choice argument that the object accepts for a verb, e.g.
+  `inf$get_supported_values("bootstrap", "type", "ci")`: exactly what the verbs'
+  argument check accepts, from the class registry and the object's design and
+  data. It replaces the removed `get_supported_testing_types()`,
+  `get_supported_information_preferences()` and `get_supported_*bootstrap*_types()`
+  getters (DECISION-v1.1.0-TODO-299ai, v1.1.0-TODO-299).
+
+* `edi_estimand(name, ...)` specifies the estimand of a unified verb call
+  (`compute_estimate()`, `compute_se()`, `compute_pval()`, `compute_ci()`,
+  `get_summary()`); a bare string such as `estimand = "marginal_mean_diff"` is
+  shorthand for it, and `"auto"` is the class's default estimand. The package's
+  estimand registry records each estimand's scale, no-effect value, `delta` rule
+  and whether a randomization interval can target it; the resolved estimand is
+  part of every result's cache key and is printed by
+  `print(procedure_used(result))` (v1.1.0-TODO-299).
+
+* `get_inference_procedure_validity()` and `$get_procedure_validity()` now
+  return measured values in their `measured` element: the null size, interval
+  coverage, and bias and SD of the estimate from the complete calibration
+  campaign `2026-11-15-e36c7710`, for every design, procedure, formula and `n`
+  the campaign ran. Each value comes with an exact 95% interval and the campaign
+  id and commit. Values measured before a later estimator fix do not reflect
+  that fix (v1.0.7-TODO-16).
+
+* The measured values now also appear next to the expected rate. In
+  `run_all_inference()` results (long and wide), new columns follow `n_eff`:
+  `measured_n`, `measured_size` and `measured_coverage`, each with exact 95%
+  bounds (`_lower` / `_upper`), and `measured_campaign` (campaign id and EDI
+  commit). They are filled on estimate rows from the campaign cell with the same
+  design, response type, class, procedure and covariate formula (`~1` without
+  covariates, `~.` with any), at the largest campaign `n` not above the number
+  of subjects. They are `NA` where the campaign has no such cell. Each inference
+  class's "Small-sample behaviour" help section gains a table of the median and
+  range of the measured null size and coverage per procedure, at the smallest
+  and largest campaign `n`. All values are null-effect Monte Carlo estimates
+  (v1.0.7-TODO-16).
+
+* `compute_rand_two_sided_pval()` now returns the draw-based randomization p-value
+  for incidence responses at `delta = 0` on every design that can redraw its
+  assignments, including `DesignFixedFactorial`, `DesignFixedBlocking`,
+  `DesignFixediBCRD` and the Efron and urn sequential designs; it used to refuse
+  them while `$supports("randomization_test")` said `TRUE`.
+  `InferenceIncidKKGEE` now returns this p-value too; it always errored before.
+  A nonzero `delta` is still refused for incidence (v1.0.7-TODO-76,
+  v1.0.7-TODO-157).
+
+* `compute_asymp_two_sided_pval(delta = )` now tests a nonzero `delta` for
+  `InferenceCountPoissonKKGEE`, `InferenceIncidKKGEE`, `InferencePropKKGEE`,
+  `InferenceOrdinalKKGEE`, the four `InferenceOrdinalKKCLMM*` classes,
+  `InferenceSurvivalRestrictedMeanDiff` and the legacy KK IVWC classes
+  (`InferenceContinKKOLSIVWC`, `InferenceAllKKWilcoxIVWC`,
+  `InferenceCountKKHurdlePoissonIVWC`, `InferenceSurvivalKKStratCoxPHIVWC`,
+  `InferenceSurvivalKKLWACoxPHIVWC`, `InferenceSurvivalKKRankRegrIVWC`). They used to stop with an error (five of them with
+  the placeholder message `"TO-DO"`) when assertions were on and return `NA`
+  when they were off. The Wald statistic is
+  `(estimate - delta) / standard error`; `delta = 0` results are unchanged
+  (v1.1.0-TODO-291).
+
+* `DesignSeqOneByOneKK21$new()` gains `condition_on_ws_for_rand_tests`, as
+  `DesignSeqOneByOneKK21stepwise` already had. The default, `TRUE`, keeps the
+  realized pairs in every randomization draw: exact for the test of no effect,
+  approximate for a nonzero `delta` and so for randomization confidence
+  intervals, since the design matched on responses that include the effect.
+  `FALSE` replays the whole sequential design for every draw on the responses
+  implied by the null being tested, which makes every test and interval exact,
+  at the cost of one design replay per draw for each `delta` evaluated
+  (v1.0.7-TODO-226).
+
+* Every inference class can switch its point estimate to a corrected one. The
+  constructor takes `estimate_type` (default `"raw"`, the class's own estimator),
+  and `set_estimate_type()` / `get_estimate_type()` change and report it.
+  `get_supported_estimate_types()` lists the types the class supports, read from
+  the inference class registry, which the constructor's check and
+  `set_estimate_type()` also read: `"raw"` always, `"param_bootstrap"` (the
+  parametric-bootstrap bias-corrected estimate) with the parametric likelihood
+  bootstrap, and `"jackknife_bc"` (the jackknife bias-corrected estimate) with the
+  jackknife. Any other value is an error of class
+  `edi_estimate_type_not_supported` that names the supported ones. Under a type
+  other than `"raw"`:
+  - `compute_estimate()` returns that type's estimate, which equals the named
+    method's (`compute_param_bootstrap_estimate()`, `compute_jackknife_estimate()`;
+    both stay as they are);
+  - the nonparametric bootstrap (`"percentile"` and `"basic"` intervals,
+    `"percentile"` and `"symmetric"` p-values) and the randomization p-value and
+    interval resample the corrected estimate. The two current types resample
+    themselves, so these refuse them (error class
+    `edi_estimate_type_nested_resampling`); the switch is there for corrections
+    that do not resample, such as the planned Cox-Snell correction;
+  - the likelihood-ratio, score and gradient tests and their intervals (every
+    non-Wald `testing_type`, the Bartlett-corrected ones included, and the
+    parametric-bootstrap likelihood-ratio test) are computed from the likelihood
+    and are independent of `estimate_type`: `compute_estimate()` can report a
+    corrected value while these p-values and intervals stay based on the
+    uncorrected fit. `estimate_type` corrects the point estimate; `testing_type`
+    selects and corrects the test statistic;
+  - Wald intervals and p-values, which centre on the estimate, are refused (error
+    class `edi_estimate_type_wald_unsupported`), since no type has its own
+    standard error yet;
+  - every other procedure is refused (error class
+    `edi_estimate_type_procedure_unsupported`, the parent of the two above)
+    rather than silently using the raw estimate.
+  With `"raw"` every result is unchanged. Changing the type drops the cached
+  resampling results. Firth's penalized likelihood is not an estimate type,
+  since it is a different fit. The negative-binomial, hurdle negative-binomial,
+  zero-inflated / hurdle Poisson, zero-inflated negative-binomial and
+  dependent-censoring transformation classes, whose jackknife methods always
+  return `NA` as unsupported, now say so the way the Wilcoxon classes already
+  did, so they do not list `"jackknife_bc"` and `run_all_inference()` no longer
+  builds their always-`NA` jackknife rows (v1.1.0-TODO-5,
+  DECISION-v1.1.0-TODO-5a, DECISION-v1.1.0-TODO-5b).
+
+## Bug fixes
+
+* Inference p-values and confidence intervals reject explicitly missing
+  `alpha`, `delta`, and `pval_epsilon` arguments with an error naming the
+  argument, including class-specific and lazily loaded methods
+  (v1.0.7-TODO-45).
+
+* G-computation incidence classes (KK and non-KK risk difference and risk
+  ratio) now mark a failed working-model fit, an unusable standardized effect
+  and a design with every subject in one arm as non-estimable
+  (`is_nonestimable()` is `TRUE`, with a reason such as
+  `gcomp_outcome_model_fit_unavailable` or `gcomp_no_treatment_variation`). An
+  all-treated design used to give a finite estimate. A weighted (bootstrap)
+  refit that returns a non-finite estimate is recorded as non-estimable for
+  every class (`weighted_refit_estimate_not_finite`), which covers the Poisson,
+  beta and fractional-logit refits that returned `NA` without the flag
+  (v1.0.7-TODO-109, -114, -116, -118, -119).
+* The unweighted log- and identity-binomial kernels now refuse a
+  `warm_start_weights` vector of the wrong length; they still ignore its values,
+  as documented (v1.0.7-TODO-127).
+
+* The shared Newton and L-BFGS optimizers behind most model fits now fail at
+  once on a non-finite starting point (for example an infinite warm start)
+  instead of evaluating it. Where the objective is flat there (every weight 0),
+  the zero gradient was read as convergence, and the fit reported
+  `converged = TRUE` with an infinite coefficient. A Newton run that ends at a
+  non-finite point is no longer reported converged either. The Poisson
+  kernel's own IRLS path got the same input check as the logistic kernel.
+  Found by the native C++ fuzz harnesses (v1.0.7-TODO-227).
+
+* `fast_logistic_regression()` and the fits built on it no longer report
+  `converged = TRUE` with non-finite coefficients when a covariate or the warm
+  start is `NaN` or infinite. An infinite linear predictor saturated the fitted
+  probability at the response, so the score was 0 and IRLS stopped at once. It
+  now returns the unavailable result (`NaN`, not converged) before fitting, as
+  the Cox kernel does. Found by the native C++ fuzz harness (v1.0.7-TODO-214).
+
+* `DesignSeqOneByOneKK21stepwise` with `condition_on_ws_for_rand_tests =
+  FALSE` now gives usable randomization p-values and confidence intervals.
+  That setting replays the sequential design for every randomization draw, so
+  each draw forms its own pairs, but the statistic was computed with the
+  observed pairs. Nearly every draw then had some pair with both subjects in
+  one arm, and its statistic was `NA`. Each draw now uses the pairs its own
+  replay formed, also on the worker path used away from the null
+  (v1.0.6-TODO-236). The default (`TRUE`) and every other design are
+  unchanged.
+
+* The Cox kernel (`fast_coxph_regression()` and every Cox fit built on it)
+  no longer reports `converged = TRUE` with `NaN` coefficients when a
+  covariate or the warm start is `NaN` or infinite. A non-finite value made
+  every risk-set sum `NaN`, the likelihood then skipped every term, and the
+  fit "converged" on a flat zero. It now returns the unavailable result
+  (`NaN`, not converged), as it already did for data with no events. Found by
+  the native C++ fuzz harness; reachable from the Python binding, which passes
+  `X` unchecked (v1.0.7-TODO-208).
+
+* The shared L-BFGS optimizer, also the fallback of the default
+  Newton-Raphson path, no longer reports `converged = TRUE` when the
+  likelihood is infinite or `NaN`: it used to judge convergence on the
+  gradient alone. A start where the likelihood or its gradient is not finite
+  now fails at once, instead of running every iteration and being reported as
+  an iteration cap. Finite fits are unchanged (v1.0.7-TODO-207).
+
+### Compiled code
+
+* `qr_reduce_preserve_cols_cpp()`, the shared rank-reduction kernel behind
+  every class's column dropping, now tests each column against an incremental
+  orthonormal basis instead of refitting a full QR per column: about one QR in
+  total, 20-30 times faster on wide rank-deficient designs (`InferenceContinLin`
+  on the STAR trial: ~200 s to ~25 s for an estimate plus 49 randomization and
+  49 bootstrap draws). It also fixes a defect at large n: rounding error in an
+  exactly dependent column could clear the old per-QR rank threshold, the
+  column was kept, and every later independent column was then dropped,
+  silently losing real covariates (v1.0.7-TODO-251).
+
+* An R time limit (`setTimeLimit()`, as used by `R.utils::withTimeout()`) or a
+  user interrupt that arrived while a resampling kernel was inside an OpenMP
+  region could abort R with "An irrecoverable exception occurred", at any
+  `num_cores` (including 1). Reproduced with the parallel Cox randomization
+  bootstrap; the same shared polling helper is used by the stereotype-logit,
+  adjacent-category-logit, robust-regression and Hodges-Lehmann kernels. These
+  kernels now check for interrupts and time limits only outside OpenMP regions,
+  so R notices either when the region ends (v1.1.0-TODO-275).
+* Two Cox data caches no longer leak memory if filling them throws
+  (v1.1.0-TODO-275).
+* Unstudentized randomization-bootstrap p-values for OLS and Poisson models
+  warn about possible anti-conservatism when there is at least one fitted
+  design column per ten observations (v1.0.7-TODO-15).
+
+* `InferenceOrdinalKKCondAdjCatLogitRegr` now fits the treatment-only model.
+  Every `model_formula = ~1` fit used to return `NA` (estimate, SE, p-value,
+  CI, randomization test), and a covariate fit returned `NA` whenever its
+  column-dropping retries got down to the treatment column alone (about a third
+  of `~.` fits at n = 50 in the calibration study). The covariate-free
+  conditional-logit step handed the compiled pair collector a logical
+  zero-column matrix, which it rejects; the error was caught and the fit
+  recorded as unavailable. Results change only where they were `NA`
+  (v1.0.7-TODO-220).
+
+* `InferenceIncidModifiedPoisson` and `InferencePropFractionalLogit`, whose
+  `get_supported_testing_types()` is `"wald"`, no longer return score,
+  likelihood-ratio or gradient results. Their `compute_score_*()`,
+  `compute_lik_ratio_*()` and `compute_gradient_*()` methods now return `NA`
+  with an `edi_unsupported_procedure` warning, as `set_testing_type()` already
+  refused those types, and `InferenceSuite$run_all_inference()` no longer
+  lists those rows for them. Before, ModifiedPoisson returned tests of its
+  Poisson working model with the model-based variance (on binary data that
+  variance is too large, so the tests were conservative and disagreed with the
+  class's sandwich Wald results), and FractionalLogit returned an `NA` p-value
+  next to a "score" interval that was its Wald interval. Among the other
+  classes, only `InferenceSurvivalCoxPHRegr` on left- or interval-censored data
+  is Wald-only, and it keeps its own error (v1.0.7-TODO-221).
+
+* `InferenceAllSimpleWilcox`'s asymptotic (and Wald) confidence interval now
+  contains its Hodges-Lehmann estimate and has lower <= upper on tied responses
+  (ordinal, count, rounded data). The interval came straight from
+  `stats::wilcox.test(conf.int = TRUE, exact = FALSE)`, whose `uniroot(tol =
+  1e-4)` search over the rank-sum statistic, a step function of the shift,
+  lands a hair on either side of a lattice jump: `[2.1e-05, 0.99997]` around an
+  estimate of 0, or `[4.0e-05, 1.1e-05]`, in 62.5% of the calibration study's
+  ordinal fits. On tied data the class now inverts the step function exactly: the
+  bounds are the pairwise differences at the same jumps (here `[0, 1]`, or
+  `[0, 0]` when the test rejects every shift but the estimate). Untied
+  responses keep `stats::wilcox.test`'s interval unchanged; the SE back-solved
+  from the interval width follows the new interval (v1.0.7-TODO-218).
+* Every call that returns an `NA` estimate, interval, p-value or standard
+  error because a procedure is unavailable or failed now warns on that call,
+  every time. Until now most of these warnings fired once per object, so a
+  second call on the same object (or a confidence interval computed after the
+  estimate) returned the same `NA` with no warning. Affected: the Wald
+  (`edi_wald_unavailable_warning`), rank-test, likelihood-test
+  (`edi_lik_test_unavailable_warning`), non-estimable-estimate
+  (`edi_nonestimable_estimate_warning`, `edi_estimate_unavailable_warning`,
+  also when the fit is cached), BCa boundary / unstable, non-finite bootstrap
+  draw, log-binomial boundary Wald, hurdle count-MLE, exact Fisher infinite
+  odds ratio and zero/one-inflated beta standard-error warnings. One call
+  still raises each warning at most once (a CI that computes the estimate does
+  not warn twice), and bootstrap, randomization and jackknife draws never
+  warn. Warnings that do not explain an `NA` (treatment not identified,
+  separation and boundary diagnostics, dropped covariates, cluster
+  independence, likelihood-to-Wald substitutions) still fire once per object.
+  Values are unchanged. Scripts that call several methods on one degenerate
+  object see more warnings; each message names the class to pass to
+  `suppressWarnings(expr, classes = ...)` (DECISION-v1.0.7-TODO-234).
+
+* More classes no longer return a silent `NA`; each such call now warns with
+  a reason. A Wald interval or p-value with no usable standard error raises
+  `edi_wald_unavailable_warning` naming the cause, e.g.
+  `no_outcome_variation_within_arms` (the outcome is constant in each arm) or
+  `fewer_than_two_subjects_in_an_arm`. This covers
+  `InferenceAllSimpleAverageDiff` and `InferenceAllSimpleMeanDiffPooledVar`
+  on incidence, count and ordinal outcomes, `InferenceIncidRiskDiff`,
+  `InferenceIncidWald`, `InferenceOrdinalRidit`, `InferencePropQuantileRegr`
+  and the g-computation risk difference and risk ratio. An `NA` estimate
+  raises `edi_estimate_unavailable_warning`: `InferenceCountHurdleNegBin`
+  (now `hurdle_negbin_count_treatment_unidentified` when the positive counts
+  do not identify the treatment effect), `InferenceCountHurdlePoisson`,
+  `InferenceCountZeroInflatedPoisson` / `ZeroInflatedNegBin`,
+  `InferenceCountRobustPoisson` (`robust_poisson_fit_not_converged`) and
+  `InferenceIncidGCompRiskDiff` / `GCompRiskRatio`
+  (`gcomp_outcome_model_fit_unavailable`). A randomization p-value whose
+  observed estimate is `NA` warns too, for every class. Values are unchanged
+  (v1.0.7-TODO-235).
+
+* `InferenceSurvivalKMDiff` no longer returns a silent `NA`. Its warnings
+  used to fire once per object, so a second call returned the same `NA` with
+  no warning: the asymptotic interval and p-value and the randomization
+  p-value after the estimate when a median is not reached, and the Wald
+  p-value after the Wald interval when a Brookmeyer-Crowley bound is
+  unavailable. Every call that returns that `NA` now raises its
+  `edi_km_median_not_reached_warning` or `edi_wald_unavailable_warning`,
+  once per call. Values are unchanged. Found on 29 real survival trials by the
+  real-data crash corpus (v1.0.7-TODO-234).
+
+* `InferenceContinLin`, `InferenceContinOLS` and `InferenceContinQuantileRegr`
+  no longer return a silent `NA` when the fit is saturated (as many columns as
+  subjects, e.g. a block or plot factor on a trial of 4 to 20 subjects).
+  `compute_estimate()` warns with class `edi_estimate_unavailable_warning` and
+  the Wald interval and p-value with `edi_wald_unavailable_warning`, on every
+  call, naming the reason (`linear_model_design_unusable`,
+  `no_residual_degrees_of_freedom`, ...). Values are unchanged. Found on 11
+  real trials by the real-data crash corpus (v1.0.7-TODO-181).
+
+* `InferenceSurvivalCoxPHRegr` no longer returns a silent `NA` when a
+  partial-likelihood coefficient diverges (beyond |20|, e.g. a rare factor level
+  or a missingness indicator whose subjects are all censored). The fit warns
+  once with class `edi_estimate_unavailable_warning` (reason
+  `coxph_extreme_coefficients`) and names the diverged column(s). Values are
+  unchanged: the estimate is still `NA` (whether to report the treatment
+  estimate when only a covariate diverges is v1.0.7-TODO-240). Found on 9 real
+  survival outcomes by the real-data crash corpus (v1.0.7-TODO-235).
+
+## Documentation
+
+* Documented small-sample ZIP and ZINB inference at zero-inflation and
+  dispersion boundaries.
+
 # EDI 1.0.5
 
 ## Breaking changes

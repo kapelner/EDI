@@ -110,15 +110,13 @@ check_fixture = function(f, label, expect_reservoir) {
 		expect_equal(r$t2, r$LR, tolerance = 1e-10, info = paste(label, delta))
 		p_ref = stats::pchisq(r$t2, df = 1, lower.tail = FALSE)
 		for (tt in lik_types) {
-			inf$set_testing_type(tt)
-			expect_equal(inf$compute_asymp_two_sided_pval(delta = delta), p_ref, tolerance = 1e-10,
+			expect_equal(edi_result_strip(inf$compute_pval(delta = delta, procedure = tt)), p_ref, tolerance = 1e-10,
 				info = paste(label, tt, delta))
 		}
 	}
 	ci_ref = ref0$beta + c(-1, 1) * stats::qnorm(0.975) * ref0$se
 	for (tt in lik_types) {
-		inf$set_testing_type(tt)
-		ci = unname(inf$compute_asymp_confidence_interval(alpha = 0.05))
+		ci = unname(inf$compute_ci(alpha = 0.05, procedure = tt))
 		expect_lt(max(abs(ci - ci_ref)), 1e-4 * ref0$se, label = paste(label, tt, "CI gap / se-scaled tol"))
 	}
 }

@@ -34,20 +34,15 @@ ContinKKRobustRegrOneLikSource = list(
 		#' @param use_rcpp Logical. If \code{TRUE} (default), use the internal Rcpp IRLS
 		#'   robust-regression kernel. Set \code{FALSE} to fall back to \pkg{MASS}.
 		#' @param verbose  		Whether to print progress messages.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, method = "MM", maxit = NULL, acc = NULL, start_with_ols = TRUE, use_rcpp = TRUE, verbose = FALSE){
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "continuous")
 				assertChoice(method, c("M", "MM"))
 				if (!is.null(maxit)) assertCount(maxit, positive = TRUE)
 				if (!is.null(acc)) assertNumeric(acc, len = 1, lower = .Machine$double.xmin, upper = 1, any.missing = FALSE)
 				assertFlag(start_with_ols)
 				assertFlag(use_rcpp)
 				assertFormula(model_formula, null.ok = TRUE)
-			}
-			if (should_run_asserts()) {
-				if (!des_obj$is_a_kk_matching_capable()){
-					stop(class(self)[1], " requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass).")
-				}
 			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
 			# Lesson 1 (see KKNewcombeRiskDiffIVWCSource): post-migration
@@ -75,8 +70,9 @@ ContinKKRobustRegrOneLikSource = list(
 		#'   retaining the \code{method} argument passed at construction time.
 		#' @return Numeric scalar treatment-effect estimate on the outcome's natural scale.
 		compute_estimate = function(estimate_only = FALSE){
-			private$fit_combined(estimate_only = estimate_only)
-			private$cached_values$beta_hat_T
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
+			kk_stacked_linear_estimate(private, estimate_only)
 		},
 		#' @description Recomputes the combined robust-regression treatment estimate under
 		#'   nonparametric/Bayesian-bootstrap subject-or-block weights. Weights are expanded to
@@ -93,84 +89,8 @@ ContinKKRobustRegrOneLikSource = list(
 		#' @return Numeric scalar treatment-effect estimate under the given weights, or
 		#'   \code{NA_real_} if the weighted fit is not estimable.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
-			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
-			if (weights_are_effectively_constant(row_weights)) {
-				self$compute_estimate(estimate_only = estimate_only)
-				beta_hat_T = as.numeric(private$cached_values$beta_hat_T)[1L]
-				if (is.finite(beta_hat_T)) {
-					return(private$cached_values$beta_hat_T)
-				}
-			}
-			result = private$fit_weighted_combined(row_weights, estimate_only = estimate_only)
-			if (is.list(result)) {
-				private$cached_values$beta_hat_T = result$beta
-				private$cached_values$s_beta_hat_T = result$se
-			} else {
-				private$cached_values$beta_hat_T = result
-				private$cached_values$s_beta_hat_T = NA_real_
-			}
-			private$cached_values$beta_hat_T
-		},
-		#' @description Wald confidence interval for the treatment coefficient:
-		#'   \eqn{\hat\beta_T \pm t_{1-\alpha/2,\,df}\cdot \hat{se}(\hat\beta_T)} from the combined
-		#'   robust fit. \code{likelihood_tier = "quasi"} for this class (M/MM objective, not a
-		#'   normalized likelihood), so this is the only asymptotic testing type available (an
-		#'   alias of \code{compute_wald_confidence_interval()}). See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared contract.
-		#' @param alpha The confidence level in the computed confidence interval is 1 -
-		#'   \code{alpha}. The default is 0.05.
-		#' @return A length-2 numeric vector \code{c(lower, upper)}, or \code{NA} bounds if
-		#'   nonestimable.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$fit_combined()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Two-sided Wald p-value for \eqn{H_0: \beta_T = \code{delta}} vs.
-		#'   \eqn{H_1: \beta_T \neq \code{delta}} from the combined robust fit (alias of
-		#'   \code{compute_wald_two_sided_pval()}); see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald/asymptotic
-		#'   semantics.
-		#' @param delta The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
-		#'   any treatment effect at all.
-		#' @return Numeric scalar p-value in \eqn{[0, 1]}, or \code{NA_real_} if nonestimable.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$fit_combined()
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-		},
-		#' @description Wald confidence interval for the treatment coefficient; identical
-		#'   computation to \code{compute_asymp_confidence_interval()}, exposed under the explicit
-		#'   \code{"wald"} name since this quasi-tier class supports only Wald-type asymptotic
-		#'   inference.
-		#' @param alpha The confidence level in the computed confidence interval is 1 -
-		#'   \code{alpha}. The default is 0.05.
-		#' @return A length-2 numeric vector \code{c(lower, upper)}, or \code{NA} bounds if
-		#'   nonestimable.
-		compute_wald_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$fit_combined()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Two-sided Wald p-value for the treatment coefficient; identical
-		#'   computation to \code{compute_asymp_two_sided_pval()}, exposed under the explicit
-		#'   \code{"wald"} name since this quasi-tier class supports only Wald-type asymptotic
-		#'   inference.
-		#' @param delta The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
-		#'   any treatment effect at all.
-		#' @return Numeric scalar p-value in \eqn{[0, 1]}, or \code{NA_real_} if nonestimable.
-		compute_wald_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$fit_combined()
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			kk_stacked_weighted_estimate(self, private, subject_or_block_weights, estimate_only,
+				private$fit_weighted_combined)
 		},
 		#' @description Duplicate the one-likelihood robust-regression inference
 		#'   object while preserving the selected match-specific formulas and clearing
@@ -178,6 +98,7 @@ ContinKKRobustRegrOneLikSource = list(
 		#'   common duplication contract.
 		#' @param verbose A flag indicating whether messages should be displayed.
 		#' @param make_fork_cluster Whether the duplicate should be allowed to create a fork cluster.
+		#' @return A new inference object of the same class, with the match-specific formulas kept and every cached fit result cleared.
 		duplicate = function(verbose = FALSE, make_fork_cluster = FALSE){
 			i = super$duplicate(verbose = verbose, make_fork_cluster = make_fork_cluster)
 			i
@@ -209,7 +130,7 @@ ContinKKRobustRegrOneLikSource = list(
 			# (start_with_ols) were below rlm's own default of 20, and M-estimation
 			# with the MAD scale re-estimated every iteration needed up to 26
 			# iterations on a 20-subject reservoir with outliers, so rlm stopped
-			# unconverged and the fit came back NA (v1.0.6-TODO-50).
+			# unconverged and the fit came back NA (v1.0.6-TODO-15).
 			maxit = private$rlm_maxit
 			if (is.null(maxit)) maxit = 100L
 			acc = private$rlm_acc
@@ -266,7 +187,7 @@ ContinKKRobustRegrOneLikSource = list(
 				)
 				if (is.null(fit)) return(NULL)
 				# Same rule as the MASS::rlm path below: a fit that has not converged
-				# within maxit is nonestimable (v1.0.6-TODO-50).
+				# within maxit is nonestimable (v1.0.6-TODO-15).
 				if (!isTRUE(fit$converged)) return(NULL)
 				coef_vec = as.numeric(fit$coefficients)
 				if (length(coef_vec) < j_treat || !is.finite(coef_vec[j_treat])) return(NULL)
@@ -374,51 +295,9 @@ ContinKKRobustRegrOneLikSource = list(
 		fit_combined = function(estimate_only = FALSE){
 			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
 			if (!estimate_only && !is.null(private$cached_values$s_beta_hat_T)) return(invisible(NULL))
-			KKstats = private$cached_values$KKstats
-			if (is.null(KKstats)){
-				private$compute_basic_match_data()
-				KKstats = private$cached_values$KKstats
-			}
-			m   = KKstats$m
-			nRT = KKstats$nRT
-			nRC = KKstats$nRC
-			nR  = nRT + nRC
-			if (m > 0 && nRT > 0 && nRC > 0){
-				if (ncol(as.matrix(private$get_X())) > 0){
-					Xd_full = as.matrix(KKstats$X_matched_diffs_full)
-					p = ncol(Xd_full)
-				} else {
-					Xd_full = matrix(nrow = m, ncol = 0L)
-					p = 0L
-				}
-				X_comb = rbind(
-					if (p > 0L) cbind(0, 1, Xd_full) else cbind(numeric(m), rep(1.0, m)),
-					if (p > 0L) cbind(rep(1, nR), KKstats$w_reservoir, as.matrix(KKstats$X_reservoir)) else cbind(rep(1, nR), KKstats$w_reservoir)
-				)
-				y_comb = c(KKstats$y_matched_diffs, KKstats$y_reservoir)
-				j_treat = 2L
-			} else if (m > 0){
-				Xd = if (ncol(as.matrix(private$get_X())) > 0) as.matrix(KKstats$X_matched_diffs) else matrix(nrow = m, ncol = 0L)
-				X_comb = if (ncol(Xd) > 0L) cbind(1, Xd) else matrix(1, nrow = m, ncol = 1L)
-				y_comb = KKstats$y_matched_diffs
-				j_treat = 1L
-			} else if (nRT > 0 && nRC > 0){
-				X_r = if (ncol(as.matrix(private$get_X())) > 0) as.matrix(KKstats$X_reservoir) else matrix(nrow = nR, ncol = 0L)
-				X_comb = if (ncol(X_r) > 0L) cbind(rep(1, nR), KKstats$w_reservoir, X_r) else cbind(rep(1, nR), KKstats$w_reservoir)
-				y_comb = KKstats$y_reservoir
-				j_treat = 2L
-			} else {
-				private$cache_nonestimable_estimate("no_usable_matched_or_reservoir_data")
-				return(invisible(NULL))
-			}
-			reduced = private$reduce_design_matrix_once(
-				X_comb,
-				j_treat,
-				cache_key = "kk_robust_combined_reduced_design"
-			)
-			X_comb = reduced$X
-			j_treat = reduced$j_treat
-			fit = private$fit_rlm(X_comb, y_comb, j_treat, estimate_only = estimate_only)
+			data = kk_stacked_linear_model_data(private, "kk_robust_combined_reduced_design")
+			if (is.null(data)) return(invisible(NULL))
+			fit = private$fit_rlm(data$X, data$y, data$j_treat, estimate_only = estimate_only)
 			if (is.null(fit)){
 				private$cache_nonestimable_estimate("rlm_fit_unavailable")
 				return(invisible(NULL))
@@ -558,6 +437,71 @@ ContinKKRobustRegrOneLikSource = list(
 				}
 			}
 			list(beta = beta, se = se)
+		},
+		# @description Wald confidence interval for the treatment coefficient:
+		#   \eqn{\hat\beta_T \pm t_{1-\alpha/2,\,df}\cdot \hat{se}(\hat\beta_T)} from the combined
+		#   robust fit. \code{likelihood_tier = "quasi"} for this class (M/MM objective, not a
+		#   normalized likelihood), so this is the only asymptotic testing type available (an
+		#   alias of \code{compute_wald_confidence_interval()}). See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared contract.
+		# @param alpha The confidence level in the computed confidence interval is 1 -
+		#   \code{alpha}. The default is 0.05.
+		# @return A length-2 numeric vector \code{c(lower, upper)}, or \code{NA} bounds if
+		#   nonestimable.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$fit_combined()
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Two-sided Wald p-value for \eqn{H_0: \beta_T = \code{delta}} vs.
+		#   \eqn{H_1: \beta_T \neq \code{delta}} from the combined robust fit (alias of
+		#   \code{compute_wald_two_sided_pval()}); see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald/asymptotic
+		#   semantics.
+		# @param delta The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
+		#   any treatment effect at all.
+		# @return Numeric scalar p-value in \eqn{[0, 1]}, or \code{NA_real_} if nonestimable.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$fit_combined()
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+		},
+		# @description Wald confidence interval for the treatment coefficient; identical
+		#   computation to \code{compute_asymp_confidence_interval()}, exposed under the explicit
+		#   \code{"wald"} name since this quasi-tier class supports only Wald-type asymptotic
+		#   inference.
+		# @param alpha The confidence level in the computed confidence interval is 1 -
+		#   \code{alpha}. The default is 0.05.
+		# @return A length-2 numeric vector \code{c(lower, upper)}, or \code{NA} bounds if
+		#   nonestimable.
+		compute_wald_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$fit_combined()
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Two-sided Wald p-value for the treatment coefficient; identical
+		#   computation to \code{compute_asymp_two_sided_pval()}, exposed under the explicit
+		#   \code{"wald"} name since this quasi-tier class supports only Wald-type asymptotic
+		#   inference.
+		# @param delta The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
+		#   any treatment effect at all.
+		# @return Numeric scalar p-value in \eqn{[0, 1]}, or \code{NA_real_} if nonestimable.
+		compute_wald_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$fit_combined()
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	)
 )
@@ -579,9 +523,8 @@ ContinKKRobustRegrOneLikSource = list(
 #'
 #' \strong{Likelihood tier.} \code{likelihood_tier = "quasi"}: the robust
 #' objective is not a normalized likelihood, so only Wald-type asymptotic
-#' inference is available (\code{compute_wald_confidence_interval()}/
-#' \code{compute_wald_two_sided_pval()}, aliased by the standard
-#' \code{compute_asymp_*} names) — no score/gradient/likelihood-ratio testing
+#' inference is available (\code{compute_ci()}/\code{compute_pval()} with
+#' \code{procedure = edi_wald()}) — no score/gradient/likelihood-ratio testing
 #' types, unlike the OLS one-likelihood sibling.
 #'
 #' \strong{Assumptions.} Continuous response; independent matched pairs and/or
@@ -606,6 +549,47 @@ ContinKKRobustRegrOneLikSource = list(
 #'   one-likelihood combined-fit approach. Analogous Python API:
 #'   \href{https://www.statsmodels.org/stable/rlm.html}{statsmodels RLM}.
 #'
+#' @examples
+#' \donttest{
+#' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'continuous')
+#' for (i in 1:10) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+#' }
+#' seq_des$add_all_subject_responses(rnorm(10))
+#' inf = InferenceContinKKRobustRegrOneLik$new(seq_des)
+#' inf$compute_estimate()
+#' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged). At \code{delta != 0} it tests the additive sharp null
+#' \eqn{Y_i(1) = Y_i(0) + \delta}: the null fit is refit on the imputed control outcomes
+#' \eqn{Y_i - \delta W_i}, which do not depend on the assignment either. Transformed
+#' responses are refused.
+#' Here the null fit is the stacked M/MM regression without the treatment column,
+#' on the observed pairs: a pair's two units get \eqn{\pm\psi(e_k / \hat s)} and a
+#' reservoir unit \eqn{\psi(e_i / \hat s)}. On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))}
+#' inverts this test: the
+#' \eqn{\delta} whose score p-value is at least \code{alpha}, all computed on one set of
+#' \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at
+#' every \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw).
+#' The scores are not linear in \eqn{\delta} (one M/MM fit, with its own MAD scale, per
+#' \eqn{\delta}), so each bound is searched: outward from the estimate by doubling steps,
+#' then bisection to \code{pval_epsilon} times a standard-error guess, reporting the
+#' rejected end of the final bracket.
 #' @eval rd_small_sample_section("InferenceContinKKRobustRegrOneLik")
 #' @export
 # Migrated 2026-08-18 (fix_inference_hierarchy.md "Quasi And Robust
@@ -623,30 +607,44 @@ InferenceContinKKRobustRegrOneLik = define_inference_class(
 		"ContinKKRobustRegrOneLik"
 	),
 	public = list(
+	),
+	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-3): the score randomization hook read by
+		# the shared compute_score_rand_pval(). The class's stacked M / "MM" regression with the treatment column
+		# removed, on the observed pairs (C++ kk_stacked_null_design_cpp(), fixed pair orientation; psi is odd and
+		# the MAD scale symmetric, so the null fit does not depend on w), fit by the C++ IRLS with the class's
+		# method, iteration cap and tolerance (resolve_rlm_control()); pair rows' scores psi(e_k / s) go to the
+		# pair's units with +-, reservoir rows' to their unit. NULL when the null IRLS does not converge.
+		# Plan TODO-13: at delta != 0 one stacked IRLS on y - delta w; the score CI searches delta.
+		rand_score_residuals = function(delta = 0) continuous_rand_score_cached(private, function(y0) {
+			ctrl = private$resolve_rlm_control(NULL)
+			kk_continuous_rand_score_residuals(private, function(X, y, d)
+				continuous_rand_score_robust(X, y, method = private$rlm_method, maxit = ctrl$maxit, tol = ctrl$acc), y0)
+		}, delta),
 		# Pinned from InferenceRand -- same flattened-super$ rationale as every
 		# other continuous KK migration this stretch (RandCI's Zhang dispatch
 		# never applies to continuous data anyway).
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "quasi"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
 			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_wald_confidence_interval",
-			"compute_wald_two_sided_pval",
-			"duplicate",
+			"duplicate"
 			# KKCompound chain vs bootstrap/Wald chain: the KK-aware versions win
 			# via component order (KKCompound resolves after BayesianBootstrap/
 			# Wald), matching the old ladder's inherited behavior -- this class
 			# never overrode approximate_bootstrap_distribution_beta_hat_T itself.
-			"approximate_bootstrap_distribution_beta_hat_T"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"compute_wald_confidence_interval_private",
+			"compute_wald_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -665,31 +663,6 @@ InferenceContinKKRobustRegrOneLik = define_inference_class(
 	)
 )
 
-#' @R6method InferenceContinKKRobustRegrOneLik$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceContinKKRobustRegrOneLik$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
 NULL
-
-#' @R6method InferenceContinKKRobustRegrOneLik$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
-NULL
-#' Robust-Regression Combined-Likelihood Inference for KK Designs
-#'
-#' Fits a single stacked robust regression over matched-pair differences and
-#' reservoir observations for KK matching-on-the-fly designs with continuous
-#' responses, using the treatment indicator and, optionally, all recorded
-#' covariates as predictors.
-#'
-#' @examples
-#' \donttest{
-#' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'continuous')
-#' for (i in 1:10) {
-#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
-#' }
-#' seq_des$add_all_subject_responses(rnorm(10))
-#' inf = InferenceContinKKRobustRegrOneLik$new(seq_des)
-#' inf$compute_estimate()
-#' }

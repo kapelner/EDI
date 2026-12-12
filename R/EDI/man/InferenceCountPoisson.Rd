@@ -18,8 +18,8 @@ responses under the null).
 \strong{Design-conservative testing.} Every asymptotic/likelihood test
 method on this class does not report the raw model-based result directly.
 Instead, it also computes a design-based jackknife-Wald test
-(\code{compute_jackknife_wald_two_sided_pval()}/
-\code{compute_jackknife_wald_confidence_interval()}, which do not assume
+(\code{compute_pval()}/\code{compute_ci()} with
+\code{procedure = edi_wald(se = edi_jackknife())}, which do not assume
 the Poisson mean-variance relationship) and combines the two
 conservatively: p-values report \eqn{\max} of the model-based and
 design-based p-values, and confidence intervals report the \emph{union} of
@@ -37,16 +37,15 @@ than becoming anti-conservative) under mean-variance misspecification.
 This combination applies to the asymptotic likelihood methods and
 likelihood-ratio bootstrap calibration. The Bartlett-corrected
 likelihood-ratio test is the exception: \code{"lik_ratio_bartlett_approx"}
-(and \code{compute_lik_ratio_bartlett_approx_confidence_interval()} /
-\code{compute_lik_ratio_bartlett_approx_two_sided_pval()} and the
-best-available \code{compute_lik_ratio_bartlett_*()} pair) is the model-only
+(in both \code{compute_ci()} and \code{compute_pval()}, as is the
+best-available \code{"lik_ratio_bartlett"} test) is the model-only
 Bartlett-corrected test, so its interval can be narrower than the
 design-conservative \code{"lik_ratio"} one; its design-conservative version is
 the separate testing type \code{"lik_ratio_bartlett_approx_design_conservative"}
 (the larger of the model-only Bartlett p-value and the design jackknife-Wald
 p-value, the union of the two intervals). Before EDI 1.0.6,
 \code{"lik_ratio_bartlett_approx"} itself returned the design-conservative
-result (v1.0.6-TODO-380).
+result.
 Generic estimate-resampling intervals (Bayesian bootstrap, ordinary
 bootstrap, and the direct parametric-bootstrap estimate interval) retain
 their standard component definitions and are not unioned with a second
@@ -73,11 +72,11 @@ against about 3-5\% with the fallback. On
 \code{\link[EDI:DesignSeqOneByOneSPBR]{DesignSeqOneByOneSPBR}} and current
 \code{DesignSeqOneByOneRandomBlockSize} objects the automatic unit is the permuted
 block, or this same within-stratum jackknife when any stratum has fewer than 10
-permuted blocks (v1.0.6-TODO-270), so no fallback is needed there.
+permuted blocks, so no fallback is needed there.
 
 \strong{Estimand.} Composes
 \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}}
-(\code{set_estimand()}/\code{get_estimand()}/\code{get_supported_estimands()}).
+(the verbs' \code{estimand} argument, \code{attr(result, "estimand")} and \code{get_supported_estimands()}).
 Under the default \code{estimand = "conditional"}, \eqn{\hat\beta_T} is the
 log-rate-ratio above. Under \code{estimand = "marginal_mean_diff"}, the
 reported quantity is instead the g-computation marginal rate difference
@@ -111,13 +110,12 @@ post-fit transform, never a refit.
 }
 \section{Subsampling and m-out-of-n}{
 
-(v1.0.6-TODO-230.) At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
+At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
 \emph{degenerate}: a treatment arm whose counts are all zero. Its log rate ratio then sits where the fitter stopped (about \eqn{\pm 20}),
 not in the sampling law the pivot estimates, so the draw is \code{NaN} in
-\code{approximate_subsampling_distribution_beta_hat_T()} and
-\code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()} (also with \code{debug = TRUE})
-and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8, user-settable since
-v1.0.6-TODO-269) of the \code{B} draws are usable (degenerate and failed draws both count against
+the \code{resampled_draws()} of the \code{edi_subsampling()} and
+\code{edi_bootstrap(m = "auto")} procedures
+and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8) of the \code{B} draws are usable (degenerate and failed draws both count against
 it), the subsampling / m-out-of-n p-value or interval is \code{NA} with reason
 \code{"subsampling_too_few_usable_draws_fraction"} or \code{"m_out_of_n_too_few_usable_draws_fraction"}
 and one \code{edi_procedure_na_warning}. The p-value is symmetric: the share of usable pivot draws
@@ -127,6 +125,33 @@ than the equal-tailed \eqn{2\min\{\cdot\}}, because at small \eqn{b} the law of 
 toward the observed effect and the equal-tailed rule doubles the heavy tail. The interval is the basic
 (equal-tailed) one. Null size at \eqn{n = 80} (200 data sets, \code{B = 199}, nominal 0.05, before and
 after): Wald 0.020; subsampling 0.010 to 0.005, m-out-of-n 0.000 to 0.010; 0.5\% of data sets are \code{NA} by the 80\% rule. The ordinary bootstrap is the better resampling method for this estimand.
+}
+
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+every term containing \eqn{W} removed). The null fit does not depend on the
+assignment, so it serves every redraw and each redraw is a dot product; the
+test is exact under the sharp null of no effect. Opt-in (the default
+statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
+\mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
+This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
+multiplicative shift, so with many zeros it is a poor model of a rate change. Transformed responses are
+refused.
+Here \eqn{r_i = y_i - \hat\mu_i}, the residuals of the Poisson fit of
+\eqn{Y} on the intercept and covariates; the same for the marginal estimands
+(at \eqn{\beta_T = 0} their gradient points along \eqn{\beta_T}).
+
+\strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+\eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+\eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+\code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+interval is for the log rate ratio \eqn{\delta} and is approximate, as the null is (through the rounding the
+p-value is a step function of \eqn{\delta}).
 }
 
 \section{Small-sample behaviour}{
@@ -154,14 +179,36 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 to 5,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceCountPoisson")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.050 (0.033 to 0.069) \tab 0.052 (0.036 to 0.072) \tab - \tab - \cr
+\code{wald} \tab 0.035 (0.011 to 0.108) \tab 0.049 (0.007 to 0.095) \tab 0.965 (0.892 to 0.989) \tab 0.951 (0.905 to 0.993) \cr
+\code{score} \tab 0.036 (0.011 to 0.109) \tab 0.049 (0.007 to 0.095) \tab 0.964 (0.891 to 0.989) \tab 0.951 (0.905 to 0.993) \cr
+\code{lik_ratio} \tab 0.036 (0.013 to 0.109) \tab 0.049 (0.007 to 0.096) \tab 0.964 (0.891 to 0.987) \tab 0.951 (0.904 to 0.993) \cr
+\code{gradient} \tab 0.037 (0.012 to 0.109) \tab 0.049 (0.007 to 0.096) \tab 0.963 (0.891 to 0.988) \tab 0.951 (0.904 to 0.993)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
 regular parametric model, and the cited works establish it for that case only. EDI has not
 derived it for this class.
 
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
+
 The procedure list is by declared capability; an object can still report a procedure
-(for example a Bartlett correction) as unavailable through \code{get_supported_testing_types()}.
+(for example a Bartlett correction) as unavailable through \code{get_supported_values("asymp", "test")}.
 
 Design-specific differences from the table:
 \itemize{
@@ -208,7 +255,7 @@ inf$compute_estimate()
 }
 \donttest{
 inf$set_seed(1)
-inf$compute_lik_ratio_bootstrap_two_sided_pval(delta = 0, B = 9, show_progress = FALSE)
+inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = 9))
 }
 }
 \references{
@@ -266,37 +313,23 @@ Comparable Python API:
   \itemize{
     \item \href{#method-InferenceCountPoisson-initialize}{\code{InferenceCountPoisson$new()}}
     \item \href{#method-InferenceCountPoisson-compute_estimate}{\code{InferenceCountPoisson$compute_estimate()}}
-    \item \href{#method-InferenceCountPoisson-compute_asymp_confidence_interval}{\code{InferenceCountPoisson$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceCountPoisson-compute_asymp_two_sided_pval}{\code{InferenceCountPoisson$compute_asymp_two_sided_pval()}}
-    \item \href{#method-InferenceCountPoisson-compute_wald_confidence_interval}{\code{InferenceCountPoisson$compute_wald_confidence_interval()}}
-    \item \href{#method-InferenceCountPoisson-compute_wald_two_sided_pval}{\code{InferenceCountPoisson$compute_wald_two_sided_pval()}}
-    \item \href{#method-InferenceCountPoisson-compute_score_confidence_interval}{\code{InferenceCountPoisson$compute_score_confidence_interval()}}
-    \item \href{#method-InferenceCountPoisson-compute_score_two_sided_pval}{\code{InferenceCountPoisson$compute_score_two_sided_pval()}}
-    \item \href{#method-InferenceCountPoisson-compute_lik_ratio_confidence_interval}{\code{InferenceCountPoisson$compute_lik_ratio_confidence_interval()}}
-    \item \href{#method-InferenceCountPoisson-compute_lik_ratio_two_sided_pval}{\code{InferenceCountPoisson$compute_lik_ratio_two_sided_pval()}}
-    \item \href{#method-InferenceCountPoisson-compute_lik_ratio_bartlett_approx_confidence_interval}{\code{InferenceCountPoisson$compute_lik_ratio_bartlett_approx_confidence_interval()}}
-    \item \href{#method-InferenceCountPoisson-compute_lik_ratio_bartlett_approx_two_sided_pval}{\code{InferenceCountPoisson$compute_lik_ratio_bartlett_approx_two_sided_pval()}}
-    \item \href{#method-InferenceCountPoisson-compute_lik_ratio_bartlett_confidence_interval}{\code{InferenceCountPoisson$compute_lik_ratio_bartlett_confidence_interval()}}
-    \item \href{#method-InferenceCountPoisson-compute_lik_ratio_bartlett_two_sided_pval}{\code{InferenceCountPoisson$compute_lik_ratio_bartlett_two_sided_pval()}}
-    \item \href{#method-InferenceCountPoisson-compute_gradient_confidence_interval}{\code{InferenceCountPoisson$compute_gradient_confidence_interval()}}
-    \item \href{#method-InferenceCountPoisson-compute_gradient_two_sided_pval}{\code{InferenceCountPoisson$compute_gradient_two_sided_pval()}}
-    \item \href{#method-InferenceCountPoisson-compute_lik_ratio_bootstrap_two_sided_pval}{\code{InferenceCountPoisson$compute_lik_ratio_bootstrap_two_sided_pval()}}
-    \item \href{#method-InferenceCountPoisson-compute_lik_ratio_bootstrap_confidence_interval}{\code{InferenceCountPoisson$compute_lik_ratio_bootstrap_confidence_interval()}}
     \item \href{#method-InferenceCountPoisson-compute_estimate_with_bootstrap_weights}{\code{InferenceCountPoisson$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceCountPoisson-clone}{\code{InferenceCountPoisson$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -304,14 +337,47 @@ Comparable Python API:
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsympLik</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_source_used'><code>InferenceAsympLik$get_information_source_used()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceMarginalEstimand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceMarginalEstimand.html#method-InferenceMarginalEstimand-get_supported_estimands'><code>InferenceMarginalEstimand$get_supported_estimands()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_diagnostics()</code></a></li>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_estimate_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_estimate_diagnostics()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
@@ -350,6 +416,9 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -359,8 +428,8 @@ design's imputed covariates.}
   Fits the Poisson regression model by maximum likelihood.
   Under the default \code{estimand = "conditional"}, returns
   \eqn{\hat\beta_T}, the treatment log-rate-ratio. Under
-  \code{estimand = "marginal_mean_diff"}/\code{"marginal_ratio"} (set
-  via \code{set_estimand()}), returns the g-computation marginal
+  \code{estimand = "marginal_mean_diff"}/\code{"marginal_ratio"} (given by
+  the call's \code{estimand} argument), returns the g-computation marginal
   rate difference/log-rate-ratio instead — see the "Estimand"
   paragraph of the class description for the formula. The underlying model fit is
   identical either way (a pure post-fit transform of the same
@@ -379,421 +448,11 @@ bootstrap resampling paths.}
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountPoisson-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountPoisson-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceCountPoisson$compute_asymp_confidence_interval()}}{
-  Design-conservative confidence interval for \eqn{\beta_T}
-  using whichever test type is configured
-  (\code{private$testing_type}: \code{"wald"}, \code{"score"},
-  \code{"gradient"}, \code{"lik_ratio"}, or
-  \code{"lik_ratio_bartlett_approx_design_conservative"}; the model-only
-  \code{"lik_ratio_bartlett_approx"} is not combined); see
-  \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
-  union-with-jackknife-Wald combination rule.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountPoisson$compute_asymp_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountPoisson-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountPoisson-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceCountPoisson$compute_asymp_two_sided_pval()}}{
-  Design-conservative two-sided p-value for \eqn{H_0: \beta_T =
-  \code{delta}} using whichever test type is configured
-  (\code{private$testing_type}); see
-  \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
-  max-with-jackknife-Wald combination rule.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountPoisson$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountPoisson-compute_wald_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountPoisson-compute_wald_confidence_interval}{}}}
-\subsection{\code{InferenceCountPoisson$compute_wald_confidence_interval()}}{
-  Wald confidence interval for \eqn{\beta_T} using the fitted
-  Poisson model's Fisher-information-based standard error, unioned with
-  the design-based jackknife-Wald interval; see
-  \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
-  combination rule and \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}
-  for the underlying Wald contract.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountPoisson$compute_wald_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountPoisson-compute_wald_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountPoisson-compute_wald_two_sided_pval}{}}}
-\subsection{\code{InferenceCountPoisson$compute_wald_two_sided_pval()}}{
-  Wald test of \eqn{H_0: \beta_T = \code{delta}} using the
-  fitted Poisson model's Fisher-information-based standard error, taking
-  the max with the design-based jackknife-Wald p-value; see
-  \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
-  combination rule.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountPoisson$compute_wald_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountPoisson-compute_score_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountPoisson-compute_score_confidence_interval}{}}}
-\subsection{\code{InferenceCountPoisson$compute_score_confidence_interval()}}{
-  Score-test confidence interval for \eqn{\beta_T} (inverting
-  the Poisson score test at each candidate null, no full re-fit needed at
-  the observed information), unioned with the design-based jackknife-Wald
-  interval; see \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}}
-  for the combination rule. The score test uses the configured information
-  preference (\code{"fisher"} by default, identical to the observed
-  information for the canonical log link); Wald inference always uses
-  the observed information.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountPoisson$compute_score_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountPoisson-compute_score_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountPoisson-compute_score_two_sided_pval}{}}}
-\subsection{\code{InferenceCountPoisson$compute_score_two_sided_pval()}}{
-  Score test of \eqn{H_0: \beta_T = \code{delta}}, taking the
-  max with the design-based jackknife-Wald p-value; see
-  \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
-  combination rule.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountPoisson$compute_score_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountPoisson-compute_lik_ratio_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountPoisson-compute_lik_ratio_confidence_interval}{}}}
-\subsection{\code{InferenceCountPoisson$compute_lik_ratio_confidence_interval()}}{
-  Likelihood-ratio-test confidence interval for \eqn{\beta_T}
-  (test inversion, requiring a null refit at each candidate value),
-  unioned with the design-based jackknife-Wald interval; see
-  \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
-  combination rule.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountPoisson$compute_lik_ratio_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountPoisson-compute_lik_ratio_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountPoisson-compute_lik_ratio_two_sided_pval}{}}}
-\subsection{\code{InferenceCountPoisson$compute_lik_ratio_two_sided_pval()}}{
-  Likelihood-ratio test of \eqn{H_0: \beta_T = \code{delta}},
-  taking the max with the design-based jackknife-Wald p-value; see
-  \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
-  combination rule.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountPoisson$compute_lik_ratio_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountPoisson-compute_lik_ratio_bartlett_approx_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountPoisson-compute_lik_ratio_bartlett_approx_confidence_interval}{}}}
-\subsection{\code{InferenceCountPoisson$compute_lik_ratio_bartlett_approx_confidence_interval()}}{
-  Approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio
-  confidence interval: the model-only test, not unioned with the
-  design-based jackknife-Wald interval (v1.0.6-TODO-380; it was unioned
-  before EDI 1.0.6). For the union use
-  \code{set_testing_type("lik_ratio_bartlett_approx_design_conservative")}
-  and \code{compute_asymp_confidence_interval()}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountPoisson$compute_lik_ratio_bartlett_approx_confidence_interval(
-  alpha = 0.05,
-  B = 99
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{B}}{Number of Monte-Carlo replicates used for the Bartlett factor.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountPoisson-compute_lik_ratio_bartlett_approx_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountPoisson-compute_lik_ratio_bartlett_approx_two_sided_pval}{}}}
-\subsection{\code{InferenceCountPoisson$compute_lik_ratio_bartlett_approx_two_sided_pval()}}{
-  Approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio
-  p-value: the model-only test, not combined with the design-based
-  jackknife-Wald p-value (v1.0.6-TODO-380). For the larger of the two use
-  \code{set_testing_type("lik_ratio_bartlett_approx_design_conservative")}
-  and \code{compute_asymp_two_sided_pval()}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountPoisson$compute_lik_ratio_bartlett_approx_two_sided_pval(
-  delta = 0,
-  B = 99
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-      \item{\code{B}}{Number of Monte-Carlo replicates used for the Bartlett factor.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountPoisson-compute_lik_ratio_bartlett_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountPoisson-compute_lik_ratio_bartlett_confidence_interval}{}}}
-\subsection{\code{InferenceCountPoisson$compute_lik_ratio_bartlett_confidence_interval()}}{
-  Best-available Bartlett-corrected likelihood-ratio confidence
-  interval (the approximate correction for this class): model-only, like
-  \code{compute_lik_ratio_bartlett_approx_confidence_interval()}
-  (v1.0.6-TODO-380).
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountPoisson$compute_lik_ratio_bartlett_confidence_interval(
-  alpha = 0.05,
-  B = 99
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{B}}{Number of Monte-Carlo replicates when the approximate correction is used.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountPoisson-compute_lik_ratio_bartlett_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountPoisson-compute_lik_ratio_bartlett_two_sided_pval}{}}}
-\subsection{\code{InferenceCountPoisson$compute_lik_ratio_bartlett_two_sided_pval()}}{
-  Best-available Bartlett-corrected likelihood-ratio p-value:
-  model-only, like \code{compute_lik_ratio_bartlett_approx_two_sided_pval()}
-  (v1.0.6-TODO-380).
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountPoisson$compute_lik_ratio_bartlett_two_sided_pval(
-  delta = 0,
-  B = 99
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-      \item{\code{B}}{Number of Monte-Carlo replicates when the approximate correction is used.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountPoisson-compute_gradient_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountPoisson-compute_gradient_confidence_interval}{}}}
-\subsection{\code{InferenceCountPoisson$compute_gradient_confidence_interval()}}{
-  Gradient-test confidence interval for \eqn{\beta_T} (a
-  score-test variant using the observed rather than expected
-  information), unioned with the design-based jackknife-Wald interval;
-  see \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for
-  the combination rule.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountPoisson$compute_gradient_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountPoisson-compute_gradient_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountPoisson-compute_gradient_two_sided_pval}{}}}
-\subsection{\code{InferenceCountPoisson$compute_gradient_two_sided_pval()}}{
-  Gradient test of \eqn{H_0: \beta_T = \code{delta}}, taking
-  the max with the design-based jackknife-Wald p-value; see
-  \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
-  combination rule.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountPoisson$compute_gradient_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountPoisson-compute_lik_ratio_bootstrap_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountPoisson-compute_lik_ratio_bootstrap_two_sided_pval}{}}}
-\subsection{\code{InferenceCountPoisson$compute_lik_ratio_bootstrap_two_sided_pval()}}{
-  Parametric-likelihood-bootstrap-calibrated likelihood-ratio
-  test of \eqn{H_0: \beta_T = \code{delta}} (simulating new Poisson
-  responses from the null-constrained fit to calibrate the LR statistic's
-  null distribution), taking the max with the design-based jackknife-Wald
-  p-value; see \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}}
-  for the combination rule.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountPoisson$compute_lik_ratio_bootstrap_two_sided_pval(
-  delta = 0,
-  B = 199,
-  show_progress = FALSE,
-  min_number_usable_samples = 5L,
-  max_attempts_per_replicate = 2L
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-      \item{\code{B}}{Number of bootstrap replicates. Default 199. The smallest
-attainable bootstrap p-value is \eqn{2 / (B + 1)}.}
-      \item{\code{show_progress}}{Whether to show progress.}
-      \item{\code{min_number_usable_samples}}{Minimum usable bootstrap samples.}
-      \item{\code{max_attempts_per_replicate}}{Maximum attempts per replicate.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountPoisson-compute_lik_ratio_bootstrap_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountPoisson-compute_lik_ratio_bootstrap_confidence_interval}{}}}
-\subsection{\code{InferenceCountPoisson$compute_lik_ratio_bootstrap_confidence_interval()}}{
-  Parametric-likelihood-bootstrap-calibrated likelihood-ratio
-  confidence interval for \eqn{\beta_T} (test inversion using the
-  bootstrap-calibrated null distribution), unioned with the design-based
-  jackknife-Wald interval; see
-  \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
-  combination rule.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountPoisson$compute_lik_ratio_bootstrap_confidence_interval(
-  alpha = 0.05,
-  B = 199,
-  show_progress = FALSE,
-  min_number_usable_samples = 5L,
-  max_attempts_per_replicate = 2L,
-  root_tolerance = NULL,
-  max_root_iterations = 8L
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{B}}{Number of bootstrap replicates. Default 199. The smallest
-attainable bootstrap p-value is \eqn{2 / (B + 1)}, so \code{B} must be
-at least \eqn{2/\alpha - 1} (39 for \code{alpha = 0.05}); smaller
-values error.}
-      \item{\code{show_progress}}{Whether to show progress.}
-      \item{\code{min_number_usable_samples}}{Minimum usable bootstrap samples.}
-      \item{\code{max_attempts_per_replicate}}{Maximum attempts per replicate.}
-      \item{\code{root_tolerance}}{Root tolerance.}
-      \item{\code{max_root_iterations}}{Maximum root iterations.}
-    }
-    \if{html}{\out{</div>}}
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar: the conditional log rate ratio
+  \eqn{\hat\beta_T} by default, or the g-computation marginal rate difference or log rate ratio
+  when the call's \code{estimand} argument selects a marginal estimand. \code{NA_real_} when the model
+  cannot be fit. The value is cached on the object.
   }
 }
 
@@ -827,6 +486,11 @@ values error.}
       \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
   }
 }
 

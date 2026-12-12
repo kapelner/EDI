@@ -1,4 +1,4 @@
-# v1.0.6-TODO-134: InferencePropGCompMeanDiff (and the incidence G-computation RD/RR classes,
+# v1.0.6-TODO-88: InferencePropGCompMeanDiff (and the incidence G-computation RD/RR classes,
 # same cause) left cached_values$s_beta_hat_T unset, so the studentized nonparametric bootstrap
 # (replicate and original SEs) and the studentized Bayesian bootstrap were NA on every design.
 # The weighted refit (compute_estimate_with_bootstrap_weights) also returned no SE.
@@ -65,14 +65,14 @@ test_that("studentized nonparametric and Bayesian bootstrap intervals and p-valu
 		info = paste(cs$cls, kind)
 		mk = function() get(cs$cls)$new(gcomp_studentized_design(cs$rt, kind))
 		set.seed(2)
-		ci = mk()$compute_bootstrap_confidence_interval(B = 61, type = "studentized", show_progress = FALSE)
+		ci = mk()$compute_ci(procedure = edi_bootstrap(B = 61, type = "studentized"), control = edi_control(show_progress = FALSE))
 		expect_true(all(is.finite(ci)) && ci[1] < ci[2], info = info)
 		set.seed(2)
-		expect_true(is.finite(mk()$compute_bootstrap_two_sided_pval(B = 61, type = "studentized", show_progress = FALSE)), info = info)
+		expect_true(is.finite(mk()$compute_pval(procedure = edi_bootstrap(B = 61, type = "studentized"), control = edi_control(show_progress = FALSE))), info = info)
 		set.seed(2)
-		ci = mk()$compute_bayesian_bootstrap_confidence_interval(B = 61, type = "studentized", show_progress = FALSE)
+		ci = mk()$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 61, type = "studentized"), control = edi_control(show_progress = FALSE))
 		expect_true(all(is.finite(ci)) && ci[1] < ci[2], info = info)
 		set.seed(2)
-		expect_true(is.finite(mk()$compute_bayesian_bootstrap_two_sided_pval(B = 61, type = "studentized", show_progress = FALSE)), info = info)
+		expect_true(is.finite(mk()$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 61, type = "studentized"), control = edi_control(show_progress = FALSE))), info = info)
 	}
 })

@@ -7,68 +7,7 @@
 IncidenceLogBinomialLikelihoodSource
 }
 \description{
-Initialize inference for the log-link binomial risk-ratio
-  model \eqn{\log P(Y_i = 1) = \beta_0 + \beta_T W_i + X_i^\top \gamma};
-  see \code{\link[EDI:InferenceIncidLogBinomial]{InferenceIncidLogBinomial}}
-  for the model form. Does not fit the model; the fit is deferred to the
-  first call to \code{compute_estimate()} or a method that requires it.
-
-Refits the log-binomial model with subject/block-level weights
-  applied to the fitting log-likelihood (Bayesian-bootstrap or
-  nonparametric-bootstrap draw weights, expanded to row level via
-  \code{private$expand_subject_or_block_weights_to_row_weights()}) via
-  \code{\link{fast_log_binomial_regression_weighted_cpp}}, and returns the
-  reweighted log-risk-ratio estimate \eqn{\hat\beta_T^{(w)}}. Uses the same
-  QR column-dropping hardening and fit-reasonableness check as
-  \code{compute_estimate()}; a hardened-but-still-unreasonable fit is
-  cached as nonestimable and returns \code{NA}.
-
-Asymptotic confidence interval for \eqn{\beta_T} under the
-  current testing type. For \code{testing_type = "wald"} this is the Wald
-  interval, EXCEPT when the full-data MLE is on the boundary of the
-  parameter space (some fitted probability \eqn{\exp(X\hat\beta) = 1}):
-  the inverse Fisher information is then too small and the interval too
-  narrow, so \code{NA} bounds are returned with a classed warning
-  \code{edi_wald_mle_boundary_unavailable} pointing to the
-  likelihood-ratio interval (v1.0.5 TODO-179). Other testing types are
-  unchanged.
-
-Asymptotic two-sided p-value for \eqn{H_0: \beta_T =
-  \delta} under the current testing type. For \code{testing_type =
-  "wald"} this is \code{NA} (with the
-  \code{edi_wald_mle_boundary_unavailable} warning) when the full-data MLE
-  is on the \eqn{\exp(X\beta) \le 1} boundary; see
-  \code{compute_asymp_confidence_interval()}.
-
-Wald confidence interval for \eqn{\beta_T}; \code{NA}
-  bounds (with the \code{edi_wald_mle_boundary_unavailable} warning)
-  when the full-data MLE is on the \eqn{\exp(X\beta) \le 1} boundary.
-  Use \code{compute_lik_ratio_confidence_interval()} there.
-
-Wald two-sided p-value for \eqn{H_0: \beta_T = \delta};
-  \code{NA} (with the \code{edi_wald_mle_boundary_unavailable} warning)
-  when the full-data MLE is on the \eqn{\exp(X\beta) \le 1} boundary.
-
-Score confidence interval for \eqn{\beta_T} by test inversion
-  of the score test (find the set of \code{delta} not rejected at level
-  \code{alpha}); see \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}
-  for the shared inversion contract. If the underlying root-finding
-  fails or degenerates, returns \code{NA} bounds and records a score
-  procedure failure; the Wald estimate, standard error and
-  \code{is_nonestimable()} are kept (unless the Wald fit itself is
-  unusable).
-
-Gradient confidence interval for \eqn{\beta_T} by test
-  inversion of the gradient test; see
-  \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}} for the shared
-  inversion contract. If gradient inversion gives no usable interval
-  (e.g. the gradient test is undefined at a null fit on the
-  \eqn{\exp(X\beta) \le 1} boundary), the likelihood-ratio interval is
-  returned instead, with a warning of class
-  \code{edi_lik_ci_lik_ratio_fallback}. If that also fails or
-  degenerates, returns \code{NA} bounds and records a gradient procedure
-  failure; the Wald estimate, standard error and \code{is_nonestimable()}
-  are kept (unless the Wald fit itself is unusable).
+Log-binomial likelihood component source
 }
 \details{
 Source list for the \code{IncidenceLogBinomialLikelihood} component composed by \code{InferenceIncidLogBinomial}.

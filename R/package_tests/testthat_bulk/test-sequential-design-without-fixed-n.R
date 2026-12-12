@@ -1,4 +1,4 @@
-# v1.0.6-TODO-76, v1.0.6-TODO-77, v1.0.6-TODO-78: a sequential design built with n = NULL (no
+# v1.0.6-TODO-38, v1.0.6-TODO-39, v1.0.6-TODO-40: a sequential design built with n = NULL (no
 # planned sample size) must run end to end.
 #  - TODO-76: KK14 / KK21 / KK21stepwise crashed ("missing value where TRUE/FALSE needed") once the
 #    model matrix existed, because the t_0_pct burn-in compared t with t_0_pct * NULL. With n = NULL
@@ -78,7 +78,7 @@ test_that("an n = NULL sequential design is analyzable once every enrolled subje
 		InferenceAllSimpleAverageDiff$new(des_open)$compute_estimate(),
 		InferenceAllSimpleAverageDiff$new(des_fixed)$compute_estimate()
 	)
-	expect_true(is.finite(InferenceContinOLS$new(des_open)$compute_asymp_two_sided_pval()))
+	expect_true(is.finite(InferenceContinOLS$new(des_open)$compute_pval(procedure = edi_wald())))
 })
 
 test_that("a Bernoulli design with n = NULL bootstraps", {
@@ -89,7 +89,7 @@ test_that("a Bernoulli design with n = NULL bootstraps", {
 	des = DesignSeqOneByOneBernoulli$new(response_type = "continuous", verbose = FALSE)
 	enroll_seq(des, data.frame(x1 = rnorm(n)))
 	for (i in seq_len(n)) des$add_one_subject_response(i, rnorm(1))
-	ci = InferenceAllSimpleAverageDiff$new(des)$compute_bootstrap_confidence_interval(B = 101, type = "percentile")
+	ci = InferenceAllSimpleAverageDiff$new(des)$compute_ci(procedure = edi_bootstrap(B = 101, type = "percentile"))
 	expect_true(all(is.finite(ci)))
 })
 

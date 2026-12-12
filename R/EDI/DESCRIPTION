@@ -93,6 +93,8 @@ Suggests:
     ompr.roi,
     ROI.plugin.glpk,
     clubSandwich,
+    dfadjust,
+    merDeriv,
     sandwich,
     withr
 VignetteBuilder: knitr
@@ -183,8 +185,7 @@ Collate:
     'inference_ext_sequential_mc_pval.R'
     'inference_all_abstract_rand.R'
     'inference_all_abstract.R'
-    'inference_all_abstract_KK_passthrough_compound.R'
-    'inference_all_abstract_quantile_rand_ci.R'
+    'helper_kk_stacked_linear.R'
     'inference_all_KK_mean_diff_IVWC.R'
     'inference_all_KK_quantile_regr_ivwc_abstract.R'
     'inference_all_KK_quantile_regr_one_lik_abstract.R'
@@ -312,6 +313,19 @@ Collate:
     'local_machine_tuning_persistence.R'
     'local_machine_tuning_correctness.R'
     'local_machine_tuning.R'
+    'unified_api_schema.R'
+    'unified_api_estimand.R'
+    'unified_api_class_support.R'
+    'unified_api_registry.R'
+    'unified_api_result.R'
+    'unified_api_verbs.R'
+    'unified_api_family_wald_asymp.R'
+    'unified_api_family_bootstrap.R'
+    'unified_api_family_randomization.R'
+    'unified_api_family_exact_jackknife.R'
+    'unified_api_family_estimate.R'
+    'unified_api_defunct_table.R'
+    'unified_api_defunct.R'
     'zzz.R'
 URL: https://github.com/kapelner/EDI,
     https://kapelner.github.io/EDI/,

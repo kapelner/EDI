@@ -5,7 +5,9 @@
 \title{Comprehensive-test slow-path registry}
 \format{
 A named list. `exact_operations` contains keys of the form
-  `response_type||InferenceClass||operation`, optionally suffixed with
+  `response_type||InferenceClass||operation` (`operation` is the harness's
+  procedure label, `<verb>[:<family>[:<arg>=<value>,...]]`, e.g.
+  `compute_ci:bootstrap:type=studentized`; v1.1.0-TODO-299), optionally suffixed with
   `||model_formula` (e.g. `||~1`) to restrict the entry to that one
   formula -- an operation with no formula suffix is skipped for every
   formula, matching the pre-2026-09-08 behavior. `model_formula` is
@@ -35,7 +37,7 @@ combinations when its `methods` argument is left at the default `NULL`.
 Supplying `methods` explicitly opts into the requested paths even when they
 appear in this registry. Because of that coupling, an `exact_operations`
 entry must never name the base `compute_estimate` operation itself (only a
-CI/p-value sub-method, e.g. `compute_rand_two_sided_pval`) -- doing so
+CI/p-value procedure label, e.g. `compute_pval:randomization`) -- doing so
 doesn't just skip one slow sub-computation, it silently drops the whole
 class from `run_all_inference()`'s default output (found 2026-08-26: a
 pre-existing `"survival||InferenceSurvivalCoxPHRegr||compute_estimate"`

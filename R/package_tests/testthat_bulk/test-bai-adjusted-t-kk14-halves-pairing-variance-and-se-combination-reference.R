@@ -91,5 +91,5 @@ test_that("fewer than two pairs give an empty halves frame", {
 
 test_that("the asymptotic p-value is 2 * pnorm(-|estimate / SE|)", {
 	g <- mk()
-	expect_equal(g$inf$compute_asymp_two_sided_pval(), 2 * pnorm(-abs(g$inf$compute_estimate() / g$p$cached_values$s_beta_hat_T)), tolerance = 1e-12)
+	expect_equal(edi_result_strip(g$inf$compute_pval(procedure = edi_wald())), 2 * pnorm(-abs(g$inf$compute_estimate() / g$p$cached_values$s_beta_hat_T)), tolerance = 1e-12)
 })

@@ -1,6 +1,6 @@
-# v1.0.6-TODO-135: a jackknife with very few deletion units (e.g. leave-one-block-out on a
+# v1.0.6-TODO-89: a jackknife with very few deletion units (e.g. leave-one-block-out on a
 # 2-stratum design) returned a finite but meaningless SE with no warning (SE 0.0176 vs a Wald
-# SE of 0.0316, p ~ 4.6e-16 in the v1.0.6-TODO-127 repro). With G units the jackknife variance
+# SE of 0.0316, p ~ 4.6e-16 in the v1.0.6-TODO-81 repro). With G units the jackknife variance
 # has G - 1 df and the jackknife-Wald p-value / CI use the normal reference, so
 # compute_jackknife_summary() now returns NA with an edi_procedure_na_warning (reason
 # "jackknife_too_few_deletion_units") when G < EDI_JACKKNIFE_MIN_DELETION_UNITS (5). At or
@@ -28,7 +28,7 @@ fx_jk_few_units_cluster = function(n_clusters){
 	des
 }
 
-# Runs expr with the minimum-units threshold set to `value` (2 = the pre-v1.0.6-TODO-135 rule).
+# Runs expr with the minimum-units threshold set to `value` (2 = the pre-v1.0.6-TODO-89 rule).
 with_jk_min_units = function(value, expr){
 	ns = asNamespace("EDI")
 	old = get("EDI_JACKKNIFE_MIN_DELETION_UNITS", envir = ns)
@@ -44,11 +44,11 @@ with_jk_min_units = function(value, expr){
 
 jk_outputs = function(inf, unit = "auto"){
 	suppressWarnings(list(
-		est = inf$compute_jackknife_estimate(unit = unit),
-		bias = inf$compute_jackknife_bias_estimate(unit = unit),
-		se = inf$compute_jackknife_std_error(unit = unit),
-		pval = inf$compute_jackknife_wald_two_sided_pval(unit = unit),
-		ci = unname(inf$compute_jackknife_wald_confidence_interval(unit = unit))
+		est = edi_result_strip(inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife(unit = unit))),
+		bias = estimated_bias(inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife(unit = unit))),
+		se = edi_result_strip(inf$compute_se(procedure = edi_jackknife(unit = unit))),
+		pval = edi_result_strip(inf$compute_pval(procedure = edi_wald(se = edi_jackknife(unit = unit)))),
+		ci = unname(edi_result_strip(inf$compute_ci(procedure = edi_wald(se = edi_jackknife(unit = unit)))))
 	))
 }
 
@@ -61,38 +61,38 @@ for (G in 2:4) local({
 	test_that(paste0("leave-one-block-out with ", G, " blocks: every jackknife output is NA and warns with the reason"), {
 		inf = InferenceAllSimpleAverageDiff$new(fx_jk_few_units_blocking(G), verbose = FALSE)
 		inf$num_cores = 1L
-		# v1.0.6-TODO-4 (5bdb9dfb): the automatic unit on DesignFixedBlocking is now one subject
+		# v1.0.6-TODO-1 (5bdb9dfb): the automatic unit on DesignFixedBlocking is now one subject
 		# within its stratum, so leave-one-block-out is asked for explicitly.
 		p = inf$.__enclos_env__$private
-		wald_ci = inf$compute_asymp_confidence_interval()
-		jack = inf$approximate_jackknife_distribution_beta_hat_T(unit = "block")
+		wald_ci = edi_result_strip(inf$compute_ci(procedure = edi_wald()))
+		jack = resampled_draws(inf$compute_se(procedure = edi_jackknife(unit = "block")))
 		expect_length(jack, G)
 		expect_true(all(is.finite(jack)))
-		expect_warning(se <- inf$compute_jackknife_std_error(unit = "block"), "jackknife_too_few_deletion_units",
+		expect_warning(se <- inf$compute_se(procedure = edi_jackknife(unit = "block")), "jackknife_too_few_deletion_units",
 			class = "edi_procedure_na_warning")
 		expect_true(is.na(se))
-		expect_warning(est <- inf$compute_jackknife_estimate(unit = "block"), "only [0-9]+ deletion units",
+		expect_warning(est <- inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife(unit = "block")), "only [0-9]+ deletion units",
 			class = "edi_procedure_na_warning")
 		expect_true(is.na(est))
-		expect_warning(b <- inf$compute_jackknife_bias_estimate(unit = "block"), "jackknife_too_few_deletion_units",
+		expect_warning(b <- estimated_bias(inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife(unit = "block"))), "jackknife_too_few_deletion_units",
 			class = "edi_procedure_na_warning")
 		expect_true(is.na(b))
-		expect_warning(pv <- inf$compute_jackknife_wald_two_sided_pval(unit = "block"), "jackknife_too_few_deletion_units",
+		expect_warning(pv <- inf$compute_pval(procedure = edi_wald(se = edi_jackknife(unit = "block"))), "jackknife_too_few_deletion_units",
 			class = "edi_procedure_na_warning")
 		expect_true(is.na(pv))
-		expect_warning(ci <- inf$compute_jackknife_wald_confidence_interval(unit = "block"), "jackknife_too_few_deletion_units",
+		expect_warning(ci <- edi_result_strip(inf$compute_ci(procedure = edi_wald(se = edi_jackknife(unit = "block")))), "jackknife_too_few_deletion_units",
 			class = "edi_procedure_na_warning")
 		expect_true(all(is.na(ci)))
 		rec = p$cached_values$jackknife_n_deletion_units
 		expect_identical(rec[c("n", "unit")], list(n = G, unit = "block"))
-		expect_null(rec$df)  # set only for the stratified units (v1.0.6-TODO-4)
+		expect_null(rec$df)  # set only for the stratified units (v1.0.6-TODO-1)
 		# The model-based Wald state is untouched.
-		expect_identical(inf$compute_asymp_confidence_interval(), wald_ci)
+		expect_identical(edi_result_strip(inf$compute_ci(procedure = edi_wald())), wald_ci)
 		expect_true(all(is.finite(wald_ci)))
 	})
 })
 
-test_that("the v1.0.6-TODO-127 case (2 strata, OLS) is NA with a warning instead of a meaningless SE", {
+test_that("the v1.0.6-TODO-81 case (2 strata, OLS) is NA with a warning instead of a meaningless SE", {
 	set.seed(1)
 	n = 40L
 	X = data.frame(x = rnorm(n), s = factor(rep(c("a", "b"), each = n / 2)))
@@ -104,21 +104,21 @@ test_that("the v1.0.6-TODO-127 case (2 strata, OLS) is NA with a warning instead
 	inf = InferenceContinOLS$new(des, verbose = FALSE)
 	inf$num_cores = 1L
 	# Before the guard this was finite (0.776 here) and came with no warning.
-	old_se = with_jk_min_units(2L, InferenceContinOLS$new(des, verbose = FALSE)$compute_jackknife_std_error(unit = "block"))
+	old_se = with_jk_min_units(2L, edi_result_strip(InferenceContinOLS$new(des, verbose = FALSE)$compute_se(procedure = edi_jackknife(unit = "block"))))
 	expect_true(is.finite(old_se))
-	expect_warning(se <- inf$compute_jackknife_std_error(unit = "block"), "jackknife_too_few_deletion_units",
+	expect_warning(se <- inf$compute_se(procedure = edi_jackknife(unit = "block")), "jackknife_too_few_deletion_units",
 		class = "edi_procedure_na_warning")
 	expect_true(is.na(se))
 })
 
 test_that("cluster jackknife: 4 clusters is NA with a warning, 5 clusters is finite", {
 	inf4 = InferenceAllSimpleAverageDiff$new(fx_jk_few_units_cluster(4L), verbose = FALSE)
-	expect_length(inf4$approximate_jackknife_distribution_beta_hat_T(unit = "cluster"), 4L)
-	expect_warning(se4 <- inf4$compute_jackknife_std_error(unit = "cluster"), "unit = \"cluster\"",
+	expect_length(resampled_draws(inf4$compute_se(procedure = edi_jackknife(unit = "cluster"))), 4L)
+	expect_warning(se4 <- inf4$compute_se(procedure = edi_jackknife(unit = "cluster")), "unit = \"cluster\"",
 		class = "edi_procedure_na_warning")
 	expect_true(is.na(se4))
 	inf5 = InferenceAllSimpleAverageDiff$new(fx_jk_few_units_cluster(5L), verbose = FALSE)
-	expect_silent(se5 <- inf5$compute_jackknife_std_error(unit = "cluster"))
+	expect_silent(se5 <- inf5$compute_se(procedure = edi_jackknife(unit = "cluster")))
 	expect_true(is.finite(se5) && se5 > 0)
 })
 
@@ -140,16 +140,16 @@ test_that("at or above the threshold every jackknife output is identical to the 
 		with_jk_min_units(2L, jk_outputs(InferenceContinOLS$new(des, verbose = FALSE))))
 })
 
-# Owner decision 2026-11-18 (follow-up to v1.0.6-TODO-135): BCa is gated too. Its acceleration
-# is a skewness estimated from the G jackknife replicates (identically 0 at G = 2) and the
-# bootstrap resamples only those G units, so below EDI_JACKKNIFE_MIN_DELETION_UNITS the BCa CI
+# Owner decision 2026-11-18 (follow-up to v1.0.6-TODO-89): BCa is gated too. Its acceleration
+# is a skewness estimated from the G jackknife replicates (identically 0 at G = 2).
+# Below EDI_JACKKNIFE_MIN_DELETION_UNITS the BCa CI
 # and p-value (plain and Bayesian) are NA with exactly one edi_procedure_na_warning.
 bca_outputs = function(des, bayes = FALSE, seed = 11L, block_unit = FALSE){
 	run_one = function(f){
 		inf = InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
 		inf$num_cores = 1L
 		if (block_unit) {
-			# v1.0.6-TODO-4 (5bdb9dfb): the automatic jackknife unit on DesignFixedBlocking is now
+			# v1.0.6-TODO-1 (5bdb9dfb): the automatic jackknife unit on DesignFixedBlocking is now
 			# one subject within its stratum; pin it to the whole block, the few-units case.
 			p = inf$.__enclos_env__$private
 			unlockBinding("resolve_jackknife_unit", p)
@@ -165,20 +165,18 @@ bca_outputs = function(des, bayes = FALSE, seed = 11L, block_unit = FALSE){
 	}
 	if (bayes) {
 		list(
-			ci = run_one(function(inf) inf$compute_bayesian_bootstrap_confidence_interval(B = 201, type = "bca",
-				show_progress = FALSE, weighting_unit_type = "resample_blocks")),
-			pval = run_one(function(inf) inf$compute_bayesian_bootstrap_two_sided_pval(B = 201, type = "bca",
-				show_progress = FALSE, weighting_unit_type = "resample_blocks"))
+			ci = run_one(function(inf) edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 201, type = "bca", resample = "resample_blocks"), control = edi_control(show_progress = FALSE)))),
+			pval = run_one(function(inf) edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 201, type = "bca", resample = "resample_blocks"), control = edi_control(show_progress = FALSE))))
 		)
 	} else {
 		list(
-			ci = run_one(function(inf) inf$compute_bootstrap_confidence_interval(B = 201, type = "bca", show_progress = FALSE)),
-			pval = run_one(function(inf) inf$compute_bootstrap_two_sided_pval(B = 201, type = "bca", show_progress = FALSE))
+			ci = run_one(function(inf) edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 201, type = "bca"), control = edi_control(show_progress = FALSE)))),
+			pval = run_one(function(inf) edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 201, type = "bca"), control = edi_control(show_progress = FALSE))))
 		)
 	}
 }
 
-# v1.0.6-TODO-4 (5bdb9dfb): plain BCa on DesignFixedBlocking now takes its acceleration from
+# v1.0.6-TODO-1 (5bdb9dfb): plain BCa on DesignFixedBlocking now takes its acceleration from
 # one-subject-within-stratum deletions (n units), so the plain path pins the unit to the block
 # (bca_outputs(block_unit = TRUE)); the Bayesian path still weights whole blocks.
 for (G in 2:4) local({
@@ -196,14 +194,29 @@ for (G in 2:4) local({
 				expect_s3_class(w, "edi_procedure_na_warning")
 				expect_identical(w$reason, reason, info = info)
 				expect_match(conditionMessage(w), paste0("only ", G, " deletion units"), info = info)
+				expect_match(conditionMessage(w), 'type = "percentile"', fixed = TRUE, info = info)
 				# A bootstrap-procedure failure: the model-based Wald state stays valid.
 				expect_false(out[[what]]$inf$is_nonestimable("any"), info = info)
 			}
 		}
 		# The plain-bootstrap message names the jackknife unit.
 		expect_match(conditionMessage(bca_outputs(des, block_unit = TRUE)$ci$warnings[[1L]]), "unit = \"block\"", fixed = TRUE)
-		# On the blocking design itself plain BCa now has n = 40 deletion units and is not gated.
-		expect_true(all(is.finite(bca_outputs(des)$ci$val)))
+		plain = bca_outputs(des)
+		if (G == 2L) {
+			for (entry in plain) {
+				expect_true(all(is.na(entry$val)))
+				expect_length(entry$warnings, 1L)
+				expect_s3_class(entry$warnings[[1L]], "edi_procedure_na_warning")
+				expect_identical(entry$warnings[[1L]]$reason, "bootstrap_bca_two_block_acceleration_unvalidated")
+				expect_match(conditionMessage(entry$warnings[[1L]]), 'type = "percentile"', fixed = TRUE)
+			}
+			inf = plain$ci$inf
+			percentile = edi_bootstrap(B = 201, type = "percentile")
+			expect_true(all(is.finite(edi_result_strip(inf$compute_ci(procedure = percentile)))))
+			expect_true(is.finite(edi_result_strip(inf$compute_pval(procedure = percentile))))
+		} else {
+			expect_true(all(is.finite(plain$ci$val)))
+		}
 	})
 })
 
@@ -219,7 +232,7 @@ test_that("BCa at or above the threshold is identical to the pre-guard rule (pla
 		}
 	}
 	# Under the pre-guard rule 2 blocks gave a finite BCa interval (acceleration exactly 0).
-	old2 = with_jk_min_units(2L, bca_outputs(fx_jk_few_units_blocking(2L)))
+	old2 = with_jk_min_units(2L, bca_outputs(fx_jk_few_units_blocking(2L), block_unit = TRUE))
 	expect_true(all(is.finite(old2$ci$val)))
 	expect_length(old2$ci$warnings, 0L)
 })

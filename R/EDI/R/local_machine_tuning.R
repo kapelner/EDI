@@ -1,11 +1,12 @@
+# \code{local_machine_optimization.md} TODO-5. Orchestrates the four
+# per-axis tuners in \code{local_machine_tuning_axes.R} over the harness in
+# \code{local_machine_tuning_harness.R}, drives the same rolling-update
+# screen progress bar as \code{InferenceSuite$run_all_inference()}, builds
+# setter-shaped policy diffs, persists them (\code{local_machine_tuning_persistence.R}),
+# applies them in-session, and returns a printable result object.
+#
 #' \code{tune_EDI_for_this_machine()}: the user-facing assembly
 #'
-#' \code{local_machine_optimization.md} TODO-5. Orchestrates the four
-#' per-axis tuners in \code{local_machine_tuning_axes.R} over the harness in
-#' \code{local_machine_tuning_harness.R}, drives the same rolling-update
-#' screen progress bar as \code{InferenceSuite$run_all_inference()}, builds
-#' setter-shaped policy diffs, persists them (\code{local_machine_tuning_persistence.R}),
-#' applies them in-session, and returns a printable result object.
 #'
 #' @keywords internal
 #' @noRd
@@ -137,7 +138,7 @@ edi_tuning_machine_load = function() {
 	}, error = function(e) NA_real_, warning = function(w) NA_real_)
 }
 
-#' Does the machine look too busy for a trustworthy tuning run? (TODO-7)
+#' Does the machine look too busy for a trustworthy tuning run?
 #'
 #' Two independent signals, either of which trips the guard: (1) the
 #' 1-minute load average exceeds \code{load_ratio_threshold} x logical

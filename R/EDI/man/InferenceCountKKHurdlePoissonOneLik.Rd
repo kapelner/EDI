@@ -3,18 +3,6 @@
 \name{InferenceCountKKHurdlePoissonOneLik}
 \alias{InferenceCountKKHurdlePoissonOneLik}
 \title{KK Hurdle-Poisson Combined-Likelihood Inference for Count Responses}
-\value{
-When \code{debug = FALSE} (default), a numeric vector of length \code{r}. When
-  \code{debug = TRUE}, a list with: \code{values}, \code{errors} (list of character
-  vectors, one per iteration), \code{warnings} (list of character vectors, one per
-  iteration), \code{num_errors}, \code{num_warnings},
-  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
-  \code{prop_illegal_values}.
-
-A single logical.
-
-Randomization p-value.
-}
 \description{
 Fits a two-part hurdle-Poisson model to a KK matching-on-the-fly count
 design by maximizing a single combined likelihood over the matched pairs
@@ -22,25 +10,6 @@ and reservoir subjects jointly, rather than fitting matched and reservoir
 submodels separately and combining them afterward (contrast with the
 inverse-variance-weighted-combination sibling,
 \code{\link[EDI:InferenceCountKKHurdlePoissonIVWC]{InferenceCountKKHurdlePoissonIVWC}}).
-
-Computes the randomization distribution of the treatment effect estimate under the sharp null.
-
-Whether \code{compute_rand_two_sided_pval()} is actually
-  usable on this instance right now -- \code{FALSE} exactly when it
-  would \code{stop()}: an \code{incidence}-response instance with no
-  custom randomization statistic and a design not eligible for
-  design-randomization-based incidence inference (see
-  \code{private$should_use_design_randomization_for_incidence()}).
-  \code{TRUE} for every other case, including every non-incidence
-  response type. Public, self-contained (only reads already-set
-  instance state, no side effects), so \code{InferenceSuite} can
-  check this before attempting the sentinel instead of relying on
-  the \code{stop()} being silently swallowed into a \code{pval = NA}
-  "ok" row -- the single source of truth for both this check and
-  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
-  never drift apart.
-
-Computes a randomization-based p-value.
 }
 \details{
 \strong{Model.} For subject \eqn{i} with count response \eqn{Y_i \ge 0}, a
@@ -60,30 +29,30 @@ structure rather than treating all subjects as exchangeable.
 
 \strong{Likelihood tier.} \code{likelihood_tier = "full"}: Wald, score,
 likelihood-ratio, and gradient testing types are all available (see
-\code{get_testing_type()}). Because a hurdle-Poisson combined likelihood
+\code{get_supported_values("asymp", "test")}). Because a hurdle-Poisson combined likelihood
 does not by itself encode the KK design's finite-sample matched-pair
 randomization distribution, the score/likelihood-ratio/gradient
 confidence intervals and p-values are computed twice — once from this
 class's design-aware asymptotic variance (the same Wald-type calculation
-used by \code{compute_wald_confidence_interval()}) and once from the
+used by \code{compute_ci(procedure = edi_wald())}) and once from the
 generic likelihood-based calculation inherited from
 \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}} — and the wider
 interval / larger p-value of the two is returned (see
 \code{.conservative_kk_onelik_ci()}/\code{.conservative_kk_onelik_pval()}),
 so the model-based test is never anti-conservative relative to the design.
 The Bartlett-corrected likelihood-ratio test
-(\code{set_testing_type("lik_ratio_bartlett_approx")}) is not combined this
+(\code{edi_asymp(test = "lik_ratio_bartlett_approx")}) is not combined this
 way: it is the model-only Bartlett-corrected test, so its interval can be
 narrower than the design-conservative \code{"lik_ratio"} one. Its
 design-conservative version is a separate testing type,
-\code{set_testing_type("lik_ratio_bartlett_approx_design_conservative")}: the
+\code{edi_asymp(test = "lik_ratio_bartlett_approx_design_conservative")}: the
 larger of the model-only Bartlett p-value and the design Wald p-value, and the
-union of the two intervals (v1.0.6-TODO-380).
+union of the two intervals.
 When the model-based standard error is unavailable or non-finite (e.g. a
 boundary/separation fit) the Wald confidence interval and p-value are
 \code{NA}, with the reason recorded and an \code{edi_wald_unavailable_warning};
 no other procedure is substituted. Call
-\code{compute_bootstrap_confidence_interval()} for a bootstrap interval.
+\code{compute_ci(procedure = edi_bootstrap())} for a bootstrap interval.
 
 \strong{Assumptions.} Independence across matched pairs and reservoir
 subjects conditional on covariates; correct specification of the
@@ -104,8 +73,48 @@ positive matched count equals 1 and every reservoir count there is 0, the treatm
 maximum likelihood estimate, giving \code{NA} (reason
 \code{"kk_hurdle_count_mle_not_finite"}) with one warning of class
 \code{edi_hurdle_count_mle_not_finite_warning}. Randomization and bootstrap
-refits apply the same rules to their own data (v1.0.6-TODO-195).
+refits apply the same rules to their own data.
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+every term containing \eqn{W} removed, on the design's pairs, each reservoir
+unit its own group). The null fit does not depend on the assignment, so it
+serves every redraw and each redraw is a dot product; the test is exact under
+the sharp null of no effect. Opt-in (the default statistic is unchanged).
+At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) = \mathrm{round}(Y_i(0) e^{\delta})}
+(DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts: the null fit is refit on the
+imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units). This null is
+\strong{approximate}: rounding is not invertible and zero counts never move under a multiplicative shift, so
+with many zeros it is a poor model of a rate change. Transformed responses are refused.
+Here the null fit is the class's count likelihood with \eqn{\beta_T = 0}
+(the zero-truncated Poisson GLMM on the positive matched counts plus Poisson
+reservoir rows; the hurdle part does not enter the reported estimand):
+\eqn{r_i} is a positive matched count's posterior-mean truncated-Poisson
+score, a reservoir unit's Poisson residual, and 0 for a matched zero.
+The null fit is computed in C++ (the package's own kernels, never
+glmmTMB / geepack) and polished to a stationary point; when it is not
+available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
+Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+approximate for KK21stepwise exactly as the default statistic is). On a KK21
+replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+\code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+matching cutoff's own random draws, never on the assignment, so scores built on
+the observed pairs serve every replayed assignment (the replays' own pairings are
+ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+replay designs are refused (their weights regress on \code{w}, so their pairs
+depend on the assignment).
+
+\strong{Score CI: refused.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} raises
+\code{edi_unsupported_procedure_error} (reason \code{rand_score_ci_hurdle_not_supported}): under the rounded log
+shift the count-part score interval undercovered (0.917 at moderate means) and often ran to the search radius on
+zero-heavy data (DECISION-v1.1.0-TODO-300v). The score p-value is still offered; for an interval use the default
+randomization statistic or another procedure.
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the
@@ -131,16 +140,49 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 replicates per cell. Each entry is the median (and range) over the 8 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceCountKKHurdlePoissonOneLik")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.048 (0.039 to 0.061) \tab 0.052 (0.043 to 0.058) \tab - \tab - \cr
+\code{wald} \tab 0.038 (0.025 to 0.058) \tab 0.048 (0.039 to 0.053) \tab 0.962 (0.942 to 0.975) \tab 0.952 (0.947 to 0.961) \cr
+\code{score} \tab 0.037 (0.025 to 0.058) \tab 0.048 (0.039 to 0.053) \tab 0.962 (0.942 to 0.975) \tab 0.952 (0.947 to 0.961) \cr
+\code{lik_ratio} \tab 0.036 (0.025 to 0.058) \tab 0.048 (0.039 to 0.053) \tab 0.963 (0.942 to 0.975) \tab 0.952 (0.947 to 0.961) \cr
+\code{gradient} \tab 0.037 (0.025 to 0.058) \tab 0.048 (0.039 to 0.053) \tab 0.962 (0.942 to 0.975) \tab 0.952 (0.947 to 0.961)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
 regular parametric model, and the cited works establish it for that case only. EDI has not
 derived it for this class.
 
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
+
 The procedure list is by declared capability; an object can still report a procedure
-(for example a Bartlett correction) as unavailable through \code{get_supported_testing_types()}.
+(for example a Bartlett correction) as unavailable through \code{get_supported_values("asymp", "test")}.
 }
 
+\examples{
+\donttest{
+seq_des = DesignSeqOneByOneKK14$new(n = 20, response_type = 'count')
+for (i in 1:20) {
+  seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+}
+seq_des$add_all_subject_responses(rpois(20, 2))
+inf = InferenceCountKKHurdlePoissonOneLik$new(seq_des)
+inf$compute_estimate()
+}
+}
 \references{
 Mullahy, J. (1986). "Specification and Testing of Some Modified Count
 Data Models." \emph{Journal of Econometrics}, 33(3), 341-365.
@@ -189,26 +231,26 @@ Analogous Python API for hurdle/zero-truncated count models:
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-InferenceCountKKHurdlePoissonOneLik-approximate_randomization_distribution_beta_hat_T}{\code{InferenceCountKKHurdlePoissonOneLik$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceCountKKHurdlePoissonOneLik-supports_rand_pval_for_incidence}{\code{InferenceCountKKHurdlePoissonOneLik$supports_rand_pval_for_incidence()}}
-    \item \href{#method-InferenceCountKKHurdlePoissonOneLik-compute_rand_two_sided_pval}{\code{InferenceCountKKHurdlePoissonOneLik$compute_rand_two_sided_pval()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonOneLik-initialize}{\code{InferenceCountKKHurdlePoissonOneLik$new()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonOneLik-compute_estimate}{\code{InferenceCountKKHurdlePoissonOneLik$compute_estimate()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonOneLik-compute_estimate_with_bootstrap_weights}{\code{InferenceCountKKHurdlePoissonOneLik$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceCountKKHurdlePoissonOneLik-clone}{\code{InferenceCountKKHurdlePoissonOneLik$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -216,117 +258,163 @@ Analogous Python API for hurdle/zero-truncated count models:
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-initialize'><code>Inference$initialize()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsympLik</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_source_used'><code>InferenceAsympLik$get_information_source_used()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_diagnostics()</code></a></li>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_estimate_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_estimate_diagnostics()</code></a></li>
+</ul>
 </details>}}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonOneLik-approximate_randomization_distribution_beta_hat_T"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonOneLik-approximate_randomization_distribution_beta_hat_T}{}}}
-\subsection{\code{InferenceCountKKHurdlePoissonOneLik$approximate_randomization_distribution_beta_hat_T()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountKKHurdlePoissonOneLik$approximate_randomization_distribution_beta_hat_T(
-  r = 501,
-  delta = 0,
-  transform_responses = "none",
-  show_progress = TRUE,
-  permutations = NULL,
-  debug = FALSE,
-  zero_one_logit_clamp = .Machine$double.eps
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{r}}{Number of randomization vectors. Default 501.}
-      \item{\code{r}}{Number of randomization vectors.}
-      \item{\code{delta}}{The null difference. Default 0.}
-      \item{\code{delta}}{Null difference.}
-      \item{\code{transform_responses}}{Type of transformation. Default "none".}
-      \item{\code{transform_responses}}{Transformation.}
-      \item{\code{show_progress}}{Show progress bar. Default TRUE.}
-      \item{\code{show_progress}}{Show progress.}
-      \item{\code{permutations}}{Pre-computed permutations. Default NULL.}
-      \item{\code{permutations}}{Pre-computed permutations.}
-      \item{\code{debug}}{If \code{TRUE}, return a list with the distribution values and
-per-iteration diagnostics including error messages, warning messages, counts of each,
-and summary proportions for iterations with errors, warnings, and illegal (non-finite)
-values. Runs serially. Default \code{FALSE}.}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonOneLik-supports_rand_pval_for_incidence"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonOneLik-supports_rand_pval_for_incidence}{}}}
 \subsection{\code{InferenceCountKKHurdlePoissonOneLik$supports_rand_pval_for_incidence()}}{
+  Whether \code{compute_pval(procedure = edi_randomization())} is actually
+  usable on this instance right now -- \code{FALSE} exactly when it
+  would \code{stop()}: an \code{incidence}-response instance with no
+  custom randomization statistic and a design not eligible for
+  design-randomization-based incidence inference (see
+  \code{private$should_use_design_randomization_for_incidence()}).
+  \code{TRUE} for every other case, including every non-incidence
+  response type. Public, self-contained (only reads already-set
+  instance state, no side effects), so \code{InferenceSuite} can
+  check this before attempting the sentinel instead of relying on
+  the \code{stop()} being silently swallowed into a \code{pval = NA}
+  "ok" row -- the single source of truth for both this check and
+  the randomization procedure's own guard, so the two can
+  never drift apart.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceCountKKHurdlePoissonOneLik$supports_rand_pval_for_incidence()}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A single logical: \code{FALSE} exactly when \code{compute_pval(procedure = edi_randomization())} would raise
+  an error for this instance (an incidence response on a design with no randomization basis
+  for incidence inference and no custom randomization statistic), \code{TRUE} otherwise.
+  Always \code{TRUE} for a non-incidence response.
+  }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonOneLik-compute_rand_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonOneLik-compute_rand_two_sided_pval}{}}}
-\subsection{\code{InferenceCountKKHurdlePoissonOneLik$compute_rand_two_sided_pval()}}{
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonOneLik-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonOneLik-initialize}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonOneLik$new()}}{
+  Initialize KK hurdle-Poisson one-likelihood inference for
+  count responses and prepare the combined matched/reservoir likelihood.
+  See \code{\link[EDI:InferenceCountKKHurdlePoissonOneLik]{InferenceCountKKHurdlePoissonOneLik}}
+  and \code{\link[EDI:InferenceParamBootstrap]{InferenceParamBootstrap}}
+  for related likelihood and bootstrap methods.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountKKHurdlePoissonOneLik$compute_rand_two_sided_pval(
-  r = 501,
-  delta = 0,
-  transform_responses = "none",
-  na.rm = TRUE,
-  show_progress = TRUE,
-  permutations = NULL,
-  zero_one_logit_clamp = .Machine$double.eps,
-  alternative = "two.sided"
+    \preformatted{InferenceCountKKHurdlePoissonOneLik$new(
+  des_obj,
+  model_formula = NULL,
+  use_rcpp = TRUE,
+  optimization_alg = NULL,
+  verbose = FALSE,
+  smart_cold_start_default = NULL
 )}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{r}}{Number of randomization vectors. Default 501.}
-      \item{\code{r}}{Number of randomization vectors.}
-      \item{\code{delta}}{The null difference. Default 0.}
-      \item{\code{delta}}{Null difference.}
-      \item{\code{transform_responses}}{Type of transformation. Default "none".}
-      \item{\code{transform_responses}}{Transformation.}
-      \item{\code{na.rm}}{Remove NAs.}
-      \item{\code{show_progress}}{Show progress bar. Default TRUE.}
-      \item{\code{show_progress}}{Show progress.}
-      \item{\code{permutations}}{Pre-computed permutations. Default NULL.}
-      \item{\code{permutations}}{Pre-computed permutations.}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
-      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}; use
-\code{"greater"} for a non-negative, one-tailed-by-construction statistic.
-The observed allocation counts as one of the \eqn{B} finite draws: two-sided is
-\eqn{\min(1, 2(1 + \min(b_{\ge}, b_{\le}))/(1 + B))}{min(1, 2 (1 + min(b_ge, b_le)) / (1 + B))}
-(doubled smaller tail, smallest value \eqn{2/(B + 1)}); \code{"greater"} is
-\eqn{(1 + b_{\ge})/(1 + B)}{(1 + b_ge) / (1 + B)} (smallest \eqn{1/(B + 1)}), where
-\eqn{b_{\ge}}{b_ge} and \eqn{b_{\le}}{b_le} count the draws at least as large / as
-small as the observed statistic. This exact Monte Carlo p-value (Phipson and Smyth
-2010) has size at most \eqn{\alpha} and is never 0; the realized allocation is never
-counted twice (a seeded design's replay of it is skipped, a full enumeration's copy
-removed); see
-\code{InferenceRand$compute_rand_two_sided_pval()}.}
+      \item{\code{des_obj}}{A completed \code{Design} object with count responses.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment.}
+      \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), use our internal Rcpp
+implementations where available. If \code{FALSE}, use \pkg{glmmTMB}.}
+      \item{\code{optimization_alg}}{Optimization algorithm.}
+      \item{\code{verbose}}{A flag indicating whether messages should be displayed.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A new object of this class.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonOneLik-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonOneLik-compute_estimate}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonOneLik$compute_estimate()}}{
+  Compute the one-likelihood hurdle-Poisson treatment-effect
+  estimate by fitting the combined count likelihood and caching the
+  treatment log-rate coefficient for related p-value and interval methods.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountKKHurdlePoissonOneLik$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If \code{TRUE}, skip standard-error calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment log-rate coefficient \eqn{\hat\beta_T} from the combined hurdle-Poisson likelihood, a numeric scalar, or \code{NA_real_} when the fit fails;
+  cached on the object for the other inference methods.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonOneLik-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonOneLik-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonOneLik$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the combined hurdle-Poisson estimate under
+  Bayesian-bootstrap weights.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountKKHurdlePoissonOneLik$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Subject-, block-, cluster-, or matched-set
+bootstrap weights.}
+      \item{\code{estimate_only}}{If \code{TRUE}, compute only the weighted point
+estimate.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
   }
 }
 

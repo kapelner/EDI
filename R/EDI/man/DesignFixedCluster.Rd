@@ -42,9 +42,9 @@ freedom (G - 1 if that cannot be computed) on this design. A user
 (\code{edi_cluster_col_in_model_formula_warning}), because treatment is
 collinear with the cluster indicators. Other regression-based inference classes still treat subjects as
 independent in their Wald/score/LR standard errors; for those use randomization
-(\code{compute_rand_*}), the cluster-resampling bootstrap
-(\code{compute_bootstrap_*}), or the cluster jackknife
-(\code{compute_jackknife_wald_*(unit = "cluster")}).
+(\code{edi_randomization()}), the cluster-resampling bootstrap
+(\code{edi_bootstrap()}), or the cluster jackknife
+(\code{edi_wald(se = edi_jackknife(unit = "cluster"))}).
 
 \strong{Interim warning.} Until per-class cluster-robust variances exist, such a
 class emits one warning per inference object and procedure family (Wald; or
@@ -84,13 +84,13 @@ Middleton, J. A., and Aronow, P. M. (2015). "Unbiased estimation of the
 }
 \if{html}{\out{<details><summary>+ inherited public methods from DesignFixed</summary>
 <ul>
-  <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-add_all_subject_responses'><code>DesignFixed$add_all_subject_responses()</code></a></li>
   <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-add_all_subjects_to_experiment'><code>DesignFixed$add_all_subjects_to_experiment()</code></a></li>
   <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-assign_w_to_all_subjects'><code>DesignFixed$assign_w_to_all_subjects()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from Design</summary>
 <ul>
+  <li><a href='../../EDI/html/Design.html#method-Design-add_all_subject_responses'><code>Design$add_all_subject_responses()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-add_one_subject_response'><code>Design$add_one_subject_response()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-any_censoring'><code>Design$any_censoring()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-applicable_inference_class_names'><code>Design$applicable_inference_class_names()</code></a></li>

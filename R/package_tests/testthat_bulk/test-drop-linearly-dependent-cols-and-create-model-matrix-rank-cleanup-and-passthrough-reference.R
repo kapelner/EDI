@@ -39,9 +39,12 @@ test_that("kept columns span the same space as the input (rank preserved) on ran
 	}
 })
 
-test_that("a zero column or a numerically negligible column counts as dependent", {
+test_that("a zero column counts as dependent; a small-magnitude independent column does not", {
 	expect_identical(D(cbind(z = 0, a = a))$js, 2L)
-	expect_identical(D(cbind(x = 1:5, x2 = (1:5) * 2, tiny = 1e-9 * c(1, -1, 2, -2, 3)))$js, 1L)
+	# v1.0.7-TODO-52: the rank test is scale-invariant (as lm()'s per-column qr() is), so a column
+	# is judged by its direction, not its units. `tiny` is independent of `x`; it used to be dropped
+	# only because its entries are ~1e-9, which also dropped real covariates at large offsets.
+	expect_identical(D(cbind(x = 1:5, x2 = (1:5) * 2, tiny = 1e-9 * c(1, -1, 2, -2, 3)))$js, c(1L, 3L))
 })
 
 test_that("non-numeric, non-finite, and empty inputs pass through untouched", {

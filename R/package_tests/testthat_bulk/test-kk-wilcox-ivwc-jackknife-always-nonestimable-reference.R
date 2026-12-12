@@ -30,39 +30,7 @@ test_that("jackknife_always_nonestimable() is TRUE for the KK Wilcox IVWC class"
 
 # TODO-116: unsupported-procedure stubs signal a classed `edi_unsupported_procedure` warning, return NA, record
 # cached_values$unsupported_procedure_reason, and leave is_nonestimable() and the Wald caches untouched.
-unsup <- function(expr) { val <- NULL; expect_warning(val <- expr, class = "edi_unsupported_procedure"); val }
-unsup_reason <- function(inf) inf$.__enclos_env__$private$cached_values$unsupported_procedure_reason
 
-test_that("KK Wilcox IVWC jackknife methods return NA, warn, and record the class-specific 'kk_'-prefixed reason without touching primary state", {
-	reason <- "kk_wilcox_hl_jackknife_not_supported"
-
-	f <- kk_wilcox_fx(seed = 2L)
-	expect_true(is.na(unsup(f$inf$compute_jackknife_estimate())))
-	expect_false(f$inf$is_nonestimable("any"))
-	expect_identical(unsup_reason(f$inf), reason)
-
-	g <- kk_wilcox_fx(seed = 3L)
-	expect_true(is.na(unsup(g$inf$compute_jackknife_bias_estimate())))
-	expect_false(g$inf$is_nonestimable("any"))
-	expect_identical(unsup_reason(g$inf), reason)
-
-	for (m in list(function(i) i$compute_jackknife_std_error(), function(i) i$compute_jackknife_wald_two_sided_pval(0.1))) {
-		h <- kk_wilcox_fx(seed = 4L)
-		expect_true(is.na(unsup(m(h$inf))))
-		expect_false(h$inf$is_nonestimable("se"))
-		expect_false(h$inf$is_nonestimable("estimate"))
-		expect_identical(unsup_reason(h$inf), reason)
-	}
-
-	k <- kk_wilcox_fx(seed = 5L)
-	ci <- unsup(k$inf$compute_jackknife_wald_confidence_interval(0.1))
-	expect_length(ci, 2L)
-	expect_true(all(is.na(ci)))
-	expect_false(k$inf$is_nonestimable("se"))
-
-	# the unit argument is accepted and ignored, same contract as the simple-Wilcox sibling
-	expect_true(is.na(unsup(kk_wilcox_fx(seed = 6L)$inf$compute_jackknife_estimate(unit = "observation"))))
-})
 
 test_that("KK Wilcox fast randomization accepts the dispatcher's double permutation matrices", {
 	f <- kk_wilcox_fx(n = 20L, seed = 7L)
@@ -89,4 +57,30 @@ test_that("KK Wilcox fast randomization accepts the dispatcher's double permutat
 	expect_length(got_double, 2L)
 	expect_true(all(is.finite(got_double)))
 	expect_equal(got_double, got_integer, tolerance = 1e-10)
+})
+
+# Owner ruling 2026-12-03: the inference registry declares this procedure unsupported for the class, so it is not
+# advertised and every call raises an error of class edi_unsupported_procedure_error carrying the reason (it used
+# to warn and return NA). The fit's estimate and state are left alone.
+expect_unsupported_error <- function(expr, reason) {
+	err <- tryCatch(expr, error = function(e) e)
+	expect_s3_class(err, "edi_unsupported_procedure_error")
+	if (inherits(err, "edi_unsupported_procedure_error")) expect_identical(err$reason, reason)
+	invisible(err)
+}
+
+test_that("every jackknife method raises the registry's classed error (kk_wilcox_hl_jackknife_not_supported) and leaves the fit alone", {
+	inf <- kk_wilcox_fx(seed = 2L)$inf
+	est <- suppressWarnings(inf$compute_estimate())
+	expect_false(inf$supports("jackknife"))
+	# v1.1.0-TODO-299 Phase 4: the five removed compute_jackknife_*() methods are reached through their verb calls
+	jackknife_calls <- list(
+		estimate = function() inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife()),
+		bias_estimate = function() estimated_bias(inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())),
+		std_error = function() inf$compute_se(procedure = edi_jackknife()),
+		wald_two_sided_pval = function() inf$compute_pval(procedure = edi_wald(se = edi_jackknife())),
+		wald_confidence_interval = function() inf$compute_ci(procedure = edi_wald(se = edi_jackknife()))
+	)
+	for (call in jackknife_calls) expect_unsupported_error(call(), "kk_wilcox_hl_jackknife_not_supported")
+	expect_identical(suppressWarnings(inf$compute_estimate()), est)
 })

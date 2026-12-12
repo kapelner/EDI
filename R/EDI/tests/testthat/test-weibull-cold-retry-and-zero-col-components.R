@@ -35,7 +35,7 @@ test_that("InferenceSurvivalWeibullRegr: covariate-free randomization p-value is
 		ref = InferenceSurvivalWeibullRegr$new(des, verbose = FALSE)$compute_estimate()
 		expect_true(is.finite(ref))
 		inf = InferenceSurvivalWeibullRegr$new(des, verbose = FALSE)
-		p = suppressWarnings(inf$compute_rand_two_sided_pval(r = 21, show_progress = FALSE))
+		p = suppressWarnings(inf$compute_pval(procedure = edi_randomization(r = 21), control = edi_control(show_progress = FALSE)))
 		expect_true(is.finite(p) && p > 0 && p <= 1, info = paste("constant_col", cc))
 		# the warm start left by the randomization refits sits at the optimum; the
 		# estimate afterwards must still converge and equal the fresh-object estimate
@@ -58,7 +58,7 @@ test_that("zero-column designs (default and ~1 formula) work for hurdle / zero-i
 				est = tryCatch(inf$compute_estimate(), error = function(e) e)
 				expect_false(inherits(est, "error"), info = paste(sp[[2]], cc, deparse(fm)))
 				expect_true(is.numeric(est) && is.finite(est), info = paste(sp[[2]], cc, deparse(fm)))
-				p = suppressWarnings(inf$compute_rand_two_sided_pval(r = 11, show_progress = FALSE))
+				p = suppressWarnings(inf$compute_pval(procedure = edi_randomization(r = 11), control = edi_control(show_progress = FALSE)))
 				expect_true(is.finite(p), info = paste(sp[[2]], "rand", cc, deparse(fm)))
 			}
 		}

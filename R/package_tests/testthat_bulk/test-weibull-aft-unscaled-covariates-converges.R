@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-163: fast_weibull_regression_cpp did not converge on covariates
+# v1.0.6-TODO-112: fast_weibull_regression_cpp did not converge on covariates
 # left on their raw scale (age in years, lymph-node counts) next to an
 # intercept -- both L-BFGS and Newton-Raphson hit maxit with a gradient norm in
 # the tens, and InferenceSurvivalWeibullRegr then dropped covariates
@@ -128,7 +128,7 @@ test_that("InferenceSurvivalWeibullRegr keeps every colon covariate and matches 
 
 	inf = expect_no_warning(InferenceSurvivalWeibullRegr$new(des), class = "edi_covariate_dropped_warning")
 	est = expect_no_warning(inf$compute_estimate(), class = "edi_covariate_dropped_warning")
-	ci = inf$compute_asymp_confidence_interval(0.05)
+	ci = inf$compute_ci(alpha = 0.05, procedure = edi_wald())
 
 	X = inf$.__enclos_env__$private$build_design_matrix()
 	expect_equal(ncol(X), 2L + ncol(dat$Z))

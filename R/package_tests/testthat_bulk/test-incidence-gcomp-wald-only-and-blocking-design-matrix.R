@@ -20,9 +20,9 @@ test_that("gcomp RD / RR: likelihood_tier 'none', Wald-only testing types, no LR
 		cls <- gcomp_classes[[nm]]
 		expect_identical(get_inference_class_metadata(cls$classname)$likelihood_tier, "none", info = nm)
 		inf <- cls$new(des, verbose = FALSE)
-		expect_identical(inf$get_supported_testing_types(), "wald", info = nm)
-		expect_length(grep("lik_ratio|score|gradient", names(inf), value = TRUE), 0L)
-		expect_true(is.finite(inf$compute_asymp_two_sided_pval()), info = nm)
+		expect_identical(edi_test_removed_method(inf, "get_supported_testing_types")(), "wald", info = nm)
+		expect_length(grep("lik_ratio|score|gradient", edi_test_procedure_method_names(inf), value = TRUE), 0L)
+		expect_true(is.finite(inf$compute_pval(procedure = edi_wald())), info = nm)
 	}
 })
 
@@ -45,6 +45,6 @@ test_that("gcomp RD / RR on DesignFixedBlocking(m = ...): no block columns in th
 		expect_identical(colnames(p$build_design_matrix()), c("(Intercept)", "treatment", "x1", "x2"), info = nm)
 		# the jackknife deletes within blocks (stratified), not plain observations
 		expect_identical(p$resolve_jackknife_unit("auto"), "observation_within_block", info = nm)
-		expect_true(all(is.finite(inf$compute_jackknife_wald_confidence_interval())), info = nm)
+		expect_true(all(is.finite(inf$compute_ci(procedure = edi_wald(se = edi_jackknife())))), info = nm)
 	}
 })

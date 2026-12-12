@@ -39,7 +39,7 @@ test_that("estimate_only and full fits match glm(quasibinomial) with and without
 		expect_equal(f2$priv$cached_values$s_beta_hat_T, unname(sg[2, 2]), tolerance = 1e-4, info = harden)
 		expect_equal(f2$priv$cached_mod$dispersion, summary(g)$dispersion, tolerance = 1e-4, info = harden)
 		z <- unname(coef(g)[2]) / unname(sg[2, 2])
-		expect_equal(f2$inf$compute_asymp_two_sided_pval(), 2 * pnorm(-abs(z)), tolerance = 1e-3, info = harden)
+		expect_equal(edi_result_strip(f2$inf$compute_pval(procedure = edi_wald())), 2 * pnorm(-abs(z)), tolerance = 1e-3, info = harden)
 	}
 })
 

@@ -106,7 +106,7 @@ test_that("benchmark_asymp_two_sided_pval_breakdown agrees with the asymptotic p
 	expect_true(all(c(b$fit_time, b$cache_time, b$pval_math_time) >= 0))
 
 	f2 <- ppo_direct_fixture()
-	expect_equal(b$pval, f2$inf$compute_asymp_two_sided_pval(), tolerance = 1e-10)
+	expect_equal(b$pval, edi_result_strip(f2$inf$compute_pval(procedure = edi_wald())), tolerance = 1e-10)
 	expect_equal(b$beta_hat_T, f2$inf$compute_estimate(), tolerance = 1e-10)
 	# With a nonzero null, the p-value is the two-sided test against that value.
 	bd <- ppo_direct_fixture()$inf$benchmark_asymp_two_sided_pval_breakdown(delta = b$beta_hat_T)

@@ -38,16 +38,7 @@ InferenceExtParamBootstrapEstimate = list(
 	public = list(),
 	private = list(
 		extract_param_bootstrap_estimate_coef = function(fit, j, field = NULL){
-			if (is.null(fit)) return(NA_real_)
-			# `field` pins WHICH coefficient vector j indexes. spec$j indexes the vector of the ANCHOR
-			# fit; a refit can expose several (e.g. adjacent-category logit returns `b` = slopes only
-			# AND `params` = thresholds + slopes), and reading `b[j]` on a refit when j indexes
-			# `params` returned NA (few covariates) or a different covariate's slope (many).
-			coef = if (!is.null(field) && !is.na(field) && !is.null(fit[[field]])) fit[[field]] else fit$b %||% fit$params %||% fit$coefficients
-			coef = suppressWarnings(as.numeric(coef))
-			j = as.integer(j)
-			if (!length(coef) || length(j) != 1L || !is.finite(j) || j < 1L || length(coef) < j) return(NA_real_)
-			coef[j]
+			edi_extract_param_bootstrap_coef(fit, j, field = field)
 		},
 		param_bootstrap_estimate_threshold = function(){
 			candidates = c(
@@ -60,6 +51,7 @@ InferenceExtParamBootstrapEstimate = list(
 			candidates = candidates[is.finite(candidates) & candidates > 0]
 			if (length(candidates)) min(candidates) else EDI_SEPARATION_THRESHOLD
 		},
+		param_bootstrap_estimate_refit_separated = function(spec, boot_spec) FALSE,
 		param_bootstrap_estimate_extreme = function(theta, est = NA_real_, max_abs = private$param_bootstrap_estimate_threshold()){
 			theta = as.numeric(theta)
 			theta = theta[is.finite(theta)]
@@ -159,7 +151,7 @@ InferenceExtParamBootstrapEstimate = list(
 		#
 		# Sets private$active_resampling_operation = "param_boot" for the replicate
 		# loop only and restores the caller's value on exit, so the public callers'
-		# top-level code stays outside the flag (v1.0.6-TODO-207).
+		# top-level code stays outside the flag (v1.0.6-TODO-148).
 		run_param_bootstrap_estimate_replicates = function(spec, full_fit, B, max_attempts_per_replicate, show_progress = FALSE){
 			prev_resampling_operation = private$active_resampling_operation
 			private$active_resampling_operation = "param_boot"
@@ -228,7 +220,8 @@ InferenceExtParamBootstrapEstimate = list(
 						last_result = list(success = FALSE, b = NA_real_, reason = "simulated_refit_failure", attempts = as.integer(attempt))
 						next
 					}
-					if (private$param_bootstrap_estimate_extreme(boot_coef, est = private$extract_param_bootstrap_estimate_coef(full_fit, j, field = coef_field))) {
+					if (private$param_bootstrap_estimate_refit_separated(spec, boot_spec) ||
+						private$param_bootstrap_estimate_extreme(boot_coef, est = private$extract_param_bootstrap_estimate_coef(full_fit, j, field = coef_field))) {
 						last_result = list(success = FALSE, b = NA_real_, reason = "simulated_refit_extreme_estimate", attempts = as.integer(attempt))
 						next
 					}
@@ -248,3 +241,19 @@ InferenceExtParamBootstrapEstimate = list(
 		}
 	)
 )
+
+# Coefficient j of a parametric-bootstrap fit. `field` pins WHICH coefficient vector j
+# indexes. spec$j indexes the vector of the ANCHOR fit; a refit can expose several (e.g.
+# adjacent-category logit returns `b` = slopes only AND `params` = thresholds + slopes), and
+# reading `b[j]` on a refit when j indexes `params` returned NA (few covariates) or a
+# different covariate's slope (many). A namespace function so a class whose kernel stores the
+# coefficient with another orientation can wrap it in its own override (cloglog,
+# v1.0.7-TODO-216) without splicing the mixin's private list.
+edi_extract_param_bootstrap_coef = function(fit, j, field = NULL){
+	if (is.null(fit)) return(NA_real_)
+	coef = if (!is.null(field) && !is.na(field) && !is.null(fit[[field]])) fit[[field]] else fit[["b"]] %||% fit[["params"]] %||% fit[["coefficients"]]
+	coef = suppressWarnings(as.numeric(coef))
+	j = as.integer(j)
+	if (!length(coef) || length(j) != 1L || !is.finite(j) || j < 1L || length(coef) < j) return(NA_real_)
+	coef[j]
+}

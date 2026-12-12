@@ -121,37 +121,6 @@ test_that("Cox bootstrap workers rebuild risk sets when resamples share treatmen
 	}
 })
 
-test_that("Cox slow randomization fits agree across deltas on a reused worker", {
-	reused <- make_cox_cache_fixture()$inf
-	reused$num_cores <- 1L
-	priv <- reused$.__enclos_env__$private
-	w <- priv$w
-	permutations <- list(w_mat = cbind(w, rev(w), w))
-	priv$begin_rand_worker_reuse_session()
-	on.exit(priv$end_rand_worker_reuse_session(), add = TRUE)
-	# A nonzero delta with the additive transform selects the public slow path.
-	reused$approximate_randomization_distribution_beta_hat_T(
-		r = 3L, delta = 0.01, transform_responses = "none",
-		permutations = permutations, show_progress = FALSE
-	)
-	worker <- priv$cached_values$reusable_rand_worker$state$worker_priv
-	expect_false(is.null(worker))
-	got <- reused$approximate_randomization_distribution_beta_hat_T(
-		r = 3L, delta = 0.02, transform_responses = "none",
-		permutations = permutations, show_progress = FALSE
-	)
-	expect_identical(priv$cached_values$reusable_rand_worker$state$worker_priv, worker)
-
-	fresh <- make_cox_cache_fixture()$inf
-	fresh$num_cores <- 1L
-	ref <- fresh$approximate_randomization_distribution_beta_hat_T(
-		r = 3L, delta = 0.02, transform_responses = "none",
-		permutations = permutations, show_progress = FALSE
-	)
-	expect_true(all(is.finite(got)))
-	expect_equal(got, ref, tolerance = 1e-5)
-})
-
 test_that("Cox likelihood-ratio bootstrap agrees with fresh workers across simulated responses", {
 	for (stratified in c(FALSE, TRUE)) {
 		reused <- make_cox_cache_fixture(stratified)$inf
@@ -162,10 +131,12 @@ test_that("Cox likelihood-ratio bootstrap agrees with fresh workers across simul
 		fresh$num_cores <- 1L
 		fresh$.__enclos_env__$private$reusable_bootstrap_worker_enabled <- FALSE
 
-		p_reused <- reused$compute_lik_ratio_bootstrap_two_sided_pval(B = 9L, show_progress = FALSE)
-		p_fresh <- fresh$compute_lik_ratio_bootstrap_two_sided_pval(B = 9L, show_progress = FALSE)
-		diag_reused <- reused$get_last_param_bootstrap_diagnostics()
-		diag_fresh <- fresh$get_last_param_bootstrap_diagnostics()
+		# v1.1.0-TODO-299: the run diagnostics are on the verb result (DECISION-v1.1.0-TODO-299ad (b)).
+		r_reused <- reused$compute_pval(procedure = edi_param_bootstrap(B = 9L), control = edi_control(show_progress = FALSE))
+		r_fresh <- fresh$compute_pval(procedure = edi_param_bootstrap(B = 9L), control = edi_control(show_progress = FALSE))
+		p_reused <- edi_result_strip(r_reused); p_fresh <- edi_result_strip(r_fresh)
+		diag_reused <- attr(r_reused, "diagnostics")$param_bootstrap
+		diag_fresh <- attr(r_fresh, "diagnostics")$param_bootstrap
 		expect_true(isTRUE(diag_reused$used_reusable_worker))
 		expect_false(isTRUE(diag_fresh$used_reusable_worker))
 		expect_gte(diag_reused$n_success, 2L)
@@ -177,4 +148,43 @@ test_that("Cox likelihood-ratio bootstrap agrees with fresh workers across simul
 		)
 		expect_equal(p_reused, p_fresh, tolerance = 1e-8)
 	}
+})
+
+test_that("stratified Cox retries with an all-rows unstratified cache after failed informative-row fits", {
+	f <- make_cox_cache_fixture(stratified = TRUE)
+	priv <- f$priv
+	x <- priv$get_X()
+	priv$dead[x[, "stratum"] == 1] <- 0
+	for (method in c("fit_rcpp_stratified", "fit_rcpp_unstratified")) {
+		unlockBinding(method, priv)
+		priv[[method]] <- function(...) NULL
+	}
+	original_prebuilt <- EDI:::fast_coxph_regression_prebuilt_cpp
+	attempts <- list()
+	testthat::local_mocked_bindings(fast_coxph_regression_prebuilt_cpp = function(data, ...) {
+		attempts[[length(attempts) + 1L]] <<- data
+		if (identical(data, priv$strat_cox_data_cache)) return(list(converged = FALSE))
+		original_prebuilt(data, ...)
+	}, .package = "EDI")
+
+	est <- f$inf$compute_estimate()
+	ctx <- priv$cached_values$likelihood_test_context
+	expect_lt(length(priv$strat_cox_informative_rows_cache), length(priv$y))
+	expect_gte(length(priv$strat_cox_informative_rows_cache), 4L)
+	expect_length(attempts, 2L)
+	expect_false(identical(attempts[[1L]], attempts[[2L]]))
+	expect_false(ctx$stratified)
+	expect_null(ctx$strata)
+	expect_equal(ctx$y, as.numeric(priv$y))
+	expect_equal(ctx$dead, as.numeric(priv$dead))
+	ref <- survival::coxph(survival::Surv(priv$y, priv$dead) ~ priv$w + x[, "x1"], ties = "breslow")
+	expect_equal(est, unname(coef(ref)[1L]), tolerance = 1e-6)
+	expect_equal(ctx$full_neg_loglik, as.numeric(-logLik(ref)), tolerance = 1e-6)
+
+	priv$generate_mod()
+	expect_identical(attempts[[4L]], attempts[[2L]])
+	priv$y <- rev(priv$y)
+	priv$generate_mod()
+	expect_false(identical(attempts[[6L]], attempts[[4L]]))
+	expect_equal(priv$cached_values$likelihood_test_context$y, as.numeric(priv$y))
 })

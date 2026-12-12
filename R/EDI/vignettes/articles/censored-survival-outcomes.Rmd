@@ -70,7 +70,7 @@ table(event_observed = observed)
 inf_rc = InferenceSurvivalCoxPHRegr$new(des_rc, verbose = FALSE)
 inf_rc$num_cores = 1L
 log_hr = inf_rc$compute_estimate()
-ci_rc = inf_rc$compute_lik_ratio_confidence_interval(alpha = 0.05)
+ci_rc = inf_rc$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio"))
 exp(c(hazard_ratio = log_hr, ci_rc))
 ```
 
@@ -115,7 +115,7 @@ intervals as they are. A Weibull accelerated-failure-time model gives a time rat
 inf_wb = InferenceSurvivalWeibullRegr$new(des_ic, verbose = FALSE)
 inf_wb$num_cores = 1L
 exp(c(time_ratio = inf_wb$compute_estimate(),
-      inf_wb$compute_lik_ratio_confidence_interval(alpha = 0.05)))
+      inf_wb$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio"))))
 ```
 
 On interval-censored data, the Cox class switches to the semiparametric
@@ -128,23 +128,23 @@ class to the interval-censored log-rank test of Sun (1996), via
 inf_cox = InferenceSurvivalCoxPHRegr$new(des_ic, verbose = FALSE)
 inf_cox$num_cores = 1L
 exp(c(hazard_ratio = inf_cox$compute_estimate(),
-      inf_cox$compute_asymp_confidence_interval(alpha = 0.05)))
+      inf_cox$compute_ci(alpha = 0.05)))
 
 inf_lr = InferenceSurvivalLogRank$new(des_ic, verbose = FALSE)
 inf_lr$num_cores = 1L
-inf_lr$compute_asymp_two_sided_pval()
+inf_lr$compute_pval()
 inf_lr$set_seed(1)
-inf_lr$compute_rand_two_sided_pval(r = 200, show_progress = FALSE)
+inf_lr$compute_pval(procedure = edi_randomization(r = 200))
 ```
 
 For these Weibull data with shape 1.5, a time ratio of $e^{0.4} \approx 1.49$ is the
 same as a hazard ratio of $e^{-0.4 \times 1.5} \approx 0.55$, so the two models agree.
 The randomization test needs nothing new: it redraws `w` from the design and
 recomputes the interval-censored statistic. A test of a nonzero null time ratio
-$e^{\delta}$ (`delta` in `compute_rand_two_sided_pval()`) rescales the treated
+$e^{\delta}$ (`delta` in `compute_pval(procedure = edi_randomization())`) rescales the treated
 subjects' interval bounds by $e^{\delta}$ as it rescales exact times (a bound of 0 or
 `Inf` stays put), so the Weibull class's randomization confidence interval for the
-time ratio, `inf_wb$compute_rand_confidence_interval()`, works on interval-censored
+time ratio, `inf_wb$compute_ci(procedure = edi_randomization())`, works on interval-censored
 data too.
 
 ### Median and restricted mean survival differences
@@ -161,9 +161,9 @@ inf_km = InferenceSurvivalKMDiff$new(des_ic, verbose = FALSE)
 inf_km$num_cores = 1L
 inf_km$set_seed(1)
 km_est = inf_km$compute_estimate()
-km_ci = inf_km$compute_asymp_confidence_interval(alpha = 0.05)
+km_ci = inf_km$compute_ci(alpha = 0.05)
 inf_km$set_seed(1)
-km_p = inf_km$compute_rand_two_sided_pval(r = 200, show_progress = FALSE)
+km_p = inf_km$compute_pval(procedure = edi_randomization(r = 200))
 c(median_difference = km_est, km_ci, rand_pval = km_p)
 
 # tau = 24 months, the planned follow-up, fixed in the protocol before the data are seen
@@ -171,9 +171,9 @@ inf_rmst = InferenceSurvivalRestrictedMeanDiff$new(des_ic, verbose = FALSE, tau 
 inf_rmst$num_cores = 1L
 inf_rmst$set_seed(1)
 rmst_est = inf_rmst$compute_estimate()
-rmst_ci = inf_rmst$compute_asymp_confidence_interval(alpha = 0.05)
+rmst_ci = inf_rmst$compute_ci(alpha = 0.05, procedure = edi_bootstrap())
 inf_rmst$set_seed(1)
-rmst_p = inf_rmst$compute_rand_two_sided_pval(r = 200, show_progress = FALSE)
+rmst_p = inf_rmst$compute_pval(procedure = edi_randomization(r = 200))
 c(rmst_difference = rmst_est, rmst_ci, rand_pval = rmst_p)
 ```
 
@@ -187,12 +187,14 @@ test rejects at the 5% level. The restricted mean uses the whole curve and is mo
 precise.
 
 Neither class has a closed-form standard error on interval-censored data, so
-`compute_asymp_confidence_interval()` is really a nonparametric bootstrap interval,
-at the bootstrap defaults: B = 501, a percentile interval for the median difference
-and a BCa interval for the restricted mean. It is reproducible after `set_seed()`,
+both intervals above are nonparametric bootstrap intervals, at the bootstrap
+defaults: B = 501, a percentile interval for the median difference (the class's
+default procedure, `edi_asymp(test = "native")`, bootstraps here) and a BCa interval
+for the restricted mean (`edi_bootstrap()`; its Wald default needs a standard error
+it does not have on these data). It is reproducible after `set_seed()`,
 but each call refits the Turnbull NPMLE about a thousand times and takes seconds
 rather than milliseconds. BCa needs B of at least 501; if time matters more than the
-BCa correction, call `compute_bootstrap_confidence_interval(B = 199, type = "percentile")`
+BCa correction, call `compute_ci(procedure = edi_bootstrap(B = 199, type = "percentile"))`
 yourself. Other differences from right-censored data:
 
 - **The Bayesian bootstrap is refused**, with an error, because the Turnbull fit

@@ -14,9 +14,9 @@ test_that("InferenceSurvivalKKWeibullMarginal matches survreg cluster-robust fit
 
 	inf <- InferenceSurvivalKKWeibullMarginal$new(des, verbose = FALSE)
 	est <- inf$compute_estimate()
-	ci <- inf$compute_asymp_confidence_interval()
+	ci <- inf$compute_ci(procedure = edi_wald())
 	se <- as.numeric(ci[2] - est) / qnorm(0.975)
-	pv <- inf$compute_asymp_two_sided_pval()
+	pv <- edi_result_strip(inf$compute_pval(procedure = edi_wald()))
 
 	# reference: identical model fit in R by survreg with the same pair-clusters
 	ipriv <- inf$.__enclos_env__$private
@@ -48,7 +48,7 @@ test_that("InferenceSurvivalKKWeibullMarginal matches survreg with no covariate 
 
 	inf <- InferenceSurvivalKKWeibullMarginal$new(des, model_formula = ~ 1, verbose = FALSE)
 	est <- inf$compute_estimate()
-	ci <- inf$compute_asymp_confidence_interval()
+	ci <- inf$compute_ci(procedure = edi_wald())
 	se <- as.numeric(ci[2] - est) / qnorm(0.975)
 
 	ipriv <- inf$.__enclos_env__$private
@@ -74,7 +74,7 @@ test_that("InferenceSurvivalKKWeibullMarginal randomization inference path retur
 
 	inf <- InferenceSurvivalKKWeibullMarginal$new(des, verbose = FALSE)
 	inf$set_seed(1)
-	pv <- inf$compute_rand_two_sided_pval(r = 101, show_progress = FALSE)
+	pv <- inf$compute_pval(procedure = edi_randomization(r = 101), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pv))
 	expect_true(pv >= 0 && pv <= 1)
 })
@@ -92,7 +92,7 @@ test_that("InferenceSurvivalKKWeibullMarginal reports wald as its only supported
 	add_all_subject_responses_seq(des, y, deads = rep(1L, n))
 
 	inf <- InferenceSurvivalKKWeibullMarginal$new(des, verbose = FALSE)
-	expect_equal(inf$get_supported_testing_types(), "wald")
+	expect_equal(edi_test_removed_method(inf, "get_supported_testing_types")(), "wald")
 	# working-independence AFT + post hoc sandwich SE is not a true likelihood to test against
 	expect_false(inf$.__enclos_env__$private$supports_likelihood_tests())
 })

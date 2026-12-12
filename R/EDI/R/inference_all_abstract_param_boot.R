@@ -1,20 +1,48 @@
-# Procedure names for the parametric-bootstrap NA warnings (v1.0.6-TODO-207).
+# Procedure names for the parametric-bootstrap NA warnings (v1.0.6-TODO-148).
 EDI_PARAM_BOOT_LR_PVAL_PROCEDURE = "parametric-bootstrap likelihood-ratio p-value"
 EDI_PARAM_BOOT_LR_CI_PROCEDURE = "parametric-bootstrap likelihood-ratio confidence interval"
+# The stages a parametric-bootstrap failure is recorded at (edi_record_procedure_failure()).
+EDI_PROCEDURE_FAILURE_STAGES = c("se", "estimate")
+
+# v1.1.0-TODO-299 (plan §4b): the alternative of the parametric-bootstrap p-value being computed,
+# "two.sided" unless compute_pval(alternative = ) set it for the call (private$param_boot_pval_alternative,
+# applied by edi_param_boot_with_alternative()).
+edi_param_boot_alternative = function(private) {
+	alt = private$param_boot_pval_alternative
+	if (is.character(alt) && length(alt) == 1L && alt %in% EDI_UNIFIED_VERB_SCHEMA$alternative$values) alt else "two.sided"
+}
+
+#' Run `fn()` with the parametric-bootstrap p-value's alternative set on the object, restoring it after.
+#' @keywords internal
+#' @noRd
+edi_param_boot_with_alternative = function(private, alternative, fn) {
+	prev = private$param_boot_pval_alternative
+	on.exit(private$param_boot_pval_alternative <- prev, add = TRUE)
+	private$param_boot_pval_alternative = alternative
+	fn()
+}
+
+# The single-tail parametric-bootstrap p-value of a signed statistic (plan §4b): the observed value
+# against the null-simulated ones, (1 + count) / (1 + n) as for randomization. "greater": the upper tail.
+edi_param_boot_one_sided_pval = function(observed, replicates, alternative) {
+	n = length(replicates)
+	count = if (identical(alternative, "greater")) sum(replicates >= observed) else sum(replicates <= observed)
+	min(1, (1 + count) / (1 + n))
+}
 
 # Record a parametric-bootstrap procedure failure and warn that the public method
-# returns NA for it, instead of a silent NA (v1.0.6-TODO-207, the v1.0.6-TODO-113
+# returns NA for it, instead of a silent NA (v1.0.6-TODO-148, the v1.0.6-TODO-67
 # rule). The warning is silent inside a resampling operation (edi_warn_procedure_na()).
 #' @keywords internal
 #' @noRd
-edi_param_boot_record_and_warn_na = function(self, private, procedure, reason, stage = c("se", "estimate"), detail = NULL){
-	stage = match.arg(stage)
+edi_param_boot_record_and_warn_na = function(self, private, procedure, reason, stage = EDI_PROCEDURE_FAILURE_STAGES, detail = NULL){
+	stage = edi_match_registry_choice(stage, EDI_PROCEDURE_FAILURE_STAGES, "stage")
 	edi_record_procedure_failure(self, private, reason, stage)
 	edi_warn_procedure_na(self, private, procedure = procedure, reason = reason, detail = detail)
 }
 
 # Smallest B for which the parametric-bootstrap LR confidence interval at level alpha can
-# reject anything (v1.0.6-TODO-210). compute_lik_ratio_bootstrap_two_sided_pval() returns
+# reject anything (v1.0.6-TODO-151). compute_lik_ratio_bootstrap_two_sided_pval() returns
 # min(1, max(2 / (n + 1), (1 + n_exceed) / (n + 1))) with n <= B usable replicates, so its
 # smallest attainable value is 2 / (B + 1); the interval search needs a p-value <= alpha, so
 # B + 1 >= 2 / alpha, i.e. B >= 2 / alpha - 1 (39 for alpha = 0.05, 199 for alpha = 0.01). The
@@ -26,7 +54,7 @@ edi_lik_ratio_bootstrap_ci_min_B = function(alpha){
 	as.integer(max(1, ceiling(2 / as.numeric(alpha) - 1 - 1e-8)))
 }
 
-# Error up front when B is too small for the LR-bootstrap CI at alpha (v1.0.6-TODO-210).
+# Error up front when B is too small for the LR-bootstrap CI at alpha (v1.0.6-TODO-151).
 #' @keywords internal
 #' @noRd
 edi_assert_lik_ratio_bootstrap_ci_B = function(B, alpha){
@@ -77,10 +105,10 @@ edi_resignal_warnings = function(warnings){
 #' combined-likelihood geometry remain direct children of
 #' \code{InferenceAsympLik} and do not pass through here.
 #'
-#' The only operational user-facing parametric-bootstrap LR methods on this
+#' The only operational user-facing parametric-bootstrap LR entry points on this
 #' surface are
-#' \code{compute_lik_ratio_bootstrap_two_sided_pval(...)} and
-#' \code{compute_lik_ratio_bootstrap_confidence_interval(...)}. Diagnostic
+#' \code{compute_pval(procedure = edi_param_bootstrap())} and
+#' \code{compute_ci(procedure = edi_param_bootstrap())}. Diagnostic
 #' accessors such as \code{get_last_param_bootstrap_diagnostics()} are
 #' supplementary and not alternative execution entry points.
 #'
@@ -99,37 +127,48 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 		get_last_param_bootstrap_diagnostics = function(){
 			private$cached_values$last_param_bootstrap_diagnostics
 		},
-		#' @description Bootstrap-calibrated likelihood-ratio two-sided p-value.
-		#'
-		#' Fits the null model at \code{delta}, simulates \code{B} datasets from
-		#' that fitted null, refits unrestricted and null models on each, and
-		#' returns the empirical tail probability of the observed LR statistic.
-		#' This is the primary user-facing entry point for bootstrap-calibrated
-		#' likelihood-ratio p-values.
-		#'
-		#' This method is available only for classes whose private
-		#' \code{supports_lik_ratio_param_bootstrap()} method returns \code{TRUE}.
-		#' For unsupported classes it errors immediately rather than silently
-		#' falling back to another procedure.
-		#'
-		#' The standard user-facing arguments are \code{delta = 0},
-		#' \code{B = 199}, and \code{show_progress = FALSE}. The remaining
-		#' arguments control replicate-quality thresholds and retry behavior.
-		#'
-		#' Runtime cost is roughly one unrestricted fit plus \code{B} simulated
-		#' unrestricted/null refit pairs, so this is typically much more
-		#' expensive than the asymptotic LR p-value.
-		#'
-		#' @param delta        Null treatment effect. Default 0.
-		#' @param B            Number of bootstrap replicates. Default 199. The
-		#'   smallest attainable p-value is \eqn{2 / (B + 1)}.
-		#' @param show_progress Logical; show a progress bar. Default \code{FALSE}.
-		#' @param min_number_usable_samples Minimum number of usable bootstrap
-		#'   replicates required to return a finite p-value. Default \code{5L}.
-		#' @param max_attempts_per_replicate Maximum number of simulation/refit
-		#'   retries per bootstrap replicate. Default \code{2L}.
-		#' @return A scalar p-value, or \code{NA_real_} if the computation fails.
-		compute_lik_ratio_bootstrap_two_sided_pval = function(delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L){
+
+		#' @description Returns diagnostics from the most recent
+		#' \code{compute_estimate(estimate_type = "param_bootstrap")} run.
+		#' @return A list of diagnostics, or \code{NULL} if no parametric-bootstrap
+		#'   estimate bias correction has been run.
+		get_last_param_bootstrap_estimate_diagnostics = function(){
+			private$cached_values$last_param_bootstrap_estimate_diagnostics
+		}
+	),
+	private = c(InferenceExtBartlettApprox$private, InferenceExtParamBootstrapEstimate$private, list(
+		# @description Bootstrap-calibrated likelihood-ratio two-sided p-value.
+		#
+		# Fits the null model at \code{delta}, simulates \code{B} datasets from
+		# that fitted null, refits unrestricted and null models on each, and
+		# returns the empirical tail probability of the observed LR statistic.
+		# This is the primary user-facing entry point for bootstrap-calibrated
+		# likelihood-ratio p-values.
+		#
+		# This method is available only for classes whose private
+		# \code{supports_lik_ratio_param_bootstrap()} method returns \code{TRUE}.
+		# For unsupported classes it errors immediately rather than silently
+		# falling back to another procedure.
+		#
+		# The standard user-facing arguments are \code{delta = 0},
+		# \code{B = 199}, and \code{show_progress = FALSE}. The remaining
+		# arguments control replicate-quality thresholds and retry behavior.
+		#
+		# Runtime cost is roughly one unrestricted fit plus \code{B} simulated
+		# unrestricted/null refit pairs, so this is typically much more
+		# expensive than the asymptotic LR p-value.
+		#
+		# @param delta        Null treatment effect. Default 0.
+		# @param B            Number of bootstrap replicates. Default 199. The
+		#   smallest attainable p-value is \eqn{2 / (B + 1)}.
+		# @param show_progress Logical; show a progress bar. Default \code{FALSE}.
+		# @param min_number_usable_samples Minimum number of usable bootstrap
+		#   replicates required to return a finite p-value. Default \code{5L}.
+		# @param max_attempts_per_replicate Maximum number of simulation/refit
+		#   retries per bootstrap replicate. Default \code{2L}.
+		# @return A scalar p-value, or \code{NA_real_} if the computation fails.
+		compute_lik_ratio_bootstrap_two_sided_pval_private = function(delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L){
+			edi_estimate_type_gate(self, private, "likelihood", "compute_lik_ratio_bootstrap_two_sided_pval")
 			edi_warn_cluster_independence_once(self, private, "likelihood")
 			if (!isTRUE(private$supports_lik_ratio_param_bootstrap())){
 				stop(
@@ -183,6 +222,11 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 				return(NA_real_)
 			}
 			null_fit = eval_obs$null_fit
+			alternative = edi_param_boot_alternative(private)
+			# v1.1.0-TODO-299 (plan §4b): the signed root r = sign(beta_hat - delta) sqrt(LR).
+			r_obs = edi_signed_root(max(0, lr_obs), edi_likelihood_spec_estimate(spec, as.integer(spec$j), self) - delta)
+			private$cached_values$last_param_bootstrap_statistic = list(statistic = lr_obs, df = 1, signed_root = r_obs,
+				name = "LR", reference = "parametric bootstrap")
 
 			run = private$run_param_bootstrap_replicates(
 				spec = spec,
@@ -236,48 +280,59 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 						"(see get_last_param_bootstrap_diagnostics())."))
 				return(NA_real_)
 			}
+			if (!identical(alternative, "two.sided")) {
+				r_boots = vapply(results, function(res) as.numeric(res$signed_root %||% NA_real_)[1L], numeric(1))
+				r_boots = r_boots[is.finite(lr_boots)]
+				if (!is.finite(r_obs) || anyNA(r_boots)) {
+					edi_param_boot_record_and_warn_na(self, private, EDI_PARAM_BOOT_LR_PVAL_PROCEDURE,
+						"lik_ratio_bootstrap_signed_root_unavailable", "se",
+						detail = "The fits do not expose the tested coefficient, so the signed likelihood-ratio root of a one-sided p-value is unavailable.")
+					return(NA_real_)
+				}
+				return(edi_param_boot_one_sided_pval(r_obs, r_boots, alternative))
+			}
 			n_exceed = sum(finite_lr >= lr_obs)
 			min(1, max(2 / (1 + n_finite), (1 + n_exceed) / (1 + n_finite)))
 		},
-
-		#' @description Bootstrap-calibrated likelihood-ratio confidence interval.
-		#'
-		#' Inverts \code{compute_lik_ratio_bootstrap_two_sided_pval} via a
-		#' bracket-and-bisect search seeded with the Wald interval.  Each p-value
-		#' evaluation costs \code{B} bootstrap refits, so this method is
-		#' substantially more expensive than the p-value alone.
-		#' This is the primary user-facing entry point for bootstrap-calibrated
-		#' likelihood-ratio confidence intervals.
-		#'
-		#' This method is available only for classes whose private
-		#' \code{supports_lik_ratio_param_bootstrap_confidence_interval()} method
-		#' returns \code{TRUE}.
-		#'
-		#' The standard user-facing arguments are \code{B = 199} and
-		#' \code{show_progress = FALSE}. Runtime cost is high because each
-		#' confidence-interval bound requires repeated bootstrap p-value
-		#' evaluations.
-		#'
-		#' @param alpha        Significance level. Default 0.05.
-		#' @param B            Bootstrap replicates per p-value evaluation. Default 199.
-		#'   The smallest attainable bootstrap p-value is \eqn{2 / (B + 1)}, so
-		#'   \code{B} must be at least \eqn{2/\alpha - 1} (39 for
-		#'   \code{alpha = 0.05}, 199 for \code{alpha = 0.01}); smaller values error.
-		#' @param show_progress Logical; show a progress bar. Default \code{FALSE}.
-		#' @param min_number_usable_samples Minimum number of usable bootstrap
-		#'   replicates required within each p-value evaluation. Default
-		#'   \code{5L}.
-		#' @param max_attempts_per_replicate Maximum number of simulation/refit
-		#'   retries per bootstrap replicate. Default \code{2L}.
-		#' @param root_tolerance Effect-scale tolerance for the inversion root.
-		#'   If \code{NULL}, a tolerance proportional to the Wald standard error is
-		#'   used. The bootstrap p-value being inverted is Monte Carlo-discrete, so
-		#'   solving to machine precision is not meaningful.
-		#' @param max_root_iterations Maximum number of bisection iterations per
-		#'   bound during interval inversion. Use \code{0L} to return the first
-		#'   finite outer bracket. Default \code{8L}.
-		#' @return Named two-element numeric vector with the confidence-interval bounds.
-		compute_lik_ratio_bootstrap_confidence_interval = function(alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L, root_tolerance = NULL, max_root_iterations = 8L){
+		# @description Bootstrap-calibrated likelihood-ratio confidence interval.
+		#
+		# Inverts \code{compute_lik_ratio_bootstrap_two_sided_pval} via a
+		# bracket-and-bisect search seeded with the Wald interval.  Each p-value
+		# evaluation costs \code{B} bootstrap refits, so this method is
+		# substantially more expensive than the p-value alone.
+		# This is the primary user-facing entry point for bootstrap-calibrated
+		# likelihood-ratio confidence intervals.
+		#
+		# This method is available only for classes whose private
+		# \code{supports_lik_ratio_param_bootstrap_confidence_interval()} method
+		# returns \code{TRUE}.
+		#
+		# The standard user-facing arguments are \code{B = 199} and
+		# \code{show_progress = FALSE}. Runtime cost is high because each
+		# confidence-interval bound requires repeated bootstrap p-value
+		# evaluations.
+		#
+		# @param alpha        Significance level. Default 0.05.
+		# @param B            Bootstrap replicates per p-value evaluation. Default 199.
+		#   The smallest attainable bootstrap p-value is \eqn{2 / (B + 1)}, so
+		#   \code{B} must be at least \eqn{2/\alpha - 1} (39 for
+		#   \code{alpha = 0.05}, 199 for \code{alpha = 0.01}); smaller values error.
+		# @param show_progress Logical; show a progress bar. Default \code{FALSE}.
+		# @param min_number_usable_samples Minimum number of usable bootstrap
+		#   replicates required within each p-value evaluation. Default
+		#   \code{5L}.
+		# @param max_attempts_per_replicate Maximum number of simulation/refit
+		#   retries per bootstrap replicate. Default \code{2L}.
+		# @param root_tolerance Effect-scale tolerance for the inversion root.
+		#   If \code{NULL}, a tolerance proportional to the Wald standard error is
+		#   used. The bootstrap p-value being inverted is Monte Carlo-discrete, so
+		#   solving to machine precision is not meaningful.
+		# @param max_root_iterations Maximum number of bisection iterations per
+		#   bound during interval inversion. Use \code{0L} to return the first
+		#   finite outer bracket. Default \code{8L}.
+		# @return Named two-element numeric vector with the confidence-interval bounds.
+		compute_lik_ratio_bootstrap_confidence_interval_private = function(alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L, root_tolerance = NULL, max_root_iterations = 8L){
+			edi_estimate_type_gate(self, private, "likelihood", "compute_lik_ratio_bootstrap_confidence_interval")
 			edi_warn_cluster_independence_once(self, private, "likelihood")
 			if (!isTRUE(private$supports_lik_ratio_param_bootstrap_confidence_interval())){
 				stop(
@@ -286,7 +341,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 				)
 			}
 			if (should_run_asserts()){
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				assertCount(B, positive = TRUE)
 				assertCount(min_number_usable_samples, positive = TRUE)
 				assertCount(max_attempts_per_replicate, positive = TRUE)
@@ -296,13 +351,13 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 			edi_assert_lik_ratio_bootstrap_ci_B(B, alpha)
 			edi_clear_procedure_failure(private, "lik_ratio_bootstrap_ci")
 			est = self$compute_estimate()
-			if (!is.finite(est)) return(c(NA_real_, NA_real_))
+			if (!is.finite(est)) return(edi_na_ci(alpha))
 
-			# The p-value warns when it is NA (v1.0.6-TODO-207); the search calls it many
+			# The p-value warns when it is NA (v1.0.6-TODO-148); the search calls it many
 			# times, so its warnings are muffled here and the interval reports its own NA.
 			pval_na_reason = NULL
 			pval_fn = function(d) withCallingHandlers(
-				self$compute_lik_ratio_bootstrap_two_sided_pval(
+				private$compute_lik_ratio_bootstrap_two_sided_pval_private(
 					d,
 					B = B,
 					show_progress = show_progress,
@@ -317,7 +372,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 				}
 			)
 			# Recorded in procedure_failure_reason[["lik_ratio_bootstrap_ci"]] and warned once
-			# (v1.0.6-TODO-210).
+			# (v1.0.6-TODO-151).
 			warn_ci_na = function(reason, detail) edi_param_boot_record_and_warn_na(self, private,
 				EDI_PARAM_BOOT_LR_CI_PROCEDURE, reason, "se", detail = detail)
 
@@ -341,7 +396,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 					"The bootstrap p-value at the estimate itself is NA",
 					if (length(pval_na_reason)) paste0(" (reason: ", pval_na_reason, ")") else "", "."))
 				ci = c(NA_real_, NA_real_)
-				names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+				names(ci) = edi_ci_names(alpha)
 				return(ci)
 			}
 			if (p_est < alpha) {
@@ -353,7 +408,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 					"The bootstrap p-value at the estimate is ", signif(p_est, 3), ", below alpha = ", alpha,
 					"; the likelihood-ratio statistic there is 0, so the bootstrap or null-fit machinery failed."))
 				ci = c(NA_real_, NA_real_)
-				names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+				names(ci) = edi_ci_names(alpha)
 				return(ci)
 			}
 
@@ -364,15 +419,20 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 				if (length(finite_seed_offsets)) 2 * max(finite_seed_offsets) else 0
 			)
 
+			# v1.1.0-TODO-299: how each bound was found, for the verbs' diagnostics (a bound equal to the Wald
+			# bound is the Wald seed whose bootstrap p-value was within Monte Carlo tolerance of alpha, not a fallback).
+			bound_source = c(lower = NA_character_, upper = NA_character_)
 			find_bound = function(direction, seed){
+				side = if (direction < 0) "lower" else "upper"
+				found = function(value, how) { bound_source[[side]] <<- how; value }
 				outer = NA_real_
 				f_outer = NA_real_
 				if (is.finite(seed) && ((direction < 0 && seed < est) || (direction > 0 && seed > est))) {
 					if (abs(seed - est) <= max_radius) {
 						f_seed = pval_fn(seed) - alpha
 						if (is.finite(f_seed)) {
-							if (abs(f_seed) <= 1e-6) return(seed)
-							if (f_seed <= 0 && abs(f_seed) <= pval_mc_tolerance) return(seed)
+							if (abs(f_seed) <= 1e-6) return(found(seed, "wald_seed_pval_at_alpha"))
+							if (f_seed <= 0 && abs(f_seed) <= pval_mc_tolerance) return(found(seed, "wald_seed_within_mc_tolerance"))
 							if (f_seed <= 0) {
 								outer = seed
 								f_outer = f_seed
@@ -387,8 +447,8 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 						if (abs(d - est) > max_radius) break
 						f_d = pval_fn(d) - alpha
 						if (!is.finite(f_d)) next
-						if (abs(f_d) <= 1e-6) return(d)
-						if (f_d <= 0 && abs(f_d) <= pval_mc_tolerance) return(d)
+						if (abs(f_d) <= 1e-6) return(found(d, "expansion_point_pval_at_alpha"))
+						if (f_d <= 0 && abs(f_d) <= pval_mc_tolerance) return(found(d, "expansion_point_within_mc_tolerance"))
 						if (f_d <= 0) {
 							outer = d
 							f_outer = f_d
@@ -401,7 +461,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 
 				f_est = p_est - alpha
 				if (!is.finite(f_est)) return(NA_real_)
-				if (abs(f_est) <= 1e-6) return(est)
+				if (abs(f_est) <= 1e-6) return(found(est, "estimate"))
 
 				lower = min(est, outer)
 				upper = max(est, outer)
@@ -409,16 +469,16 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 				f.upper = if (isTRUE(all.equal(upper, outer))) f_outer else f_est
 				if (!is.finite(f.lower) || !is.finite(f.upper)) return(NA_real_)
 				if (f.lower * f.upper > 0) return(NA_real_)
-				if (max_root_iterations == 0L) return(outer)
+				if (max_root_iterations == 0L) return(found(outer, "outer_bracket"))
 
 				best = (lower + upper) / 2
 				for (iter in seq_len(max_root_iterations)) {
 					mid = (lower + upper) / 2
 					best = mid
-					if (abs(upper - lower) <= root_tolerance) return(mid)
+					if (abs(upper - lower) <= root_tolerance) return(found(mid, "bisection_root_tolerance"))
 					f.mid = pval_fn(mid) - alpha
 					if (!is.finite(f.mid)) next
-					if (abs(f.mid) <= max(1e-6, pval_mc_tolerance)) return(mid)
+					if (abs(f.mid) <= max(1e-6, pval_mc_tolerance)) return(found(mid, "bisection_within_mc_tolerance"))
 					if ((f.mid >= 0 && f.lower >= 0) || (f.mid <= 0 && f.lower <= 0)) {
 						lower = mid
 						f.lower = f.mid
@@ -427,16 +487,18 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 						f.upper = f.mid
 					}
 				}
-				best
+				found(best, "bisection_max_iterations")
 			}
 
 			ci = c(
 				find_bound(direction = -1, seed = lower_seed),
 				find_bound(direction = 1, seed = upper_seed)
 			)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
+			private$cached_values$last_lik_ratio_bootstrap_ci_search = list(bound_source = bound_source,
+				wald_ci = as.numeric(wald_ci)[1:2], pval_mc_tolerance = pval_mc_tolerance)
 			if (!all(is.finite(ci))) {
-				# B too small for alpha errors up front (v1.0.6-TODO-210), so this is a search failure.
+				# B too small for alpha errors up front (v1.0.6-TODO-151), so this is a search failure.
 				warn_ci_na("lik_ratio_bootstrap_ci_bound_not_found", paste0(
 					"No value within the search radius had a bootstrap p-value below alpha = ", alpha,
 					", or the p-values there were NA",
@@ -446,38 +508,36 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 			}
 			ci
 		},
-		#' @description Returns diagnostics from the most recent
-		#' \code{compute_param_bootstrap_estimate()} run.
-		#' @return A list of diagnostics, or \code{NULL} if no parametric-bootstrap
-		#'   estimate bias correction has been run.
-		get_last_param_bootstrap_estimate_diagnostics = function(){
-			private$cached_values$last_param_bootstrap_estimate_diagnostics
-		},
-		#' @description Parametric-bootstrap bias-corrected point estimate.
-		#'
-		#' Simulates \code{B} datasets from the model \emph{at the unrestricted
-		#' fit} (not a null-restricted fit, unlike the LR-bootstrap methods on
-		#' this class), refits each unrestricted, and returns
-		#' \code{2 * theta_hat - mean(theta_hat_star)} -- the standard
-		#' single-level parametric-bootstrap bias correction (Efron & Tibshirani),
-		#' the Monte-Carlo analog of an analytic Cox-Snell (1968) first-order bias
-		#' correction. Reuses the same \code{simulate_under_lik_null()} contract
-		#' every \code{supports_lik_ratio_param_bootstrap() == TRUE} family already
-		#' implements, anchoring the simulation at the unrestricted fit instead of
-		#' a null-restricted one.
-		#'
-		#' This method is available only for classes whose private
-		#' \code{supports_param_bootstrap_estimate()} method returns \code{TRUE}
-		#' (by default, this delegates to \code{supports_lik_ratio_param_bootstrap()}).
-		#'
-		#' @param B            Number of bootstrap replicates. Default 199.
-		#' @param show_progress Logical; show a progress bar. Default \code{FALSE}.
-		#' @param min_number_usable_samples Minimum number of usable bootstrap
-		#'   replicates required to return a finite estimate. Default \code{5L}.
-		#' @param max_attempts_per_replicate Maximum number of simulation/refit
-		#'   retries per bootstrap replicate. Default \code{2L}.
-		#' @return A scalar bias-corrected estimate, or \code{NA_real_} if the computation fails.
-		compute_param_bootstrap_estimate = function(B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L){
+		# @description Parametric-bootstrap bias-corrected point estimate.
+		#
+		# Simulates \code{B} datasets from the model \emph{at the unrestricted
+		# fit} (not a null-restricted fit, unlike the LR-bootstrap methods on
+		# this class), refits each unrestricted, and returns
+		# \code{2 * theta_hat - mean(theta_hat_star)} -- the standard
+		# single-level parametric-bootstrap bias correction (Efron & Tibshirani),
+		# the Monte-Carlo analog of an analytic Cox-Snell (1968) first-order bias
+		# correction. Reuses the same \code{simulate_under_lik_null()} contract
+		# every \code{supports_lik_ratio_param_bootstrap() == TRUE} family already
+		# implements, anchoring the simulation at the unrestricted fit instead of
+		# a null-restricted one.
+		#
+		# This method is available only for classes whose private
+		# \code{supports_param_bootstrap_estimate()} method returns \code{TRUE}
+		# (by default, this delegates to \code{supports_lik_ratio_param_bootstrap()}).
+		#
+		# @param B            Number of bootstrap replicates. Default 199.
+		# @param show_progress Logical; show a progress bar. Default \code{FALSE}.
+		# @param min_number_usable_samples Minimum number of usable bootstrap
+		#   replicates required to return a finite estimate. Default \code{5L}.
+		# @param max_attempts_per_replicate Maximum number of simulation/refit
+		#   retries per bootstrap replicate. Default \code{2L}.
+		# @return A scalar bias-corrected estimate, or \code{NA_real_} if the computation fails.
+		estimate_type_param_bootstrap = function(B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L){
+			# DECISION-v1.1.0-TODO-5b: the correction is built from the raw fit, so it and
+			# its replicate clones run with compute_estimate() raw.
+			prev_force_raw = private$estimate_type_force_raw
+			private$estimate_type_force_raw = TRUE
+			on.exit(private$estimate_type_force_raw <- prev_force_raw, add = TRUE)
 			edi_warn_cluster_independence_once(self, private, "likelihood")
 			if (!isTRUE(private$supports_param_bootstrap_estimate())){
 				stop(
@@ -515,39 +575,40 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 			}
 			theta
 		},
-		#' @description Parametric-bootstrap "basic" (reflected) confidence interval.
-		#'
-		#' Uses the same kind of simulate-at-full_fit replicates as
-		#' \code{compute_param_bootstrap_estimate()} -- run once, not
-		#' re-simulated per candidate null -- and reflects their empirical
-		#' quantiles around the raw estimate:
-		#' \code{CI = [2*theta_hat - q_(1-alpha/2)(theta_star), 2*theta_hat - q_(alpha/2)(theta_star)]}.
-		#' This is the standard "basic" bootstrap interval (Efron & Tibshirani):
-		#' the bias-aware companion to \code{compute_param_bootstrap_estimate()}
-		#' -- unlike a naive percentile interval, it reflects around the same
-		#' point the estimate's own bias correction targets.
-		#'
-		#' Unlike \code{compute_lik_ratio_bootstrap_confidence_interval()}, which
-		#' must re-simulate \code{B} fresh replicates at every candidate null
-		#' value visited during bisection (because that method's replicates are
-		#' anchored at a null-restricted fit that changes with the candidate
-		#' value), this method's replicates are anchored at the single
-		#' unrestricted fit and therefore do not need to be regenerated per
-		#' \code{alpha} or inverted against any particular null -- one batch of
-		#' \code{B} replicates supports the whole interval.
-		#'
-		#' This method is available only for classes whose private
-		#' \code{supports_param_bootstrap_estimate()} method returns \code{TRUE}.
-		#'
-		#' @param alpha        Significance level. Default 0.05.
-		#' @param B            Number of bootstrap replicates. Default 199.
-		#' @param show_progress Logical; show a progress bar. Default \code{FALSE}.
-		#' @param min_number_usable_samples Minimum number of usable bootstrap
-		#'   replicates required to return a finite interval. Default \code{5L}.
-		#' @param max_attempts_per_replicate Maximum number of simulation/refit
-		#'   retries per bootstrap replicate. Default \code{2L}.
-		#' @return Named two-element numeric vector with the confidence-interval bounds.
-		compute_param_bootstrap_confidence_interval = function(alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L){
+		# @description Parametric-bootstrap "basic" (reflected) confidence interval.
+		#
+		# Uses the same kind of simulate-at-full_fit replicates as
+		# \code{compute_param_bootstrap_estimate()} -- run once, not
+		# re-simulated per candidate null -- and reflects their empirical
+		# quantiles around the raw estimate:
+		# \code{CI = [2*theta_hat - q_(1-alpha/2)(theta_star), 2*theta_hat - q_(alpha/2)(theta_star)]}.
+		# This is the standard "basic" bootstrap interval (Efron & Tibshirani):
+		# the bias-aware companion to \code{compute_param_bootstrap_estimate()}
+		# -- unlike a naive percentile interval, it reflects around the same
+		# point the estimate's own bias correction targets.
+		#
+		# Unlike \code{compute_lik_ratio_bootstrap_confidence_interval()}, which
+		# must re-simulate \code{B} fresh replicates at every candidate null
+		# value visited during bisection (because that method's replicates are
+		# anchored at a null-restricted fit that changes with the candidate
+		# value), this method's replicates are anchored at the single
+		# unrestricted fit and therefore do not need to be regenerated per
+		# \code{alpha} or inverted against any particular null -- one batch of
+		# \code{B} replicates supports the whole interval.
+		#
+		# This method is available only for classes whose private
+		# \code{supports_param_bootstrap_estimate()} method returns \code{TRUE}.
+		#
+		# @param alpha        Significance level. Default 0.05.
+		# @param B            Number of bootstrap replicates. Default 199.
+		# @param show_progress Logical; show a progress bar. Default \code{FALSE}.
+		# @param min_number_usable_samples Minimum number of usable bootstrap
+		#   replicates required to return a finite interval. Default \code{5L}.
+		# @param max_attempts_per_replicate Maximum number of simulation/refit
+		#   retries per bootstrap replicate. Default \code{2L}.
+		# @return Named two-element numeric vector with the confidence-interval bounds.
+		compute_param_bootstrap_confidence_interval_private = function(alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L){
+			edi_estimate_type_gate(self, private, "other", "compute_param_bootstrap_confidence_interval")
 			edi_warn_cluster_independence_once(self, private, "likelihood")
 			if (!isTRUE(private$supports_param_bootstrap_estimate())){
 				stop(
@@ -557,7 +618,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 				)
 			}
 			if (should_run_asserts()){
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				assertCount(B, positive = TRUE)
 				assertCount(min_number_usable_samples, positive = TRUE)
 				assertCount(max_attempts_per_replicate, positive = TRUE)
@@ -565,7 +626,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 					stop("B must be at least min_number_usable_samples for parametric-bootstrap estimate bias correction.", call. = FALSE)
 				}
 			}
-			ci_names = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			ci_names = edi_ci_names(alpha)
 			batch = private$run_param_bootstrap_estimate_batch(
 				B = as.integer(B),
 				max_attempts_per_replicate = max_attempts_per_replicate,
@@ -575,7 +636,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 			if (is.null(batch) || batch$n_success < as.integer(min_number_usable_samples)) {
 				if (!is.null(batch) && !isTRUE(self$is_nonestimable("estimate")))
 					edi_param_boot_record_and_warn_na(self, private, "parametric-bootstrap confidence interval", "param_bootstrap_estimate_too_few_usable_replicates", "se")
-				ci = c(NA_real_, NA_real_)
+				ci = edi_na_ci(alpha)
 				names(ci) = ci_names
 				return(ci)
 			}
@@ -591,39 +652,40 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 			}
 			ci
 		},
-		#' @description Parametric-bootstrap two-sided p-value for H0: theta = delta,
-		#' obtained by inverting the same "basic" reflected-quantile construction
-		#' as \code{compute_param_bootstrap_confidence_interval()} rather than by
-		#' simulating fresh replicates under each candidate \code{delta} (contrast
-		#' \code{compute_lik_ratio_bootstrap_two_sided_pval()}, which does
-		#' resimulate per delta because its replicates are anchored at a
-		#' null-restricted fit that changes with delta).
-		#'
-		#' Reflects delta through the raw estimate, \code{t = 2*theta_hat - delta},
-		#' and reports twice the smaller empirical tail of the replicate
-		#' distribution beyond \code{t} (with the same +1 continuity correction
-		#' used by \code{compute_lik_ratio_bootstrap_two_sided_pval()}). Because
-		#' the replicate batch does not depend on \code{delta}, this is a direct
-		#' lookup against one batch of \code{B} replicates -- valid for any
-		#' \code{delta} with no additional simulation.
-		#'
-		#' As with the confidence interval, this test implicitly assumes the
-		#' shape of theta_hat's sampling distribution near \code{delta} resembles
-		#' its shape at the unrestricted fit -- an approximation that degrades
-		#' the further \code{delta} is from the observed estimate, and is why
-		#' this p-value should be treated as a cheap default rather than a
-		#' replacement for \code{compute_lik_ratio_bootstrap_two_sided_pval()}
-		#' when accuracy near a specific null matters.
-		#'
-		#' @param delta        Null value of the coefficient of interest.
-		#' @param B            Number of bootstrap replicates. Default 199.
-		#' @param show_progress Logical; show a progress bar. Default \code{FALSE}.
-		#' @param min_number_usable_samples Minimum number of usable bootstrap
-		#'   replicates required to return a finite p-value. Default \code{5L}.
-		#' @param max_attempts_per_replicate Maximum number of simulation/refit
-		#'   retries per bootstrap replicate. Default \code{2L}.
-		#' @return A scalar p-value, or \code{NA_real_} if the computation fails.
-		compute_param_bootstrap_pval = function(delta, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L){
+		# @description Parametric-bootstrap two-sided p-value for H0: theta = delta,
+		# obtained by inverting the same "basic" reflected-quantile construction
+		# as \code{compute_param_bootstrap_confidence_interval()} rather than by
+		# simulating fresh replicates under each candidate \code{delta} (contrast
+		# \code{compute_lik_ratio_bootstrap_two_sided_pval()}, which does
+		# resimulate per delta because its replicates are anchored at a
+		# null-restricted fit that changes with delta).
+		#
+		# Reflects delta through the raw estimate, \code{t = 2*theta_hat - delta},
+		# and reports twice the smaller empirical tail of the replicate
+		# distribution beyond \code{t} (with the same +1 continuity correction
+		# used by \code{compute_lik_ratio_bootstrap_two_sided_pval()}). Because
+		# the replicate batch does not depend on \code{delta}, this is a direct
+		# lookup against one batch of \code{B} replicates -- valid for any
+		# \code{delta} with no additional simulation.
+		#
+		# As with the confidence interval, this test implicitly assumes the
+		# shape of theta_hat's sampling distribution near \code{delta} resembles
+		# its shape at the unrestricted fit -- an approximation that degrades
+		# the further \code{delta} is from the observed estimate, and is why
+		# this p-value should be treated as a cheap default rather than a
+		# replacement for \code{compute_lik_ratio_bootstrap_two_sided_pval()}
+		# when accuracy near a specific null matters.
+		#
+		# @param delta        Null value of the coefficient of interest.
+		# @param B            Number of bootstrap replicates. Default 199.
+		# @param show_progress Logical; show a progress bar. Default \code{FALSE}.
+		# @param min_number_usable_samples Minimum number of usable bootstrap
+		#   replicates required to return a finite p-value. Default \code{5L}.
+		# @param max_attempts_per_replicate Maximum number of simulation/refit
+		#   retries per bootstrap replicate. Default \code{2L}.
+		# @return A scalar p-value, or \code{NA_real_} if the computation fails.
+		compute_param_bootstrap_pval_private = function(delta, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L){
+			edi_estimate_type_gate(self, private, "other", "compute_param_bootstrap_pval")
 			edi_warn_cluster_independence_once(self, private, "likelihood")
 			if (!isTRUE(private$supports_param_bootstrap_estimate())){
 				stop(
@@ -662,10 +724,15 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 			n = length(batch$finite_reps)
 			left_tail = (1 + sum(batch$finite_reps <= t_delta)) / (1 + n)
 			right_tail = (1 + sum(batch$finite_reps >= t_delta)) / (1 + n)
-			min(1, 2 * min(left_tail, right_tail))
-		}
-	),
-	private = c(InferenceExtBartlettApprox$private, InferenceExtParamBootstrapEstimate$private, list(
+			private$cached_values$last_param_bootstrap_statistic = list(statistic = batch$raw_estimate - as.numeric(delta)[1L],
+				df = NA_real_, name = "estimate - delta", reference = "parametric bootstrap (basic reflection)")
+			# v1.1.0-TODO-299 (plan §4b): under H0, beta_hat - delta is distributed as beta* - beta_hat, so
+			# H1: beta > delta rejects in the upper tail of beta* beyond 2 beta_hat - delta.
+			switch(edi_param_boot_alternative(private),
+				greater = min(1, right_tail),
+				less = min(1, left_tail),
+				min(1, 2 * min(left_tail, right_tail)))
+		},
 		is_a_param_bootstrap = function() TRUE,
 		param_bootstrap_extreme_lr_threshold = EDI_SEPARATION_THRESHOLD,
 		param_bootstrap_extreme_estimate_threshold = EDI_SEPARATION_THRESHOLD,
@@ -677,7 +744,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 		},
 		#' Shared replicate-running core for anything built on B simulated null
 		#' datasets via simulate_under_lik_null() (currently:
-		#' compute_lik_ratio_bootstrap_two_sided_pval() and, via
+		#' compute_pval(procedure = edi_param_bootstrap()) and, via
 		#' InferenceExtBartlettApprox, get_bartlett_factor_approx()). Handles
 		#' seeding, multi-core parallelism, the reusable-worker-state optimization,
 		#' and deterministic-mode thread budgeting uniformly, so every caller gets
@@ -687,8 +754,8 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 		#'
 		#' Sets private$active_resampling_operation = "param_boot" for the
 		#' replicate loop only and restores the caller's value on exit
-		#' (v1.0.6-TODO-185), so the callers' own top-level code stays outside
-		#' the flag and its procedure-NA warnings can fire (v1.0.6-TODO-207).
+		#' so the callers' own top-level code stays outside
+		#' the flag and its procedure-NA warnings can fire.
 		run_param_bootstrap_replicates = function(spec, delta, null_fit, B, max_attempts_per_replicate, show_progress = FALSE, allow_worker_reuse = TRUE){
 			prev_resampling_operation = private$active_resampling_operation
 			private$active_resampling_operation = "param_boot"
@@ -913,13 +980,15 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 				details = details
 			)
 		},
-		param_boot_success_result = function(lr, attempts = 1L){
+		param_boot_success_result = function(lr, attempts = 1L, signed_root = NA_real_){
 			list(
 				success = TRUE,
 				lr = as.numeric(lr)[1L],
 				reason = "success",
 				attempts = as.integer(attempts)[1L],
-				details = NULL
+				details = NULL,
+				# v1.1.0-TODO-299: sign(beta*_hat - delta) sqrt(LR*), for one-sided p-values
+				signed_root = as.numeric(signed_root)[1L]
 			)
 		},
 		validate_param_bootstrap_spec = function(boot_spec){
@@ -945,7 +1014,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 			reason = boot_spec$failure_reason %||% attr(boot_spec, "edi_param_boot_failure_reason", exact = TRUE)
 			if (is.null(reason) || !length(reason) || !is.character(reason)) default else reason[[1L]]
 		},
-		compute_param_bootstrap_lr_from_boot_spec = function(boot_spec, delta){
+		compute_param_bootstrap_lr_from_boot_spec = function(boot_spec, delta, j = NULL){
 			if (is.null(boot_spec)) {
 				return(private$param_boot_failure_result("simulated_data_failure"))
 			}
@@ -968,7 +1037,10 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 			)
 			if (!is.finite(null_nll_boot)) return(private$param_boot_failure_result("non_finite_lr"))
 			lr_boot = 2 * (null_nll_boot - full_nll_boot)
-			if (is.finite(lr_boot)) private$param_boot_success_result(lr_boot) else private$param_boot_failure_result("non_finite_lr")
+			if (!is.finite(lr_boot)) return(private$param_boot_failure_result("non_finite_lr"))
+			jj = as.integer(boot_spec$j %||% j %||% NA_integer_)[1L]
+			private$param_boot_success_result(lr_boot,
+				signed_root = edi_signed_root(max(0, lr_boot), edi_likelihood_fit_param(boot_spec$full_fit, jj) - delta))
 		},
 		compute_param_bootstrap_lr_impl = function(spec, delta, null_fit, seed = NULL, max_attempts_per_replicate = 1L, worker_priv = NULL){
 			runner_priv = worker_priv %||% private
@@ -979,7 +1051,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 						runner_priv$simulate_under_lik_null(spec, delta, null_fit),
 						error = function(e) NULL
 					)
-					res = runner_priv$compute_param_bootstrap_lr_from_boot_spec(boot_spec, delta)
+					res = runner_priv$compute_param_bootstrap_lr_from_boot_spec(boot_spec, delta, j = spec$j)
 					res$attempts = as.integer(attempt)
 					last_result = res
 					if (isTRUE(res$success) && is.finite(res$lr)) return(res)
@@ -1118,13 +1190,16 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 								res = private$param_boot_failure_result("null_refit_failure")
 							} else {
 								lr_boot = 2 * (worker_eval$null_negloglik - worker_eval$full_negloglik)
-								res = if (is.finite(lr_boot)) private$param_boot_success_result(lr_boot) else private$param_boot_failure_result("non_finite_lr")
+								res = if (is.finite(lr_boot)) private$param_boot_success_result(lr_boot,
+									signed_root = edi_signed_root(max(0, lr_boot), edi_likelihood_fit_param(worker_spec$full_fit, as.integer(worker_spec$j)[1L]) - delta)) else
+									private$param_boot_failure_result("non_finite_lr")
 							}
 						}
 					} else {
 						res = worker_state$worker_priv$compute_param_bootstrap_lr_from_boot_spec(
 							worker_state$state_env$current_param_bootstrap_draw,
-							delta
+							delta,
+							j = worker_state$spec$j
 						)
 					}
 					res$attempts = as.integer(attempt)

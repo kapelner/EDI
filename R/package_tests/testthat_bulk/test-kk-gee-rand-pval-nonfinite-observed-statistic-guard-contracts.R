@@ -24,10 +24,11 @@ test_that("KK GEE randomization p-value returns NA and records the documented re
 	unlockBinding("compute_treatment_estimate_during_randomization_inference", priv)
 	priv$compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE) NaN
 
-	pval = inf$compute_rand_two_sided_pval(r = 20L, show_progress = FALSE)
+	pval = inf$compute_pval(procedure = edi_randomization(r = 20L, statistic = "estimate"), control = edi_control(show_progress = FALSE))
 	# Documented contract: NA p-value plus the recorded failure reason (as a procedure failure when the
 	# Wald fit is intact, else as the nonestimable reason; see edi_record_procedure_failure()).
-	expect_identical(pval, NA_real_)
-	reasons = c(unlist(priv$cached_values$procedure_failure_reason), inf$get_nonestimable_reason())
+	# v1.1.0-TODO-299: the verbs run on a work object, so the reason is read off the result.
+	expect_identical(edi_result_strip(pval), NA_real_)
+	reasons = c(unlist(attr(pval, "diagnostics")$procedure_failure_reason), attr(pval, "nonestimable_reason"))
 	expect_true("randomization_observed_statistic_unavailable" %in% reasons)
 })

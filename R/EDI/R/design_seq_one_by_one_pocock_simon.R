@@ -72,6 +72,15 @@ DesignSeqOneByOnePocockSimon = define_design_class(
 		#' @param missingness_method How to handle missing values in covariates.
 		#' @param design_formula A formula object.
 		#' @param seed Integer seed for reproducibility.
+		#' @param sequential_imputation How missing covariate values are imputed as subjects arrive
+		#'   (with \code{missingness_method = "impute"}). \code{"incremental"} (default) imputes each new
+		#'   arrival with the forests of the last full imputation and refits them once \code{t} has grown
+		#'   by \code{imputation_refit_proportion}, using only subjects \code{1..t}: fast, but earlier
+		#'   subjects keep their imputed values between refits. \code{"full"} re-imputes all \code{t}
+		#'   rows at every arrival: exact but slow (about one random-forest imputation per arrival).
+		#'   This design's rule does not read the covariate model matrix, so it only stores the setting.
+		#' @param imputation_refit_proportion With \code{"incremental"}, refit the imputation forests once
+		#'   \code{t} has grown by this proportion since the last fit (default \code{0.25}). A number > 0.
 		#'
 		#' @return 			A new `DesignSeqOneByOnePocockSimon` object
 		#'
@@ -86,9 +95,11 @@ DesignSeqOneByOnePocockSimon = define_design_class(
 				verbose = FALSE,
 				missingness_method = "impute",
 				design_formula = ~ .,
-				seed = NULL
+				seed = NULL,
+				sequential_imputation = c("incremental", "full"),
+				imputation_refit_proportion = 0.25
 			) {
-			# Always enforced (v1.0.6-TODO-100): with asserts off, an NA p_best
+			# Always enforced (v1.0.6-TODO-58): with asserts off, an NA p_best
 			# silently assigns every subject to the same arm and an NA weight
 			# silently changes the imbalance criterion -- wrong designs, not errors.
 			if (length(p_best) > 0L && anyNA(p_best)){
@@ -101,7 +112,7 @@ DesignSeqOneByOnePocockSimon = define_design_class(
 				assertCharacter(strata_cols, min.len = 1, any.missing = FALSE)
 				assertNumeric(p_best, len = 1, lower = 0.5, upper = 1, any.missing = FALSE)
 			}
-			super$initialize(response_type, 0.5, include_is_missing_as_a_new_feature, n, verbose, missingness_method, design_formula, seed = seed)
+			super$initialize(response_type, 0.5, include_is_missing_as_a_new_feature, n, verbose, missingness_method, design_formula, seed = seed, sequential_imputation = sequential_imputation, imputation_refit_proportion = imputation_refit_proportion)
 			
 			private$strata_cols = strata_cols
 			private$p_best = p_best
@@ -132,8 +143,8 @@ DesignSeqOneByOnePocockSimon = define_design_class(
 				private$counts = matrix(0, nrow = private$num_levels_total, ncol = 2)
 			}
 			
-			# v1.0.6-TODO-350: the Rcpp function updates counts in place, and R6's
-			# clone(deep = TRUE) and the v1.0.6-TODO-316 rollback snapshot hold the same
+			# v1.0.6-TODO-218: the Rcpp function updates counts in place, and R6's
+			# clone(deep = TRUE) and the v1.0.6-TODO-196 rollback snapshot hold the same
 			# matrix by reference, so a copy's assignments changed the original's counts.
 			# Give this design its own copy first (a levels x 2 matrix, so cheap).
 			private$counts = private$counts + 0
@@ -150,7 +161,7 @@ DesignSeqOneByOnePocockSimon = define_design_class(
 	private = list(
 		draw_ws_raw = function(r = 100){
 			private$ensure_factor_metadata()
-			# v1.0.6-TODO-183: replay the enrolled subjects only. Looping over all n
+			# v1.0.6-TODO-129: replay the enrolled subjects only. Looping over all n
 			# preallocated rows errored mid-trial (the unfilled rows have no stratum), and
 			# each subject's draw depends only on the subjects before it.
 			n = private$t

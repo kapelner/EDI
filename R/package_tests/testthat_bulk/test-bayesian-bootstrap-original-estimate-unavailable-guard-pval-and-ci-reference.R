@@ -30,19 +30,20 @@ test_that("under harden = TRUE (the default), an unusable original estimate make
 	inf <- fx(); expect_true(inf$.__enclos_env__$private$harden)
 	expect_true(inf$.__enclos_env__$private$supports_bayesian_bootstrap())
 	stub_na_estimate(inf)
-	pv <- inf$compute_bayesian_bootstrap_two_sided_pval(delta = 0, B = 20, show_progress = FALSE)
+	pv <- inf$compute_pval(delta = 0, procedure = edi_bootstrap(weights = "bayesian", B = 20), control = edi_control(show_progress = FALSE))
 	expect_true(is.na(pv))
-	expect_identical(inf$get_nonestimable_reason(), "bayesian_bootstrap_original_estimate_unavailable")
-	expect_true(inf$is_nonestimable("estimate"))
+	expect_identical(attr(pv, "nonestimable_reason"), "bayesian_bootstrap_original_estimate_unavailable")
+	# v1.1.0-TODO-299: the verb ran on a work object; the result carries the nonestimable reason
+	expect_false(is.null(attr(pv, "nonestimable_reason")))
 })
 
 test_that("under harden = TRUE, an unusable original estimate makes the CI all-NA with the same reason, correctly-labelled alpha percentages", {
 	inf <- fx()
 	stub_na_estimate(inf)
-	ci <- inf$compute_bayesian_bootstrap_confidence_interval(alpha = 0.1, B = 20, show_progress = FALSE)
+	ci <- inf$compute_ci(alpha = 0.1, procedure = edi_bootstrap(weights = "bayesian", B = 20), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.na(ci)))
 	expect_identical(names(ci), c("5%", "95%"))
-	expect_identical(inf$get_nonestimable_reason(), "bayesian_bootstrap_original_estimate_unavailable")
+	expect_identical(attr(ci, "nonestimable_reason"), "bayesian_bootstrap_original_estimate_unavailable")
 })
 
 test_that("under harden = FALSE, the p-value guard silently returns NA without recording a reason, but the CI guard still records the reason (no error, unlike nonparametric bootstrap)", {
@@ -50,22 +51,22 @@ test_that("under harden = FALSE, the p-value guard silently returns NA without r
 	p <- inf$.__enclos_env__$private
 	unlockBinding("harden", p); p$harden <- FALSE
 	stub_na_estimate(inf)
-	pv <- inf$compute_bayesian_bootstrap_two_sided_pval(delta = 0, B = 20, show_progress = FALSE)
+	pv <- inf$compute_pval(delta = 0, procedure = edi_bootstrap(weights = "bayesian", B = 20), control = edi_control(show_progress = FALSE))
 	expect_true(is.na(pv))
-	expect_null(inf$get_nonestimable_reason())                        # not recorded when harden = FALSE
+	expect_null(attr(pv, "nonestimable_reason"))                        # not recorded when harden = FALSE
 
 	inf2 <- fx()
 	p2 <- inf2$.__enclos_env__$private
 	unlockBinding("harden", p2); p2$harden <- FALSE
 	stub_na_estimate(inf2)
-	ci <- inf2$compute_bayesian_bootstrap_confidence_interval(alpha = 0.1, B = 20, show_progress = FALSE)
+	ci <- inf2$compute_ci(alpha = 0.1, procedure = edi_bootstrap(weights = "bayesian", B = 20), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.na(ci)))
-	expect_identical(inf2$get_nonestimable_reason(), "bayesian_bootstrap_original_estimate_unavailable")   # unconditional, no error
+	expect_identical(attr(ci, "nonestimable_reason"), "bayesian_bootstrap_original_estimate_unavailable")   # unconditional, no error
 })
 
 test_that("a usable original estimate does not trip either guard", {
 	inf <- fx()
-	pv <- inf$compute_bayesian_bootstrap_two_sided_pval(delta = 0, B = 200, type = "percentile", show_progress = FALSE)
+	pv <- inf$compute_pval(delta = 0, procedure = edi_bootstrap(weights = "bayesian", B = 200, type = "percentile"), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pv))
 	expect_false(inf$is_nonestimable("any"))
 })

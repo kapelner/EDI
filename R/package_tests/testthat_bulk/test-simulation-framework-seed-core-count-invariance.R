@@ -22,7 +22,7 @@ test_that("seeded SimulationFramework results do not depend on num_cores", {
 				response_type = "continuous",
 				design_classes_and_params = list(DesignFixedBernoulli),
 				inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-				inference_types_and_params = list(asymp_pval = list()),
+				inference_procedures = "wald", quantities = c("estimate", "pval"),
 				n = 20L, Nrep_W = 4L, Nrep_Y_w = 1L, seed = 321,
 				num_cores = cores,
 				results_filename = tempfile(fileext = ".csv"), verbose = FALSE,

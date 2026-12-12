@@ -18,8 +18,8 @@
 #
 # Per seed x configuration it records (one row per method):
 #   estimate               compute_estimate()
-#   lik_ratio_pval         compute_lik_ratio_two_sided_pval()
-#   lik_ratio_bootstrap_ci compute_lik_ratio_bootstrap_confidence_interval(B = --lrboot-b)
+#   lik_ratio_pval         compute_pval(procedure = edi_asymp(test = "lik_ratio"))
+#   lik_ratio_bootstrap_ci compute_ci(procedure = edi_param_bootstrap(statistic = "lik_ratio", B = --lrboot-b))
 # with status (ok / nonestimable / error / timeout), error stage
 # (get_nonestimable_reason(), e.g. model_fit_unavailable), elapsed seconds,
 # whether the full-data multistart improved the NLL (the class's own cached
@@ -146,14 +146,14 @@ main <- function(args) {
 				elapsed_sec = r_est$elapsed_sec, warnings = calib_clean_msg(r_est$warnings),
 				error_message = calib_clean_msg(r_est$error_message))))
 
-			r_p <- calib_eval(function() inf$compute_lik_ratio_two_sided_pval(), timeout_sec = timeout)
+			r_p <- calib_eval(function() inf$compute_pval(procedure = edi_asymp(test = "lik_ratio")), timeout_sec = timeout)
 			p <- calib_num(r_p$value)
 			write_row(c(common, ms, list(method = "lik_ratio_pval", status = r_p$status,
 				error_stage = if (r_p$status == "ok") NA else stage(), estimate = est, pval = p,
 				elapsed_sec = r_p$elapsed_sec, warnings = calib_clean_msg(r_p$warnings),
 				error_message = calib_clean_msg(r_p$error_message))))
 
-			r_ci <- calib_eval(function() inf$compute_lik_ratio_bootstrap_confidence_interval(alpha = alpha, B = B),
+			r_ci <- calib_eval(function() inf$compute_ci(alpha = alpha, procedure = edi_param_bootstrap(statistic = "lik_ratio", B = B)),
 				is_ok = function(v) length(v) >= 2L && all(is.finite(as.numeric(v[1:2]))), timeout_sec = timeout)
 			lo <- calib_num(r_ci$value, 1L)
 			hi <- calib_num(r_ci$value, 2L)

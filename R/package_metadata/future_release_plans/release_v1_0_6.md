@@ -250,13 +250,22 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   review, push, cancel campaign `2026-11-09-8c32d060`, dispatch a new one.
 
   - Retained at the 2026-11-25 split: Campaign ordering implemented; rollout/review remains.
-  - Ticked 2026-12-12 (agent): the rollout is done. The class-major planner, `roster` job and per-class pages are on `main` (`.github/workflows/calibration-study.yml` has `plan`, `roster`, `shards`, `analyze`), and the `calibration-results` branch holds campaigns 2026-11-11-9d2edc5c, 2026-11-12-a46ab113 and 2026-11-15-e36c7710 after the superseded 2026-11-09-8c32d060. Not checked: the push and cancel dates, and that every per-class page renders.
+  - **Status 2026-12-01 (agent): DONE, the rollout happened.** Checked on `origin/calibration-results`. Campaign
+    `2026-11-09-8c32d060` stopped at wave 15 (its README is frozen at 22% of replicates). Three later campaigns were
+    dispatched: `2026-11-11-9d2edc5c`, `2026-11-12-a46ab113` and `2026-11-15-e36c7710`.
+    - The running campaign `2026-11-15-e36c7710` (wave 61, 2026-11-30) runs class-major: its `plan.csv` goes null first,
+      then response type, class, design and n (rank 1-4: `AllSimpleAverageDiff` on Bernoulli at n = 50/200/1000, then
+      Bernoulli@prob_T=0.2).
+    - Its README reports campaign-wide BH over all 129,978 planned tests, with unrun tests counted as p = 1, and
+      confirmation at the fixed 0.01 / 129,978. It reports "Classes: 88 complete, 12 in progress, 0 not started".
+    - It publishes `classes.md` and one `class-<Class>.md` page per class.
+    - The ordering, BH, per-class pages and roster job (Amendments A-E) are on `main` and in use, so nothing is left.
 
 
 <a id="todo-4"></a>
 <!-- pre-split-id: 1.0.6/22; 2026-11-25 -->
 
-- [ ] TODO-4 (added 2026-11-14, owner; found by the new worker-count invariance tests of `release_v1_1_0.md` TODO-48 (2)):
+- [x] TODO-4 (added 2026-11-14, owner; found by the new worker-count invariance tests of `release_v1_1_0.md` TODO-48 (2)):
   **`InferencePropGCompMeanDiff` bootstrap results depend on the worker count.**
   - Symptom: same seed, `compute_bootstrap_confidence_interval` (proportion, n = 40, B = 39, seed 99) gives serial
     [-0.0104, 0.1352], fork 2 workers [0.0093, 0.1184], fork 4 [0.0031, 0.1459], mirai 2 [0.0006, 0.1494], mirai 4
@@ -287,7 +296,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     the nightly sweep passes.
 
   - Retained at the 2026-11-25 split: Worker-count fix implemented; nightly confirmation remains.
-
+  - Verified 2026-12-06: The fix and the bootstrap CI/p-value registry representative are present in 912c61aa. The exhaustive Ubuntu worker-count job and all other legs passed in the [full reproducibility run](https://github.com/kapelner/EDI/actions/runs/45577766216).
 
 <a id="todo-5"></a>
 <!-- pre-split-id: 1.0.6/26; 2026-11-25 -->
@@ -312,7 +321,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     KK21stepwise at n = 1000 and BinaryMatch coverage is about 1 - size.
 
   - Retained at the 2026-11-25 split: Zhang inversion fix implemented; campaign confirmation remains.
-
+  - Verified 2026-12-06: Started targeted confirmation on the 08:12 user rebuild using fresh campaign confirmation seeds, 1,000 replicates each for KK21 and KK21stepwise at n = 1,000 and BinaryMatch at n = 50, 200, and 1,000. The local run is still in progress.
 
 <a id="todo-6"></a>
 <!-- pre-split-id: 1.0.6/30; 2026-11-25 -->
@@ -523,7 +532,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-11"></a>
 <!-- pre-split-id: 1.0.6/46; 2026-11-25 -->
 
-- [ ] TODO-11 (added 2026-11-17, agent, owner request): **KK21 / KK14 doc and API fixes from the matching-on-the-fly
+- [x] TODO-11 (added 2026-11-17, agent, owner request): **KK21 / KK14 doc and API fixes from the matching-on-the-fly
   article.**
   - Done 2026-11-17: `morrison = TRUE` was documented on KK21/KK21stepwise as switching to Morrison's
     calibration but nothing reads it; it now warns ("not implemented yet") and the docs say it is reserved.
@@ -539,7 +548,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     `morrison = TRUE` and have been running the standard schedule all along.
 
   - Retained at the 2026-11-25 split: Doc/API corrections implemented; optional Morrison feature is later work.
-
+  - Verified 2026-12-06: The rebuilt EDI warned on reserved Morrison calibration and returned eight valid mid-trial block IDs for KK14, KK21 and KK21stepwise. The regenerated help documents the reserved argument. The broader permutation file has separate transform and debug-result failures.
 
 <a id="todo-12"></a>
 <!-- pre-split-id: 1.0.6/47; 2026-11-25 -->
@@ -848,7 +857,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-27"></a>
 <!-- pre-split-id: 1.0.6/63; 2026-11-25 -->
 
-- [ ] TODO-27 (added 2026-11-17, agent, owner request; found by the numerical-robustness review audit, merged as a
+- [x] TODO-27 (added 2026-11-17, agent, owner request; found by the numerical-robustness review audit, merged as a
   skipped failing test): **KK21 stepwise errors when every response so far is identical.** With constant responses so
   far (e.g. all count responses 0) `kk21_stepwise_continuous_weights_cpp` returns all NA, `na0()` makes them 0, and
   `assign_wt` (`R/EDI/R/design_seq_one_by_one_KK21.R:270`) normalizes 0/0 = NaN, so the next assignment errors in
@@ -866,7 +875,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   pending.
 
   - Retained at the 2026-11-25 split: Zero-weight fix implemented and locally verified; release cleanup remains.
-
+  - Verified 2026-12-06: The rebuilt EDI passed all 51 equal-weight fallback assertions without skips. The fix is recorded in NEWS.
 
 <a id="todo-28"></a>
 <!-- pre-split-id: 1.0.6/64; 2026-11-25 -->
@@ -884,7 +893,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-29"></a>
 <!-- pre-split-id: 1.0.6/65; 2026-11-25 -->
 
-- [ ] TODO-29 (added 2026-11-17, agent, owner request; from GitHub issue #20, the CI self-check audit): **Bump
+- [x] TODO-29 (added 2026-11-17, agent, owner request; from GitHub issue #20, the CI self-check audit): **Bump
   outdated GitHub Actions and fix the self-check's zero-median false positives.**
   - Bump to the latest major: `actions/cache` v5 -> v6 (calibration-study, comprehensive-study, nightly,
     test-coverage-R-advanced), `actions/checkout` v6 -> v7 (algorithm-research-bench, audit-compiled-code,
@@ -917,12 +926,12 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     exempt campaign workflows from the slow-run check.
 
   - Retained at the 2026-11-25 split: Action upgrades and self-check fix implemented; workflow confirmation remains.
-
+  - Verified 2026-12-06: All 15 self-check unit tests pass, including the zero-median regression. The workflow pins no longer contain any of the replaced versions. [The self-check run](https://github.com/kapelner/EDI/actions/runs/47356539529) passed, and [issue #20](https://github.com/kapelner/EDI/issues/20) lists only unrelated slow runs.
 
 <a id="todo-30"></a>
 <!-- pre-split-id: 1.0.6/66; 2026-11-25 -->
 
-- [ ] TODO-30 (added 2026-11-17, agent, owner request; from GitHub issue #21, the generated-file drift audit):
+- [x] TODO-30 (added 2026-11-17, agent, owner request; from GitHub issue #21, the generated-file drift audit):
   **The audit runner's roxygen2 rewrites 152 of 369 Rd files.** `audit.yml` pins roxygen2 to the version in
   `Config/roxygen2/version` (8.0.0.9000), and the local build reports the same string, yet the runner's
   regeneration differs, so the pin does not reproduce the local build (a dev version string covers many
@@ -954,7 +963,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     ROXYGEN2_REF" and reports no Rd mass change (issue #21 then closes itself).
 
   - Retained at the 2026-11-25 split: Roxygen SHA pin fixed; generated-drift confirmation remains.
-
+  - Verified 2026-12-06: The pinned c9203b7f SHA is still configured. The [generated-file audit](https://github.com/kapelner/EDI/actions/runs/46808791194) passed its finish job, including the roxygen pin check, and [issue #21](https://github.com/kapelner/EDI/issues/21) is closed.
 
 <a id="todo-31"></a>
 <!-- pre-split-id: 1.0.6/67; 2026-11-25 -->
@@ -971,7 +980,10 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   - Decided 2026-11-23 (owner): (c) leave the findings listed; the full 1.0.5 regeneration clears them; see [DECISION-v1.0.6-TODO-67](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-67).
 
   - Retained at the 2026-11-25 split: Results regeneration/freshness confirmation only.
-
+  - Verified 2026-12-06: The standing freshness report still lists 72 class/response slices. The
+    comprehensive-study run on 2026-12-01 failed. The local path-audit comparison against HEAD reported
+    1,462 unallowlisted worsenings, including 1,414 estimability drops across a counting-rule change.
+    The full tracked results refresh and audit reconciliation are still open.
 
 <a id="todo-32"></a>
 <!-- pre-split-id: 1.0.6/69; 2026-11-25 -->
@@ -1153,7 +1165,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-37"></a>
 <!-- pre-split-id: 1.0.6/75; 2026-11-25 -->
 
-- [ ] TODO-37 (added 2026-11-17, agent, owner request; found by the reporting-an-analysis article agent): **The
+- [x] TODO-37 (added 2026-11-17, agent, owner request; found by the reporting-an-analysis article agent): **The
   BCa bootstrap p-value returns `NA`, with no warning, exactly when the evidence is strongest**: when the null
   value lies outside the whole bootstrap distribution. BCa is the default p-value type, so the default call
   fails this way. The percentile, symmetric and studentized types return the 2/B floor in the same situation,
@@ -1189,7 +1201,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   p-value). The LogRank boundary case is really a sign bug in LogRank bootstrap draws on interval data (not yet filed).
 
   - Retained at the 2026-11-25 split: BCa fix implemented; NEWS/allowlist cleanup remains.
-
+  - Verified 2026-12-06: The rebuilt EDI passed all 27 BCa assertions. NEWS documents the 2/B floor and the allowlist covers intentional BCa boundary warnings on both p-values and intervals.
 
 <a id="todo-38"></a>
 <!-- pre-split-id: 1.0.6/76; 2026-11-25 -->
@@ -1277,7 +1289,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-41"></a>
 <!-- pre-split-id: 1.0.6/79; 2026-11-25 -->
 
-- [ ] TODO-41 (added 2026-11-17, agent, owner request; found by the running-a-sequential-trial article agent):
+- [x] TODO-41 (added 2026-11-17, agent, owner request; found by the running-a-sequential-trial article agent):
   **`vignettes/reproducibility.Rmd` overstates re-seeding for sequential designs.** Around L23-37 it says
   `maybe_set_seed()` runs "immediately before each call that consumes randomness" and that calling a draw method
   twice re-seeds. For the `DesignSeqOneByOne*` family the seed is applied once, at construction (as the `Design`
@@ -1292,12 +1304,12 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   corrected. Open (owner): make sequential designs keep their own RNG state so save/restore works without user code.
 
   - Retained at the 2026-11-25 split: Docs fixed; separate sequential RNG implementation is recorded in old 177.
-
+  - Verified 2026-12-06: The current vignette strictly rendered in 4.7 seconds. Its fixed-design and per-subject sequential seeding descriptions agree with the regenerated help and all 62 sequential RNG assertions passed.
 
 <a id="todo-42"></a>
 <!-- pre-split-id: 1.0.6/81; 2026-11-25 -->
 
-- [ ] TODO-42 (added 2026-11-17, agent, owner request; found by the custom-randomization-statistic article agent):
+- [x] TODO-42 (added 2026-11-17, agent, owner request; found by the custom-randomization-statistic article agent):
   **Incidence responses with an R-function custom statistic get past the documented ban on nonzero `delta`.**
   The roxygen says "A nonzero delta is not supported for incidence responses", but the guards in
   `R/inference_all_abstract_rand.R` (~L308, ~L347, ~L537) only fire when
@@ -1312,12 +1324,13 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   `path_audits_source.R` `cell_rand_custom_p` (~L1577-1586). NEWS line pending.
 
   - Retained at the 2026-11-25 split: Incidence guard implemented; harness/result cleanup remains.
-
+  - Verified 2026-12-06: The R-statistic regression passed all three runnable assertions. The comprehensive runner and path audit already include incidence. Updated the manifest guard and fixtures for the unified API, and all 19 reconciliation assertions pass. The C++ source-string fixture still needs a compile-enabled run.
+  - Verified 2026-12-06: The rebuilt EDI accepts delta = 0 for both the R statistic and the native statistic supplied through custom_randomization_statistic_cpp, with identical p-values. Both throw the typed refusal at nonzero delta. The current manifest passes all 19 assertions. The source-string compilation smoke test remains a separate check.
 
 <a id="todo-43"></a>
 <!-- pre-split-id: 1.0.6/82; 2026-11-25 -->
 
-- [ ] TODO-43 (added 2026-11-17, agent, owner request; found by the custom-randomization-statistic article agent):
+- [x] TODO-43 (added 2026-11-17, agent, owner request; found by the custom-randomization-statistic article agent):
   **`na.rm` in `compute_rand_two_sided_pval()` does nothing, and the finite-draw minimum is misdocumented.**
   `R/inference_all_abstract_rand.R` ~L343-352 asserts `na.rm` but never uses it; non-finite draws are always
   dropped with no warning (`na.rm = FALSE` gave the same p-value, 0.7251, with about half the draws `NA`). The
@@ -1336,12 +1349,12 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   Roxygenized 2026-11-18 (coordinator, `R/fast_roxygenize.R`, 0 warnings; 21 Rd files changed, uncommitted).
 
   - Retained at the 2026-11-25 split: Owner-selected documentation fix implemented and roxygenized.
-
+  - Verified 2026-12-06: The regenerated InferenceRand and InferenceRandCI help documents that non-finite draws are always dropped and gives the max(10, floor(r/10)) minimum. Retired the obsolete matrix exception and cleared its four warned-NA annotations.
 
 <a id="todo-44"></a>
 <!-- pre-split-id: 1.0.6/83; 2026-11-25 -->
 
-- [ ] TODO-44 (added 2026-11-17, agent, owner request; found by the custom-randomization-statistic article agent):
+- [x] TODO-44 (added 2026-11-17, agent, owner request; found by the custom-randomization-statistic article agent):
   **A custom statistic that returns more than one value is silently truncated.** `evaluate_stat` keeps
   `as.numeric(...)[1L]` (see also `R/inference_all_abstract_rand.R` ~L196/L214), so
   `function(y, w, dead) c(1, 2)` gives an estimate of 1 with no error, though the docs say it must return one
@@ -1355,12 +1368,12 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   `test-rand-custom-statistic-length-and-ci-refusal.R` (27). NEWS added; roxygen line updated (not roxygenized).
 
   - Retained at the 2026-11-25 split: Statistic length check implemented and locally verified.
-
+  - Verified 2026-12-06: Verified that both the R statistic and the precompiled callable dispatch reject a two-element result, and that the regenerated help requires a scalar. The source-string smoke test that compiles a new fixture was skipped.
 
 <a id="todo-45"></a>
 <!-- pre-split-id: 1.0.6/84; 2026-11-25 -->
 
-- [ ] TODO-45 (added 2026-11-17, agent, owner request; found by the custom-randomization-statistic article agent):
+- [x] TODO-45 (added 2026-11-17, agent, owner request; found by the custom-randomization-statistic article agent):
   **Wrong refusal message and capabilities for `InferenceRandCustom` CIs on count and proportion responses.** The
   refusal (`R/inference_all_abstract_rand_ci.R`) says "the randomization-bootstrap CI remain available", but
   `InferenceRandCustom` has no bootstrap, and `capabilities()` still lists `"randomization_ci"` for those response
@@ -1377,7 +1390,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   response scale" (v1.0.7-TODO-38).
 
   - Retained at the 2026-11-25 split: Refusal message fixed and capabilities verified; distinct survival issue is old 80.
-
+  - Verified 2026-12-06: Restored the scale-specific refusal on the unified compute_ci() entry point. All 28 runnable custom-statistic assertions and 145 runnable capability assertions passed. Both files had one conditional skip.
 
 <a id="todo-46"></a>
 <!-- pre-split-id: 1.0.6/85; 2026-11-25 -->
@@ -1399,7 +1412,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-47"></a>
 <!-- pre-split-id: 1.0.6/86; 2026-11-25 -->
 
-- [ ] TODO-47 (added 2026-11-17, agent, owner request; found by the edi-from-python article agent): **Python
+- [x] TODO-47 (added 2026-11-17, agent, owner request; found by the edi-from-python article agent): **Python
   kernels don't check that `w` is 0/1.** With `y = [1, 2, 3.5, 4, 2.2, 3.1]`, `dead` all 1 and
   `w = [1, 2, 1, 2, 1, 2]` (and likewise with -1/1 coding), `wilcox_hl_point_estimate`, `get_survival_stat_diff`
   and `fast_ridit_analysis` silently return `nan`, and `fast_logrank_stats(...)["beta_hat"]` silently flips sign
@@ -1411,7 +1424,8 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   on/off); close with TODO-101.
 
   - Retained at the 2026-11-25 split: Treatment-vector validation implemented; closes with old 101.
-
+  - Verified 2026-12-06: Treatment-coding checks passed with checks enabled and disabled in the 598-assertion Python input suite, using the current wrappers and the existing November 26 wheel extension. The current wheel run is still pending with TODO-59.
+  - Verified 2026-12-06: The current portable wheel build and its Python coverage job passed on [83bc422f](https://github.com/kapelner/EDI/actions/runs/47618609427). The focused input suite verified both enabled and disabled checks.
 
 <a id="todo-48"></a>
 <!-- pre-split-id: 1.0.6/87; 2026-11-25 -->
@@ -1435,7 +1449,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-49"></a>
 <!-- pre-split-id: 1.0.6/90; 2026-11-25 -->
 
-- [ ] TODO-49 (added 2026-11-17, agent, owner request; found by the missing-data and censoring
+- [x] TODO-49 (added 2026-11-17, agent, owner request; found by the missing-data and censoring
   article agent): **`InferenceSurvivalKMDiff` returns `NA` on interval-censored data with no warning, despite its
   documented bootstrap fallback.** `compute_asymp_confidence_interval()`, `compute_asymp_two_sided_pval()` and
   `compute_bootstrap_confidence_interval(B = 501)` all return `NA`; the bootstrap call takes 0.07 s, so it is not
@@ -1472,12 +1486,12 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   PASS. Found: v1.0.6-TODO-96.
 
   - Retained at the 2026-11-25 split: KMDiff fix and article demo implemented and verified.
-
+  - Verified 2026-12-06: The rebuilt EDI passed all 26 interval-censored KM difference assertions. The survival article strictly rendered in 15.2 seconds with the interval-censoring demo.
 
 <a id="todo-50"></a>
 <!-- pre-split-id: 1.0.6/91; 2026-11-25 -->
 
-- [ ] TODO-50 (added 2026-11-17, agent, owner request; found by the missing-data and censoring
+- [x] TODO-50 (added 2026-11-17, agent, owner request; found by the missing-data and censoring
   article agent): **`InferenceSurvivalRestrictedMeanDiff`'s bootstrap interval is `NA` on interval-censored data**,
   with no warning, even with `type = "percentile"` and B = 501, although
   `approximate_bootstrap_distribution_beta_hat_T(B = 101)` is all finite (range 0.29 to 6.65). Seen on the
@@ -1491,12 +1505,12 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   `R/package_tests/na_audit_allowlist.csv` should then be removed.
 
   - Retained at the 2026-11-25 split: RMST interval-censoring fix implemented; release cleanup remains.
-
+  - Verified 2026-12-06: All seven interval-censored RMST assertions passed against the rebuilt EDI. Both valid interval-censored matrix fixtures already record finite CIs. Removed the obsolete silent-NA allowlist entry.
 
 <a id="todo-51"></a>
 <!-- pre-split-id: 1.0.6/92; 2026-11-25 -->
 
-- [ ] TODO-51 (added 2026-11-17, agent, owner request; found by the missing-data and censoring
+- [x] TODO-51 (added 2026-11-17, agent, owner request; found by the missing-data and censoring
   article agent): **The BCa boundary warning recommends the B that was just used.** On interval-censored data,
   `InferenceSurvivalLogRank`'s BCa interval at B = 501 returns `NA` with "BCa adjustment on the boundary at B = 501
   ... increase B (>= 501 recommended) or use type = \"percentile\"". The message comes from
@@ -1515,12 +1529,12 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   p-value). The LogRank boundary case is really a sign bug in LogRank bootstrap draws on interval data (not yet filed).
 
   - Retained at the 2026-11-25 split: BCa warning fix implemented with old 75.
-
+  - Verified 2026-12-06: The BCa boundary regression passed all 27 assertions on the rebuilt EDI. NEWS and the shared warning confirm that B >= 501 no longer prompts an increase.
 
 <a id="todo-52"></a>
 <!-- pre-split-id: 1.0.6/93; 2026-11-25 -->
 
-- [ ] TODO-52 (added 2026-11-17, agent, owner request; found by the missing-data and censoring
+- [x] TODO-52 (added 2026-11-17, agent, owner request; found by the missing-data and censoring
   article agent): **A missing non-survival response gives an error about survival-only arguments.**
   `add_all_subject_responses()` with an `NA` in `ys` for a continuous or incidence response stops with "Each
   subject needs either ys or both y_Ls and y_Rs." (`R/EDI/R/design_abstract.R` ~L434 and
@@ -1531,12 +1545,12 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   `test-design-responses-reject-na.R`); uncommitted.
 
   - Retained at the 2026-11-25 split: Response error message fixed with old 100.
-
+  - Verified 2026-12-06: The rebuilt EDI passed all 61 missing-response assertions, including the non-survival bulk error text.
 
 <a id="todo-53"></a>
 <!-- pre-split-id: 1.0.6/94; 2026-11-25 -->
 
-- [ ] TODO-53 (added 2026-11-17, agent, owner request; found by the missing-data and censoring
+- [x] TODO-53 (added 2026-11-17, agent, owner request; found by the missing-data and censoring
   article agent; minor): **`add_one_subject_response(1, y = NA_real_)` is accepted silently on a continuous
   design.** `assert_y()` (`R/EDI/R/design_abstract.R` ~L1083) has no NA check for continuous responses. The result
   is not wrong (inference later stops with "This experiment is incomplete..."), but the error comes far from the
@@ -1546,7 +1560,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   `test-design-responses-reject-na.R`); uncommitted.
 
   - Retained at the 2026-11-25 split: Missing response guard fixed with old 100.
-
+  - Verified 2026-12-06: The rebuilt EDI passed all 61 missing-response assertions, including rejection at single-subject response entry.
 
 ### Test dimensions the v1.0.6 vignettes exposed
 The agents writing the new pkgdown articles found 22 bugs (v1.0.6-TODO-36 / v1.0.7-TODO-37 / v1.0.6-TODO-37 / v1.0.6-TODO-38 / v1.0.6-TODO-39 / v1.0.6-TODO-40 / v1.0.6-TODO-41 / v1.0.7-TODO-38 / v1.0.6-TODO-42 / v1.0.6-TODO-43 / v1.0.6-TODO-44 / v1.0.6-TODO-45 / v1.0.6-TODO-46 / v1.0.6-TODO-47 / v1.0.6-TODO-48 / v1.0.7-TODO-39 / v1.0.7-TODO-40 / v1.0.6-TODO-49 / v1.0.6-TODO-50 / v1.0.6-TODO-51 / v1.0.6-TODO-52 / v1.0.6-TODO-53) that the testthat suite, the
@@ -1582,12 +1596,15 @@ TODOs add the missing dimensions.
   KKCondLogitGLMMOneLik, ZIP ~1 parametric bootstrap, ExactFisher estimate/CI on FixedBlocking (pima).
 
   - Retained at the 2026-11-25 split: NA audit implemented; result refresh and policy verification remain.
-
+  - Verified 2026-12-06: The NA gate smoke test passed after extending the estimand matcher to the unified
+    `compute_ci` labels. The committed digest has 591,100 rows with unknown warning status and 199,045
+    declared NAs. The canonical data refresh and policy review for declared unwarned NAs remain open.
+  - Owner decision pending: [DECISION-v1.0.6-TODO-95](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-95) (should declared non-estimable results without a warning remain report-only?).
 
 <a id="todo-55"></a>
 <!-- pre-split-id: 1.0.6/96; 2026-11-25 -->
 
-- [ ] TODO-55 (added 2026-11-18, agent, owner request): **Mechanical message audit.** Every argument name quoted in a
+- [x] TODO-55 (added 2026-11-18, agent, owner request): **Mechanical message audit.** Every argument name quoted in a
   `stop()`, `warning()` or `message()` string in `R/EDI/R/` (e.g. `` `equal_block_sizes = FALSE` ``, `\code{B}`)
   must be a formal of that function, of the class's `initialize`, or of a listed public method. Fits the audit-jobs
   framework: new `.github/scripts/audits/message_args.py` + `test_audit_message_args.py` + workflow, following
@@ -1602,12 +1619,12 @@ TODOs add the missing dimensions.
   Not covered: messages built in a variable first (~40 of ~870), and the numeric-advice stretch goal.
 
   - Retained at the 2026-11-25 split: Message audit implemented; optional stretch coverage is not required for closure.
-
+  - Verified 2026-12-06: The message-argument workflow ran successfully in [47070967855](https://github.com/kapelner/EDI/actions/runs/47070967855). The split records the optional numeric-advice stretch as outside this closure.
 
 <a id="todo-56"></a>
 <!-- pre-split-id: 1.0.6/98; 2026-11-25 -->
 
-- [ ] TODO-56 (added 2026-11-18, agent, owner request): **Scenario tests written from the docs alone, per feature
+- [x] TODO-56 (added 2026-11-18, agent, owner request): **Scenario tests written from the docs alone, per feature
   area.** The six article agents were in effect six runs of the agent harness (the owner's gitignored harness-audit notes)
   on new territory, and found 22 bugs. Make this routine: when a feature area lands or changes (a new design, an
   inference family, the Python kernels, the custom-statistic API), run one docs-only agent that must complete a
@@ -1634,12 +1651,13 @@ TODOs add the missing dimensions.
   tests added (21 pass).
 
   - Retained at the 2026-11-25 split: Docs-scenario workflow implemented; dispatch/rollout verification remains.
-
+  - Verified 2026-12-06: The wheel portability checker passed its four unit tests. Local commit be8d5bd8 adds the baseline x86-64 flag. The docs-scenario workflow still needs a successful build and publish on a ref containing that change.
+  - Verified 2026-12-06: Verified the portable x86-64 flags in 83bc422f. The [subsequent workflow](https://github.com/kapelner/EDI/actions/runs/47619556342) passed both builds, the proportion and Python scenarios, and publication.
 
 <a id="todo-57"></a>
 <!-- pre-split-id: 1.0.6/99; 2026-11-25 -->
 
-- [ ] TODO-57 (added 2026-11-18, agent, owner request): **Articles as a CI gate.** Render every vignette and
+- [x] TODO-57 (added 2026-11-18, agent, owner request): **Articles as a CI gate.** Render every vignette and
   `vignettes/articles/*.Rmd` with warnings as errors (`options(warn = 2)` or a knitr hook failing on any
   `warning`/`error` chunk output) so the workflows the articles document keep working. Today
   `.github/workflows/pkgdown.yaml` builds the site only on push to main and does not fail on a chunk warning.
@@ -1658,7 +1676,7 @@ TODOs add the missing dimensions.
   `cluster-warning` uses it and the article passes (7.4 s from source). Remaining: commit, then watch the first CI run.
 
   - Retained at the 2026-11-25 split: Strict articles gate implemented; first CI confirmation remains.
-
+  - Verified 2026-12-06: The warnings-as-errors article render ran and passed in [45494251235](https://github.com/kapelner/EDI/actions/runs/45494251235). The reproducibility and censored-survival files also passed fresh local strict renders.
 
 <a id="todo-58"></a>
 <!-- pre-split-id: 1.0.6/100; 2026-11-25 -->
@@ -1687,7 +1705,7 @@ TODOs add the missing dimensions.
 <a id="todo-59"></a>
 <!-- pre-split-id: 1.0.6/101; 2026-11-25 -->
 
-- [ ] TODO-59 (added 2026-11-18, agent, owner request): **Input-validation gate for the Python kernels.** The
+- [x] TODO-59 (added 2026-11-18, agent, owner request): **Input-validation gate for the Python kernels.** The
   Python package does almost no input checking: `python/src/edi_kernels/__init__.py` re-exports the pybind11
   functions from `_core` directly, and the 64 bindings in `python/cpp/bindings_*.cpp` have one explicit check (the
   category count in `bindings_ordinal.cpp`). pybind11 converts types but checks nothing else, so a non-0/1 `w`, a
@@ -1718,7 +1736,8 @@ TODOs add the missing dimensions.
   wheel is rebuilt.
 
   - Retained at the 2026-11-25 split: Python validation implemented; wheel/parity/stub verification remains.
-
+  - Verified 2026-12-06: All 598 input-check tests, including stub signatures and R contract comparisons, passed with current Python wrappers and the existing wheel extension. OLS with checks on/off took 41/11 us at n=100 and 151/95 us at n=10000. A current portable wheel and typed/parity verification remain.
+  - Verified 2026-12-06: Portable wheels and Python coverage passed on [83bc422f](https://github.com/kapelner/EDI/actions/runs/47618609427). The corresponding [R/Python parity audit](https://github.com/kapelner/EDI/actions/runs/47618621665) passed all stages. Stub signatures were checked by the input tests. A standalone mypy or pyright run was not performed.
 
 ### Argument-check gaps beyond assertNumeric
 
@@ -2216,7 +2235,7 @@ docs-claims audit.
 <a id="todo-85"></a>
 <!-- pre-split-id: 1.0.6/131; 2026-11-25 -->
 
-- [ ] TODO-85 (added 2026-11-18, agent; found by the v1.0.6-TODO-80 agent): **Other n-row private caches may survive
+- [x] TODO-85 (added 2026-11-18, agent; found by the v1.0.6-TODO-80 agent): **Other n-row private caches may survive
   into `bootstrap_subset_inference()` copies.** The subset refit duplicates the inference object and resets a listed
   set of caches; ZA's `za_X_cov_all` was missing from that list, so R silently recycled the parent's rows against the
   subset (v1.0.6-TODO-80). Audit every private/`cached_values` field holding per-subject data across the Inference
@@ -2233,7 +2252,7 @@ docs-claims audit.
   `test-bootstrap-subset-copy-drops-parent-row-caches.R` (780). NEWS added. Leads: v1.0.7-TODO-47 / v1.0.6-TODO-95.
 
   - Retained at the 2026-11-25 split: Subset-cache fix implemented; follow-ups tracked separately.
-
+  - Verified 2026-12-06: The rebuilt EDI passed all 922 parent-row cache and subset-copy assertions without skips.
 
 <a id="todo-86"></a>
 <!-- pre-split-id: 1.0.6/132; 2026-11-25 -->
@@ -2933,7 +2952,7 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
 <a id="todo-117"></a>
 <!-- pre-split-id: 1.0.6/169; 2026-11-25 -->
 
-- [ ] TODO-117 (added 2026-11-18, agent, owner request; found by the fitter-scaling probe that followed v1.0.6-TODO-112): **The L-BFGS wrapper declares convergence too early.** `optimize_likelihood_lbfgs`
+- [x] TODO-117 (added 2026-11-18, agent, owner request; found by the fitter-scaling probe that followed v1.0.6-TODO-112): **The L-BFGS wrapper declares convergence too early.** `optimize_likelihood_lbfgs`
   (`R/EDI/src/_helper_functions_core.h` ~L1361-1394) sets `past = 1`, `delta = tol` and then
   `converged = gradient_norm < tol || niter < maxit`, so any stop before the cap, including LBFGSpp's one-step
   relative-decrease rule on an ill-conditioned problem, is reported as converged with a large gradient left. Verified:
@@ -2981,12 +3000,12 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
   kernel on scaled X), so its estimate is close to pscl by luck more than by convergence (belongs with v1.0.7-TODO-125).
 
   - Retained at the 2026-11-25 split: Shared convergence fix patched; build verification remains; defects tracked in old 322/419/420.
-
+  - Verified 2026-12-06: The rebuilt package passed all 80 scale-aware optimizer assertions against the R reference fitters, including NegBin, Poisson, probit, beta and ZINB L-BFGS. The separate poorly scaled ZINB issue remains tracked in v1.0.7.
 
 <a id="todo-118"></a>
 <!-- pre-split-id: 1.0.6/170; 2026-11-25 -->
 
-- [ ] TODO-118 (added 2026-11-18, agent, owner request; found by the fitter-scaling probe that followed v1.0.6-TODO-112): **IRLS and Newton use an absolute gradient tolerance, so a correct fit on large-scale covariates is reported
+- [x] TODO-118 (added 2026-11-18, agent, owner request; found by the fitter-scaling probe that followed v1.0.6-TODO-112): **IRLS and Newton use an absolute gradient tolerance, so a correct fit on large-scale covariates is reported
   as not converged and the class drops covariates.** With age + 1e5, `fast_logistic_regression_cpp` and
   `fast_poisson_regression_cpp` (IRLS) reach the optimum but return `converged = FALSE`, and `fast_neg_bin_cpp` with
   Newton does the same at age x 1000; the classes then drop covariates and report a different model
@@ -3017,7 +3036,7 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
   this item. Re-run the four class repros after the owner build.
 
   - Retained at the 2026-11-25 split: IRLS/Newton fixes patched; build verification remains; rank bug is old 171.
-
+  - Verified 2026-12-06: The rebuilt package passed all 80 scale-aware kernel assertions and 23 logistic IRLS assertions. The four colon class repros at age x 1000 agreed with the fully adjusted R reference estimates within 6.2e-7.
 
 <a id="todo-119"></a>
 <!-- pre-split-id: 1.0.6/172; 2026-11-25 -->
@@ -3045,14 +3064,14 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
 <a id="todo-120"></a>
 <!-- pre-split-id: 1.0.6/173; 2026-11-25 -->
 
-- [ ] TODO-120 (added 2026-11-18, agent, owner request; found by the fitter-scaling probe that followed v1.0.6-TODO-112): **`fast_probit_regression_cpp` reports `converged = FALSE` even on a well-conditioned, fully converged fit.**
+- [x] TODO-120 (added 2026-11-18, agent, owner request; found by the fitter-scaling probe that followed v1.0.6-TODO-112): **`fast_probit_regression_cpp` reports `converged = FALSE` even on a well-conditioned, fully converged fit.**
   On the scaled colon design (y = status) it returns `converged = FALSE` with gradient norm 1.5e-8 and the correct
   coefficients (matching `glm(binomial(link = "probit"))`). Find why the flag is never set (Newton path, probably the
   criterion or its reset) and add a test that a clean probit fit reports converged; check whether callers drop
   covariates or retry because of it.
 
   - Retained at the 2026-11-25 split: Probit convergence flag fixed by the old 170 implementation; verify after build.
-
+  - Verified 2026-12-06: The rebuilt probit kernel reported convergence and matched glm on all four colon scales in the kernel regression. The probit class also matched the fully adjusted reference at age x 1000.
 
 <a id="todo-121"></a>
 <!-- pre-split-id: 1.0.6/175; 2026-11-25 -->
@@ -3120,12 +3139,16 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
   reproduces, with or without a seed.
 
   - Retained at the 2026-11-25 split: Sequential RNG implemented; generated docs/results refresh remains.
-
+  - Verified 2026-12-06: The regenerated Rd covers per-subject seeds and all 62 RNG assertions passed.
+    Attaching EDI in the workflow runner fixed unresolved procedure constructors. The CI-tier scratch
+    refresh generated 295 rows with no errors, including all 11 successful sequential-design workflows.
+    The focused argument refresh still has six errors involving obsolete or inappropriate sequential-method
+    fixtures. The canonical argument coverage refresh remains open.
 
 <a id="todo-124"></a>
 <!-- pre-split-id: 1.0.6/178; 2026-11-25 -->
 
-- [ ] TODO-124 (added 2026-11-19, owner request 2026-11-18; built by agent, uncommitted): **Weekly untested-code
+- [x] TODO-124 (added 2026-11-19, owner request 2026-11-18; built by agent, uncommitted): **Weekly untested-code
   audit** (`audit_jobs_framework.md` TODO-21). `.github/workflows/audit-untested-code.yml` (Tuesdays 09:07 UTC) ranks
   uncovered regions from CI coverage by risk, has Opus agents write tests (or judge a region unreachable / intended /
   a bug), verifies each test in an instrumented `EDI_UNITY=0` CI build (must pass, assert a value, cover >= half the
@@ -3140,7 +3163,7 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
   subject's columns/levels differ) never runs in the suite. Estimated cost ~$6-12/week.
 
   - Retained at the 2026-11-25 split: Untested-code audit implemented; first CI rollout remains.
-
+  - Verified 2026-12-06: The [weekly audit](https://github.com/kapelner/EDI/actions/runs/46827239336) passed prepare, all four analysis batches and the instrumented finish stage. The mirai and daemon gaps remain visible under the current empty allowlist.
 
 <a id="todo-125"></a>
 <!-- pre-split-id: 1.0.6/179; 2026-11-25 -->
@@ -3888,7 +3911,11 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
   and `comprehensive_results_audit_baseline.csv`. Point-estimate and asymptotic rows do not change.
 
   - Retained at the 2026-11-25 split: Required binomial fixes patched; build and result regeneration remain.
-
+  - Verified 2026-12-06: The rebuilt native kernel passed all 248 cold-restart assertions. The log-binomial
+    worker and slow paths passed all eight parity assertions. The scratch pima run completed 40 replicates per
+    effect with 1,280 finite randomization p-values and no unexpected errors. Stopped the run when it expanded
+    into new, slow cancer cases outside the stored baseline. The complete resampling and baseline refresh
+    remains open.
 
 <a id="todo-151"></a>
 <!-- pre-split-id: 1.0.6/210; 2026-11-25 -->
@@ -4129,7 +4156,7 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
 <a id="todo-157"></a>
 <!-- pre-split-id: 1.0.6/216; 2026-11-25 -->
 
-- [ ] TODO-157 (added 2026-11-19, coordinator; found by the v1.0.6-TODO-147 agent): **Near-zero-width Zhang exact CIs
+- [x] TODO-157 (added 2026-11-19, coordinator; found by the v1.0.6-TODO-147 agent): **Near-zero-width Zhang exact CIs
   on KK21stepwise.** Two fresh comprehensive rows (`InferenceIncidExactZhang`, KK21stepwise `~.`, pima, beta 0.5): rep 6
   [0.1933261, 0.1933269] with p = 0.002, rep 14 [-0.2623787, -0.2623780]. Unverified guess: the combined (matched +
   reservoir) p-value never reaches alpha, so the bisection in `zhang_bisect_ci_boundary()` collapses to a point.
@@ -4158,7 +4185,7 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
   the bisection returns only the piece around the start point; not changed here (proposed as a new TODO).
 
   - Retained at the 2026-11-25 split: Zhang empty-set fix implemented; baseline cleanup remains.
-
+  - Verified 2026-12-06: The exact empty-set regression passed all 32 assertions. The receipt-backed KK21stepwise pima slice refreshed eight exact results, including the two affected CIs, which now record warned NA in the canonical incidence file. The preview audit reported no new Zhang finding.
 
 <a id="todo-158"></a>
 <!-- pre-split-id: 1.0.6/217; 2026-11-25 -->
@@ -4422,7 +4449,7 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
     `verify218_222/` (`v222.R`, `v222_*.rds`, `tables.md`).
 
   - Retained at the 2026-11-25 split: Owner-selected ZINB R guard implemented; campaign confirmation remains.
-
+  - Verified 2026-12-06: The completed historical report now lists 94 ZINB randomization flags across 84 design/sample-size units. A four-unit local confirmation is queued after Zhang. A clean screening run would cover only those four units.
 
 ### Code bugs found by the source-comment-rot fixes, 2026-11-19
 The source-comment-rot decisions fixed in 21e0679a rewrote these comments to describe the current code. The code
@@ -5966,7 +5993,7 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
 <a id="todo-227"></a>
 <!-- pre-split-id: 1.0.6/409; 2026-11-25 -->
 
-- [ ] TODO-227 (added 2026-11-23, coordinator, owner decision 2026-11-22; found by calibration campaign 2026-11-15-e36c7710): **The calibration planner abandoned slow units after shard timeouts instead of shrinking their shards.**
+- [x] TODO-227 (added 2026-11-23, coordinator, owner decision 2026-11-22; found by calibration campaign 2026-11-15-e36c7710): **The calibration planner abandoned slow units after shard timeouts instead of shrinking their shards.**
   - Problem: `InferenceOrdinalKKCLMM` null at n = 1000 costs ~870 s per replicate in `rand` (Wald 2.7 s), so its shards
     (4-7 replicates) ran ~58 min and some hit the shard job's `timeout-minutes: 75` (4 per wave in runs 44902301848,
     44970301607, 45002060522). `plan_calibration_study.R` counted every planned shard without a ledger row as dead,
@@ -5994,6 +6021,16 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
   - Owner decision pending: [DECISION-v1.0.6-TODO-409b](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-409b) (after three dead 1-replicate shards, abandon the whole unit or only those replicates?).
   - Decided 2026-11-23 (owner): calibration campaigns gate x.y.0 releases only; this unfinished campaign does not gate 1.0.5; see [DECISION-v1.0.6-TODO-409c](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-409c).
   - Done when: after a push, the next wave(s) complete the `InferenceOrdinalKKCLMM` n = 1000 units.
+  - **Status 2026-12-01 (agent): Done-when met.** Checked campaign `2026-11-15-e36c7710` on `origin/calibration-results` (wave 61): `ledger.csv`, `planned.csv`, `plan.csv` and `classes.md`. All four `InferenceOrdinalKKCLMM` n = 1000 null units finished by wave 32, each with 500 replicates done and 0 failed:
+    - FixedBinaryMatch: 142 ledger shards.
+    - KK14: 214 shards.
+    - KK21: 131 shards.
+    - KK21stepwise: 131 shards.
+    - The slowest finished shards ran 4,464-5,871 s, longer than the old 75-minute limit, so the 180-minute dead-unit timeout is what let them finish.
+    - Of the 638 planned shards of these units, 2 have no ledger row, both from before the resize (no `reps` value). After the resize, no shard of these units died. Shards went down to 1-2 replicates (BinaryMatch and KK14 down to 1; KK21 and KK21stepwise down to 2).
+    - `classes.md` lists OrdinalKKCLMM's null phase as `complete`.
+    - Later, separately, `plan.csv` caps these units at `rep_cap = 300` (slow-unit cap, v1.1.0-TODO-269).
+    - Decisions 409a and 409b stay with the owner. Evidence for both: no 1-replicate shard died, so 409b's abandon rule never fired. Whether halving below 4 replicates was needed, or the 180-minute timeout alone would have done, cannot be told apart from this run.
 
   - Retained at the 2026-11-25 split: Shard resizing/timeouts implemented; campaign confirmation and policy review remain.
 
@@ -6117,7 +6154,7 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
 <a id="todo-229"></a>
 <!-- pre-split-id: 1.0.6/411; 2026-11-25 -->
 
-- [ ] TODO-229 (added 2026-11-23, agent, owner request; nightly runs 44890775329 and 45008760951): **The nightly Ubuntu
+- [x] TODO-229 (added 2026-11-23, agent, owner request; nightly runs 44890775329 and 45008760951): **The nightly Ubuntu
   reproducibility leg times out, so the cross-leg comparison fails.** `reproducibility (ubuntu-latest-release)` was
   cancelled at the 150-minute job limit on 11-21 (8d8c5f78) and 11-22 (9186e6a5); it took 47-69 min on 11-18..11-20.
   "reproducibility comparison across legs" then fails with "1 leg(s) produced no results"; the other four legs agree on
@@ -6158,7 +6195,7 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
   rebuild (C++ change) and a nightly that finishes in its limit with five legs.
 
   - Retained at the 2026-11-25 split: Reproducibility hang fixes patched; rebuild/nightly confirmation remains.
-
+  - Verified 2026-12-06: Both the hurdle-NegBin likelihood fix and warm-start guard are present at 912c61aa. The [full reproducibility run](https://github.com/kapelner/EDI/actions/runs/45577766216) completed all five legs in 59 minutes and the cross-leg comparison passed.
 
 <a id="todo-230"></a>
 <!-- pre-split-id: 1.0.6/413; 2026-11-25 -->
@@ -6307,6 +6344,32 @@ Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 
   function gone from the profile, CI identical; the seven enumeration/realized-draw test files pass (651
   expectations). No allowlist row. Next largest cost (pre-existing, in v1.0.4 too): `stable_signature()`'s
   `serialize`, ~50% of what is left. Confirm on the next nightly's `procedures` job.
+
+<a id="todo-236"></a>
+
+- [x] TODO-236 (added 2026-12-03, agent, owner request; done 2026-12-03, uncommitted): **`DesignSeqOneByOneKK21stepwise`
+  with `condition_on_ws_for_rand_tests = FALSE`: almost every randomization draw was NA.**
+  - Cause: that mode replays the whole sequential design for each draw, so each draw forms its own pairs, but
+    `draw_ws_raw()` returned only `w` and `generate_permutations()` always set `m_mat = NULL`. Each draw's statistic
+    was computed with the observed pairs; a replay that did not reproduce an observed pair left both members in one
+    arm, the pair difference was NA, and so was the statistic. Measured on installed 1.0.5
+    (`InferenceContinKKOLSOneLik`, n = 40-120): 117-120 of 120 draws NA, so no usable p-value or CI.
+  - Second defect on the same path: `compute_randomization_distr_via_reused_worker_states()` (used at delta != 0 by
+    classes whose fast path handles only delta = 0, e.g. `InferenceAllKKMeanDiffIVWC`) passed only `w` to the loader,
+    so even with `m_mat` supplied it kept the observed pairs. The IVWC CI came out (-3.75, 4.95) around an estimate of
+    1.3.
+  - Fix: the replay attaches each draw's match ids as attr `"m_mat"` (`design_seq_one_by_one_KK21_stepwise.R`);
+    `generate_permutations()` moves it to `permutations$m_mat` (`inference_all_abstract_rand.R`). The state-based worker
+    path passes `list(w, m_vec)` per draw; `load_randomization_perm_into_worker()` installs the draw's pairs (or
+    restores the realized pairs on a reused worker) and drops preserved cache keys when the pairs change. Every other
+    design still returns no `m_mat`, so their results are unchanged.
+  - Verified (`load_all(compile = FALSE)`): 0 of 99 draws NA; OLS / IVWC / robust-regression CIs in line with the
+    default mode (IVWC (0.77, 1.94) vs (0.83, 1.90)); KK OLS draws stay exactly affine in delta with per-draw pairs.
+    New `tests/testthat/test-kk21-stepwise-replay-randomization-uses-replay-pairs.R` (3 tests); the existing
+    permutation, replay and reused-worker test files pass.
+  - Not changed: the randomization-bootstrap paths take one `w` per draw and would still pair a replay's `w` with the
+    observed pairs; and the replay matches on the observed y, so in this mode the test is exact only at delta = 0
+    (the CI question is v1.0.7-TODO-226).
 
 Historical move: pre-split entry 8 moved back on 2026-11-11 to `release_v1_1_0.md → TODO-170`; no bug was found at n = 1000, and the remaining small-sample excess belongs in v1.1.0.
 

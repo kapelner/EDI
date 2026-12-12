@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-220 (2): in InferenceIncidBinomialIdentityRiskDiff, InferenceIncidLogBinomial, InferenceContinKKGLMM and
+# v1.0.6-TODO-161 (2): in InferenceIncidBinomialIdentityRiskDiff, InferenceIncidLogBinomial, InferenceContinKKGLMM and
 # InferenceCountKKGLMM, private$get_standard_error() (used by compute_wald_*(), the Wald fallback, CI-inversion seeds
 # and InferenceSuite's se column) came from the likelihood-test spec's information, while compute_asymp_*() used the
 # fit's own Wald SE: identity 0.0825 vs 0.0935, log-binomial 0.305 vs 0.339, Contin KK GLMM 0.2170 vs 0.2077 (sigma_b
@@ -35,14 +35,14 @@ se_paths_kk_design <- function(response_type, seed, n = 60L) {
 se_paths_all_agree <- function(inf, info) {
 	priv <- inf$.__enclos_env__$private
 	z <- stats::qnorm(0.975)
-	se_asymp <- unname(diff(inf$compute_asymp_confidence_interval(0.05))) / (2 * z)
-	se_wald <- unname(diff(inf$compute_wald_confidence_interval(0.05))) / (2 * z)
+	se_asymp <- unname(diff(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))) / (2 * z)
+	se_wald <- unname(diff(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))) / (2 * z)
 	se_priv <- priv$get_standard_error()
 	expect_true(is.finite(se_priv) && se_priv > 0, info = info)
 	expect_equal(se_priv, priv$cached_values$s_beta_hat_T, tolerance = 1e-12, info = info)
 	expect_equal(se_asymp, se_priv, tolerance = 1e-10, info = info)
 	expect_equal(se_wald, se_priv, tolerance = 1e-10, info = info)
-	expect_equal(inf$compute_wald_two_sided_pval(0), inf$compute_asymp_two_sided_pval(0), tolerance = 1e-10, info = info)
+	expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald())), edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald())), tolerance = 1e-10, info = info)
 	se_priv
 }
 

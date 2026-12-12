@@ -102,7 +102,7 @@ todo23_small_resampling_size <- function(inf, n) {
 
 # Interval type per family is explicit (2026-10-23, R4 smoke finding): the class's
 # default nonparametric-bootstrap CI type for RMST is BCa (edi_bootstrap_dispatch_policy),
-# so a type-less `compute_bootstrap_confidence_interval` call duplicated the `_bca`
+# so a type-less `edi_bootstrap()` CI duplicated the `type=bca`
 # family. The plan's family (rmst_mismatched_truncation_horizon.md TODO-5 diagnostics)
 # is the ordinary PERCENTILE bootstrap, so it now passes type = "percentile"; the
 # Bayesian default is percentile already and is pinned the same way. The two BCa
@@ -110,27 +110,34 @@ todo23_small_resampling_size <- function(inf, n) {
 # c(NA, NA) when B is too small, and that counts as invalid under the 5% cap
 # (measured 2026-10-23 on 12 R4 replicates: nonparametric BCa 1/12 NA at B = 199,
 # 0/12 at B = 501 and 999; Bayesian BCa 0/12 at all three).
-TODO23_BCA_FAMILIES <- c("compute_bootstrap_confidence_interval_bca", "compute_bayesian_bootstrap_confidence_interval_bca")
+TODO23_BCA_FAMILIES <- c("compute_ci:bootstrap:type=bca", "compute_ci:bootstrap:weights=bayesian,type=bca")
 
 todo23_family_B <- function(family, B, B_bca) if (family %in% TODO23_BCA_FAMILIES) B_bca else B
 
-todo23_family_call <- function(family, inf, alpha, B, m, B_bca = B) {
+# v1.1.0-TODO-299: each family is a verb call with an explicit spec; `seed` (the family seed, set.seed()
+# before the 1.0.x method call) goes into the resampling specs, which reproduces the 1.0.x draws.
+todo23_family_call <- function(family, inf, alpha, B, m, B_bca = B, seed = "auto") {
 	B <- todo23_family_B(family, B, B_bca)
+	ctl <- edi_control(show_progress = FALSE)
+	ctl_na <- edi_control(show_progress = FALSE, na.rm = TRUE)
+	boot <- function(type, weights = "multinomial") inf$compute_ci(alpha = alpha,
+		procedure = edi_bootstrap(type = type, B = B, weights = weights, seed = seed), control = ctl_na)
 	switch(family,
-		compute_wald_confidence_interval = inf$compute_wald_confidence_interval(alpha = alpha),
-		compute_asymp_confidence_interval = inf$compute_asymp_confidence_interval(alpha = alpha),
-		compute_subsampling_confidence_interval = inf$compute_subsampling_confidence_interval(alpha = alpha, B = B, b = m, show_progress = FALSE),
-		compute_m_out_of_n_bootstrap_confidence_interval = inf$compute_m_out_of_n_bootstrap_confidence_interval(alpha = alpha, B = B, m = m, show_progress = FALSE),
-		compute_jackknife_wald_confidence_interval = inf$compute_jackknife_wald_confidence_interval(alpha = alpha),
-		compute_bootstrap_confidence_interval = inf$compute_bootstrap_confidence_interval(alpha = alpha, B = B, type = "percentile", na.rm = TRUE, show_progress = FALSE),
-		compute_bootstrap_confidence_interval_basic = inf$compute_bootstrap_confidence_interval(alpha = alpha, B = B, type = "basic", na.rm = TRUE, show_progress = FALSE),
-		compute_bootstrap_confidence_interval_bca = inf$compute_bootstrap_confidence_interval(alpha = alpha, B = B, type = "bca", na.rm = TRUE, show_progress = FALSE),
-		compute_bootstrap_confidence_interval_studentized = inf$compute_bootstrap_confidence_interval(alpha = alpha, B = B, type = "studentized", na.rm = TRUE, show_progress = FALSE),
-		compute_bayesian_bootstrap_confidence_interval = inf$compute_bayesian_bootstrap_confidence_interval(alpha = alpha, B = B, type = "percentile", na.rm = TRUE, show_progress = FALSE),
-		compute_bayesian_bootstrap_confidence_interval_basic = inf$compute_bayesian_bootstrap_confidence_interval(alpha = alpha, B = B, type = "basic", na.rm = TRUE, show_progress = FALSE),
-		compute_bayesian_bootstrap_confidence_interval_wald = inf$compute_bayesian_bootstrap_confidence_interval(alpha = alpha, B = B, type = "wald", na.rm = TRUE, show_progress = FALSE),
-		compute_bayesian_bootstrap_confidence_interval_bca = inf$compute_bayesian_bootstrap_confidence_interval(alpha = alpha, B = B, type = "bca", na.rm = TRUE, show_progress = FALSE),
-		compute_bayesian_bootstrap_confidence_interval_studentized = inf$compute_bayesian_bootstrap_confidence_interval(alpha = alpha, B = B, type = "studentized", na.rm = TRUE, show_progress = FALSE),
+		"compute_ci:wald" = inf$compute_ci(alpha = alpha, procedure = edi_wald()),
+		"compute_ci:asymp_default" = inf$compute_ci(alpha = alpha,
+			procedure = if (isTRUE(EDI:::edi_unified_class_support(inf)$asymp_native)) edi_asymp(test = "native") else edi_wald()),
+		"compute_ci:subsampling" = inf$compute_ci(alpha = alpha, procedure = edi_subsampling(B = B, b = m, seed = seed), control = ctl),
+		"compute_ci:bootstrap:m_out_of_n" = inf$compute_ci(alpha = alpha, procedure = edi_bootstrap(B = B, m = m, seed = seed), control = ctl),
+		"compute_ci:wald:se=jackknife" = inf$compute_ci(alpha = alpha, procedure = edi_wald(se = edi_jackknife())),
+		"compute_ci:bootstrap" = boot("percentile"),
+		"compute_ci:bootstrap:type=basic" = boot("basic"),
+		"compute_ci:bootstrap:type=bca" = boot("bca"),
+		"compute_ci:bootstrap:type=studentized" = boot("studentized"),
+		"compute_ci:bootstrap:weights=bayesian" = boot("percentile", "bayesian"),
+		"compute_ci:bootstrap:weights=bayesian,type=basic" = boot("basic", "bayesian"),
+		"compute_ci:bootstrap:weights=bayesian,type=wald" = boot("wald", "bayesian"),
+		"compute_ci:bootstrap:weights=bayesian,type=bca" = boot("bca", "bayesian"),
+		"compute_ci:bootstrap:weights=bayesian,type=studentized" = boot("studentized", "bayesian"),
 		stop("unknown family ", family)
 	)
 }
@@ -198,12 +205,12 @@ coverage_mode <- function(args) {
 			fam_seed <- seed * 100L + match(fam, TODO23_OPERATIONS)
 			# Fresh inference object per family so no family warms another's cache.
 			inf <- InferenceSurvivalRestrictedMeanDiff$new(gen$des, verbose = FALSE)
-			m <- if (fam %in% c("compute_subsampling_confidence_interval", "compute_m_out_of_n_bootstrap_confidence_interval"))
+			m <- if (fam %in% c("compute_ci:subsampling", "compute_ci:bootstrap:m_out_of_n"))
 				todo23_small_resampling_size(inf, length(gen$w)) else NA_integer_
 			res <- calib_eval(function() {
 				set.seed(fam_seed)
-				if (!is.na(m) || !fam %in% c("compute_subsampling_confidence_interval", "compute_m_out_of_n_bootstrap_confidence_interval")) {
-					todo23_family_call(fam, inf, alpha, B, m, B_bca = B_bca)
+				if (!is.na(m) || !fam %in% c("compute_ci:subsampling", "compute_ci:bootstrap:m_out_of_n")) {
+					todo23_family_call(fam, inf, alpha, B, m, B_bca = B_bca, seed = fam_seed)
 				} else stop("too few exchangeable units for a small resampling size")
 			}, is_ok = function(v) length(v) >= 2L && all(is.finite(as.numeric(v[1:2]))) && as.numeric(v[1L]) <= as.numeric(v[2L]),
 			timeout_sec = timeout)

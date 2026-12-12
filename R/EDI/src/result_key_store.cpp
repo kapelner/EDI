@@ -1,4 +1,5 @@
 #include <Rcpp.h>
+#include <memory>
 #include <unordered_set>
 #include <cstdint>
 #include <cstdio>
@@ -7,7 +8,7 @@ using namespace Rcpp;
 
 // uint64_t keys instead of std::string: no per-key heap allocation, cache-friendly lookup.
 // FNV-1a 64-bit collision probability is ~N^2/2^65 — negligible for any realistic Nrep*n_cells.
-static std::unordered_set<uint64_t>* global_key_store = nullptr;
+static std::unique_ptr<std::unordered_set<uint64_t>> global_key_store;
 
 static const uint64_t FNV_OFFSET = 14695981039346656037ULL;
 static const uint64_t FNV_PRIME  = 1099511628211ULL;
@@ -42,14 +43,13 @@ inline uint64_t compute_key(
 
 // [[Rcpp::export]]
 void clear_result_key_store_cpp() {
-    delete global_key_store;
-    global_key_store = nullptr;
+    global_key_store.reset();
 }
 
 // [[Rcpp::export]]
 void init_result_key_store_cpp(int expected_size) {
     clear_result_key_store_cpp();
-    global_key_store = new std::unordered_set<uint64_t>();
+    global_key_store = std::make_unique<std::unordered_set<uint64_t>>();
     if (expected_size > 0) {
         global_key_store->reserve(static_cast<size_t>(expected_size));
     }

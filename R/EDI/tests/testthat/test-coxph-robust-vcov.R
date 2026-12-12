@@ -33,3 +33,35 @@ test_that("clustered Cox robust covariance matches survival::coxph", {
 		tolerance = 1e-7
 	)
 })
+
+test_that("a dominant early Cox event leaves stable clustered standard errors", {
+	skip_if_not_installed("survival")
+	set.seed(948)
+	n <- 80L
+	x <- rnorm(n)
+	z <- rbinom(n, 1L, 0.5)
+	failure <- rexp(n, rate = exp(0.7 * x - 0.25 * z))
+	censor <- rexp(n, rate = 0.25)
+	d <- data.frame(time = pmin(failure, censor), event = as.numeric(failure <= censor),
+		x = x, z = z, id = rep(seq_len(n / 2L), each = 2L))
+	fit_r <- function(data) survival::coxph(survival::Surv(time, event) ~ x + z,
+		data = data, cluster = id, ties = "breslow")
+	fit_cpp <- function(data) fast_coxph_regression_cpp(as.matrix(data[, c("x", "z")]),
+		data$time, data$event, cluster = data$id)
+	add_outlier <- function(value) rbind(d, data.frame(time = min(d$time) / 2,
+		event = 1, x = value, z = 0, id = 33L))
+
+	moderate <- add_outlier(40)
+	moderate_cpp <- fit_cpp(moderate)
+	expect_true(moderate_cpp$converged)
+	expect_lt(max(abs(sqrt(diag(moderate_cpp$vcov)) - sqrt(diag(vcov(fit_r(moderate)))))), 1e-6)
+
+	# The earliest event is overwhelmingly likely and contributes essentially
+	# zero score and information. Use the outlier-free reference because
+	# survival::coxph's robust residuals also lose precision at this imbalance.
+	extreme_cpp <- fit_cpp(add_outlier(80))
+	ref <- fit_r(d)
+	expect_true(extreme_cpp$converged)
+	expect_equal(unname(extreme_cpp$coefficients), unname(coef(ref)), tolerance = 1e-6)
+	expect_equal(unname(extreme_cpp$vcov), unname(vcov(ref)), tolerance = 1e-6)
+})

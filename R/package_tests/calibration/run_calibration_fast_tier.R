@@ -39,7 +39,7 @@ dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
 plan <- cal_class_plan(response_type, n, unequal = TRUE)
 plan <- lapply(plan, function(cls) {
-	cls <- setdiff(cls, exclude)
+	cls <- setdiff(cls, c(exclude, CAL_FAST_TIER_EXCLUDED_CLASSES))
 	if (length(only)) intersect(cls, only) else cls
 })
 cat(sprintf("calibration fast tier: %s n=%d reps %d:%d, %d class(es), %d core(s)\n", response_type, n,

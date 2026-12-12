@@ -18,62 +18,23 @@ InferenceMLEorKMSummaryTable = R6::R6Class("InferenceMLEorKMSummaryTable",
 		#'   unavailable.
 		#'
 		#' @examples
-		#' seq_des = DesignSeqOneByOneBernoulli$new(n = 6, response_type = "continuous")
-		#' seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[1, 2 : 10])
-		#' seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[2, 2 : 10])
-		#' seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[3, 2 : 10])
-		#' seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[4, 2 : 10])
-		#' seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[5, 2 : 10])
-		#' seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[6, 2 : 10])
-		#' seq_des$add_all_subject_responses(c(4.71, 1.23, 4.78, 6.11, 5.95, 8.43))
+		#' set.seed(1)
+		#' seq_des = DesignSeqOneByOneBernoulli$new(n = 30, response_type = "continuous")
+		#' for (i in 1:30) {
+		#'   seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[i, 2 : 10])
+		#' }
+		#' seq_des$add_all_subject_responses(round(rnorm(30, mean = 5), 2))
 		#'
 		#' seq_des_inf = InferenceContinOLS$new(seq_des)
 		#' seq_des_inf$compute_estimate()
 		#'
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			est = private$cached_values$beta_hat_T
 			if (is.null(est) || length(est) != 1L) NA_real_ else est
-		},
-		#' @description Computes a 1-alpha level frequentist confidence interval
-		#'
-		#' @param alpha                                   The confidence level in the computed
-		#'   confidence interval is 1 - \code{alpha}. The default is 0.05.
-		#'
-		#' @return 	A (1 - alpha)-sized frequentist confidence interval for the treatment effect
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Compute a two-sided p-value for model-summary-table
-		#'   inference by using the cached treatment estimate and standard error from
-		#'   the fitted model or Kaplan-Meier summary. See
-		#'   \code{\link[EDI:InferenceMLEorKMSummaryTable]{InferenceMLEorKMSummaryTable}}
-		#'   and \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#'
-		#' @param delta                                   The null difference to test against. The
-		#'   default of zero tests for any treatment effect at all; only zero is currently
-		#'   supported (any other value returns \code{NA_real_}, or errors when
-		#'   package assertions are on).
-		#'
-		#' @return 	The approximate frequentist p-value
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			if (delta == 0){
-				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-			} else {
-				if (should_run_asserts()) {
-					stop("TO-DO")
-				}
-				NA_real_
-			}
 		}
 	),
 	private = list(
@@ -139,6 +100,37 @@ InferenceMLEorKMSummaryTable = R6::R6Class("InferenceMLEorKMSummaryTable",
 			private$cached_values$summary_table = summary_table
 			private$cached_values$full_vcov = full_vcov
 			private$cached_values$s_beta_hat_T = as.numeric(full_std_errs[treatment_coef_name])
+		},
+		# @description Computes a 1-alpha level frequentist confidence interval
+		#
+		# @param alpha                                   The confidence level in the computed
+		#   confidence interval is 1 - \code{alpha}. The default is 0.05.
+		#
+		# @return 	A (1 - alpha)-sized frequentist confidence interval for the treatment effect
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
+		},
+		# @description Compute a two-sided p-value for model-summary-table
+		#   inference by using the cached treatment estimate and standard error from
+		#   the fitted model or Kaplan-Meier summary. See
+		#   \code{\link[EDI:InferenceMLEorKMSummaryTable]{InferenceMLEorKMSummaryTable}}
+		#   and \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		#
+		# @param delta                                   The null difference to test against. The
+		#   default of zero tests for any treatment effect at all; any finite value is
+		#   tested (the Wald statistic is \eqn{(\hat\beta_T - \code{delta}) / \widehat{\mathrm{SE}}}).
+		#
+		# @return 	The approximate frequentist p-value
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared()
+			# v1.1.0-TODO-291: the Wald statistic is (beta_hat_T - delta) / s_beta_hat_T for any delta; this used to
+			# refuse a nonzero delta (an error with assertions on, a bare NA with them off).
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	)
 )

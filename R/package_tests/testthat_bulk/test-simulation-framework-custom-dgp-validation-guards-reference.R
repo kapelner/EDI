@@ -27,7 +27,7 @@ test_that("custom_dgp is not a function raises the documented constructor-time e
 		SimulationFramework$new(
 			response_type = "continuous", design_classes_and_params = list(DesignFixedBernoulli),
 			inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-			inference_types_and_params = list(asymp_pval = list()),
+			inference_procedures = "wald", quantities = c("estimate", "pval"),
 			n = 10L, p = 1L, custom_dgp = "not a function",
 			results_filename = tempfile(fileext = ".csv"), verbose = FALSE
 		),
@@ -43,7 +43,7 @@ test_that("custom_dgp combined with custom_replication_data_generator raises the
 		SimulationFramework$new(
 			response_type = "continuous", design_classes_and_params = list(DesignFixedBernoulli),
 			inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-			inference_types_and_params = list(asymp_pval = list()),
+			inference_procedures = "wald", quantities = c("estimate", "pval"),
 			n = 10L, p = 1L, custom_dgp = dummy_dgp, custom_replication_data_generator = dummy_rep_gen,
 			results_filename = tempfile(fileext = ".csv"), verbose = FALSE
 		),
@@ -61,7 +61,7 @@ test_that("custom_dgp on a sequential design class is captured with the document
 	sim <- suppressWarnings(SimulationFramework$new(
 		response_type = "continuous", design_classes_and_params = list(DesignSeqOneByOneKK14),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(asymp_pval = list()),
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		n = 10L, p = 1L, custom_dgp = dgp, num_cores = 1L,
 		results_filename = file.path(folder, "res.csv"), verbose = FALSE, stop_on_error = FALSE
 	))
@@ -82,7 +82,7 @@ test_that("a custom_dgp returning a malformed (missing 'y') list is captured wit
 	sim <- suppressWarnings(SimulationFramework$new(
 		response_type = "continuous", design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(asymp_pval = list()),
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		n = 10L, p = 1L, custom_dgp = bad_dgp, num_cores = 1L,
 		results_filename = file.path(folder, "res.csv"), verbose = FALSE, stop_on_error = FALSE
 	))
@@ -103,7 +103,7 @@ test_that("a custom_dgp returning X with the wrong number of rows is captured wi
 	sim <- suppressWarnings(SimulationFramework$new(
 		response_type = "continuous", design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(asymp_pval = list()),
+		inference_procedures = "wald", quantities = c("estimate", "pval"),
 		n = 10L, p = 1L, custom_dgp = bad_dgp, num_cores = 1L,
 		results_filename = file.path(folder, "res.csv"), verbose = FALSE, stop_on_error = FALSE
 	))

@@ -7,18 +7,6 @@
 SurvivalKKStratCoxOneLikPartialLikelihoodSource
 }
 \description{
-Initialize KK stratified Cox one-likelihood inference and
-  prepare the combined partial-likelihood fit used by
-  \code{\link[EDI:InferenceSurvivalKKStratCoxPHOneLik]{InferenceSurvivalKKStratCoxPHOneLik}}.
-
-Returns the model-specific combined-likelihood treatment estimate; see
-  \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}.
-
-Recomputes the one-likelihood stratified Cox treatment
-  estimate under Bayesian-bootstrap weights.
-
-Computes an asymptotic confidence interval for the treatment effect.
-
-Returns a 2-sided p-value for H0: beta_T = delta.
+Stratified Cox Combined-Likelihood Compound Inference for KK Designs
 }
 \keyword{internal}

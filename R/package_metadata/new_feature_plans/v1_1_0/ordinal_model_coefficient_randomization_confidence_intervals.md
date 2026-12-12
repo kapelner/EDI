@@ -1,5 +1,13 @@
 # Native randomization confidence intervals for ordinal model coefficients
 
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
+> DECISION-v1.1.0-TODO-5h (d)): the native CI is the private implementation behind
+> `compute_ci(procedure = edi_randomization())` (and `edi_rand_bootstrap()`) for these classes, enabled per class
+> by the registry's supported values for those families; the opt-in score statistic of v1.1.0-TODO-267 is
+> `edi_randomization(statistic = "score")`. A disconnected confidence set can be returned as an `edi_result`
+> carrying its components (attribute) and the resolved spec, which settles the "cannot yet represent a confidence
+> set" fallback in step 3; decide its print/arithmetic form with `unified_procedure_api.md` Q7.
+
 ## Status and release guard
 
 Not implemented. Generic randomization and randomization-bootstrap confidence
@@ -107,7 +115,9 @@ across candidate values to reduce Monte Carlo noise. Start with an adaptive
 grid, identify every accepted component, and refine crossings locally. Do not
 assume monotonicity or silently replace a disconnected confidence set with its
 convex hull. If the public API cannot yet represent a confidence set, return a
-typed nonestimable result with diagnostics rather than a misleading interval.
+typed nonestimable result with diagnostics rather than a misleading interval
+(after v1.1.0-TODO-299: an `edi_result` with a `components` attribute listing
+each accepted interval, its hull as the numeric value only if flagged).
 
 ### 4. Implement randomization-bootstrap CIs on the same contract
 
@@ -144,7 +154,10 @@ then retire the list and the direct-call guard together.
   nonestimable rates under null, weak-signal, sparse-category, and separated
   regimes.
 - Capability and path-audit tests prove that unsupported classes remain NI and
-  supported classes expose both the method and the estimator-specific hook.
+  supported classes expose both the method and the estimator-specific hook
+  (after v1.1.0-TODO-299: the registry lists `edi_randomization()` /
+  `edi_rand_bootstrap()` as CI-capable for the class and the verb dispatches to
+  the hook; unsupported classes refuse with `edi_unsupported_procedure`).
 
 ## Out of scope for the temporary guard
 

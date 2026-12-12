@@ -45,7 +45,10 @@ test_that("get_likelihood_test_spec()'s neg_loglik/score/information match indep
 
 	num_hess <- numDeriv::hessian(function(p) ref_loglik(p, sp$X, sp$y), b)
 	expect_equal(unname(sp$observed_information(fit)), unname(-num_hess), tolerance = 1e-3)
-	expect_equal(sp$fisher_information(fit), sp$observed_information(fit))
+	# DECISION-v1.1.0-TODO-311b: the Fisher hook is the expected information X' diag(1 / (mu (1 - mu))) X at an
+	# interior fit (the observed information is the numDeriv Hessian above)
+	mu <- as.numeric(sp$X %*% b)
+	expect_equal(unname(sp$fisher_information(fit)), unname(crossprod(sp$X, sp$X / (mu * (1 - mu)))), tolerance = 1e-10)
 	expect_equal(sp$information(fit), sp$observed_information(fit))
 	expect_equal(sp$extract_start(fit), b)
 })

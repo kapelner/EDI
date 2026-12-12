@@ -6,54 +6,10 @@
 \description{
 Abstract class for bootstrap-based inference.
 
-The default \code{m = NULL} rule is a cheap deterministic
-  intermediate sequence: \eqn{m \to \infty} and \eqn{m / n \to 0}, as
-  required by the standard m-out-of-n bootstrap asymptotic setup
-  (Bickel, Gotze, and van Zwet; Bickel and Sakov). The exponent 0.7 is a
-  pragmatic interior point in \eqn{(0, 1)}; it is not a silver-bullet
-  optimal choice. Use \code{select_optimal_m_out_of_n_bootstrap()} for
-  data-adaptive minimum-volatility selection.
-
-
-The default \code{m = NULL} follows the intermediate-sequence
-  convention from the m-out-of-n bootstrap literature:
-  \eqn{m \to \infty} and \eqn{m / n \to 0}. The deterministic exponent
-  0.7 is a first-pass default; for unstable paths prefer the
-  minimum-volatility selector.
-
-
-The \code{NULL} default is grounded in the standard m-out-of-n
-  asymptotic condition \eqn{m \to \infty} and \eqn{m / n \to 0}. The
-  minimum-volatility selector is available when a fixed deterministic
-  exponent is too brittle for a specific estimator/design path.
-
-
 This implements the same minimum-volatility idea used in PTE's
   m-selection workflow: scan admissible intermediate sizes and choose a
   stable region of the target statistic rather than assuming one exponent
   is uniformly optimal.
-
-
-The default \code{b = NULL} rule is a cheap deterministic
-  intermediate sequence: \eqn{b \to \infty} and \eqn{b / n \to 0}, as
-  required by the Politis, Romano, and Wolf subsampling framework. The
-  exponent 0.7 is a pragmatic interior point in \eqn{(0, 1)}; it is not a
-  universal optimum. Use \code{select_optimal_b_subsampling()} for
-  data-adaptive minimum-volatility selection.
-
-
-The default \code{b = NULL} follows the intermediate-sequence
-  convention from the Politis/Romano/Wolf subsampling literature:
-  \eqn{b \to \infty} and \eqn{b / n \to 0}. The deterministic exponent
-  0.7 is a first-pass default; for unstable paths prefer the
-  minimum-volatility selector.
-
-
-The \code{NULL} default is grounded in the standard
-  Politis/Romano/Wolf asymptotic condition \eqn{b \to \infty} and
-  \eqn{b / n \to 0}. The minimum-volatility selector is available when a
-  fixed deterministic exponent is too brittle for a specific
-  estimator/design path.
 
 
 This implements the same minimum-volatility idea used in PTE's
@@ -70,7 +26,7 @@ the nominal tail holds only about 2.5 order statistics, so the interval is
 frequently \code{NA} (reason \code{"bootstrap_bca_adjustment_on_boundary"}, reported once per
 object per type by an \code{edi_bootstrap_bca_boundary_warning}). Use B of 501
 or more for \code{"bca"}, or \code{type = "percentile"} for small B. The same
-guidance applies to \code{compute_bayesian_bootstrap_confidence_interval(type = "bca")}.
+guidance applies to \code{compute_ci(procedure = edi_bootstrap(weights = "bayesian", type = "bca"))}.
 This small-B guard is deliberate: it is not relaxed, and EDI does not silently
 substitute a percentile interval. When it trips the interval is returned as
 \code{c(NA, NA)} (with the warning above) and counts as an invalid interval;
@@ -173,17 +129,6 @@ guarantee conservative inference.
 }
 }
 
-\references{
-Bickel, P. J., Gotze, F., and van Zwet, W. R. (1997).
-  Resampling fewer than n observations: gains, losses, and remedies for
-  losses. \emph{Statistica Sinica}.
-
-Bickel, P. J. and Sakov, A. (2008). On the choice of m in
-  the m out of n bootstrap. \emph{The Annals of Statistics}.
-
-Politis, D. N., Romano, J. P., and Wolf, M. (1999).
-  \emph{Subsampling}. Springer.
-}
 \keyword{internal}
 \section{Super classes}{
 \code{\link[EDI:Inference]{Inference}} -> \code{\link[EDI:InferenceResamplingCore]{InferenceResamplingCore}} -> \code{\link[EDI:InferenceRand]{InferenceRand}} -> \code{\link[EDI:InferenceRandCI]{InferenceRandCI}} -> \code{InferenceNonParamBootstrap}
@@ -191,49 +136,30 @@ Politis, D. N., Romano, J. P., and Wolf, M. (1999).
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-InferenceNonParamBootstrap-get_supported_bootstrap_pval_types}{\code{InferenceNonParamBootstrap$get_supported_bootstrap_pval_types()}}
-    \item \href{#method-InferenceNonParamBootstrap-get_supported_bootstrap_ci_types}{\code{InferenceNonParamBootstrap$get_supported_bootstrap_ci_types()}}
-    \item \href{#method-InferenceNonParamBootstrap-approximate_m_out_of_n_bootstrap_distribution_beta_hat_T}{\code{InferenceNonParamBootstrap$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()}}
-    \item \href{#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_two_sided_pval}{\code{InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval()}}
-    \item \href{#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_confidence_interval}{\code{InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_confidence_interval()}}
     \item \href{#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap}{\code{InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()}}
-    \item \href{#method-InferenceNonParamBootstrap-approximate_subsampling_distribution_beta_hat_T}{\code{InferenceNonParamBootstrap$approximate_subsampling_distribution_beta_hat_T()}}
-    \item \href{#method-InferenceNonParamBootstrap-compute_subsampling_two_sided_pval}{\code{InferenceNonParamBootstrap$compute_subsampling_two_sided_pval()}}
-    \item \href{#method-InferenceNonParamBootstrap-compute_subsampling_confidence_interval}{\code{InferenceNonParamBootstrap$compute_subsampling_confidence_interval()}}
     \item \href{#method-InferenceNonParamBootstrap-select_optimal_b_subsampling}{\code{InferenceNonParamBootstrap$select_optimal_b_subsampling()}}
-    \item \href{#method-InferenceNonParamBootstrap-compute_subsampling_sensitivity}{\code{InferenceNonParamBootstrap$compute_subsampling_sensitivity()}}
-    \item \href{#method-InferenceNonParamBootstrap-approximate_bootstrap_distribution_beta_hat_T}{\code{InferenceNonParamBootstrap$approximate_bootstrap_distribution_beta_hat_T()}}
-    \item \href{#method-InferenceNonParamBootstrap-compute_bootstrap_two_sided_pval}{\code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval()}}
-    \item \href{#method-InferenceNonParamBootstrap-compute_bootstrap_confidence_interval}{\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval()}}
     \item \href{#method-InferenceNonParamBootstrap-clone}{\code{InferenceNonParamBootstrap$clone()}}
   }
 }
-\if{html}{\out{<details><summary>+ inherited public methods from InferenceRandCI</summary>
+\if{html}{\out{<details><summary>+ inherited public methods from InferenceRand</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_confidence_interval'><code>InferenceRandCI$compute_rand_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_two_sided_pval'><code>InferenceRandCI$compute_rand_two_sided_pval()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRand</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-approximate_randomization_distribution_beta_hat_T'><code>InferenceRand$approximate_randomization_distribution_beta_hat_T()</code></a></li>
   <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -241,216 +167,19 @@ Politis, D. N., Romano, J. P., and Wolf, M. (1999).
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-initialize'><code>Inference$initialize()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
 </details>}}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceNonParamBootstrap-get_supported_bootstrap_pval_types"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceNonParamBootstrap-get_supported_bootstrap_pval_types}{}}}
-\subsection{\code{InferenceNonParamBootstrap$get_supported_bootstrap_pval_types()}}{
-  Returns the \code{type} values
-  \code{compute_bootstrap_two_sided_pval()} accepts.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceNonParamBootstrap$get_supported_bootstrap_pval_types()}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceNonParamBootstrap-get_supported_bootstrap_ci_types"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceNonParamBootstrap-get_supported_bootstrap_ci_types}{}}}
-\subsection{\code{InferenceNonParamBootstrap$get_supported_bootstrap_ci_types()}}{
-  Returns the \code{type} values
-  \code{compute_bootstrap_confidence_interval()} accepts.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceNonParamBootstrap$get_supported_bootstrap_ci_types()}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceNonParamBootstrap-approximate_m_out_of_n_bootstrap_distribution_beta_hat_T"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceNonParamBootstrap-approximate_m_out_of_n_bootstrap_distribution_beta_hat_T}{}}}
-\subsection{\code{InferenceNonParamBootstrap$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()}}{
-  Creates the m-out-of-n bootstrap distribution of the
-  treatment-effect estimate.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceNonParamBootstrap$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T(
-  B = 501,
-  m = NULL,
-  show_progress = TRUE,
-  debug = FALSE,
-  bootstrap_type = NULL,
-  scaling = "sqrt_n",
-  center = "full_estimate"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{B}}{Number of resamples. Default 501.}
-      \item{\code{m}}{Number of exchangeable resampling units drawn with replacement.
-If \code{NULL} (default), use the deterministic intermediate-size rule
-\code{floor(n_units^0.7)}, where \code{n_units} is the number of
-exchangeable units used by the design (observations, clusters, pairs, or
-matched sets). The resolved value must satisfy
-\code{max(5, p_eff + 2) <= m <= floor(n_units / 2)}.}
-      \item{\code{show_progress}}{A flag indicating whether a progress bar should be
-displayed.}
-      \item{\code{debug}}{If \code{TRUE}, return distribution diagnostics in addition
-to the resampled estimates.}
-      \item{\code{bootstrap_type}}{Optional empirical-resampling scheme. See
-\code{approximate_bootstrap_distribution_beta_hat_T()}.}
-      \item{\code{scaling}}{Scaling sequence for centered m-out-of-n pivots. The
-default \code{"sqrt_n"} uses \code{sqrt(m)} for the m-sample
-distribution and converts back to the full-sample scale using
-\code{sqrt(n_units)}.}
-      \item{\code{center}}{Centering convention for diagnostics and cache keys.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric vector of bootstrap estimates, or when
-  \code{debug = TRUE}, a diagnostic list.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_two_sided_pval}{}}}
-\subsection{\code{InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval()}}{
-  Computes a centered m-out-of-n bootstrap two-sided p-value.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval(
-  delta = 0,
-  B = 501,
-  m = NULL,
-  type = "centered",
-  show_progress = TRUE,
-  min_number_usable_samples = 5L,
-  bootstrap_type = NULL,
-  scaling = "sqrt_n",
-  min_fraction_usable_samples = 0.8
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-      \item{\code{B}}{Number of resamples. Default 501.}
-      \item{\code{m}}{Number of exchangeable units drawn with replacement. If
-\code{NULL} (default), use \code{floor(n_units^0.7)} subject to the
-validation bounds documented for
-\code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()}.}
-      \item{\code{type}}{P-value type. Currently only \code{"centered"} is supported.}
-      \item{\code{show_progress}}{A flag indicating whether a progress bar should be
-displayed.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite resampled
-estimates required after filtering. Default 5.}
-      \item{\code{bootstrap_type}}{Optional empirical-resampling scheme.}
-      \item{\code{scaling}}{Scaling sequence for centered m-out-of-n pivots.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B}
-resamples that must be usable, for a ratio estimand
-(\code{InferenceIncidLogRegr}, \code{InferenceIncidKKGEE},
-\code{InferenceIncidModifiedPoisson}, \code{InferenceIncidLogBinomial},
-\code{InferenceCountPoisson}). A draw is unusable when it is degenerate (a
-treatment arm with no events; on the logit scale also only events; for a
-count a zero total; or a separated logistic fit) or its fit fails. Below this
-fraction the method returns \code{NA} with reason
-\code{"m_out_of_n_too_few_usable_draws_fraction"} and one
-\code{edi_procedure_na_warning}; otherwise it uses the usable draws only.
-Default 0.8 (v1.0.6-TODO-230): degenerate draws concentrate in the data sets
-with an extreme estimate, so a stricter cap returns \code{NA} on many data
-sets a test should reject. Lower it (down to 0) to keep more data sets, raise
-it to return \code{NA} sooner. Other classes ignore it and keep their fixed
-rule (at least half of the resamples finite).}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric two-sided p-value, or \code{NA_real_} if the procedure
-  fails (recorded as a failure of this procedure only; the Wald estimate
-  and standard error are kept).
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_confidence_interval}{}}}
-\subsection{\code{InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_confidence_interval()}}{
-  Computes a basic m-out-of-n bootstrap confidence interval.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_confidence_interval(
-  alpha = 0.05,
-  B = 501,
-  m = NULL,
-  type = "basic",
-  show_progress = TRUE,
-  min_number_usable_samples = 5L,
-  bootstrap_type = NULL,
-  scaling = "sqrt_n",
-  min_fraction_usable_samples = 0.8
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{B}}{Number of resamples. Default 501.}
-      \item{\code{m}}{Number of exchangeable units drawn with replacement. If
-\code{NULL} (default), use \code{floor(n_units^0.7)} subject to the
-validation bounds documented for
-\code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()}.}
-      \item{\code{type}}{Confidence-interval type. Currently only \code{"basic"} is
-supported.}
-      \item{\code{show_progress}}{A flag indicating whether a progress bar should be
-displayed.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite resampled
-estimates required after filtering. Default 5.}
-      \item{\code{bootstrap_type}}{Optional empirical-resampling scheme.}
-      \item{\code{scaling}}{Scaling sequence for centered m-out-of-n pivots.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B}
-resamples that must be usable, for a ratio estimand
-(\code{InferenceIncidLogRegr}, \code{InferenceIncidKKGEE},
-\code{InferenceIncidModifiedPoisson}, \code{InferenceIncidLogBinomial},
-\code{InferenceCountPoisson}). A draw is unusable when it is degenerate (a
-treatment arm with no events; on the logit scale also only events; for a
-count a zero total; or a separated logistic fit) or its fit fails. Below this
-fraction the method returns \code{NA} with reason
-\code{"m_out_of_n_too_few_usable_draws_fraction"} and one
-\code{edi_procedure_na_warning}; otherwise it uses the usable draws only.
-Default 0.8 (v1.0.6-TODO-230): degenerate draws concentrate in the data sets
-with an extreme estimate, so a stricter cap returns \code{NA} on many data
-sets a test should reject. Lower it (down to 0) to keep more data sets, raise
-it to return \code{NA} sooner. Other classes ignore it and keep their fixed
-rule (at least half of the resamples finite).}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A length-2 numeric confidence interval, or
-  \code{c(NA_real_, NA_real_)} if the procedure fails (recorded as a
-  failure of this procedure only; the Wald estimate and standard error are
-  kept).
-  }
-}
-
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap}{}}}
@@ -469,7 +198,8 @@ rule (at least half of the resamples finite).}
   bootstrap_type = NULL,
   scaling = "sqrt_n",
   show_progress = TRUE,
-  min_finite_fraction = 0.8
+  min_finite_fraction = 0.8,
+  reimpute_missing_vals_each_resample = FALSE
 )}
     \if{html}{\out{</div>}}
   }
@@ -491,185 +221,20 @@ volatility across candidate sizes.}
 displayed.}
       \item{\code{min_finite_fraction}}{Minimum finite-resample fraction required for a
 candidate size to be eligible.}
+      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples.
+\code{FALSE} (default): every resample analyses its rows of the design's original
+imputation. \code{TRUE}: each resample runs the design's missing-data step
+(\code{missingness_method}) again on its own raw covariates, at the cost of one
+imputation per resample (a small resample may hold too few rows to impute, and
+then its estimate is \code{NA}). Without missing covariates the two are identical.
+Not available when the inference's covariate matrix differs from the design's.
+See \code{compute_ci(procedure = edi_bootstrap())}.}
     }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
     An \code{EDIMOutOfNBootstrapMSelection} list with the selected
   \code{m}, mapped exponent, candidate table, status, and reason.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceNonParamBootstrap-approximate_subsampling_distribution_beta_hat_T"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceNonParamBootstrap-approximate_subsampling_distribution_beta_hat_T}{}}}
-\subsection{\code{InferenceNonParamBootstrap$approximate_subsampling_distribution_beta_hat_T()}}{
-  Creates the Politis/Romano/Wolf subsampling distribution of
-  the treatment-effect estimate.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceNonParamBootstrap$approximate_subsampling_distribution_beta_hat_T(
-  B = 501,
-  b = NULL,
-  show_progress = TRUE,
-  debug = FALSE,
-  subsampling_type = NULL,
-  scaling = "sqrt_n",
-  center = "full_estimate"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{B}}{Number of subsamples. Default 501.}
-      \item{\code{b}}{Number of exchangeable units drawn without replacement. If
-\code{NULL} (default), use the deterministic intermediate-size rule
-\code{floor(n_units^0.7)}, where \code{n_units} is the number of
-exchangeable units used by the design (observations, clusters, pairs, or
-matched sets). The resolved value must satisfy
-\code{max(5, p_eff + 2) <= b <= floor(n_units / 2)}.}
-      \item{\code{show_progress}}{A flag indicating whether a progress bar should be
-displayed.}
-      \item{\code{debug}}{If \code{TRUE}, return distribution diagnostics in addition
-to the subsampled estimates.}
-      \item{\code{subsampling_type}}{Optional empirical-resampling scheme. See
-\code{approximate_bootstrap_distribution_beta_hat_T()}.}
-      \item{\code{scaling}}{Scaling sequence for centered subsampling pivots. The
-default \code{"sqrt_n"} uses \code{sqrt(b)} for the subsample
-distribution and converts back to the full-sample scale using
-\code{sqrt(n_units)}.}
-      \item{\code{center}}{Centering convention for diagnostics and cache keys.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric vector of subsampled estimates, or when
-  \code{debug = TRUE}, a diagnostic list.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceNonParamBootstrap-compute_subsampling_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceNonParamBootstrap-compute_subsampling_two_sided_pval}{}}}
-\subsection{\code{InferenceNonParamBootstrap$compute_subsampling_two_sided_pval()}}{
-  Computes a centered PRW subsampling two-sided p-value.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceNonParamBootstrap$compute_subsampling_two_sided_pval(
-  delta = 0,
-  B = 501,
-  b = NULL,
-  type = "centered",
-  show_progress = TRUE,
-  min_number_usable_samples = 5L,
-  subsampling_type = NULL,
-  scaling = "sqrt_n",
-  min_fraction_usable_samples = 0.8
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-      \item{\code{B}}{Number of subsamples. Default 501.}
-      \item{\code{b}}{Number of exchangeable units drawn without replacement. If
-\code{NULL} (default), use \code{floor(n_units^0.7)} subject to the
-validation bounds documented for
-\code{approximate_subsampling_distribution_beta_hat_T()}.}
-      \item{\code{type}}{P-value type. Currently only \code{"centered"} is supported.}
-      \item{\code{show_progress}}{A flag indicating whether a progress bar should be
-displayed.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite subsampled
-estimates required after filtering. Default 5.}
-      \item{\code{subsampling_type}}{Optional empirical-resampling scheme.}
-      \item{\code{scaling}}{Scaling sequence for centered subsampling pivots.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B}
-subsamples that must be usable, for a ratio estimand
-(\code{InferenceIncidLogRegr}, \code{InferenceIncidKKGEE},
-\code{InferenceIncidModifiedPoisson}, \code{InferenceIncidLogBinomial},
-\code{InferenceCountPoisson}). A draw is unusable when it is degenerate (a
-treatment arm with no events; on the logit scale also only events; for a
-count a zero total; or a separated logistic fit) or its fit fails. Below this
-fraction the method returns \code{NA} with reason
-\code{"subsampling_too_few_usable_draws_fraction"} and one
-\code{edi_procedure_na_warning}; otherwise it uses the usable draws only.
-Default 0.8 (v1.0.6-TODO-230): degenerate draws concentrate in the data sets
-with an extreme estimate, so a stricter cap returns \code{NA} on many data
-sets a test should reject. Lower it (down to 0) to keep more data sets, raise
-it to return \code{NA} sooner. Other classes ignore it and keep their fixed
-rule (at least half of the subsamples finite).}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric two-sided p-value, or \code{NA_real_} if the procedure
-  fails (recorded as a failure of this procedure only; the Wald estimate
-  and standard error are kept).
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceNonParamBootstrap-compute_subsampling_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceNonParamBootstrap-compute_subsampling_confidence_interval}{}}}
-\subsection{\code{InferenceNonParamBootstrap$compute_subsampling_confidence_interval()}}{
-  Computes a basic PRW subsampling confidence interval.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceNonParamBootstrap$compute_subsampling_confidence_interval(
-  alpha = 0.05,
-  B = 501,
-  b = NULL,
-  type = "basic",
-  show_progress = TRUE,
-  min_number_usable_samples = 5L,
-  subsampling_type = NULL,
-  scaling = "sqrt_n",
-  min_fraction_usable_samples = 0.8
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{B}}{Number of subsamples. Default 501.}
-      \item{\code{b}}{Number of exchangeable units drawn without replacement. If
-\code{NULL} (default), use \code{floor(n_units^0.7)} subject to the
-validation bounds documented for
-\code{approximate_subsampling_distribution_beta_hat_T()}.}
-      \item{\code{type}}{Confidence-interval type. Currently only \code{"basic"} is
-supported.}
-      \item{\code{show_progress}}{A flag indicating whether a progress bar should be
-displayed.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite subsampled
-estimates required after filtering. Default 5.}
-      \item{\code{subsampling_type}}{Optional empirical-resampling scheme.}
-      \item{\code{scaling}}{Scaling sequence for centered subsampling pivots.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B}
-subsamples that must be usable, for a ratio estimand
-(\code{InferenceIncidLogRegr}, \code{InferenceIncidKKGEE},
-\code{InferenceIncidModifiedPoisson}, \code{InferenceIncidLogBinomial},
-\code{InferenceCountPoisson}). A draw is unusable when it is degenerate (a
-treatment arm with no events; on the logit scale also only events; for a
-count a zero total; or a separated logistic fit) or its fit fails. Below this
-fraction the method returns \code{NA} with reason
-\code{"subsampling_too_few_usable_draws_fraction"} and one
-\code{edi_procedure_na_warning}; otherwise it uses the usable draws only.
-Default 0.8 (v1.0.6-TODO-230): degenerate draws concentrate in the data sets
-with an extreme estimate, so a stricter cap returns \code{NA} on many data
-sets a test should reject. Lower it (down to 0) to keep more data sets, raise
-it to return \code{NA} sooner. Other classes ignore it and keep their fixed
-rule (at least half of the subsamples finite).}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A length-2 numeric confidence interval, or
-  \code{c(NA_real_, NA_real_)} if the procedure fails (recorded as a
-  failure of this procedure only; the Wald estimate and standard error are
-  kept).
   }
 }
 
@@ -691,7 +256,8 @@ rule (at least half of the subsamples finite).}
   subsampling_type = NULL,
   scaling = "sqrt_n",
   show_progress = TRUE,
-  min_finite_fraction = 0.8
+  min_finite_fraction = 0.8,
+  reimpute_missing_vals_each_resample = FALSE
 )}
     \if{html}{\out{</div>}}
   }
@@ -713,286 +279,20 @@ volatility across candidate sizes.}
 displayed.}
       \item{\code{min_finite_fraction}}{Minimum finite-subsample fraction required for
 a candidate size to be eligible.}
+      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples.
+\code{FALSE} (default): every resample analyses its rows of the design's original
+imputation. \code{TRUE}: each resample runs the design's missing-data step
+(\code{missingness_method}) again on its own raw covariates, at the cost of one
+imputation per resample (a small resample may hold too few rows to impute, and
+then its estimate is \code{NA}). Without missing covariates the two are identical.
+Not available when the inference's covariate matrix differs from the design's.
+See \code{compute_ci(procedure = edi_bootstrap())}.}
     }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
     An \code{EDISubsamplingBSelection} list with the selected
   \code{b}, mapped exponent, candidate table, status, and reason.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceNonParamBootstrap-compute_subsampling_sensitivity"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceNonParamBootstrap-compute_subsampling_sensitivity}{}}}
-\subsection{\code{InferenceNonParamBootstrap$compute_subsampling_sensitivity()}}{
-  Computes PRW subsampling sensitivity over candidate sizes.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceNonParamBootstrap$compute_subsampling_sensitivity(
-  B = 251,
-  alpha = 0.05,
-  b_pow_of_n_grid = seq(0.5, 0.9, by = 0.05),
-  b_grid = NULL,
-  objective = "ci_width",
-  target = "ci",
-  volatility_window = 3L,
-  subsampling_type = NULL,
-  scaling = "sqrt_n",
-  show_progress = TRUE,
-  min_finite_fraction = 0
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{B}}{Number of subsamples per candidate size. Default 251.}
-      \item{\code{alpha}}{Significance level for interval-width objectives.}
-      \item{\code{b_pow_of_n_grid}}{Candidate exponent grid used when
-\code{b_grid = NULL}. Defaults to \code{seq(0.5, 0.9, by = 0.05)}.}
-      \item{\code{b_grid}}{Optional explicit integer candidate sizes.}
-      \item{\code{objective}}{Selection objective. Currently \code{"ci_width"}.}
-      \item{\code{target}}{Target summary. Currently \code{"ci"}.}
-      \item{\code{volatility_window}}{Rolling window size used to measure local
-volatility across candidate sizes.}
-      \item{\code{subsampling_type}}{Optional empirical-resampling scheme.}
-      \item{\code{scaling}}{Scaling sequence for centered subsampling pivots.}
-      \item{\code{show_progress}}{A flag indicating whether a progress bar should be
-displayed.}
-      \item{\code{min_finite_fraction}}{Minimum finite-subsample fraction required for
-a candidate size to be eligible. Defaults to 0 for sensitivity scans.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    An \code{EDISubsamplingSensitivity} list containing the candidate
-  grid table without selecting a final \code{b}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceNonParamBootstrap-approximate_bootstrap_distribution_beta_hat_T"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceNonParamBootstrap-approximate_bootstrap_distribution_beta_hat_T}{}}}
-\subsection{\code{InferenceNonParamBootstrap$approximate_bootstrap_distribution_beta_hat_T()}}{
-  Creates the bootstrap distribution of the estimate for the treatment effect.
-  The resampling unit is design-specific (rows, within-strata rows, matched pairs plus
-  reservoir, or clusters); see the class-level section \emph{Design-specific validity
-  caveats for the nonparametric bootstrap} for the conservativeness and asymptotics of
-  each concrete design.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceNonParamBootstrap$approximate_bootstrap_distribution_beta_hat_T(
-  B = 501,
-  show_progress = TRUE,
-  debug = FALSE,
-  bootstrap_type = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{B}}{Number of bootstrap samples. The default is 501.}
-      \item{\code{show_progress}}{A flag indicating whether a progress bar should be displayed.}
-      \item{\code{debug}}{If \code{TRUE}, return a list with the distribution values and
-per-iteration diagnostics including error messages, warning messages, counts of each,
-and summary proportions for iterations with errors, warnings, and illegal (non-finite)
-values. Runs serially. Default \code{FALSE}.}
-      \item{\code{bootstrap_type}}{Optional bootstrap-resampling scheme. Legal public values are:
-\describe{
-  \item{\code{NULL}}{Use the design's default row-resampling bootstrap. For ordinary
-    non-blocking designs this is the usual subject-level resample-with-replacement
-    bootstrap. For certain blocking designs, \code{NULL} maps to the same behavior
-    as \code{"within_blocks"}.}
-  \item{\code{"within_blocks"}}{Only legal for blocking-style designs that support
-    block-aware bootstrap resampling:
-    \code{DesignFixedBlocking}, \code{DesignFixedOptimalBlocks}, and
-    \code{DesignFixedBlockedCluster}. (\code{DesignSeqOneByOneSPBR} is a
-    \code{DesignSeqOneByOne} subclass, so the nonparametric bootstrap is not
-    supported on it at all; see the class documentation.)
-    Resamples observational units within each observed block/stratum. For blocked
-    cluster designs this means resampling clusters within strata.}
-  \item{\code{"resample_blocks"}}{Only legal for the same blocking-style designs as
-    \code{"within_blocks"}. Resamples entire observed blocks/strata with replacement
-    rather than resampling units within each block.}
-}
-Any non-\code{NULL} value is rejected for designs outside that blocking family.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    When \code{debug = FALSE} (default), a numeric vector of length \code{B}
-  containing the bootstrap estimates. When \code{debug = TRUE}, a list with: \code{values},
-  \code{errors} (list of character vectors, one per iteration), \code{warnings} (list of
-  character vectors, one per iteration), \code{num_errors}, \code{num_warnings},
-  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
-  \code{prop_illegal_values}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceNonParamBootstrap-compute_bootstrap_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceNonParamBootstrap-compute_bootstrap_two_sided_pval}{}}}
-\subsection{\code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval()}}{
-  Computes a bootstrap-based two-sided p-value for the treatment effect.
-  Validity is asymptotic and design-dependent; for most covariate-adaptive designs the
-  p-value errs conservative. See the class-level section \emph{Design-specific validity
-  caveats for the nonparametric bootstrap}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval(
-  delta = 0,
-  B = 501,
-  type = NULL,
-  na.rm = FALSE,
-  show_progress = TRUE,
-  min_number_usable_samples = 5L,
-  min_fraction_usable_samples = 0.95
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null hypothesis value. Default 0.}
-      \item{\code{B}}{Number of bootstrap samples. Default 501.}
-      \item{\code{type}}{Bootstrap p-value type. Supported values are
-\code{"percentile"}, \code{"symmetric"}, \code{"studentized"},
-\code{"bootstrap-t"}, and \code{"bca"}.
-\code{"percentile"}: shifts the bootstrap distribution to be centred at
-\code{delta} and counts the two-tail proportion (Hall 1992).
-\code{"symmetric"}: uses \eqn{|T^* - \bar{T}^*| \ge |t_{\rm obs} - \delta|}
-for a symmetric one-sample test; recommended by Hall & Wilson (1991) when the
-null distribution may be skewed. This pooled-tail test is offered only as a
-p-value here, not as a confidence-interval \code{type} in
-\code{compute_bootstrap_confidence_interval}: pooling both tails via
-\eqn{|\cdot|} improves testing power (Hall & Wilson's original use case), but
-inverting it unstudentized would add no value as an interval. The unstudentized
-pivot is not asymptotically pivotal, so the resulting interval would have the
-same first-order \eqn{O(n^\{-1/2\})} coverage error as \code{"percentile"}/
-\code{"basic"}, while forcing symmetric bounds around a possibly skewed
-bootstrap distribution --- strictly worse than \code{"percentile"}/\code{"basic"}
-for shape-adaptivity, and strictly worse than \code{"symmetric-percentile-t"} for
-accuracy, since studentizing (not the absolute-value pooling) is what buys the
-\eqn{O(n^\{-1\})} improvement. The CI-worthy symmetric variant is therefore
-\code{"symmetric-percentile-t"} (studentized pivot), not a plain \code{"symmetric"}
-CI type.
-\code{"studentized"} / \code{"bootstrap-t"}: pivots by the per-replicate
-standard error, giving O(n^\{-1\}) error versus O(n^\{-1/2\}) for the percentile
-method (Hall 1992; Davidson & MacKinnon 1999).
-\code{"bca"}: bias-corrected and accelerated p-value via closed-form CI
-inversion using the jackknife acceleration and bias-correction constants;
-second-order accurate (Efron 1987; Efron & Tibshirani 1993). When \code{delta}
-lies outside every BCa interval (outside the range of the bootstrap draws, or past
-the acceleration's turning point) the p-value is the floor \eqn{2/B} that the other
-types also report, not \code{NA}. It is \code{NA} only when the BCa adjustment
-itself is degenerate: on the order-statistic boundary (one
-\code{edi_bootstrap_bca_boundary_warning} per object) or with an unstable bias
-correction or acceleration (one \code{edi_bootstrap_bca_unstable_warning} per
-object); use \code{type = "percentile"} then. It is also \code{NA} when the jackknife
-behind the acceleration (automatic unit: blocks, clusters, matched sets or subjects)
-has fewer than 5 deletion units (reason
-\code{"bootstrap_bca_jackknife_too_few_deletion_units"}, the same minimum as
-\code{compute_jackknife_std_error()}) or fewer than 2 finite replicates (reason
-\code{"bootstrap_bca_jackknife_unavailable"}), with one
-\code{edi_procedure_na_warning}.}
-      \item{\code{na.rm}}{Remove non-finite bootstrap replicates. Default FALSE, in which case a
-single non-finite replicate makes the p-value \code{NA} (with a once-per-object warning of class
-\code{edi_bootstrap_nonfinite_na_warning} saying how many replicates were non-finite). The
-confidence-interval method always drops non-finite replicates, so it can be finite
-when this p-value is \code{NA}; \code{na.rm = TRUE} drops them here too, subject to
-\code{min_number_usable_samples} and \code{min_fraction_usable_samples}.}
-      \item{\code{show_progress}}{A flag indicating whether a progress bar should be displayed.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples
-required after filtering. Default 5. Must be less than or equal to \code{B}.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} replicates that must
-be finite when \code{na.rm = TRUE} (for the studentized types: a finite estimate and a
-positive finite standard error). A number in \eqn{[0, 1]}; default \code{0.95}, which
-mirrors the 5\% cap on invalid intervals that EDI's coverage calibration applies to
-confidence intervals. Below it the p-value is \code{NA} with the recorded reason
-\code{"bootstrap_too_few_valid_replicates_fraction"} and one
-\code{edi_procedure_na_warning} (silent inside an outer resampling operation), so a
-p-value is never formed from the few resamples on which the estimator happened to
-work. \code{0} turns the check off; \code{1} requires every replicate. Ignored when
-\code{na.rm = FALSE}, which already returns \code{NA} on any non-finite replicate.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A bootstrap two-sided p-value.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceNonParamBootstrap-compute_bootstrap_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceNonParamBootstrap-compute_bootstrap_confidence_interval}{}}}
-\subsection{\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval()}}{
-  Computes a bootstrap-based confidence interval.
-  Coverage is asymptotic and design-dependent; for most covariate-adaptive designs the
-  interval errs conservative (over-coverage). See the class-level section
-  \emph{Design-specific validity caveats for the nonparametric bootstrap}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval(
-  alpha = 0.05,
-  B = 501,
-  type = NULL,
-  na.rm = TRUE,
-  show_progress = TRUE,
-  min_number_usable_samples = 5L
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{The significance level; the interval has confidence level
-1 - \code{alpha}. Default 0.05.}
-      \item{\code{B}}{Number of bootstrap samples. Default 501.}
-      \item{\code{type}}{Bootstrap CI type. Supported values are
-\code{"percentile"}, \code{"basic"}, \code{"studentized"},
-\code{"bootstrap-t"}, \code{"symmetric-percentile-t"},
-\code{"bca"}, \code{"prepivoted"}, \code{"double-bootstrap"},
-\code{"calibrated"}, and \code{"smoothed"}.
-There is no plain \code{"symmetric"} CI type (contrast with the \code{"symmetric"}
-p-value type in \code{compute_bootstrap_two_sided_pval}): inverting the unstudentized
-Hall & Wilson pooled-tail statistic would add no value as an interval, since it is not
-asymptotically pivotal and so has the same first-order \eqn{O(n^\{-1/2\})} coverage
-error as \code{"percentile"}/\code{"basic"}, while forcing symmetric bounds around a
-possibly skewed bootstrap distribution --- strictly worse than \code{"percentile"}/
-\code{"basic"} for shape-adaptivity, and strictly worse than
-\code{"symmetric-percentile-t"} for accuracy, since studentizing (not the
-absolute-value pooling) is what buys the \eqn{O(n^\{-1\})} improvement.
-\code{"symmetric-percentile-t"} is the CI-worthy symmetric variant.
-\strong{Minimum B for \code{"bca"}:} the BCa adjusted tail probabilities must stay
-more than two order statistics (2/(B + 1)) inside the sample range, so at small B
-the interval is \code{NA} (reason \code{"bootstrap_bca_adjustment_on_boundary"}, with
-one \code{edi_bootstrap_bca_boundary_warning} per object). B of about 501 or more is
-recommended for \code{"bca"}; at B of about 100 it is NA for many datasets. Use
-\code{type = "percentile"} when a small B is needed. The BCa interval is also
-\code{NA} when the bias correction or acceleration is unstable (\eqn{|z_0| > 2.5},
-i.e. the estimate lies in the far tail of the bootstrap draws, \eqn{|a| > 1}, either
-not finite, or a (near) zero BCa denominator; reason
-\code{"bootstrap_bca_unstable_bias_or_acceleration"}), with one
-\code{edi_bootstrap_bca_unstable_warning} per object; a larger B does not help there,
-use \code{type = "percentile"}. \strong{Minimum units for \code{"bca"}:} the
-acceleration comes from the jackknife on the design's automatic unit (blocks,
-clusters, matched sets or subjects); with fewer than 5 deletion units (the same
-minimum as \code{compute_jackknife_std_error()}) the interval is \code{NA} (reason
-\code{"bootstrap_bca_jackknife_too_few_deletion_units"}; with fewer than 2 finite
-replicates, \code{"bootstrap_bca_jackknife_unavailable"}) with one
-\code{edi_procedure_na_warning}. Each such \code{NA} raises only that one warning.}
-      \item{\code{na.rm}}{Remove non-finite bootstrap replicates.
-Default TRUE. Non-finite replicates are always removed internally.}
-      \item{\code{show_progress}}{Show progress bar.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples
-required after filtering. Default 5. Must be less than or equal to \code{B}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A bootstrap confidence interval.
   }
 }
 

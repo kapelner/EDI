@@ -119,6 +119,24 @@ test_that("the fixtures have discordant pairs, concordant pairs and a reservoir"
 	expect_gt(f$n_disc, 20L); expect_gt(f$n_conc, 20L); expect_gt(sum(f$d$m == 0), 0L)
 })
 
+test_that("OneLik fits a reservoir-only KK14 trial without a recycling warning", {
+	set.seed(10L)
+	n <- 10L
+	des <- DesignSeqOneByOneKK14$new(n = n, response_type = "incidence")
+	for (i in seq_len(n)) {
+		des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+	}
+	y <- rbinom(n, 1, 0.5)
+	des$add_all_subject_responses(y)
+	expect_true(all(des$.__enclos_env__$private$m[seq_len(n)] == 0L))
+
+	w <- des$get_w()
+	fit <- stats::glm(y ~ w, family = stats::binomial())
+	inf <- InferenceIncidKKCondLogitGLMMOneLik$new(des, model_formula = ~ 1)
+	expect_no_warning(estimate <- inf$compute_estimate(estimate_only = TRUE))
+	expect_equal(estimate, unname(coef(fit)[["w"]]), tolerance = 1e-8)
+})
+
 test_that("OneLik's estimate and standard error match the independent stacked logistic reference", {
 	for (s in 901:906) {
 		f <- fx(s)
@@ -244,7 +262,7 @@ test_that("the public Bayesian bootstrap distribution refits the weighted likeli
 		length(unique(draw$subject_or_block_weights)) > 1L
 	}, logical(1))))
 
-	actual_debug <- inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(
+	actual_debug <- edi_test_removed_method(inf, "approximate_bayesian_bootstrap_distribution_beta_hat_T")(
 		B = 2L, show_progress = FALSE, debug = TRUE
 	)
 	expect_equal(length(actual_debug$values), 2L)
@@ -255,9 +273,7 @@ test_that("the public Bayesian bootstrap distribution refits the weighted likeli
 	# cache; this call exercises the ordinary public distribution driver.
 	inf_standard <- K("InferenceIncidKKCondLogitGLMMOneLik")$new(f$des, verbose = FALSE)
 	inf_standard$.__enclos_env__$private$seed <- seed
-	actual_standard <- inf_standard$approximate_bayesian_bootstrap_distribution_beta_hat_T(
-		B = 2L, show_progress = FALSE, debug = FALSE
-	)
+	actual_standard <- resampled_draws(inf_standard$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 2L), control = edi_control(show_progress = FALSE)))
 	expect_equal(length(actual_standard), 2L)
 	expect_true(all(is.finite(actual_standard)))
 	expect_equal(actual_standard, expected, tolerance = 1e-6)

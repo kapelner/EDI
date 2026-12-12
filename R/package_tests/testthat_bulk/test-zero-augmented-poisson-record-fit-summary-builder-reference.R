@@ -38,7 +38,9 @@ test_that("identical full/fitted designs populate every row with real values, us
 	tbl <- priv$cached_values$summary_table
 
 	expect_equal(rownames(tbl), c("conditional:(Intercept)", "conditional:treatment", "conditional:x1", "hurdle:(Intercept)", "hurdle:treatment"))
-	expect_equal(tbl[, "Value"], setNames(c(0.1, 0.5, 0.3, -0.2, 0.4), rownames(tbl)))
+	# DECISION-v1.0.7-TODO-137: the printed hurdle: rows are negated (P(Y > 0) sign);
+	# zero_coefficients below keeps the kernel's P(Y = 0) sign.
+	expect_equal(tbl[, "Value"], setNames(c(0.1, 0.5, 0.3, 0.2, -0.4), rownames(tbl)))
 	expect_true(all(is.finite(tbl)))
 	z_treat <- 0.5 / 1
 	expect_equal(unname(tbl["conditional:treatment", "z value"]), z_treat)

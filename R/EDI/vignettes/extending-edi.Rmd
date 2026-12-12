@@ -131,9 +131,9 @@ des$add_all_subject_responses(rnorm(20))
 
 inf <- InferenceMedianDiff$new(des)
 inf$compute_estimate()
-inf$compute_asymp_two_sided_pval()
-inf$compute_asymp_confidence_interval()
-inf$compute_bootstrap_two_sided_pval(B = 101, show_progress = FALSE)
+inf$compute_pval()
+inf$compute_ci()
+inf$compute_pval(procedure = edi_bootstrap(B = 101))
 inf$capabilities()
 inf$supports("wald")
 ```
@@ -144,7 +144,7 @@ inf$supports("wald")
   component (`likelihood_tier = "none"`). Implement the same
   `fit(estimate_only = FALSE)` and return at least `estimate`; you get
   `compute_estimate()` plus EDI's randomization-test machinery
-  (`compute_rand_two_sided_pval()`), and nothing requires a standard error.
+  (`compute_pval(procedure = edi_randomization())`), and nothing requires a standard error.
 - `InferenceCustomBoot` is built on `Inference` with the
   `NonparametricBootstrap` component (which transitively brings the
   randomization-test/CI machinery it depends on). Implement `fit()` returning
@@ -165,7 +165,7 @@ InferenceMedianDiffRand <- R6Class(
 )
 inf_rand <- InferenceMedianDiffRand$new(des)
 inf_rand$compute_estimate()
-inf_rand$compute_rand_two_sided_pval(r = 200, show_progress = FALSE)
+inf_rand$compute_pval(procedure = edi_randomization(r = 200))
 inf_rand$capabilities()
 
 InferenceMedianDiffBoot <- R6Class(
@@ -180,7 +180,7 @@ InferenceMedianDiffBoot <- R6Class(
   )
 )
 inf_boot <- InferenceMedianDiffBoot$new(des)
-inf_boot$compute_bootstrap_confidence_interval(B = 101, show_progress = FALSE)
+inf_boot$compute_ci(procedure = edi_bootstrap(B = 101))
 ```
 
 ## Subclassing rules and capability detection

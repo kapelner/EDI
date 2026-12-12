@@ -4,8 +4,10 @@
 #else
 #include "_helper_functions.h"
 #include "result_map_rcpp.h"
+#include "survival_rand_bootstrap_rcpp.h"
 #include <RcppEigen.h>
 #endif
+#include <memory>
 #include <vector>
 #include <numeric>
 #include <algorithm>
@@ -509,7 +511,6 @@ CoxFitResult cox_lbfgs(
     res.num_iter = fit.niter;
     res.hit_iteration_cap = fit.hit_iteration_cap;
     res.gradient_norm = fit.gradient_norm;
-    res.min_eigenvalue_information = fit.min_eigenvalue_information;
 
     if (!estimate_only && (fit.converged || true)) { // Always try to get Hessian if not estimate_only
         res.hess_mat = obj.hessian(fit.params);
@@ -536,9 +537,52 @@ CoxFitResult cox_fit(
     const std::string& optimization_alg,
     std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt)
 {
-    if (optimization_alg == "lbfgs")
-        return cox_lbfgs(strata_data, warm_start_beta, smart_cold_start, fixed_spec, estimate_only, maxit, tol, warm_start_fisher_info);
-    return cox_newton_raphson(strata_data, warm_start_beta, smart_cold_start, fixed_spec, estimate_only, maxit, tol, warm_start_fisher_info);
+    // Without events the partial likelihood is flat at every coefficient. A non-finite covariate or warm start makes
+    // every risk-set sum NaN, so the likelihood terms would be skipped and the fit would "converge" on a flat zero
+    // (v1.0.7-TODO-208). Both return the unavailable result: NaN coefficients, not converged.
+    const bool no_events = std::none_of(strata_data.begin(), strata_data.end(), [](const CoxData& data) {
+        return !data.unique_event_times.empty();
+    });
+    const bool non_finite_input =
+        std::any_of(strata_data.begin(), strata_data.end(), [](const CoxData& data) {
+            return !data.X.allFinite();
+        }) ||
+        (warm_start_beta.has_value() && !warm_start_beta->allFinite());
+    if (!strata_data.empty() && (no_events || non_finite_input)) {
+        const int p = strata_data.front().p;
+        require_length(warm_start_beta, p, "warm_start_beta");
+        require_square_matrix(warm_start_fisher_info, p, "warm_start_fisher_info");
+        const double na = std::numeric_limits<double>::quiet_NaN();
+        CoxFitResult unavailable;
+        unavailable.beta.assign(p, na);
+        if (!estimate_only) {
+            unavailable.vcov = Eigen::MatrixXd::Constant(p, p, na);
+            unavailable.hess_mat = Eigen::MatrixXd::Constant(p, p, na);
+        }
+        return unavailable;
+    }
+    CoxFitResult fit = optimization_alg == "lbfgs"
+        ? cox_lbfgs(strata_data, warm_start_beta, smart_cold_start, fixed_spec,
+                    estimate_only, maxit, tol, warm_start_fisher_info)
+        : cox_newton_raphson(strata_data, warm_start_beta, smart_cold_start, fixed_spec,
+                             estimate_only, maxit, tol, warm_start_fisher_info);
+    if (!fit.converged && !fit.beta.empty() &&
+        std::all_of(fit.beta.begin(), fit.beta.end(), [](double b) { return std::isfinite(b); })) {
+        // The final accepted step may have changed beta after the saved
+        // Hessian, so evaluate the diagnostic at the returned coefficients.
+        const Eigen::Index p = static_cast<Eigen::Index>(fit.beta.size());
+        const Eigen::Map<const Eigen::VectorXd> beta(fit.beta.data(), p);
+        StratifiedCoxObjective obj(strata_data, p);
+        const Eigen::MatrixXd information = obj.hessian(beta);
+        if (information.allFinite()) {
+            Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> solver(
+                0.5 * (information + information.transpose()), Eigen::EigenvaluesOnly);
+            if (solver.info() == Eigen::Success) {
+                fit.min_eigenvalue_information = solver.eigenvalues().minCoeff();
+            }
+        }
+    }
+    return fit;
 }
 
 Eigen::MatrixXd compute_robust_vcov(
@@ -560,54 +604,48 @@ Eigen::MatrixXd compute_robust_vcov(
     for (const CoxData& sd : strata_data) {
         const int ns = sd.n;
         Eigen::VectorXd eta = sd.X * beta_map;
-        Eigen::VectorXd exp_eta = (eta.array() - eta.maxCoeff()).exp().matrix();
-
+        const int n_events = (int)sd.unique_event_times.size();
+        Eigen::VectorXd risk_max(n_events);
+        Eigen::MatrixXd ek(p, n_events);
+        Eigen::VectorXd cum_A(n_events);
+        Eigen::MatrixXd cum_B(p, n_events);
+        double max_eta = -std::numeric_limits<double>::infinity();
         double r_exp = 0.0;
         Eigen::VectorXd r_x_exp = Eigen::VectorXd::Zero(p);
-        for (int i = 0; i < ns; ++i) {
-            r_exp += exp_eta[i];
-            for (int q = 0; q < p; ++q) r_x_exp[q] += sd.X(i, q) * exp_eta[i];
-        }
 
-        const int n_events = (int)sd.unique_event_times.size();
-        Eigen::VectorXd dk_over_Rk = Eigen::VectorXd::Zero(n_events);
-        Eigen::MatrixXd ek = Eigen::MatrixXd::Zero(p, n_events);
-        Eigen::MatrixXd dk_ek_over_Rk = Eigen::MatrixXd::Zero(p, n_events);
-
-        int j = 0;
-        for (int k = 0; k < n_events; ++k) {
+        // Add subjects in reverse time order. Subtracting a dominant early
+        // subject from the full risk sum can erase the later risk sets.
+        int j = ns - 1;
+        for (int k = n_events - 1; k >= 0; --k) {
             double tk = sd.unique_event_times[k];
-            while (j < ns && sd.y[j] < tk) {
-                int id = j;
-                r_exp -= exp_eta[id];
-                for (int q = 0; q < p; ++q) r_x_exp[q] -= sd.X(id, q) * exp_eta[id];
-                ++j;
-            }
-            int dk = sd.event_counts[k];
-            if (dk > 0) {
-                double safe_r = std::max(r_exp, 1e-100);
-                dk_over_Rk[k] = (double)dk / safe_r;
-                for (int q = 0; q < p; ++q) {
-                    ek(q, k) = r_x_exp[q] / safe_r;
-                    dk_ek_over_Rk(q, k) = (double)dk * ek(q, k) / safe_r;
+            while (j >= 0 && sd.y[j] >= tk) {
+                if (eta[j] > max_eta) {
+                    double rescale = std::exp(max_eta - eta[j]);
+                    r_exp *= rescale;
+                    r_x_exp *= rescale;
+                    max_eta = eta[j];
                 }
+                double weight = std::exp(eta[j] - max_eta);
+                r_exp += weight;
+                r_x_exp += weight * sd.X.row(j).transpose();
+                --j;
             }
+            risk_max[k] = max_eta;
+            ek.col(k) = r_x_exp / r_exp;
+            cum_A[k] = static_cast<double>(sd.event_counts[k]) / r_exp;
+            cum_B.col(k) = cum_A[k] * ek.col(k);
         }
 
-        Eigen::VectorXd cum_A = Eigen::VectorXd::Zero(n_events);
-        Eigen::MatrixXd cum_B = Eigen::MatrixXd::Zero(p, n_events);
-        if (n_events > 0) {
-            cum_A[0] = dk_over_Rk[0];
-            cum_B.col(0) = dk_ek_over_Rk.col(0);
-            for (int k = 1; k < n_events; ++k) {
-                cum_A[k] = cum_A[k-1] + dk_over_Rk[k];
-                cum_B.col(k) = cum_B.col(k - 1) + dk_ek_over_Rk.col(k);
-            }
+        // Store each cumulative hazard in the scale of its current risk set.
+        // The maximum is nonincreasing in forward time, so this factor is <= 1.
+        for (int k = 1; k < n_events; ++k) {
+            double rescale = std::exp(risk_max[k] - risk_max[k - 1]);
+            cum_A[k] += rescale * cum_A[k - 1];
+            cum_B.col(k) += rescale * cum_B.col(k - 1);
         }
 
         for (int i = 0; i < ns; ++i) {
             double yi = sd.y[i];
-            double ei = exp_eta[i];
             double di = sd.dead[i];
 
             int k_last = -1;
@@ -619,6 +657,7 @@ Eigen::MatrixXd compute_robust_vcov(
                     else hi = mid - 1;
                 }
             }
+            double ei = (k_last >= 0) ? std::exp(eta[i] - risk_max[k_last]) : 0.0;
             double A_i = (k_last >= 0) ? cum_A[k_last] : 0.0;
             for (int q = 0; q < p; ++q) {
                 double B_iq    = (k_last >= 0) ? cum_B(q, k_last) : 0.0;
@@ -776,9 +815,10 @@ edi::ResultMap fast_stratified_coxph_regression_internal(
 #ifndef EDI_CORE_ONLY
 // [[Rcpp::export]]
 SEXP build_cox_data_cache_cpp(const Eigen::MatrixXd& X, const Eigen::VectorXd& y, const Eigen::VectorXd& dead) {
-    auto* data = new std::vector<CoxData>();
+    // unique_ptr until XPtr owns it: a throw while filling it must not leak (v1.1.0-TODO-275).
+    auto data = std::make_unique<std::vector<CoxData>>();
     data->emplace_back(y, dead, X);
-    return Rcpp::XPtr<std::vector<CoxData>>(data, true);
+    return Rcpp::XPtr<std::vector<CoxData>>(data.release(), true);
 }
 
 // [[Rcpp::export]]
@@ -793,7 +833,8 @@ SEXP build_stratified_cox_data_cache_cpp(
     std::map<int, std::vector<int>> strata_map;
     for (int i = 0; i < n; ++i) strata_map[strata[i]].push_back(i);
     RowMajorMatrixXd X_rm = X;
-    auto* data = new std::vector<CoxData>();
+    // unique_ptr until XPtr owns it: a throw while filling it must not leak (v1.1.0-TODO-275).
+    auto data = std::make_unique<std::vector<CoxData>>();
     data->reserve(strata_map.size());
     for (auto const& [sid, idx] : strata_map) {
         const int ns = (int)idx.size();
@@ -805,7 +846,7 @@ SEXP build_stratified_cox_data_cache_cpp(
         }
         data->emplace_back(y_s, dead_s, X_s);
     }
-    return Rcpp::XPtr<std::vector<CoxData>>(data, true);
+    return Rcpp::XPtr<std::vector<CoxData>>(data.release(), true);
 }
 
 // [[Rcpp::export]]
@@ -1115,8 +1156,7 @@ Eigen::MatrixXd get_stratified_coxph_hessian_cpp(const Eigen::MatrixXd& X, const
 //'   samples only when censoring times share the accelerated clock. Note that \eqn{\delta}
 //'   is a log time-ratio while the returned \eqn{\hat\beta_T} is a log hazard ratio; the
 //'   two coincide only under a parametric link the Cox model does not supply (see
-//'   \code{InferenceSurvivalStratCoxPHRegr}'s refusal of the randomization CI and
-//'   \code{package_metadata/new_feature_plans/v1_0_5/randomization_ci_construction_audit.md}).
+//'   \code{\link[EDI:InferenceSurvivalStratCoxPHRegr]{InferenceSurvivalStratCoxPHRegr}}).
 //' @param num_cores Number of OpenMP threads to use for parallelizing across draws
 //'   (ignored, and draws run sequentially, when the package is built without OpenMP
 //'   support).
@@ -1181,65 +1221,17 @@ NumericVector compute_coxph_rand_bootstrap_parallel_cpp(
     Rcpp::Nullable<Rcpp::NumericMatrix> noise_mat,
     int num_cores)
 {
-    const int n      = i_mat.nrow();
-    const int nsim   = i_mat.ncol();
-    const int n_full = y0.size();
-    const int p_cov  = Xc.ncol();
-    const int p      = 1 + p_cov;  // treatment + covariates; no intercept in Cox PH
-
-    const double* y0_ptr   = y0.begin();
-    const int*    dead_ptr = dead.begin();
-    const double* xc_ptr   = (p_cov > 0) ? Xc.begin() : nullptr;
-    const int*    i_ptr    = i_mat.begin();
-    const int*    w_ptr    = w_mat.begin();
-    const double  mult     = (delta != 0.0) ? std::exp(delta) : 1.0;
-
-    FixedParamSpec fspec = make_fixed_param_spec(p);
-
-    std::vector<double> results(nsim, NA_REAL);
-    double* res_ptr = results.data();
-
-    // An empty (0-length) matrix, e.g. matrix(0, 0, 0), is Nullable::isNotNull() == TRUE
-    // but has no data: treat it as absent so noise_ptr[b * n + i] is never read OOB.
-    NumericMatrix noise_m;
-    if (noise_mat.isNotNull()) noise_m = NumericMatrix(noise_mat);
-    const bool has_noise = noise_m.size() > 0;
-    const double* noise_ptr = has_noise ? noise_m.begin() : nullptr;
-
-#pragma omp parallel if(EDI_KERNEL_NUM_THREADS(num_cores) > 1) num_threads(EDI_KERNEL_NUM_THREADS(num_cores))
-    {
-        Eigen::VectorXd y_b(n), dead_b(n);
-        Eigen::MatrixXd X_b(n, p);
-
-#pragma omp for schedule(dynamic)
-        for (int b = 0; b < nsim; ++b) {
-            const int* ic = i_ptr + (size_t)b * n;
-            const int* wc = w_ptr + (size_t)b * n;
-
-            int n_t = 0, n_c = 0;
-            for (int i = 0; i < n; ++i) {
-                const int r  = ic[i] - 1;
-                const int wt = (wc[i] == 1) ? 1 : 0;
-                X_b(i, 0) = static_cast<double>(wt);
-                for (int j = 0; j < p_cov; ++j)
-                    X_b(i, j + 1) = xc_ptr[(size_t)j * n_full + r];
-                double yv = y0_ptr[r];
-                if (has_noise) yv += noise_ptr[(size_t)b * n + i];
-                y_b(i)    = (wt && mult != 1.0) ? yv * mult : yv;
-                dead_b(i) = static_cast<double>(dead_ptr[r]);
-                n_t += wt;
-                n_c += (1 - wt);
-            }
-            if (n_t < 2 || n_c < 2) continue;
-
+    const FixedParamSpec fspec = make_fixed_param_spec(1 + Xc.ncol());
+    return survival_rand_bootstrap(y0, dead, Xc, i_mat, w_mat, delta, noise_mat, num_cores, 0, 0,
+        [&](const Eigen::MatrixXd& X_b, const Eigen::VectorXd& y_b,
+            const Eigen::VectorXd& dead_b, Eigen::VectorXd&) {
             std::vector<CoxData> strata;
             strata.emplace_back(y_b, dead_b, X_b);
             CoxFitResult fit = cox_newton_raphson(strata, std::nullopt, true, fspec,
                                                   true, 20, 1e-6);
             if (fit.converged && !fit.beta.empty() && std::isfinite(fit.beta[0]))
-                res_ptr[b] = fit.beta[0];
-        }
-    }
-    return wrap(results);
+                return fit.beta[0];
+            return NA_REAL;
+        });
 }
 #endif // EDI_CORE_ONLY

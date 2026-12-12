@@ -20,7 +20,7 @@ closeness of any two subjects.
 
 
 \strong{Matching algorithm.} Pairing is computed once (lazily, on first call to
-\code{draw_ws_raw()}/\code{assign_w_to_all_subjects()}, via
+\code{assign_w_to_all_subjects()}, via
 \code{private$ensure_matching_structure_computed()}) by
 \code{compute_binary_match_structure()}, which forms an \eqn{n \times n} pairwise
 distance matrix — Mahalanobis distance if \code{mahal_match = TRUE} (the
@@ -54,8 +54,8 @@ covariates are needed.
 
 \strong{Batch pregeneration.} \code{draw_binary_match_assignments_cpp()}'s output is
 trusted unvalidated -- it guarantees exactly \code{n x r} valid \eqn{\{0,1\}} columns
-with \eqn{n/2} treated subjects per column by construction (see
-fix_design_hierarchy.md, "AllocationMatrixValidation"). \code{supports_batch_w_pregeneration()} returns \code{TRUE} so that the
+with \eqn{n/2} treated subjects per column by construction.
+\code{supports_batch_w_pregeneration()} returns \code{TRUE} so that the
 calling framework generates all replicate \code{w} vectors for a simulation cell in one
 batch (amortizing the one-time \pkg{nbpMatching} matching cost across all replicates
 of that cell) rather than recomputing the matching structure per replicate.
@@ -86,18 +86,19 @@ Greevy, R., Lu, B., Silber, J. H., and Rosenbaum, P. (2004). "Optimal
     \item \href{#method-DesignFixedBinaryMatch-supports_batch_w_pregeneration}{\code{DesignFixedBinaryMatch$supports_batch_w_pregeneration()}}
     \item \href{#method-DesignFixedBinaryMatch-initialize}{\code{DesignFixedBinaryMatch$new()}}
     \item \href{#method-DesignFixedBinaryMatch-assign_w_to_all_subjects}{\code{DesignFixedBinaryMatch$assign_w_to_all_subjects()}}
+    \item \href{#method-DesignFixedBinaryMatch-is_matching_design}{\code{DesignFixedBinaryMatch$is_matching_design()}}
     \item \href{#method-DesignFixedBinaryMatch-get_matching_cluster_ids}{\code{DesignFixedBinaryMatch$get_matching_cluster_ids()}}
     \item \href{#method-DesignFixedBinaryMatch-clone}{\code{DesignFixedBinaryMatch$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from DesignFixed</summary>
 <ul>
-  <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-add_all_subject_responses'><code>DesignFixed$add_all_subject_responses()</code></a></li>
   <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-add_all_subjects_to_experiment'><code>DesignFixed$add_all_subjects_to_experiment()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from Design</summary>
 <ul>
+  <li><a href='../../EDI/html/Design.html#method-Design-add_all_subject_responses'><code>Design$add_all_subject_responses()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-add_one_subject_response'><code>Design$add_one_subject_response()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-any_censoring'><code>Design$any_censoring()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-applicable_inference_class_names'><code>Design$applicable_inference_class_names()</code></a></li>
@@ -133,9 +134,7 @@ Greevy, R., Lu, B., Silber, J. H., and Rosenbaum, P. (2004). "Optimal
   <li><a href='../../EDI/html/Design.html#method-Design-incompatible_inference_classes_due_to_design_structure'><code>Design$incompatible_inference_classes_due_to_design_structure()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-is_a_bernoulli_capable'><code>Design$is_a_bernoulli_capable()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-is_a_cluster_capable'><code>Design$is_a_cluster_capable()</code></a></li>
-  <li><a href='../../EDI/html/Design.html#method-Design-is_blocking_design'><code>Design$is_blocking_design()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-is_fixed_sample_size'><code>Design$is_fixed_sample_size()</code></a></li>
-  <li><a href='../../EDI/html/Design.html#method-Design-is_matching_design'><code>Design$is_matching_design()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-overwrite_all_subject_assignments'><code>Design$overwrite_all_subject_assignments()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-prepare_for_resampling_replay'><code>Design$prepare_for_resampling_replay()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-randomization_family'><code>Design$randomization_family()</code></a></li>
@@ -146,6 +145,20 @@ Greevy, R., Lu, B., Silber, J. H., and Rosenbaum, P. (2004). "Optimal
   <li><a href='../../EDI/html/Design.html#method-Design-transform_y'><code>Design$transform_y()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-unavailable_inference_classes_due_to_missing_packages'><code>Design$unavailable_inference_classes_due_to_missing_packages()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-warm_all_subject_data_cache'><code>Design$warm_all_subject_data_cache()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from DesignFixedBlockedCluster</summary>
+<ul>
+  <li><a href='../../EDI/html/DesignFixedBlockedCluster.html#method-DesignFixedBlockedCluster-set_m'><code>DesignFixedBlockedCluster$set_m()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from DesignFixedBlocking</summary>
+<ul>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-add_all_subject_matched_pair_ids'><code>DesignFixedBlocking$add_all_subject_matched_pair_ids()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-get_block_ids'><code>DesignFixedBlocking$get_block_ids()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-is_blocking_design'><code>DesignFixedBlocking$is_blocking_design()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-is_complete_blocking_design'><code>DesignFixedBlocking$is_complete_blocking_design()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-summarize_blocks'><code>DesignFixedBlocking$summarize_blocks()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
@@ -268,9 +281,36 @@ This bypasses the package-computed matching step.}
     \describe{
       \item{\code{w_precomputed}}{Optional \{0,1\} numeric vector of length \code{n}. If
 supplied, it is used directly as the treatment allocation instead of drawing
-a fresh within-pair-randomized allocation.}
+a fresh within-pair-randomized allocation. When pairs exist, exactly one
+subject per pair must be treated.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Called for its side effect of setting the treatment allocation; returns invisibly and has no useful value.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DesignFixedBinaryMatch-is_matching_design"></a>}}
+\if{latex}{\out{\hypertarget{method-DesignFixedBinaryMatch-is_matching_design}{}}}
+\subsection{\code{DesignFixedBinaryMatch$is_matching_design()}}{
+  Check whether this design currently has matching structure.
+  This is the structural check run by every design that composes the matching
+  component (the KK14 and KK21 sequential designs, the fixed binary-match and
+  greedy pair-switching designs, and the observational matching design); each
+  of those pages links here. It returns \code{TRUE} when the design was built
+  with matching capability, whether or not any pairs have been formed yet.
+  Unlike the base \code{Design} method, which always returns \code{FALSE}, it
+  reflects the design's actual configuration.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DesignFixedBinaryMatch$is_matching_design()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{TRUE} if the design advertises matching support, \code{FALSE}
+  otherwise.
   }
 }
 

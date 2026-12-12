@@ -46,7 +46,7 @@ test_that("bootstrap warm-up guard at num_cores = 2 times the non-reusable repli
 			inf$set_seed(5L)
 			# A first call (cache key B = 1) installs the lazily loaded bootstrap
 			# component, so the wrappers below are not replaced by the install.
-			invisible(inf$approximate_bootstrap_distribution_beta_hat_T(B = 1L, show_progress = FALSE))
+			invisible(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 1L), control = edi_control(show_progress = FALSE))))
 			priv = inf$.__enclos_env__$private
 			rec = new.env()
 			rec$draws = list()
@@ -66,7 +66,7 @@ test_that("bootstrap warm-up guard at num_cores = 2 times the non-reusable repli
 			}
 			if (cores > 1L) inf$num_cores = cores
 			expect_false(isTRUE(priv$use_reusable_bootstrap_worker()))
-			vals = inf$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE)
+			vals = resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = B), control = edi_control(show_progress = FALSE)))
 			list(vals = as.numeric(vals), draws = rec$draws, cores = rec$cores)
 		}
 		r1 = run(1L)

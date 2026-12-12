@@ -32,11 +32,12 @@ supported \code{objective}s are
 \strong{Search algorithm.} Starting from a random (Fisher-Yates) allocation with \eqn{n_T} treated,
 the search runs in one of two modes selected by \code{n_iter}: \code{Inf} (default)
 runs \strong{exhaustive best-improvement} search — each round scans every
-(treated, control) pair, applies the single globally best improving swap, and repeats
-until no swap improves \eqn{f(d)}, guaranteeing convergence to a strict local optimum;
+(treated, control) pair, applies the best improving swap and repeats until no
+improvement exceeds \eqn{\sqrt{\epsilon}}. Near-tied swaps use the lowest subject
+indices;
 a positive integer instead runs exactly that many \strong{stochastic} steps, each
 picking a uniformly random (treated, control) pair and accepting the swap only if it
-improves \eqn{f(d)}, with no early stopping. \code{r} independent design
+improves \eqn{f(d)} beyond the numerical tolerance, with no early stopping. \code{r} independent design
 searches (one per requested replicate) run in parallel via OpenMP, each with its own
 random-number stream. \strong{This search's
 randomization is reproducible via the constructor's \code{seed} argument}: one master
@@ -80,7 +81,7 @@ randomization with \eqn{n_T} treated (no swap search, since there is nothing to
 balance on).
 \code{greedy_design_search_cpp()}'s output is trusted unvalidated -- it guarantees
 exactly \code{n x r} valid \eqn{\{0,1\}} columns with \eqn{n_T} treated subjects per
-column by construction (see fix_design_hierarchy.md, "AllocationMatrixValidation").
+column by construction.
 }
 \examples{
 des = DesignFixedGreedy$new(n = 10, response_type = 'continuous')
@@ -108,13 +109,13 @@ Krieger, A. M., Azriel, D., and Kapelner, A. (2019). "Nearly random
 }
 \if{html}{\out{<details><summary>+ inherited public methods from DesignFixed</summary>
 <ul>
-  <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-add_all_subject_responses'><code>DesignFixed$add_all_subject_responses()</code></a></li>
   <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-add_all_subjects_to_experiment'><code>DesignFixed$add_all_subjects_to_experiment()</code></a></li>
   <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-assign_w_to_all_subjects'><code>DesignFixed$assign_w_to_all_subjects()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from Design</summary>
 <ul>
+  <li><a href='../../EDI/html/Design.html#method-Design-add_all_subject_responses'><code>Design$add_all_subject_responses()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-add_one_subject_response'><code>Design$add_one_subject_response()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-any_censoring'><code>Design$any_censoring()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-applicable_inference_class_names'><code>Design$applicable_inference_class_names()</code></a></li>
@@ -200,7 +201,7 @@ and control covariate means) or \code{"abs_sum_diff"} (sum of absolute
 standardized mean differences); see class documentation for the exact
 criteria.}
       \item{\code{n_iter}}{Number of swap iterations. \code{Inf} (default) uses exhaustive
-best-improvement search guaranteed to reach a strict local optimum. A positive
+best-improvement search to a local optimum within numerical tolerance. A positive
 integer runs exactly that many stochastic random-pair iterations (no early
 stopping), each accepting the swap only if it improves the objective.}
       \item{\code{include_is_missing_as_a_new_feature}}{Flag for missingness indicators.}

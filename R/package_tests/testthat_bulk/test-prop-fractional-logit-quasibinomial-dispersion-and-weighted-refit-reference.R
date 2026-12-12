@@ -40,7 +40,7 @@ test_that("a Wald p-value uses the corrected SE", {
 	f <- fx()
 	g <- summary(glm(f$y ~ f$w + f$X$x, family = quasibinomial()))$coefficients
 	z <- g[2, 1] / g[2, 2]
-	expect_equal(f$inf$compute_asymp_two_sided_pval(), 2 * pnorm(-abs(z)), tolerance = 1e-4)
+	expect_equal(edi_result_strip(f$inf$compute_pval(procedure = edi_wald())), 2 * pnorm(-abs(z)), tolerance = 1e-4)
 })
 
 test_that("estimate_only without hardening uses a plain quasi-binomial glm.fit and records the covariate columns", {
@@ -80,7 +80,7 @@ test_that("all-zero, negative or non-finite weights give NA and clear the cached
 test_that("likelihood tests are off for this quasi-likelihood class, and a class-level proportion response is required", {
 	f <- fx()
 	expect_false(f$priv$supports_likelihood_tests())
-	expect_equal(f$inf$get_supported_testing_types(), "wald")
+	expect_equal(edi_test_removed_method(f$inf, "get_supported_testing_types")(), "wald")
 	set.seed(1)
 	des <- DesignFixediBCRD$new(n = 10L, response_type = "continuous", verbose = FALSE)
 	des$add_all_subjects_to_experiment(data.frame(x = rnorm(10)))

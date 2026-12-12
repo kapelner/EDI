@@ -1,5 +1,5 @@
 # Private methods shared by InferenceContinQuantileRegr and
-# InferencePropQuantileRegr (v1.0.6-TODO-193, code-duplication audit
+# InferencePropQuantileRegr (v1.0.7-TODO-54, code-duplication audit
 # dup-a82df7b209aa). The classes differ only in the response scale
 # (quantile_logit_response: the proportion class fits logit(y)) and the quantreg
 # solvers (quantile_estimate_method for the estimate-only rq.fit() call,
@@ -10,14 +10,8 @@
 QuantileRegrSharedPrivate = list(
 	tau = 0.5,
 	fit_warm_keep = integer(0),
-	get_standard_error = function(){
-		if (is.null(private$cached_values$s_beta_hat_T)) private$shared()
-		private$cached_values$s_beta_hat_T
-	},
-	get_degrees_of_freedom = function(){
-		if (is.null(private$cached_values$df)) private$shared()
-		private$cached_values$df
-	},
+	get_standard_error = function() edi_cached_value_after_shared_fit(private, "s_beta_hat_T"),
+	get_degrees_of_freedom = function() edi_cached_value_after_shared_fit(private, "df"),
 	supports_reusable_bootstrap_worker = function(){
 		TRUE
 	},
@@ -36,10 +30,12 @@ QuantileRegrSharedPrivate = list(
 	compute_fast_randomization_distr = function(y, permutations, delta, transform_responses, zero_one_logit_clamp = .Machine$double.eps){
 		private$compute_fast_randomization_distr_via_reused_worker(y, permutations, delta, transform_responses, zero_one_logit_clamp = zero_one_logit_clamp)
 	},
-	set_failed_fit_cache = function(){
+	set_failed_fit_cache = function(reason = "quantile_fit_failed"){
 		private$cached_values$beta_hat_T = NA_real_
 		private$cached_values$s_beta_hat_T = NA_real_
 		private$cached_values$df = NA_real_
+		# v1.0.7-TODO-181: kept so the public methods can say why they return NA.
+		private$cached_values$quantile_failure_reason = reason
 	},
 	get_ci_fit_controls = function(){
 		ctrl = private$randomization_mc_control
@@ -65,7 +61,7 @@ QuantileRegrSharedPrivate = list(
 		}
 		reduced
 	},
-	fit_quantile_model = function(X_fit, estimate_only = FALSE){
+	fit_quantile_model = function(X_fit, estimate_only = FALSE, row_weights = NULL){
 		y_fit = private$quantile_fit_response()
 		if (estimate_only) {
 			fit = tryCatch(
@@ -84,12 +80,12 @@ QuantileRegrSharedPrivate = list(
 		# NA_character_ keeps quantreg's default solver (the continuous class).
 		if (is.na(private$quantile_full_method)) {
 			return(tryCatch(
-				suppressWarnings(quantreg::rq(y__ ~ . - 1, tau = private$tau, data = dat)),
+				suppressWarnings(quantreg::rq(y__ ~ . - 1, tau = private$tau, data = dat, weights = row_weights)),
 				error = function(e) NULL
 			))
 		}
 		tryCatch(
-			suppressWarnings(quantreg::rq(y__ ~ . - 1, tau = private$tau, data = dat, method = private$quantile_full_method)),
+			suppressWarnings(quantreg::rq(y__ ~ . - 1, tau = private$tau, data = dat, weights = row_weights, method = private$quantile_full_method)),
 			error = function(e) NULL
 		)
 	},
@@ -102,7 +98,7 @@ QuantileRegrSharedPrivate = list(
 		X_fit = reduced$X
 		j_treat = reduced$j_treat
 		if (is.null(X_fit) || !is.finite(j_treat) || nrow(X_fit) <= ncol(X_fit)){
-			private$set_failed_fit_cache()
+			private$set_failed_fit_cache(if (!is.null(X_fit) && is.finite(j_treat)) "quantile_design_no_residual_degrees_of_freedom" else "quantile_design_unusable")
 			return(invisible(NULL))
 		}
 		if (is.null(colnames(X_fit)) || length(colnames(X_fit)) != ncol(X_fit)) {
@@ -131,9 +127,28 @@ QuantileRegrSharedPrivate = list(
 		beta = if (!is.null(coef_vec) && length(coef_vec) >= j_treat) as.numeric(coef_vec[j_treat]) else NA_real_
 		private$cached_values$beta_hat_T = if (is.finite(beta)) beta else NA_real_
 		if (estimate_only) return(invisible(NULL))
-		se = .extract_se_from_rq_fit(fit, "treatment")
+		# v1.0.7-TODO-86: the same nid-then-iid rule as .extract_se_from_rq_fit(),
+		# with covariance = TRUE so the full coefficient covariance is cached for
+		# get_summary(); one summary.rq() call per rule, as before.
+		se = NA_real_
+		private$cached_values$full_vcov = NULL
+		for (se_type in c("nid", "iid")) {
+			s_fit = tryCatch(suppressWarnings(summary(fit, se = se_type, covariance = TRUE)), error = function(e) NULL)
+			ct = if (!is.null(s_fit)) s_fit$coefficients else NULL
+			se_try = if (!is.null(ct) && "treatment" %in% rownames(ct)) as.numeric(ct["treatment", "Std. Error"]) else NA_real_
+			if (is.finite(se_try) && se_try > 0 && se_try <= EDI_SEPARATION_THRESHOLD) {
+				se = se_try
+				V = s_fit$cov
+				if (is.matrix(V) && all(dim(V) == length(coef_names))) {
+					dimnames(V) = list(coef_names, coef_names)
+					private$cached_values$full_vcov = V
+				}
+				break
+			}
+		}
 		private$cached_values$s_beta_hat_T = if (is.finite(se) && se > 0) se else NA_real_
 		private$cached_values$df = nrow(X_fit) - ncol(X_fit)
+		if (!is.finite(private$cached_values$s_beta_hat_T)) private$cached_values$quantile_failure_reason = "quantile_sandwich_standard_error_unavailable"
 	},
 	quantile_fit_response = function(){
 		if (isTRUE(private$quantile_logit_response)) logit(private$y) else private$y
@@ -150,12 +165,7 @@ QuantileRegrSharedPrivate = list(
 			private$cached_values$df = NA_real_
 			return(NA_real_)
 		}
-		dat = as.data.frame(X_fit)
-		dat$y__ = private$quantile_fit_response()
-		fit = tryCatch(
-			suppressWarnings(quantreg::rq(y__ ~ . - 1, tau = private$tau, data = dat, weights = row_weights)),
-			error = function(e) NULL
-		)
+		fit = private$fit_quantile_model(X_fit, row_weights = row_weights)
 		coef_vec = tryCatch(as.numeric(stats::coef(fit)), error = function(e) NULL)
 		if (is.null(coef_vec) || length(coef_vec) < j_treat || !is.finite(coef_vec[j_treat])) {
 			private$cached_values$beta_hat_T = NA_real_
@@ -165,6 +175,7 @@ QuantileRegrSharedPrivate = list(
 		}
 		private$cached_values$beta_hat_T = as.numeric(coef_vec[j_treat])
 		private$cached_values$full_coefficients = stats::setNames(coef_vec, colnames(X_fit))
+		private$cached_values$full_vcov = NULL
 		if (!estimate_only) {
 			coef_name = if (!is.null(colnames(X_fit)) && length(colnames(X_fit)) >= j_treat) colnames(X_fit)[j_treat] else NA_character_
 			se = if (!is.null(fit) && !is.na(coef_name)) .extract_se_from_rq_fit(fit, coef_name) else NA_real_
@@ -224,6 +235,32 @@ QuantileRegrSharedPrivate = list(
 #' @concept quantile regression
 #' @concept median regression
 #' @inheritSection InferenceContinOLS Blocking designs
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged). At \code{delta != 0} it tests the additive sharp null
+#' \eqn{Y_i(1) = Y_i(0) + \delta}: the null fit is refit on the imputed control outcomes
+#' \eqn{Y_i - \delta W_i}, which do not depend on the assignment either. Transformed
+#' responses are refused.
+#' Here \eqn{r_i} are the regression rank scores of the null quantile fit at
+#' \code{tau} (Koenker's rank-score test): \eqn{\tau - 1\{Y_i < \hat q_0(x_i)\}} for
+#' units off the fitted quantile and, for the units the fit passes through, the values
+#' that make the scores orthogonal to the null design (the minimum-norm such values
+#' when ties leave them undetermined).
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))}
+#' inverts this test: the
+#' \eqn{\delta} whose score p-value is at least \code{alpha}, all computed on one set of
+#' \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at
+#' every \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw).
+#' The rank scores are piecewise constant in \eqn{\delta} (one quantile fit per \eqn{\delta}),
+#' so the p-value is a step function: each bound is searched outward from the estimate by
+#' doubling steps and its step point bisected to \code{pval_epsilon} times a standard-error
+#' guess, reporting the rejected end of the final bracket.
 #' @eval rd_small_sample_section("InferenceContinQuantileRegr")
 #' @export
 InferenceContinQuantileRegr = define_inference_class(
@@ -233,14 +270,13 @@ InferenceContinQuantileRegr = define_inference_class(
 		"RandomizationCI",
 		"RandomizationBootstrapCI",
 		"BayesianBootstrap",
-		"Jackknife",
+		# No "Jackknife" (v1.0.7-TODO-156): the delete-1 jackknife is inconsistent for
+		# sample quantiles (Efron 1982, ch. 3; Shao & Tu 1995), so it is not offered.
+		# BCa still gets its acceleration from the NonparametricBootstrap jackknife.
 		"Wald"
 	),
 	public = list(
-		#' @description Uses the shared randomization two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
-				
+
 		#' @description Initialize a quantile-regression inference object for a
 		#'   completed design with a continuous, uncensored response. Requires the
 		#'   \pkg{quantreg} package to be installed.
@@ -251,10 +287,10 @@ InferenceContinQuantileRegr = define_inference_class(
 		#'   design's imputed covariates.
 		#' @param tau The quantile \eqn{\tau \in (0, 1)} to estimate (default 0.5, i.e. median regression).
 		#' @param verbose Whether to print progress messages. Default \code{FALSE}.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE){
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "continuous")
-				assertNumeric(tau, len = 1, lower = .Machine$double.eps, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(tau, lower = .Machine$double.eps)
 				assertFormula(model_formula, null.ok = TRUE)
 			}
 			if (should_run_asserts()) {
@@ -266,7 +302,7 @@ InferenceContinQuantileRegr = define_inference_class(
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
-			
+
 			
 			private$tau = tau
 		},
@@ -278,9 +314,13 @@ InferenceContinQuantileRegr = define_inference_class(
 		#'   if the reduced design has no usable treatment column or too few
 		#'   residual degrees of freedom.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @return The treatment-effect point estimate, a numeric scalar on this class's estimand
+		#'   scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
+		#'   cached on the object for the other inference methods.
 		compute_estimate = function(estimate_only = FALSE){
-			private$shared(estimate_only = estimate_only)
-			private$cached_values$beta_hat_T
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
+			quantile_regr_estimate(private, estimate_only, self = self)
 		},
 		#' @description Recomputes the quantile-regression treatment estimate under
 		#'   subject/block bootstrap weights (\code{quantreg::rq(..., weights =
@@ -292,54 +332,67 @@ InferenceContinQuantileRegr = define_inference_class(
 		#'   reusing a cached rank-reduction from a prior warm-started fit.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			private$compute_quantile_estimate_with_bootstrap_weights(subject_or_block_weights, estimate_only = estimate_only)
-		},
-		#' @description Computes a \eqn{1-\alpha} level confidence interval for the
-		#'   quantile-regression treatment coefficient \eqn{\hat\beta_{T,\tau}},
-		#'   using \pkg{quantreg}'s Powell-style \code{"nid"} asymptotic standard
-		#'   error (falling back to \code{"iid"} if unavailable — see class
-		#'   documentation) and residual degrees of freedom \eqn{n - p}. See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#'   asymptotic confidence-interval contract this delegates to.
-		#' @param alpha The confidence level in the computed confidence
-		#'   interval is 1 - \code{alpha}. The default is 0.05.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Computes a two-sided Wald p-value testing \eqn{H_0:
-		#'   \beta_{T,\tau} = \code{delta}}, from the same \pkg{quantreg} sandwich
-		#'   standard error and degrees of freedom used by
-		#'   \code{$compute_asymp_confidence_interval()}. See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#'   asymptotic two-sided p-value contract this delegates to.
-		#' @param delta The null difference to test against. Default is zero.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	# Shared with the other quantile class (QuantileRegrSharedPrivate,
-	# v1.0.6-TODO-193); only the response scale and the quantreg solvers differ.
+	# v1.0.7-TODO-54); only the response scale and the quantreg solvers differ.
 	private = c(QuantileRegrSharedPrivate, list(
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Computes a \eqn{1-\alpha} level confidence interval for the
+		#   quantile-regression treatment coefficient \eqn{\hat\beta_{T,\tau}},
+		#   using \pkg{quantreg}'s Powell-style \code{"nid"} asymptotic standard
+		#   error (falling back to \code{"iid"} if unavailable — see class
+		#   documentation) and residual degrees of freedom \eqn{n - p}. See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   asymptotic confidence-interval contract this delegates to.
+		# @param alpha The confidence level in the computed confidence
+		#   interval is 1 - \code{alpha}. The default is 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			quantile_regr_wald_ci(private, alpha, self = self)
+		},
+		# @description Computes a two-sided Wald p-value testing \eqn{H_0:
+		#   \beta_{T,\tau} = \code{delta}}, from the same \pkg{quantreg} sandwich
+		#   standard error and degrees of freedom used by
+		#   \code{$compute_asymp_confidence_interval()}. See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   asymptotic two-sided p-value contract this delegates to.
+		# @param delta The null difference to test against. Default is zero.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			quantile_regr_wald_pval(private, delta, self = self)
+		},
 		quantile_logit_response = FALSE,
 		quantile_estimate_method = "br",
-		quantile_full_method = NA_character_
+		quantile_full_method = NA_character_,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-3): the score randomization hook read by
+		# the shared compute_score_rand_pval(), on this class only (InferencePropQuantileRegr shares the private list
+		# above and joins in the proportion step, plan TODO-7). Koenker's rank-score statistic: the null fit is the
+		# quantile regression of y on 1 + X at the class's tau (treatment column dropped; quantreg, as the class's own
+		# fit), r_i its regression rank scores tau - 1{y_i < q_null(x_i)}, with the units the fit interpolates
+		# scored so that X_null' r = 0 (C++ quantile_null_rank_scores_cpp(); ties: DECISION-v1.1.0-TODO-300h).
+		# Plan TODO-13: at delta != 0 one rq fit on y - delta w (DECISION-v1.1.0-TODO-300h); the rank scores are
+		# piecewise constant in delta, so the score CI bisects the p-value's step points.
+		rand_score_residuals = function(delta = 0) continuous_rand_score_cached(private, function(y)
+			continuous_rand_score_quantile(continuous_rand_score_null_design(private$build_design_matrix()),
+				y, private$tau), delta, response = private$quantile_fit_response())
 	)),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
 			"get_standard_error", "get_degrees_of_freedom",
 			"supports_reusable_bootstrap_worker", "create_bootstrap_worker_state",
 			"load_bootstrap_sample_into_worker", "compute_bootstrap_worker_estimate",
@@ -350,3 +403,59 @@ InferenceContinQuantileRegr = define_inference_class(
 	),
 	metadata = list(likelihood_tier = "none")
 )
+
+# `self` (v1.0.7-TODO-181): when given, an NA result warns with the recorded reason
+# (every call, silent inside resampling) instead of being silent. Both quantile
+# classes pass it (InferencePropQuantileRegr since v1.0.7-TODO-235).
+quantile_regr_estimate = function(private, estimate_only, self = NULL) {
+	private$shared(estimate_only = estimate_only)
+	est = private$cached_values$beta_hat_T
+	if (!is.null(self) && !isTRUE(estimate_only) && length(est) == 1L && !is.finite(est)) {
+		return(quantile_regr_estimate_unavailable_na(self, private))
+	}
+	est
+}
+
+quantile_regr_wald_ci = function(private, alpha, self = NULL) {
+	if (should_run_asserts()) {
+		assert_open_unit_interval(alpha)
+	}
+	private$shared()
+	# v1.0.7-TODO-235: checked first, so the warning names the quantile fit's reason.
+	ci = if (is.null(self) || edi_wald_inputs_usable(private$cached_values$beta_hat_T, private$cached_values$s_beta_hat_T)) {
+		private$compute_z_or_t_ci_from_s_and_df(alpha)
+	} else NA_real_
+	if (!is.null(self) && any(!is.finite(ci))) {
+		return(edi_wald_unavailable_na(self, private, alpha = alpha, reason = quantile_regr_na_reason(private)))
+	}
+	ci
+}
+
+quantile_regr_wald_pval = function(private, delta, self = NULL) {
+	if (should_run_asserts()) {
+		assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+	}
+	private$shared()
+	pval = if (is.null(self) || edi_wald_inputs_usable(private$cached_values$beta_hat_T, private$cached_values$s_beta_hat_T)) {
+		private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+	} else NA_real_
+	if (!is.null(self) && !is.finite(pval)) {
+		return(edi_wald_unavailable_na(self, private, reason = quantile_regr_na_reason(private)))
+	}
+	pval
+}
+
+quantile_regr_na_reason = function(private) {
+	private$cached_values$quantile_failure_reason %||% edi_wald_se_na_reason(private)
+}
+
+quantile_regr_estimate_unavailable_na = function(self, private) {
+	reason = quantile_regr_na_reason(private)
+	detail = switch(reason,
+		quantile_design_no_residual_degrees_of_freedom = paste0(
+			"After collinear columns are dropped the quantile regression has at least as many columns as there are ",
+			"subjects (n = ", length(private$y), "), so it is not fit. Use fewer covariates (model_formula)."),
+		quantile_fit_failed = "quantreg::rq() did not return a fit for these data.",
+		NULL)
+	edi_estimate_unavailable_na(self, private, reason = reason, detail = detail)
+}

@@ -75,18 +75,6 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 	),
 	metadata = list(likelihood_tier = "partial"),
 	public = list(
-		# Pinned from InferenceRandCI (NOT InferenceRand, unlike every other
-		# KK GLMM migration this stretch): this abstract base serves both
-		# incidence and proportion response types, and its pre-migration
-		# resolution (walked via the R6 inheritance chain of the hybrid
-		# `inherit = InferenceParamBootstrap` state) landed on
-		# InferenceRandCI's compute_rand_two_sided_pval -- the
-		# Zhang-incidence-aware wrapper -- not InferenceRand's raw
-		# permutation-only version. Confirmed via golden-test failure:
-		# InferenceRand's version threw "Randomization tests are not
-		# supported for incidence. Use Zhang method." on incidence designs
-		# where the legacy class succeeded with a real Zhang p-value.
-		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize KK conditional-logit inference for an incidence
 		#'   or proportion response and validate the design; the model (conditional
 		#'   logit plus reservoir logistic regression for incidence, conditional
@@ -95,18 +83,21 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 		#' @param des_obj A completed \code{Design} object with an incidence or proportion response.
 		#' @param model_formula Optional formula for covariate adjustment.
 		#' @param max_abs_reasonable_coef Cap for reasonable coefficient estimates.
+		#' @param max_abs_reasonable_treatment_coef Largest believable |treatment log odds ratio|
+		#'   (default 10). A fit whose treatment coefficient is larger is reported non-estimable
+		#'   (\code{NA}, with one warning) instead of returning a diverged estimate.
 		#' @param max_abs_reasonable_se Cap for reasonable treatment standard errors.
 		#' @param max_abs_log_sigma Cap for reasonable log random effect variance.
 		#' @param verbose Logical. Whether to print progress messages.
 		#' @param smart_cold_start_default Logical. Whether to use smart starting values for the optimizer.
 		#' @param optimization_alg Character. Optimization algorithm (default "lbfgs").
-		initialize = function(des_obj, model_formula = NULL, max_abs_reasonable_coef = 50, max_abs_reasonable_se = 10, max_abs_log_sigma = 8, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), c("incidence", "proportion"))
-			}
+		#' @template return-new
+		initialize = function(des_obj, model_formula = NULL, max_abs_reasonable_coef = 50, max_abs_reasonable_treatment_coef = 10, max_abs_reasonable_se = 10, max_abs_log_sigma = 8, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE, default = "lbfgs")
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			if (should_run_asserts()) checkmate::assertNumber(max_abs_reasonable_treatment_coef, lower = 0, finite = TRUE)
 			private$max_abs_reasonable_coef = max_abs_reasonable_coef
+			private$max_abs_reasonable_treatment_coef = max_abs_reasonable_treatment_coef
 			private$max_abs_reasonable_se = max_abs_reasonable_se
 			private$max_abs_log_sigma = max_abs_log_sigma
 			if (should_run_asserts()) {
@@ -117,7 +108,10 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 		#' @description Computes the class-specific treatment-effect estimate; see
 		#'   \code{\link[EDI:Inference]{Inference}}.
 		#' @param estimate_only Logical. If TRUE, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -125,6 +119,7 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 		#'   \code{\link[EDI:InferenceNonParamBootstrap]{InferenceNonParamBootstrap}}.
 		#' @param subject_or_block_weights Numeric vector. Row weights for bootstrap.
 		#' @param estimate_only Logical. If TRUE, skip variance component calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {
@@ -194,44 +189,6 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			private$cached_values$beta_hat_T = if (is.finite(beta)) as.numeric(beta) else NA_real_
 			private$cached_values$s_beta_hat_T = NA_real_
 			private$cached_values$beta_hat_T
-		},
-		#' @description Uses the shared asymptotic confidence-interval contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param alpha Numeric. Significance level (default 0.05).
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			# TODO-121: dispatch on the testing type (was: always Wald).
-			switch(
-				private$testing_type,
-				wald = {
-					private$shared(estimate_only = FALSE)
-					private$compute_z_or_t_ci_from_s_and_df(alpha)
-				},
-				score = private$compute_score_confidence_interval_impl(alpha),
-				gradient = private$compute_gradient_confidence_interval_impl(alpha),
-				lik_ratio = private$compute_lik_ratio_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha),
-				stop("Unsupported testing_type: ", private$testing_type)
-			)
-		},
-		#' @description Uses the shared asymptotic two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param delta Numeric. Null treatment effect value (default 0).
-		compute_asymp_two_sided_pval = function(delta = 0){
-			# TODO-121: dispatch on the testing type (was: always Wald).
-			switch(
-				private$testing_type,
-				wald = {
-					private$shared(estimate_only = FALSE)
-					private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-				},
-				score = private$compute_score_two_sided_pval_impl(delta),
-				gradient = private$compute_gradient_two_sided_pval_impl(delta),
-				lik_ratio = private$compute_lik_ratio_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta),
-				stop("Unsupported testing_type: ", private$testing_type)
-			)
 		}
 	),
 	private = list(
@@ -262,6 +219,10 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			as.numeric(se)[1L]
 		},
 		max_abs_reasonable_coef = 50,
+		# v1.0.7-TODO-145: ceiling on |treatment log odds ratio|; constructor
+		# argument max_abs_reasonable_treatment_coef, same name and default (10) as
+		# InferenceIncidKKCondLogitOneLik (DECISION-v1.0.7-TODO-145).
+		max_abs_reasonable_treatment_coef = 10,
 		max_abs_reasonable_se = 10,
 		max_abs_log_sigma = 8,
 		bootstrap_extreme_estimate_threshold = 8,
@@ -276,10 +237,10 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 
 			d = private$prepare_clogit_plus_glmm_data()
 			if (!d$has_discordant && !d$has_concordant) {
-				private$cache_nonestimable_estimate("no_data_for_clogit_plus_glmm")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "no_data_for_clogit_plus_glmm") # v1.0.7-TODO-145
 				return(invisible(NULL))
 			}
-			
+
 			n_params = ncol(d$X_conc) + 1L # betas + log_sigma
 			fit = tryCatch(
 				fast_clogit_plus_glmm_cpp(
@@ -297,28 +258,35 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 				error = function(e) NULL
 			)
 			if (is.null(fit) || !isTRUE(fit$converged)) {
-				private$cache_nonestimable_estimate("joint_likelihood_failed_to_converge")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "joint_likelihood_failed_to_converge") # v1.0.7-TODO-145
 				return(invisible(NULL))
 			}
-			
+
 			# Treatment effect index:
 			# If has_concordant is true, shared beta starts at par[0] (intercept), so treatment is par[1].
 			# If has_concordant is false, shared beta starts at par[0], so treatment is par[0].
 			j_T = if (d$has_concordant) 2L else 1L
-			
+
 			params = as.numeric(fit$params)
 			coef_params = if (length(params) > 1L) params[-length(params)] else params
 			if (any(!is.finite(coef_params)) || any(abs(coef_params) > private$max_abs_reasonable_coef)) {
-				private$cache_nonestimable_estimate(private$joint_likelihood_nonestimable_reason(d))
+				edi_cache_nonestimable_estimate_and_warn(self, private, private$joint_likelihood_nonestimable_reason(d)) # v1.0.7-TODO-145
 				return(invisible(NULL))
 			}
 			log_sigma = if (length(params) > 1L) params[length(params)] else NA_real_
 			if (!is.finite(log_sigma) || abs(log_sigma) > private$max_abs_log_sigma) {
-				private$cache_nonestimable_estimate(private$joint_likelihood_nonestimable_reason(d))
+				edi_cache_nonestimable_estimate_and_warn(self, private, private$joint_likelihood_nonestimable_reason(d)) # v1.0.7-TODO-145
 				return(invisible(NULL))
 			}
 			beta_hat_T = as.numeric(params[j_T])
-			
+			# v1.0.7-TODO-145: a diverging treatment coefficient (e.g. no events among
+			# the treated subjects) is not a finite MLE; before, it was reported (about
+			# -25, drifting with the warm start) with only the SE flagged.
+			if (abs(beta_hat_T) > (private$max_abs_reasonable_treatment_coef %||% 10)) {
+				edi_cache_nonestimable_estimate_and_warn(self, private, "joint_likelihood_extreme_treatment_coefficient")
+				return(invisible(NULL))
+			}
+
 			private$cached_mod = fit
 			private$set_fit_warm_start(as.numeric(fit$params), "params", fisher = fit$fisher_information)
 			private$cached_values$likelihood_test_context = list(
@@ -375,12 +343,12 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 		prepare_clogit_plus_glmm_data = function(){
 			private$compute_basic_match_data()
 			KKstats = private$cached_values$KKstats
-			
+
 			# Discordant pairs
 			yTs = as.numeric(KKstats$yTs_matched)
 			yCs = as.numeric(KKstats$yCs_matched)
 			y_m = yTs - yCs # 1 if (1,0), -1 if (0,1)
-			
+
 			i_m_disc = which(abs(y_m) == 1)
 			X_disc_cov = KKstats$X_matched_diffs_full[i_m_disc, , drop = FALSE]
 			# Prepend 1 for the treatment effect in clogit part. 
@@ -392,16 +360,16 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			}
 			# y for clogit should be 1 if (1,0) and 0 if (0,1)
 			y_disc = (y_m[i_m_disc] + 1) / 2
-			
+
 			# Concordant pairs and reservoir for GLMM part
 			m_vec = private$m
 			# For proportions, differences might not be exactly 0, 1, or -1. 
 			# We treat all non-discordant pairs as "concordant" (meaning they go to the GLMM).
 			i_m_conc = setdiff(seq_along(y_m), i_m_disc)
-			
+
 			i_conc_pair = which(m_vec %in% i_m_conc)
 			i_res = which(is.na(m_vec) | m_vec == 0L)
-			
+
 			i_glmm = if (private$combine_reservoir_into_glmm()) c(i_conc_pair, i_res) else i_conc_pair
 
 			group_glmm = m_vec[i_glmm]
@@ -433,7 +401,7 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			} else {
 				matrix(0, 0, ncol(X_glmm_cov) + 2L)
 			}
-			
+
 			list(
 				X_disc = as.matrix(X_disc),
 				y_disc = as.numeric(y_disc),
@@ -507,7 +475,7 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			Z_disc = dat$X_disc[kd, , drop = FALSE]
 			if (use_res) {
 				Z_res = cbind(1, dat$w_res[kr], dat$X_res[kr, , drop = FALSE])
-				Z = rbind(cbind(0, Z_disc), Z_res)
+				Z = rbind(cbind(rep(0, nrow(Z_disc)), Z_disc), Z_res)
 				colnames(Z) = c("(Intercept)", colnames(dat$X_disc))
 				y = c(dat$y_disc[kd], dat$y_res[kr])
 				wt = c(w_disc[kd], w_res[kr])
@@ -522,9 +490,12 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			# coefficient is absorbed into the pair intercepts and is not identified
 			# without a usable reservoir). Pivoted QR keeps the column order of the
 			# identified columns; the treatment column must survive.
-			qr_Z = qr(Z * sqrt(wt), tol = 1e-7)
-			keep = sort(qr_Z$pivot[seq_len(qr_Z$rank)])
-			if (!(which(colnames(Z) == "treatment")[1L] %in% keep)) return(NULL)
+			# v1.0.7-TODO-251: shared kernel; the intercept (when present) and the
+			# treatment are required.
+			j_t = which(colnames(Z) == "treatment")[1L]
+			req = c(if (identical(colnames(Z)[1L], "(Intercept)")) 1L, j_t)
+			keep = edi_reduce_preserve_cols(Z * sqrt(wt), req, tol = 1e-7, treatment_col = j_t, self = self, private = private)$keep
+			if (!(j_t %in% keep)) return(NULL)
 			Z = Z[, keep, drop = FALSE]
 			list(Z = Z, y = as.numeric(y), wt = as.numeric(wt), j = which(colnames(Z) == "treatment")[1L],
 				use_res = use_res, n_disc = sum(kd), n_res = if (use_res) sum(kr) else 0L)
@@ -545,19 +516,33 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			coef_free = numeric(0)
 			converged = TRUE
 			if (ncol(Z_free) > 0L) {
-				g = tryCatch(suppressWarnings(stats::glm.fit(
-					x = Z_free, y = a$y, weights = a$wt, start = start_free, offset = offset,
+				# v1.0.7-TODO-21 (2026-11-27): glm.fit's `converged` is not enough.
+				# Started near a (quasi-)separated profile, IRLS can jump to
+				# |coef| ~ 1e15; binomial()'s clamped mu then makes its deviance
+				# stationary and it reports converged = TRUE although the exact
+				# neg_loglik is ~1e15. Such a fit seeded every later null refit of
+				# the CI search (warm start) and was memoized at delta = 0, so the
+				# LR / score p-value computed after the CI was 0. A fit counts only
+				# when it is a stationary point of the exact likelihood; otherwise
+				# glm.fit's own cold start is tried and replaces it when usable.
+				run_glm = function(st) tryCatch(suppressWarnings(stats::glm.fit(
+					x = Z_free, y = a$y, weights = a$wt, start = st, offset = offset,
 					family = stats::binomial(), control = stats::glm.control(maxit = 100L)
 				)), error = function(e) NULL)
-				if (is.null(g) && !is.null(start_free)) {
-					g = tryCatch(suppressWarnings(stats::glm.fit(
-						x = Z_free, y = a$y, weights = a$wt, offset = offset,
-						family = stats::binomial(), control = stats::glm.control(maxit = 100L)
-					)), error = function(e) NULL)
+				fit_ok = function(g) {
+					if (is.null(g) || !isTRUE(g$converged) || any(!is.finite(g$coefficients))) return(FALSE)
+					eta_g = as.numeric(Z_free %*% g$coefficients) + offset
+					score_g = crossprod(Z_free, a$wt * (a$y - stats::plogis(eta_g)))
+					all(is.finite(score_g)) && max(abs(score_g)) <= 1e-4 * max(1, sum(a$wt))
+				}
+				g = run_glm(start_free)
+				if (!is.null(start_free) && !fit_ok(g)) {
+					g_cold = run_glm(NULL)
+					if (is.null(g) || fit_ok(g_cold)) g = g_cold
 				}
 				if (is.null(g)) return(NULL)
 				coef_free = as.numeric(g$coefficients)
-				converged = isTRUE(g$converged)
+				converged = fit_ok(g)
 			}
 			params = if (fixed) append(coef_free, delta, after = j - 1L) else coef_free
 			names(params) = colnames(Z)
@@ -591,17 +576,22 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			dat = private$prepare_clogit_reservoir_logit_data()
 			a = private$assemble_clogit_reservoir_logit(dat)
 			if (is.null(a)) {
-				private$cache_nonestimable_estimate("no_data_for_clogit_plus_reservoir_logit")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "no_data_for_clogit_plus_reservoir_logit") # v1.0.7-TODO-145
 				return(invisible(NULL))
 			}
 			fit = private$fit_clogit_reservoir_logit(a, start = private$get_fit_warm_start_for_length("params", ncol(a$Z)))
 			if (is.null(fit) || !isTRUE(fit$converged)) {
-				private$cache_nonestimable_estimate("joint_likelihood_failed_to_converge")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "joint_likelihood_failed_to_converge") # v1.0.7-TODO-145
 				return(invisible(NULL))
 			}
 			params = as.numeric(fit$params)
 			if (private$clogit_reservoir_logit_coefs_out_of_bounds(a, params)) {
-				private$cache_nonestimable_estimate(private$joint_likelihood_nonestimable_reason(dat))
+				edi_cache_nonestimable_estimate_and_warn(self, private, private$joint_likelihood_nonestimable_reason(dat)) # v1.0.7-TODO-145
+				return(invisible(NULL))
+			}
+			# v1.0.7-TODO-145: see shared() above.
+			if (abs(params[a$j]) > (private$max_abs_reasonable_treatment_coef %||% 10)) {
+				edi_cache_nonestimable_estimate_and_warn(self, private, "joint_likelihood_extreme_treatment_coefficient")
 				return(invisible(NULL))
 			}
 			private$cached_mod = fit
@@ -662,19 +652,74 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 		},
 		log1pexp = function(x){
 			ifelse(x > 0, x + log1p(exp(-x)), log1p(exp(x)))
+		},
+		# Pinned from InferenceRandCI (NOT InferenceRand, unlike every other
+		# KK GLMM migration this stretch): this abstract base serves both
+		# incidence and proportion response types, and its pre-migration
+		# resolution (walked via the R6 inheritance chain of the hybrid
+		# `inherit = InferenceParamBootstrap` state) landed on
+		# InferenceRandCI's compute_rand_two_sided_pval -- the
+		# Zhang-incidence-aware wrapper -- not InferenceRand's raw
+		# permutation-only version. Confirmed via golden-test failure:
+		# InferenceRand's version threw "Randomization tests are not
+		# supported for incidence. Use Zhang method." on incidence designs
+		# where the legacy class succeeded with a real Zhang p-value.
+		compute_rand_two_sided_pval_private = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private,
+		# @description Uses the shared asymptotic confidence-interval contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param alpha Numeric. Significance level (default 0.05).
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			# TODO-121: dispatch on the testing type (was: always Wald).
+			switch(
+				edi_call_testing_type(private),
+				wald = {
+					private$shared(estimate_only = FALSE)
+					private$compute_z_or_t_ci_from_s_and_df(alpha)
+				},
+				score = private$compute_score_confidence_interval_impl(alpha),
+				gradient = private$compute_gradient_confidence_interval_impl(alpha),
+				lik_ratio = private$compute_lik_ratio_confidence_interval_impl(alpha),
+				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
+				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha),
+				stop("Unsupported testing_type: ", edi_call_testing_type(private))
+			)
+		},
+		# @description Uses the shared asymptotic two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param delta Numeric. Null treatment effect value (default 0).
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			# TODO-121: dispatch on the testing type (was: always Wald).
+			switch(
+				edi_call_testing_type(private),
+				wald = {
+					private$shared(estimate_only = FALSE)
+					private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+				},
+				score = private$compute_score_two_sided_pval_impl(delta),
+				gradient = private$compute_gradient_two_sided_pval_impl(delta),
+				lik_ratio = private$compute_lik_ratio_two_sided_pval_impl(delta),
+				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
+				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta),
+				stop("Unsupported testing_type: ", edi_call_testing_type(private))
+			)
 		}
 	),
 	overrides = list(
 		public = c(
 			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type",
-			"approximate_bootstrap_distribution_beta_hat_T"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"check_testing_type_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"compute_rand_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"bootstrap_extreme_estimate_threshold",
 			"compute_basic_match_data",
 			"resolve_jackknife_unit",
@@ -703,7 +748,7 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 
 # Likelihood-test spec of the joint conditional-logit (discordant pairs) plus
 # random-intercept GLMM (concordant pairs / reservoir) likelihood, shared by
-# InferenceAbstractKKCondLogitGLMM and InferencePropKKGLMM (v1.0.6-TODO-193,
+# InferenceAbstractKKCondLogitGLMM and InferencePropKKGLMM (v1.0.7-TODO-54,
 # code-duplication audit dup-51b70d0e54ad). include_d = TRUE adds the prepared
 # data `d` to the spec, which InferencePropKKGLMM's simulate_under_lik_null()
 # reads. The Hessian serves as observed, Fisher and default information.

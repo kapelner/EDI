@@ -1,5 +1,12 @@
 # Design/Inference Dependence-Structure Guard
 
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
+> DECISION-v1.1.0-TODO-5h (d)): "Wald-path compute methods" below means `compute_pval()` / `compute_ci()` /
+> `compute_se()` when the **resolved** procedure is model-based (`edi_wald()` with a non-cluster-robust `se`, or
+> `edi_asymp()`); the exact alternative is `procedure = edi_randomization()` on the same object, and
+> `ci_method = "rand"` reads as that spec. The acknowledgment is a per-call option recorded in the resolved spec
+> (`edi_control(acknowledge_design_dependence_naive = TRUE)`), not a stored setting. See TODO-4a / TODO-5.
+
 > **Depends on:** none for the guard mechanism itself. TODO-1's two-speed
 > rollout references `cluster_robust_inference_glmm_gee.md` (5Y, v2.0.0)
 > for the general-clustering case that has no corrected alternative yet.
@@ -548,8 +555,8 @@ plan asked for.
   `is_inference_class_compatible_with_design_metadata()` and
   `discover_applicable_inference_classes()` with Tier-1 advisory
   annotations and the Tier-2 `dependence_naive_on_design` bucket.
-- [ ] TODO-4a: Tier-1 `warning()` on the Wald-path compute methods (new
-  shared helper, once-per-session-per-`(class, design class)` throttle per
+- [ ] TODO-4a: Tier-1 `warning()` on the Wald-path calls (the verbs when the resolved spec is model-based, checked
+  once after `edi_resolve_spec()`; new shared helper, once-per-session-per-`(class, design class)` throttle per
   TODO-1's decision) naming the ignored capability and the `rand`
   alternative; `run_all_inference()`/`discover_applicable_inference_
   classes()` gain the `dependence_note` column/field
@@ -568,8 +575,15 @@ plan asked for.
   before or alongside TODO-4a so a Tier-1 row never casts an extra vote
   next to its own class's better row.
 - [ ] TODO-5: Wald-path `acknowledge_design_dependence_naive` gate (new
-  shared helper, gating the specific asymptotic compute methods, not
-  `$new()`) wired into every Tier-2-audited class.
+  shared helper, gating the verbs on a model-based resolved spec, not
+  `$new()`) wired into every Tier-2-audited class. The acknowledgment is
+  `edi_control(acknowledge_design_dependence_naive = TRUE)` on the call and
+  is written into the result's spec, so a gated result is identifiable.
+  Also decide (with TODO-1) whether `procedure = "auto"` should resolve to a
+  non-gated procedure (e.g. `edi_randomization()` or a cluster-robust
+  `edi_wald(se = "CR2")`) on a Tier-2 pair instead of resolving to the gated
+  Wald and then refusing; `edi_resolve_spec()` would read the dependence
+  tier from the registry.
 - [ ] TODO-6: Tests — introspection-audit widening, the simulation
   goldens above (direction of effect, not just gate presence), the
   Tier-1 warning-throttle and `options(warn = 2)`/`expect_silent()` audit,

@@ -42,49 +42,57 @@ simple_estimator_expected_classes = c(
 # 2026-11-10: +1 public method on every class for get_procedure_validity() on the
 # Inference root (procedure validity lookup, commit 168c2e92): 66/66/66/60/60.
 # 2026-11-16: +1 private method on every class for rand_likelihood_is_nonconcave()
-# (rand warm-start chaining gated on likelihood_concave; release_v1_0_6.md TODO-30):
+# (rand warm-start chaining gated on likelihood_concave; release_v1_0_6.md TODO-6):
 # private owners 328/331/339/312/325.
 # 2026-11-18 (abd7e49d, v1.0.6 fixes): +8 private owners on every class -- the
-# helpers warn_hardened_column_drop (v1.0.6-TODO-138), randomization_null_censoring_bounds
-# and rand_bootstrap_null_censoring_bounds (v1.0.6-TODO-143), bootstrap_estimand_on_link_scale,
+# helpers warn_hardened_column_drop (v1.0.6-TODO-92), randomization_null_censoring_bounds
+# and rand_bootstrap_null_censoring_bounds (v1.0.6-TODO-95), bootstrap_estimand_on_link_scale,
 # bootstrap_link_scale_ci_plausible, jackknife_full_fit_is_separated, plus their supporting
 # private fields. Private owners 336/339/347/320/333 at the committed source.
-# 2026-11-19 (v1.0.6-TODO-176): +4 private owners on every class for the
-# perfect_predictor_* fields (dropped/full_X/n_recorded/state) added by v1.0.6-TODO-158.
+# 2026-11-19 (v1.0.6-TODO-122): +4 private owners on every class for the
+# perfect_predictor_* fields (dropped/full_X/n_recorded/state) added by v1.0.6-TODO-108.
 # Re-confirmed via EDI:::simple_estimator_behavior_manifest() against a HEAD copy: these four
 # names are the only difference. Private owners 340/343/351/324/337.
 # 2026-11-19 (same re-pin): +2 more private owners on every class for
 # bootstrap_estimand_is_raw_ratio and bootstrap_ci_estimates_extreme
-# (NonparametricBootstrap, v1.0.6-TODO-160/175 work, uncommitted when pinned).
+# (NonparametricBootstrap, v1.0.6-TODO-109 / v1.0.6-TODO-121 work, uncommitted when pinned).
 # Re-confirmed via the manifest: private owners 342/345/353/326/339.
-# 2026-11-19 (v1.0.6-TODO-194): +1 private owner on every class for
+# 2026-11-19 (v1.0.6-TODO-139): +1 private owner on every class for
 # resampling_centered_pivot_for_inference (NonparametricBootstrap; shared m-out-of-n /
 # subsampling CI and p-value setup). Re-confirmed via the manifest: it is the only new name.
 # Private owners 343/346/354/327/340.
-# 2026-11-19 (v1.0.6-TODO-196): +1 private owner on every class for
+# 2026-11-19 (v1.0.6-TODO-141): +1 private owner on every class for
 # select_resampling_size_from_spec (NonparametricBootstrap; list b / m size selection shared
 # by the generic setup and the risk-ratio log-scale pivots). Re-confirmed via the manifest.
 # Private owners 344/347/355/328/341.
-# 2026-11-19 (v1.0.6-TODO-4): +2 private owners on every class for jackknife_stratified_layout
+# 2026-11-19 (v1.0.6-TODO-1): +2 private owners on every class for jackknife_stratified_layout
 # and jackknife_replicate_strata (NonparametricBootstrap; the permuted-block / within-stratum
 # jackknife units). Private owners 346/349/357/330/343.
-# 2026-11-19 (v1.0.6-TODO-208 item (4)): +3 public methods on every class for the root
+# 2026-11-19 (v1.0.6-TODO-149 item (4)): +3 public methods on every class for the root
 # set_estimand() / get_estimand() / get_supported_estimands() (classed
 # edi_estimand_not_supported error; MarginalEstimand overrides them) and +1 private owner
 # for stop_estimand_not_supported(). Also +1 private owner on InferenceAllKKMeanDiffIVWC for
-# compute_weighted_estimate_ivwc (v1.0.6-TODO-217, 5bdb9dfb, not pinned until now).
+# compute_weighted_estimate_ivwc (v1.0.6-TODO-158, 5bdb9dfb, not pinned until now).
 # Re-confirmed via EDI:::simple_estimator_behavior_manifest(): public 69/69/69/63/63,
 # private owners 347/350/359/331/344.
-# 2026-11-24 (d06dbb6f, v1.0.6-TODO-345): +1 private owner on every class for
+# 2026-11-24 (d06dbb6f, v1.0.6-TODO-216): +1 private owner on every class for
 # warm_start_on_separation_boundary() on the Inference root (count-model warm-start guard).
 # Private owners 348/351/360/332/345.
+# 2026-12-07 (v1.1.0-TODO-299 Phase 4): the removed public procedure methods are private `<name>_private`
+# implementations, and inference_public_method_names() now lists private methods too (the capability tables name
+# the private implementations), so current_public_methods counts the private methods: 354/358/364/337/347.
+# Private owners 416/420/427/396/407 (the `_private` implementations, plus the verb-API private helpers added in
+# Phases 3-4). Duplicate private owners: compute_asymp_confidence_interval_private and
+# compute_asymp_two_sided_pval_private are defined on the class and on the Inference root (as their public
+# predecessors were); InferenceAllKKWilcoxIVWC also overrides randomization_statistic_is_estimate() (fc14c6d9,
+# 2026-12-03). Re-confirmed via EDI:::simple_estimator_behavior_manifest().
 simple_estimator_expected_current = list(
 	InferenceAllSimpleAverageDiff = list(
 		family = "simple_mean_difference",
 		parent = "Inference",
-		public_count = 69L,
-		private_owner_count = 348L,
-		duplicate_private_owner_count = 0L,
+		public_count = 354L,
+		private_owner_count = 416L,
+		duplicate_private_owner_count = 2L,
 		target_components = c(
 			"RandomizationTest", "RandomizationCI", "NonparametricBootstrap",
 			"RandomizationBootstrap", "RandomizationBootstrapCI",
@@ -95,9 +103,9 @@ simple_estimator_expected_current = list(
 	InferenceAllSimpleMeanDiffPooledVar = list(
 		family = "simple_mean_difference",
 		parent = "Inference",
-		public_count = 69L,
-		private_owner_count = 351L,
-		duplicate_private_owner_count = 0L,
+		public_count = 358L,
+		private_owner_count = 420L,
+		duplicate_private_owner_count = 2L,
 		target_components = c(
 			"RandomizationTest", "RandomizationCI", "NonparametricBootstrap",
 			"RandomizationBootstrap", "RandomizationBootstrapCI",
@@ -108,9 +116,9 @@ simple_estimator_expected_current = list(
 	InferenceAllKKMeanDiffIVWC = list(
 		family = "simple_mean_difference",
 		parent = "Inference",
-		public_count = 69L,
-		private_owner_count = 360L,
-		duplicate_private_owner_count = 0L,
+		public_count = 364L,
+		private_owner_count = 427L,
+		duplicate_private_owner_count = 2L,
 		target_components = c(
 			"RandomizationTest", "RandomizationCI", "NonparametricBootstrap",
 			"RandomizationBootstrap", "RandomizationBootstrapCI",
@@ -122,9 +130,9 @@ simple_estimator_expected_current = list(
 	InferenceAllSimpleWilcox = list(
 		family = "wilcoxon_rank",
 		parent = "Inference",
-		public_count = 63L,
-		private_owner_count = 332L,
-		duplicate_private_owner_count = 0L,
+		public_count = 337L,
+		private_owner_count = 396L,
+		duplicate_private_owner_count = 2L,
 		target_components = c(
 			"RandomizationTest", "RandomizationCI", "NonparametricBootstrap",
 			"RandomizationBootstrap", "RandomizationBootstrapCI", "Jackknife", "Wald"
@@ -134,9 +142,9 @@ simple_estimator_expected_current = list(
 	InferenceAllKKWilcoxIVWC = list(
 		family = "wilcoxon_rank",
 		parent = "Inference",
-		public_count = 63L,
-		private_owner_count = 345L,
-		duplicate_private_owner_count = 0L,
+		public_count = 347L,
+		private_owner_count = 407L,
+		duplicate_private_owner_count = 3L,
 		target_components = c(
 			"RandomizationTest", "RandomizationCI", "NonparametricBootstrap",
 			"RandomizationBootstrap", "RandomizationBootstrapCI", "Jackknife", "Wald",
@@ -200,10 +208,10 @@ test_that("simple estimator migration manifest records current structure", {
 			EDI:::EDI_NO_LIKELIHOOD_MIGRATION_REQUIRED_EVIDENCE
 		)
 		expect_true("compute_estimate" %in% record$current_public_methods, info = class_name)
-		expect_true("compute_asymp_confidence_interval" %in% record$current_public_methods, info = class_name)
-		expect_true("compute_asymp_two_sided_pval" %in% record$current_public_methods, info = class_name)
+		expect_true("compute_asymp_confidence_interval_private" %in% record$current_public_methods, info = class_name)
+		expect_true("compute_asymp_two_sided_pval_private" %in% record$current_public_methods, info = class_name)
 		if (identical(record$family, "wilcoxon_rank")) {
-			expect_true("compute_rand_bootstrap_confidence_interval" %in% record$current_public_methods, info = class_name)
+			expect_true("compute_rand_bootstrap_confidence_interval_private" %in% record$current_public_methods, info = class_name)
 		}
 	}
 })

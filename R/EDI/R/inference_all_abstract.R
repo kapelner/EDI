@@ -29,6 +29,44 @@
 #' but keep the covariates. Classes whose fit does not use the covariates skip the
 #' check.
 #'
+#' @section Linearly dependent covariate columns are dropped without warning:
+#' When the covariate matrix (from the design, or from \code{model_formula}) is
+#' rank-deficient, the columns that are linear combinations of the others are
+#' dropped \strong{silently}: no warning or message is issued and the fit goes on
+#' with the remaining columns. Typical causes are aliased factor dummies, a
+#' covariate entered twice (or rescaled, e.g. \code{x} and \code{2 * x + 3}), and an
+#' interaction already spanned by its main effects. Which column of a dependent set
+#' is kept follows the pivot order of a QR decomposition (tolerance \code{1e-7}),
+#' so a dropped column's effect is absorbed by the kept ones and the treatment
+#' estimate is unaffected. The rank test runs on a centred, unit-norm copy of the
+#' columns, so large covariate units or offsets do not by themselves get a column
+#' dropped. The treatment column is never dropped this way. The one case that
+#' warns is when the treatment itself lies in the span of the covariates (the
+#' treatment effect is not identified): a warning of class
+#' \code{edi_treatment_not_identified_warning} names the dropped columns.
+#'
+#' @section Warnings under the unified verbs:
+#' Some data warnings (estimate on the parameter boundary, cluster independence
+#' assumed, a dropped covariate column, no zero inflation, high dimension for the
+#' randomization bootstrap) fire once per object on the shared fit: the estimate,
+#' \code{edi_wald()} and \code{edi_asymp()} calls. A resampling call
+#' (\code{edi_bootstrap()}, \code{edi_jackknife()} bias correction,
+#' \code{edi_randomization()}, \code{edi_param_bootstrap()}) runs on an isolated
+#' copy of the object, so it raises such a warning once per call, never once per
+#' draw; a repeated call answered from the memo raises the warnings of the call
+#' that computed it (DECISION-v1.1.0-TODO-299af). Suppress one by its class with
+#' \code{suppressWarnings(expr, classes = )}.
+#'
+#' @section Extending:
+#' The unified verbs (\code{compute_estimate()}, \code{compute_se()},
+#' \code{compute_pval()}, \code{compute_ci()}) memoize each result on the resolved
+#' call, the data and the object's documented settings (v1.1.0-TODO-299). A subclass
+#' that keeps other private state which changes results (for example a tuning
+#' constant users can set) must return that state from a private
+#' \code{unified_state_key()} method, which is added to the memo and work-object
+#' keys, or its users must call \code{clear_cache()} after changing it; otherwise a
+#' result memoized before the change is returned.
+#'
 #' @keywords internal
 Inference = R6::R6Class("Inference",
 	lock_objects = FALSE,
@@ -55,6 +93,7 @@ Inference = R6::R6Class("Inference",
 		#'   likelihood-based models. Explicit starts always override this object-level policy.
 		#'   \code{NULL} (default) consults the global cold-start dispatch policy.
 		#' @param seed Integer seed for reproducibility.
+		#' @template return-new
 		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL, smart_cold_start_default = NULL, seed = NULL){
 			if (is.null(smart_cold_start_default)) {
 				smart_cold_start_default = edi_cold_start_dispatch_policy(class(self)[1])
@@ -67,36 +106,19 @@ Inference = R6::R6Class("Inference",
 				assertFlag(smart_cold_start_default)
 				des_obj$assert_all_responses_recorded()
 				assertFormulaContext(model_formula, data = NULL, context = "model_formula")
-				# Root-level response-type gate (per user request, 2026-08-21:
-				# "can this be ascertainable from the name of the class itself?
-				# Then be placed in the root class Inference?") -- enforced once
-				# here from the registry's own response_types metadata (itself
-				# name-derived via infer_inference_response_types(), the exact
-				# same source discovery/applicable_inference_class_names()
-				# filters on), so construction and discovery are structurally
-				# unable to disagree on this axis. Replaces the per-class
-				# assertResponseType() calls concrete initializers carry, which
-				# proved forgettable: the discovery-vs-constructibility audit
-				# (test-design-inference-introspection-audit.R) found four
-				# classes missing theirs in one 2026-08-21 sweep
-				# (OrdinalKKCondAdjCatLogitRegr, BaiAdjustedTKK14/21,
-				# PropKKGLMM). Skipped for classes absent from the registry
-				# (ad hoc test generators, user extensions) or registered with
-				# empty response_types -- no metadata means no name-derivable
-				# claim to enforce, matching discovery's own behavior for them.
-				registered_response_types = tryCatch(
-					get_inference_class_metadata(class(self)[1L])$response_types %||% character(),
-					error = function(e) character()
-				)
-				if (length(registered_response_types) > 0L &&
-						!(des_obj$get_response_type() %in% registered_response_types)) {
-					stop(
-						class(self)[1L], " does not support response type '",
-						des_obj$get_response_type(), "' (supports: ",
-						paste(registered_response_types, collapse = ", "), ")."
-					)
-				}
 			}
+			# Root-level response-type and KK-design gates (per user request, 2026-08-21:
+			# "can this be ascertainable from the name of the class itself? Then be placed in
+			# the root class Inference?"), enforced once here from the registry's own
+			# response_types and requires_kk_matching_design metadata, the same source
+			# discovery (applicable_inference_class_names()) filters on, so construction and
+			# discovery cannot disagree. They replace the per-class assertResponseType() and
+			# is_a_kk_matching_capable() checks concrete initializers used to carry (owner
+			# ruling 2026-12-04; class-specific exceptions to the name-derived response types
+			# go in EDI_INFERENCE_RESPONSE_TYPE_EXCLUSIONS). Always on, like the even-allocation
+			# gate below: they decide whether the object can exist, not an assertion. Skipped
+			# for classes absent from the registry (ad hoc test generators, user extensions).
+			edi_assert_inference_design_registry_compatible(self, des_obj)
 			# Single construction-time gate for the even-allocation requirement
 			# (release_v1_0_5.md TODO-183): the registry's requires_even_allocation,
 			# read from private$requires_even_allocation(), which discovery
@@ -115,8 +137,8 @@ Inference = R6::R6Class("Inference",
 					class(self)[1L],
 					" does not support left- or interval-censored survival data (this Design ",
 					"has at least one subject with a finite y_R). This class only accepts exact ",
-					"and right-censored (y_R = Inf) responses -- see interval_censored_survival_response.md ",
-					"for which classes support the general case."
+					"and right-censored (y_R = Inf) responses. See ?InferenceSurvivalCoxPHRegr ",
+					"for a model that also accepts left- and interval-censored responses."
 				)
 			}
 			private$des_obj = des_obj
@@ -166,6 +188,24 @@ Inference = R6::R6Class("Inference",
 					as.data.frame(X_imp_analysis)[, integer(0), drop = FALSE]
 				}
 				
+				if (identical(des_obj$get_missingness_method(), "impute")) {
+					formula_vars = all.vars(model_formula)
+					required_vars = setdiff(formula_vars, ".")
+					check_vars = if ("." %in% formula_vars) names(X_imp_analysis) else required_vars
+					all_missing = edi_all_missing_covariates(X_imp_analysis, check_vars)
+					absent = setdiff(required_vars, names(X_imp_analysis))
+					if (length(absent)) {
+						all_missing = c(all_missing, edi_all_missing_covariates(des_obj$get_X_raw(), absent))
+					}
+					unavailable = intersect(required_vars, all_missing)
+					if (length(unavailable)) {
+						stop("model_formula references covariates missing for every subject and excluded from analysis after imputation: ",
+							paste(unavailable, collapse = ", "), ".", call. = FALSE)
+					}
+					if (length(all_missing)) {
+						X_imp_analysis = X_imp_analysis[, setdiff(names(X_imp_analysis), all_missing), drop = FALSE]
+					}
+				}
 				if (should_run_asserts()) {
 					assertFormulaContext(model_formula, X_imp_analysis, context = "model_formula")
 				}
@@ -201,10 +241,17 @@ Inference = R6::R6Class("Inference",
 			private$cached_values$m_cache = list()
 			private$cached_values$likelihood_test_eval_cache = list()
 			private$install_weighted_refit_isolation()
-			# v1.0.6-TODO-158: drop covariates that predict the response exactly given
+			# v1.1.0-TODO-299 Phase 1: the unified compute_estimate() verb wraps the class's own
+			# compute_estimate() (unified_api_verbs.R, edi_unified_install_estimate_verb()).
+			edi_unified_install_estimate_verb(self, private)
+			# v1.0.6-TODO-108: drop covariates that predict the response exactly given
 			# treatment (leakage), once, before any fit. Pending (re-run lazily from
 			# get_X()) when too few responses are recorded yet.
 			edi_perfect_predictor_check(self, private)
+			# v1.1.0-TODO-299 Phase 4 (unified_procedure_api.md §9, plan TODO-7): the removed public procedure
+			# methods, setters and getters answer with an edi_defunct_procedure_method error naming the call
+			# that replaces them (unified_api_defunct.R).
+			edi_install_defunct_procedure_methods(self)
 			if (private$verbose){
 				cat(paste0(
 					"Initialized inference methods for a ",
@@ -241,7 +288,7 @@ Inference = R6::R6Class("Inference",
 			character()
 		},
 		#' @description Returns whether this inference object supports a metadata-backed capability.
-		#' @param capability Capability name or names.
+		#' @param capability Capability name or names, as \code{capabilities()} lists them; e.g. \code{"wald"} (the class has a Wald standard error, \code{edi_wald()}), \code{"asymptotic_inference"} (asymptotic inference, \code{edi_asymp(test = "native")} or \code{"log_rank"}), \code{"likelihood_tests"}, \code{"jackknife"}.
 		#' @return A logical vector aligned with \code{capability}.
 		supports = function(capability){
 			if (!is.character(capability) || length(capability) < 1L || anyNA(capability)) {
@@ -249,41 +296,17 @@ Inference = R6::R6Class("Inference",
 			}
 			stats::setNames(capability %in% self$capabilities(), capability)
 		},
-		#' @description Computes an exact two-sided p-value. Subclasses that support exact
-		#'   inference override this; inference objects that do not support exact methods
-		#'   throw an error.
-		#' @param ... Other arguments passed to the method.
-		compute_exact_two_sided_pval_for_treatment_effect = function(...){
-			stop("Exact inference is only supported for exact inference classes.")
-		},
-		#' @description Computes an exact confidence interval. Subclasses that support exact
-		#'   inference override this; inference objects that do not support exact methods
-		#'   throw an error.
-		#' @param ... Other arguments passed to the method.
-		compute_exact_confidence_interval = function(...){
-			stop("Exact inference is only supported for exact inference classes.")
-		},
-		#' @description Computes an asymptotic two-sided p-value. Subclasses that support
-		#'   asymptotic inference override this; inference objects that do not support
-		#'   asymptotic methods throw an error.
-		#' @param delta Null treatment effect.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			stop("Asymptotic inference is not implemented for this inference class.")
-		},
-		#' @description Computes an asymptotic confidence interval. Subclasses that support
-		#'   asymptotic inference override this; inference objects that do not support
-		#'   asymptotic methods throw an error.
-		#' @param alpha Significance level.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			stop("Asymptotic inference is not implemented for this inference class.")
-		},
 		#' @description Computes the treatment-effect estimate. Concrete subclasses
 		#'   implement the model-specific estimator, such as a fitted regression
 		#'   coefficient, maximum-likelihood parameter, estimating-equation solution,
 		#'   mean or risk contrast, survival contrast, or rank statistic. Interval,
 		#'   p-value, bootstrap, jackknife, and randomization methods use this method
-		#'   as the canonical point-estimate contract.
+		#'   as the canonical point-estimate contract. Under an estimate type other
+		#'   than \code{"raw"} (the call's \code{estimate_type} argument) it returns that
+		#'   type's estimate instead: every class's \code{compute_estimate()} first
+		#'   checks the type (DECISION-v1.1.0-TODO-5b).
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#'   Ignored under a type other than \code{"raw"}.
 		#' @return A numeric treatment estimate.
 		compute_estimate = function(estimate_only = FALSE){
 			stop("Must be implemented by concrete class.")
@@ -318,14 +341,34 @@ Inference = R6::R6Class("Inference",
 		#' classes without a fitted model, such as randomization-only classes) a one-row
 		#' treatment summary. Pieces that are unavailable (e.g. a Wald standard error) are
 		#' shown as \code{NA}; this method never errors because one is missing.
-		#' @return Invisibly, the printed summary as a numeric matrix.
-		get_summary = function(){
+		#' With any of the unified arguments given (v1.1.0-TODO-299, Phase 1 thin
+		#' version), it instead prints a one-row treatment table (estimate, SE,
+		#' p-value, CI and the resolved procedure) built from \code{compute_estimate()},
+		#' \code{compute_se()}, \code{compute_pval()} and \code{compute_ci()} with the
+		#' same procedure.
+		#' @param alpha Significance level of the interval column.
+		#' @param procedure A procedure spec (\code{edi_wald()}, ...), a shorthand or \code{"auto"}.
+		#' @param estimate_type \code{"auto"} or one of \code{$get_supported_estimate_types()}.
+		#' @param estimand \code{"auto"} (the class's default estimand, \code{"conditional"} on every class today), an
+		#'   \code{\link{edi_estimand}()} spec, or a registered estimand name as shorthand for
+		#'   \code{edi_estimand(<name>)}; the class offers the estimands its registry entry lists (others raise
+		#'   \code{edi_estimand_not_supported}). It also sets the scale of the randomization families'
+		#'   sharp-null shift (DECISION-v1.1.0-TODO-299t (c)).
+		#' @param control An \code{edi_control()} object.
+		#' @param fit A fit spec: \code{edi_ml()} (plain maximum likelihood, the default and the only fit
+		#'   in this release; DECISION-v1.1.0-TODO-5i). Part of the memo key.
+		#' @return Invisibly, the printed summary as a numeric matrix (a data frame
+		#'   with the unified arguments).
+		get_summary = function(alpha = 0.05, procedure = "auto", estimate_type = "auto", estimand = "auto", control = NULL, fit = edi_ml()){
+			if (!missing(alpha) || !missing(procedure) || !missing(estimate_type) || !missing(estimand) || !missing(control) || !missing(fit)) {
+				return(edi_unified_summary(self, private, alpha, procedure, estimate_type, estimand, control %||% edi_control(), fit))
+			}
 			est_ret = NULL
 			cv0 = private$cached_values
 			if (is.null(cv0$beta_hat_T) || (is.null(cv0$summary_table) && is.null(cv0$s_beta_hat_T))) {
 				est_ret = tryCatch(
-					self$compute_estimate(estimate_only = FALSE),
-					error = function(e) tryCatch(self$compute_estimate(), error = function(e2) NULL)
+					private$compute_raw_estimate(estimate_only = FALSE),
+					error = function(e) tryCatch(private$compute_raw_estimate(), error = function(e2) NULL)
 				)
 			}
 			fallback = private$cached_values$model_fit_fallback
@@ -355,6 +398,126 @@ Inference = R6::R6Class("Inference",
 			}
 			invisible(tab)
 		},
+		#' @description Standard error of the treatment effect (v1.1.0-TODO-299,
+		#'   unified_procedure_api.md §3). Accepts the SE-producing procedures:
+		#'   \code{edi_wald()}, \code{edi_bootstrap()} (n-out-of-n, ordinary or
+		#'   Bayesian weights) and \code{edi_jackknife()}.
+		#' @param procedure A procedure spec, a shorthand or \code{"auto"} (the class's
+		#'   registered default: its Wald SE, else the jackknife).
+		#' @param estimate_type \code{"auto"} (\code{"raw"}) or one of
+		#'   \code{$get_supported_estimate_types()}.
+		#' @param estimand \code{"auto"} (the class's default estimand, \code{"conditional"} on every class today), an
+		#'   \code{\link{edi_estimand}()} spec, or a registered estimand name as shorthand for
+		#'   \code{edi_estimand(<name>)}; the class offers the estimands its registry entry lists (others raise
+		#'   \code{edi_estimand_not_supported}). It also sets the scale of the randomization families'
+		#'   sharp-null shift (DECISION-v1.1.0-TODO-299t (c)).
+		#' @param control An \code{edi_control()} object.
+		#' @param fit A fit spec: \code{edi_ml()} (plain maximum likelihood, the default and the only fit
+		#'   in this release; DECISION-v1.1.0-TODO-5i). Part of the memo key.
+		#' @return An \code{edi_result} (a numeric scalar carrying its resolved spec). A missing, zero or
+		#'   non-finite Wald-type standard error gives \code{NA} with \code{attr(, "nonestimable_reason")}
+		#'   saying why, not an error (DECISION-v1.1.0-TODO-272d).
+		compute_se = function(procedure = "auto", estimate_type = "auto", estimand = "auto", control = edi_control(), fit = edi_ml()){
+			edi_unified_verb(self, private, "se", procedure, estimate_type, estimand, control = control, fit = fit)
+		},
+		#' @description P-value for H0: treatment effect = \code{delta}
+		#'   (v1.1.0-TODO-299, unified_procedure_api.md §3).
+		#' @param delta Null treatment effect.
+		#' @param alternative \code{"two.sided"}, \code{"less"} or \code{"greater"}
+		#'   (one-sided only where the family supports it; §4b).
+		#' @param procedure A procedure spec, a shorthand or \code{"auto"} (the class's
+		#'   registered default procedure).
+		#' @param estimate_type \code{"auto"} or one of \code{$get_supported_estimate_types()}.
+		#' @param estimand \code{"auto"} (the class's default estimand, \code{"conditional"} on every class today), an
+		#'   \code{\link{edi_estimand}()} spec, or a registered estimand name as shorthand for
+		#'   \code{edi_estimand(<name>)}; the class offers the estimands its registry entry lists (others raise
+		#'   \code{edi_estimand_not_supported}). It also sets the scale of the randomization families'
+		#'   sharp-null shift (DECISION-v1.1.0-TODO-299t (c)).
+		#' @param control An \code{edi_control()} object.
+		#' @param fit A fit spec: \code{edi_ml()} (plain maximum likelihood, the default and the only fit
+		#'   in this release; DECISION-v1.1.0-TODO-5i). Part of the memo key.
+		#' @return An \code{edi_result} (a numeric scalar carrying its resolved spec). A Wald-type p-value
+		#'   whose standard error is missing, zero or non-finite is \code{NA} with
+		#'   \code{attr(, "nonestimable_reason")} saying why, not an error (DECISION-v1.1.0-TODO-272d).
+		compute_pval = function(delta = 0, alternative = "two.sided", procedure = "auto", estimate_type = "auto", estimand = "auto", control = edi_control(), fit = edi_ml()){
+			edi_unified_verb(self, private, "pval", procedure, estimate_type, estimand, delta = delta, alternative = alternative, control = control, fit = fit)
+		},
+		#' @description Confidence interval for the treatment effect
+		#'   (v1.1.0-TODO-299, unified_procedure_api.md §3).
+		#' @param alpha Significance level (the interval has level \code{1 - alpha}).
+		#' @param procedure A procedure spec, a shorthand or \code{"auto"}.
+		#' @param estimate_type \code{"auto"} or one of \code{$get_supported_estimate_types()}.
+		#' @param estimand \code{"auto"} (the class's default estimand, \code{"conditional"} on every class today), an
+		#'   \code{\link{edi_estimand}()} spec, or a registered estimand name as shorthand for
+		#'   \code{edi_estimand(<name>)}; the class offers the estimands its registry entry lists (others raise
+		#'   \code{edi_estimand_not_supported}). It also sets the scale of the randomization families'
+		#'   sharp-null shift (DECISION-v1.1.0-TODO-299t (c)).
+		#' @param control An \code{edi_control()} object.
+		#' @param fit A fit spec: \code{edi_ml()} (plain maximum likelihood, the default and the only fit
+		#'   in this release; DECISION-v1.1.0-TODO-5i). Part of the memo key.
+		#' @return An \code{edi_result} (a numeric vector of length 2 carrying its resolved spec). A Wald-type
+		#'   interval whose standard error is missing, zero or non-finite is \code{c(NA, NA)} with
+		#'   \code{attr(, "nonestimable_reason")} saying why, not an error (DECISION-v1.1.0-TODO-272d).
+		compute_ci = function(alpha = 0.05, procedure = "auto", estimate_type = "auto", estimand = "auto", control = edi_control(), fit = edi_ml()){
+			edi_unified_verb(self, private, "ci", procedure, estimate_type, estimand, alpha = alpha, control = control, fit = fit)
+		},
+		#' @description The values of one choice argument of a procedure spec that this object accepts
+		#'   for a verb (DECISION-v1.1.0-TODO-299ai): exactly the values the verbs' argument check accepts,
+		#'   read from the class registry (a subclass without its own entry takes its nearest registered
+		#'   ancestor's) and from the object's design and data where support depends on them. Replaces the
+		#'   1.0.x \code{get_supported_testing_types()}, \code{get_supported_information_preferences()} and
+		#'   \code{get_supported_*bootstrap*_types()} getters.
+		#' @param family The spec family: \code{"wald"}, \code{"asymp"}, \code{"param_bootstrap"},
+		#'   \code{"bootstrap"}, \code{"subsampling"}, \code{"randomization"}, \code{"rand_bootstrap"},
+		#'   \code{"exact"} or \code{"jackknife"} (the spec constructor \code{edi_<family>()}).
+		#' @param arg A choice argument of that spec, e.g. \code{"type"}, \code{"test"}, \code{"se"}.
+		#' @param verb \code{"pval"}, \code{"ci"}, \code{"se"} or \code{"estimate"}; \code{NULL} (default)
+		#'   takes the first of these the argument applies to.
+		#' @param ... Other arguments of the spec that the answer depends on, e.g.
+		#'   \code{weights = "bayesian"} for the Bayesian bootstrap's types.
+		#' @return A character vector (empty when the object offers no value, e.g. the family is not
+		#'   supported). A family, argument or verb outside the schema is an error of class
+		#'   \code{edi_invalid_argument}.
+		#' @examples
+		#' set.seed(1)
+		#' des = DesignFixedBernoulli$new(n = 20, response_type = "continuous")
+		#' des$add_all_subjects_to_experiment(data.frame(x = rnorm(20)))
+		#' des$assign_w_to_all_subjects()
+		#' des$add_all_subject_responses(rnorm(20))
+		#' inf = InferenceContinOLS$new(des)
+		#' inf$get_supported_values("bootstrap", "type", "ci")
+		#' inf$get_supported_values("bootstrap", "type", "pval", weights = "bayesian")
+		#' inf$get_supported_values("asymp", "test", "pval")
+		get_supported_values = function(family, arg, verb = NULL, ...){
+			edi_unified_get_supported_values(self, family, arg, verb, ...)
+		},
+		#' @description Drop every memoized unified-verb result, the pooled work
+		#'   objects and the object's result caches (v1.1.0-TODO-299,
+		#'   unified_procedure_api.md §8). Results are memoized on the resolved call,
+		#'   the data and the object's documented settings; a subclass that keeps
+		#'   other result-affecting state must return it from its private
+		#'   \code{unified_state_key()} hook, or its users must call
+		#'   \code{clear_cache()} after changing that state.
+		#' @return \code{self}, invisibly.
+		clear_cache = function(){
+			edi_unified_clear_cache(self, private)
+		},
+		#' @description Number of memoized unified-verb results and the memory the
+		#'   object's caches use (v1.1.0-TODO-299, unified_procedure_api.md §8).
+		#' @return A named numeric vector: \code{entries}, \code{bytes}.
+		cache_size = function(){
+			edi_unified_cache_size(self, private)
+		},
+		#' @description The subsampling sensitivity diagnostic (the renamed
+		#'   \code{compute_subsampling_sensitivity()}, unified_procedure_api.md §3b),
+		#'   with B, scaling and seed taken from an \code{edi_subsampling()} spec.
+		#' @param procedure An \code{edi_subsampling()} spec or \code{"auto"}.
+		#' @param control An \code{edi_control()} object.
+		#' @param ... Other arguments of the sensitivity diagnostic (\code{alpha}, \code{b_pow_of_n_grid}, \code{b_grid}, \code{objective}, \code{target}, \code{volatility_window}, \code{min_finite_fraction}).
+		#' @return The sensitivity diagnostic list.
+		get_subsampling_sensitivity = function(procedure = "auto", control = edi_control(), ...){
+			edi_unified_subsampling_sensitivity(self, private, procedure, control, ...)
+		},
 		#' @description Duplicate this inference object
 		#' @param verbose 	A flag indicating whether messages should be displayed.
 		#' @param make_fork_cluster 	Whether the duplicate should be allowed to create a fork 
@@ -363,12 +526,23 @@ Inference = R6::R6Class("Inference",
 		duplicate = function(verbose = FALSE, make_fork_cluster = FALSE){
 			i = self$clone()
 			edi_rebind_lazy_components_after_clone(i, source_private = private)
+			# v1.1.0-TODO-299 Phase 4 review: the clone's own defunct-stub bindings (an assignment through one reaches
+			# the clone's private implementation, or is refused, as on the original)
+			edi_install_defunct_procedure_methods(i)
 			i$.__enclos_env__$private$verbose = verbose
 			i$.__enclos_env__$private$fork_cluster = NULL
 			i$.__enclos_env__$private$cached_values = list()
 			i$.__enclos_env__$private$cached_values$m_cache = private$cached_values$m_cache
 			i$.__enclos_env__$private$cached_values$t0s_rand = private$cached_values$t0s_rand
 			i$.__enclos_env__$private$cached_values$t0s_rand_slopes = private$cached_values$t0s_rand_slopes
+			# v1.1.0-TODO-299: duplicates (resampling workers included) never carry the verb memo.
+			i$.__enclos_env__$private$unified_memo = NULL
+			i$.__enclos_env__$private$unified_pool = NULL
+			i$.__enclos_env__$private$unified_call_cache = NULL
+			# v1.1.0-TODO-299 TODO-6: the other contexts' parked caches stay with the original; a
+			# duplicate keeps the estimate context in effect (a worker built during a verb call
+			# computes under that call's estimate type and estimand).
+			i$.__enclos_env__$private$estimate_context_store = NULL
 			i$.__enclos_env__$private$cached_values$t0s_rand_permutation_signature = private$cached_values$t0s_rand_permutation_signature
 			i$.__enclos_env__$private$cached_values$likelihood_test_eval_cache = list()
 			if (!is.null(private$active_resampling_operation)) {
@@ -428,7 +602,7 @@ Inference = R6::R6Class("Inference",
 		#' @return A numeric matrix of covariates or \code{NULL}.
 		get_covariates = function(){
 			X = private$des_obj$get_X()
-			# v1.0.6-TODO-158: columns dropped as perfect predictors are not used by inference.
+			# v1.0.6-TODO-108: columns dropped as perfect predictors are not used by inference.
 			drop = private$perfect_predictor_dropped
 			if (length(drop) && !is.null(X) && !is.null(colnames(X)) && any(colnames(X) %in% drop)) {
 				X = X[, !(colnames(X) %in% drop), drop = FALSE]
@@ -494,35 +668,45 @@ Inference = R6::R6Class("Inference",
 		get_procedure_validity = function(procedure = NULL){
 			edi_procedure_validity_for_object(self, procedure)
 		},
-		#' @description Change the target estimand. Only classes that compose the
-		#'   \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}} component
-		#'   (capability \code{"marginal_estimand"}) can do this; they replace this
-		#'   method with their own. On every other class it stops with an error of
-		#'   class \code{"edi_estimand_not_supported"}.
-		#' @param estimand Ignored here; see the
-		#'   \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}} version.
-		#' @return Does not return; always signals an error.
-		set_estimand = function(estimand){
-			# v1.0.6-TODO-208 item (4): without this, classes lacking the component
-			# (e.g. InferenceCountNegBin) failed with "attempt to apply non-function".
-			private$stop_estimand_not_supported("set_estimand()")
-		},
-		#' @description The current target estimand. On classes without the
-		#'   \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}} component
-		#'   this is always \code{"conditional"}: the class reports only its
-		#'   default treatment effect.
-		#' @return A character scalar.
-		get_estimand = function(){
-			"conditional"
-		},
-		#' @description The estimands this object can be switched to with
-		#'   \code{set_estimand()}. Classes without the
+		#' @description The estimands this object accepts as the verbs'
+		#'   \code{estimand} argument. Classes without the
 		#'   \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}} component
 		#'   cannot switch, so this stops with an error of class
 		#'   \code{"edi_estimand_not_supported"}.
 		#' @return Does not return on classes without the component.
 		get_supported_estimands = function(){
 			private$stop_estimand_not_supported("get_supported_estimands()")
+		},
+		#' @description The point-estimate types this object can be requested
+		#'   with the verbs' \code{estimate_type} argument. Each type is a different estimator
+		#'   of the same estimand, computed from the same fitted model (a post-fit
+		#'   correction), and is requested by name:
+		#'   \itemize{
+		#'     \item \code{"raw"}: the class's own estimator, always available (the
+		#'       default);
+		#'     \item \code{"param_bootstrap"}: the parametric-bootstrap
+		#'       bias-corrected estimate, \code{$compute_estimate(estimate_type = "param_bootstrap")},
+		#'       on classes whose parametric bootstrap can simulate from the fitted
+		#'       model;
+		#'     \item \code{"jackknife_bc"}: the delete-1 jackknife bias-corrected
+		#'       estimate, \code{$compute_estimate(estimate_type = "jackknife_bc")}, on classes with the
+		#'       \code{\link[EDI:InferenceJackknife]{jackknife}} that do not report it
+		#'       as permanently unsupported.
+		#'   }
+		#'   The list is read from the inference class registry, the single source
+		#'   of truth for it (the constructor's check and the verbs' \code{estimate_type} check
+		#'   read the same entry); nothing is computed. Unless a class declares its
+		#'   types, they follow its capabilities: \code{"param_bootstrap"} with the
+		#'   parametric likelihood bootstrap, \code{"jackknife_bc"} with the
+		#'   jackknife. Support that depends on this object rather than on the class
+		#'   (whether the parametric bootstrap can simulate from this fit) is checked
+		#'   when the estimate is computed.
+		#'   Firth's penalized-likelihood estimate is not an estimate type: it solves
+		#'   a different estimating equation (a different fit), not a correction of
+		#'   this one.
+		#' @return A character vector, starting with \code{"raw"}.
+		get_supported_estimate_types = function(){
+			edi_registered_estimate_types(class(self))
 		},
 		#' @description Return the model formula used for covariate adjustment.
 		#' @return A formula object or \code{NULL}.
@@ -566,18 +750,20 @@ Inference = R6::R6Class("Inference",
 			invisible(self)
 		},
 		#' @description Return the optimizer used by likelihood-based inference implementations.
+		#' @return A character string naming the optimizer, or \code{NULL} when none has been set.
 		get_optimization_alg = function(){
 			private$optimization_alg
 		},
 		#' @description Set the seed for reproducibility. The seed governs the
 		#'   parallel resampling workers and the randomization-test draws
-		#'   (\code{compute_rand_two_sided_pval()}, \code{compute_rand_confidence_interval()}):
+		#'   (\code{compute_pval()} and \code{compute_ci()} with \code{procedure = edi_randomization()}):
 		#'   the randomization permutations are drawn from this seed (falling back to the
 		#'   design's own \code{seed} when none is set here), inside a save/restore of the
 		#'   caller's global \code{.Random.seed}, and the seed is part of the design-level
 		#'   permutation-cache key. Without any seed the draws come from the global RNG
 		#'   stream at the first call and are then cached on the design.
 		#' @param seed Integer seed for reproducibility.
+		#' @return Called for its side effect of storing \code{seed} on the object; the return value is not meaningful.
 		set_seed = function(seed) { private$seed = seed },
 		#' @description Drop the design-level cache of randomization permutations
 		#'   (shared by every inference object built on this design), so the next
@@ -672,7 +858,125 @@ Inference = R6::R6Class("Inference",
 		get_estimand_type = function(){
 			NA_character_
 		},
+		# TRUE while a corrected estimate is being built from the raw one (the
+		# jackknife, the parametric bootstrap, compute_raw_estimate()): every
+		# compute_estimate() on this object, and on the clones made meanwhile,
+		# then returns the raw estimate, so a correction never recurses.
+		estimate_type_force_raw = FALSE,
+		# DECISION-v1.1.0-TODO-299ah: the randomization sharp-null shift of the running verb call (the response type's
+		# scale), set and restored by edi_unified_with_state(); NULL outside a call (the response type's shift).
+		rand_call_shift = NULL,
+		# The estimate-type vocabulary (v1.1.0-TODO-299 Phase 4 item R3), one entry
+		# per type:
+		#   private_method   the PRIVATE method that computes the estimate from the
+		#                    raw fit (never a public method); it runs with
+		#                    compute_estimate() raw (edi_typed_estimate()) and takes
+		#                    the tuning_args of its tuning spec
+		#   se_method        the private method giving this type's own standard
+		#                    error, or NULL: the raw fit's SE. The Wald path
+		#                    (edi_wald(), the class's own asymptotic test) uses it
+		#                    where "wald" / "asymp" is in `families`
+		#   returns_vector   TRUE when private_method returns the corrected
+		#                    coefficient vector (named; the treatment entry is the
+		#                    estimate), so get_summary() can show corrected
+		#                    covariate rows (plan §7, v1.1.0-TODO-298)
+		#   nests_resampling TRUE when the estimate is itself a resampling estimate:
+		#                    refused on the bootstrap and randomization paths
+		#                    (DECISION-v1.1.0-TODO-5e)
+		#   families         the procedure families whose statistic reads this type
+		#                    (the likelihood tests ignore every type, DECISION-v1.1.0-TODO-5a)
+		#   tuning_family    the family of compute_estimate(procedure = ), the
+		#                    tuning spec of a resampling type (NULL: no tuning);
+		#                    tuning_default() / tuning_verb / tuning_args(spec, control)
+		#                    its default spec, the verb its spec resolves under and
+		#                    the private_method arguments it gives
+		#   available / unavailable_reason  optional object-level support
+		# Adding a correction (e.g. "cox_snell"): one entry here naming its private
+		# method(s), the private method(s) on the classes that compute it, and the
+		# type in the `estimate_types` of those classes' registry declarations
+		# (define_inference_class() metadata and unified_api_class_support.R).
+		estimate_type_vocabulary = function(){
+			list(
+				raw = list(private_method = "compute_raw_estimate", se_method = NULL, returns_vector = FALSE, nests_resampling = FALSE,
+					families = unique(unlist(EDI_UNIFIED_FAMILIES_BY_VERB, use.names = FALSE)), tuning_family = NULL),
+				param_bootstrap = list(private_method = "estimate_type_param_bootstrap", se_method = NULL, returns_vector = FALSE,
+					nests_resampling = TRUE, families = c("bootstrap", "randomization"),
+					tuning_family = "param_bootstrap", tuning_verb = "estimate",
+					tuning_default = function() edi_param_bootstrap(statistic = "estimate"),
+					tuning_args = function(spec, control) c(list(B = spec$args$B, show_progress = FALSE,
+						max_attempts_per_replicate = spec$args$max_attempts_per_replicate),
+						if (!identical(control$min_number_usable_samples, "auto")) list(min_number_usable_samples = control$min_number_usable_samples)),
+					available = function(self, private) is.function(private$supports_param_bootstrap_estimate) &&
+						isTRUE(private$supports_param_bootstrap_estimate()),
+					unavailable_reason = "its parametric bootstrap cannot simulate from this fit (supports_param_bootstrap_estimate() is FALSE)."),
+				jackknife_bc = list(private_method = "estimate_type_jackknife_bc", se_method = NULL, returns_vector = FALSE,
+					nests_resampling = TRUE, families = c("bootstrap", "randomization"),
+					tuning_family = "jackknife", tuning_verb = "se",
+					tuning_default = function() edi_jackknife(),
+					tuning_args = function(spec, control) list(unit = spec$args$unit))
+			)
+		},
+		# The private methods the vocabulary names (Phase 4 item R3) are the class's own:
+		# estimate_type_param_bootstrap() (InferenceParamBootstrap and its overrides) and
+		# estimate_type_jackknife_bc() (InferenceJackknife and its overrides; the jackknife bias is
+		# estimate_type_jackknife_bias()). The 1.0.x public compute_param_bootstrap_estimate(),
+		# compute_jackknife_estimate() and compute_jackknife_bias_estimate() were removed in Phase 4.
+		# Whether this class's randomization statistic
+		# (compute_treatment_estimate_during_randomization_inference()) is its
+		# treatment estimate. A class whose statistic is something else (a rank
+		# statistic, a z score) overrides this to FALSE, and its randomization test
+		# then refuses a type other than "raw" instead of resampling a different
+		# statistic (InferenceAllKKWilcoxIVWC).
+		randomization_statistic_is_estimate = function(){
+			TRUE
+		},
+		# The raw estimate (the class's own estimator) whatever the current type.
+		# Every internal caller that builds a corrected estimate from the raw one
+		# calls this (DECISION-v1.1.0-TODO-5b (b)).
+		compute_raw_estimate = function(...){
+			prev = private$estimate_type_force_raw
+			private$estimate_type_force_raw = TRUE
+			on.exit(private$estimate_type_force_raw <- prev, add = TRUE)
+			self$compute_estimate(...)
+		},
+		# The single typed-estimate helper: the estimate for the current type.
+		# compute_estimate() routes here under a type other than "raw", and so do
+		# the bootstrap worker and randomization statistic hooks. Under "raw" it is
+		# exactly self$compute_estimate(...). A non-raw value is cached per type
+		# (the cache is dropped when the type changes).
+		compute_current_typed_estimate = function(...){
+			# v1.1.0-TODO-299 (TODO-6): the effective type (a running verb call's, else the
+			# stored switch); the typed value is cached in the context's partition.
+			edi_typed_estimate(self, private, edi_effective_estimate_type(private), ...)
+		},
 		seed = NULL,
+		# v1.1.0-TODO-299 Phase 1 (unified_api_verbs.R): the class's own compute_estimate()
+		# behind the unified wrapper, the memo of verb results, and the per-object seed
+		# drawn once when no seed was set.
+		compute_estimate_impl = NULL,
+		unified_memo = NULL,
+		unified_seed = NULL,
+		unified_pool = NULL,
+		unified_sig_cache = NULL,
+		unified_call_cache = NULL,
+		unified_static_caps = NULL,
+		unified_lazy_installed = FALSE,
+		# Draw-capture env set by edi_unified_bootstrap_dispatch_captured() while a bootstrap verb runs.
+		# Declared so a user R6 subclass (locked private env) can bind it.
+		unified_draws_capture = NULL,
+		# Per-estimate-context cache store (unified_api_family_estimate.R); declared for the same reason.
+		estimate_context_store = NULL,
+		estimate_context = NULL,
+		# v1.1.0-TODO-299: key material for the unified verbs' memo, work-object pool and resolution
+		# caches. By default the declared model-defining state (Phase 4 item R5: every constructor
+		# argument or option in EDI_UNIFIED_MODEL_STATE, unified_api_verbs.R, that the object has). A
+		# subclass whose own private state changes results (e.g. a tuning constant it lets users set)
+		# overrides this to return that state (the declared state is still keyed), declares the field
+		# in EDI_UNIFIED_MODEL_STATE, or its users must call clear_cache() after changing it;
+		# otherwise a memoized result from before the change is returned.
+		unified_state_key = function(){
+			structure(edi_unified_model_state(private), edi_model_state = TRUE)
+		},
 		harden = TRUE,
 		# Declared here so subclasses built with R6's default lock_objects = TRUE
 		# (e.g. test-local Slow* classes) can still receive these bootstrap fields.
@@ -727,15 +1031,20 @@ Inference = R6::R6Class("Inference",
 			# Some classes return the weighted estimate without storing it in cached_values$beta_hat_T
 			# (leaving the unweighted value there), so record what the call actually returned.
 			weighted_value = NULL
+			# v1.0.7-TODO-109 (-116, -118, -119): a weighted refit that returns a non-finite
+			# estimate is recorded as non-estimable even when the class's own failure path did
+			# not call cache_nonestimable_estimate().
+			weighted_nonfinite = FALSE
 			on.exit({
 				cv = private$cached_values
+				flag_nonfinite = weighted_nonfinite && !isTRUE(cv$nonestimable)
 				private$last_weighted_refit = list(
-					beta_hat_T = weighted_value %||% cv$beta_hat_T,
+					beta_hat_T = weighted_value %||% (if (weighted_nonfinite) NA_real_ else cv$beta_hat_T),
 					s_beta_hat_T = cv$s_beta_hat_T,
 					df = cv$df,
-					nonestimable = isTRUE(cv$nonestimable),
-					nonestimable_stage = cv$nonestimable_stage,
-					nonestimable_reason = cv$nonestimable_reason,
+					nonestimable = isTRUE(cv$nonestimable) || weighted_nonfinite,
+					nonestimable_stage = if (flag_nonfinite) "estimate" else cv$nonestimable_stage,
+					nonestimable_reason = if (flag_nonfinite) "weighted_refit_estimate_not_finite" else cv$nonestimable_reason,
 					cached_values = cv,
 					cached_mod = if (exists("cached_mod", envir = private, inherits = FALSE)) private$cached_mod else NULL,
 					# The weighted fit's own warm start, captured before it's rolled back below so
@@ -761,7 +1070,7 @@ Inference = R6::R6Class("Inference",
 			}, add = TRUE)
 			out = private$weighted_refit_impl(...)
 			v = suppressWarnings(as.numeric(out)[1L])
-			if (length(v) == 1L && is.finite(v)) weighted_value = v
+			if (length(v) == 1L && is.finite(v)) weighted_value = v else weighted_nonfinite = TRUE
 			out
 		},
 		# Outcome of the most recent weighted refit (its standard error, non-estimability).
@@ -785,7 +1094,7 @@ Inference = R6::R6Class("Inference",
 		y_R = NULL,
 		y_temp = NULL,
 		X = NULL,
-		# v1.0.6-TODO-158 perfect-predictor check: NULL (not run), "pending" (too few
+		# v1.0.6-TODO-108 perfect-predictor check: NULL (not run), "pending" (too few
 		# responses; re-run lazily), "done"; the unreduced covariates; the dropped names.
 		perfect_predictor_state = NULL,
 		perfect_predictor_full_X = NULL,
@@ -808,6 +1117,9 @@ Inference = R6::R6Class("Inference",
 		likelihood_null_warm_cache = NULL,
 		reduced_design_keep_cache = NULL,
 		fixed_covariate_keep_cache = NULL,
+		# fit_with_hardened_qr_column_dropping()'s last rank-deficient keep set
+		# (v1.0.7-TODO-251); revalidated on every use, so it never goes stale.
+		hardened_qr_keep_hint = NULL,
 		cached_design_matrix = NULL,
 		cached_w_for_design_matrix = NULL,
 		cached_harden_for_design_matrix = NULL,
@@ -866,7 +1178,7 @@ Inference = R6::R6Class("Inference",
 				private$clear_fit_warm_start()
 				return(invisible(NULL))
 			}
-			# v1.0.6-TODO-345: a class can refuse a start that sits on a separation
+			# v1.0.6-TODO-216: a class can refuse a start that sits on a separation
 			# boundary (warm_start_on_separation_boundary(), FALSE by default); such
 			# a start is never stored, so later fits cold-start like a fresh object.
 			if (isTRUE(private$warm_start_on_separation_boundary(start))) {
@@ -981,6 +1293,17 @@ Inference = R6::R6Class("Inference",
 		},
 		get_likelihood_test_eval_cache = function(){
 			cache = private$cached_values$likelihood_test_eval_cache
+			# v1.1.0-TODO-299: the memo holds values computed under one information preference and
+			# likelihood-test variance (the call's context); under another it is dropped, and a changed
+			# information preference forgets the information source last used, as the 1.0.x setters did.
+			cc = edi_likelihood_test_cache_context(private)
+			was = private$cached_values$likelihood_test_eval_cache_context
+			if (!identical(was, cc)) {
+				if (!is.null(was) && !identical(was[["information"]], cc[["information"]])) private$information_source_used = NULL
+				cache = list()
+				private$cached_values$likelihood_test_eval_cache = cache
+				private$cached_values$likelihood_test_eval_cache_context = cc
+			}
 			if (is.null(cache)) {
 				cache = list()
 				private$cached_values$likelihood_test_eval_cache = cache
@@ -1040,7 +1363,7 @@ Inference = R6::R6Class("Inference",
 		# available (TODO-116). It signals a classed warning
 		# (edi_unsupported_procedure) so callers are not silently handed NA,
 		# and records the reason for diagnostics.
-		# v1.0.6-TODO-208 item (4): the shared error for the root set_estimand() /
+		# v1.0.6-TODO-149 item (4): the shared error for the root set_estimand() /
 		# get_supported_estimands(), which classes composing MarginalEstimand replace.
 		stop_estimand_not_supported = function(method){
 			cls = class(self)[1L]
@@ -1161,6 +1484,12 @@ Inference = R6::R6Class("Inference",
 					}
 					return(RUN_CHUNK(X))
 				}
+				# v1.0.7-TODO-74: user-written methods (a custom fit()) may call helpers
+				# defined in the global environment after the workers started; ship them.
+				user_globals = collect_user_global_dependencies(self)
+				if (length(user_globals)) {
+					export_list = c(export_list, user_globals[setdiff(names(user_globals), names(export_list))])
+				}
 				global_cl = get_global_fork_cluster()
 				global_mirai_cores = get_global_mirai_cores()
 				if (!is.null(global_cl)){
@@ -1195,8 +1524,9 @@ Inference = R6::R6Class("Inference",
 						chunk_seed = if (!is.null(seed_val)) seed_val + i else NULL
 						mirai::mirai({
 							if (!is.null(chunk_seed)) set.seed(chunk_seed)
+							if (length(user_globals)) list2env(user_globals, envir = globalenv())
 							RUN_CHUNK(chunk)
-						}, RUN_CHUNK = RUN_CHUNK, chunk = chunk, chunk_seed = chunk_seed)
+						}, RUN_CHUNK = RUN_CHUNK, chunk = chunk, chunk_seed = chunk_seed, user_globals = user_globals)
 					}
 					results = run_mirai_window(chunks, submit_chunk, min(n_cores, global_mirai_cores))
 					if (is.null(results)) {
@@ -1280,11 +1610,13 @@ Inference = R6::R6Class("Inference",
 				}
 				cl
 			},
+			# Design-mechanism refusals (owner ruling 2026-12-03): the registry already drops these
+			# capabilities for the design (get_design_mechanism_excluded_inference_capabilities()), so they
+			# raise the classed unsupported-procedure error and run whether or not assertions are on.
 			assert_design_supports_resampling = function(method_family){
 				if (isTRUE(private$supports_design_resampling)) return(invisible(NULL))
-				if (should_run_asserts()) {
-					stop(method_family, " is not available for plain DesignFixed objects. Use asymptotic inference or a concrete design subclass.")
-				}
+				edi_raise_unsupported_procedure_message(self, edi_design_refusal_procedure(method_family),
+					"design_has_no_resampling", paste0(method_family, " is not available for plain DesignFixed objects. Use asymptotic inference or a concrete design subclass."))
 			},
 			# Narrower than assert_design_supports_resampling above: for methods that
 			# actually invoke the design's own randomization mechanism (see
@@ -1292,15 +1624,13 @@ Inference = R6::R6Class("Inference",
 			# documentation, fix_design_hierarchy.md "Observational Design Migration").
 			assert_design_supports_randomization_draw = function(method_family){
 				if (isTRUE(private$supports_design_randomization_draw)) return(invisible(NULL))
-				if (should_run_asserts()) {
-					stop(method_family, " is not available for this design (no randomization mechanism to draw a fresh assignment from). Use asymptotic inference, plain nonparametric/Bayesian bootstrap, or a concrete design subclass with a randomization mechanism.")
-				}
+				edi_raise_unsupported_procedure_message(self, edi_design_refusal_procedure(method_family),
+					"design_has_no_randomization_draw", paste0(method_family, " is not available for this design (no randomization mechanism to draw a fresh assignment from). Use asymptotic inference, plain nonparametric/Bayesian bootstrap, or a concrete design subclass with a randomization mechanism."))
 			},
 			assert_design_supports_resampling_replay = function(method_family){
 				if (isTRUE(private$supports_design_resampling_replay)) return(invisible(NULL))
-				if (should_run_asserts()) {
-					stop(method_family, " is not available for this design (no randomization mechanism to replay against resampled data). Use asymptotic inference, plain nonparametric/Bayesian bootstrap, or a concrete design subclass with a randomization mechanism.")
-				}
+				edi_raise_unsupported_procedure_message(self, edi_design_refusal_procedure(method_family),
+					"design_has_no_resampling_replay", paste0(method_family, " is not available for this design (no randomization mechanism to replay against resampled data). Use asymptotic inference, plain nonparametric/Bayesian bootstrap, or a concrete design subclass with a randomization mechanism."))
 			},
 		create_design_matrix = function(){
 			dm = private$cached_design_matrix
@@ -1330,13 +1660,15 @@ Inference = R6::R6Class("Inference",
 			}
 			
 			if (isTRUE(private$harden) && ncol(X_full) > 2L){
-				X_full = drop_linearly_dependent_cols(X_full)$M
+				# v1.0.7-TODO-251: the shared kernel, intercept and treatment required;
+				# warns once if the treatment is not identified (DECISION-v1.0.7-TODO-254).
+				X_full = edi_reduce_preserve_cols(X_full, c(1L, 2L), treatment_col = 2L, self = self, private = private)$X
 			}
 			private$cached_design_matrix = X_full
 			X_full
 		},
 		get_X = function(){
-			# v1.0.6-TODO-158: lazy perfect-predictor check when responses were missing at construction.
+			# v1.0.6-TODO-108: lazy perfect-predictor check when responses were missing at construction.
 			if (identical(private$perfect_predictor_state, "pending")) edi_perfect_predictor_check(self, private, lazy = TRUE)
 			if (!is.null(private$X)) return(private$X)  # transient bootstrap override
 			# Sequential designs can retain the previous matrix while adding a
@@ -1408,12 +1740,13 @@ Inference = R6::R6Class("Inference",
 			if (!is.null(fast)) return(fast)
 			cached = private$try_cached_reduced_design_keep(X_full)
 			if (!is.null(cached)) return(cached)
-			reduced = qr_reduce_preserve_cols_cpp(as.matrix(X_full), c(1L, 2L))
+			# DECISION-v1.0.7-TODO-254: the shared helper (design order, treatment check).
+			reduced = edi_reduce_preserve_cols(as.matrix(X_full), c(1L, 2L), treatment_col = 2L, self = self, private = private)
 			keep = as.integer(reduced$keep)
 			if (!(2L %in% keep)) return(list(X = NULL, keep = keep, j_treat = NA_integer_))
 			private$reduced_design_keep_cache = keep
 			list(
-				X = reduced$X_reduced,
+				X = reduced$X,
 				keep = keep,
 				j_treat = match(2L, keep)
 			)
@@ -1432,7 +1765,7 @@ Inference = R6::R6Class("Inference",
 			keep_other = private$fixed_covariate_keep_cache
 			if (is.null(keep_other) || !length(keep_other) || any(keep_other < 1L) || any(keep_other > ncol(X_full)) || !(1L %in% keep_other)) {
 				X_other = as.matrix(X_full[, other_cols, drop = FALSE])
-				reduced_other = qr_reduce_preserve_cols_cpp(X_other, 1L)
+				reduced_other = edi_reduce_preserve_cols(X_other, 1L)
 				keep_other = other_cols[as.integer(reduced_other$keep)]
 				private$fixed_covariate_keep_cache = keep_other
 			}
@@ -1466,13 +1799,21 @@ Inference = R6::R6Class("Inference",
 			edi_warn_covariate_dropped_once(self, private, col_names[sort(dropped_idx)], cls$reason, cls$diverged)
 		},
 		fit_with_hardened_qr_column_dropping = function(X_full, fit_fun, fit_ok, required_cols = 1L, implicit_intercept = FALSE){
+			# Returns list(fit, X, keep, fit_accepted). `fit_accepted` is fit_ok's verdict
+			# on the returned fit (TRUE / FALSE); it is absent only on the zero-column path,
+			# where fit_ok is not consulted. A FALSE fit still comes back (the caller
+			# decides), as it always has (v1.0.7-TODO-222).
+			fit_error = function(e) {
+				if (is_edi_control_condition(e)) stop(e)
+				NULL
+			}
 			X_mat = as.matrix(X_full)
 			if (is.null(dim(X_mat))){
 				X_mat = matrix(X_mat, ncol = 1L)
 			}
 			if (!ncol(X_mat)){
 				return(list(
-					fit = tryCatch(fit_fun(X_mat), error = function(e) NULL),
+					fit = tryCatch(fit_fun(X_mat), error = fit_error),
 					X = X_mat,
 					keep = integer()
 				))
@@ -1525,11 +1866,12 @@ Inference = R6::R6Class("Inference",
 				fast_attempt = list(
 					fit = tryCatch({
 						if (fit_fun_accepts_keep) fit_fun(X_mat, keep_all) else fit_fun(X_mat)
-					}, error = function(e) NULL),
+					}, error = fit_error),
 					X = X_mat,
 					keep = keep_all
 				)
 				if (isTRUE(fit_ok(fast_attempt$fit, fast_attempt$X, fast_attempt$keep))) {
+					fast_attempt$fit_accepted = TRUE
 					return(fast_attempt)
 				}
 			}
@@ -1539,13 +1881,24 @@ Inference = R6::R6Class("Inference",
 				list(
 					fit = tryCatch({
 						if (fit_fun_accepts_keep) fit_fun(X_try, keep) else fit_fun(X_try)
-					}, error = function(e) NULL),
+					}, error = fit_error),
 					X = X_try,
 					keep = keep
 				)
 			}
 			if (!private$harden || ncol(X_mat) <= length(required_cols)){
-				return(attempt_fit(seq_len(ncol(X_mat))))
+				# v1.0.7-TODO-222: no column can be dropped here, so the fit is returned
+				# as is, but fit_ok still judges it and the verdict is reported as
+				# `fit_accepted`, as on every other path. A caller whose fit_ok carries a
+				# bound its own post-fit check lacks (e.g. |beta_T| <= 10) can then refuse
+				# a treatment-only fit the same way it refuses a covariate fit whose every
+				# column subset failed. An error inside fit_ok counts as not accepted.
+				only_attempt = attempt_fit(seq_len(ncol(X_mat)))
+				only_attempt$fit_accepted = tryCatch(
+					isTRUE(fit_ok(only_attempt$fit, only_attempt$X, only_attempt$keep)),
+					error = function(e) { if (is_edi_control_condition(e)) stop(e); FALSE }
+				)
+				return(only_attempt)
 			}
 			# Threshold models (ordinal cumulative-link / continuation-ratio / stereotype) have no
 			# intercept column in X but an implicit one per stage: a set of columns that sums to a
@@ -1553,26 +1906,50 @@ Inference = R6::R6Class("Inference",
 			# qr(X) alone calls it full rank, and the fit then starts from garbage (~1e13 thresholds)
 			# and stops after one iteration. `implicit_intercept = TRUE` adds a constant column to the
 			# rank check.
-			if (isTRUE(implicit_intercept)) {
-				qr_X = qr(cbind(1, X_mat))
-				pivot = qr_X$pivot[qr_X$pivot != 1L] - 1L
-				rank_cols = pivot[seq_len(max(0L, qr_X$rank - 1L))]
-			} else {
+			if (!isTRUE(implicit_intercept)) {
 				if (!exists("qr_X", inherits = FALSE)) qr_X = qr(X_mat)
 				if (qr_X$rank == ncol(X_mat)) {
 					private$bootstrap_qr_rank_certificate = list(mode = "unweighted", X = X_mat)
 				}
-				pivot = qr_X$pivot
-				rank_cols = pivot[seq_len(qr_X$rank)]
+			}
+			# v1.0.7-TODO-251 (owner request 2026-11-29): the rank set comes from the
+			# shared kernel via edi_reduce_preserve_cols(), with the required columns
+			# kept. Full rank skips it (keep = every column, as before). A rank-deficient
+			# set is remembered and revalidated on the next call (one qr()), so
+			# resampling draws do not rerun the kernel.
+			if (!isTRUE(implicit_intercept) && qr_X$rank == ncol(X_mat)) {
+				rank_cols = seq_len(ncol(X_mat))
+			} else {
+				can_hint = exists("hardened_qr_keep_hint", envir = private, inherits = FALSE)
+				hint = if (can_hint) private$hardened_qr_keep_hint else NULL
+				hint_keep = if (is.list(hint) && identical(hint$p, ncol(X_mat)) && identical(hint$required, required_cols) &&
+						identical(hint$implicit, isTRUE(implicit_intercept))) hint$keep else NULL
+				# The treatment column, for the not-identified warning (DECISION-v1.0.7-TODO-254):
+				# the required column named treatment / w, else the only required column,
+				# else the second of c(1, 2) (column 1 is then the intercept).
+				req_names = colnames(X_mat)[required_cols]
+				t_col = required_cols[req_names %in% c("treatment", "w")][1L]
+				if (is.na(t_col)) t_col = if (length(required_cols) == 1L) required_cols else if (length(required_cols) >= 2L) required_cols[2L] else NA_integer_
+				reduced = edi_reduce_preserve_cols(X_mat, required_cols, implicit_intercept = implicit_intercept, keep_hint = hint_keep,
+					treatment_col = t_col, self = self, private = private)
+				rank_cols = reduced$keep
+				if (can_hint && isTRUE(reduced$rank_deficient)) {
+					private$hardened_qr_keep_hint = list(p = ncol(X_mat), required = required_cols,
+						implicit = isTRUE(implicit_intercept), keep = reduced$keep)
+				}
 			}
 			keep = sort(unique(c(required_cols, rank_cols)))
 			if (!length(keep)) keep = seq_len(ncol(X_mat))
-			removable = rev(setdiff(pivot[pivot %in% keep], required_cols))
+			# Same drop order as the old R-QR pivot (kept columns in design order,
+			# last first): the non-convergence walk below (v1.1.0-TODO-277) is unchanged.
+			removable = rev(setdiff(keep, required_cols))
 			best_attempt = attempt_fit(keep)
 			rank_attempt = best_attempt
 			if (isTRUE(fit_ok(best_attempt$fit, best_attempt$X, best_attempt$keep))){
+				best_attempt$fit_accepted = TRUE
 				return(best_attempt)
 			}
+			best_attempt$fit_accepted = FALSE
 			if (!length(removable)){
 				return(best_attempt)
 			}
@@ -1581,18 +1958,80 @@ Inference = R6::R6Class("Inference",
 				if (!all(required_cols %in% keep_try)) next
 				attempt = attempt_fit(keep_try)
 				if (isTRUE(fit_ok(attempt$fit, attempt$X, attempt$keep))){
-					# v1.0.6-TODO-138: a covariate dropped beyond the QR rank set
+					# v1.0.6-TODO-92: a covariate dropped beyond the QR rank set
 					# changes the model; say so (once per object, silent inside
 					# resampling, no numeric change). Collinear drops stay silent.
 					if (is.function(private$warn_hardened_column_drop)) private$warn_hardened_column_drop(X_mat, rank_attempt, setdiff(keep, keep_try))
+					attempt$fit_accepted = TRUE
 					return(attempt)
 				}
+				attempt$fit_accepted = FALSE
 				best_attempt = attempt
 			}
+			# Every subset failed fit_ok: the last attempt comes back, flagged
+			# `fit_accepted = FALSE` (v1.0.7-TODO-222).
 			best_attempt
+		},
+		# @description Computes an exact two-sided p-value. Subclasses that support exact
+		#   inference override this; inference objects that do not support exact methods
+		#   throw an error.
+		# @param ... Other arguments passed to the method.
+		# @return Nothing: this base method always raises an error. Exact-inference classes override it and return a numeric scalar p-value in \eqn{[0, 1]}.
+		compute_exact_two_sided_pval_for_treatment_effect_private = function(...){
+			edi_stop_unsupported_procedure(self, "exact_test")
+		},
+		# @description Computes an exact confidence interval. Subclasses that support exact
+		#   inference override this; inference objects that do not support exact methods
+		#   throw an error.
+		# @param ... Other arguments passed to the method.
+		# @return Nothing: this base method always raises an error. Exact-inference classes override it and return a numeric vector of length 2, the lower and upper confidence bounds.
+		compute_exact_confidence_interval_private = function(...){
+			edi_stop_unsupported_procedure(self, "exact_test")
+		},
+		# @description Computes an asymptotic two-sided p-value. Subclasses that support
+		#   asymptotic inference override this; inference objects that do not support
+		#   asymptotic methods throw an error.
+		# @param delta Null treatment effect.
+		# @return Nothing: this base method always raises an error. Classes with asymptotic inference override it and return a numeric scalar p-value in \eqn{[0, 1]}.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			# DECISION-v1.1.0-TODO-299am: asymptotic inference is its own capability (not `wald`, a Wald SE)
+			edi_stop_unsupported_procedure(self, "asymptotic_inference")
+		},
+		# @description Computes an asymptotic confidence interval. Subclasses that support
+		#   asymptotic inference override this; inference objects that do not support
+		#   asymptotic methods throw an error.
+		# @param alpha Significance level.
+		# @return Nothing: this base method always raises an error. Classes with asymptotic inference override it and return a numeric vector of length 2, the lower and upper confidence bounds.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_stop_unsupported_procedure(self, "asymptotic_inference")
 		}
 	)
 )
+
+# The shared compute_asymp_confidence_interval() body of the classes whose fit
+# lives in private$shared(): assert alpha, fit (cached), then the t/z interval
+# from s_beta_hat_T and the df. A missing SE gives c(NA, NA) here, unlike the
+# InferenceAsymp default, whose get_standard_error() stop()s, so this cannot
+# be pulled up into a base class (v1.1.0-TODO-272).
+edi_asymp_ci_from_shared_s_and_df = function(private, alpha){
+	if (should_run_asserts()) {
+		assert_open_unit_interval(alpha)
+	}
+	private$shared()
+	private$compute_z_or_t_ci_from_s_and_df(alpha)
+}
+
+# The matching compute_asymp_two_sided_pval() body: assert delta, fit
+# (cached), then the t/z p-value from s_beta_hat_T and the df. Only for
+# classes whose private$shared() returns early once s_beta_hat_T is cached,
+# so callers need no `if (is.null(s_beta_hat_T))` guard (v1.1.0-TODO-272).
+edi_asymp_pval_from_shared_s_and_df = function(private, delta){
+	if (should_run_asserts()) {
+		assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+	}
+	private$shared()
+	private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+}
 
 # Builds the coefficient summary printed by get_summary(). Never errors: every
 # unavailable piece (SE, df, names, vcov) degrades to NA or to a one-row
@@ -1621,6 +2060,13 @@ edi_build_summary_table = function(self, private, est_ret = NULL){
 			dv = diag(V)
 			se = ifelse(is.finite(dv) & dv > 0, sqrt(dv), NA_real_)
 		}
+		# v1.0.7-TODO-86: the treatment row shows the Wald SE (s_beta_hat_T), so the
+		# table never disagrees with the CI, when that row is the estimate itself.
+		bt = suppressWarnings(as.numeric(cv$beta_hat_T))
+		if ("s_beta_hat_T" %in% names(cv) && length(bt) == 1L && isTRUE(all.equal(unname(cf[tn]), bt))) {
+			s_w = suppressWarnings(as.numeric(cv$s_beta_hat_T))
+			se[match(tn, names(cf))] = if (length(s_w) == 1L && is.finite(s_w) && s_w > 0) s_w else NA_real_
+		}
 		stat = cf / se
 		tab = cbind(cf, se, stat, pfun(stat))
 		dimnames(tab) = list(names(cf), cn)
@@ -1641,8 +2087,24 @@ edi_build_summary_table = function(self, private, est_ret = NULL){
 	tab
 }
 
+# v1.1.0-TODO-272 (class-architecture audit): the cached-shared-fit accessor
+# that InferenceContinLin, InferenceContinOLS and both quantile-regression
+# classes (via QuantileRegrSharedPrivate) use for private$get_standard_error()
+# and private$get_degrees_of_freedom(). Returns private$cached_values[[key]],
+# first calling private$shared() (with its defaults) once if that entry is
+# NULL. A plain helper rather than a component method: Lin/OLS reach Wald only
+# through ParametricLikelihoodBootstrap, Wald's own default accessors behave
+# differently (no shared() contract), and each host keeps its one-line method
+# so the `overrides` lists stay as they are.
+edi_cached_value_after_shared_fit = function(private, key){
+	# exact = FALSE keeps the `private$cached_values$<key>` (partial-matching
+	# list `$`) semantics of the inline copies this replaced.
+	if (is.null(private$cached_values[[key, exact = FALSE]])) private$shared()
+	private$cached_values[[key, exact = FALSE]]
+}
+
 # ---------------------------------------------------------------------------
-# v1.0.6-TODO-158: perfect predictors among the inference covariates.
+# v1.0.6-TODO-108: perfect predictors among the inference covariates.
 #
 # A covariate (or combination) that makes a type-appropriate transform of y an
 # exact linear function of w and the covariates is almost always leakage (the
@@ -1657,7 +2119,7 @@ EDI_PERFECT_PREDICTOR_MIN_RESID_DF = 5L        # residual-df guard against satur
 EDI_PERFECT_PREDICTOR_REL_TOL = 1e-10          # RSS / TSS at or below this is "exact"
 EDI_PERFECT_PREDICTOR_MAX_SUBSET_FITS = 2000L  # cap on the minimal-set search
 
-#' Response transforms for the perfect-predictor check (v1.0.6-TODO-158)
+#' Response transforms for the perfect-predictor check
 #'
 #' One entry per transform: \code{rows} (rows with a usable value), \code{z}
 #' (the transform on those rows), \code{scale} (label for the warning) and, for
@@ -1705,7 +2167,7 @@ edi_perfect_predictor_targets = function(private, response_type){
 	)
 }
 
-#' Exact-fit test of one target on [1, w, X[, cols]] (v1.0.6-TODO-158)
+#' Exact-fit test of one target on [1, w, X[, cols]]
 #'
 #' Returns \code{NA} below the residual-df guard, \code{TRUE} for an exact fit
 #' (and, for survival, every censored row's fitted log time inside its interval),
@@ -1735,7 +2197,7 @@ edi_perfect_predictor_is_exact = function(target, X, w, cols){
 	TRUE
 }
 
-#' Find perfect-predictor columns of X (v1.0.6-TODO-158)
+#' Find perfect-predictor columns of X
 #'
 #' Returns \code{NULL} when the check cannot run (too few residual degrees of
 #' freedom for every transform), else a list with \code{drop} (column indices,
@@ -1786,7 +2248,7 @@ edi_find_perfect_predictors = function(targets, X, w){
 }
 
 
-#' Run the perfect-predictor check on an Inference object (v1.0.6-TODO-158)
+#' Run the perfect-predictor check on an Inference object
 #'
 #' Called once at the end of \code{Inference$initialize()} and, while the state
 #' is \code{"pending"} (too few responses for the residual-df guard), lazily from
@@ -1857,7 +2319,7 @@ edi_perfect_predictor_check = function(self, private, lazy = FALSE){
 	invisible(NULL)
 }
 
-#' Remove perfect-predictor columns from a component matrix (v1.0.6-TODO-158)
+#' Remove perfect-predictor columns from a component matrix
 #'
 #' Classes that build extra covariate matrices from the design's imputed
 #' covariates and their own component formulas (hurdle, zero-inflated,
@@ -1871,4 +2333,175 @@ edi_drop_perfect_predictor_cols = function(private, M){
 	hit = colnames(M) %in% drop
 	if (!any(hit)) return(M)
 	M[, !hit, drop = FALSE]
+}
+
+# ---------------------------------------------------------------------------
+# Estimate types (DECISION-v1.1.0-TODO-5a (a'), -5b (b); v1.1.0-TODO-5,
+# expanded_estimate_report.md TODO-2). Plain functions rather than private
+# methods so the component contracts are unchanged; the state lives in the
+# root's private$estimate_type / private$estimate_type_force_raw (read through
+# edi_effective_estimate_type(), which a verb call's estimate context overrides:
+# unified_api_family_estimate.R, v1.1.0-TODO-299 TODO-6), the
+# vocabulary in private$estimate_type_vocabulary() and the single typed-estimate
+# helper in private$compute_current_typed_estimate().
+# ---------------------------------------------------------------------------
+
+#' @keywords internal
+#' @noRd
+edi_estimate_type_condition = function(self, subclass, message, estimate_type, ...) {
+	cls = class(self)[1L]
+	structure(
+		class = c(subclass, "error", "condition"),
+		list(message = message, call = NULL, inference_class = cls, estimate_type = estimate_type, ...)
+	)
+}
+
+# The registry entry of the nearest registered class in `class_names` (R6
+# includes ancestors in class(self), so an unregistered subclass takes its
+# parent's entry); "raw" alone when none is registered.
+#' @keywords internal
+#' @noRd
+edi_registered_estimate_types = function(class_names) {
+	for (nm in class_names) {
+		if (exists(nm, envir = EDI_INFERENCE_CLASS_REGISTRY, inherits = FALSE)) {
+			return(get_inference_class_estimate_types(nm))
+		}
+	}
+	"raw"
+}
+
+# TRUE when compute_estimate() and the resampling hooks must use a corrected
+# estimate: the type is not "raw" and no corrected estimate is being built from
+# the raw one at the moment.
+#' @keywords internal
+#' @noRd
+edi_estimate_type_is_active = function(private) {
+	!identical(edi_effective_estimate_type(private), "raw") && !isTRUE(private$estimate_type_force_raw)
+}
+
+# Appends the estimate type to a resampling cache key under a non-raw type
+# (raw keys are unchanged).
+#' @keywords internal
+#' @noRd
+edi_estimate_type_cache_key = function(private, cache_key) {
+	if (!edi_estimate_type_is_active(private)) return(cache_key)
+	paste0(cache_key, "::estimate_type=", edi_effective_estimate_type(private))
+}
+
+# The procedure gate, the first statement of every public inference procedure
+# (no-op under "raw"). family: "wald" (refused unless the type supplies its own
+# standard error), "bootstrap" / "randomization" (the generic nonparametric
+# bootstrap and randomization paths: refused only for a type that itself
+# resamples, DECISION-v1.1.0-TODO-5e, or, for randomization, when the class's
+# randomization statistic is not its estimate), "other" (procedures that do not
+# read the type yet: refused).
+#' @keywords internal
+#' @noRd
+edi_estimate_type_gate = function(self, private, family, procedure) {
+	if (!edi_estimate_type_is_active(private)) return(invisible(NULL))
+	type = edi_effective_estimate_type(private)
+	info = private$estimate_type_vocabulary()[[type]] %||% list()
+	cls = class(self)[1L]
+	shown = edi_procedure_call_label(procedure)  # messages name the verb call; the condition's `procedure` field keeps the internal label
+	parent = "edi_estimate_type_procedure_unsupported"
+	# The likelihood-ratio, score and gradient tests (every non-Wald testing_type,
+	# Bartlett-corrected variants included) and their intervals come from the
+	# likelihood and never use the point estimate: they are independent of the
+	# estimate type (owner ruling 2026-12-03, DECISION-v1.1.0-TODO-5a addendum).
+	# testing_type selects and corrects the test statistic; estimate_type corrects
+	# the point estimate. They run with compute_estimate() raw for the rest of the
+	# calling method, so nothing inside them (a search centre, a start) picks up
+	# the corrected estimate.
+	likelihood_test = identical(family, "likelihood") ||
+		(identical(family, "wald") && startsWith(procedure, "compute_asymp_") &&
+			edi_has_asymp_call_context(private) && !identical(edi_call_testing_type(private), "wald"))
+	if (likelihood_test) {
+		edi_estimate_type_raw_until_exit(private, parent.frame())
+		return(invisible(NULL))
+	}
+	if (identical(family, "wald")) {
+		if ("wald" %in% info$families) return(invisible(NULL))
+		stop(edi_estimate_type_condition(self, c("edi_estimate_type_wald_unsupported", parent),
+			sprintf(paste0("%s: %s is not available under estimate_type = \"%s\": that type has no ",
+				"standard error of its own, so a Wald / asymptotic interval or test would describe the raw ",
+				"estimate. Use the bootstrap or randomization procedures, or estimate_type = \"raw\"."),
+				cls, shown, type), type, procedure = procedure))
+	}
+	if (family %in% c("bootstrap", "randomization")) {
+		if (isTRUE(info$nests_resampling)) {
+			stop(edi_estimate_type_condition(self, c("edi_estimate_type_nested_resampling", parent),
+				sprintf(paste0("%s: %s is refused under estimate_type = \"%s\": that estimate is itself a ",
+					"resampling estimate, so every replicate would run a whole resampling procedure (about B x n ",
+					"or B x B fits; DECISION-v1.1.0-TODO-5e). Use estimate_type = \"raw\"."),
+					cls, shown, type), type, procedure = procedure))
+		}
+		if (identical(family, "randomization") && !isTRUE(private$randomization_statistic_is_estimate())) {
+			stop(edi_estimate_type_condition(self, parent,
+				sprintf(paste0("%s: %s is refused under estimate_type = \"%s\": this class's randomization ",
+					"statistic is not its treatment estimate."), cls, shown, type), type, procedure = procedure))
+		}
+		return(invisible(NULL))
+	}
+	stop(edi_estimate_type_condition(self, parent,
+		sprintf(paste0("%s: %s does not use the estimate type yet, so it is refused under estimate_type = ",
+			"\"%s\". Under a type other than \"raw\" only compute_estimate(), the nonparametric bootstrap ",
+			"(percentile / basic / symmetric) and the randomization p-value and interval follow the type."),
+			cls, shown, type), type, procedure = procedure))
+}
+
+# Makes compute_estimate() raw on this object until `frame` (the calling
+# method) exits, as base::on.exit() would there.
+#' @keywords internal
+#' @noRd
+edi_estimate_type_raw_until_exit = function(private, frame) {
+	prev = private$estimate_type_force_raw
+	private$estimate_type_force_raw = TRUE
+	restore = function() private$estimate_type_force_raw <- prev
+	do.call(base::on.exit, list(as.call(list(restore)), TRUE, FALSE), envir = frame)
+	invisible(NULL)
+}
+
+# The bootstrap interval / p-value types that work on a resampled corrected
+# estimate: the ones that need only the replicate estimates (no replicate
+# standard errors, no jackknife acceleration, no second-level bootstrap).
+#' @keywords internal
+#' @noRd
+edi_estimate_type_bootstrap_type_gate = function(self, private, type, procedure) {
+	if (!edi_estimate_type_is_active(private)) return(invisible(NULL))
+	if (type %in% c("percentile", "basic", "symmetric")) return(invisible(NULL))
+	stop(edi_estimate_type_condition(self, "edi_estimate_type_procedure_unsupported",
+		sprintf(paste0("%s: %s with type = \"%s\" needs replicate standard errors, a jackknife or a second-level ",
+			"bootstrap of the raw estimate, so it is refused under estimate_type = \"%s\"; use type = ",
+			"\"percentile\" or \"basic\" (\"symmetric\" for the p-value)."),
+			class(self)[1L], edi_procedure_call_label(procedure), type, edi_effective_estimate_type(private)),
+		edi_effective_estimate_type(private), procedure = procedure))
+}
+
+# A reusable worker's statistic under a non-raw type: the worker's estimate for
+# the current type (workers are clones, so they carry the type).
+#' @keywords internal
+#' @noRd
+edi_worker_estimate_for_type = function(worker) {
+	edi_worker_typed_estimate(worker, edi_effective_estimate_type(worker$.__enclos_env__$private))
+}
+
+# Wraps a resampling estimator hook: the hook itself under "raw" (unchanged
+# behaviour), else the worker's estimate for the current type.
+#' @keywords internal
+#' @noRd
+edi_estimate_type_worker_hook = function(private, hook) {
+	# v1.1.0-TODO-299 (TODO-6): the call's type is resolved here and passed to the worker as an
+	# argument (unified_api_family_estimate.R), not read from the worker's state.
+	edi_typed_worker_hook(private, hook)
+}
+
+# The randomization statistic of an object (the observed one or a worker's):
+# the class's hook under "raw", else the estimate for the current type.
+#' @keywords internal
+#' @noRd
+edi_randomization_statistic = function(private, ...) {
+	if (!edi_estimate_type_is_active(private)) {
+		return(private$compute_treatment_estimate_during_randomization_inference(...))
+	}
+	private$compute_current_typed_estimate(estimate_only = TRUE)
 }

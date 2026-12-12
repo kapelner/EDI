@@ -50,27 +50,29 @@ InferenceSurvivalKKLWACoxPHIVWC = define_inference_class(
 		"KKLWACoxIVWCPartialLikelihood"
 	),
 	public = list(
+	),
+	private = list(
 		# Pinned from InferenceRand -- same flattened-super$ rationale as every
 		# other survival/count KK migration this stretch.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "partial"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
 			# KKCompound chain vs bootstrap/Wald chain: the KK-aware versions win
 			# via component order (KKCompound resolves after BayesianBootstrap/
 			# Wald), matching the old ladder's inherited behavior -- the merged
 			# source dropped the abstract's no-op eval(body(...)) restatement of
 			# approximate_bootstrap_distribution_beta_hat_T.
-			"approximate_bootstrap_distribution_beta_hat_T",
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -89,16 +91,8 @@ InferenceSurvivalKKLWACoxPHIVWC = define_inference_class(
 	)
 )
 
-#' @R6method InferenceSurvivalKKLWACoxPHIVWC$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceSurvivalKKLWACoxPHIVWC$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceSurvivalKKLWACoxPHIVWC$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
 NULL
 
 #' LWA-style Marginal Cox Combined-Likelihood Inference for KK Designs
@@ -127,6 +121,30 @@ NULL
 #' inf = InferenceSurvivalKKLWACoxPHOneLik$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' the treatment term removed, every unit, censoring indicators as data). The
+#' null fit does not depend on the assignment, so it serves every redraw and
+#' each redraw is a dot product; the test is exact under the sharp null of no
+#' effect. Opt-in (the default statistic is unchanged); p-values at
+#' \code{delta = 0} only, so \code{delta != 0} and transformed responses are
+#' refused.
+#' The class's estimate is the marginal Cox fit over every unit (the pairs
+#' enter only its standard error), so the null fit is the Breslow partial
+#' likelihood on the covariates and \eqn{r_i} its martingale residual, as for
+#' \code{\link[EDI:InferenceSurvivalCoxPHRegr]{InferenceSurvivalCoxPHRegr}}.
+#' On KK21stepwise with the default
+#' \code{condition_on_ws_for_rand_tests = TRUE} the test is approximate, as the default
+#' statistic is. On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
 #' @eval rd_small_sample_section("InferenceSurvivalKKLWACoxPHOneLik")
 #' @export
 # Migrated 2026-08-18 (fix_inference_hierarchy.md "Partial-Likelihood
@@ -148,23 +166,31 @@ InferenceSurvivalKKLWACoxPHOneLik = define_inference_class(
 		"KKLWACoxOneLikPartialLikelihood"
 	),
 	public = list(
+	),
+	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-8): the score randomization hook read by the
+		# shared compute_score_rand_pval(). The class's point estimate is the marginal Cox fit over every unit (the
+		# pairs enter only its cluster-robust SE), so the null model is the Breslow partial likelihood without the
+		# treatment column on the w-free covariates, as InferenceSurvivalCoxPHRegr; r_i = martingale residuals.
+		rand_score_residuals = function() count_rand_score_cached(private, "kk_lwa_cox", function() cox_rand_score_residuals(private)),
 		# Pinned from InferenceRand -- same flattened-super$ rationale as every
 		# other survival/count KK migration this stretch.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "partial"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"approximate_bootstrap_distribution_beta_hat_T",
-			"get_supported_testing_types", "set_testing_type"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
+			"get_supported_testing_types_private",
+			"check_testing_type_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -194,15 +220,7 @@ InferenceSurvivalKKLWACoxPHOneLik = define_inference_class(
 	)
 )
 
-#' @R6method InferenceSurvivalKKLWACoxPHOneLik$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceSurvivalKKLWACoxPHOneLik$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceSurvivalKKLWACoxPHOneLik$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
 NULL
 

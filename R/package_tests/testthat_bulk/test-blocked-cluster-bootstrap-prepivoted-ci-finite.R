@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-302 (docs-scenarios clusters-blocking F7): on this blocked-cluster trial the prepivoted,
+# v1.0.6-TODO-189 (docs-scenarios clusters-blocking F7): on this blocked-cluster trial the prepivoted,
 # double-bootstrap and calibrated bootstrap CIs returned c(NA, NA) with only "bootstrap_ci_unavailable"
 # while the percentile CI was finite. Verified already fixed on HEAD 2026-11-21; this pins the
 # prepivoted type (the double-bootstrap and calibrated types share its inner bootstrap and are slower).
@@ -29,7 +29,7 @@ test_that("prepivoted bootstrap CI is finite on the unequal blocked-cluster tria
 	d$add_all_subject_responses(y)
 	inf = InferenceContinOLS$new(d, verbose = FALSE)
 	inf$set_seed(1)
-	ci = suppressWarnings(inf$compute_bootstrap_confidence_interval(B = 21, type = "prepivoted", show_progress = FALSE))
+	ci = suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(B = 21, type = "prepivoted"), control = edi_control(show_progress = FALSE)))
 	expect_true(all(is.finite(ci)))
 	expect_lt(ci[1], ci[2])
 })

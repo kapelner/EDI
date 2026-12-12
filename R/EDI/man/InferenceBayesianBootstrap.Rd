@@ -14,72 +14,35 @@ top of the existing nonparametric bootstrap infrastructure.
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_pval_types}{\code{InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_pval_types()}}
-    \item \href{#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_ci_types}{\code{InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_ci_types()}}
     \item \href{#method-InferenceBayesianBootstrap-compute_estimate_with_bootstrap_weights}{\code{InferenceBayesianBootstrap$compute_estimate_with_bootstrap_weights()}}
-    \item \href{#method-InferenceBayesianBootstrap-approximate_bayesian_bootstrap_distribution_beta_hat_T}{\code{InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T()}}
-    \item \href{#method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_two_sided_pval}{\code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval()}}
-    \item \href{#method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_confidence_interval}{\code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval()}}
     \item \href{#method-InferenceBayesianBootstrap-clone}{\code{InferenceBayesianBootstrap$clone()}}
   }
 }
-\if{html}{\out{<details><summary>+ inherited public methods from InferenceRandBootstrapCI</summary>
+\if{html}{\out{<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-compute_rand_bootstrap_confidence_interval'><code>InferenceRandBootstrapCI$compute_rand_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-get_supported_rand_bootstrap_ci_types'><code>InferenceRandBootstrapCI$get_supported_rand_bootstrap_ci_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceRandBootstrap</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-approximate_rand_bootstrap_distribution_beta_hat_T'><code>InferenceRandBootstrap$approximate_rand_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-compute_rand_bootstrap_two_sided_pval'><code>InferenceRandBootstrap$compute_rand_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-get_supported_rand_bootstrap_pval_types'><code>InferenceRandBootstrap$get_supported_rand_bootstrap_pval_types()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_m_out_of_n_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_subsampling_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_subsampling_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_confidence_interval'><code>InferenceNonParamBootstrap$compute_subsampling_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_sensitivity'><code>InferenceNonParamBootstrap$compute_subsampling_sensitivity()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_two_sided_pval'><code>InferenceNonParamBootstrap$compute_subsampling_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_ci_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_ci_types()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_pval_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_pval_types()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
 </ul>
 </details>
-<details><summary>+ inherited public methods from InferenceRandCI</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_confidence_interval'><code>InferenceRandCI$compute_rand_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_two_sided_pval'><code>InferenceRandCI$compute_rand_two_sided_pval()</code></a></li>
-</ul>
-</details>
 <details><summary>+ inherited public methods from InferenceRand</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-approximate_randomization_distribution_beta_hat_T'><code>InferenceRand$approximate_randomization_distribution_beta_hat_T()</code></a></li>
   <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -87,43 +50,19 @@ top of the existing nonparametric bootstrap infrastructure.
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-initialize'><code>Inference$initialize()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
 </details>}}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_pval_types"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_pval_types}{}}}
-\subsection{\code{InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_pval_types()}}{
-  Returns the \code{type} values
-  \code{compute_bayesian_bootstrap_two_sided_pval()} accepts.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_pval_types()}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_ci_types"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_ci_types}{}}}
-\subsection{\code{InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_ci_types()}}{
-  Returns the \code{type} values
-  \code{compute_bayesian_bootstrap_confidence_interval()} accepts.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_ci_types()}
-    \if{html}{\out{</div>}}
-  }
-}
-
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceBayesianBootstrap-compute_estimate_with_bootstrap_weights"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceBayesianBootstrap-compute_estimate_with_bootstrap_weights}{}}}
@@ -156,204 +95,6 @@ the weighted replicate.}
   }
   \subsection{Returns}{
     A numeric treatment-effect estimate for the weighted replicate.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceBayesianBootstrap-approximate_bayesian_bootstrap_distribution_beta_hat_T"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceBayesianBootstrap-approximate_bayesian_bootstrap_distribution_beta_hat_T}{}}}
-\subsection{\code{InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T()}}{
-  Creates the Bayesian-bootstrap distribution of the treatment
-  estimate using Dirichlet weights.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T(
-  B = 501,
-  show_progress = TRUE,
-  debug = FALSE,
-  weighting_unit_type = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{B}}{Number of Bayesian-bootstrap replicates. The default is 501.}
-      \item{\code{show_progress}}{A flag indicating whether a progress bar should be displayed.}
-      \item{\code{debug}}{If \code{TRUE}, return a list with the distribution values and
-per-iteration diagnostics including error messages, warning messages,
-counts of each, and summary proportions for iterations with errors,
-warnings, and illegal (non-finite) values. Runs serially. Default
-\code{FALSE}.}
-      \item{\code{weighting_unit_type}}{Optional Bayesian-bootstrap weighting-unit
-scheme. Legal public values are:
-\describe{
-  \item{\code{NULL}}{Use the design's default weighting-unit logic. For
-    ordinary non-blocking designs this is the usual subject-level
-    Bayesian bootstrap. For certain blocking designs, \code{NULL} maps
-    to the same behavior as \code{"within_blocks"}.}
-  \item{\code{"within_blocks"}}{Only legal for blocking-style designs
-    that support block-aware weighting:
-    \code{DesignFixedBlocking}, \code{DesignFixedOptimalBlocks},
-    \code{DesignSeqOneByOneSPBR}, and
-    \code{DesignFixedBlockedCluster}. Draws Dirichlet weights on
-    observational units within each observed block/stratum. For blocked
-    cluster designs this means cluster-within-stratum weights.}
-  \item{\code{"resample_blocks"}}{Only legal for the same
-    blocking-style designs as \code{"within_blocks"}. Draws Dirichlet
-    weights on whole observed blocks/strata rather than on units within
-    each block.}
-}
-Any non-\code{NULL} value is rejected for designs outside that blocking
-family.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    When \code{debug = FALSE} (default), a numeric vector of length
-  \code{B} containing the Bayesian-bootstrap estimates. When
-  \code{debug = TRUE}, a list with: \code{values}, \code{errors} (list of
-  character vectors, one per iteration), \code{warnings} (list of
-  character vectors, one per iteration), \code{num_errors},
-  \code{num_warnings}, \code{prop_iterations_with_errors},
-  \code{prop_iterations_with_warnings}, and
-  \code{prop_illegal_values}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_two_sided_pval}{}}}
-\subsection{\code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval()}}{
-  Computes a Bayesian-bootstrap-based two-sided p-value for
-  the treatment effect.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval(
-  delta = 0,
-  B = 501,
-  type = NULL,
-  na.rm = FALSE,
-  show_progress = TRUE,
-  min_number_usable_samples = 5L,
-  weighting_unit_type = NULL,
-  min_fraction_usable_samples = 0.95
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null hypothesis value. Default 0.}
-      \item{\code{B}}{Number of Bayesian-bootstrap replicates. Default 501.}
-      \item{\code{type}}{Type of Bayesian-bootstrap p-value. Supported values are
-\code{"percentile"} (default), \code{"symmetric"}, \code{"wald"},
-\code{"studentized"} / \code{"bootstrap-t"} (pivots by replicate SE from
-\code{compute_estimate_with_bootstrap_weights(..., estimate_only = FALSE)}),
-and \code{"bca"} (bias-corrected and accelerated via leave-one-unit-out
-Bayesian jackknife). The \code{"bca"} p-value is the floor \eqn{2/B} when
-\code{delta} lies outside every BCa interval (for example outside the range of the
-draws), and \code{NA} only when the BCa adjustment is degenerate: on the
-order-statistic boundary (one \code{edi_bootstrap_bca_boundary_warning} per
-object) or with an unstable bias correction or acceleration (one
-\code{edi_bootstrap_bca_unstable_warning} per object). It is also \code{NA} when
-the Bayesian jackknife has fewer than 5 weighting units (e.g. 4 blocks with
-\code{weighting_unit_type = "resample_blocks"}; reason
-\code{"bayesian_bootstrap_bca_jackknife_too_few_deletion_units"}) or fewer than 2
-finite replicates (\code{"bayesian_bootstrap_bca_jackknife_unavailable"}), with one
-\code{edi_procedure_na_warning}.}
-      \item{\code{na.rm}}{If \code{TRUE}, discard non-finite bootstrap replicates before
-computing the p-value. Default \code{FALSE}, in which case any non-finite
-replicate returns \code{NA} (with a once-per-object warning of class
-\code{edi_bootstrap_nonfinite_na_warning} saying how many replicates were
-non-finite). The confidence-interval method drops non-finite replicates
-by default, so it can be finite when this p-value is \code{NA}.
-\code{na.rm = TRUE} drops them here too, subject to
-\code{min_number_usable_samples} and \code{min_fraction_usable_samples}.}
-      \item{\code{show_progress}}{A flag indicating whether a progress bar should be displayed.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite Bayesian-bootstrap
-replicates required after filtering. Default 5.}
-      \item{\code{weighting_unit_type}}{Optional Bayesian-bootstrap weighting-unit
-scheme. See
-\code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T}()}.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} replicates that
-must be finite when \code{na.rm = TRUE} (for the studentized types: a finite
-estimate and a positive finite standard error). A number in \eqn{[0, 1]}; default
-\code{0.95}, which mirrors the 5\% cap on invalid intervals that EDI's coverage
-calibration applies to confidence intervals. Below it the p-value is \code{NA}
-with the recorded reason \code{"bayesian_bootstrap_too_few_valid_replicates_fraction"}
-and one \code{edi_procedure_na_warning} (silent inside an outer resampling
-operation). \code{0} turns the check off; \code{1} requires every replicate.
-Ignored when \code{na.rm = FALSE}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A numeric two-sided p-value, or \code{NA_real_} if too few usable
-  replicates remain or the estimate is non-finite.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_confidence_interval}{}}}
-\subsection{\code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval()}}{
-  Computes a Bayesian-bootstrap confidence interval for the
-  treatment effect.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval(
-  alpha = 0.05,
-  B = 501,
-  type = NULL,
-  na.rm = TRUE,
-  show_progress = TRUE,
-  min_number_usable_samples = 5L,
-  weighting_unit_type = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{B}}{Number of Bayesian-bootstrap replicates. Default 501.}
-      \item{\code{type}}{Type of Bayesian-bootstrap interval. Supported values are
-\code{"percentile"} (default), \code{"basic"}, \code{"wald"},
-\code{"studentized"} / \code{"bootstrap-t"} (pivots by replicate SE from
-\code{compute_estimate_with_bootstrap_weights(..., estimate_only = FALSE)}),
-and \code{"bca"} (bias-corrected and accelerated via leave-one-unit-out
-Bayesian jackknife). As for the nonparametric bootstrap, \code{"bca"}
-needs B of about 501 or more: at small B the adjusted tail probabilities
-fall within two order statistics of the ends of the bootstrap
-distribution and the interval is \code{c(NA, NA)} (reason
-\code{"bayesian_bootstrap_bca_adjustment_on_boundary"}, one
-\code{edi_bootstrap_bca_boundary_warning} per object); use
-\code{type = "percentile"} for small B. It is also \code{c(NA, NA)} when the
-bias correction or acceleration is unstable (reason
-\code{"bayesian_bootstrap_bca_unstable_bias_or_acceleration"}, one
-\code{edi_bootstrap_bca_unstable_warning} per object; a larger B does not help,
-use \code{type = "percentile"}). It is \code{c(NA, NA)} as well when the Bayesian
-jackknife has fewer than 5 weighting units (the same minimum as
-\code{compute_jackknife_std_error()}; reason
-\code{"bayesian_bootstrap_bca_jackknife_too_few_deletion_units"}) or fewer than 2
-finite replicates (\code{"bayesian_bootstrap_bca_jackknife_unavailable"}), with one
-\code{edi_procedure_na_warning}. Each such \code{NA} raises only that one warning.}
-      \item{\code{na.rm}}{If \code{TRUE} (default), discard non-finite bootstrap
-replicates before constructing the interval.}
-      \item{\code{show_progress}}{A flag indicating whether a progress bar should be displayed.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite Bayesian-bootstrap
-replicates required after filtering. Default 5.}
-      \item{\code{weighting_unit_type}}{Optional Bayesian-bootstrap weighting-unit
-scheme. See
-\code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T}()}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A length-2 numeric confidence interval. Returns
-  \code{c(NA_real_, NA_real_)} when the estimate is non-finite or too few
-  usable replicates remain.
   }
 }
 

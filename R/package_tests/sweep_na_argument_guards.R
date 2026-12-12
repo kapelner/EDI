@@ -1,6 +1,6 @@
 # Sweep: call every exported Inference class's compute_*confidence_interval /
 # compute_*pval method with alpha, delta or pval_epsilon = NA and record whether
-# it errors (good) or returns (an unguarded argument). v1.0.6-TODO-105.
+# it errors (good) or returns (an unguarded argument). v1.0.7-TODO-45.
 # Run from the repo root:  Rscript R/package_tests/sweep_na_argument_guards.R
 # Output CSV: $EDI_NA_SWEEP_OUT (default: a file in tempdir()). Uses
 # pkgload::load_all(compile = FALSE); takes a few minutes.
@@ -25,7 +25,9 @@ for (cn in exps) {
   meths = grep("^compute_.*(confidence_interval|pval)", names(inf), value = TRUE)
   for (m in meths) {
     f = inf[[m]]; if (!is.function(f)) next
-    fm = names(formals(f))
+    component = attr(f, "inference_lazy_component_stub", exact = TRUE)
+    implementation = if (is.null(component)) f else EDI:::get_lazy_component_dispatch(component, cn)$public[[m]]
+    fm = names(formals(implementation))
     for (a in intersect(c("alpha","delta","pval_epsilon"), fm)) {
       args = setNames(list(NA_real_), a)
       if ("B" %in% fm) args$B = 11L; if ("r" %in% fm) args$r = 11L; if ("show_progress" %in% fm) args$show_progress = FALSE

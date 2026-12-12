@@ -33,14 +33,8 @@ test_that("InferenceCountHurdleNegBin parametric bootstrap LR completes with low
 	for (seed in c(4101L, 4102L, 4103L)) {
 		inf$set_seed(seed)
 		inf$num_cores <- 1L
-		p_boot <- inf$compute_lik_ratio_bootstrap_two_sided_pval(
-			delta = 0,
-			B = 21L,
-			show_progress = FALSE,
-			min_number_usable_samples = 15L,
-			max_attempts_per_replicate = 2L
-		)
-		diag <- inf$get_last_param_bootstrap_diagnostics()
+		p_boot <- inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = 21L, max_attempts_per_replicate = 2L), control = edi_control(show_progress = FALSE, min_number_usable_samples = 15L))
+		diag <- attr(p_boot, "diagnostics")$param_bootstrap
 
 		expect_true(is.finite(p_boot))
 		expect_gte(p_boot, 0)
@@ -63,14 +57,8 @@ test_that("InferenceCountHurdleNegBin bootstrap LR confidence interval returns f
 	inf$set_seed(5151)
 	inf$num_cores <- 1L
 
-	ci <- inf$compute_lik_ratio_bootstrap_confidence_interval(
-		alpha = 0.20,
-		B = 9L,
-		show_progress = FALSE,
-		min_number_usable_samples = 5L,
-		max_attempts_per_replicate = 2L
-	)
-	diag <- inf$get_last_param_bootstrap_diagnostics()
+	ci <- inf$compute_ci(alpha = 0.20, procedure = edi_param_bootstrap(B = 9L, max_attempts_per_replicate = 2L), control = edi_control(show_progress = FALSE, min_number_usable_samples = 5L))
+	diag <- attr(ci, "diagnostics")$param_bootstrap
 
 	expect_true(is.numeric(ci))
 	expect_length(ci, 2L)

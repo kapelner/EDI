@@ -4,18 +4,6 @@
 \name{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik}
 \alias{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik}
 \title{Weibull Frailty Combined-Likelihood Inference for KK Designs}
-\value{
-When \code{debug = FALSE} (default), a numeric vector of length \code{r}. When
-  \code{debug = TRUE}, a list with: \code{values}, \code{errors} (list of character
-  vectors, one per iteration), \code{warnings} (list of character vectors, one per
-  iteration), \code{num_errors}, \code{num_warnings},
-  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
-  \code{prop_illegal_values}.
-
-A single logical.
-
-Randomization p-value.
-}
 \description{
 Log-normal (Gaussian random-intercept) frailty Weibull AFT estimator. Matched
 pairs follow the AFT model \code{log(T) = X beta + u + sigma_eps * epsilon},
@@ -29,25 +17,6 @@ likelihood, not combined by inverse-variance weighting (that variant is
 For the classic gamma-frailty alternative (closed-form, the Clayton copula
 with Weibull margins) see
 \code{\link[EDI:InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik]{InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik}}.
-
-Computes the randomization distribution of the treatment effect estimate under the sharp null.
-
-Whether \code{compute_rand_two_sided_pval()} is actually
-  usable on this instance right now -- \code{FALSE} exactly when it
-  would \code{stop()}: an \code{incidence}-response instance with no
-  custom randomization statistic and a design not eligible for
-  design-randomization-based incidence inference (see
-  \code{private$should_use_design_randomization_for_incidence()}).
-  \code{TRUE} for every other case, including every non-incidence
-  response type. Public, self-contained (only reads already-set
-  instance state, no side effects), so \code{InferenceSuite} can
-  check this before attempting the sentinel instead of relying on
-  the \code{stop()} being silently swallowed into a \code{pval = NA}
-  "ok" row -- the single source of truth for both this check and
-  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
-  never drift apart.
-
-Computes a randomization-based p-value.
 }
 \details{
 \strong{Small samples.} At n = 50, the score test (with or without
@@ -56,7 +25,57 @@ covariates) can reject a true null up to about 9\% of the time at a nominal
 approximation. The excess shrinks as n grows and is close to nominal by n =
 200. With samples this small, use a larger sample or a randomization or
 bootstrap test.
+
+\strong{Score test on the observed information.} The score test uses the
+observed information, and in small samples it rejects a true null more often
+than the likelihood-ratio test: in a null study at n = 50 with about 20\%
+censoring (300 draws), 8.3\% against 5.3\% at a nominal 5\% level. Prefer the
+likelihood-ratio test (\code{edi_asymp(test = "lik_ratio")}) or its
+approximate Bartlett correction
+(\code{edi_asymp(test = "lik_ratio_bartlett_approx")}). A score test on the
+expected information is planned (v1.4.0-TODO-23;
+DECISION-v1.1.0-TODO-311c).
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+every term containing \eqn{W} removed, on the design's pairs, each reservoir
+unit its own group). The null fit does not depend on the assignment, so it
+serves every redraw and each redraw is a dot product; the test is exact under
+the sharp null of no effect. Opt-in (the default statistic is unchanged).
+At \code{delta != 0} it tests the log-time sharp null \eqn{Y_i(1) = Y_i(0) e^{\delta}}
+(DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts: event and censoring times are
+shifted alike (the censoring indicators unchanged); right-censored data only, and the null fit is refit on the
+imputed control times \eqn{Y_i e^{-\delta W_i}}, which do not depend on the assignment either. Transformed
+responses are refused.
+Here \eqn{r_i} is the posterior mean, over the pair's normal frailty, of the
+Weibull AFT log-likelihood derivative in \eqn{\eta_i} at the null fit
+(right-censored data only; general censoring refuses with reason
+\code{rand_score_frailty_requires_right_censoring}).
+The null fit is computed in C++ (the package's own kernels, never
+glmmTMB / geepack) and polished to a stationary point; when it is not
+available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
+Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+approximate for KK21stepwise exactly as the default statistic is). On a KK21
+replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+\code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+matching cutoff's own random draws, never on the assignment, so scores built on
+the observed pairs serve every replayed assignment (the replays' own pairings are
+ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+replay designs are refused (their weights regress on \code{w}, so their pairs
+depend on the assignment).
+
+\strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+\eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+\eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+\code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+interval is for the log time ratio \eqn{\delta}.
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the
@@ -82,6 +101,21 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab unknown \tab events \tab variance component \tab unknown \tab [SelfLiang1987], [StramLee1994] \cr
 \code{rand_bootstrap} \tab asymptotic \tab unknown \tab events \tab variance component \tab unknown \tab [SelfLiang1987], [StramLee1994]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 to 5,000 replicates per cell. Each entry is the median (and range) over the 8 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.053 (0.044 to 0.061) \tab 0.050 (0.030 to 0.056) \tab - \tab - \cr
+\code{wald} \tab 0.090 (0.061 to 0.102) \tab 0.048 (0.029 to 0.059) \tab 0.910 (0.898 to 0.939) \tab 0.952 (0.941 to 0.971) \cr
+\code{score} \tab 0.112 (0.076 to 0.124) \tab 0.049 (0.031 to 0.059) \tab 0.887 (0.876 to 0.924) \tab 0.950 (0.941 to 0.968) \cr
+\code{lik_ratio} \tab 0.083 (0.055 to 0.095) \tab 0.049 (0.030 to 0.058) \tab 0.911 (0.902 to 0.940) \tab 0.952 (0.942 to 0.970) \cr
+\code{gradient} \tab 0.071 (0.048 to 0.084) \tab 0.048 (0.028 to 0.058) \tab 0.929 (0.915 to 0.953) \tab 0.952 (0.942 to 0.972)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with order \emph{unknown}: no rate is known for this class and procedure, so none is
@@ -90,10 +124,28 @@ excess of unquantified size.
 
 Regularity \emph{variance component}: a random-effect variance near zero is a non-standard limit that affects the standard tests.
 
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
+
 The procedure list is by declared capability; an object can still report a procedure
-(for example a Bartlett correction) as unavailable through \code{get_supported_testing_types()}.
+(for example a Bartlett correction) as unavailable through \code{get_supported_values("asymp", "test")}.
 }
 
+\examples{
+\donttest{
+des = DesignSeqOneByOneKK14$new(n = 20, response_type = 'survival')
+for (i in 1:20) {
+  des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
+}
+des$add_all_subject_responses(rexp(20))
+inf = InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$new(des)
+inf$compute_estimate()
+}
+}
 \references{
 [Fisher1935] Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
 
@@ -111,26 +163,26 @@ The procedure list is by declared capability; an object can still report a proce
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-approximate_randomization_distribution_beta_hat_T}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-supports_rand_pval_for_incidence}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$supports_rand_pval_for_incidence()}}
-    \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_rand_two_sided_pval}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_rand_two_sided_pval()}}
+    \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-initialize}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$new()}}
+    \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_estimate}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_estimate()}}
+    \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_estimate_with_bootstrap_weights}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-clone}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -138,62 +190,58 @@ The procedure list is by declared capability; an object can still report a proce
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-initialize'><code>Inference$initialize()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsympLik</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_source_used'><code>InferenceAsympLik$get_information_source_used()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_diagnostics()</code></a></li>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_estimate_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_estimate_diagnostics()</code></a></li>
+</ul>
 </details>}}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-approximate_randomization_distribution_beta_hat_T"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-approximate_randomization_distribution_beta_hat_T}{}}}
-\subsection{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$approximate_randomization_distribution_beta_hat_T()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$approximate_randomization_distribution_beta_hat_T(
-  r = 501,
-  delta = 0,
-  transform_responses = "none",
-  show_progress = TRUE,
-  permutations = NULL,
-  debug = FALSE,
-  zero_one_logit_clamp = .Machine$double.eps
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{r}}{Number of randomization vectors. Default 501.}
-      \item{\code{r}}{Number of randomization vectors.}
-      \item{\code{delta}}{The null difference. Default 0.}
-      \item{\code{delta}}{Null difference.}
-      \item{\code{transform_responses}}{Type of transformation. Default "none".}
-      \item{\code{transform_responses}}{Transformation.}
-      \item{\code{show_progress}}{Show progress bar. Default TRUE.}
-      \item{\code{show_progress}}{Show progress.}
-      \item{\code{permutations}}{Pre-computed permutations. Default NULL.}
-      \item{\code{permutations}}{Pre-computed permutations.}
-      \item{\code{debug}}{If \code{TRUE}, return a list with the distribution values and
-per-iteration diagnostics including error messages, warning messages, counts of each,
-and summary proportions for iterations with errors, warnings, and illegal (non-finite)
-values. Runs serially. Default \code{FALSE}.}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-supports_rand_pval_for_incidence"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-supports_rand_pval_for_incidence}{}}}
 \subsection{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$supports_rand_pval_for_incidence()}}{
+  Whether \code{compute_pval(procedure = edi_randomization())} is actually
+  usable on this instance right now -- \code{FALSE} exactly when it
+  would \code{stop()}: an \code{incidence}-response instance with no
+  custom randomization statistic and a design not eligible for
+  design-randomization-based incidence inference (see
+  \code{private$should_use_design_randomization_for_incidence()}).
+  \code{TRUE} for every other case, including every non-incidence
+  response type. Public, self-contained (only reads already-set
+  instance state, no side effects), so \code{InferenceSuite} can
+  check this before attempting the sentinel instead of relying on
+  the \code{stop()} being silently swallowed into a \code{pval = NA}
+  "ok" row -- the single source of truth for both this check and
+  the randomization procedure's own guard, so the two can
+  never drift apart.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$supports_rand_pval_for_incidence(
@@ -201,56 +249,106 @@ values. Runs serially. Default \code{FALSE}.}
 )}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A single logical: \code{FALSE} exactly when \code{compute_pval(procedure = edi_randomization())} would raise
+  an error for this instance (an incidence response on a design with no randomization basis
+  for incidence inference and no custom randomization statistic), \code{TRUE} otherwise.
+  Always \code{TRUE} for a non-incidence response.
+  }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_rand_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_rand_two_sided_pval}{}}}
-\subsection{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_rand_two_sided_pval()}}{
+\if{html}{\out{<a id="method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-initialize}{}}}
+\subsection{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$new()}}{
+  Initialize KK Weibull-frailty one-likelihood survival
+  inference and prepare the combined parametric survival likelihood used by
+  \code{\link[EDI:InferenceSurvivalGLMMWeibullFrailtyNormalOneLik]{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_rand_two_sided_pval(
-  r = 501,
-  delta = 0,
-  transform_responses = "none",
-  na.rm = TRUE,
-  show_progress = TRUE,
-  permutations = NULL,
-  zero_one_logit_clamp = .Machine$double.eps,
-  alternative = "two.sided"
+    \preformatted{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$new(
+  des_obj,
+  model_formula = NULL,
+  use_rcpp = TRUE,
+  verbose = FALSE,
+  optimization_alg = NULL,
+  smart_cold_start_default = NULL
 )}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{r}}{Number of randomization vectors. Default 501.}
-      \item{\code{r}}{Number of randomization vectors.}
-      \item{\code{delta}}{The null difference. Default 0.}
-      \item{\code{delta}}{Null difference.}
-      \item{\code{transform_responses}}{Type of transformation. Default "none".}
-      \item{\code{transform_responses}}{Transformation.}
-      \item{\code{na.rm}}{Remove NAs.}
-      \item{\code{show_progress}}{Show progress bar. Default TRUE.}
-      \item{\code{show_progress}}{Show progress.}
-      \item{\code{permutations}}{Pre-computed permutations. Default NULL.}
-      \item{\code{permutations}}{Pre-computed permutations.}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
-      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}; use
-\code{"greater"} for a non-negative, one-tailed-by-construction statistic.
-The observed allocation counts as one of the \eqn{B} finite draws: two-sided is
-\eqn{\min(1, 2(1 + \min(b_{\ge}, b_{\le}))/(1 + B))}{min(1, 2 (1 + min(b_ge, b_le)) / (1 + B))}
-(doubled smaller tail, smallest value \eqn{2/(B + 1)}); \code{"greater"} is
-\eqn{(1 + b_{\ge})/(1 + B)}{(1 + b_ge) / (1 + B)} (smallest \eqn{1/(B + 1)}), where
-\eqn{b_{\ge}}{b_ge} and \eqn{b_{\le}}{b_le} count the draws at least as large / as
-small as the observed statistic. This exact Monte Carlo p-value (Phipson and Smyth
-2010) has size at most \eqn{\alpha} and is never 0; the realized allocation is never
-counted twice (a seeded design's replay of it is skipped, a full enumeration's copy
-removed); see
-\code{InferenceRand$compute_rand_two_sided_pval()}.}
+      \item{\code{des_obj}}{A completed KK survival design object.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment.}
+      \item{\code{use_rcpp}}{Logical. If \code{TRUE}, use the internal Rcpp backend.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+      \item{\code{optimization_alg}}{Optimization algorithm to use.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A new object of this class.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_estimate}{}}}
+\subsection{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_estimate()}}{
+  Returns the model-specific combined-likelihood treatment estimate; see
+  \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_estimate(
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If \code{TRUE}, skip variance component calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar on this class's estimand
+  scale (see Details), or \code{NA_real_} when it cannot be estimated. The value is
+  cached on the object for the other inference methods.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the one-likelihood Weibull-frailty treatment
+  estimate under Bayesian-bootstrap weights.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Subject-, block-, cluster-, or matched-set
+bootstrap weights.}
+      \item{\code{estimate_only}}{If \code{TRUE}, cache only the weighted point
+estimate. Otherwise, also cache the cluster-robust surrogate-fit
+standard error for studentized Bayesian-bootstrap inference.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
   }
 }
 

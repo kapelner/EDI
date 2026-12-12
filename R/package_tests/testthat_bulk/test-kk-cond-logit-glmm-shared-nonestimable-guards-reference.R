@@ -167,7 +167,7 @@ test_that("incidence path caches 'joint_likelihood_standard_error_unavailable' w
 	p$fit_clogit_reservoir_logit <- function(...) list(params = c(treatment = 0.5, x = 0.2), neg_loglik = 1,
 		converged = TRUE, fisher_information = matrix(0, 2, 2))
 	expect_equal(inf$compute_estimate(), 0.5)
-	inf$compute_asymp_confidence_interval()
+	inf$compute_ci(procedure = edi_wald())
 	expect_identical(inf$get_nonestimable_reason(), "joint_likelihood_standard_error_unavailable")
 })
 

@@ -135,7 +135,9 @@ spliced into one step and marked **[spliced]**.
 > - **v1.1.0 — Inference quality** (`../future_release_plans/release_v1_1_0.md`):
 >   Phase 0 decision batch (records every gated track's yes/no, including
 >   1.3.0/1.4.0/2.0.0 tracks), Phase 2 diagnostics, Phase 5A corrections
->   **core** (5N HC-robust SEs and 5M count exposure offset stay; 5A's
+>   **core** (only the `estimate_type` step since 2026-12-06; the bias
+>   corrections, score/gradient/Bartlett batch and Firth moved to v1.4.0)
+>   (5N HC-robust SEs and 5M count exposure offset stay; 5A's
 >   L1/L2-and-beyond tail, 5G KK beta OneLik, 5J count QR, 5O small
 >   estimand additions, and the ordinal Bayesian-bootstrap plans **moved
 >   to v1.2.0/v1.4.0 in the 2026-09-06 lighten-1.1.0 pass** — see each
@@ -847,9 +849,11 @@ this section only records the track → TODO mapping and any dependency not
 already stated there:**
 
 - **5A. Corrections track** → `release_v1_1_0.md → TODO-5` (core: estimate
-  type, bias corrections, the shared-cumulant score/gradient/Bartlett
-  batch, Firth); its L1/L2-and-beyond tail **moved 2026-09-06 to
-  `release_v1_4_0.md → TODO-14`**, lighten-1.1.0 pass, user decision. Note:
+  type, built); its L1/L2-and-beyond tail **moved 2026-09-06 to
+  `release_v1_4_0.md → TODO-14`**, lighten-1.1.0 pass, user decision; the
+  rest of the core (bias corrections, the shared-cumulant score/gradient/
+  Bartlett batch, Firth) **moved 2026-12-06 to `release_v1_4_0.md →
+  TODO-14` steps 2–4** (owner), so the whole track lives there. Note:
   `marginal_estimand_report.md → TODO-3..8` (the `set_estimand()` switch)
   is **not** part of this track — it was pulled out into the v1.0.0 line
   (amended 2026-08-18, user decision; see `release_v1_0_0.md`'s item 14).
@@ -1855,8 +1859,8 @@ items), none sharing a TODO-1 decision gate with the others.
    `simulation_framework_visualization.md` — power/operating-
    characteristic curves for `SimulationFramework`;
    `edi_visualization_theme.md` — a shared `theme_edi()`/`edi_palette()`
-   foundation, whose own "Scheduling caveat" argues it may belong pulled
-   forward into v2.0.0 rather than shipped here, not resolved) plus six
+   foundation, pulled forward to v1.3.0 on 2026-11-26 (DECISION-v3.0.0-TODO-7;
+   plan now in `v1_3_0/`)) plus six
    new sections grafted onto existing plans (two already v3.0.0 —
    `bayesian_stan_primary_analysis_report.md` §4B/TODO-3,
    `finite_mixture_regression.md` §F/step 5 — and four otherwise still

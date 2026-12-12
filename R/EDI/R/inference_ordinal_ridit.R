@@ -22,6 +22,16 @@ ridit_delong_se = function(y, w, reference = "control"){
 	se
 }
 
+ridit_screened_bootstrap_draw = function(draw, w, max_attempts){
+	for (attempt in seq_len(max_attempts)) {
+		result = draw()
+		w_draw = w[result$i_b]
+		usable = any(w_draw == 0L, na.rm = TRUE) && any(w_draw == 1L, na.rm = TRUE)
+		if (usable) break
+	}
+	list(draw = result, usable = usable)
+}
+
 #' Ridit Analysis for Ordinal Responses
 #'
 #' Performs Ridit analysis (Relative to an Identified Distribution unit) for
@@ -75,7 +85,7 @@ ridit_delong_se = function(y, w, reference = "control"){
 #'   new(seq_des, verbose = FALSE)
 #' infer
 #' infer$compute_estimate()
-#' infer$compute_asymp_confidence_interval()
+#' infer$compute_ci()
 #'
 InferenceOrdinalRidit = define_inference_class(
 	classname = "InferenceOrdinalRidit",
@@ -88,9 +98,6 @@ InferenceOrdinalRidit = define_inference_class(
 		"Wald"
 	),
 	public = list(
-		#' @description Uses the shared randomization two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize a Ridit analysis inference object for a
 		#'   completed design with an ordinal, uncensored response.
 		#' @param des_obj A DesignSeqOneByOne object whose entire n subjects are assigned and
@@ -109,9 +116,9 @@ InferenceOrdinalRidit = define_inference_class(
 		#'   may be redrawn when the drawn sample fails validity screening. If all attempts
 		#'   fail the replicate is recorded as \code{NA}, silently reducing the effective \code{B}.
 		#'   Must be a positive integer. Default \code{50L}.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, reference = "control", verbose = FALSE, max_resample_attempts = 50L){
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "ordinal")
 				assertChoice(reference, c("control", "treatment", "pooled"))
 				assertCount(max_resample_attempts, positive = TRUE)
 			}
@@ -129,7 +136,12 @@ InferenceOrdinalRidit = define_inference_class(
 		#' @return The numeric estimate.
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
+			# DECISION-v1.0.7-TODO-234 (a): a cached non-estimable fit warned when it was fitted; a later public
+			# call that hands back the same cached NA says why again (once per call, silent inside resampling).
+			edi_warn_cached_nonestimable_estimate(self, private)
 			private$cached_values$beta_hat_T
 		},
 		#' @description Recomputes the ridit treatment estimate under subject/block
@@ -144,6 +156,7 @@ InferenceOrdinalRidit = define_inference_class(
 		#'   bootstrap weights.
 		#' @param estimate_only Present for interface parity; this method never
 		#'   computes variance components regardless of its value.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
 			y = as.integer(private$y)
@@ -216,27 +229,6 @@ InferenceOrdinalRidit = define_inference_class(
 		get_ridit_scores = function(){
 			private$shared()
 			private$cached_values$scores
-		},
-		#' @description Computes the asymptotic confidence interval for the
-		#'   oriented ridit treatment effect, using
-		#'   the DeLong asymptotic standard error.
-		#' @param alpha Significance level.
-		#' @return A numeric vector of length 2.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Computes a two-sided Wald p-value for the oriented ridit
-		#'   contrast (i.e. \code{delta = 0} tests the null of no group difference), using
-		#'   the DeLong asymptotic standard error.
-		#' @param delta The null value (centered at 0, so delta=0 means Ridit=0.5).
-		#' @return The p-value.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	private = list(
@@ -261,6 +253,13 @@ InferenceOrdinalRidit = define_inference_class(
 			if (!estimate_only && !is.null(private$cached_values$s_beta_hat_T)) return(invisible(NULL))
 			if (!estimate_only && !is.null(private$cached_values$beta_hat_T) && is.null(private$cached_values$s_beta_hat_T)) {
 				private$cached_values$beta_hat_T = NULL
+			}
+			# v1.0.7-TODO-145 (the Ridit piece of v1.0.7-TODO-109): with every subject
+			# in one category there is no contrast; the kernel returned 0 with NA SE
+			# and is_nonestimable() FALSE. Now NA, flagged, with one warning.
+			if (length(unique(stats::na.omit(as.integer(private$y)))) < 2L) {
+				edi_cache_nonestimable_estimate_and_warn(self, private, "ordinal_single_category")
+				return(invisible(NULL))
 			}
 			res = fast_ridit_analysis_cpp(
 				w = as.integer(private$w),
@@ -299,32 +298,27 @@ InferenceOrdinalRidit = define_inference_class(
 			)
 
 		},
+		bootstrap_sample_indices = function(n, bootstrap_type = NULL){
+			draw = function() private$des_obj_priv_int$draw_bootstrap_indices(bootstrap_type)
+			if (private$is_KK) return(draw())
+			ridit_screened_bootstrap_draw(draw, private$w, private$max_resample_attempts)$draw
+		},
 		compute_fast_bootstrap_distr = function(B, ...){
 			# KK designs use design-aware resampling not available via these args; fall back to R loop.
 			if (private$is_KK) return(NULL)
 			# Simple (non-KK) bootstrap: args = (n, y, dead, w)
 			args = list(...)
-			max_resample_attempts = private$max_resample_attempts
 			n = args[[1]]
 			y = args[[2]]
-			dead = args[[3]]
 			w = args[[4]]
-			# Generate bootstrap indices
-			# compute_ridit_bootstrap_parallel_cpp() takes 1-based rows; a leading -1 marks a failed replicate.
+			draw = function() list(i_b = sample.int(n, n, replace = TRUE))
+			# The native sampler takes 1-based rows and uses -1 for an exhausted draw.
 			indices_mat = matrix(-1L, nrow = n, ncol = B)
-			for (b in 1:B) {
-				attempt = 1
-				repeat {
-					i_b = sample(n, n, replace = TRUE)
-					w_b = w[i_b]
-					if (any(w_b == 1, na.rm = TRUE) && any(w_b == 0, na.rm = TRUE)) {
-						indices_mat[, b] = i_b
-						break
-					}
-					attempt = attempt + 1
-					if (attempt > max_resample_attempts) break
-				}
+			for (b in seq_len(B)) {
+				screened = ridit_screened_bootstrap_draw(draw, w, private$max_resample_attempts)
+				if (screened$usable) indices_mat[, b] = screened$draw$i_b
 			}
+
 			compute_ridit_bootstrap_parallel_cpp(
 				as.integer(w),
 				as.integer(y),
@@ -332,17 +326,43 @@ InferenceOrdinalRidit = define_inference_class(
 				if (identical(private$reference, "treatment")) "control" else private$reference,
 				private$n_cpp_threads(B)
 			)
+		},
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Computes the asymptotic confidence interval for the
+		#   oriented ridit treatment effect, using
+		#   the DeLong asymptotic standard error.
+		# @param alpha Significance level.
+		# @return A numeric vector of length 2.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) assert_open_unit_interval(alpha)
+			private$shared()
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Computes a two-sided Wald p-value for the oriented ridit
+		#   contrast (i.e. \code{delta = 0} tests the null of no group difference), using
+		#   the DeLong asymptotic standard error.
+		# @param delta The null value (centered at 0, so delta=0 means Ridit=0.5).
+		# @return The p-value.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}
 	),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
+			"bootstrap_sample_indices",
 			"supports_reusable_bootstrap_worker", "create_bootstrap_worker_state",
 			"load_bootstrap_sample_into_worker", "compute_bootstrap_worker_estimate"
 		)

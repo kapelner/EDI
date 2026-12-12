@@ -17,23 +17,23 @@ table(X$rep)
 
 colnames(X)
 #rename the inferences
-X[function_run == "compute_bootstrap_confidence_interval", function_run := "ci_bootstrap"]
-X[function_run == "compute_bootstrap_two_sided_pval", function_run := "pval_bootstrap"]
-X[function_run == "compute_rand_confidence_interval", function_run := "ci_rand"]
-X[function_run == "compute_exact_confidence_interval", function_run := "ci_exact"]
-X[function_run == "compute_exact_two_sided_pval_for_treatment_effect", function_run := "pval_exact"]
-X[function_run == "compute_rand_confidence_interval(custom)", function_run := "ci_rand_custom"]
+X[function_run == "compute_ci:bootstrap", function_run := "ci_bootstrap"]
+X[function_run == "compute_pval:bootstrap", function_run := "pval_bootstrap"]
+X[function_run == "compute_ci:randomization", function_run := "ci_rand"]
+X[function_run == "compute_ci:exact", function_run := "ci_exact"]
+X[function_run == "compute_pval:exact", function_run := "pval_exact"]
+X[function_run == "compute_ci:randomization(custom)", function_run := "ci_rand_custom"]
 X[function_run == "compute_mle_confidence_interval", function_run := "ci_asymp"] ####OLD
-X[function_run == "compute_asymp_confidence_interval", function_run := "ci_asymp"]
+X[function_run == "compute_ci:asymp_default", function_run := "ci_asymp"]
 X[function_run == "compute_mle_two_sided_pval_for_treatment_effect", function_run := "pval_asymp"] ####OLD
-X[function_run == "compute_asymp_two_sided_pval", function_run := "pval_asymp"]
-X[function_run == "compute_asymp_log_rank_two_sided_pval_for_treatment_effect", function_run := "pval_asymp"]
+X[function_run == "compute_pval:asymp_default", function_run := "pval_asymp"]
+X[function_run == "compute_pval:asymp:test=log_rank", function_run := "pval_asymp"]
 X[function_run == "compute_estimate", function_run := "est"]
-X[function_run == "compute_rand_two_sided_pval", function_run := "pval_rand"]
-X[function_run == "compute_rand_two_sided_pval(custom)", function_run := "pval_rand_custom"]
-X[function_run == "compute_rand_two_sided_pval(delta=0.5)", function_run := "pval_rand_shift"]
-# v1.0.6-TODO-81/110: incidence-only refusal row (expected status = "error").
-X[function_run == "compute_rand_two_sided_pval(custom)(delta=0.5)", function_run := "pval_rand_custom_shift"]
+X[function_run == "compute_pval:randomization", function_run := "pval_rand"]
+X[function_run == "compute_pval:randomization(custom)", function_run := "pval_rand_custom"]
+X[function_run == "compute_pval:randomization(delta=0.5)", function_run := "pval_rand_shift"]
+# v1.0.6-TODO-42 / v1.0.6-TODO-64: incidence-only refusal row (expected status = "error").
+X[function_run == "compute_pval:randomization(custom)(delta=0.5)", function_run := "pval_rand_custom_shift"]
 table(X$function_run)
 
 #check duration time

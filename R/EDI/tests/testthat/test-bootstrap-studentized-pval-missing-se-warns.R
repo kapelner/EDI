@@ -1,12 +1,12 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-140: the studentized (bootstrap-t) bootstrap p-value returned a silent NA when standard
+# v1.0.6-TODO-93: the studentized (bootstrap-t) bootstrap p-value returned a silent NA when standard
 # errors were missing, while the studentized bootstrap CI warned (edi_procedure_na_warning). Seen on
 # KMDiff and RestrictedMeanDiff with interval censoring, whose fits supply no SE. The p-value now warns
 # with the reason it records; the value (NA) is unchanged. The Bayesian-bootstrap studentized p-value
 # had the same gap and gets the same warning (tested on a forced missing SE, since the interval-censored
-# survival classes refuse the Bayesian bootstrap up front, v1.0.6-TODO-141).
+# survival classes refuse the Bayesian bootstrap up front, v1.0.6-TODO-94).
 
 make_visit_schedule_design = function(){
 	set.seed(7); n = 120
@@ -40,13 +40,13 @@ test_that("studentized bootstrap p-value warns when SEs are missing (KMDiff, Res
 		inf = get(cls)$new(des)
 		set.seed(1)
 		p = expect_one_procedure_na_warning(
-			inf$compute_bootstrap_two_sided_pval(B = 51, type = "studentized", show_progress = FALSE),
+			edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 51, type = "studentized"), control = edi_control(show_progress = FALSE))),
 			"bootstrap p-value"
 		)
 		expect_true(is.na(p))
 		# the percentile p-value on the same data is finite and silent
 		set.seed(1)
-		expect_no_warning(p_perc <- inf$compute_bootstrap_two_sided_pval(B = 51, type = "percentile", show_progress = FALSE))
+		expect_no_warning(p_perc <- inf$compute_pval(procedure = edi_bootstrap(B = 51, type = "percentile"), control = edi_control(show_progress = FALSE)))
 		expect_true(is.finite(p_perc))
 	}
 })
@@ -64,13 +64,13 @@ test_that("studentized Bayesian-bootstrap p-value warns when the original SE is 
 	priv$infer_original_se = function() NA_real_
 	set.seed(1)
 	p = expect_one_procedure_na_warning(
-		inf$compute_bayesian_bootstrap_two_sided_pval(B = 51, type = "studentized", show_progress = FALSE),
+		edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 51, type = "studentized"), control = edi_control(show_progress = FALSE))),
 		"Bayesian bootstrap p-value"
 	)
 	expect_true(is.na(p))
 	set.seed(1)
 	p = expect_one_procedure_na_warning(
-		inf$compute_bootstrap_two_sided_pval(B = 51, type = "studentized", show_progress = FALSE),
+		edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 51, type = "studentized"), control = edi_control(show_progress = FALSE))),
 		"bootstrap p-value"
 	)
 	expect_true(is.na(p))

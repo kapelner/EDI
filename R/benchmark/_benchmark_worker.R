@@ -50,18 +50,18 @@ for (cls in all_classes) {
         inf_c$.__enclos_env__$private$current_bayesian_bootstrap_context = mock_ctx
         inf_w$.__enclos_env__$private$current_bayesian_bootstrap_context = mock_ctx
 
-        t_rc = system.time({ tryCatch(inf_c$compute_rand_two_sided_pval(r = R, show_progress = FALSE), error = function(e) NULL) })[\"elapsed\"]
-        t_rw = system.time({ tryCatch(inf_w$compute_rand_two_sided_pval(r = R, show_progress = FALSE), error = function(e) NULL) })[\"elapsed\"]
-        t_bc = system.time({ tryCatch(inf_c$compute_bootstrap_confidence_interval(B = B, show_progress = FALSE), error = function(e) NULL) })[\"elapsed\"]
-        t_bw = system.time({ tryCatch(inf_w$compute_bootstrap_confidence_interval(B = B, show_progress = FALSE), error = function(e) NULL) })[\"elapsed\"]
+        t_rc = system.time({ tryCatch(inf_c$compute_pval(procedure = edi_randomization(r = R), control = edi_control(show_progress = FALSE)), error = function(e) NULL) })[\"elapsed\"]
+        t_rw = system.time({ tryCatch(inf_w$compute_pval(procedure = edi_randomization(r = R), control = edi_control(show_progress = FALSE)), error = function(e) NULL) })[\"elapsed\"]
+        t_bc = system.time({ tryCatch(inf_c$compute_ci(procedure = edi_bootstrap(B = B), control = edi_control(show_progress = FALSE)), error = function(e) NULL) })[\"elapsed\"]
+        t_bw = system.time({ tryCatch(inf_w$compute_ci(procedure = edi_bootstrap(B = B), control = edi_control(show_progress = FALSE)), error = function(e) NULL) })[\"elapsed\"]
         t_jc = system.time({ tryCatch(for (k in 1:J) { w_jk=rep(1,N); w_jk[k]=0; inf_c$compute_estimate_with_bootstrap_weights(w_jk, TRUE) }, error = function(e) NULL) })[\"elapsed\"]
         t_jw = system.time({ tryCatch(for (k in 1:J) { w_jk=rep(1,N); w_jk[k]=0; inf_w$compute_estimate_with_bootstrap_weights(w_jk, TRUE) }, error = function(e) NULL) })[\"elapsed\"]
         
         t_pc = NA_real_; t_pw = NA_real_
         is_pb_sup = tryCatch(inf_w$.__enclos_env__$private$supports_lik_ratio_param_bootstrap(), error = function(e) FALSE)
         if (isTRUE(is_pb_sup)) {
-            t_pc = system.time({ tryCatch(inf_c$compute_lik_ratio_bootstrap_two_sided_pval(B = PB, show_progress = FALSE), error = function(e) NULL) })[\"elapsed\"]
-            t_pw = system.time({ tryCatch(inf_w$compute_lik_ratio_bootstrap_two_sided_pval(B = PB, show_progress = FALSE), error = function(e) NULL) })[\"elapsed\"]
+            t_pc = system.time({ tryCatch(inf_c$compute_pval(procedure = edi_param_bootstrap(statistic = \"lik_ratio\", B = PB), control = edi_control(show_progress = FALSE)), error = function(e) NULL) })[\"elapsed\"]
+            t_pw = system.time({ tryCatch(inf_w$compute_pval(procedure = edi_param_bootstrap(statistic = \"lik_ratio\", B = PB), control = edi_control(show_progress = FALSE)), error = function(e) NULL) })[\"elapsed\"]
         }
         
         res = data.table(Path = cls_name, Rand_C = t_rc, Rand_W = t_rw, Boot_C = t_bc, Boot_W = t_bw, JK_C = t_jc, JK_W = t_jw, PB_C = t_pc, PB_W = t_pw)

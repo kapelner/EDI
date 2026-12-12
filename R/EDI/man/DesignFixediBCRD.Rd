@@ -65,13 +65,13 @@ Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd,
 }
 \if{html}{\out{<details><summary>+ inherited public methods from DesignFixed</summary>
 <ul>
-  <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-add_all_subject_responses'><code>DesignFixed$add_all_subject_responses()</code></a></li>
   <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-add_all_subjects_to_experiment'><code>DesignFixed$add_all_subjects_to_experiment()</code></a></li>
   <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-assign_w_to_all_subjects'><code>DesignFixed$assign_w_to_all_subjects()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from Design</summary>
 <ul>
+  <li><a href='../../EDI/html/Design.html#method-Design-add_all_subject_responses'><code>Design$add_all_subject_responses()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-add_one_subject_response'><code>Design$add_one_subject_response()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-any_censoring'><code>Design$any_censoring()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-applicable_inference_class_names'><code>Design$applicable_inference_class_names()</code></a></li>
@@ -108,7 +108,6 @@ Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd,
   <li><a href='../../EDI/html/Design.html#method-Design-is_a_bernoulli_capable'><code>Design$is_a_bernoulli_capable()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-is_a_cluster_capable'><code>Design$is_a_cluster_capable()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-is_a_kk_matching_capable'><code>Design$is_a_kk_matching_capable()</code></a></li>
-  <li><a href='../../EDI/html/Design.html#method-Design-is_blocking_design'><code>Design$is_blocking_design()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-is_fixed_sample_size'><code>Design$is_fixed_sample_size()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-is_matching_design'><code>Design$is_matching_design()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-overwrite_all_subject_assignments'><code>Design$overwrite_all_subject_assignments()</code></a></li>
@@ -121,6 +120,20 @@ Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd,
   <li><a href='../../EDI/html/Design.html#method-Design-transform_y'><code>Design$transform_y()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-unavailable_inference_classes_due_to_missing_packages'><code>Design$unavailable_inference_classes_due_to_missing_packages()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-warm_all_subject_data_cache'><code>Design$warm_all_subject_data_cache()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from DesignFixedBlockedCluster</summary>
+<ul>
+  <li><a href='../../EDI/html/DesignFixedBlockedCluster.html#method-DesignFixedBlockedCluster-set_m'><code>DesignFixedBlockedCluster$set_m()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from DesignFixedBlocking</summary>
+<ul>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-add_all_subject_matched_pair_ids'><code>DesignFixedBlocking$add_all_subject_matched_pair_ids()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-get_block_ids'><code>DesignFixedBlocking$get_block_ids()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-is_blocking_design'><code>DesignFixedBlocking$is_blocking_design()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-is_complete_blocking_design'><code>DesignFixedBlocking$is_complete_blocking_design()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-summarize_blocks'><code>DesignFixedBlocking$summarize_blocks()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}

@@ -1,7 +1,7 @@
 # Interim class (documentation demoted to plain comments): only consumed via
 # inference_component_source_parts() below; the composed class is documented on the
 # final define_inference_class() assignment.
-#' @inheritSection InferenceContinOLS Blocking designs
+# @inheritSection InferenceContinOLS Blocking designs
 InferenceOrdinalPropOddsRegr = R6::R6Class("InferenceOrdinalPropOddsRegr",
 	lock_objects = FALSE,
 	inherit = InferenceAsympLikStdModCache,
@@ -82,6 +82,12 @@ InferenceOrdinalPropOddsRegr = R6::R6Class("InferenceOrdinalPropOddsRegr",
 	private = list(
 		best_X_colnames = NULL,
 		get_complexity_tier = function() "heavy",
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-6): the score randomization hook read by
+		# the shared compute_score_rand_pval(). Null fit: the cumulative-logit model on the w-free covariates (the
+		# kernel's fit polished in C++); r_i = d log P(Y_i = y_i) / d eta_i in the reported direction
+		# (ordinal_null_unit_scores_cpp("cumulative")).
+		rand_score_residuals = function() ordinal_rand_score_cached(private, "cumulative|logit",
+			function() ordinal_rand_score_cumulative(private, "logit")),
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
 			ordinal_cumlink_rand_estimate(self, private, estimate_only, fast_ordinal_regression_cpp,
 				warm_start_args = private$get_backend_warm_start_args)
@@ -96,7 +102,7 @@ InferenceOrdinalPropOddsRegr = R6::R6Class("InferenceOrdinalPropOddsRegr",
 			TRUE
 		},
 		# Expected (Fisher) information from ordinal_cumlink_expected_information(),
-		# as in the probit / cauchit / cloglog siblings (v1.0.6-TODO-201).
+		# as in the probit / cauchit / cloglog siblings (v1.0.6-TODO-142).
 		supports_fisher_information = function(){
 			TRUE
 		},
@@ -109,83 +115,52 @@ InferenceOrdinalPropOddsRegr = R6::R6Class("InferenceOrdinalPropOddsRegr",
 				hessian_fn = get_ordinal_regression_hessian_cpp, link = "logit")
 		},
 		generate_mod = function(estimate_only = FALSE){
-			X_full = private$build_design_matrix()
-			attempt = private$fit_with_hardened_qr_column_dropping(implicit_intercept = TRUE, 
-				X_full = X_full,
-				required_cols = 1L,
-				fit_fun = function(X_fit){
-					n_params = ncol(X_fit) + length(sort(unique(private$y))) - 1L
-					ws_args = private$get_backend_warm_start_args(n_params)
-					if (estimate_only) {
-						ws_fisher = ws_args$warm_start_fisher_info
-						res = tryCatch(
-							ordinal_fit_scaled(fast_ordinal_regression_cpp,
-								X_fit, private$y,
-								warm_start_params = ws_args$start_params,
-								warm_start_fisher_info = ws_fisher,
-								smart_cold_start = private$smart_cold_start_default,
-								estimate_only = TRUE
-							),
-							error = function(e) NULL
-						)
-						list(b = res$b, ssq_b_j = NA_real_, params = res$params, observed_information = ws_fisher)
-					} else {
-						res = tryCatch(
-							ordinal_fit_scaled(fast_ordinal_regression_with_var_cpp,
-								X_fit, private$y,
-								warm_start_params = ws_args$start_params,
-								warm_start_fisher_info = ws_args$warm_start_fisher_info,
-								smart_cold_start = private$smart_cold_start_default
-							),
-							error = function(e) NULL
-						)
-						# TODO-107: an explicitly unconverged fit is not reported as the
-						# MLE; retry cold on centered/scaled covariates (maps back exactly).
-						if (!is.null(res) && !is.null(res$converged) && !isTRUE(res$converged)) {
-							res = ordinal_po_refit_centered_scaled(X_fit, private$y, private$smart_cold_start_default)
-						}
-						list(converged = res$converged, b = res$b, ssq_b_j = res$ssq_b_j, params = res$params, neg_loglik = res$neg_loglik, observed_information = res$observed_information)
-					}
-				},
-				fit_ok = function(mod, X_fit, keep){
-					# treatment is b[1] (X's first column is treatment; see
-					# compute_treatment_estimate_during_randomization_inference()'s
-					# comment above) -- this used to gate on b[length(mod$b)],
-					# the last covariate's coefficient instead of treatment's,
-					# whenever design_formula included covariates.
-					if (is.null(mod) || length(mod$b) < 1L || !is.finite(mod$b[1])) return(FALSE)
-					if (!is.null(mod$converged) && !isTRUE(mod$converged)) return(FALSE)
-					if (estimate_only) return(TRUE)
-					is.finite(mod$ssq_b_j) && mod$ssq_b_j > 0
-				}
-			)
-			if (!is.null(attempt$fit)){
-				private$set_fit_warm_start(attempt$fit$params, "params", fisher = attempt$fit$observed_information)
-				private$best_X_colnames = setdiff(colnames(attempt$X), "treatment")
-				if (!estimate_only) {
-					n_alpha = length(attempt$fit$params) - ncol(attempt$X)
-					private$cached_values$likelihood_test_context = list(
-						X = attempt$X,
-						j_treat = as.integer(n_alpha + 1L),
-						full_params = as.numeric(attempt$fit$params),
-						full_neg_loglik = as.numeric(attempt$fit$neg_loglik)
-					)
-				}
-				list(b = c(0, attempt$fit$b[1]), ssq_b_2 = attempt$fit$ssq_b_j)
-			} else {
+			# v1.0.7-TODO-145: with fewer than 2 observed categories there are no
+			# cutpoints to fit and the kernel reported a treatment estimate of 0.
+			# NULL here makes the shared model cache return NA, flag
+			# "ordinal_single_category" and warn once.
+			if (length(unique(stats::na.omit(private$y))) < 2L) {
+				private$cached_values$generate_mod_nonestimable_reason = "ordinal_single_category"
 				private$cached_values$likelihood_test_context = NULL
-				NULL
+				return(NULL)
 			}
+			ordinal_cumlink_generate_mod(self, private, estimate_only, function(X_fit){
+				n_params = ncol(X_fit) + length(sort(unique(private$y))) - 1L
+				ws_args = private$get_backend_warm_start_args(n_params)
+				if (estimate_only) {
+					ws_fisher = ws_args$warm_start_fisher_info
+					res = tryCatch(
+						ordinal_fit_scaled(fast_ordinal_regression_cpp,
+							X_fit, private$y,
+							warm_start_params = ws_args$start_params,
+							warm_start_fisher_info = ws_fisher,
+							smart_cold_start = private$smart_cold_start_default,
+							estimate_only = TRUE
+						),
+						error = function(e) NULL
+					)
+					list(b = res$b, ssq_b_j = NA_real_, params = res$params, observed_information = ws_fisher)
+				} else {
+					res = tryCatch(
+						ordinal_fit_scaled(fast_ordinal_regression_with_var_cpp,
+							X_fit, private$y,
+							warm_start_params = ws_args$start_params,
+							warm_start_fisher_info = ws_args$warm_start_fisher_info,
+							smart_cold_start = private$smart_cold_start_default
+						),
+						error = function(e) NULL
+					)
+					# TODO-107: an explicitly unconverged fit is not reported as the
+					# MLE; retry cold on centered/scaled covariates (maps back exactly).
+					if (!is.null(res) && !is.null(res$converged) && !isTRUE(res$converged)) {
+						res = ordinal_po_refit_centered_scaled(X_fit, private$y, private$smart_cold_start_default)
+					}
+					list(converged = res$converged, b = res$b, ssq_b_j = res$ssq_b_j, params = res$params, neg_loglik = res$neg_loglik, observed_information = res$observed_information)
+				}
+			}, require_convergence = TRUE, cast_context = TRUE)
 		},
 		build_design_matrix = function(){
-			X_cov = private$get_X()
-			if (is.null(X_cov) || ncol(X_cov) == 0) {
-				X = matrix(private$w, ncol = 1L)
-				colnames(X) = "treatment"
-			} else {
-				X = cbind(treatment = private$w, X_cov)
-			}
-			X
+			ordinal_cumlink_design_matrix(private)
 		}
 	)
 )
@@ -218,102 +193,69 @@ OrdinalProportionalOddsLikelihoodSource = inference_component_source_parts(Infer
 #' }
 #' \donttest{
 #' inf$set_seed(1)
-#' inf$compute_lik_ratio_bootstrap_two_sided_pval(delta = 0, B = 9, show_progress = FALSE)
+#' inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = 9))
 #' }
 #' @concept proportional odds
 #' @concept ordinal logistic regression
 #' @concept cumulative logit model
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here the null fit is the cumulative-logit model on the covariates (the kernel's fit,
+#' polished by Newton steps to a stationary point), and \eqn{r_i = (f(z_{i,y_i-1}) -
+#' f(z_{i,y_i})) / \hat P(Y_i = y_i)} with \eqn{z_{ik} = \hat\alpha_k - x_i^\top\hat\gamma}
+#' and \eqn{f} the link density (the derivative of unit \eqn{i}'s log-likelihood in
+#' its linear predictor).
 #' @eval rd_small_sample_section("InferenceOrdinalPropOddsRegr")
-#' @section Constructor:
-#' \code{InferenceOrdinalPropOddsRegr$new(des_obj, model_formula = NULL, verbose = FALSE,
-#' smart_cold_start_default = NULL)}
-#' \describe{
-#'   \item{\code{des_obj}}{A completed \code{Design} object with an ordinal,
-#'     uncensored response.}
-#'   \item{\code{model_formula}}{Optional formula for covariate adjustment. If
-#'     \code{NULL} (default), the formula from the design object is used and its
-#'     pre-computed design matrix is reused. If a formula is provided, a new design
-#'     matrix is constructed from the design's imputed covariates.}
-#'   \item{\code{verbose}}{Whether to print progress messages. Default \code{FALSE}.}
-#'   \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by
-#'     default for the likelihood fit. Explicit starts always override this
-#'     object-level policy. \code{NULL} (default) consults the global cold-start
-#'     dispatch policy.}
-#' }
-#' These are the only arguments. The inherited \code{Inference$new()} entry below
-#' also lists \code{harden} and \code{seed}, but this constructor does not take
-#' them (passing either is an "unused argument" error): the base class's default
-#' \code{harden = TRUE} always applies, and the seed for the resampling methods is
-#' set after construction with \code{$set_seed()}.
 #' @export
-InferenceOrdinalPropOddsRegr = define_inference_class(
-	classname = "InferenceOrdinalPropOddsRegr",
-	inherit = Inference,
-	components = c(
-		"RandomizationCI",
-		"RandomizationBootstrapCI",
-		"BayesianBootstrap",
-		"Jackknife",
-		"ParametricLikelihoodBootstrap",
-		"OrdinalProportionalOddsLikelihood"
-	),
-	public = list(
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
-	),
-	metadata = list(
-		response_types = "ordinal",
-		likelihood_tier = "full"
-	),
-	overrides = list(
-		public = c(
-			"compute_rand_two_sided_pval",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"get_supported_testing_types", "set_testing_type"
-		),
-		private = c(
-			"resolve_jackknife_unit",
-			"jackknife_block_size_gt_one_unsupported",
-			"mark_jackknife_nonestimable_if_block_unsupported",
-			"supports_reusable_bootstrap_worker",
-			"create_bootstrap_worker_state",
-			"load_bootstrap_sample_into_worker",
-			"compute_bootstrap_worker_estimate",
-			"get_supported_testing_types_impl",
-			"supports_bartlett_likelihood_ratio_approx",
-			"get_bartlett_factor_approx",
-			"compute_treatment_estimate_during_randomization_inference",
-			"get_standard_error",
-			"get_degrees_of_freedom",
-			"make_warm_fit_null_wrapper",
-			"compute_likelihood_test_two_sided_pval",
-			"compute_score_two_sided_pval_impl",
-			"compute_gradient_two_sided_pval_impl",
-			"compute_lik_ratio_two_sided_pval_impl",
-			"get_likelihood_test_spec",
-			"supports_likelihood_tests",
-			"supports_fisher_information",
-			"get_complexity_tier",
-			"supports_lik_ratio_param_bootstrap",
-			"simulate_under_lik_null",
-			"generate_mod"
-		)
-	)
+InferenceOrdinalPropOddsRegr = define_ordinal_cumulative_likelihood_class(
+	"InferenceOrdinalPropOddsRegr", "OrdinalProportionalOddsLikelihood", "get_complexity_tier"
 )
 
-
-#' @R6method InferenceOrdinalPropOddsRegr$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
 
 #' @R6method InferenceOrdinalPropOddsRegr$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
 NULL
 
-#' @R6method InferenceOrdinalPropOddsRegr$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
+#' @R6method InferenceOrdinalPropOddsRegr$compute_estimate_with_bootstrap_weights
+#' @description Recomputes the proportional-odds treatment estimate under
+#'   subject/block resampling weights, used by the nonparametric- and
+#'   Bayesian-bootstrap machinery; see
+#'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
+#'   Unlike the surrogate fits of the other ordinal link classes, this refits the
+#'   full weighted proportional-odds likelihood (\code{fast_ordinal_regression_weighted_cpp()}),
+#'   copying each subject's weight onto that subject's rows and warm-starting from
+#'   the previous fit. The treatment coefficient is the first slope coefficient.
+#'   When \code{estimate_only = FALSE} the weighted standard error of that
+#'   coefficient is also stored; if the fit fails or does not converge the
+#'   estimate is \code{NA}.
+#' @param subject_or_block_weights Numeric vector of resampling weights at the
+#'   subject or block level (expanded to one weight per row internally).
+#' @param estimate_only If \code{TRUE}, skip the standard error and compute only the
+#'   weighted point estimate.
+#' @return The weighted treatment coefficient, or \code{NA_real_} on failure.
+NULL
+
+#' @R6method InferenceOrdinalPropOddsRegr$initialize
+#' @description Initialize a proportional-odds inference object for a completed design
+#'   with an ordinal, uncensored response. Does not fit the model; the fit is
+#'   deferred to the first call that needs it (for example \code{compute_estimate()}).
+#' @param des_obj A completed \code{Design} object with an ordinal response.
+#' @param model_formula Optional formula for covariate adjustment. If \code{NULL}
+#'   (default), the formula from the design object is used and its pre-computed
+#'   design matrix is reused. If a formula is provided, a new design matrix is
+#'   constructed from the design's imputed covariates.
+#' @param verbose Whether to print progress messages. Default \code{FALSE}.
+#' @param smart_cold_start_default Whether to use smart cold start values by default
+#'   for the likelihood fit. \code{NULL} (default) consults the global cold-start
+#'   dispatch policy.
+#' @return A new \code{InferenceOrdinalPropOddsRegr} object.
 NULL
 
 # TODO-107: the C++ ordinal solver's convergence test is not scale-aware, so on
@@ -360,11 +302,62 @@ ordinal_center_scale_M = function(plan, n_par, p){
 # linpred_sign = -1 (log p~_k = sum_{j>=k}(alpha_j - x'beta)); the
 # continuation-ratio solvers use linpred_sign = +1 (logit P(continue past j) =
 # alpha_j + x'beta).
+# DECISION-v1.0.7-TODO-148b: the ordinal classes honour set_optimization_alg().
+# ordinal_fit_scaled() takes the algorithm from its `optimization_alg` argument
+# or, when that is not given, from the calling inference object's
+# private$optimization_alg (the R6 method's enclosing environments are searched,
+# never past the package namespace, so a helper called from outside a class uses
+# the kernel default).
+ordinal_caller_optimization_alg = function(env){
+	top = topenv(env)
+	e = env
+	while (!identical(e, top) && !identical(e, emptyenv())) {
+		if (exists("private", envir = e, inherits = FALSE)) {
+			p = get("private", envir = e, inherits = FALSE)
+			if (is.environment(p) && exists("optimization_alg", envir = p, inherits = FALSE)) {
+				alg = get("optimization_alg", envir = p, inherits = FALSE)
+				if (is.character(alg) && length(alg) == 1L && !is.na(alg)) return(alg)
+			}
+			return(NULL)
+		}
+		e = parent.env(e)
+	}
+	NULL
+}
+
+# v1.0.7-TODO-148 / DECISION-v1.0.7-TODO-148a (e): at the kernels' default relative tolerance (1e-6) L-BFGS
+# stopped 1e-5 to 1e-3 short of the MLE (cauchit worst, against ordinal::clm). Ordinal L-BFGS fits now run at
+# tol = 1e-14 with up to 5000 iterations (unless the caller sets tol / maxit): on 80 well-scaled fits that ended
+# within 3.7e-7 of the Newton-Raphson MLE in at most 20 iterations. Only the chosen algorithm runs.
+ORDINAL_LBFGS_TOL = 1e-14
+ORDINAL_LBFGS_MAXIT = 5000L
+
+# Runs one ordinal fit with the chosen algorithm. A Newton-Raphson fit that errors, does not converge or returns
+# non-finite parameters (it is less robust than L-BFGS from a cold start) is redone with L-BFGS, so choosing
+# Newton-Raphson never turns a fit that L-BFGS can do into an NA.
+ordinal_fit_run = function(fit_fun, args, warm_arg){
+	alg = args$optimization_alg
+	is_nr = !is.null(alg) && identical(.normalize_optimizer_algorithm(alg, allow_irls = FALSE, default = "lbfgs"), "newton_raphson")
+	takes = names(formals(fit_fun))
+	lbfgs_args = function(a) {
+		a$optimization_alg = if (is.null(alg)) NULL else "lbfgs"
+		# Every fit_fun used here takes tol / maxit (the cauchit, cloglog and probit *_with_var_cpp kernels gained
+		# them for this); the check keeps a caller-supplied kernel without them working.
+		if ("tol" %in% takes && is.null(a$tol)) a$tol = ORDINAL_LBFGS_TOL
+		if ("maxit" %in% takes && is.null(a$maxit)) a$maxit = ORDINAL_LBFGS_MAXIT
+		a
+	}
+	if (!is_nr) return(do.call(fit_fun, lbfgs_args(args)))
+	res = tryCatch(do.call(fit_fun, args), error = function(e) NULL)
+	if (is.list(res) && isTRUE(res$converged) && !is.null(res$params) && all(is.finite(res$params))) return(res)
+	do.call(fit_fun, lbfgs_args(args))
+}
+
 # Calls `fit_fun` (one of the fast ordinal C++ solvers) on centred/scaled
 # covariates and returns its result in the original parameterization.
 ordinal_fit_scaled = function(fit_fun, X, y, warm_start_params = NULL, warm_start_fisher_info = NULL,
 		fixed_idx = NULL, fixed_values = NULL, force = FALSE, linpred_sign = -1,
-		warm_arg = "warm_start_params", ...){
+		warm_arg = "warm_start_params", optimization_alg = ordinal_caller_optimization_alg(parent.frame()), ...){
 	p = ncol(X)
 	plan = ordinal_center_scale_plan(X, force = force)
 	if (!is.null(plan)) plan$sgn = linpred_sign
@@ -378,7 +371,8 @@ ordinal_fit_scaled = function(fit_fun, X, y, warm_start_params = NULL, warm_star
 		args = list(X, y, warm_start_fisher_info = warm_start_fisher_info,
 			fixed_idx = fixed_idx, fixed_values = fixed_values, ...)
 		args[warm_arg] = list(warm_start_params)
-		return(do.call(fit_fun, args))
+		if (!is.null(optimization_alg)) args$optimization_alg = optimization_alg
+		return(ordinal_fit_run(fit_fun, args, warm_arg))
 	}
 	X_s = sweep(sweep(X, 2L, plan$m, "-"), 2L, plan$sc, "/")
 	ws = NULL
@@ -395,7 +389,8 @@ ordinal_fit_scaled = function(fit_fun, X, y, warm_start_params = NULL, warm_star
 	args = list(X_s, y, warm_start_fisher_info = wf,
 		fixed_idx = fixed_idx, fixed_values = fixed_values, ...)
 	args[warm_arg] = list(ws)
-	res = do.call(fit_fun, args)
+	if (!is.null(optimization_alg)) args$optimization_alg = optimization_alg
+	res = ordinal_fit_run(fit_fun, args, warm_arg)
 	if (is.null(res) || is.null(res$params)) return(res)
 	n_par = length(res$params)
 	n_alpha = n_par - p

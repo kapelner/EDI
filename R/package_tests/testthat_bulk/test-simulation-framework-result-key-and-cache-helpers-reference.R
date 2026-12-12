@@ -20,7 +20,7 @@ sim_fixture <- function() {
 	SimulationFramework$new(
 		response_type = "continuous", design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(asymp_ci = list(), asymp_pval = list(delta = 0)),
+		inference_procedures = "wald", quantities = c("estimate", "pval", "ci"),
 		n = 20L, p = 1L, Nrep_W = 1L, Nrep_Y_w = 1L, betaT = 0,
 		results_filename = tempfile(fileext = ".csv"), continue_from_last_result_row = FALSE,
 		verbose = FALSE, turn_off_asserts_for_speed = FALSE)
@@ -28,19 +28,19 @@ sim_fixture <- function() {
 
 test_that(".result_key_for_values() pipe-joins the 9 fields in the documented order", {
 	priv <- sim_fixture()$.__enclos_env__$private
-	key <- priv$.result_key_for_values("continuous", "linear", 20, 1, 0, 1, "designA", "infB", "asymp_ci")
-	expect_identical(key, "continuous|linear|20|1|0|1|designA|infB|asymp_ci")
+	key <- priv$.result_key_for_values("continuous", "linear", 20, 1, 0, 1, "designA", "infB", "wald_ci")
+	expect_identical(key, "continuous|linear|20|1|0|1|designA|infB|wald_ci")
 })
 
 test_that(".result_key_from_row() produces the identical key to .result_key_for_values() on the same values, and errors on a non-list input", {
 	priv <- sim_fixture()$.__enclos_env__$private
 	row <- list(
 		response_type = "continuous", cond_exp_func_model = "linear", n = 20, p = 1, betaT = 0,
-		rep = 1, design = "designA", inference = "infB", inference_type = "asymp_ci"
+		rep = 1, design = "designA", inference_class = "infB", request = "wald", quantity = "ci"
 	)
 	expect_identical(
 		priv$.result_key_from_row(row),
-		priv$.result_key_for_values("continuous", "linear", 20, 1, 0, 1, "designA", "infB", "asymp_ci")
+		priv$.result_key_for_values("continuous", "linear", 20, 1, 0, 1, "designA", "infB", "wald_ci")
 	)
 	expect_error(
 		priv$.result_key_from_row("not a list"),

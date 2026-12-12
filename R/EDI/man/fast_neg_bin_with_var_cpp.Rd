@@ -61,7 +61,13 @@ A list with components \code{b} (\eqn{\hat\beta}),
   information block passed the invertibility check),
   \code{hess_fisher_info_matrix} (the working-weights curvature matrix
   \code{vcov} was inverted from), and \code{vcov} (the full
-  \code{(p + 1) x (p + 1)} parameter variance-covariance matrix).
+  \code{(p + 1) x (p + 1)} parameter variance-covariance matrix). Unless
+  \code{estimate_only}, the list ends with \code{sandwich_parts}: per-unit
+  \code{scores} in \eqn{(\beta, \log\theta)} and \code{bread} (= the free block of
+  \code{vcov}) over \code{param_idx}, for the full M-estimator sandwich, plus the
+  \eqn{\theta}-fixed \eqn{\beta}-block pieces \code{Xw}, \code{working_weights}
+  (\eqn{\mu/(1 + \mu/\theta)}), \code{resid_whitened}, \code{XtWX_beta} and
+  \code{bread_beta}.
 }
 \description{
 Fits the same mean/dispersion-parameterized negative-binomial regression as

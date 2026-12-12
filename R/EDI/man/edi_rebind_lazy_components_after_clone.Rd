@@ -20,7 +20,7 @@ attribute-only markers are not missed. See the implementation comment
 below for the full mechanism.}
 }
 \description{
-Since 2026-10-22 (v1.0.5-TODO-125) this is a no-op for methods already
+Since 2026-10-22 this is a no-op for methods already
 bound to one of the clone's own enclosing environments (kept for one
 release), and only repoints the remaining ones as described below:
 \code{install_lazy_inference_component()} now closes each installed

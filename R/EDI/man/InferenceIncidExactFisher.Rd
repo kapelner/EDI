@@ -3,11 +3,6 @@
 \name{InferenceIncidExactFisher}
 \alias{InferenceIncidExactFisher}
 \title{Exact Fisher (Conditional Hypergeometric) Incidence Inference}
-\value{
-A new \code{InferenceIncidExactFisher} object.
-
-The treatment estimate.
-}
 \description{
 Performs exact conditional inference for binary (incidence) outcomes via
 Fisher's exact test on one or more 2x2 (treated/control by case/noncase)
@@ -30,17 +25,6 @@ ratio 0) — a non-zero null shift is rejected with an error. Strata with no
 treated or no control subjects are dropped before analysis; if no
 informative strata remain, this errors rather than returning a degenerate
 result.
-
-Initialize exact Fisher inference for incidence outcomes.
-  Requires an uncensored incidence response and an iBCRD, blocking, or
-  KK matching design (other designs are refused); the design's structure
-  (iBCRD, blocked, or matched) determines the stratification used at
-  estimation time (see class documentation).
-
-Computes the log of the (conditional MLE, or common-odds-ratio
-  if stratified) odds ratio from \code{\link[stats]{fisher.test}} or
-  \code{\link[stats]{mantelhaen.test}} (see class documentation for which
-  applies and why).
 }
 \details{
 When an arm has no events (or only events), or the stratified table is otherwise
@@ -62,6 +46,17 @@ under References.
 
 \tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
 \code{exact} \tab finite sample \tab exact \tab events \tab regular \tab theory \tab [LehmannRomano2005]}
+
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 replicates per cell. Each entry is the median (and range) over the 28 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceIncidExactFisher")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{exact} \tab 0.034 (0.018 to 0.044) \tab 0.049 (0.040 to 0.053) \tab 0.978 (0.961 to 0.987) \tab 0.954 (0.951 to 0.963)}
 }
 
 \examples{
@@ -71,7 +66,7 @@ des$assign_w_to_all_subjects()
 des$add_all_subject_responses(rbinom(20, 1, 0.5))
 inf = InferenceIncidExactFisher$new(des)
 inf$compute_estimate()
-inf$compute_exact_two_sided_pval_for_treatment_effect()
+inf$compute_pval(procedure = edi_exact())
 }
 \references{
 Fisher, R. A. (1935). "The Logic of Inductive Inference."
@@ -91,8 +86,6 @@ Fisher, R. A. (1935). "The Logic of Inductive Inference."
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-InferenceIncidExactFisher-compute_exact_confidence_interval}{\code{InferenceIncidExactFisher$compute_exact_confidence_interval()}}
-    \item \href{#method-InferenceIncidExactFisher-compute_exact_two_sided_pval_for_treatment_effect}{\code{InferenceIncidExactFisher$compute_exact_two_sided_pval_for_treatment_effect()}}
     \item \href{#method-InferenceIncidExactFisher-initialize}{\code{InferenceIncidExactFisher$new()}}
     \item \href{#method-InferenceIncidExactFisher-compute_estimate}{\code{InferenceIncidExactFisher$compute_estimate()}}
     \item \href{#method-InferenceIncidExactFisher-clone}{\code{InferenceIncidExactFisher$clone()}}
@@ -100,15 +93,17 @@ Fisher, R. A. (1935). "The Logic of Inductive Inference."
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -116,88 +111,32 @@ Fisher, R. A. (1935). "The Logic of Inductive Inference."
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from InferenceIncidExactBinomial</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceIncidExactBinomial.html#method-InferenceIncidExactBinomial-compute_estimate_with_bootstrap_weights'><code>InferenceIncidExactBinomial$compute_estimate_with_bootstrap_weights()</code></a></li>
+</ul>
 </details>}}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidExactFisher-compute_exact_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidExactFisher-compute_exact_confidence_interval}{}}}
-\subsection{\code{InferenceIncidExactFisher$compute_exact_confidence_interval()}}{
-  Exact confidence interval for the log odds ratio: the log of the
-  exact conditional interval from \code{\link[stats]{fisher.test}} (one table) or
-  \code{\link[stats]{mantelhaen.test}} with \code{exact = TRUE} (several strata).
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidExactFisher$compute_exact_confidence_interval(
-  alpha = 0.05,
-  pval_epsilon = 0.005,
-  type = NULL,
-  args_for_type = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level; the interval has level \code{1 - alpha}.}
-      \item{\code{pval_epsilon}}{Accepted for interface compatibility and ignored: the
-interval is taken from \code{stats} directly, with no test inversion by
-bisection, so any value gives the same interval.}
-      \item{\code{type}}{Exact inference type; only \code{"Fisher"} (the default) is accepted.}
-      \item{\code{args_for_type}}{Optional list keyed by type; \code{list(Fisher = list())} is
-the only valid form and has no settings.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A length-2 numeric vector of lower and upper bounds (one bound can be
-  infinite when the table is separated).
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidExactFisher-compute_exact_two_sided_pval_for_treatment_effect"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidExactFisher-compute_exact_two_sided_pval_for_treatment_effect}{}}}
-\subsection{\code{InferenceIncidExactFisher$compute_exact_two_sided_pval_for_treatment_effect()}}{
-  Exact two-sided Fisher (one table) or exact conditional
-  Mantel-Haenszel (several strata) p-value for \eqn{H_0:} log odds ratio
-  \eqn{= \delta}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidExactFisher$compute_exact_two_sided_pval_for_treatment_effect(
-  delta = 0,
-  type = NULL,
-  args_for_type = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null log odds ratio. Default \code{0}. A stratified design (blocks
-or matched pairs) supports only \code{delta = 0}; another value is an error.}
-      \item{\code{type}}{Exact inference type; only \code{"Fisher"} (the default) is accepted.}
-      \item{\code{args_for_type}}{Optional list keyed by type; \code{list(Fisher = list())} is
-the only valid form and has no settings.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A two-sided p-value.
-  }
-}
-
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidExactFisher-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidExactFisher-initialize}{}}}
 \subsection{\code{InferenceIncidExactFisher$new()}}{
+  Initialize exact Fisher inference for incidence outcomes.
+  Requires an uncensored incidence response and an iBCRD, blocking, or
+  KK matching design (other designs are refused); the design's structure
+  (iBCRD, blocked, or matched) determines the stratification used at
+  estimation time (see class documentation).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidExactFisher$new(
@@ -221,12 +160,19 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new \code{InferenceIncidExactFisher} object.
+  }
 }
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidExactFisher-compute_estimate"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidExactFisher-compute_estimate}{}}}
 \subsection{\code{InferenceIncidExactFisher$compute_estimate()}}{
+  Computes the log of the (conditional MLE, or common-odds-ratio
+  if stratified) odds ratio from \code{\link[stats]{fisher.test}} or
+  \code{\link[stats]{mantelhaen.test}} (see class documentation for which
+  applies and why).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidExactFisher$compute_estimate(estimate_only = FALSE)}
@@ -239,6 +185,12 @@ design's imputed covariates.}
 always cheap to compute; there is no separate variance step to skip).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The log of the conditional maximum-likelihood odds ratio (the Mantel-Haenszel common
+  odds ratio for stratified designs), a numeric scalar. It is \code{NA_real_}, with a
+  warning, when that estimate is infinite (a separated table); the exact p-value and
+  confidence interval remain available.
   }
 }
 

@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-106 (audit of checkmate defaults beyond any.missing): the alpha,
+# v1.0.6-TODO-60 (audit of checkmate defaults beyond any.missing): the alpha,
 # delta, pval_epsilon, tau and acc asserts had no len = 1, so a length-2 alpha
 # gave a four-number "interval" and a length-2 delta a vector of p-values, and
 # delta had no finite = TRUE, so delta = Inf returned p = 0. The alpha upper bound
@@ -12,7 +12,7 @@ library(EDI)
 # a returned value.
 #
 # Same exclusions as that file: the classes' own overrides with no argument
-# check at all (v1.0.6-TODO-105) and the pairs in nsnf_unguarded below.
+# check at all (v1.0.7-TODO-45) and the pairs in nsnf_unguarded below.
 
 nsnf_fixtures = local({
 	cache = NULL
@@ -52,7 +52,7 @@ nsnf_build = function(cn) {
 }
 
 nsnf_call = function(inf, method, arg, value) {
-	f = inf[[method]]
+	f = edi_test_removed_method(inf, method)
 	fm = names(formals(f))
 	args = stats::setNames(list(value), arg)
 	if ("B" %in% fm) args$B = 11L
@@ -82,10 +82,10 @@ nsnf_shared_method_regex = paste0(
 	"asymp_log_rank_two_sided_pval_for_treatment_effect)(_generic)?$"
 )
 
-# Same as na_arg_unguarded in test-inference-args-reject-na.R (v1.0.6-TODO-105), plus
+# Same as na_arg_unguarded in test-inference-args-reject-na.R (v1.0.7-TODO-45), plus
 # InferenceIncidKKCondLogitOneLik's compute_rand_two_sided_pval override, which returns NA
 # before reaching the shared argument check when the fitted estimate is not finite (as on
-# this fixture); also v1.0.6-TODO-105.
+# this fixture); also v1.0.7-TODO-45.
 nsnf_unguarded = c(
 	"InferenceIncidKKCondLogitOneLik:compute_rand_two_sided_pval",
 	"InferenceIncidGCompRiskRatio:compute_subsampling_confidence_interval",
@@ -105,7 +105,9 @@ nsnf_bad_values = list(
 	delta = list(inf = Inf, neg_inf = -Inf, two = c(0, 1)),
 	pval_epsilon = list(two = c(0.005, 0.01))
 )
-nsnf_expected_msg = "Must have length 1|Must be finite|Element 1 is not <="
+# alpha = 1: checkmate's "Element 1 is not <=", or the clearer message of the shared
+# assert_open_unit_interval() ("alpha must be strictly between 0 and 1 (got 1).") where a method uses it.
+nsnf_expected_msg = "Must have length 1|Must be finite|Element 1 is not <=|must be strictly between 0 and 1"
 nsnf_unsupported_msg = "not (supported|implemented)|does not support|Use Zhang"
 
 test_that("shared resampling / exact / likelihood-ratio entry points reject length-2 and infinite alpha, delta and pval_epsilon", {
@@ -114,18 +116,18 @@ test_that("shared resampling / exact / likelihood-ratio entry points reject leng
 	skipped = character()
 	for (cn in nsnf_inference_classes()) {
 		inf = nsnf_build(cn)
-		# v1.0.6-TODO-181: a Suggests package the class needs is not installed
+		# v1.0.6-TODO-127: a Suggests package the class needs is not installed
 		if (is.null(inf) && length(pk <- inference_fixture_missing_packages(cn, nsnf_fixtures()))) {
 			skipped[cn] = paste(pk, collapse = ", ")
 			next
 		}
 		expect_false(is.null(inf), info = paste(cn, "has no fixture"))
 		if (is.null(inf)) next
-		meths = grep(nsnf_shared_method_regex, names(inf), value = TRUE)
+		meths = grep(nsnf_shared_method_regex, edi_test_procedure_method_names(inf), value = TRUE)
 		for (m in meths) {
 			if (paste0(cn, ":", m) %in% nsnf_unguarded) next
-			if (!is.function(inf[[m]])) next
-			for (a in intersect(names(nsnf_bad_values), names(formals(inf[[m]])))) {
+			if (!is.function(edi_test_removed_method(inf, m))) next
+			for (a in intersect(names(nsnf_bad_values), names(formals(edi_test_removed_method(inf, m))))) {
 				for (vn in names(nsnf_bad_values[[a]])) {
 					res = nsnf_call(inf, m, a, nsnf_bad_values[[a]][[vn]])
 					label = paste0(cn, "$", m, "(", a, " = ", vn, ")")
@@ -162,7 +164,7 @@ test_that("classes whose own asymptotic methods assert alpha and delta reject le
 		res = nsnf_call(inf, "compute_asymp_confidence_interval", "alpha", c(0.05, 0.1))
 		expect_match(res$msg, "Must have length 1", info = paste(cn, "alpha"))
 		res = nsnf_call(inf, "compute_asymp_confidence_interval", "alpha", 1)
-		expect_match(res$msg, "not <=", info = paste(cn, "alpha = 1"))
+		expect_match(res$msg, "not <=|must be strictly between 0 and 1", info = paste(cn, "alpha = 1"))
 		res = nsnf_call(inf, "compute_asymp_two_sided_pval", "delta", Inf)
 		expect_match(res$msg, "Must be finite", info = paste(cn, "delta = Inf"))
 		res = nsnf_call(inf, "compute_asymp_two_sided_pval", "delta", c(0, 1))
@@ -170,8 +172,8 @@ test_that("classes whose own asymptotic methods assert alpha and delta reject le
 	}
 	# a valid scalar still works
 	inf = nsnf_build("InferenceAllSimpleMeanDiffPooledVar")
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval(delta = 0.25)))
-	expect_length(inf$compute_asymp_confidence_interval(alpha = 0.1), 2L)
+	expect_true(is.finite(inf$compute_pval(delta = 0.25, procedure = "auto")))
+	expect_length(inf$compute_ci(alpha = 0.1, procedure = "auto"), 2L)
 	skip_inference_fixtures_missing_packages(skipped)
 })
 
@@ -181,16 +183,16 @@ test_that("tau, acc and root_tolerance reject length-2 or infinite values", {
 	expect_error(InferencePropQuantileRegr$new(fx$bern_proportion, tau = c(0.25, 0.75), verbose = FALSE), "Must have length 1")
 	expect_error(InferenceContinKKRobustRegrOneLik$new(fx$match_continuous, acc = c(1e-6, 1e-4), verbose = FALSE), "Must have length 1")
 	pois = InferenceCountPoisson$new(fx$bern_count, verbose = FALSE)
-	expect_error(pois$compute_lik_ratio_bootstrap_confidence_interval(B = 39L, root_tolerance = Inf), "Must be finite")
-	expect_error(pois$compute_lik_ratio_bootstrap_confidence_interval(B = 39L, root_tolerance = c(0.1, 0.2)), "Must have length 1")
+	expect_error(pois$compute_ci(procedure = edi_param_bootstrap(B = 39L), control = edi_control(numerics = edi_numerics(root_tolerance = Inf))), "Must be finite")
+	expect_error(pois$compute_ci(procedure = edi_param_bootstrap(B = 39L), control = edi_control(numerics = edi_numerics(root_tolerance = c(0.1, 0.2)))), "Must have length 1")
 })
 
 test_that("randomization show_progress and na.rm must be a single TRUE/FALSE", {
 	fx = nsnf_fixtures()
 	inf = InferenceAllSimpleMeanDiffPooledVar$new(fx$bern_continuous, verbose = FALSE)
-	expect_error(inf$compute_rand_two_sided_pval(r = 11L, na.rm = NA, show_progress = FALSE), "na.rm")
-	expect_error(inf$compute_rand_two_sided_pval(r = 11L, na.rm = c(TRUE, FALSE), show_progress = FALSE), "na.rm")
-	expect_error(inf$compute_rand_confidence_interval(r = 11L, show_progress = NA), "show_progress")
+	expect_error(inf$compute_pval(procedure = edi_randomization(r = 11L), control = edi_control(na.rm = NA, show_progress = FALSE)), "na.rm")
+	expect_error(inf$compute_pval(procedure = edi_randomization(r = 11L), control = edi_control(na.rm = c(TRUE, FALSE), show_progress = FALSE)), "na.rm")
+	expect_error(inf$compute_ci(procedure = edi_randomization(r = 11L), control = edi_control(show_progress = NA)), "show_progress")
 })
 
 test_that("InferenceRandCustom rejects a statistic that cannot take (y, w, dead)", {

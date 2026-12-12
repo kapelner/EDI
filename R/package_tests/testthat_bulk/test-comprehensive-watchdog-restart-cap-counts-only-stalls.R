@@ -44,3 +44,38 @@ test_that("a call that keeps dying after its outcome was recorded gives up after
 	dir = withr::local_tempdir()
 	expect_identical(run_watchdog(fake_worker(dir, "call-1", stall = TRUE)), 1L)
 })
+
+test_that("relaunches record each new timeout and error once, with earlier-session failures retryable", {
+	skip_if_not_installed("processx")
+	dir = withr::local_tempdir()
+	results = file.path(dir, "results.csv")
+	writeLines(c("id,status,error_message", "old,error,prior session"), results)
+	script = file.path(dir, "worker.R")
+	paths = c(watchdog = test_path("..", "comprehensive_tests_watchdog.R"),
+		classification = test_path("..", "comprehensive_result_cache_classification.R"))
+	writeLines(c(
+		paste0("source(", deparse(normalizePath(paths[["watchdog"]])), ")"),
+		paste0("source(", deparse(normalizePath(paths[["classification"]])), ")"),
+		paste0("results = ", deparse(results)),
+		"marker = Sys.getenv('COMPREHENSIVE_WATCHDOG_MARKER')",
+		"rows = read.csv(results)",
+		"initial = comprehensive_watchdog_initial_result_rows(marker, nrow(rows))",
+		"completed = rows$id[classify_comprehensive_existing_result_rows(rows, initial)$completed_rows]",
+		"outcomes = comprehensive_watchdog_read_outcomes(marker)",
+		"for (k in c('error', 'call-1', 'old', 'call-2', 'call-3')) {",
+		"  if (k %in% completed) next",
+		"  if (k %in% c('error', 'old')) {",
+		"    cat(paste(k, 'error', 'this session', sep = ','), '\\n', sep = '', file = results, append = TRUE)",
+		"  } else if (!is.null(outcomes[[k]])) {",
+		"    cat(paste(k, 'ok', 'Skipped due to timeout after 1 seconds', sep = ','), '\\n', sep = '', file = results, append = TRUE)",
+		"  } else {",
+		"    saveRDS(list(pid = Sys.getpid(), key = k, label = k, start_epoch = as.numeric(Sys.time())), marker)",
+		"    Sys.sleep(60)",
+		"  }",
+		"}"
+	), script)
+	expect_identical(run_watchdog(script), 0L)
+	rows = utils::read.csv(results)
+	expect_identical(rows$id[-1L], c("error", "call-1", "old", "call-2", "call-3"))
+	expect_identical(rows$status[-1L], c("error", "ok", "error", "ok", "ok"))
+})

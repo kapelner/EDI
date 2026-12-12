@@ -163,17 +163,17 @@ test_that("OLS randomization p-values and CIs agree with the reused-worker fallb
 	}
 
 	pair <- make_pair(71L)
-	p_fast <- pair$fast$compute_rand_two_sided_pval(r = 71L, delta = 0.15, show_progress = FALSE)
-	p_slow <- pair$slow$compute_rand_two_sided_pval(r = 71L, delta = 0.15, show_progress = FALSE)
+	p_fast <- edi_result_strip(pair$fast$compute_pval(delta = 0.15, procedure = edi_randomization(r = 71L), control = edi_control(show_progress = FALSE)))
+	p_slow <- edi_result_strip(pair$slow$compute_pval(delta = 0.15, procedure = edi_randomization(r = 71L), control = edi_control(show_progress = FALSE)))
 	expect_equal(p_fast, p_slow, tolerance = 1e-10)
 
 	pair <- make_pair(99L)
 	control <- list(mc_enable = FALSE, high_precision_confirm = FALSE, seed = "none")
-	ci_fast <- pair$fast$compute_rand_confidence_interval(
+	ci_fast <- edi_test_removed_method(pair$fast, "compute_rand_confidence_interval")(
 		alpha = 0.2, r = 99L, pval_epsilon = 0.02, show_progress = FALSE,
 		ci_search_control = control
 	)
-	ci_slow <- pair$slow$compute_rand_confidence_interval(
+	ci_slow <- edi_test_removed_method(pair$slow, "compute_rand_confidence_interval")(
 		alpha = 0.2, r = 99L, pval_epsilon = 0.02, show_progress = FALSE,
 		ci_search_control = control
 	)

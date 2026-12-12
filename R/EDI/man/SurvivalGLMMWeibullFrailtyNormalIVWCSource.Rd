@@ -8,19 +8,7 @@
 SurvivalGLMMWeibullFrailtyNormalIVWCSource
 }
 \description{
-Initialize KK Weibull-frailty IVWC survival inference and
-  prepare matched/reservoir parametric survival components used by
-  \code{\link[EDI:InferenceSurvivalGLMMWeibullFrailtyNormalIVWC]{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC}}.
-
-Returns the model-specific log-time-ratio treatment estimate; see
-  \code{\link[EDI:Inference]{Inference}}.
-
-Uses the shared asymptotic confidence-interval contract; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-
-Compute the Weibull-frailty asymptotic p-value for the
-  treatment effect using the fitted parametric survival likelihood. See
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+Abstract class for Weibull Frailty / Standard Weibull Compound Inference
 }
 \details{
 This class implements a compound estimator for KK matching-on-the-fly designs with

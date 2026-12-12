@@ -19,7 +19,7 @@ fx <- function() {
 	des$add_all_subject_responses(y)
 	inf <- InferenceCountPoisson$new(des, verbose = FALSE)
 	inf$num_cores <- 1L
-	inf$set_estimand("conditional")
+	edi_test_set_estimand(inf, "conditional")
 	list(inf = inf, p = inf$.__enclos_env__$private, y = y, w = w, x = X$x)
 }
 stub <- function(p, name, fn) { unlockBinding(name, p); p[[name]] <- fn }
@@ -76,17 +76,16 @@ test_that("end to end, the public Wald p-value and CI are the glm Wald result wi
 	s <- summary(g1)$coefficients[2, ]
 	glm_p <- unname(s[4])
 	glm_ci <- unname(s[1] + c(-1, 1) * qnorm(0.975) * s[2])
-	f$inf$set_testing_type("wald")
-	jp <- f$inf$compute_jackknife_wald_two_sided_pval(delta = 0)
-	jci <- as.numeric(f$inf$compute_jackknife_wald_confidence_interval(alpha = 0.05))
-	expect_equal(f$inf$compute_asymp_two_sided_pval(0), max(glm_p, jp), tolerance = 1e-4)
-	expect_equal(unname(f$inf$compute_asymp_confidence_interval(0.05)), c(min(glm_ci[1], jci[1]), max(glm_ci[2], jci[2])), tolerance = 1e-4)
+	jp <- f$inf$compute_pval(delta = 0, procedure = edi_wald(se = edi_jackknife()))
+	jci <- as.numeric(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = edi_jackknife())))
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald())), max(glm_p, jp), tolerance = 1e-4)
+	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald()))), c(min(glm_ci[1], jci[1]), max(glm_ci[2], jci[2])), tolerance = 1e-4)
 	# The conservative result is never narrower than plain glm inference.
-	expect_gte(f$inf$compute_asymp_two_sided_pval(0), glm_p - 1e-6)
+	expect_gte(f$inf$compute_pval(delta = 0, procedure = edi_wald()), glm_p - 1e-6)
 })
 
 test_that("Bartlett likelihood-ratio entry points are model-only; the design-conservative type combines them", {
-	# v1.0.6-TODO-380 (owner, 2026-11-21): lik_ratio_bartlett_approx (and the best-available pair)
+	# v1.0.6-TODO-225 (owner, 2026-11-21): lik_ratio_bartlett_approx (and the best-available pair)
 	# used to return the design-conservative combination; that is now the separate testing type
 	# "lik_ratio_bartlett_approx_design_conservative".
 	f <- fx()
@@ -97,23 +96,21 @@ test_that("Bartlett likelihood-ratio entry points are model-only; the design-con
 	stub(f$p, "compute_lik_ratio_bartlett_two_sided_pval_impl", function(delta, B = 99, B_missing = TRUE) 0.09)
 	stub(f$p, "compute_lik_ratio_bartlett_confidence_interval_impl", function(alpha, B = 99, B_missing = TRUE) c(-0.1, 0.5))
 
-	expect_equal(f$inf$compute_lik_ratio_bartlett_approx_two_sided_pval(delta = 0.2, B = 7), 0.04)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.2, procedure = edi_asymp(test = "lik_ratio_bartlett_approx", B = 7))), 0.04)
 	expect_equal(
-		unname(f$inf$compute_lik_ratio_bartlett_approx_confidence_interval(alpha = 0.1, B = 7)),
+		unname(edi_result_strip(f$inf$compute_ci(alpha = 0.1, procedure = edi_asymp(test = "lik_ratio_bartlett_approx", B = 7)))),
 		c(-0.2, 0.4)
 	)
-	expect_equal(f$inf$compute_lik_ratio_bartlett_two_sided_pval(delta = 0.2, B = 7), 0.09)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.2, procedure = edi_asymp(test = "lik_ratio_bartlett", B = 7))), 0.09)
 	expect_equal(
-		unname(f$inf$compute_lik_ratio_bartlett_confidence_interval(alpha = 0.1, B = 7)),
+		unname(edi_result_strip(f$inf$compute_ci(alpha = 0.1, procedure = edi_asymp(test = "lik_ratio_bartlett", B = 7)))),
 		c(-0.1, 0.5)
 	)
 
-	f$inf$set_testing_type("lik_ratio_bartlett_approx")
-	expect_equal(f$inf$compute_asymp_two_sided_pval(0.2), 0.04)
-	expect_equal(unname(f$inf$compute_asymp_confidence_interval(0.1)), c(-0.2, 0.4))
-	f$inf$set_testing_type("lik_ratio_bartlett_approx_design_conservative")
-	expect_equal(f$inf$compute_asymp_two_sided_pval(0.2), 0.31)
-	expect_equal(unname(f$inf$compute_asymp_confidence_interval(0.1)), c(-0.7, 0.8))
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.2, procedure = edi_asymp(test = "lik_ratio_bartlett_approx"))), 0.04)
+	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.1, procedure = edi_asymp(test = "lik_ratio_bartlett_approx")))), c(-0.2, 0.4))
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.2, procedure = edi_asymp(test = "lik_ratio_bartlett_approx_design_conservative"))), 0.31)
+	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.1, procedure = edi_asymp(test = "lik_ratio_bartlett_approx_design_conservative")))), c(-0.7, 0.8))
 })
 
 # docs-claims audit, finding docs-claims-dccc6a08a: the max / union rule also applies to the score, likelihood-ratio,
@@ -131,17 +128,15 @@ test_that("score, LR, gradient and LR-bootstrap entry points use the same design
 	stub(f$p, "param_boot_compute_lik_ratio_bootstrap_two_sided_pval", function(...) 0.6)
 	stub(f$p, "param_boot_compute_lik_ratio_bootstrap_confidence_interval", function(...) c(-0.3, 1.1))
 
-	expect_equal(f$inf$compute_score_two_sided_pval(delta = 0.1), 0.31)
-	expect_equal(unname(f$inf$compute_score_confidence_interval(alpha = 0.1)), c(-0.7, 0.9))
-	expect_equal(f$inf$compute_lik_ratio_two_sided_pval(delta = 0.1), 0.45)
-	expect_equal(unname(f$inf$compute_lik_ratio_confidence_interval(alpha = 0.1)), c(-0.9, 0.8))
-	expect_equal(f$inf$compute_gradient_two_sided_pval(delta = 0.1), 0.31)
-	expect_equal(unname(f$inf$compute_gradient_confidence_interval(alpha = 0.1)), c(-0.7, 0.8))
-	expect_equal(f$inf$compute_lik_ratio_bootstrap_two_sided_pval(delta = 0.1, B = 19), 0.6)
-	expect_equal(unname(f$inf$compute_lik_ratio_bootstrap_confidence_interval(alpha = 0.1, B = 19)), c(-0.7, 1.1))
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.1, procedure = edi_asymp(test = "score"))), 0.31)
+	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.1, procedure = edi_asymp(test = "score")))), c(-0.7, 0.9))
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.1, procedure = edi_asymp(test = "lik_ratio"))), 0.45)
+	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.1, procedure = edi_asymp(test = "lik_ratio")))), c(-0.9, 0.8))
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.1, procedure = edi_asymp(test = "gradient"))), 0.31)
+	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.1, procedure = edi_asymp(test = "gradient")))), c(-0.7, 0.8))
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.1, procedure = edi_param_bootstrap(B = 19))), 0.6)
+	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.1, procedure = edi_param_bootstrap(B = 19)))), c(-0.7, 1.1))
 	# the asymp dispatchers route through the same rule for each testing type
-	f$inf$set_testing_type("score")
-	expect_equal(f$inf$compute_asymp_two_sided_pval(0.1), 0.31)
-	f$inf$set_testing_type("gradient")
-	expect_equal(unname(f$inf$compute_asymp_confidence_interval(0.1)), c(-0.7, 0.8))
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.1, procedure = edi_asymp(test = "score"))), 0.31)
+	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.1, procedure = edi_asymp(test = "gradient")))), c(-0.7, 0.8))
 })

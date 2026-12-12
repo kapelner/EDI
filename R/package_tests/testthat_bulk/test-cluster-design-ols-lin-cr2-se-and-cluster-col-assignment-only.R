@@ -1,3 +1,5 @@
+# The R helper cluster_robust_cr2_variance() was ported to C++ as cluster_robust_cr2_variance_cpp() (same
+# arguments and NULL-when-not-estimable contract; hc_sandwich_standard_errors_all_classes.md TODO-13, fc14c6d9).
 library(testthat)
 library(EDI)
 
@@ -81,7 +83,7 @@ test_that("Satterthwaite df matches clubSandwich on cluster_trial-like data", {
 	d = make_cluster_des(seed = 5L)
 	Xm = cbind(1, d$w, d$X$pretest)
 	b = solve(crossprod(Xm), crossprod(Xm, d$y))
-	cr = EDI:::cluster_robust_cr2_variance(Xm, d$y, as.numeric(b), d$cl, 2L)
+	cr = EDI:::cluster_robust_cr2_variance_cpp(Xm, d$y, as.numeric(b), d$cl, 2L)
 	m = lm(d$y ~ d$w + d$X$pretest)
 	ct = clubSandwich::coef_test(m, vcov = "CR2", cluster = d$cl, test = "Satterthwaite")
 	expect_equal(sqrt(cr$ssq), ct$SE[2], tolerance = 1e-6)
@@ -90,7 +92,7 @@ test_that("Satterthwaite df matches clubSandwich on cluster_trial-like data", {
 
 test_that("G-1 fallback when fewer than 3 clusters (NULL) and user formula with cluster col warns", {
 	Xm = cbind(1, rnorm(6), rnorm(6))
-	expect_null(EDI:::cluster_robust_cr2_variance(Xm, rnorm(6), c(0, 1, 1), rep(1:2, each = 3), 2L))
+	expect_null(EDI:::cluster_robust_cr2_variance_cpp(Xm, rnorm(6), c(0, 1, 1), rep(1:2, each = 3), 2L))
 	d = make_cluster_des(seed = 6L, G = 8L, m = 6L)
 	expect_warning(InferenceContinOLS$new(d$des, model_formula = ~ pretest + school),
 		class = "edi_cluster_col_in_model_formula_warning")

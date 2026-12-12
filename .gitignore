@@ -211,3 +211,27 @@ marketing_plans/
 /.fdb_latexmk
 /.fls
 /.log
+
+# libFuzzer writes crash/leak/timeout inputs to the current directory unless run
+# with -artifact_prefix (cpp_tests/README.md passes one under $TMPDIR). Root only,
+# so curated reproducers in cpp_tests/fuzz/corpus/ stay tracked.
+/crash-*
+/leak-*
+/timeout-*
+/oom-*
+/slow-unit-*
+
+# Inputs a fuzz run adds to cpp_tests/fuzz/corpus/<name>/. The committed seeds stay
+# tracked; add a minimized seed or a fixed-crash reproducer with git add -f.
+/cpp_tests/fuzz/corpus/**
+
+# real_data_crash_corpus.R output from runs made before its --out default moved to $TMPDIR
+/real_data_crash_corpus_results*
+
+# GCC bug report: preprocessed source (~650 KB, regenerate with g++ -E -O2 -fno-math-errno repro.cpp -o repro.ii)
+R/package_metadata/gcc_bug_report/repro.ii
+
+# unified_api_golden run logs and in-flight markers
+/R/package_tests/unified_api_golden/work/*.log
+/R/package_tests/unified_api_golden/work/*.txt
+/R/package_tests/unified_api_golden/work_verbs/

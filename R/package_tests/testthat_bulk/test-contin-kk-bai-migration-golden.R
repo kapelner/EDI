@@ -17,16 +17,20 @@ library(EDI)
 # is absent from the source -- the legacy generator below therefore also
 # omits it, which is verbatim-faithful in behavior. Real classname fixtures
 # (see the count-KK golden for why "...Legacy" suffixes break dispatch).
+# v1.1.0-TODO-272: `InferenceKKPassThroughCompoundNoParamBootstrap` is no longer a
+# package class; `LegacyKKPassThroughCompoundNoParamBootstrap` below is its verbatim
+# rebuild, injected by with_legacy_kk_passthrough_compound_no_param_bootstrap()
+# (helper-legacy-kk-passthrough-compound-no-param-bootstrap.R).
 make_bai_legacy_generator = function(classname, distance_fn) {
 	src = EDI:::BaiAdjustedTSource
-	R6::R6Class(
+	with_legacy_kk_passthrough_compound_no_param_bootstrap(R6::R6Class(
 		classname,
 		lock_objects = FALSE,
 		parent_env = asNamespace("EDI"),
-		inherit = EDI:::InferenceKKPassThroughCompoundNoParamBootstrap,
+		inherit = LegacyKKPassThroughCompoundNoParamBootstrap,
 		public = src$public,
 		private = c(src$private, list(distance = distance_fn))
-	)
+	))
 }
 
 bai_golden_design = function(generator, n = 24L, seed = 20260817L) {
@@ -64,7 +68,7 @@ run_bai_migration_golden = function(legacy, migrated) {
 				legacy_value = as.numeric(legacy_result$value)
 				legacy$set_seed(20260817L)
 				legacy_wald_ci = inference_migration_with_seed(20260817L,
-					as.numeric(legacy$compute_wald_confidence_interval(alpha = 0.2)))
+					as.numeric(legacy$compute_ci(alpha = 0.2, procedure = edi_wald())))
 				degenerate = all(is.na(legacy_value))
 				# For this class the legacy score_ci comes back as a zero-width
 				# interval collapsed onto the point estimate (both endpoints
@@ -128,8 +132,11 @@ test_that("InferenceBaiAdjustedTKK14 convex-combination path matches", {
 	des = bai_golden_design(DesignSeqOneByOneKK14)
 	legacy = Legacy$new(des, verbose = FALSE, convex_flag = TRUE)
 	migrated = InferenceBaiAdjustedTKK14$new(des, verbose = FALSE, convex_flag = TRUE)
-	for (getter in c("compute_estimate", "compute_asymp_confidence_interval", "compute_asymp_two_sided_pval")) {
-		expect_equal(migrated[[getter]](), legacy[[getter]](), tolerance = 1e-10, info = getter)
+	expect_equal(migrated$compute_estimate(), legacy$compute_estimate(), tolerance = 1e-10, info = "compute_estimate")
+	# v1.1.0-TODO-299 Phase 4: the asymptotic CI / p-value implementations are private; compare them directly
+	for (getter in c("compute_asymp_confidence_interval", "compute_asymp_two_sided_pval")) {
+		expect_equal(edi_test_removed_method(migrated, getter)(), edi_test_removed_method(legacy, getter)(),
+			tolerance = 1e-10, info = getter)
 	}
 })
 

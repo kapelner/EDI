@@ -9,9 +9,6 @@ ExactBinomialIncidenceSource = list(
 		# @R6method below (see InferenceIncidExactBinomial$initialize).
 		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "incidence")
-			}
-			if (should_run_asserts()) {
 				stop_if_design_incompatible(private$design_compatibility_reason, des_obj, list(
 					exact_binomial_requires_matching_design = "Exact binomial incidence inference requires DesignFixedBinaryMatch or KK matching designs."
 				))
@@ -31,6 +28,8 @@ ExactBinomialIncidenceSource = list(
 		# Computes the exact-binomial estimate. Documented via @R6method
 		# below (see InferenceIncidExactBinomial$compute_estimate).
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$get_exact_binomial_log_or_estimate()
 		}
 	),
@@ -39,29 +38,15 @@ ExactBinomialIncidenceSource = list(
 		resolve_exact_type = function(type){
 			if (is.null(type)) type = private$default_exact_type
 			if (should_run_asserts()) {
-				assertChoice(type, c("Binomial"))
+				assertChoice(type, private$supported_exact_types())
 			}
 			type
 		},
 		normalize_exact_inference_args = function(type, args_for_type = NULL){
-			if (should_run_asserts()) {
-				assertChoice(type, c("Binomial"))
-				assertList(args_for_type, null.ok = TRUE)
-			}
-			utils::modifyList(setNames(list(list()), type), if (is.null(args_for_type)) list() else args_for_type)
+			edi_exact_incidence_args(type, args_for_type, private$supported_exact_types())
 		},
 		assert_exact_inference_params = function(type, args_for_type){
-			if (should_run_asserts()) {
-				assertChoice(type, c("Binomial"))
-				assertList(args_for_type)
-				if (!(type %in% names(args_for_type))) stop("args_for_type must contain a list for ", type)
-			}
-			args = args_for_type[[type]]
-			if (should_run_asserts()) {
-				assertList(args)
-				assertResponseType(private$des_obj$get_response_type(), "incidence")
-				assertNoCensoring(private$any_censoring)
-			}
+			args = edi_validate_exact_incidence_args(private, type, args_for_type, private$supported_exact_types())
 			if (!private$design_supports_exact_binomial()) {
 				stop("Exact binomial incidence inference requires DesignFixedBinaryMatch or KK matching designs.")
 			}
@@ -78,20 +63,20 @@ ExactBinomialIncidenceSource = list(
 		},
 		compute_exact_confidence_interval_by_type = function(type, alpha, args_for_type){
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				private$assert_exact_inference_params(type, args_for_type)
 			}
 			switch(type,
 				Binomial = private$ci_exact_binomial(alpha)
 			)
 		},
-		compute_exact_two_sided_pval_for_treatment_effect_by_type = function(type, delta, args_for_type){
+		compute_exact_two_sided_pval_for_treatment_effect_by_type = function(type, delta, args_for_type, alternative = "two.sided"){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 				private$assert_exact_inference_params(type, args_for_type)
 			}
 			switch(type,
-				Binomial = private$pval_exact_binomial(delta)
+				Binomial = private$pval_exact_binomial(delta, alternative = alternative)
 			)
 		},
 		design_supports_exact_binomial = function(){
@@ -113,7 +98,10 @@ ExactBinomialIncidenceSource = list(
 			}
 			NA_character_
 		},
-		pval_exact_binomial = function(delta_0){
+		# v1.1.0-TODO-299 (§4b): "greater" (log odds ratio above delta_0, i.e. P(treated member is the
+		# event member of a discordant pair) above plogis(delta_0)) is the upper binomial tail P(X >= d_plus),
+		# "less" the lower tail P(X <= d_plus); "two.sided" is the equal-tail rule, twice the smaller tail.
+		pval_exact_binomial = function(delta_0, alternative = "two.sided"){
 			stats = private$get_exact_binomial_stats()
 			if (stats$m <= 0L) {
 				private$cache_nonestimable_estimate("exact_binomial_no_matched_pairs")
@@ -132,20 +120,22 @@ ExactBinomialIncidenceSource = list(
 			p_0 = stats::plogis(delta_0)
 			p_lower = stats::pbinom(stats$d_plus, d_total, p_0)
 			p_upper = stats::pbinom(stats$d_plus - 1L, d_total, p_0, lower.tail = FALSE)
-			min(1, 2 * min(p_lower, p_upper))
+			p = if (identical(alternative, "greater")) p_upper else if (identical(alternative, "less")) p_lower else min(1, 2 * min(p_lower, p_upper))
+			structure(p, statistic = list(statistic = as.numeric(stats$d_plus), df = as.numeric(d_total),
+				name = "discordant_pairs_treated_event", reference = sprintf("Binomial(%d, plogis(delta))", as.integer(d_total))))
 		},
 		ci_exact_binomial = function(alpha){
 			stats = private$get_exact_binomial_stats()
 			d_total = stats$d_plus + stats$d_minus
 			if (d_total <= 0L) {
 				private$cache_nonestimable_estimate("exact_binomial_no_discordant_pairs")
-				ci = c(NA_real_, NA_real_)
-				names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+				ci = edi_na_ci(alpha)
+				names(ci) = edi_ci_names(alpha)
 				return(ci)
 			}
 			ci_prob = stats::binom.test(stats$d_plus, d_total, conf.level = 1 - alpha)$conf.int
 			ci = stats::qlogis(ci_prob)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		get_exact_binomial_log_or_estimate = function(){
@@ -241,32 +231,7 @@ NULL
 
 #' @R6method InferenceIncidExactBinomial$compute_estimate
 #' @template exact-binomial-compute-estimate
-NULL
-
-#' @R6method InferenceIncidExactBinomial$compute_exact_confidence_interval
-#' @description Exact confidence interval for the log odds ratio from the
-#'   discordant matched pairs: the Clopper-Pearson interval
-#'   (\code{\link[stats]{binom.test}}) for the share of discordant pairs in which
-#'   the treated member has the event, mapped to the log-odds scale with
-#'   \code{qlogis()}.
-#' @param alpha Significance level; the interval has level \code{1 - alpha}.
-#' @param pval_epsilon Accepted for interface compatibility and ignored: the
-#'   interval is closed form, so any value gives the same interval.
-#' @param type Exact inference type; only \code{"Binomial"} (the default) is accepted.
-#' @param args_for_type Optional list keyed by type; \code{list(Binomial = list())}
-#'   is the only valid form and has no settings.
-#' @return A length-2 numeric vector of lower and upper bounds.
-NULL
-
-#' @R6method InferenceIncidExactBinomial$compute_exact_two_sided_pval_for_treatment_effect
-#' @description Exact equal-tail binomial p-value for \eqn{H_0:} log odds ratio
-#'   \eqn{= \delta}, computed on the discordant matched pairs with success
-#'   probability \code{plogis(delta)}; it is the test that
-#'   \code{$compute_exact_confidence_interval()} inverts.
-#' @param delta Null log odds ratio. Default \code{0}.
-#' @param type Exact inference type; only \code{"Binomial"} (the default) is accepted.
-#' @param args_for_type Optional list keyed by type; \code{list(Binomial = list())}
-#'   is the only valid form and has no settings.
-#' @return A two-sided p-value. With no matched pair or no discordant pair the
-#'   method stops with an error.
+#' @return A numeric scalar: the Haldane-Anscombe continuity-corrected matched-pair log odds ratio
+#'   \eqn{\log\left((d_+ + 0.5)/(d_- + 0.5)\right)}, or \code{NA_real_} when there are no matched
+#'   pairs (the non-estimable reason is recorded).
 NULL

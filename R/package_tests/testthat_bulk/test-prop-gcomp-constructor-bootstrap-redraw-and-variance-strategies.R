@@ -5,7 +5,7 @@ library(EDI)
 # - max_resample_attempts must be a positive integer; exhausted redraws record the replicate as NA; per-call
 #   override in approximate_bootstrap_distribution_beta_hat_T (inference_proportion_gcomp.R:114);
 # - compute_bootstrap_two_sided_pval(na.rm = FALSE): a non-finite replicate gives NA with one
-#   edi_bootstrap_nonfinite_na_warning per object, through this class's screening wrapper (:258);
+#   edi_bootstrap_nonfinite_na_warning per call (DECISION-v1.0.7-TODO-234 (a)), through this class's screening wrapper (:258);
 # - des_obj must have a proportion response (:71);
 # - model_based covariance caps the binomial weight mu(1 - mu) at 0.25 (:93);
 # - _fd strategies use a central-difference gradient (h_j = eps^(1/3)(|beta_j| + 1)); strong_clip
@@ -28,32 +28,32 @@ test_that("max_resample_attempts must be a positive integer; exhausted redraws g
 	expect_error(InferencePropGCompMeanDiff$new(f$des, max_resample_attempts = 0L), "max_resample_attempts")
 	expect_error(InferencePropGCompMeanDiff$new(f$des, max_resample_attempts = 1.5), "max_resample_attempts")
 	inf <- InferencePropGCompMeanDiff$new(f$des, model_formula = ~ x)
-	expect_error(inf$approximate_bootstrap_distribution_beta_hat_T(B = 3, show_progress = FALSE, max_resample_attempts = 0), "max_resample_attempts")
+	expect_error(edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = 3, show_progress = FALSE, max_resample_attempts = 0), "max_resample_attempts")
 	# min_group_n = n fails every draw's screening; one attempt per replicate, so every replicate is NA.
-	b <- inf$approximate_bootstrap_distribution_beta_hat_T(B = 9, show_progress = FALSE, max_resample_attempts = 1, min_group_n = f$n)
+	b <- edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = 9, show_progress = FALSE, max_resample_attempts = 1, min_group_n = f$n)
 	expect_length(b, 9L)
 	expect_true(all(is.na(b)))
 	# With the ordinary screen the same call gives finite replicates.
-	b_ok <- inf$approximate_bootstrap_distribution_beta_hat_T(B = 9, show_progress = FALSE, max_resample_attempts = 1)
+	b_ok <- edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = 9, show_progress = FALSE, max_resample_attempts = 1)
 	expect_true(any(is.finite(b_ok)))
 })
 
-test_that("compute_bootstrap_two_sided_pval with a non-finite replicate returns NA with one nonfinite warning per object", {
+test_that("compute_bootstrap_two_sided_pval with a non-finite replicate returns NA with one nonfinite warning per call", {
 	f <- prop_gcomp_fixture()
 	inf <- InferencePropGCompMeanDiff$new(f$des, model_formula = ~ x)
 	unlockBinding("approximate_bootstrap_distribution_beta_hat_T", inf)
 	inf$approximate_bootstrap_distribution_beta_hat_T <- function(...) c(seq(-0.1, 0.1, length.out = 20), NaN)
 	classes <- character()
 	vals <- withCallingHandlers(
-		list(inf$compute_bootstrap_two_sided_pval(B = 21, show_progress = FALSE),
-			inf$compute_bootstrap_two_sided_pval(B = 21, show_progress = FALSE)),
+		list(inf$compute_pval(procedure = edi_bootstrap(B = 21), control = edi_control(show_progress = FALSE)),
+			inf$compute_pval(procedure = edi_bootstrap(B = 21), control = edi_control(show_progress = FALSE))),
 		warning = function(w) { classes <<- c(classes, class(w)[1L]); invokeRestart("muffleWarning") }
 	)
 	expect_true(is.na(vals[[1]]))
 	expect_true(is.na(vals[[2]]))
-	expect_identical(sum(classes == "edi_bootstrap_nonfinite_na_warning"), 1L)
+	expect_identical(sum(classes == "edi_bootstrap_nonfinite_na_warning"), 2L)
 	# na.rm = TRUE drops the NaN instead.
-	expect_true(is.finite(suppressWarnings(inf$compute_bootstrap_two_sided_pval(B = 21, na.rm = TRUE, show_progress = FALSE, min_fraction_usable_samples = 0.9))))
+	expect_true(is.finite(suppressWarnings(inf$compute_pval(procedure = edi_bootstrap(B = 21), control = edi_control(na.rm = TRUE, show_progress = FALSE, min_fraction_usable_samples = 0.9)))))
 })
 
 test_that("des_obj must have a proportion response", {

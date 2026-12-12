@@ -21,7 +21,7 @@ test_that("assert_blocking_design(): a construction-time blocking design does no
 	set.seed(1)
 	des <- DesignFixedBlocking$new(response_type = "continuous", n = 12L, verbose = FALSE)
 	expect_true(des$is_blocking_design())
-	expect_silent(des$assert_blocking_design())
+	expect_silent(des$.__enclos_env__$private$assert_blocking_design())
 })
 
 test_that("assert_blocking_design(): forcing is_blocking_design() to FALSE errors with the documented message", {
@@ -33,10 +33,10 @@ test_that("assert_blocking_design(): forcing is_blocking_design() to FALSE error
 	priv$m <- NULL
 
 	expect_false(des$is_blocking_design())
-	expect_error(des$assert_blocking_design(), "This design requires a blocking design\\.")
+	expect_error(des$.__enclos_env__$private$assert_blocking_design(), "This design requires a blocking design\\.")
 })
 
 test_that("a design not composing BlockingStructure does not expose assert_blocking_design at all", {
 	des <- DesignFixedBernoulli$new(response_type = "continuous", n = 12L, verbose = FALSE)
-	expect_false(is.function(des$assert_blocking_design))
+	expect_false(is.function(des$.__enclos_env__$private$assert_blocking_design))
 })

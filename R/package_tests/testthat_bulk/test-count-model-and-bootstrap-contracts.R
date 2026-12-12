@@ -53,35 +53,6 @@ make_count_mixture_design <- function(seed = 20260919L, n = 64L) {
   des
 }
 
-test_that("hurdle and zero-inflated Poisson estimands switch without stale cache values", {
-  des <- make_count_mixture_design()
-  for (generator in list(InferenceCountHurdlePoisson, InferenceCountZeroInflatedPoisson)) {
-    inf <- generator$new(des, model_formula = ~ x, use_rcpp = TRUE)
-    conditional <- inf$compute_estimate()
-    expect_true(is.finite(conditional))
-    expect_setequal(inf$get_supported_estimands(),
-                    c("conditional", "marginal_mean_diff", "marginal_ratio"))
-
-    inf$set_estimand("marginal_mean_diff")
-    marginal <- inf$compute_estimate(estimate_only = TRUE)
-    expect_true(is.finite(marginal))
-    inf$set_estimand("conditional")
-    expect_equal(inf$compute_estimate(estimate_only = TRUE), conditional, tolerance = 1e-10)
-    expect_error(inf$set_estimand("unsupported"), "supported|estimand")
-  }
-})
-
-test_that("composite count likelihood exposes only Wald asymptotic tests", {
-  des <- make_count_mixture_design(seed = 20260920L, n = 48L)
-  for (generator in list(InferenceCountQuasiPoisson, InferenceCountRobustPoisson)) {
-    inf <- generator$new(des, model_formula = ~ x)
-    expect_identical(inf$get_supported_testing_types(), "wald")
-    expect_error(inf$set_testing_type("score"), "supported|testing")
-    expect_error(inf$set_testing_type("gradient"), "supported|testing")
-    expect_error(inf$set_testing_type("lik_ratio"), "supported|testing")
-  }
-})
-
 test_that("KK combined count constructor validates formula and backend flag early", {
   expect_error(InferenceCountKKGLMM$new(NULL, model_formula = 2), "formula")
   expect_error(InferenceCountKKGLMM$new(NULL, use_rcpp = NA), "May not be NA")

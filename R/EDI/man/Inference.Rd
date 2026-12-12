@@ -35,6 +35,66 @@ but keep the covariates. Classes whose fit does not use the covariates skip the
 check.
 }
 
+\section{Linearly dependent covariate columns are dropped without warning}{
+
+When the covariate matrix (from the design, or from \code{model_formula}) is
+rank-deficient, the columns that are linear combinations of the others are
+dropped \strong{silently}: no warning or message is issued and the fit goes on
+with the remaining columns. Typical causes are aliased factor dummies, a
+covariate entered twice (or rescaled, e.g. \code{x} and \code{2 * x + 3}), and an
+interaction already spanned by its main effects. Which column of a dependent set
+is kept follows the pivot order of a QR decomposition (tolerance \code{1e-7}),
+so a dropped column's effect is absorbed by the kept ones and the treatment
+estimate is unaffected. The rank test runs on a centred, unit-norm copy of the
+columns, so large covariate units or offsets do not by themselves get a column
+dropped. The treatment column is never dropped this way. The one case that
+warns is when the treatment itself lies in the span of the covariates (the
+treatment effect is not identified): a warning of class
+\code{edi_treatment_not_identified_warning} names the dropped columns.
+}
+
+\section{Warnings under the unified verbs}{
+
+Some data warnings (estimate on the parameter boundary, cluster independence
+assumed, a dropped covariate column, no zero inflation, high dimension for the
+randomization bootstrap) fire once per object on the shared fit: the estimate,
+\code{edi_wald()} and \code{edi_asymp()} calls. A resampling call
+(\code{edi_bootstrap()}, \code{edi_jackknife()} bias correction,
+\code{edi_randomization()}, \code{edi_param_bootstrap()}) runs on an isolated
+copy of the object, so it raises such a warning once per call, never once per
+draw; a repeated call answered from the memo raises the warnings of the call
+that computed it (DECISION-v1.1.0-TODO-299af). Suppress one by its class with
+\code{suppressWarnings(expr, classes = )}.
+}
+
+\section{Extending}{
+
+The unified verbs (\code{compute_estimate()}, \code{compute_se()},
+\code{compute_pval()}, \code{compute_ci()}) memoize each result on the resolved
+call, the data and the object's documented settings (v1.1.0-TODO-299). A subclass
+that keeps other private state which changes results (for example a tuning
+constant users can set) must return that state from a private
+\code{unified_state_key()} method, which is added to the memo and work-object
+keys, or its users must call \code{clear_cache()} after changing it; otherwise a
+result memoized before the change is returned.
+}
+
+\examples{
+
+## ------------------------------------------------
+## Method `Inference$get_supported_values()`
+## ------------------------------------------------
+
+set.seed(1)
+des = DesignFixedBernoulli$new(n = 20, response_type = "continuous")
+des$add_all_subjects_to_experiment(data.frame(x = rnorm(20)))
+des$assign_w_to_all_subjects()
+des$add_all_subject_responses(rnorm(20))
+inf = InferenceContinOLS$new(des)
+inf$get_supported_values("bootstrap", "type", "ci")
+inf$get_supported_values("bootstrap", "type", "pval", weights = "bayesian")
+inf$get_supported_values("asymp", "test", "pval")
+}
 \keyword{internal}
 \section{Active bindings}{
   \if{html}{\out{<div class="r6-active-bindings">}}
@@ -50,15 +110,18 @@ Defaults to the global budget unless overridden on the object.}
     \item \href{#method-Inference-initialize}{\code{Inference$new()}}
     \item \href{#method-Inference-capabilities}{\code{Inference$capabilities()}}
     \item \href{#method-Inference-supports}{\code{Inference$supports()}}
-    \item \href{#method-Inference-compute_exact_two_sided_pval_for_treatment_effect}{\code{Inference$compute_exact_two_sided_pval_for_treatment_effect()}}
-    \item \href{#method-Inference-compute_exact_confidence_interval}{\code{Inference$compute_exact_confidence_interval()}}
-    \item \href{#method-Inference-compute_asymp_two_sided_pval}{\code{Inference$compute_asymp_two_sided_pval()}}
-    \item \href{#method-Inference-compute_asymp_confidence_interval}{\code{Inference$compute_asymp_confidence_interval()}}
     \item \href{#method-Inference-compute_estimate}{\code{Inference$compute_estimate()}}
     \item \href{#method-Inference-is_nonestimable}{\code{Inference$is_nonestimable()}}
     \item \href{#method-Inference-get_nonestimable_reason}{\code{Inference$get_nonestimable_reason()}}
     \item \href{#method-Inference-get_nonestimable_stage}{\code{Inference$get_nonestimable_stage()}}
     \item \href{#method-Inference-get_summary}{\code{Inference$get_summary()}}
+    \item \href{#method-Inference-compute_se}{\code{Inference$compute_se()}}
+    \item \href{#method-Inference-compute_pval}{\code{Inference$compute_pval()}}
+    \item \href{#method-Inference-compute_ci}{\code{Inference$compute_ci()}}
+    \item \href{#method-Inference-get_supported_values}{\code{Inference$get_supported_values()}}
+    \item \href{#method-Inference-clear_cache}{\code{Inference$clear_cache()}}
+    \item \href{#method-Inference-cache_size}{\code{Inference$cache_size()}}
+    \item \href{#method-Inference-get_subsampling_sensitivity}{\code{Inference$get_subsampling_sensitivity()}}
     \item \href{#method-Inference-duplicate}{\code{Inference$duplicate()}}
     \item \href{#method-Inference-get_response}{\code{Inference$get_response()}}
     \item \href{#method-Inference-get_treatment}{\code{Inference$get_treatment()}}
@@ -67,9 +130,8 @@ Defaults to the global budget unless overridden on the object.}
     \item \href{#method-Inference-get_design_object}{\code{Inference$get_design_object()}}
     \item \href{#method-Inference-get_response_type}{\code{Inference$get_response_type()}}
     \item \href{#method-Inference-get_procedure_validity}{\code{Inference$get_procedure_validity()}}
-    \item \href{#method-Inference-set_estimand}{\code{Inference$set_estimand()}}
-    \item \href{#method-Inference-get_estimand}{\code{Inference$get_estimand()}}
     \item \href{#method-Inference-get_supported_estimands}{\code{Inference$get_supported_estimands()}}
+    \item \href{#method-Inference-get_supported_estimate_types}{\code{Inference$get_supported_estimate_types()}}
     \item \href{#method-Inference-get_model_formula}{\code{Inference$get_model_formula()}}
     \item \href{#method-Inference-set_optimization_alg}{\code{Inference$set_optimization_alg()}}
     \item \href{#method-Inference-get_optimization_alg}{\code{Inference$get_optimization_alg()}}
@@ -122,6 +184,9 @@ likelihood-based models. Explicit starts always override this object-level polic
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -152,96 +217,12 @@ likelihood-based models. Explicit starts always override this object-level polic
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{capability}}{Capability name or names.}
+      \item{\code{capability}}{Capability name or names, as \code{capabilities()} lists them; e.g. \code{"wald"} (the class has a Wald standard error, \code{edi_wald()}), \code{"asymptotic_inference"} (asymptotic inference, \code{edi_asymp(test = "native")} or \code{"log_rank"}), \code{"likelihood_tests"}, \code{"jackknife"}.}
     }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
     A logical vector aligned with \code{capability}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Inference-compute_exact_two_sided_pval_for_treatment_effect"></a>}}
-\if{latex}{\out{\hypertarget{method-Inference-compute_exact_two_sided_pval_for_treatment_effect}{}}}
-\subsection{\code{Inference$compute_exact_two_sided_pval_for_treatment_effect()}}{
-  Computes an exact two-sided p-value. Subclasses that support exact
-  inference override this; inference objects that do not support exact methods
-  throw an error.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Inference$compute_exact_two_sided_pval_for_treatment_effect(...)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{...}}{Other arguments passed to the method.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Inference-compute_exact_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-Inference-compute_exact_confidence_interval}{}}}
-\subsection{\code{Inference$compute_exact_confidence_interval()}}{
-  Computes an exact confidence interval. Subclasses that support exact
-  inference override this; inference objects that do not support exact methods
-  throw an error.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Inference$compute_exact_confidence_interval(...)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{...}}{Other arguments passed to the method.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Inference-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-Inference-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{Inference$compute_asymp_two_sided_pval()}}{
-  Computes an asymptotic two-sided p-value. Subclasses that support
-  asymptotic inference override this; inference objects that do not support
-  asymptotic methods throw an error.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Inference$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Inference-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-Inference-compute_asymp_confidence_interval}{}}}
-\subsection{\code{Inference$compute_asymp_confidence_interval()}}{
-  Computes an asymptotic confidence interval. Subclasses that support
-  asymptotic inference override this; inference objects that do not support
-  asymptotic methods throw an error.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Inference$compute_asymp_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level.}
-    }
-    \if{html}{\out{</div>}}
   }
 }
 
@@ -254,7 +235,10 @@ likelihood-based models. Explicit starts always override this object-level polic
   coefficient, maximum-likelihood parameter, estimating-equation solution,
   mean or risk contrast, survival contrast, or rank statistic. Interval,
   p-value, bootstrap, jackknife, and randomization methods use this method
-  as the canonical point-estimate contract.
+  as the canonical point-estimate contract. Under an estimate type other
+  than \code{"raw"} (the call's \code{estimate_type} argument) it returns that
+  type's estimate instead: every class's \code{compute_estimate()} first
+  checks the type (DECISION-v1.1.0-TODO-5b).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Inference$compute_estimate(estimate_only = FALSE)}
@@ -263,7 +247,8 @@ likelihood-based models. Explicit starts always override this object-level polic
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
+      \item{\code{estimate_only}}{If TRUE, skip variance component calculations.
+Ignored under a type other than \code{"raw"}.}
     }
     \if{html}{\out{</div>}}
   }
@@ -336,13 +321,292 @@ coefficient names and a covariance matrix are available, otherwise (including
 classes without a fitted model, such as randomization-only classes) a one-row
 treatment summary. Pieces that are unavailable (e.g. a Wald standard error) are
 shown as \code{NA}; this method never errors because one is missing.
+With any of the unified arguments given (v1.1.0-TODO-299, Phase 1 thin
+version), it instead prints a one-row treatment table (estimate, SE,
+p-value, CI and the resolved procedure) built from \code{compute_estimate()},
+\code{compute_se()}, \code{compute_pval()} and \code{compute_ci()} with the
+same procedure.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Inference$get_summary()}
+    \preformatted{Inference$get_summary(
+  alpha = 0.05,
+  procedure = "auto",
+  estimate_type = "auto",
+  estimand = "auto",
+  control = NULL,
+  fit = edi_ml()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Significance level of the interval column.}
+      \item{\code{procedure}}{A procedure spec (\code{edi_wald()}, ...), a shorthand or \code{"auto"}.}
+      \item{\code{estimate_type}}{\code{"auto"} or one of \code{$get_supported_estimate_types()}.}
+      \item{\code{estimand}}{\code{"auto"} (the class's default estimand, \code{"conditional"} on every class today), an
+\code{\link{edi_estimand}()} spec, or a registered estimand name as shorthand for
+\code{edi_estimand(<name>)}; the class offers the estimands its registry entry lists (others raise
+\code{edi_estimand_not_supported}). It also sets the scale of the randomization families'
+sharp-null shift (DECISION-v1.1.0-TODO-299t (c)).}
+      \item{\code{control}}{An \code{edi_control()} object.}
+      \item{\code{fit}}{A fit spec: \code{edi_ml()} (plain maximum likelihood, the default and the only fit
+in this release; DECISION-v1.1.0-TODO-5i). Part of the memo key.}
+    }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Invisibly, the printed summary as a numeric matrix.
+    Invisibly, the printed summary as a numeric matrix (a data frame
+  with the unified arguments).
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Inference-compute_se"></a>}}
+\if{latex}{\out{\hypertarget{method-Inference-compute_se}{}}}
+\subsection{\code{Inference$compute_se()}}{
+  Standard error of the treatment effect (v1.1.0-TODO-299,
+  unified_procedure_api.md §3). Accepts the SE-producing procedures:
+  \code{edi_wald()}, \code{edi_bootstrap()} (n-out-of-n, ordinary or
+  Bayesian weights) and \code{edi_jackknife()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Inference$compute_se(
+  procedure = "auto",
+  estimate_type = "auto",
+  estimand = "auto",
+  control = edi_control(),
+  fit = edi_ml()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{procedure}}{A procedure spec, a shorthand or \code{"auto"} (the class's
+registered default: its Wald SE, else the jackknife).}
+      \item{\code{estimate_type}}{\code{"auto"} (\code{"raw"}) or one of
+\code{$get_supported_estimate_types()}.}
+      \item{\code{estimand}}{\code{"auto"} (the class's default estimand, \code{"conditional"} on every class today), an
+\code{\link{edi_estimand}()} spec, or a registered estimand name as shorthand for
+\code{edi_estimand(<name>)}; the class offers the estimands its registry entry lists (others raise
+\code{edi_estimand_not_supported}). It also sets the scale of the randomization families'
+sharp-null shift (DECISION-v1.1.0-TODO-299t (c)).}
+      \item{\code{control}}{An \code{edi_control()} object.}
+      \item{\code{fit}}{A fit spec: \code{edi_ml()} (plain maximum likelihood, the default and the only fit
+in this release; DECISION-v1.1.0-TODO-5i). Part of the memo key.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    An \code{edi_result} (a numeric scalar carrying its resolved spec). A missing, zero or
+  non-finite Wald-type standard error gives \code{NA} with \code{attr(, "nonestimable_reason")}
+  saying why, not an error (DECISION-v1.1.0-TODO-272d).
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Inference-compute_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-Inference-compute_pval}{}}}
+\subsection{\code{Inference$compute_pval()}}{
+  P-value for H0: treatment effect = \code{delta}
+  (v1.1.0-TODO-299, unified_procedure_api.md §3).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Inference$compute_pval(
+  delta = 0,
+  alternative = "two.sided",
+  procedure = "auto",
+  estimate_type = "auto",
+  estimand = "auto",
+  control = edi_control(),
+  fit = edi_ml()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{Null treatment effect.}
+      \item{\code{alternative}}{\code{"two.sided"}, \code{"less"} or \code{"greater"}
+(one-sided only where the family supports it; §4b).}
+      \item{\code{procedure}}{A procedure spec, a shorthand or \code{"auto"} (the class's
+registered default procedure).}
+      \item{\code{estimate_type}}{\code{"auto"} or one of \code{$get_supported_estimate_types()}.}
+      \item{\code{estimand}}{\code{"auto"} (the class's default estimand, \code{"conditional"} on every class today), an
+\code{\link{edi_estimand}()} spec, or a registered estimand name as shorthand for
+\code{edi_estimand(<name>)}; the class offers the estimands its registry entry lists (others raise
+\code{edi_estimand_not_supported}). It also sets the scale of the randomization families'
+sharp-null shift (DECISION-v1.1.0-TODO-299t (c)).}
+      \item{\code{control}}{An \code{edi_control()} object.}
+      \item{\code{fit}}{A fit spec: \code{edi_ml()} (plain maximum likelihood, the default and the only fit
+in this release; DECISION-v1.1.0-TODO-5i). Part of the memo key.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    An \code{edi_result} (a numeric scalar carrying its resolved spec). A Wald-type p-value
+  whose standard error is missing, zero or non-finite is \code{NA} with
+  \code{attr(, "nonestimable_reason")} saying why, not an error (DECISION-v1.1.0-TODO-272d).
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Inference-compute_ci"></a>}}
+\if{latex}{\out{\hypertarget{method-Inference-compute_ci}{}}}
+\subsection{\code{Inference$compute_ci()}}{
+  Confidence interval for the treatment effect
+  (v1.1.0-TODO-299, unified_procedure_api.md §3).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Inference$compute_ci(
+  alpha = 0.05,
+  procedure = "auto",
+  estimate_type = "auto",
+  estimand = "auto",
+  control = edi_control(),
+  fit = edi_ml()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Significance level (the interval has level \code{1 - alpha}).}
+      \item{\code{procedure}}{A procedure spec, a shorthand or \code{"auto"}.}
+      \item{\code{estimate_type}}{\code{"auto"} or one of \code{$get_supported_estimate_types()}.}
+      \item{\code{estimand}}{\code{"auto"} (the class's default estimand, \code{"conditional"} on every class today), an
+\code{\link{edi_estimand}()} spec, or a registered estimand name as shorthand for
+\code{edi_estimand(<name>)}; the class offers the estimands its registry entry lists (others raise
+\code{edi_estimand_not_supported}). It also sets the scale of the randomization families'
+sharp-null shift (DECISION-v1.1.0-TODO-299t (c)).}
+      \item{\code{control}}{An \code{edi_control()} object.}
+      \item{\code{fit}}{A fit spec: \code{edi_ml()} (plain maximum likelihood, the default and the only fit
+in this release; DECISION-v1.1.0-TODO-5i). Part of the memo key.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    An \code{edi_result} (a numeric vector of length 2 carrying its resolved spec). A Wald-type
+  interval whose standard error is missing, zero or non-finite is \code{c(NA, NA)} with
+  \code{attr(, "nonestimable_reason")} saying why, not an error (DECISION-v1.1.0-TODO-272d).
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Inference-get_supported_values"></a>}}
+\if{latex}{\out{\hypertarget{method-Inference-get_supported_values}{}}}
+\subsection{\code{Inference$get_supported_values()}}{
+  The values of one choice argument of a procedure spec that this object accepts
+  for a verb (DECISION-v1.1.0-TODO-299ai): exactly the values the verbs' argument check accepts,
+  read from the class registry (a subclass without its own entry takes its nearest registered
+  ancestor's) and from the object's design and data where support depends on them. Replaces the
+  1.0.x \code{get_supported_testing_types()}, \code{get_supported_information_preferences()} and
+  \code{get_supported_*bootstrap*_types()} getters.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Inference$get_supported_values(family, arg, verb = NULL, ...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{family}}{The spec family: \code{"wald"}, \code{"asymp"}, \code{"param_bootstrap"},
+\code{"bootstrap"}, \code{"subsampling"}, \code{"randomization"}, \code{"rand_bootstrap"},
+\code{"exact"} or \code{"jackknife"} (the spec constructor \code{edi_<family>()}).}
+      \item{\code{arg}}{A choice argument of that spec, e.g. \code{"type"}, \code{"test"}, \code{"se"}.}
+      \item{\code{verb}}{\code{"pval"}, \code{"ci"}, \code{"se"} or \code{"estimate"}; \code{NULL} (default)
+takes the first of these the argument applies to.}
+      \item{\code{...}}{Other arguments of the spec that the answer depends on, e.g.
+\code{weights = "bayesian"} for the Bayesian bootstrap's types.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A character vector (empty when the object offers no value, e.g. the family is not
+  supported). A family, argument or verb outside the schema is an error of class
+  \code{edi_invalid_argument}.
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{set.seed(1)
+des = DesignFixedBernoulli$new(n = 20, response_type = "continuous")
+des$add_all_subjects_to_experiment(data.frame(x = rnorm(20)))
+des$assign_w_to_all_subjects()
+des$add_all_subject_responses(rnorm(20))
+inf = InferenceContinOLS$new(des)
+inf$get_supported_values("bootstrap", "type", "ci")
+inf$get_supported_values("bootstrap", "type", "pval", weights = "bayesian")
+inf$get_supported_values("asymp", "test", "pval")
+}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Inference-clear_cache"></a>}}
+\if{latex}{\out{\hypertarget{method-Inference-clear_cache}{}}}
+\subsection{\code{Inference$clear_cache()}}{
+  Drop every memoized unified-verb result, the pooled work
+  objects and the object's result caches (v1.1.0-TODO-299,
+  unified_procedure_api.md §8). Results are memoized on the resolved call,
+  the data and the object's documented settings; a subclass that keeps
+  other result-affecting state must return it from its private
+  \code{unified_state_key()} hook, or its users must call
+  \code{clear_cache()} after changing that state.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Inference$clear_cache()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{self}, invisibly.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Inference-cache_size"></a>}}
+\if{latex}{\out{\hypertarget{method-Inference-cache_size}{}}}
+\subsection{\code{Inference$cache_size()}}{
+  Number of memoized unified-verb results and the memory the
+  object's caches use (v1.1.0-TODO-299, unified_procedure_api.md §8).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Inference$cache_size()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named numeric vector: \code{entries}, \code{bytes}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Inference-get_subsampling_sensitivity"></a>}}
+\if{latex}{\out{\hypertarget{method-Inference-get_subsampling_sensitivity}{}}}
+\subsection{\code{Inference$get_subsampling_sensitivity()}}{
+  The subsampling sensitivity diagnostic (the renamed
+  \code{compute_subsampling_sensitivity()}, unified_procedure_api.md §3b),
+  with B, scaling and seed taken from an \code{edi_subsampling()} spec.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Inference$get_subsampling_sensitivity(
+  procedure = "auto",
+  control = edi_control(),
+  ...
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{procedure}}{An \code{edi_subsampling()} spec or \code{"auto"}.}
+      \item{\code{control}}{An \code{edi_control()} object.}
+      \item{\code{...}}{Other arguments of the sensitivity diagnostic (\code{alpha}, \code{b_pow_of_n_grid}, \code{b_grid}, \code{objective}, \code{target}, \code{volatility_window}, \code{min_finite_fraction}).}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The sensitivity diagnostic list.
   }
 }
 
@@ -518,56 +782,11 @@ procedure labels as used in the \code{method} column of
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Inference-set_estimand"></a>}}
-\if{latex}{\out{\hypertarget{method-Inference-set_estimand}{}}}
-\subsection{\code{Inference$set_estimand()}}{
-  Change the target estimand. Only classes that compose the
-  \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}} component
-  (capability \code{"marginal_estimand"}) can do this; they replace this
-  method with their own. On every other class it stops with an error of
-  class \code{"edi_estimand_not_supported"}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Inference$set_estimand(estimand)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{estimand}}{Ignored here; see the
-\code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}} version.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Does not return; always signals an error.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Inference-get_estimand"></a>}}
-\if{latex}{\out{\hypertarget{method-Inference-get_estimand}{}}}
-\subsection{\code{Inference$get_estimand()}}{
-  The current target estimand. On classes without the
-  \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}} component
-  this is always \code{"conditional"}: the class reports only its
-  default treatment effect.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Inference$get_estimand()}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A character scalar.
-  }
-}
-
-\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Inference-get_supported_estimands"></a>}}
 \if{latex}{\out{\hypertarget{method-Inference-get_supported_estimands}{}}}
 \subsection{\code{Inference$get_supported_estimands()}}{
-  The estimands this object can be switched to with
-  \code{set_estimand()}. Classes without the
+  The estimands this object accepts as the verbs'
+  \code{estimand} argument. Classes without the
   \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}} component
   cannot switch, so this stops with an error of class
   \code{"edi_estimand_not_supported"}.
@@ -578,6 +797,47 @@ procedure labels as used in the \code{method} column of
   }
   \subsection{Returns}{
     Does not return on classes without the component.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Inference-get_supported_estimate_types"></a>}}
+\if{latex}{\out{\hypertarget{method-Inference-get_supported_estimate_types}{}}}
+\subsection{\code{Inference$get_supported_estimate_types()}}{
+  The point-estimate types this object can be requested
+  with the verbs' \code{estimate_type} argument. Each type is a different estimator
+  of the same estimand, computed from the same fitted model (a post-fit
+  correction), and is requested by name:
+  \itemize{
+    \item \code{"raw"}: the class's own estimator, always available (the
+      default);
+    \item \code{"param_bootstrap"}: the parametric-bootstrap
+      bias-corrected estimate, \code{$compute_estimate(estimate_type = "param_bootstrap")},
+      on classes whose parametric bootstrap can simulate from the fitted
+      model;
+    \item \code{"jackknife_bc"}: the delete-1 jackknife bias-corrected
+      estimate, \code{$compute_estimate(estimate_type = "jackknife_bc")}, on classes with the
+      \code{\link[EDI:InferenceJackknife]{jackknife}} that do not report it
+      as permanently unsupported.
+  }
+  The list is read from the inference class registry, the single source
+  of truth for it (the constructor's check and the verbs' \code{estimate_type} check
+  read the same entry); nothing is computed. Unless a class declares its
+  types, they follow its capabilities: \code{"param_bootstrap"} with the
+  parametric likelihood bootstrap, \code{"jackknife_bc"} with the
+  jackknife. Support that depends on this object rather than on the class
+  (whether the parametric bootstrap can simulate from this fit) is checked
+  when the estimate is computed.
+  Firth's penalized-likelihood estimate is not an estimate type: it solves
+  a different estimating equation (a different fit), not a correction of
+  this one.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Inference$get_supported_estimate_types()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A character vector, starting with \code{"raw"}.
   }
 }
 
@@ -648,6 +908,9 @@ unless the policy names another optimizer for the class (for example
     \preformatted{Inference$get_optimization_alg()}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A character string naming the optimizer, or \code{NULL} when none has been set.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -656,7 +919,7 @@ unless the policy names another optimizer for the class (for example
 \subsection{\code{Inference$set_seed()}}{
   Set the seed for reproducibility. The seed governs the
   parallel resampling workers and the randomization-test draws
-  (\code{compute_rand_two_sided_pval()}, \code{compute_rand_confidence_interval()}):
+  (\code{compute_pval()} and \code{compute_ci()} with \code{procedure = edi_randomization()}):
   the randomization permutations are drawn from this seed (falling back to the
   design's own \code{seed} when none is set here), inside a save/restore of the
   caller's global \code{.Random.seed}, and the seed is part of the design-level
@@ -673,6 +936,9 @@ unless the policy names another optimizer for the class (for example
       \item{\code{seed}}{Integer seed for reproducibility.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Called for its side effect of storing \code{seed} on the object; the return value is not meaningful.
   }
 }
 

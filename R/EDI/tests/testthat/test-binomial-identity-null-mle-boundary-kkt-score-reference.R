@@ -49,24 +49,27 @@ test_that("rep 23 `~.`: at the boundary null MLE the score is the profile score 
 test_that("rep 23 `~.`: score, gradient and LR p-values at the boundary delta are finite and close", {
 	o <- InferenceIncidBinomialIdentityRiskDiff$new(todo181_incidence_calibration_rep(23L))
 	expect_no_warning(o$compute_estimate(), class = "edi_binomial_mle_boundary_warning")
-	p_score <- o$compute_score_two_sided_pval(delta_boundary)
-	p_grad <- o$compute_gradient_two_sided_pval(delta_boundary)
-	p_lr <- o$compute_lik_ratio_two_sided_pval(delta_boundary)
+	p_score <- edi_result_strip(o$compute_pval(delta = delta_boundary, procedure = edi_asymp(test = "score")))
+	p_grad <- edi_result_strip(o$compute_pval(delta = delta_boundary, procedure = edi_asymp(test = "gradient")))
+	p_lr <- edi_result_strip(o$compute_pval(delta = delta_boundary, procedure = edi_asymp(test = "lik_ratio")))
 	expect_equal(p_score, 0.04501851, tolerance = 1e-4)
 	expect_equal(p_grad, 0.04583947, tolerance = 1e-4)
 	expect_equal(p_lr, 0.04547538, tolerance = 1e-4)
-	expect_true(is.finite(o$compute_asymp_two_sided_pval(delta_boundary)))
+	expect_true(is.finite(o$compute_pval(delta = delta_boundary, procedure = edi_wald())))
 	expect_false(o$is_nonestimable())
-	expect_equal(o$compute_score_two_sided_pval(0), 0.1538565, tolerance = 1e-4)
+	# DECISION-v1.1.0-TODO-311b: an interior null fit, so the expected information (0.1538565 on the observed);
+	# the boundary delta above keeps the Kuhn-Tucker information and does not move
+	expect_equal(edi_result_strip(o$compute_pval(delta = 0, procedure = edi_asymp(test = "score"))), 0.1633359, tolerance = 1e-4)
 })
 
 test_that("rep 23 `~.`: the score CI's upper endpoint is now a root (was pinned at 0.2198793)", {
 	des <- todo181_incidence_calibration_rep(23L)
 	o <- InferenceIncidBinomialIdentityRiskDiff$new(des)
-	ci <- o$compute_score_confidence_interval()
-	expect_equal(unname(ci), c(-0.03485922, 0.21697865), tolerance = 1e-5)
+	ci <- edi_result_strip(o$compute_ci(procedure = edi_asymp(test = "score")))
+	# DECISION-v1.1.0-TODO-311b: the lower endpoint (interior null fit) moved from -0.03485922 with the expected information
+	expect_equal(unname(ci), c(-0.03782730, 0.21697919), tolerance = 1e-5)
 	for (d in ci) {
-		expect_equal(InferenceIncidBinomialIdentityRiskDiff$new(des)$compute_score_two_sided_pval(d), 0.05, tolerance = 1e-3)
+		expect_equal(edi_result_strip(InferenceIncidBinomialIdentityRiskDiff$new(des)$compute_pval(delta = d, procedure = edi_asymp(test = "score"))), 0.05, tolerance = 1e-3)
 	}
 })
 

@@ -167,10 +167,14 @@ right.
 ```{r}
 # EDI's end-to-end signature: one object from design to inference
 library(EDI)
+X = data.frame(x1 = rnorm(40), x2 = rnorm(40))   # (simulated covariates for the demo)
 des = DesignSeqOneByOneKK21$new(n = 40, response_type = "continuous")
 for (i in 1 : 40) {
   des$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
 }
+y = X$x1 + 0.5 * des$get_w() + rnorm(40)          # (simulated outcomes)
 des$add_all_subject_responses(y)
-InferenceSuite$new(des)$run_all_inference(screen = TRUE)$results_table
+suite = InferenceSuite$new(des)
+suite$run_all_inference(screen = TRUE)
+suite$get_results(wide = TRUE)
 ```

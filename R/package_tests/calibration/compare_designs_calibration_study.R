@@ -39,7 +39,8 @@ read_one <- function(f) {
 	d <- fread(cmd = cmd, select = keep, colClasses = list(character = c("formula")), showProgress = FALSE)
 	# Screening replicates only: confirmation replicates (above 10000, the gate's
 	# second stage) exist for flagged classes only, so they have no partner.
-	d[effect_label != "null" & is.finite(pval) & rep <= 10000L]
+	# Power rows only: not the null, nor the real-data null (v1.1.0-TODO-271).
+	d[!effect_label %in% c("null", "real_null") & is.finite(pval) & rep <= 10000L]
 }
 d <- rbindlist(lapply(files, read_one), use.names = TRUE, fill = TRUE)
 if (!nrow(d)) {

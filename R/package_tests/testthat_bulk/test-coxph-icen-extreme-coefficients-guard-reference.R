@@ -59,3 +59,43 @@ test_that("a finite, well-behaved coefficient does NOT trigger the extreme-coeff
 	expect_null(f$inf$get_nonestimable_reason())
 	expect_equal(out$beta_hat_T, ok_coef)
 })
+
+# DECISION-v1.0.7-TODO-188b (c): on the icenReg path a diverged nuisance coefficient (beyond the
+# threshold, or non-finite) keeps the treatment estimate, warns edi_coxph_nuisance_diverged_warning,
+# and makes the Wald SE NA (icenReg's bootstrap SE is not checked for stability).
+fake_fit_two <- function(coef_T, coef_x) {
+	nm <- c("treatment", "x")
+	structure(
+		list(coefficients = stats::setNames(c(coef_T, coef_x), nm),
+			var = matrix(c(0.09, 0, 0, 4), 2, 2, dimnames = list(nm, nm)), llk = -7.5),
+		class = "fake_ic"
+	)
+}
+mk_x <- function() {
+	inf <- InferenceSurvivalCoxPHRegr$new(des_icen(), verbose = FALSE)
+	list(inf = inf, priv = inf$.__enclos_env__$private)
+}
+
+for (coef_x in c(45, NaN)) test_that(sprintf("a diverged nuisance coefficient (%s) on the icenReg path keeps the estimate with an NA SE", coef_x), {
+	f <- mk_x()
+	f$priv$harden <- FALSE
+	local_mocked_bindings(ic_sp = function(...) fake_fit_two(0.7, coef_x), .package = "icenReg")
+	expect_warning(est <- f$inf$compute_estimate(), class = "edi_coxph_nuisance_diverged_warning")
+	expect_equal(est, 0.7)
+	expect_identical(f$inf$get_nonestimable_reason(), "coxph_icenreg_nuisance_diverged")
+	w <- tryCatch(edi_result_strip(f$inf$compute_ci(procedure = edi_wald())), edi_coxph_nuisance_diverged_warning = function(w) w)
+	expect_identical(w$se_reason, "coxph_icenreg_nuisance_diverged")
+	ci <- suppressWarnings(f$inf$compute_ci(procedure = edi_wald()))
+	expect_true(all(is.na(ci)))
+	expect_true(is.na(suppressWarnings(f$inf$compute_pval(procedure = edi_wald()))))
+})
+
+test_that("a well-behaved two-coefficient icenReg fit keeps icenReg's SE and does not warn", {
+	f <- mk_x()
+	f$priv$harden <- FALSE
+	local_mocked_bindings(ic_sp = function(...) fake_fit_two(0.7, 1.2), .package = "icenReg")
+	expect_no_warning(est <- f$inf$compute_estimate())
+	ci <- f$inf$compute_ci(procedure = edi_wald())
+	expect_true(all(is.finite(ci)))
+	expect_equal(mean(ci), 0.7, tolerance = 1e-8)
+})

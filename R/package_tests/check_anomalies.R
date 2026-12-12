@@ -31,7 +31,7 @@ if (nrow(bad_pval) > 0) {
 }
 
 # 2. CI lower > CI upper (reversed)
-ci_rows = dt[grepl("confidence_interval", function_run) & status == "ok"]
+ci_rows = dt[grepl("compute_ci", function_run, fixed = TRUE) & status == "ok"]
 ci_rows[, lo := suppressWarnings(as.numeric(result_1))]
 ci_rows[, hi := suppressWarnings(as.numeric(result_2))]
 bad_ci_order = ci_rows[is.finite(lo) & is.finite(hi) & lo > hi]
@@ -51,7 +51,7 @@ if (nrow(extreme_wide_ci) > 0) {
 }
 
 # 4. Estimates that are extreme (|estimate| > 100, for datasets where responses are O(1))
-est_rows = dt[function_run %in% c("compute_estimate", "compute_param_bootstrap_estimate") & status == "ok" & response_type %in% c("continuous","proportion")]
+est_rows = dt[function_run %in% c("compute_estimate", "compute_estimate:estimate_type=param_bootstrap") & status == "ok" & response_type %in% c("continuous","proportion")]
 est_rows[, v := suppressWarnings(as.numeric(result_1))]
 bad_est = est_rows[is.finite(v) & abs(v) > 100]
 if (nrow(bad_est) > 0) {
@@ -62,7 +62,7 @@ if (nrow(bad_est) > 0) {
 
 # 5. Coverage: fraction of CIs that contain beta_T should be ~95% per inference class
 if ("beta_T_in_confidence_interval" %in% names(dt)) {
-	ci_cov = dt[!is.na(beta_T_in_confidence_interval) & grepl("confidence_interval", function_run) & status == "ok",
+	ci_cov = dt[!is.na(beta_T_in_confidence_interval) & grepl("compute_ci", function_run, fixed = TRUE) & status == "ok",
 		.(coverage = mean(beta_T_in_confidence_interval, na.rm = TRUE), n = .N),
 		by = .(inference_class, function_run)]
 	bad_cov = ci_cov[n >= 10 & (coverage < 0.70 | coverage > 1.0)]

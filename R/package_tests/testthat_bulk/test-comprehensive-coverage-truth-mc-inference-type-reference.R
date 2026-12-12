@@ -42,8 +42,10 @@ install_simframe_stub <- function(e, rows_for) {
 	log <- new.env(parent = emptyenv())
 	log$types <- character(0)
 	log$seeds <- list()
-	e$SimulationFramework <- list(new = function(..., inference_types_and_params) {
-		type <- names(inference_types_and_params)
+	# v1.1.0-TODO-299: the harness passes procedure specs (wald = the asymp_pval type, rand = rand_pval);
+	# DECISION-v1.1.0-TODO-299y: results are long, the truth reads the estimate row's value.
+	e$SimulationFramework <- list(new = function(..., inference_procedures) {
+		type <- if (identical(names(inference_procedures), "rand")) "rand_pval" else "asymp_pval"
 		log$types <- c(log$types, type)
 		log$seeds[[length(log$seeds) + 1L]] <- get(".Random.seed", envir = .GlobalEnv)
 		draw <- stats::runif(1L)
@@ -51,7 +53,8 @@ install_simframe_stub <- function(e, rows_for) {
 		list(run = function() invisible(NULL), type = type, draw = draw)
 	})
 	e$SimulationFrameworkReport <- list(new = function(sim) list(get_results = function() {
-		if (rows_for(sim$type)) data.frame(inference_type = sim$type, estimate = sim$draw) else data.frame(estimate = numeric(0))
+		if (rows_for(sim$type)) data.frame(quantity = c("estimate", "pval"), value = c(sim$draw, 0.5)) else
+			data.frame(quantity = character(0), value = numeric(0))
 	}))
 	log
 }

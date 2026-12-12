@@ -25,15 +25,16 @@ cal_like_design <- function(rep, n = 200L) {
 	des
 }
 
-score_p <- function(obj, d) suppressWarnings(obj$compute_score_two_sided_pval(delta = d))
+score_p <- function(obj, d) suppressWarnings(edi_result_strip(obj$compute_pval(delta = d, procedure = edi_asymp(test = "score"))))
 
 test_that("RiskDiff rep 1 ~1: the score CI endpoints are real roots and same-object p equals fresh p after the CI", {
 	des <- cal_like_design(1L)
 	obj <- InferenceIncidBinomialIdentityRiskDiff$new(des, model_formula = ~ 1)
-	ci <- suppressWarnings(obj$compute_score_confidence_interval(alpha = 0.05))
+	ci <- suppressWarnings(obj$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "score")))
 	expect_true(all(is.finite(ci)))
 	# the old code returned 0.138049 (fallback point, p = 0.0476); the true root is ~0.13652
-	expect_equal(unname(ci[2]), 0.136518, tolerance = 1e-5)
+	# DECISION-v1.1.0-TODO-311b: 0.1337482 with the expected information (0.136518 on the observed)
+	expect_equal(unname(ci[2]), 0.1337482, tolerance = 1e-5)
 	est <- obj$compute_estimate()
 	# 0.13364 = the first bisection midpoint whose refit failed; 0.1292 was finite before the failure
 	deltas <- c(0, ci, 0.13364, 0.1292, seq(est - 0.16, est + 0.16, length.out = 7))
@@ -49,7 +50,7 @@ test_that("RiskDiff reps 2-4 ~1 and rep 3 ~.: same-object and fresh score p agre
 	for (cfg in list(list(2L, ~ 1), list(3L, ~ 1), list(4L, ~ 1), list(3L, ~ .))) {
 		des <- cal_like_design(cfg[[1]])
 		obj <- InferenceIncidBinomialIdentityRiskDiff$new(des, model_formula = cfg[[2]])
-		ci <- suppressWarnings(obj$compute_score_confidence_interval(alpha = 0.05))
+		ci <- suppressWarnings(obj$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "score")))
 		expect_true(all(is.finite(ci)))
 		deltas <- c(0, ci)
 		same <- vapply(deltas, function(d) score_p(obj, d), numeric(1))
@@ -63,7 +64,7 @@ test_that("RiskDiff reps 2-4 ~1 and rep 3 ~.: same-object and fresh score p agre
 test_that("a failed refit never leaves an empty or non-finite warm start in the null warm cache", {
 	des <- cal_like_design(1L)
 	obj <- InferenceIncidBinomialIdentityRiskDiff$new(des, model_formula = ~ 1)
-	suppressWarnings(obj$compute_score_confidence_interval(alpha = 0.05))
+	suppressWarnings(obj$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "score")))
 	st <- obj$.__enclos_env__$private$likelihood_null_warm_cache[["likelihood_test:score"]]$start
 	expect_true(is.null(st) || (length(st) > 0L && all(is.finite(st))))
 })

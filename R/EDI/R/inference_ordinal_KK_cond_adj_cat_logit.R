@@ -45,6 +45,21 @@
 #' inf = InferenceOrdinalKKCondAdjCatLogitRegr$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here the null fit is the class's conditional adjacent-category likelihood
+#' with \eqn{\beta_T = 0} on the observed pairs: only pairs whose units are in
+#' adjacent categories carry information (one conditional logistic term each);
+#' their two units get \eqn{\pm(y_{ab} - \hat p_k)} (\eqn{y_{ab}} indicating that
+#' the lower-indexed unit is the higher one) and every other unit, reservoir
+#' units included, 0.
 #' @eval rd_small_sample_section("InferenceOrdinalKKCondAdjCatLogitRegr")
 #' @export
 InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
@@ -74,16 +89,6 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 		"KKPassThrough"
 	),
 	public = list(
-		# Pinned from InferenceRandCI (confirmed via the pre-migration R6
-		# ancestor walk, same verification step as the KKCondLogitGLMM
-		# family's identical pin) -- not InferenceRand's raw version, even
-		# though this class is ordinal (not incidence): InferenceRandCI's
-		# wrapper still resolves correctly here since
-		# should_use_zhang_incidence_randomization() is false for ordinal
-		# responses, falling through to the same core permutation logic: the
-		# pin is chosen to exactly match the confirmed legacy resolution,
-		# not assumed equivalent.
-		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize inference for the conditional adjacent-category
 		#'   logit model \eqn{\log(\Pr(Y_i = j+1 \mid Y_i \in \{j,j+1\}) / \Pr(Y_i =
 		#'   j \mid Y_i \in \{j,j+1\})) = \alpha_j + \beta_T W_i + X_i^\top \gamma}
@@ -96,6 +101,7 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 		#' @param verbose Flag for progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values by default.
 		#' @param harden Whether to apply robustness measures.
+		#' @template return-new
 		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL, smart_cold_start_default = NULL){
 			# No per-class assertResponseType() here: the root
 			# Inference$initialize() enforces the registry's response_types
@@ -112,7 +118,11 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 		#' @param estimate_only If \code{TRUE}, skip standard-error computation and
 		#'   cache only the point estimate; used by randomization and bootstrap
 		#'   resampling paths.
+		#' @return The shared adjacent-category log-odds-ratio \eqn{\hat\beta_T}, a numeric scalar, or \code{NA_real_} when it cannot be estimated
+		#'   (fewer than two response categories, or no usable conditional-logit fit). The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -133,6 +143,8 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 		#'   bootstrap weights.
 		#' @param estimate_only If \code{TRUE}, compute only the weighted point
 		#'   estimate.
+		#' @return The treatment estimate under \code{subject_or_block_weights}, a numeric scalar on the log-odds-ratio scale, or \code{NA_real_} when the weighted surrogate fit fails.
+		#'   With non-constant weights it comes from the weighted ordinal-logistic surrogate fit, and the cached standard error is set to \code{NA}.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {
@@ -148,25 +160,6 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 			private$cached_values$beta_hat_T = if (is.null(fit)) NA_real_ else as.numeric(fit$beta_hat)
 			private$cached_values$s_beta_hat_T = NA_real_
 			private$cached_values$beta_hat_T
-		},
-		#' @description Wald confidence interval for the shared adjacent-category
-		#'   log-odds-ratio \eqn{\beta_T}, using the conditional-logit model's
-		#'   standard error; see \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}
-		#'   for the shared Wald contract. Fits the model first if not already
-		#'   cached.
-		#' @param alpha Two-sided miscoverage rate; the returned interval targets
-		#'   \code{1 - alpha} coverage.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Return the adjacent-category conditional-logit asymptotic
-		#'   p-value for the treatment coefficient, using the shared Wald semantics
-		#'   documented in \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param delta Null hypothesis treatment effect.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			private$shared()
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	private = list(
@@ -181,6 +174,13 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 		# exists.
 		supports_bayesian_bootstrap = function() FALSE,
 		supports_likelihood_tests = function() FALSE,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-6): the score randomization hook read by
+		# the shared compute_score_rand_pval(). The class's conditional adjacent-category likelihood with beta_T = 0 on
+		# the observed pairs (layout from the design structure, DECISION-v1.1.0-TODO-300k): pairs in adjacent categories
+		# give +-(y01 - expit(eta_k)), every other unit 0 (reservoir units are singleton strata, as in the fit)
+		# (kk_cond_adjcat_null_unit_scores_cpp()).
+		rand_score_residuals = function() ordinal_rand_score_cached(private, "kk_cond_adjcat",
+			function() kk_cond_adjcat_rand_score_residuals(private)),
 		shared = function(estimate_only = FALSE){
 			ordinal_cond_clogit_shared_multi(private, expand_adjacent_category_data_cpp, function(y_i, n_alpha) {
 				trials = integer(0)
@@ -188,18 +188,51 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 				if (y_i > 1) trials = c(trials, y_i - 1L)
 				sort(unique(trials))
 			})
+		},
+		# Pinned from InferenceRandCI (confirmed via the pre-migration R6
+		# ancestor walk, same verification step as the KKCondLogitGLMM
+		# family's identical pin) -- not InferenceRand's raw version, even
+		# though this class is ordinal (not incidence): InferenceRandCI's
+		# wrapper still resolves correctly here since
+		# should_use_zhang_incidence_randomization() is false for ordinal
+		# responses, falling through to the same core permutation logic: the
+		# pin is chosen to exactly match the confirmed legacy resolution,
+		# not assumed equivalent.
+		compute_rand_two_sided_pval_private = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private,
+		# @description Wald confidence interval for the shared adjacent-category
+		#   log-odds-ratio \eqn{\beta_T}, using the conditional-logit model's
+		#   standard error; see \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}
+		#   for the shared Wald contract. Fits the model first if not already
+		#   cached.
+		# @param alpha Two-sided miscoverage rate; the returned interval targets
+		#   \code{1 - alpha} coverage.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			private$shared()
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Return the adjacent-category conditional-logit asymptotic
+		#   p-value for the treatment coefficient, using the shared Wald semantics
+		#   documented in \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param delta Null hypothesis treatment effect.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			private$shared()
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	overrides = list(
 		public = c(
 			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval",
-			"approximate_bootstrap_distribution_beta_hat_T"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"compute_rand_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"compute_basic_match_data",
 			"supports_bayesian_bootstrap",
 			"resolve_jackknife_unit",

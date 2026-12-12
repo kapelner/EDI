@@ -19,14 +19,14 @@ test_that("observed 2026-09-02 slow operations remain excluded", {
 	# comprehensive_slow_paths.R); InferencePropKKGLMM's BCa CI entry was
 	# narrowed to the `~1` formula in the same recheck.
 	expected = c(
-		"ordinal||InferenceOrdinalStereotypeLogitRegr||compute_rand_two_sided_pval(delta=0.5)",
-		"ordinal||InferenceOrdinalStereotypeLogitRegr||compute_bootstrap_confidence_interval",
-		"ordinal||InferenceOrdinalStereotypeLogitRegr||compute_bootstrap_confidence_interval_studentized",
-		"ordinal||InferenceOrdinalStereotypeLogitRegr||compute_rand_two_sided_pval",
-		"survival||InferenceSurvivalGLMMWeibullFrailtyNormalOneLik||compute_rand_confidence_interval(custom)",
-		"ordinal||InferenceOrdinalKKGLMM||compute_m_out_of_n_bootstrap_confidence_interval",
-		"proportion||InferencePropKKGLMM||compute_bayesian_bootstrap_confidence_interval_bca||~1",
-		"ordinal||InferenceOrdinalStereotypeLogitRegr||compute_jackknife_estimate"
+		"ordinal||InferenceOrdinalStereotypeLogitRegr||compute_pval:randomization(delta=0.5)",
+		"ordinal||InferenceOrdinalStereotypeLogitRegr||compute_ci:bootstrap",
+		"ordinal||InferenceOrdinalStereotypeLogitRegr||compute_ci:bootstrap:type=studentized",
+		"ordinal||InferenceOrdinalStereotypeLogitRegr||compute_pval:randomization",
+		"survival||InferenceSurvivalGLMMWeibullFrailtyNormalOneLik||compute_ci:randomization(custom)",
+		"ordinal||InferenceOrdinalKKGLMM||compute_ci:bootstrap:m_out_of_n",
+		"proportion||InferencePropKKGLMM||compute_ci:bootstrap:weights=bayesian,type=bca||~1",
+		"ordinal||InferenceOrdinalStereotypeLogitRegr||compute_estimate:estimate_type=jackknife_bc"
 	)
 
 	expect_true(all(expected %in% EDI::EDI_COMPREHENSIVE_SLOW_PATHS$exact_operations))
@@ -38,9 +38,9 @@ test_that("observed 2026-09-05 slow operations remain excluded", {
 	# fast, max ~12.4s); InferencePropKKGLMM's BCa entries were narrowed to
 	# the `~1` formula in the same recheck (see comprehensive_slow_paths.R).
 	expected = c(
-		"proportion||InferencePropKKGLMM||compute_bayesian_bootstrap_two_sided_pval_bca||~1",
-		"proportion||InferencePropKKGLMM||compute_bayesian_bootstrap_confidence_interval_bca||~1",
-		"ordinal||InferenceOrdinalKKGLMM||compute_m_out_of_n_bootstrap_confidence_interval"
+		"proportion||InferencePropKKGLMM||compute_pval:bootstrap:weights=bayesian,type=bca||~1",
+		"proportion||InferencePropKKGLMM||compute_ci:bootstrap:weights=bayesian,type=bca||~1",
+		"ordinal||InferenceOrdinalKKGLMM||compute_ci:bootstrap:m_out_of_n"
 	)
 	expect_true(all(expected %in% EDI::EDI_COMPREHENSIVE_SLOW_PATHS$exact_operations))
 })

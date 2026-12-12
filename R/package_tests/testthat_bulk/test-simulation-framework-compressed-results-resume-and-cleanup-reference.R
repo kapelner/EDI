@@ -23,7 +23,7 @@ sim_fixture <- function(results_path, verbose = FALSE) {
 	SimulationFramework$new(
 		response_type = "continuous", design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(asymp_ci = list(), asymp_pval = list()),
+		inference_procedures = "wald", quantities = c("estimate", "pval", "ci"),
 		n = 20L, p = 1L, Nrep_W = 1L, Nrep_Y_w = 1L, betaT = 0,
 		results_filename = results_path, continue_from_last_result_row = FALSE,
 		verbose = verbose, turn_off_asserts_for_speed = FALSE)
@@ -98,15 +98,22 @@ test_that(".ensure_staging_file_exists() is a no-op when a staging file already 
 test_that(".load_existing_results_from_staging_or_empty() reads staged rows when present, and the empty table otherwise", {
 	tmpdir <- tempfile("edi_sim_loadstage")
 	dir.create(tmpdir)
-	empty_dt <- data.table::data.table(a = integer(0), b = character(0))
+	# DECISION-v1.1.0-TODO-299y: staged rows are long results (coerced to the long schema on load).
+	empty_dt <- EDI:::sim_empty_results_dt()
 
 	results_path_bz2 <- file.path(tmpdir, "results.csv.bz2")
 	priv_bz2 <- sim_fixture(results_path_bz2)$.__enclos_env__$private
 	expect_equal(priv_bz2$.load_existing_results_from_staging_or_empty(empty_dt), empty_dt)   # no staging yet
-	priv_bz2$.append_result_row_to_file(data.frame(a = 5L, b = "z"))
+	priv_bz2$.append_result_row_to_file(data.frame(rep = 5L, quantity = "estimate", value = 1.5, design = "z"))
 	loaded <- priv_bz2$.load_existing_results_from_staging_or_empty(empty_dt)
-	expect_equal(loaded$a, 5L)
-	expect_equal(loaded$b, "z")
+	expect_equal(loaded$rep, 5L)
+	expect_equal(loaded$design, "z")
+	expect_equal(loaded$value, 1.5)
+	expect_identical(names(loaded), names(empty_dt))
+	# a staged file in the pre-1.1.0 layout is not converted
+	unlink(priv_bz2$.results_staging_filename())
+	priv_bz2$.append_result_row_to_file(data.frame(rep = 1L, inference_type = "wald_pval", estimate = 1))
+	expect_error(priv_bz2$.load_existing_results_from_staging_or_empty(empty_dt), "pre-1.1.0 layout")
 
 	results_path_csv <- file.path(tmpdir, "results.csv")
 	priv_csv <- sim_fixture(results_path_csv)$.__enclos_env__$private

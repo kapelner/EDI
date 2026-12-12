@@ -108,7 +108,7 @@ local({
 		expect_null(priv$cached_values$summary_table)  # vcov NOT yet extracted
 
 		# compute_asymp_confidence_interval() triggers lazy vcov extraction
-		ci = inf$compute_asymp_confidence_interval(alpha = 0.05)
+		ci = edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
 		expect_valid_ci(ci)
 
 		# summary_table must now be populated
@@ -123,7 +123,7 @@ local({
 		expect_true(is.finite(st["x2",        "Std. Error"]))
 
 		# Second CI call must hit the cache — same result, no second fit
-		ci2 = inf$compute_asymp_confidence_interval(alpha = 0.05)
+		ci2 = edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
 		expect_equal(ci, ci2)
 
 		# get_summary() must not throw
@@ -134,7 +134,7 @@ local({
 		des = setup_continuous_des(seed = 102L)
 		inf = MockListInf$new(des, model_formula = ~.)
 
-		ci = inf$compute_asymp_confidence_interval(alpha = 0.05)
+		ci = edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
 		expect_valid_ci(ci)
 
 		st = inf$.__enclos_env__$private$cached_values$summary_table
@@ -152,7 +152,7 @@ local({
 
 		inf$compute_estimate()
 		mod_ref = priv$cached_mod             # pointer to first fit
-		inf$compute_asymp_two_sided_pval()
+		inf$compute_pval(procedure = edi_wald())
 		expect_identical(priv$cached_mod, mod_ref)  # same object, no second fit
 	})
 })
@@ -175,7 +175,7 @@ test_that("InferenceCountPoisson: model_formula = ~.", {
 	w   = des$get_w(); X = as.matrix(des$get_X())
 	des$add_all_subject_responses(rpois(60L, exp(0.3 * w + 0.2 * X[, 1L])))
 	inf = InferenceCountPoisson$new(des, model_formula = ~., verbose = FALSE)
-	expect_valid_ci(inf$compute_asymp_confidence_interval())
+	expect_valid_ci(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
 	expect_no_error(suppressWarnings(inf$get_summary()))
 })
 
@@ -185,7 +185,7 @@ test_that("InferenceCountNegBin: model_formula = ~.", {
 	w   = des$get_w(); X = as.matrix(des$get_X())
 	des$add_all_subject_responses(rnbinom(60L, size = 3, mu = exp(0.3 * w + 0.2 * X[, 1L])))
 	inf = InferenceCountNegBin$new(des, model_formula = ~., verbose = FALSE)
-	expect_valid_ci(inf$compute_asymp_confidence_interval())
+	expect_valid_ci(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
 	expect_no_error(suppressWarnings(inf$get_summary()))
 })
 
@@ -196,7 +196,7 @@ test_that("InferenceCountHurdlePoisson: model_formula = ~.", {
 	y   = rpois(60L, exp(0.3 * w + 0.2 * X[, 1L]))
 	des$add_all_subject_responses(y)
 	inf = InferenceCountHurdlePoisson$new(des, model_formula = ~., use_rcpp = TRUE, verbose = FALSE)
-	expect_valid_ci(inf$compute_asymp_confidence_interval())
+	expect_valid_ci(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
 	expect_no_error(suppressWarnings(inf$get_summary()))
 })
 
@@ -206,7 +206,7 @@ test_that("InferenceIncidLogRegr: model_formula = ~.", {
 	w   = des$get_w(); X = as.matrix(des$get_X())
 	des$add_all_subject_responses(rbinom(60L, 1L, plogis(0.4 * w + 0.3 * X[, 1L])))
 	inf = InferenceIncidLogRegr$new(des, model_formula = ~., verbose = FALSE)
-	expect_valid_ci(inf$compute_asymp_confidence_interval())
+	expect_valid_ci(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
 	expect_no_error(suppressWarnings(inf$get_summary()))
 })
 
@@ -216,7 +216,7 @@ test_that("InferenceIncidRiskDiff: model_formula = ~.", {
 	w   = des$get_w(); X = as.matrix(des$get_X())
 	des$add_all_subject_responses(rbinom(60L, 1L, plogis(0.4 * w + 0.3 * X[, 1L])))
 	inf = InferenceIncidRiskDiff$new(des, model_formula = ~., verbose = FALSE)
-	expect_valid_ci(inf$compute_asymp_confidence_interval())
+	expect_valid_ci(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
 	expect_no_error(suppressWarnings(inf$get_summary()))
 })
 
@@ -228,7 +228,7 @@ test_that("InferenceOrdinalPropOddsRegr: model_formula = ~.", {
 	                     breaks = c(-Inf, -0.8, 0, 0.8, Inf)))
 	des$add_all_subject_responses(y)
 	inf = InferenceOrdinalPropOddsRegr$new(des, model_formula = ~., verbose = FALSE)
-	expect_valid_ci(inf$compute_asymp_confidence_interval())
+	expect_valid_ci(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
 	expect_no_error(suppressWarnings(inf$get_summary()))
 })
 
@@ -240,7 +240,7 @@ test_that("InferencePropBetaRegr: model_formula = ~.", {
 	y   = pmax(pmin(rbeta(60L, mu * 8, (1 - mu) * 8), 1 - 1e-6), 1e-6)
 	des$add_all_subject_responses(y)
 	inf = InferencePropBetaRegr$new(des, model_formula = ~., verbose = FALSE)
-	expect_valid_ci(inf$compute_asymp_confidence_interval())
+	expect_valid_ci(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
 	expect_no_error(suppressWarnings(inf$get_summary()))
 })
 
@@ -255,7 +255,7 @@ test_that("InferencePropZeroOneInflatedBetaRegr: model_formula = ~. (no-error, c
 	y   = pmax(pmin(rbeta(60L, mu * 8, (1 - mu) * 8), 1 - 1e-6), 1e-6)
 	des$add_all_subject_responses(y)
 	inf = InferencePropZeroOneInflatedBetaRegr$new(des, model_formula = ~., verbose = FALSE)
-	expect_no_error(inf$compute_asymp_confidence_interval())
+	expect_no_error(inf$compute_ci(procedure = edi_wald()))
 	expect_no_error(suppressWarnings(inf$get_summary()))
 })
 
@@ -270,7 +270,7 @@ test_that("InferenceSurvivalCoxPHRegr: model_formula = ~.", {
 	# here (dead always 1), so just pass the times.
 	des$add_all_subject_responses(time)
 	inf = InferenceSurvivalCoxPHRegr$new(des, model_formula = ~., verbose = FALSE)
-	expect_valid_ci(inf$compute_asymp_confidence_interval())
+	expect_valid_ci(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
 	expect_no_error(suppressWarnings(inf$get_summary()))
 })
 
@@ -284,7 +284,7 @@ test_that("InferenceSurvivalWeibullRegr: model_formula = ~.", {
 	# here (dead always 1), so just pass the times.
 	des$add_all_subject_responses(time)
 	inf = InferenceSurvivalWeibullRegr$new(des, model_formula = ~., verbose = FALSE)
-	expect_valid_ci(inf$compute_asymp_confidence_interval())
+	expect_valid_ci(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
 	expect_no_error(suppressWarnings(inf$get_summary()))
 })
 
@@ -297,7 +297,7 @@ test_that("InferenceCountPoisson (KK design): model_formula = ~.", {
 		des$add_one_subject_response(i, rpois(1L, exp(0.25 * w_i + 0.2 * X[i, 1L])))
 	}
 	inf = InferenceCountPoisson$new(des, model_formula = ~., verbose = FALSE)
-	expect_valid_ci(inf$compute_asymp_confidence_interval())
+	expect_valid_ci(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
 	expect_no_error(suppressWarnings(inf$get_summary()))
 })
 
@@ -310,6 +310,6 @@ test_that("InferenceIncidLogRegr (KK design): model_formula = ~.", {
 		des$add_one_subject_response(i, rbinom(1L, 1L, plogis(0.3 * w_i + 0.2 * X[i, 1L])))
 	}
 	inf = InferenceIncidLogRegr$new(des, model_formula = ~., verbose = FALSE)
-	expect_valid_ci(inf$compute_asymp_confidence_interval())
+	expect_valid_ci(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
 	expect_no_error(suppressWarnings(inf$get_summary()))
 })

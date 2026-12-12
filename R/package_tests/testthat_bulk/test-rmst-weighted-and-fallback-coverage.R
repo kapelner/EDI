@@ -64,7 +64,7 @@ test_that("weighted RMST returns missing when an arm has no positive weight", {
 
 test_that("RMST with unavailable Greenwood uncertainty gives NA Wald inference, not the bootstrap", {
   # All observations censored is a reachable zero-Greenwood-information case.
-  # v1.0.6-TODO-380: this used to route to the bootstrap; a Wald request now gets NA with a reason.
+  # v1.0.6-TODO-225: this used to route to the bootstrap; a Wald request now gets NA with a reason.
   generator <- R6::R6Class("InferenceSurvivalRestrictedMeanDiff",
     inherit = InferenceSurvivalRestrictedMeanDiff, parent_env = asNamespace("EDI"),
     lock_objects = FALSE,
@@ -74,12 +74,12 @@ test_that("RMST with unavailable Greenwood uncertainty gives NA Wald inference, 
     ))
   inf <- generator$new(rmst_weighted_coverage_design(rep(0, 6L)), verbose = FALSE)
   warns <- list()
-  ci <- withCallingHandlers(inf$compute_asymp_confidence_interval(alpha = 0.2),
+  ci <- withCallingHandlers(inf$compute_ci(alpha = 0.2, procedure = edi_wald()),
     warning = function(w) { warns[[length(warns) + 1L]] <<- w; invokeRestart("muffleWarning") })
   expect_true(any(vapply(warns, function(w) grepl("Restricted mean SE", conditionMessage(w)), logical(1))))
   expect_true(any(vapply(warns, inherits, logical(1), "edi_wald_unavailable_warning")))
   expect_true(all(is.na(ci)))
   expect_identical(names(ci), c("10%", "90%"))
-  expect_true(is.na(inf$compute_asymp_two_sided_pval()))
+  expect_true(is.na(inf$compute_pval(procedure = edi_wald())))
   expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason$wald, "wald_standard_error_unavailable")
 })

@@ -1,5 +1,11 @@
 # Exposure (Person-Time) Offset for Count Inference Classes
 
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
+> DECISION-v1.1.0-TODO-5h (d)): `exposure` is data (constructor / design), not a procedure choice, so it stays
+> stored; but the estimand is per call (`compute_ci(estimand = "marginal_ratio")`, no `set_estimand()`), the
+> reference exposure used by a marginal estimand is recorded in the result, and the memoization key's data
+> signature (`stable_signature`, §8 there) must include `exposure`.
+
 > **Depends on:** nothing architectural; touches the count likelihood
 > family (`inference_all_abstract_count_likelihood.R` and the Poisson /
 > NB / hurdle / zero-inflated classes and their C++ kernels). Additive.
@@ -39,8 +45,9 @@ design.
   likelihood kernels; the Poisson/NB log-likelihood, gradient and Hessian
   change only through `η_i += offset_i`. Hurdle/ZI: offset on the count
   component; zero component unchanged (document).
-- Marginal estimands (`set_estimand("marginal_ratio")` etc.) evaluate at
-  a common reference exposure (default: `exposure = 1`, i.e. rates).
+- Marginal estimands (per-call `estimand = "marginal_ratio"` etc.; today
+  `set_estimand()`) evaluate at a common reference exposure (default:
+  `exposure = 1`, i.e. rates), written into the result's resolved spec.
 - Bootstrap / permutation replay carry `exposure` like a covariate column.
 - Design-side: no change; exposure is stored on the inference object (or
   optionally as a reserved covariate column `exposure__` on `Design`,

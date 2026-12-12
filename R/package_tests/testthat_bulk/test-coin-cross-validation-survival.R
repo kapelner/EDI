@@ -64,7 +64,7 @@ test_that("log-rank randomization tails match coin's exact logrank_test one-side
 	perms = coin_cv_permutations(des, r, seed = 31L)
 	expect_true(all(colSums(perms$w_mat) == n_T))
 	set.seed(32L)
-	t0s = lr$approximate_randomization_distribution_beta_hat_T(r = r, permutations = perms, show_progress = FALSE)
+	t0s = resampled_draws(lr$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))
 	t_obs = lr$compute_estimate()
 
 	S = survival::Surv(tt, dd)
@@ -91,7 +91,7 @@ test_that("log-rank randomization tails match coin's exact logrank_test one-side
 	ex = list(ge = ex_coin$le, le = ex_coin$ge)
 
 	set.seed(32L)
-	p_edi = lr$compute_rand_two_sided_pval(r = r, permutations = perms, show_progress = FALSE)
+	p_edi = edi_result_strip(lr$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))
 	emp = coin_cv_empirical_tails(t0s, t_obs)
 	expect_equal(p_edi, coin_cv_doubled_min(emp$ge, emp$le, emp$r), tolerance = 1e-12)
 	p_exact = coin_cv_doubled_min(ex$ge, ex$le)
@@ -142,7 +142,7 @@ test_that("Gehan-Wilcoxon (Peto-Prentice weighted residual) randomization tails 
 	gw = InferenceSurvivalGehanWilcox$new(des)
 	perms = coin_cv_permutations(des, r, seed = 33L)
 	set.seed(34L)
-	t0s = gw$approximate_randomization_distribution_beta_hat_T(r = r, permutations = perms, show_progress = FALSE)
+	t0s = resampled_draws(gw$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))
 	t_obs = gw$compute_estimate()
 
 	# EDI's scores from external tools only: coin's log-rank scores are -M_i
@@ -169,7 +169,7 @@ test_that("Gehan-Wilcoxon (Peto-Prentice weighted residual) randomization tails 
 	dat = data.frame(scores = scores, w = factor(w, levels = c(1, 0)))
 	ex = coin_cv_splitup_tails(scores ~ w, dat, ytrafo = coin_cv_identity_ytrafo)
 	set.seed(34L)
-	p_edi = gw$compute_rand_two_sided_pval(r = r, permutations = perms, show_progress = FALSE)
+	p_edi = edi_result_strip(gw$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))
 	emp = coin_cv_empirical_tails(t0s, t_obs)
 	expect_equal(p_edi, coin_cv_doubled_min(emp$ge, emp$le, emp$r), tolerance = 1e-12)
 	p_exact = coin_cv_doubled_min(ex$ge, ex$le)

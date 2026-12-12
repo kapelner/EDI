@@ -4,6 +4,8 @@
     audit_run.py gate      --audit NAME --nth N --event E          -> run=true|false
     audit_run.py prepare   --audit NAME --notes DIR --work DIR     -> mechanical findings, batches
     audit_run.py finish    --audit NAME --notes DIR --work DIR --results DIR
+    audit_run.py api-batch --audit NAME --work DIR --results DIR --batch ID  -> one batch through the module's
+                                                                    run_batch() (SPEC runner "api")
     audit_run.py publish   --audit NAME --notes DIR --work DIR     -> PR or issue (needs gh)
     audit_run.py save-notes --notes DIR --message M                -> commit + push audit-notes
 
@@ -167,6 +169,36 @@ def cmd_prepare(a):
     out(a.github_output, batches=json.dumps(matrix), claude="true" if matrix else "false")
     print(f"{len(mech)} mechanical finding(s); {len(units)} unit(s), {len(chosen)} chosen in "
           f"{len(batches)} batch(es), {len(rolled)} rolled to the next run")
+    return 0
+
+
+# ---------------------------------------------------------------- api batch
+
+def cmd_api_batch(a):
+    """For an audit whose SPEC sets runner "api": run one batch through the module's run_batch(ctx, payload)
+    (direct Messages API calls, no Claude Code agent) and write results/<batch>.json, or <batch>.notrun
+    when no unit could be checked, so finish keeps those units due and the run fails."""
+    import tempfile
+    module = ac.load_audit(a.audit)
+    spec = ac.spec_of(module)
+    ctx = ac.Context(spec, a.repo, ac.Notes(tempfile.mkdtemp(), spec["name"]), a.work)
+    payload = json.loads((Path(a.work) / "batches" / f"{a.batch}.json").read_text())
+    rd = Path(a.results)
+    rd.mkdir(parents=True, exist_ok=True)
+    try:
+        res = module.run_batch(ctx, payload)
+    except Exception as e:  # noqa: BLE001 - any failure leaves the batch's units due
+        (rd / f"{a.batch}.notrun").write_text(f"{type(e).__name__}: {e}")
+        print(f"batch {a.batch} failed: {type(e).__name__}: {e}")
+        return 0
+    if payload.get("units") and not res.get("units_checked"):
+        errs = res.get("errors") or ["no unit finished"]
+        (rd / f"{a.batch}.notrun").write_text("; ".join(errs[:3]))
+        print(f"batch {a.batch}: no unit finished ({errs[0]})")
+        return 0
+    (rd / f"{a.batch}.json").write_text(json.dumps(res, indent=1))
+    print(f"batch {a.batch}: {len(res.get('units_checked') or [])} of {len(payload.get('units') or [])} unit(s), "
+          f"{len(res.get('findings') or [])} finding(s), about ${res.get('cost_usd', 0):.2f}")
     return 0
 
 
@@ -349,6 +381,13 @@ def cmd_publish(a):
        check=False)
     if spec["report"] == "issue":
         return publish_issue(spec, notes, m, report, label, a.findings == "true")
+    if spec.get("issue_with_pr"):
+        # The standing issue on every run, and a PR for the edits when there are any (plan-consistency,
+        # DECISION-v1.1.0-TODO-273a): judgment findings stay in the issue whether or not a PR opens.
+        publish_issue(spec, notes, m, report, label, a.findings == "true")
+        if a.changed == "true":
+            return publish_pr(spec, notes, m, report, label, True, work, a.repo, a.findings == "true")
+        return 0
     return publish_pr(spec, notes, m, report, label, a.changed == "true", work, a.repo,
                       a.findings == "true")
 
@@ -527,12 +566,18 @@ def main(argv=None):
         if name == "publish":
             p.add_argument("--changed", default="false")
             p.add_argument("--findings", default="false")
+    p = sub.add_parser("api-batch")
+    p.add_argument("--audit", required=True)
+    p.add_argument("--repo", default=".")
+    p.add_argument("--work", required=True)
+    p.add_argument("--results", required=True)
+    p.add_argument("--batch", required=True)
     p = sub.add_parser("save-notes")
     p.add_argument("--notes", required=True)
     p.add_argument("--message", default="audit notes")
     a = ap.parse_args(argv)
     return {"gate": cmd_gate, "prepare": cmd_prepare, "finish": cmd_finish, "publish": cmd_publish,
-            "save-notes": cmd_save_notes}[a.cmd](a)
+            "api-batch": cmd_api_batch, "save-notes": cmd_save_notes}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@
 # Where: R/EDI/R/inference_continuous_KK_glmm.R:503 (kind: other_numerical).
 # On commit 4fc58cd063bc this test failed with: Expected `sigma_e_hat` < 1.6. Actual comparison: 3.3
 # >= 1.6 Difference: 1.7 >= 0
-# Tracked by v1.0.6-TODO-56; fixed by v1.0.6-TODO-291 (2026-11-21), which also adds the end-to-end
+# Tracked by v1.0.6-TODO-20; fixed by v1.0.6-TODO-178 (2026-11-21), which also adds the end-to-end
 # parametric-bootstrap check below (docs-scenarios sequential-designs F4: replicate SD ~0.005 vs SE ~0.23).
 
 test_that("LMM null simulation uses log_sigma_e for the residual SD and log_sigma_b for the random intercept", {
@@ -40,7 +40,7 @@ test_that("LMM null simulation uses log_sigma_e for the residual SD and log_sigm
 		}
 })
 
-test_that("KK GLMM parametric-bootstrap replicates spread like the estimator (v1.0.6-TODO-291)", {
+test_that("KK GLMM parametric-bootstrap replicates spread like the estimator (v1.0.6-TODO-178)", {
 	set.seed(20261118)
 	n = 60
 	X = data.frame(age = round(rnorm(n, 55, 10)), severity = round(rnorm(n), 2))
@@ -53,8 +53,10 @@ test_that("KK GLMM parametric-bootstrap replicates spread like the estimator (v1
 	g = InferenceContinKKGLMM$new(d, verbose = FALSE)
 	g$set_seed(1)
 	est = g$compute_estimate()
-	ci = g$compute_param_bootstrap_confidence_interval(alpha = 0.05, B = 99)
-	reps = g$get_last_param_bootstrap_estimate_diagnostics()$replicate_estimates
+	ci = g$compute_ci(alpha = 0.05, procedure = edi_param_bootstrap(statistic = "estimate", B = 99L), control = edi_control(show_progress = FALSE))
+	# the replicate estimates the interval used ride on the result (v1.1.0-TODO-299; the object's
+	# diagnostics belong to the call's isolated state and are not kept)
+	reps = resampled_draws(ci)
 	# the fitted pair SD is ~0 here, so the OLS SE is the right scale (lmer REML = FALSE gives 0.233)
 	ols_se = summary(lm(y ~ w + age + severity, data.frame(y = d$get_y(), w = d$get_w(), X)))$coef["w", 2]
 	# before the fix: sd(reps) ~ 0.005 and the CI ~ [0.81, 0.83]

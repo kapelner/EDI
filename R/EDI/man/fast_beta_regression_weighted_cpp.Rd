@@ -55,8 +55,8 @@ calculation: the returned \code{fisher_information} is then a
 \value{
 A list with the same components as
   \code{\link{fast_beta_regression_cpp}}: \code{coefficients}, \code{phi},
-  \code{neg_loglik} (the weighted negative log-likelihood), \code{converged}, and
-  \code{fisher_information}.
+  \code{neg_loglik} (the weighted negative log-likelihood), \code{converged},
+  \code{fisher_information} and \code{expected_information} (both weighted).
 }
 \description{
 Fits the same beta regression model as

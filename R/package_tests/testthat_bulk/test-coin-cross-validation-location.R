@@ -36,7 +36,7 @@ test_that("simple mean difference randomization distribution matches coin's exac
 	perms = coin_cv_permutations(des, r, seed = 21L)
 	expect_true(all(colSums(perms$w_mat) == n_T))
 	set.seed(22L)
-	t0s = md$approximate_randomization_distribution_beta_hat_T(r = r, permutations = perms, show_progress = FALSE)
+	t0s = resampled_draws(md$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))
 	t_obs = md$compute_estimate()
 
 	dat = data.frame(y = y, w = factor(w, levels = c(1, 0)))
@@ -56,7 +56,7 @@ test_that("simple mean difference randomization distribution matches coin's exac
 	expect_lt(max_dev, coin_cv_dkw_bound(r))
 
 	set.seed(22L)
-	p_edi = md$compute_rand_two_sided_pval(r = r, permutations = perms, show_progress = FALSE)
+	p_edi = edi_result_strip(md$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))
 	emp = coin_cv_empirical_tails(t0s, t_obs)
 	expect_equal(p_edi, coin_cv_doubled_min(emp$ge, emp$le, emp$r), tolerance = 1e-12)
 	ex = coin_cv_exact_tails(dist, T_obs)
@@ -84,7 +84,7 @@ test_that("simple mean difference randomization tails match coin's exact split-u
 	md = InferenceAllSimpleAverageDiff$new(des)
 	perms = coin_cv_permutations(des, r, seed = 24L)
 	set.seed(25L)
-	t0s = md$approximate_randomization_distribution_beta_hat_T(r = r, permutations = perms, show_progress = FALSE)
+	t0s = resampled_draws(md$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))
 	t_obs = md$compute_estimate()
 	lin = colSums(y * perms$w_mat)
 	map = coin_cv_affine_map(t0s, lin)
@@ -94,7 +94,7 @@ test_that("simple mean difference randomization tails match coin's exact split-u
 	dat = data.frame(y = y, w = factor(w, levels = c(1, 0)))
 	ex = coin_cv_splitup_tails(y ~ w, dat)
 	set.seed(25L)
-	p_edi = md$compute_rand_two_sided_pval(r = r, permutations = perms, show_progress = FALSE)
+	p_edi = edi_result_strip(md$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))
 	emp = coin_cv_empirical_tails(t0s, t_obs)
 	expect_equal(p_edi, coin_cv_doubled_min(emp$ge, emp$le, emp$r), tolerance = 1e-12)
 	p_exact = coin_cv_doubled_min(ex$ge, ex$le)
@@ -129,7 +129,7 @@ test_that("simple mean difference under within-block complete randomization matc
 	perms = coin_cv_permutations(des, r, seed = 26L)
 	expect_true(all(apply(perms$w_mat, 2, function(col) all(tapply(col, m, sum) == 2L))))
 	set.seed(27L)
-	t0s = md$approximate_randomization_distribution_beta_hat_T(r = r, permutations = perms, show_progress = FALSE)
+	t0s = resampled_draws(md$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))
 	t_obs = md$compute_estimate()
 
 	dat = data.frame(y = y, w = factor(w, levels = c(1, 0)), block = factor(m))
@@ -147,7 +147,7 @@ test_that("simple mean difference under within-block complete randomization matc
 	expect_lt(max_dev, coin_cv_dkw_bound(r))
 
 	set.seed(27L)
-	p_edi = md$compute_rand_two_sided_pval(r = r, permutations = perms, show_progress = FALSE)
+	p_edi = edi_result_strip(md$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))
 	emp = coin_cv_empirical_tails(t0s, t_obs)
 	expect_equal(p_edi, coin_cv_doubled_min(emp$ge, emp$le, emp$r), tolerance = 1e-12)
 	ex = coin_cv_exact_tails(dist, T_obs)
@@ -175,11 +175,9 @@ test_that("simple mean difference under within-block complete randomization matc
 # p-value P(|T - E| >= |t - E|) is compared to the same quantity estimated
 # from EDI's draws.
 #
-# Note: compute_rand_two_sided_pval() refuses incidence responses on this
-# design ("Randomization tests are not supported for incidence. Use Zhang
-# method." -- InferenceRand$supports_rand_pval_for_incidence(): the Zhang
-# dispatch requires a Bernoulli-capable or matched design, and
-# DesignFixedBlocking is neither), so only the null draws from
+# Note: when this test was written compute_rand_two_sided_pval() refused
+# incidence on DesignFixedBlocking (lifted by DECISION-v1.0.6-TODO-303,
+# 2026-12-03), so the null draws from
 # approximate_randomization_distribution_beta_hat_T() are validated here and
 # the doubled-min p is computed from those draws directly.
 # ---------------------------------------------------------------------------
@@ -206,13 +204,14 @@ test_that("CMH blocked-incidence randomization distribution matches coin's exact
 	expect_equal(sum(y[w == 1]), 5L)
 
 	cmh = InferenceIncidCMH$new(des)
-	expect_error(
-		cmh$compute_rand_two_sided_pval(r = 10L, show_progress = FALSE),
-		"Randomization tests are not supported for incidence"
-	)
+	# The CMH class pins InferenceRandCI's randomization p-value (5927ab99, golden case
+	# test-incid-cmh-extended-robins-migration-golden.R "ok"); an incidence class refuses only delta != 0 and
+	# randomization intervals (DECISION-v1.1.0-TODO-299ah), so the delta = 0 p-value is no longer refused.
+	pv_rand = edi_result_strip(cmh$compute_pval(procedure = edi_randomization(r = 10L), control = edi_control(show_progress = FALSE)))
+	expect_true(is.numeric(pv_rand) && length(pv_rand) == 1L && pv_rand >= 0 && pv_rand <= 1)
 	perms = coin_cv_permutations(des, r, seed = 28L)
 	set.seed(29L)
-	t0s = cmh$approximate_randomization_distribution_beta_hat_T(r = r, permutations = perms, show_progress = FALSE)
+	t0s = resampled_draws(cmh$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))
 	t_obs = cmh$compute_estimate()
 
 	dat = data.frame(y = factor(y, levels = c(1, 0)), w = factor(w, levels = c(1, 0)), block = factor(m))

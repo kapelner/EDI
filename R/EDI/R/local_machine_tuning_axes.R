@@ -1,20 +1,21 @@
+# \code{local_machine_optimization.md} TODO-4. Built on the harness in
+# \code{local_machine_tuning_harness.R}. This file implements all four
+# planned axes: cold start (binary, per-class, no per-n layer), warm
+# start (binary, per-class *and* per-operation, with TODO-2's
+# n-conditioned layer made reachable), optimizer algorithm (categorical,
+# with an all-replicates-converge guard whose oracle is an injected
+# argument -- no generic "did this fit converge" accessor exists on
+# `Inference` objects yet; that's `optimizer_diagnostics_report.md`'s
+# still-open diagnostics chain, not this plan's scope to build), and
+# parallel crossover-n (blocked, not interleaved, timing -- a fork
+# cluster's own setup cost would swamp per-replicate interleaving; see
+# `edi_tuning_blocked_ab()`'s own rationale). The parallel axis's other
+# two tunables from the plan's Architecture section -- best default core
+# count (not just "does *a* fixed K beat serial"), and fork-cluster vs.
+# mirai dispatch preference -- remain open; see that TODO's own notes.
+#
 #' Per-axis tuners for \code{tune_EDI_for_this_machine()}
 #'
-#' \code{local_machine_optimization.md} TODO-4. Built on the harness in
-#' \code{local_machine_tuning_harness.R}. This file implements all four
-#' planned axes: cold start (binary, per-class, no per-n layer), warm
-#' start (binary, per-class *and* per-operation, with TODO-2's
-#' n-conditioned layer made reachable), optimizer algorithm (categorical,
-#' with an all-replicates-converge guard whose oracle is an injected
-#' argument -- no generic "did this fit converge" accessor exists on
-#' `Inference` objects yet; that's `optimizer_diagnostics_report.md`'s
-#' still-open diagnostics chain, not this plan's scope to build), and
-#' parallel crossover-n (blocked, not interleaved, timing -- a fork
-#' cluster's own setup cost would swamp per-replicate interleaving; see
-#' `edi_tuning_blocked_ab()`'s own rationale). The parallel axis's other
-#' two tunables from the plan's Architecture section -- best default core
-#' count (not just "does *a* fixed K beat serial"), and fork-cluster vs.
-#' mirai dispatch preference -- remain open; see that TODO's own notes.
 #'
 #' @keywords internal
 #' @noRd
@@ -148,13 +149,14 @@ edi_tuning_tune_binary_axis = function(families, n_grid, reps,
 	edi_tuning_attach_failed_cells(deviations, failures)
 }
 
+# Restricted to classes matched by \code{get_cold_start_dispatch_policy()}'s
+# own \code{inference_class_overrides} patterns -- the set already known to
+# expose a real \code{smart_cold_start} C++ branch (see
+# \code{cold_starts.md}). Benchmarking classes outside this set would mean
+# guessing whether their kernel even reads the cold-start dispatch table.
+#
 #' Which live families the cold-start axis is meaningful for
 #'
-#' Restricted to classes matched by \code{get_cold_start_dispatch_policy()}'s
-#' own \code{inference_class_overrides} patterns -- the set already known to
-#' expose a real \code{smart_cold_start} C++ branch (see
-#' \code{cold_starts.md}). Benchmarking classes outside this set would mean
-#' guessing whether their kernel even reads the cold-start dispatch table.
 #'
 #' @return A data.frame (\code{class}, \code{response_type}) subset of
 #'   \code{\link{edi_tuning_live_families}}.
@@ -228,29 +230,30 @@ edi_tuning_tune_cold_start = function(n_grid = c(50L, 200L, 1000L), reps = 5L,
 	)
 }
 
+# A class passing the relevant \code{edi_tuning_*_families()} method-
+# existence filter is necessary but not sufficient -- it can still throw a
+# legitimate "not applicable to this response type/estimand/scale right
+# now" error at call time, and the tuning harness must not treat that as a
+# tuning-run-ending bug. Single shared pattern (not duplicated inline in
+# each caller) specifically because this has already drifted out of sync
+# once: \code{edi_tuning_parallel_run_setting()} originally had no
+# tolerance at all (fixed 2026-08-27, matching the warm-start sibling's
+# pre-existing pattern), and separately a brand-new guard
+# (\code{inference_all_abstract_rand_ci.R}'s temporary incidence-response
+# block, also added 2026-08-27, see
+# \code{R/package_metadata/new_feature_plans/v1_1_0/incidence_randomization_cis.md})
+# used wording ("temporarily disabled") this pattern didn't originally
+# cover, breaking a live tuning run a second time the same day. Extend this
+# one pattern, not the two call sites separately, when a new "legitimately
+# unavailable" message shape is found. Deliberately narrow (not a blanket
+# catch-all) -- an error that doesn't match this is presumed a real bug and
+# must still propagate and stop the tuning run.
+#
 #' Regex matching a class/method's own "this isn't available right now" error
 #' message, tolerated (swallowed to \code{NULL}) rather than propagated by
 #' both \code{\link{edi_tuning_warm_start_run_setting}} and
 #' \code{\link{edi_tuning_parallel_run_setting}}
 #'
-#' A class passing the relevant \code{edi_tuning_*_families()} method-
-#' existence filter is necessary but not sufficient -- it can still throw a
-#' legitimate "not applicable to this response type/estimand/scale right
-#' now" error at call time, and the tuning harness must not treat that as a
-#' tuning-run-ending bug. Single shared pattern (not duplicated inline in
-#' each caller) specifically because this has already drifted out of sync
-#' once: \code{edi_tuning_parallel_run_setting()} originally had no
-#' tolerance at all (fixed 2026-08-27, matching the warm-start sibling's
-#' pre-existing pattern), and separately a brand-new guard
-#' (\code{inference_all_abstract_rand_ci.R}'s temporary incidence-response
-#' block, also added 2026-08-27, see
-#' \code{R/package_metadata/new_feature_plans/v1_1_0/incidence_randomization_cis.md})
-#' used wording ("temporarily disabled") this pattern didn't originally
-#' cover, breaking a live tuning run a second time the same day. Extend this
-#' one pattern, not the two call sites separately, when a new "legitimately
-#' unavailable" message shape is found. Deliberately narrow (not a blanket
-#' catch-all) -- an error that doesn't match this is presumed a real bug and
-#' must still propagate and stop the tuning run.
 #'
 #' @keywords internal
 #' @noRd
@@ -270,23 +273,29 @@ EDI_TUNING_UNAVAILABLE_OPERATION_ERROR_PATTERN =
 #' @keywords internal
 #' @noRd
 EDI_TUNING_WARM_START_OPERATION_CALLS = list(
-	jackknife = list(method = "compute_jackknife_estimate", args = list()),
+	# v1.1.0-TODO-299 Phase 4: each operation runs through the unified verbs (the 1.0.x public methods were
+	# removed); `key` is the procedure key whose private implementation a class must have
+	# (EDI_PROCEDURE_KEYS, edi_tuning_class_has_procedure()).
+	jackknife = list(key = "jackknife:estimate",
+	                 run = function(inf) inf$compute_estimate(estimate_type = "jackknife_bc")),
 	# min_number_usable_samples is pinned explicitly (not left at each
 	# class's own default) because InferenceSurvivalDepCensTransform's
-	# compute_bootstrap_confidence_interval defaults it to 10 -- above this
-	# benchmark's B = 9L, which trips assertBootstrapArgs()'s
-	# min_number_usable_samples <= B check (confirmed as the cause of
-	# tune_EDI_for_this_machine()'s example failing on CI, 2026-08-24).
-	# Every other class's default is 5L, so 5L is safe everywhere.
-	non_param_boot = list(method = "compute_bootstrap_confidence_interval",
-	                       args = list(alpha = 0.2, B = 9L, show_progress = FALSE,
-	                                   min_number_usable_samples = 5L)),
-	bayesian_boot = list(method = "compute_bayesian_bootstrap_confidence_interval",
-	                      args = list(alpha = 0.2, B = 9L, show_progress = FALSE)),
-	param_boot = list(method = "compute_param_bootstrap_confidence_interval",
-	                   args = list(alpha = 0.2, B = 9L, show_progress = FALSE)),
-	rand = list(method = "compute_rand_confidence_interval",
-	            args = list(alpha = 0.2, r = 9L, show_progress = FALSE))
+	# bootstrap CI defaults it to 10 -- above this benchmark's B = 9L, which
+	# trips assertBootstrapArgs()'s min_number_usable_samples <= B check
+	# (confirmed as the cause of tune_EDI_for_this_machine()'s example failing
+	# on CI, 2026-08-24). Every other class's default is 5L, so 5L is safe everywhere.
+	non_param_boot = list(key = "bootstrap:ci",
+	                      run = function(inf) inf$compute_ci(alpha = 0.2, procedure = edi_bootstrap(B = 9L),
+	                          control = edi_control(show_progress = FALSE, min_number_usable_samples = 5L))),
+	bayesian_boot = list(key = "bootstrap:bayesian:ci",
+	                     run = function(inf) inf$compute_ci(alpha = 0.2, procedure = edi_bootstrap(B = 9L, weights = "bayesian"),
+	                         control = edi_control(show_progress = FALSE))),
+	param_boot = list(key = "param_bootstrap:estimate:ci",
+	                  run = function(inf) inf$compute_ci(alpha = 0.2, procedure = edi_param_bootstrap(statistic = "estimate", B = 9L),
+	                      control = edi_control(show_progress = FALSE))),
+	rand = list(key = "randomization:ci",
+	            run = function(inf) inf$compute_ci(alpha = 0.2, procedure = edi_randomization(r = 9L),
+	                control = edi_control(show_progress = FALSE)))
 )
 
 #' Classes excluded from specific warm-start operations for cost reasons
@@ -310,19 +319,21 @@ EDI_TUNING_WARM_START_OPERATION_EXCLUSIONS = list(
 	# diagnosed n = 50 fixture equals legacy (60 vs 60), its draws are
 	# bit-identical to forced-legacy, and the fixture's NA estimate is the
 	# documented contract on both routes. (Those figures are for the old
-	# noise-free fixture; since v1.0.6-TODO-204 its proportion response carries
+	# noise-free fixture; since v1.0.6-TODO-145 its proportion response carries
 	# noise, x and z are no longer exact predictors, and the jackknife is finite.)
 )
 
-#' Does a class (its own generator or an ancestor) define this public method?
+#' Does a class (its own generator or an ancestor) implement this procedure key (its private method,
+#' EDI_PROCEDURE_KEYS)?
 #'
 #' @keywords internal
 #' @noRd
-edi_tuning_class_has_public_method = function(class, method_name) {
+edi_tuning_class_has_procedure = function(class, key) {
+	method_name = edi_procedure_private_name(key)
 	generator = get(class, envir = asNamespace("EDI"), inherits = FALSE)
 	current = generator
 	while (!is.null(current)) {
-		if (method_name %in% names(current$public_methods)) return(TRUE)
+		if (method_name %in% c(names(current$private_methods), names(current$public_methods))) return(TRUE)
 		current = current$get_inherit()
 	}
 	FALSE
@@ -347,8 +358,8 @@ edi_tuning_warm_start_families = function(operation) {
 		stop(sprintf("Unknown warm-start operation `%s`.", operation), call. = FALSE)
 	}
 	families = edi_tuning_live_families()
-	keep = vapply(families$class, edi_tuning_class_has_public_method,
-	              logical(1), method_name = spec$method)
+	keep = vapply(families$class, edi_tuning_class_has_procedure,
+	              logical(1), key = spec$key)
 	families = families[keep, , drop = FALSE]
 	excluded = EDI_TUNING_WARM_START_OPERATION_EXCLUSIONS[[operation]]
 	if (!is.null(excluded)) {
@@ -390,7 +401,7 @@ edi_tuning_warm_start_run_setting = function(class, response_type, n, setting, s
 	# return value (results_a/results_b), and TODO-8's correctness gate needs a
 	# real fitted operation's output to compare across settings.
 	tryCatch(
-		do.call(inf[[spec$method]], spec$args),
+		spec$run(inf),
 		error = function(e) {
 			if (!grepl(EDI_TUNING_UNAVAILABLE_OPERATION_ERROR_PATTERN,
 			           conditionMessage(e))) {
@@ -564,21 +575,22 @@ edi_tuning_optimizer_algorithm_families = function() {
 	families[matches, , drop = FALSE]
 }
 
+# Temporarily overrides \code{class}'s optimizer-algorithm policy to
+# \code{algorithm}, constructs the class on a fresh synthetic experiment,
+# and restores the pre-call policy snapshot directly (same rationale as the
+# cold-/warm-start restores). \strong{Convergence is read via
+# \code{converged_fn(inf)}, a caller-supplied oracle} -- there is no
+# generic, class-API-independent "did this fit converge" accessor on
+# \code{Inference} objects yet (that is
+# \code{optimizer_diagnostics_report.md}'s still-open diagnostics chain);
+# until it lands, callers must supply their own (e.g. reading a
+# class-specific private diagnostics field, or -- conservatively -- always
+# returning \code{TRUE} to disable the guard, which is unsafe and should
+# only be used for orchestration testing, never a real tuning run).
+#
 #' Run one optimizer-algorithm timing unit: construct an `Inference` object
 #' under a forced algorithm, and report whether it converged
 #'
-#' Temporarily overrides \code{class}'s optimizer-algorithm policy to
-#' \code{algorithm}, constructs the class on a fresh synthetic experiment,
-#' and restores the pre-call policy snapshot directly (same rationale as the
-#' cold-/warm-start restores). \strong{Convergence is read via
-#' \code{converged_fn(inf)}, a caller-supplied oracle} -- there is no
-#' generic, class-API-independent "did this fit converge" accessor on
-#' \code{Inference} objects yet (that is
-#' \code{optimizer_diagnostics_report.md}'s still-open diagnostics chain);
-#' until it lands, callers must supply their own (e.g. reading a
-#' class-specific private diagnostics field, or -- conservatively -- always
-#' returning \code{TRUE} to disable the guard, which is unsafe and should
-#' only be used for orchestration testing, never a real tuning run).
 #'
 #' @param converged_fn \code{function(inf) -> logical(1)}.
 #' @keywords internal
@@ -588,15 +600,16 @@ edi_tuning_optimizer_run_setting = function(class, response_type, n, algorithm, 
 	isTRUE(converged_fn(inf))
 }
 
+# Shared by \code{\link{edi_tuning_optimizer_run_setting}} (timing +
+# convergence) and the TODO-8 correctness gate (re-fit and compare
+# estimates). Note the policy is restored when this function returns, so
+# the object's \emph{construction-time} fit used \code{algorithm}, but any
+# later lazy re-fit it performs would see the restored policy -- callers
+# that need a second fit under the same algorithm must call this again.
+#
 #' Construct an `Inference` object on a synthetic experiment under a forced
 #' optimizer algorithm, restoring the prior policy on exit; returns the object
 #'
-#' Shared by \code{\link{edi_tuning_optimizer_run_setting}} (timing +
-#' convergence) and the TODO-8 correctness gate (re-fit and compare
-#' estimates). Note the policy is restored when this function returns, so
-#' the object's \emph{construction-time} fit used \code{algorithm}, but any
-#' later lazy re-fit it performs would see the restored policy -- callers
-#' that need a second fit under the same algorithm must call this again.
 #'
 #' @keywords internal
 #' @noRd
@@ -671,20 +684,21 @@ edi_tuning_tune_optimizer_algorithm = function(converged_fn, n_grid = c(50L, 500
 #' @noRd
 EDI_TUNING_PARALLEL_OPERATION_TO_WARM_START_OPERATION = c(bootstrap = "non_param_boot", rand_ci = "rand")
 
+# Two filters, both required: (1) the class must implement the operation's
+# generic method (same filter warm start uses, via
+# \code{\link{edi_tuning_warm_start_families}}); (2) the class/response-type
+# combination must \strong{not} be forced serial by
+# \code{get_parallel_dispatch_policy()}'s blocklist for this operation
+# (\code{\link{edi_parallel_dispatch_policy}}) -- entries there exist for
+# \strong{parallel-safety}, not performance (see
+# \code{EDI/R/globals.R:515-528}), and this axis must never suggest
+# un-serializing them. This is the concrete enforcement of that constraint
+# for this axis specifically; the general "assert the tuner never emits a
+# diff touching the blocklist" test is TODO-6.
+#
 #' Which live families the parallel-crossover axis is meaningful for, for a
 #' given operation
 #'
-#' Two filters, both required: (1) the class must implement the operation's
-#' generic method (same filter warm start uses, via
-#' \code{\link{edi_tuning_warm_start_families}}); (2) the class/response-type
-#' combination must \strong{not} be forced serial by
-#' \code{get_parallel_dispatch_policy()}'s blocklist for this operation
-#' (\code{\link{edi_parallel_dispatch_policy}}) -- entries there exist for
-#' \strong{parallel-safety}, not performance (see
-#' \code{EDI/R/globals.R:515-528}), and this axis must never suggest
-#' un-serializing them. This is the concrete enforcement of that constraint
-#' for this axis specifically; the general "assert the tuner never emits a
-#' diff touching the blocklist" test is TODO-6.
 #'
 #' @param operation One of \code{"bootstrap"}, \code{"rand_ci"}.
 #' @return A data.frame (\code{class}, \code{response_type}) subset of
@@ -734,7 +748,7 @@ edi_tuning_parallel_run_setting = function(class, response_type, n, seed, operat
 	# (confirmed via a real run: InferenceOrdinal*'s compute_rand_
 	# confidence_interval() at the rand_ci parallel cell, cell 876/1056).
 	tryCatch(
-		do.call(inf[[spec$method]], spec$args),
+		spec$run(inf),
 		error = function(e) {
 			if (!grepl(EDI_TUNING_UNAVAILABLE_OPERATION_ERROR_PATTERN,
 			           conditionMessage(e))) {

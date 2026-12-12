@@ -11,7 +11,7 @@ library(EDI)
 # clone-bug era. Deterministic goldens (estimates, asymptotic CIs/p-values,
 # KK bootstrap distribution/CI) are unchanged to the last digit.
 
-# v1.0.6-TODO-204 (2026-11-19): every golden below that reads the shared
+# v1.0.6-TODO-145 (2026-11-19): every golden below that reads the shared
 # continuous fixture was re-recorded after the fixture gained a small seeded
 # noise term (inference_migration_complete_design(); its old
 # seq(-0.3, 0.3) noise was collinear with x, so y was an exact linear function
@@ -24,7 +24,7 @@ simple_wilcox_golden_design = function(n = 12L, seed = 20260728L) {
 	inference_migration_complete_design("continuous", n = n, seed = seed)
 }
 
-# v1.0.6-TODO-45 (2026-11-17): KK14's match test now uses the published
+# v1.0.6-TODO-10 (2026-11-17): KK14's match test now uses the published
 # T^2 = 1/2 d'S^-1 d (it was twice as strict), which changed this seed's
 # allocation. With two covariates the F(2, .) cutoff near 0 scales like lambda,
 # so lambda = 0.05 (default 0.1) reproduces the allocation the goldens below
@@ -65,30 +65,20 @@ expect_simple_wilcox_golden = function(label, method, args, expected, tolerance 
 	des = simple_wilcox_golden_design()
 	obj = InferenceAllSimpleWilcox$new(des)
 	obj$set_seed(20260811L)
-	actual = inference_migration_with_seed(20260811L, do.call(obj[[method]], args))
+	actual = inference_migration_with_seed(20260811L, do.call(edi_test_removed_method(obj, method), args))
 	expect_equal(actual, expected, tolerance = tolerance, info = label)
 }
 
-# v1.0.6-TODO-212: the jackknife is never supported for the Hodges-Lehmann
-# Wilcoxon classes (jackknife_always_nonestimable()). Each jackknife method
-# returns NA and signals exactly one classed `edi_unsupported_procedure`
-# warning carrying the documented reason. The former goldens compared that NA
-# with NA (and let the warnings leak, or suppressed them on the KK side), so
-# they could not catch a regression; this asserts the contract instead.
+# v1.0.6-TODO-153: the jackknife is never supported for the Hodges-Lehmann
+# Wilcoxon classes. Since the owner ruling of 2026-12-03 the inference registry
+# declares this, and each jackknife method raises an error of class
+# `edi_unsupported_procedure_error` carrying the documented reason (it used to
+# warn and return NA). `expected_length` is kept for the callers; it is unused.
 expect_wilcox_jackknife_unsupported = function(label, obj, method, args, reason, expected_length = 1L) {
-	signals = list()
-	actual = withCallingHandlers(
-		do.call(obj[[method]], args),
-		edi_unsupported_procedure = function(w) {
-			signals[[length(signals) + 1L]] <<- w
-			invokeRestart("muffleWarning")
-		}
-	)
-	expect_length(signals, 1L)
-	expect_identical(signals[[1L]]$reason, reason, info = label)
+	err = tryCatch(do.call(edi_test_removed_method(obj, method), args), error = function(e) e)
+	expect_s3_class(err, "edi_unsupported_procedure_error")
+	expect_identical(err$reason, reason, info = label)
 	expect_identical(obj$.__enclos_env__$private$cached_values$unsupported_procedure_reason, reason, info = label)
-	expect_length(actual, expected_length)
-	expect_true(all(is.na(actual)), info = label)
 	expect_false(obj$is_nonestimable("any"), info = label)
 }
 
@@ -96,7 +86,7 @@ expect_kk_wilcox_golden = function(label, method, args, expected, tolerance = 1e
 	des = kk_wilcox_golden_design()
 	obj = InferenceAllKKWilcoxIVWC$new(des)
 	obj$set_seed(20260811L)
-	actual = suppressWarnings(inference_migration_with_seed(20260811L, do.call(obj[[method]], args)))
+	actual = suppressWarnings(inference_migration_with_seed(20260811L, do.call(edi_test_removed_method(obj, method), args)))
 	expect_equal(actual, expected, tolerance = tolerance, info = label)
 }
 
@@ -133,8 +123,10 @@ test_that("migrated simple Wilcoxon exposes retained APIs only", {
 			# of the randomization-bootstrap component now advertises its own
 			# capability distinct from the pval side (see contracts_mixins.R).
 			"randomization_bootstrap_ci",
-			"jackknife",
-			"wald"
+			# 2026-12-03: "jackknife" is gone; the registry declares it unsupported for this class.
+			"wald",
+			# DECISION-v1.1.0-TODO-299am (d): every component providing "wald" also provides "asymptotic_inference".
+			"asymptotic_inference"
 		)
 	)
 	expect_identical(
@@ -173,8 +165,9 @@ test_that("migrated KK Wilcoxon exposes retained APIs only", {
 			"nonparametric_bootstrap",
 			"randomization_bootstrap",
 			"randomization_bootstrap_ci",
-			"jackknife",
+			# 2026-12-03: "jackknife" is gone; the registry declares it unsupported for this class.
 			"wald",
+			"asymptotic_inference",  # DECISION-v1.1.0-TODO-299am (d)
 			"kk_passthrough",
 			"kk_compound"
 		)
@@ -209,7 +202,8 @@ test_that("migrated simple Wilcoxon golden outputs are stable", {
 		"asymptotic confidence interval",
 		"compute_asymp_confidence_interval",
 		list(alpha = 0.2),
-		c(-0.011038369548522855, 0.89536898480746385),
+		# v1.1.0-TODO-292: the interval is now named by percentile; the pinned values are unchanged.
+		c(`10%` = -0.011038369548522855, `90%` = 0.89536898480746385),
 		tolerance = 1e-4
 	)
 	expect_simple_wilcox_golden(
@@ -231,7 +225,7 @@ test_that("migrated simple Wilcoxon golden outputs are stable", {
 	expect_simple_wilcox_golden(
 		"randomization p-value",
 		"compute_rand_two_sided_pval",
-		# v1.0.6-TODO-212: r = 12, not 9. With r = 9 the p-value is NA (fewer
+		# v1.0.6-TODO-153: r = 12, not 9. With r = 9 the p-value is NA (fewer
 		# than the 10 finite draws the randomization p-value needs), so the
 		# golden compared NA with NA.
 		list(delta = 0, r = 12L, show_progress = FALSE),
@@ -282,13 +276,13 @@ test_that("migrated simple Wilcoxon golden outputs are stable", {
 	expect_simple_wilcox_golden(
 		"randomization bootstrap p-value",
 		"compute_rand_bootstrap_two_sided_pval",
-		# v1.0.6-TODO-212: B = 12, not 9 (B = 9 is below the 10-finite-draw
+		# v1.0.6-TODO-153: B = 12, not 9 (B = 9 is below the 10-finite-draw
 		# floor, so the golden compared NA with NA).
 		list(delta = 0, B = 12L, show_progress = FALSE),
 		# v1.2.0-TODO-207: 2 * (1 + 1) / 13 (smaller tail 1 of 12 draws); was 2 * 1 / 12.
 		4 / 13
 	)
-	# v1.0.6-TODO-212: unsupported-procedure contract, not NA-equals-NA goldens.
+	# v1.0.6-TODO-153: unsupported-procedure contract, not NA-equals-NA goldens.
 	for (jk in list(
 		list("jackknife estimate", "compute_jackknife_estimate", list(), 1L),
 		list("jackknife bias estimate", "compute_jackknife_bias_estimate", list(), 1L),
@@ -343,7 +337,7 @@ test_that("migrated KK Wilcoxon golden outputs are stable", {
 	expect_kk_wilcox_golden(
 		"randomization p-value",
 		"compute_rand_two_sided_pval",
-		# v1.0.6-TODO-212: r = 12, not 9 (r = 9 is below the 10-finite-draw floor,
+		# v1.0.6-TODO-153: r = 12, not 9 (r = 9 is below the 10-finite-draw floor,
 		# so the golden compared NA with NA).
 		list(delta = 0, r = 12L, show_progress = FALSE),
 		# v1.2.0-TODO-207: 2 * (1 + 1) / 13 (smaller tail 1 of 12 draws); was 2 * 1 / 12.
@@ -354,26 +348,27 @@ test_that("migrated KK Wilcoxon golden outputs are stable", {
 	# the randomization test remains supported.
 	obj = InferenceAllKKWilcoxIVWC$new(kk_wilcox_golden_design())
 	expect_false(obj$supports("nonparametric_bootstrap"))
-	expect_error(obj$approximate_bootstrap_distribution_beta_hat_T(B = 9L, show_progress = FALSE),
-		"This method is not supported for DesignSeqOneByOne designs.", fixed = TRUE)
-	expect_error(obj$compute_bootstrap_confidence_interval(alpha = 0.2, B = 9L, show_progress = FALSE),
-		"This method is not supported for DesignSeqOneByOne designs.", fixed = TRUE)
-	expect_error(obj$compute_bootstrap_two_sided_pval(delta = 0, B = 9L, show_progress = FALSE),
-		"This method is not supported for DesignSeqOneByOne designs.", fixed = TRUE)
+	# v1.1.0-TODO-299 Phase 4: the refusal names the verb call (or resampled_draws()) that was refused
+	expect_error(resampled_draws(obj$compute_se(procedure = edi_bootstrap(B = 9L), control = edi_control(show_progress = FALSE))),
+		"This method is not supported: resampled_draws() of edi_bootstrap() cannot run on a DesignSeqOneByOneKK14 design.", fixed = TRUE)
+	expect_error(obj$compute_ci(alpha = 0.2, procedure = edi_bootstrap(B = 9L), control = edi_control(show_progress = FALSE)),
+		"This method is not supported: compute_ci(procedure = edi_bootstrap()) cannot run on a DesignSeqOneByOneKK14 design.", fixed = TRUE)
+	expect_error(obj$compute_pval(delta = 0, procedure = edi_bootstrap(B = 9L), control = edi_control(show_progress = FALSE)),
+		"This method is not supported: compute_pval(procedure = edi_bootstrap()) cannot run on a DesignSeqOneByOneKK14 design.", fixed = TRUE)
 	# The randomization bootstrap distribution golden (re-recorded 2026-10-12 for
 	# the W-statistic worker fix) lived here. Since 2026-11-14 (owner ruling: the
 	# bootstrap is unproven on KK designs) the randomization bootstrap refuses the
 	# sequential KK14 design, like the nonparametric bootstrap; its golden is now
 	# the binary-match test at the end of this file.
 	expect_false(obj$supports("randomization_bootstrap"))
-	expect_error(obj$approximate_rand_bootstrap_distribution_beta_hat_T(B = 9L, show_progress = FALSE),
-		"This method is not supported for DesignSeqOneByOne designs.", fixed = TRUE)
+	expect_error(resampled_draws(obj$compute_pval(procedure = edi_rand_bootstrap(B = 9L), control = edi_control(show_progress = FALSE))),
+		"This method is not supported: compute_pval(procedure = edi_rand_bootstrap()) cannot run on a DesignSeqOneByOneKK14 design.", fixed = TRUE)
 	# The p-value golden was NA_real_; same refusal now.
 	expect_error(
-		InferenceAllKKWilcoxIVWC$new(kk_wilcox_golden_design())$compute_rand_bootstrap_two_sided_pval(delta = 0, B = 9L, show_progress = FALSE),
-		"not supported for DesignSeqOneByOne designs"
+		InferenceAllKKWilcoxIVWC$new(kk_wilcox_golden_design())$compute_pval(delta = 0, procedure = edi_rand_bootstrap(B = 9L), control = edi_control(show_progress = FALSE)),
+		"cannot run on a DesignSeqOneByOneKK14 design", fixed = TRUE
 	)
-	# v1.0.6-TODO-212: unsupported-procedure contract, not NA-equals-NA goldens.
+	# v1.0.6-TODO-153: unsupported-procedure contract, not NA-equals-NA goldens.
 	for (jk in list(
 		list("jackknife estimate", "compute_jackknife_estimate", list(), 1L),
 		list("jackknife bias estimate", "compute_jackknife_bias_estimate", list(), 1L),
@@ -406,10 +401,10 @@ test_that("KK Wilcoxon randomization bootstrap golden on a binary-match design",
 	)
 	obj = new_obj()
 	actual = suppressWarnings(inference_migration_with_seed(20260811L,
-		obj$approximate_rand_bootstrap_distribution_beta_hat_T(B = 9L, show_progress = FALSE)))
+		resampled_draws(obj$compute_pval(procedure = edi_rand_bootstrap(B = 9L), control = edi_control(show_progress = FALSE)))))
 	expect_equal(actual, expected, tolerance = 1e-8)
 	obj = new_obj()
 	dbg = suppressWarnings(inference_migration_with_seed(20260811L,
-		obj$approximate_rand_bootstrap_distribution_beta_hat_T(B = 9L, show_progress = FALSE, debug = TRUE)))
+		edi_test_removed_method(obj, "approximate_rand_bootstrap_distribution_beta_hat_T")(B = 9L, show_progress = FALSE, debug = TRUE)))
 	expect_equal(dbg$values, expected, tolerance = 1e-8)
 })

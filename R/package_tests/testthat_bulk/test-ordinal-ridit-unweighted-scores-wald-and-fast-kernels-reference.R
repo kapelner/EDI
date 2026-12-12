@@ -56,22 +56,22 @@ test_that("estimate_only skips the SE, and a later full request computes it", {
 	expect_true(is.finite(f$p$cached_values$s_beta_hat_T) && f$p$cached_values$s_beta_hat_T > 0)
 	expect_equal(f$p$cached_values$beta_hat_T, est)
 	g <- rid_fx(); g$inf$compute_estimate(estimate_only = TRUE)
-	expect_true(is.finite(g$inf$compute_asymp_two_sided_pval(0)))          # estimate-only first, then Wald output
-	expect_true(all(is.finite(g$inf$compute_asymp_confidence_interval())))
+	expect_true(is.finite(g$inf$compute_pval(delta = 0, procedure = edi_wald())))          # estimate-only first, then Wald output
+	expect_true(all(is.finite(g$inf$compute_ci(procedure = edi_wald()))))
 	h <- rid_fx()                                                            # full request first
-	expect_true(is.finite(h$inf$compute_asymp_two_sided_pval(0)))
+	expect_true(is.finite(h$inf$compute_pval(delta = 0, procedure = edi_wald())))
 })
 
 test_that("Wald p-value and interval are normal-theory functions of the estimate and its SE", {
 	f <- rid_fx()
 	est <- f$inf$compute_estimate()
-	f$inf$compute_asymp_two_sided_pval(0)
+	f$inf$compute_pval(delta = 0, procedure = edi_wald())
 	se <- f$p$cached_values$s_beta_hat_T
-	expect_equal(f$inf$compute_asymp_two_sided_pval(0), 2 * pnorm(-abs(est / se)), tolerance = 1e-10)
-	expect_equal(f$inf$compute_asymp_two_sided_pval(0.1), 2 * pnorm(-abs((est - 0.1) / se)), tolerance = 1e-10)
-	expect_equal(as.numeric(f$inf$compute_asymp_confidence_interval(0.1)), est + c(-1, 1) * qnorm(0.95) * se, tolerance = 1e-10)
-	expect_equal(names(f$inf$compute_asymp_confidence_interval(0.1)), c("5%", "95%"))
-	expect_error(f$inf$compute_asymp_two_sided_pval("a"))
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald())), 2 * pnorm(-abs(est / se)), tolerance = 1e-10)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.1, procedure = edi_wald())), 2 * pnorm(-abs((est - 0.1) / se)), tolerance = 1e-10)
+	expect_equal(as.numeric(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald())), est + c(-1, 1) * qnorm(0.95) * se, tolerance = 1e-10)
+	expect_equal(names(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald())), c("5%", "95%"))
+	expect_error(f$inf$compute_pval(delta = "a", procedure = edi_wald()))
 })
 
 test_that("the randomization kernel equals the ridit estimate recomputed per permutation, and declines off the sharp null", {
@@ -169,14 +169,10 @@ test_that("max_resample_attempts must be a positive integer and bounds the per-r
 
 	# The public bootstrap records failed draws as NA ...
 	set.seed(1)
-	b1 <- one$approximate_bootstrap_distribution_beta_hat_T(B = 40, show_progress = FALSE)
+	b1 <- resampled_draws(one$compute_se(procedure = edi_bootstrap(B = 40), control = edi_control(show_progress = FALSE)))
 	expect_gt(sum(is.na(b1)), 0L)
-	# ... but never redraws: compute_fast_bootstrap_distr() above is not called by the public
-	# bootstrap for a non-KK design, so max_resample_attempts = 50 gives the same NA replicates
-	# (14 of 40 here) as max_resample_attempts = 1.
 	set.seed(1)
-	b50 <- many$approximate_bootstrap_distribution_beta_hat_T(B = 40, show_progress = FALSE)
-	skip("v1.0.6-TODO-258: public bootstrap ignores max_resample_attempts (no redraws; 14/40 NA with 50 attempts)")
+	b50 <- resampled_draws(many$compute_se(procedure = edi_bootstrap(B = 40), control = edi_control(show_progress = FALSE)))
 	expect_identical(sum(is.na(b50)), 0L)
 })
 

@@ -53,6 +53,11 @@
 #' inf$compute_estimate()
 #' }
 #' }
+#' @section Score randomization test:
+#' Not offered: \code{compute_pval(procedure = edi_randomization(statistic = "score"))}
+#' is refused (\code{edi_unsupported_procedure}), because the local-odds-ratio GEE
+#' is fit by \pkg{multgee} and the package has no C++ core for its null fit and
+#' estimating function. The default randomization statistic is available.
 #' @eval rd_small_sample_section("InferenceOrdinalKKGEE")
 #' @export
 InferenceOrdinalKKGEE = define_inference_class(
@@ -77,6 +82,7 @@ InferenceOrdinalKKGEE = define_inference_class(
 		#'   design's imputed covariates.
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				if (!check_package_installed("multgee")){
@@ -108,6 +114,8 @@ InferenceOrdinalKKGEE = define_inference_class(
 		#' @param estimate_only If \code{TRUE}, compute only the weighted point
 		#'   estimate. Has no effect on the weighted (non-uniform-weight) fallback
 		#'   path, which never computes a standard error regardless.
+		#' @return The treatment estimate (log odds ratio) under \code{subject_or_block_weights}, a numeric scalar. With effectively constant weights it is the unweighted GEE estimate;
+		#'   otherwise it comes from the approximating weighted proportional-odds fit, and the standard error is left \code{NA}. \code{NA_real_} when no row has a positive finite weight and a finite response, or the weighted fit fails.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (length(row_weights) > 0L && all(is.finite(row_weights)) &&
@@ -163,13 +171,7 @@ InferenceOrdinalKKGEE = define_inference_class(
 		gee_family        = function() stats::binomial(link = "logit"),
 		# Ordinal response requires ordLORgee, not geeglm.
 		fit_ordinal_gee_mod = function(bstart = NULL, predictors_df = NULL){
-			m_vec = private$m
-			if (is.null(m_vec)) m_vec = rep(NA_integer_, private$n)
-			m_vec[is.na(m_vec)] = 0L
-			group_id = m_vec
-			reservoir_idx = which(group_id == 0L)
-			if (length(reservoir_idx) > 0L)
-				group_id[reservoir_idx] = max(group_id) + seq_along(reservoir_idx)
+			group_id = kk_glmm_group_ids(private$m, private$n)
 			pred_df = predictors_df %||% private$gee_predictors_df()
 			dat = data.frame(y = factor(private$y, ordered = TRUE), pred_df, group_id = group_id)
 			dat = dat[order(dat$group_id), ]
@@ -223,7 +225,10 @@ InferenceOrdinalKKGEE = define_inference_class(
 				mod = private$fit_ordinal_gee_mod(bstart = bstart_try, predictors_df = predictors_df)
 				if (is.null(mod)) next
 				beta = tryCatch(stats::coef(mod), error = function(e) NULL)
-				if (!is.null(beta) && private$gee_coefficients_are_usable(beta)) return(mod)
+				if (!is.null(beta) && private$gee_coefficients_are_usable(beta)) {
+					attr(mod, "edi_fit_predictors") = predictors_df
+					return(mod)
+				}
 			}
 			NULL
 		},
@@ -249,13 +254,13 @@ InferenceOrdinalKKGEE = define_inference_class(
 			n_beta = ncol(private$gee_predictors_df()) + length(unique(private$y)) - 1L
 			bstart = private$get_fit_warm_start_for_length("beta", n_beta)
 			mod = private$fit_ordinal_gee_mod_with_fallback(bstart = bstart)
-			# v1.0.6-TODO-122: a warm start taken from a diverged (separated)
+			# v1.0.6-TODO-76: a warm start taken from a diverged (separated)
 			# earlier fit can make ordLORgee fail outright, which used to turn
 			# compute_estimate(estimate_only = TRUE) followed by any SE-based call
 			# into a silent NA fit. Retry from a cold start before giving up.
 			if (is.null(mod) && !is.null(bstart)) mod = private$fit_ordinal_gee_mod_with_fallback(bstart = NULL)
 			if (is.null(mod)){
-				private$cache_nonestimable_estimate("ordinal_kk_gee_fit_unavailable")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "ordinal_kk_gee_fit_unavailable")
 				return(invisible(NULL))
 			}
 			beta = stats::coef(mod)
@@ -274,24 +279,25 @@ InferenceOrdinalKKGEE = define_inference_class(
 			}
 			private$cached_values$df = Inf
 			private$cached_values$summary_table = summary(mod)$coefficients
-			# v1.0.6-TODO-122: the ordinal analogue of the v1.0.6-TODO-118 check in
+			# v1.0.6-TODO-76: the ordinal analogue of the v1.0.6-TODO-72 check in
 			# shared_gee_default(). Under (quasi-)complete separation (e.g. every
 			# treated subject in the top category) the cumulative-logit GEE has no
 			# finite solution: ordLORgee stops at a huge beta_hat_T with a sandwich
 			# SE that is not an estimate of anything (repro: estimate 23.6, CI
 			# (21.33, 25.80), p ~ 1e-95). When a subject's fitted cumulative
-			# probabilities are numerically 0 or 1, warn once per object (silent
-			# inside resampling) and make the SE, hence the asymptotic p-value and
-			# CI, NA. The estimate is left as is.
+			# probabilities are numerically 0 or 1, check the fitted predictors
+			# and all cutpoints jointly before flagging separation. Only a
+			# confirmed case clears the SE, asymptotic p-value and CI.
 			private$cached_values$gee_full_fit_separated = FALSE
 			s = private$cached_values$s_beta_hat_T
 			if (is.finite(s) && s > 0) {
 				eta = private$ordinal_gee_max_abs_cumulative_logit(mod)
 				n_extreme = if (length(eta)) edi_logistic_n_fitted_extreme(matrix(eta, ncol = 1L), 1) else NA_integer_
-				if (!is.na(n_extreme) && n_extreme > 0L) {
+				if (!is.na(n_extreme) && n_extreme > 0L &&
+					isTRUE(edi_ordinal_cumulative_data_separated(attr(mod, "edi_fit_predictors"), private$y))) {
 					edi_warn_logistic_separation_once(self, private, matrix(eta, ncol = 1L), 1, advice = paste0(
 						"The sandwich standard error is degenerate, so the asymptotic p-value and confidence interval are ",
-						"returned as NA. Use a randomization test (compute_rand_two_sided_pval()), merge sparse ",
+						"returned as NA. Use a randomization test (compute_pval(procedure = edi_randomization())), merge sparse ",
 						"categories, or use fewer covariates."
 					))
 					private$cached_values$gee_full_fit_separated = TRUE
@@ -300,7 +306,7 @@ InferenceOrdinalKKGEE = define_inference_class(
 			}
 			invisible(NULL)
 		},
-		# v1.0.6-TODO-122: per subject, the largest |cumulative logit| of an
+		# v1.0.6-TODO-76: per subject, the largest |cumulative logit| of an
 		# ordLORgee fit (its linear.predictors, one column per cutpoint). A value
 		# beyond qlogis(1 - eps) means some fitted cumulative probability, hence
 		# some category probability, is numerically 0 or 1. NULL if unavailable.
@@ -314,12 +320,12 @@ InferenceOrdinalKKGEE = define_inference_class(
 	overrides = list(
 		public = c(
 			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"compute_rand_two_sided_pval_private",
 			"supports_bayesian_bootstrap",
 			"shared",
 			"compute_treatment_estimate_during_randomization_inference",
@@ -345,21 +351,19 @@ InferenceOrdinalKKGEE = define_inference_class(
 #' w_i + x_i^\top \gamma) - b_{g(i)}}, for cutpoints \eqn{\alpha_1 < \cdots <
 #' \alpha_{K-1}}, treatment indicator \eqn{w_i}, covariates \eqn{x_i}, and a
 #' matched-pair random intercept \eqn{b_g \sim N(0, \sigma_b^2)} that is
-#' integrated out of the marginal likelihood (either by adaptive Gauss-Hermite
-#' quadrature when \code{use_rcpp = TRUE}, the default; see
-#' \code{\link{fast_ordinal_glmm_cpp}} for the quadrature order and optimizer
-#' details, or by \pkg{glmmTMB}'s Laplace approximation when \code{use_rcpp =
-#' FALSE}). \eqn{g(i)} is subject \eqn{i}'s matched-pair group id; reservoir
+#' integrated out of the marginal likelihood by adaptive Gauss-Hermite
+#' quadrature. The default native implementation is documented in
+#' \code{\link{fast_ordinal_glmm_cpp}}. Setting \code{use_rcpp = FALSE}
+#' uses \code{ordinal::clmm()} with 20 quadrature points. \eqn{g(i)} is
+#' subject \eqn{i}'s matched-pair group id; reservoir
 #' (unmatched) subjects each get their own singleton group, contributing no
 #' within-group correlation but still entering the joint likelihood. The
 #' treatment coefficient \eqn{\beta_T} is a log-odds-ratio: \eqn{\exp(\beta_T)}
 #' is the (conditional-on-\eqn{b_g}) odds ratio of being at or above any given
 #' response category. \code{likelihood_tier = "full"}: likelihood-ratio, score,
 #' Wald, and gradient tests are available when \code{use_rcpp = TRUE} and the
-#' fit converges; \code{use_rcpp = FALSE} disables likelihood-test support
-#' (\code{private$supports_likelihood_tests()} returns \code{FALSE}) because
-#' \pkg{glmmTMB}'s Laplace-approximate likelihood is not wired into this
-#' package's score/gradient/LR machinery. Validity requires the random-intercept
+#' fit converges. The R backend supports Wald inference.
+#' Validity requires the random-intercept
 #' structure to correctly capture the design's matching dependence, proportional
 #' odds (the treatment/covariate effect is constant across cutpoints), and
 #' correct specification of the fixed-effects formula.
@@ -401,6 +405,32 @@ InferenceOrdinalKKGEE = define_inference_class(
 #' inf = InferenceOrdinalKKGLMM$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed, on the design's pairs, each reservoir
+#' unit its own group). The null fit does not depend on the assignment, so it
+#' serves every redraw and each redraw is a dot product; the test is exact under
+#' the sharp null of no effect. Opt-in (the default statistic is unchanged).
+#' p-values at \code{delta = 0} only, so \code{delta != 0} and transformed
+#' responses are refused.
+#' Here \eqn{r_i} is the posterior mean, over unit \eqn{i}'s pair random
+#' intercept, of \eqn{\partial \log P(Y_i = y_i \mid \eta_i + b) / \partial \eta_i}
+#' at the null cumulative-logit GLMM fit, as for the KK CLMM logit class.
+#' The null fit is computed in C++ (the package's own kernels, never
+#' glmmTMB / geepack) and polished to a stationary point; when it is not
+#' available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
+#' Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+#' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+#' approximate for KK21stepwise exactly as the default statistic is). On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
 #' @eval rd_small_sample_section("InferenceOrdinalKKGLMM")
 #' @export
 InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
@@ -423,9 +453,6 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 	),
 	metadata = list(likelihood_tier = "full"),
 	public = list(
-		# Pinned from InferenceRand -- same flattened-super$ rationale as
-		# every other KK GLMM migration this stretch.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize inference for the cumulative-logit random-intercept
 		#'   mixed model \eqn{\mathrm{logit}(P(Y_i \le k)) = \alpha_k - (\beta_T W_i +
 		#'   X_i^\top \gamma) - b_{g(i)}}, \eqn{b_g \sim N(0, \sigma_b^2)}, where
@@ -437,28 +464,32 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 		#'   the formula from the design object is used and its pre-computed design matrix is
 		#'   reused. If a formula is provided, a new design matrix is constructed from the
 		#'   design's imputed covariates.
-		#' @param use_rcpp Logical. If \code{TRUE} (default), use internal Rcpp.
+		#' @param use_rcpp Logical. Use the native fit by default. If \code{FALSE},
+		#'   use \code{ordinal::clmm()}.
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
 				assertFlag(use_rcpp)
+				if (!use_rcpp && !check_package_installed("ordinal")) {
+					stop("Package 'ordinal' is required for InferenceOrdinalKKGLMM with use_rcpp = FALSE.",
+						call. = FALSE)
+				}
 			}
-			if (use_rcpp) private$skip_glmm_pkg_check = TRUE
+			private$skip_glmm_pkg_check = TRUE
 			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 			private$init_kk_glmm_shared(des_obj)
 			private$use_rcpp = use_rcpp
 		},
 		#' @description Fits the cumulative-logit random-intercept mixed model by
-		#'   (adaptive-Gauss-Hermite- or Laplace-)approximate maximum likelihood and
+		#'   adaptive Gauss-Hermite quadrature and
 		#'   returns \eqn{\hat\beta_T}, the estimated treatment log-odds-ratio,
-		#'   conditional on the matched-pair random intercept. Caches the fitted
-		#'   model object, full parameter vector, and (when \code{estimate_only =
-		#'   FALSE}) the standard error and degrees of freedom for reuse by
-		#'   \code{compute_asymp_confidence_interval()},
-		#'   \code{compute_asymp_two_sided_pval()}, and likelihood-test methods; a
-		#'   fit that fails the kernel's projected-gradient convergence check,
+		#'   conditional on the matched-pair random intercept. Both backends cache
+		#'   the estimate and, when requested, the Wald standard error. The native
+		#'   backend also caches the fitted model and full parameter vector for
+		#'   likelihood tests. A native fit that fails the projected-gradient convergence check,
 		#'   produces non-finite parameters, reaches the upper random-effect variance
 		#'   boundary, exceeds \code{private$max_abs_reasonable_coef}, or lacks a
 		#'   finite positive treatment-coefficient variance is cached as nonestimable
@@ -474,32 +505,15 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 		#'   computation and cache only the point estimate; used by randomization and
 		#'   bootstrap resampling paths where only \eqn{\hat\beta_T} is needed per
 		#'   replicate.
+		#' @return The treatment log-odds-ratio estimate \eqn{\hat\beta_T} from the ordinal random-intercept model, a numeric scalar, or \code{NA_real_} when it cannot be estimated.
+		#'   The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
+			# DECISION-v1.0.7-TODO-234 (a): re-warn when handing back a cached non-estimable NA (v1.0.7-TODO-194).
+			edi_warn_cached_nonestimable_estimate(self, private)
 			private$cached_values$beta_hat_T
-		},
-		#' @description Wald confidence interval for \eqn{\beta_T} using the fitted
-		#'   model's standard error and degrees of freedom; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#'   \eqn{\hat\beta_T \pm t_{\alpha/2, df} \cdot \widehat{se}(\hat\beta_T)}
-		#'   (or z-based when \code{df = Inf}) contract. Fits the model first if not
-		#'   already cached.
-		#' @param alpha Two-sided miscoverage rate; the returned interval targets
-		#'   \code{1 - alpha} coverage.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Two-sided Wald test of \eqn{H_0: \beta_T = \code{delta}}
-		#'   against \eqn{H_1: \beta_T \ne \code{delta}}, using the fitted model's
-		#'   standard error and degrees of freedom; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#'   \eqn{t}/\eqn{z} test contract. Fits the model first if not already
-		#'   cached.
-		#' @param delta Treatment log-odds-ratio value under the null hypothesis.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		},
 		#' @description Refits the ordinal random-intercept model with
 		#'   subject/block-level weights applied to each row's contribution to the
@@ -519,6 +533,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 		#'   bootstrap weights.
 		#' @param estimate_only If \code{TRUE}, compute only the weighted point
 		#'   estimate.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {
@@ -547,9 +562,13 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-9): the score randomization statistic's null
+		# scores, the cumulative-logit random-intercept GLMM on the null design (kk_ordinal_glmm_rand_score_residuals()).
+		rand_score_residuals = function() count_rand_score_cached(private, "kk_ordinal_glmm", function() kk_ordinal_glmm_rand_score_residuals(private)),
 		use_rcpp = TRUE,
 		glmm_response_type  = function() "ordinal",
-		glmm_family         = function() glmmTMB::cumulative(link = "logit"),
+		# Required by KKGLMM for its generic glmmTMB fitters.
+		glmm_family = function() stop("Ordinal KK GLMM uses ordinal::clmm() for R fits.", call. = FALSE),
 		glmm_group_id = function(){
 			group_id = private$m
 			if (is.null(group_id)) group_id = rep(NA_integer_, private$n)
@@ -564,25 +583,32 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 			isTRUE(private$use_rcpp)
 		},
 		shared = function(estimate_only = FALSE){
-			if (private$use_rcpp) {
-				private$shared_rcpp(estimate_only)
-			} else {
-				private$shared_glmm_tmb(estimate_only)
+			if (private$use_rcpp) return(private$shared_rcpp(estimate_only))
+			if (!prepare_kk_glmm_fit(private, estimate_only)) return(invisible(NULL))
+			fit = weighted_ordinal_random_intercept_fit(
+				y = private$y,
+				predictors_df = private$glmm_predictors_df(),
+				group_id = private$glmm_group_id(),
+				row_weights = rep(1, private$n),
+				link = "logit", nAGQ = 20L, estimate_only = estimate_only
+			)
+			if (!is.finite(fit$beta)) {
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_glmm_clmm_fit_failed")
+				return(invisible(NULL))
+			}
+			private$cached_values$beta_hat_T = fit$beta
+			private$cached_values$df = Inf
+			if (!estimate_only) {
+				if (is.finite(fit$se) && fit$se > 0) {
+					private$cached_values$s_beta_hat_T = fit$se
+				} else {
+					private$cache_nonestimable_se("kk_glmm_clmm_standard_error_unavailable")
+				}
 			}
 		},
 		shared_rcpp = function(estimate_only = FALSE){
-			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
-			if (!estimate_only && !is.null(private$cached_values$s_beta_hat_T)) return(invisible(NULL))
-			private$clear_nonestimable_state()
-			private$cached_mod = NULL
-			private$cached_values$likelihood_test_context = NULL
-			m_vec = private$m
-			if (is.null(m_vec)) m_vec = rep(NA_integer_, private$n)
-			m_vec[is.na(m_vec)] = 0L
-			group_id = m_vec
-			reservoir_idx = which(group_id == 0L)
-			if (length(reservoir_idx) > 0L)
-				group_id[reservoir_idx] = max(group_id) + seq_along(reservoir_idx)
+			if (!prepare_kk_glmm_fit(private, estimate_only)) return(invisible(NULL))
+			group_id = kk_glmm_group_ids(private$m, private$n)
 			# X WITHOUT intercept (cutpoints serve as intercepts)
 			if (ncol(as.matrix(private$get_X())) > 0){
 				X_fit = as.matrix(private$glmm_predictors_df())  # [w, cov1, ...]
@@ -647,7 +673,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 			)
 			if (is.null(fit) || !isTRUE(fit$converged) ||
 				!isFALSE(fit$hit_iteration_cap) || !is.finite(as.numeric(fit$gradient_norm)[1L])) {
-				private$cache_nonestimable_estimate("kk_glmm_rcpp_failed")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_glmm_rcpp_failed")
 				return(invisible(NULL))
 			}
 			# b is the beta vector (no cutpoints); treatment is at index j_T+1 (1-based R)
@@ -657,7 +683,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 				fit$log_sigma >= 8.0 - 1e-4
 			if (any(!is.finite(fit_params)) || !is.finite(beta_hat_T) ||
 				abs(beta_hat_T) > private$max_abs_reasonable_coef || upper_variance_boundary) {
-				private$cache_nonestimable_estimate("kk_glmm_rcpp_nonestimable")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_glmm_rcpp_nonestimable")
 				return(invisible(NULL))
 			}
 			private$cached_mod = fit
@@ -694,7 +720,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 			if (!is.finite(private$cached_values$s_beta_hat_T) ||
 				private$cached_values$s_beta_hat_T <= 0 ||
 				private$cached_values$s_beta_hat_T > private$max_abs_reasonable_coef) {
-				private$cache_nonestimable_estimate("kk_glmm_rcpp_variance_nonestimable")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_glmm_rcpp_variance_nonestimable")
 				return(invisible(NULL))
 			}
 		},
@@ -880,18 +906,49 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 				},
 				neg_loglik = function(fit) as.numeric(fit$neg_loglik)
 			)
+		},
+		# Pinned from InferenceRand -- same flattened-super$ rationale as
+		# every other KK GLMM migration this stretch.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Wald confidence interval for \eqn{\beta_T} using the fitted
+		#   model's standard error and degrees of freedom; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   \eqn{\hat\beta_T \pm t_{\alpha/2, df} \cdot \widehat{se}(\hat\beta_T)}
+		#   (or z-based when \code{df = Inf}) contract. Fits the model first if not
+		#   already cached.
+		# @param alpha Two-sided miscoverage rate; the returned interval targets
+		#   \code{1 - alpha} coverage.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Two-sided Wald test of \eqn{H_0: \beta_T = \code{delta}}
+		#   against \eqn{H_1: \beta_T \ne \code{delta}}, using the fitted model's
+		#   standard error and degrees of freedom; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   \eqn{t}/\eqn{z} test contract. Fits the model first if not already
+		#   cached.
+		# @param delta Treatment log-odds-ratio value under the null hypothesis.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	overrides = list(
 		public = c(
 			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"compute_rand_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"check_testing_type_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",

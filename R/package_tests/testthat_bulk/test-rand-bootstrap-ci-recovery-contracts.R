@@ -45,7 +45,8 @@ test_that("bootstrap CI conservative bounds report and count each search limit",
 test_that("bootstrap CI deadlines interrupt evaluation and failed cache entries are reusable", {
 	calls <- 0L
 	probe_class <- R6::R6Class("BootstrapCICacheProbe", inherit = InferenceAllSimpleAverageDiff,
-		public = list(compute_rand_bootstrap_two_sided_pval = function(...) {
+		# v1.1.0-TODO-299 Phase 4: the CI search calls the private implementation of the removed public method
+		private = list(compute_rand_bootstrap_two_sided_pval_private = function(...) {
 		calls <<- calls + 1L
 		args <- list(...)
 		expect_identical(args$show_progress, FALSE)

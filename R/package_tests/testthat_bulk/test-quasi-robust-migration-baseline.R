@@ -74,10 +74,10 @@ test_that("RobustSandwich component exposes the extracted sandwich helpers", {
 	expect_identical(EDI:::component_public_names(component), character())
 	expect_setequal(
 		EDI:::component_private_names(component),
+		# robust_sandwich_vcov / robust_sandwich_variance became internal to the C++ port
+		# (hc_sandwich_standard_errors_all_classes.md TODO-13, fc14c6d9).
 		c(
 			"robust_sandwich_meat_from_residuals",
-			"robust_sandwich_vcov",
-			"robust_sandwich_variance",
 			"robust_sandwich_variance_from_xtwx"
 		)
 	)
@@ -94,10 +94,10 @@ test_that("RobustSandwich helper matches the existing Huber-White calculation", 
 	expected = as.numeric((bread %*% meat %*% bread)[j_treat, j_treat])
 
 	expect_equal(
-		EDI:::robust_sandwich_variance_from_xtwx(X, residuals, XtWX, j_treat),
+		EDI:::robust_sandwich_variance_from_xtwx_cpp(X, residuals, XtWX, j_treat),
 		expected
 	)
-	expect_true(is.na(EDI:::robust_sandwich_variance_from_xtwx(X, residuals[-1L], XtWX, j_treat)))
+	expect_true(is.na(EDI:::robust_sandwich_variance_from_xtwx_cpp(X, residuals[-1L], XtWX, j_treat)))
 })
 
 test_that("composite likelihood targets do not need a distinct test component yet", {
@@ -132,15 +132,15 @@ test_that("current composite count classes advertise Wald-only testing", {
 			inf = generator$new(des, verbose = FALSE)
 			private = inf$.__enclos_env__$private
 
-			expect_identical(inf$get_supported_testing_types(), "wald", info = class_name)
+			expect_identical(edi_test_removed_method(inf, "get_supported_testing_types")(), "wald", info = class_name)
 			expect_false(isTRUE(private$supports_likelihood_tests()), info = class_name)
 			expect_false(isTRUE(private$supports_lik_ratio_param_bootstrap()), info = class_name)
-			expect_null(inf$compute_lik_ratio_two_sided_pval, info = class_name)
+			expect_null(edi_test_removed_method(inf, "compute_lik_ratio_two_sided_pval"), info = class_name)
 			expect_false(inf$supports("parametric_likelihood_bootstrap"), info = class_name)
 			expect_true(is.finite(inf$compute_estimate()), info = class_name)
 			expect_true(is.finite(private$get_standard_error()), info = class_name)
-			expect_true(all(is.finite(inf$compute_asymp_confidence_interval())), info = class_name)
-			expect_true(is.finite(inf$compute_asymp_two_sided_pval()), info = class_name)
+			expect_true(all(is.finite(inf$compute_ci(procedure = edi_wald()))), info = class_name)
+			expect_true(is.finite(inf$compute_pval(procedure = edi_wald())), info = class_name)
 		}
 	})
 

@@ -9,6 +9,8 @@ CountCompositeLikelihoodSource = list(
 		#' @description Computes the treatment estimate.
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		}
@@ -35,7 +37,7 @@ CountCompositeLikelihoodSource = list(
 				return(invisible(NULL))
 			}
 			
-			private$cached_values$beta_hat_T = model_output$beta_hat_T %||% model_output$b[2]
+			private$cached_values$beta_hat_T = as.numeric(model_output$beta_hat_T %||% model_output$b[2L])[1L]
 			
 			if (!is.null(model_output$b)) {
 				private$set_fit_warm_start(
@@ -83,27 +85,27 @@ CountCompositeLikelihoodSource = list(
 		},
 
 		compute_score_two_sided_pval_impl = function(delta){
-			stop(class(self)[1], " does not support score p-values.", call. = FALSE)
+			edi_testing_type_unsupported_na(self, private, "score")
 		},
 
 		compute_score_confidence_interval_impl = function(alpha){
-			stop(class(self)[1], " does not support score confidence intervals.", call. = FALSE)
+			edi_testing_type_unsupported_na(self, private, "score")
 		},
 
 		compute_gradient_two_sided_pval_impl = function(delta){
-			stop(class(self)[1], " does not support gradient p-values.", call. = FALSE)
+			edi_testing_type_unsupported_na(self, private, "gradient")
 		},
 
 		compute_gradient_confidence_interval_impl = function(alpha){
-			stop(class(self)[1], " does not support gradient confidence intervals.", call. = FALSE)
+			edi_testing_type_unsupported_na(self, private, "gradient")
 		},
 
 		compute_lik_ratio_two_sided_pval_impl = function(delta){
-			stop(class(self)[1], " does not support likelihood-ratio p-values.", call. = FALSE)
+			edi_testing_type_unsupported_na(self, private, "lik_ratio")
 		},
 
 		compute_lik_ratio_confidence_interval_impl = function(alpha){
-			stop(class(self)[1], " does not support likelihood-ratio confidence intervals.", call. = FALSE)
+			edi_testing_type_unsupported_na(self, private, "lik_ratio")
 		},
 
 		simulate_under_lik_null = function(spec, delta, null_fit){

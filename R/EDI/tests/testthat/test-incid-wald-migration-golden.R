@@ -24,8 +24,8 @@ make_incid_wald_legacy_generator = function() {
 				# component, whose Welch-t versions would otherwise win and silently
 				# ignore those overrides -- the same collision the migrated class
 				# pins away (see InferenceIncidWald's own documentation).
-				compute_asymp_confidence_interval = EDI:::InferenceAsymp$public_methods$compute_asymp_confidence_interval,
-				compute_asymp_two_sided_pval = EDI:::InferenceAsymp$public_methods$compute_asymp_two_sided_pval,
+				compute_asymp_confidence_interval = EDI:::InferenceAsymp$private_methods$compute_asymp_confidence_interval_private,
+				compute_asymp_two_sided_pval = EDI:::InferenceAsymp$private_methods$compute_asymp_two_sided_pval_private,
 				initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
 				if (EDI:::should_run_asserts()) {
 					EDI:::assertResponseType(des_obj$get_response_type(), "incidence")
@@ -136,13 +136,13 @@ test_that("InferenceIncidWald asymptotic CI and p-value are the documented unpoo
 	se = sqrt(p_t * (1 - p_t) / sum(w == 1) + p_c * (1 - p_c) / sum(w == 0))
 	inf = InferenceIncidWald$new(des)
 	expect_equal(
-		unname(inf$compute_asymp_confidence_interval(alpha = 0.2)),
+		unname(edi_result_strip(inf$compute_ci(alpha = 0.2, procedure = edi_wald()))),
 		estimate + c(-1, 1) * stats::qnorm(0.9) * se,
 		tolerance = 1e-9
 	)
 	# Log scale: the p-value here is ~1e-17, below any absolute tolerance.
 	expect_equal(
-		log(unname(inf$compute_asymp_two_sided_pval(delta = 0))),
+		log(unname(inf$compute_pval(delta = 0, procedure = edi_wald()))),
 		log(2 * stats::pnorm(-abs(estimate / se))),
 		tolerance = 1e-9
 	)

@@ -27,3 +27,17 @@ test_that("mean_cpp on a singleton is unaffected (only var_cpp has the length-1 
 	expect_equal(K("mean_cpp")(5), 5)
 	expect_equal(K("mean_cpp")(-3.2), -3.2)
 })
+
+test_that("mapped reductions are identical across fresh copies of the same data", {
+	set.seed(1203L)
+	x <- rnorm(17L)
+	mean_cpp <- K("mean_cpp")
+	var_cpp <- K("var_cpp")
+	results <- replicate(900L, {
+		fresh <- x + 0
+		c(mean_cpp(fresh), var_cpp(fresh))
+	})
+	expect_identical(unique(results[1L, ]), results[1L, 1L])
+	expect_identical(unique(results[2L, ]), results[2L, 1L])
+	expect_equal(results[, 1L], c(mean(x), stats::var(x)), tolerance = 1e-12)
+})

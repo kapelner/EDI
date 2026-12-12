@@ -19,7 +19,8 @@ mk <- function(est = 0.3, se = 0.1, df = Inf) {
 test_that("finite dependent-censoring bootstrap intervals are returned unchanged", {
 	f <- mk(est = 0.05, se = 0.1)
 	for (ci in list(c(0.01, 0.4), c(0.4, 0.9), c(-1e9, 1e9), c(-3, 3))) {
-		expect_identical(f$p$dep_cens_validate_bootstrap_ci(ci, 0.05), ci)
+		# values unchanged; the validator now names the bounds (named CIs, commit cb97f964)
+		expect_identical(unname(f$p$dep_cens_validate_bootstrap_ci(ci, 0.05)), ci)
 	}
 })
 
@@ -36,5 +37,5 @@ test_that("studentized wrapper preserves a finite basic interval regardless of s
 	f <- mk()
 	unlockBinding("compute_bootstrap_confidence_interval_basic", f$inf)
 	f$inf$compute_bootstrap_confidence_interval_basic <- function(...) c(`2.5%` = 0.1, `97.5%` = 1e10)
-	expect_identical(f$inf$compute_bootstrap_confidence_interval_studentized(alpha = 0.05), c(`2.5%` = 0.1, `97.5%` = 1e10))
+	expect_identical(edi_test_removed_method(f$inf, "compute_bootstrap_confidence_interval_studentized")(alpha = 0.05), c(`2.5%` = 0.1, `97.5%` = 1e10))
 })

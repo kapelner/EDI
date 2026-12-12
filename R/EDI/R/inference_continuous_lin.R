@@ -55,6 +55,30 @@
 #' inf = InferenceContinLin$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged). At \code{delta != 0} it tests the additive sharp null
+#' \eqn{Y_i(1) = Y_i(0) + \delta}: the null fit is refit on the imputed control outcomes
+#' \eqn{Y_i - \delta W_i}, which do not depend on the assignment either. Transformed
+#' responses are refused.
+#' Here the null fit drops the treatment column and its treatment-by-centered-covariate
+#' interactions, so \eqn{r_i} are the residuals of \eqn{Y_i} on \eqn{[1, X_i^c]}
+#' (the same scores as \code{InferenceContinOLS}).
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))}
+#' inverts this test: the
+#' \eqn{\delta} whose score p-value is at least \code{alpha}, all computed on one set of
+#' \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at
+#' every \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw).
+#' The scores are linear in \eqn{\delta}, \eqn{r(\delta) = r(0) - \delta M W} with \eqn{M}
+#' the null fit's residual projection, so the interval is solved exactly with no search: the
+#' hull of the accepted \eqn{\delta}, with infinite ends when the test cannot reject
+#' (\eqn{2/(r + 1) \ge \alpha}).
 #' @eval rd_small_sample_section("InferenceContinLin")
 #' @export
 InferenceContinLin = define_inference_class(
@@ -70,11 +94,14 @@ InferenceContinLin = define_inference_class(
 	metadata = list(likelihood_tier = "full", response_types = "continuous", supports_additive_delta_shift = TRUE),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval", "get_supported_testing_types", "set_testing_type"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
+			"check_testing_type_private",
 			"cached_mod", "supports_lik_ratio_param_bootstrap", "supports_likelihood_tests",
 			"simulate_under_lik_null", "get_likelihood_test_spec", "shared",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
@@ -102,9 +129,9 @@ InferenceContinLin = define_inference_class(
 		#' @param verbose Whether to print progress messages.
 		#' @param harden Flag for consistent API.
 		#' @param smart_cold_start_default Flag for consistent API.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, harden = TRUE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "continuous")
 				assertFormula(model_formula, null.ok = TRUE)
 			}
 			super$initialize(des_obj = des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
@@ -121,9 +148,15 @@ InferenceContinLin = define_inference_class(
 		#' @param estimate_only If \code{TRUE}, skip HC2 variance computation and
 		#'   cache only the point estimate; used by randomization and bootstrap
 		#'   resampling paths.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
-			private$cached_values$beta_hat_T
+			est = private$cached_values$beta_hat_T
+			# v1.0.7-TODO-181: say why instead of a silent NA (warns on every call, silent in resampling).
+			if (!isTRUE(estimate_only) && length(est) == 1L && !is.finite(est)) return(lin_estimate_unavailable_na(self, private))
+			est
 		},
 		#' @description Refits Lin's model with subject/block-level weights applied
 		#'   to a weighted least-squares fit (\code{stats::lm.wfit}) — Bayesian-bootstrap
@@ -132,119 +165,44 @@ InferenceContinLin = define_inference_class(
 		#'   returns the reweighted estimate \eqn{\hat\beta_T^{(w)}}. When
 		#'   \code{estimate_only = FALSE}, also computes a weighted-residual variance
 		#'   estimate (not the HC2 estimator used by
-		#'   \code{compute_asymp_confidence_interval()}) for internal bootstrap
+		#'   \code{compute_ci(procedure = edi_wald())}) for internal bootstrap
 		#'   diagnostics. Rows with non-finite or non-positive weight, or non-finite
 		#'   response, are dropped from the weighted fit; if no rows remain, or the
 		#'   fit fails, the estimate is \code{NA}.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			X_full = private$build_lin_design_matrix()
 			reduced = private$reduce_design_matrix_preserving_treatment(X_full)
-			X_fit = reduced$X
-			j_treat = reduced$j_treat
-			keep = is.finite(row_weights) & row_weights > 0 & is.finite(private$y)
-			if (is.null(X_fit) || !is.finite(j_treat) || !any(keep)) {
-				private$cached_values$beta_hat_T = NA_real_
-				private$cached_values$s_beta_hat_T = NA_real_
-				private$cached_values$df = NA_real_
-				return(NA_real_)
-			}
-			w_eff = as.numeric(row_weights[keep])
-			X_sub = X_fit[keep, , drop = FALSE]
-			y_sub = as.numeric(private$y[keep])
-			# Positive weights preserve rank under sqrt-weight scaling. Use the
-			# existing native OLS solve for full-rank draws; retain lm.wfit's alias
-			# behavior and retry path whenever the native route is inapplicable.
-			sqrt_w = sqrt(w_eff)
-			X_weighted = X_sub * sqrt_w
-			y_weighted = y_sub * sqrt_w
-			beta_native = tryCatch({
-				if (ncol(X_weighted) > 0L && qr(X_weighted)$rank == ncol(X_weighted)) {
-					fit_native = fast_ols_cpp(X_weighted, y_weighted)
-					beta = as.numeric(fit_native$b)
-					if (length(beta) == ncol(X_sub) && all(is.finite(beta))) beta else NULL
-				} else {
-					NULL
-				}
-			}, error = function(e) NULL)
-			fit = NULL
-			if (is.null(beta_native)) {
-				fit = tryCatch(
-					stats::lm.wfit(x = X_sub, y = y_sub, w = w_eff),
-					error = function(e) NULL
-				)
-			}
-			coef_hat = if (!is.null(beta_native)) {
-				beta_native
-			} else if (!is.null(fit)) {
-				as.numeric(stats::coef(fit))
-			} else {
-				numeric(0)
-			}
-			if (length(coef_hat) < j_treat || !is.finite(coef_hat[j_treat])) {
-				private$cached_values$beta_hat_T = NA_real_
-				private$cached_values$s_beta_hat_T = NA_real_
-				private$cached_values$df = NA_real_
-				return(NA_real_)
-			}
-			private$cached_values$beta_hat_T = coef_hat[j_treat]
-			if (!estimate_only) {
-				df = sum(keep) - length(coef_hat)
-				se = if (df > 0L) {
-					residuals = if (!is.null(beta_native)) y_sub - as.vector(X_sub %*% beta_native) else fit$residuals
-					sigma2_w = sum(w_eff * residuals^2) / df
-					var_j = tryCatch(solve(crossprod(X_sub * sqrt(w_eff)))[j_treat, j_treat], error = function(e) NA_real_)
-					if (is.finite(var_j) && var_j > 0) sqrt(sigma2_w * var_j) else NA_real_
-				} else NA_real_
-				private$cached_values$s_beta_hat_T = if (is.finite(se) && se > 0) se else NA_real_
-				private$cached_values$df = df
-			} else {
-				private$cached_values$s_beta_hat_T = NA_real_
-				private$cached_values$df = NA_real_
-			}
-			private$cached_values$beta_hat_T
-		},
-		#' @description Wald confidence interval for \eqn{\beta_T} using the HC2
-		#'   heteroskedasticity-robust standard error
-		#'   (\code{\link{ols_hc2_post_fit_cpp}}); see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#'   \eqn{t}/\eqn{z} interval contract. Fits the model first if not already
-		#'   cached.
-		#' @param alpha The confidence level in the computed confidence interval is
-		#'   1 - \code{alpha}. The default is 0.05.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Two-sided Wald test of \eqn{H_0: \beta_T = \code{delta}}
-		#'   using the HC2 heteroskedasticity-robust standard error; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#'   \eqn{t}/\eqn{z} test contract. Fits the model first if not already
-		#'   cached.
-		#' @param delta The null treatment effect. Defaults to 0.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			weighted_linear_bootstrap_estimate(private, reduced$X, reduced$j_treat, row_weights,
+				estimate_only, as.vector, validate_design = TRUE)
 		}
 	),
 	private = list(
 		cached_mod = NULL,
-		get_standard_error = function(){
-			if (is.null(private$cached_values$s_beta_hat_T)) private$shared()
-			private$cached_values$s_beta_hat_T
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-3): the score randomization hook read by
+		# the shared compute_score_rand_pval(). The null fit drops every term containing w (rule-3 corollary): the
+		# treatment column AND its w x Xc interactions, leaving y ~ 1 + Xc; at that null the score of beta_T is
+		# sum_i w_i e_i / sigma^2, so r_i = the null least-squares residuals (C++ ols_null_unit_scores_cpp()). The
+		# interactions' coefficients are 0 at the null too, so nothing fitted depends on the realized w.
+		# Plan TODO-13: at delta != 0 the same null fit on y - delta w, linear in delta (slope M w), closed-form CI.
+		rand_score_residuals = function(delta = 0) continuous_rand_score_cached(private, function(y)
+			continuous_rand_score_ols(continuous_rand_score_null_design(private$build_lin_design_matrix()), y), delta),
+		rand_score_delta_slope = function() continuous_rand_score_slope(private, function(y)
+			continuous_rand_score_ols(continuous_rand_score_null_design(private$build_lin_design_matrix()), y)),
+		get_standard_error = function() edi_cached_value_after_shared_fit(private, "s_beta_hat_T"),
+		# v1.1.0-TODO-294 TODO-2 / TODO-3: the least-squares fit behind edi_wald(se = <"classical", HC, CR>):
+		# Lin's design as fitted (centered covariates and their treatment interactions, after column dropping),
+		# y and the treatment column, for the C++ sandwich engine (edi_unified_wald_sandwich_fit()).
+		wald_linear_parts = function(){
+			private$shared(estimate_only = FALSE)
+			ctx = private$cached_values$likelihood_test_context
+			if (is.null(ctx) || is.null(ctx$X)) return(NULL)
+			list(X = ctx$X, y = as.numeric(private$y), j = as.integer(ctx$j_treat))
 		},
-		get_degrees_of_freedom = function(){
-			if (is.null(private$cached_values$df)) private$shared()
-			private$cached_values$df
-		},
+		get_degrees_of_freedom = function() edi_cached_value_after_shared_fit(private, "df"),
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -307,7 +265,7 @@ InferenceContinLin = define_inference_class(
 		},
 		get_centered_covariates = function(){
 			des_priv = private$des_obj_priv_int
-			# get_X(), not private$X (v1.0.6-TODO-108): a reusable bootstrap/jackknife worker
+			# get_X(), not private$X (v1.0.6-TODO-62): a reusable bootstrap/jackknife worker
 			# sets private$X = NULL on a rank-deficient draw (e.g. leave-one-block-out on a
 			# DesignFixedBlocking whose design_formula names the strata column) so the matrix
 			# is rebuilt; as.matrix(NULL) errored and every such replicate was a silent NA.
@@ -342,6 +300,11 @@ InferenceContinLin = define_inference_class(
 			reduced = private$reduce_design_matrix_preserving_treatment(X_full)
 			X_fit = reduced$X
 			j_treat = reduced$j_treat
+			# v1.0.7-TODO-86: the native QR reduction drops column names, which left
+			# get_summary()'s coefficient table without row names.
+			if (!is.null(X_fit) && is.null(colnames(X_fit)) && length(reduced$keep) == ncol(X_fit) && !is.null(colnames(X_full))) {
+				colnames(X_fit) = colnames(X_full)[reduced$keep]
+			}
 			if (is.null(X_fit) || !is.finite(j_treat) || nrow(X_fit) <= ncol(X_fit)){
 				private$cache_nonestimable_estimate("linear_model_design_unusable")
 				if (estimate_only) private$cached_values$lin_estimate_only_complete = TRUE
@@ -394,7 +357,7 @@ InferenceContinLin = define_inference_class(
 			# cluster-randomized designs (replaces subject-level HC2).
 			cluster_ids = design_cluster_ids_for_inference(private$des_obj, private$des_obj_priv_int, nrow(X_fit))
 			if (!is.null(cluster_ids)) {
-				cr = cluster_robust_cr2_variance(X_fit, private$y, coef_hat, cluster_ids, j_treat)
+				cr = cluster_robust_cr2_variance_cpp(X_fit, private$y, coef_hat, cluster_ids, j_treat)
 				if (!is.null(cr)) {
 					private$cached_values$s_beta_hat_T = sqrt(cr$ssq)
 					private$cached_values$df = cr$df
@@ -446,21 +409,8 @@ InferenceContinLin = define_inference_class(
 			mod_boot = stats::lm.fit(X_fit, y_sim)
 			full_fit_boot = list(b = as.numeric(mod_boot$coefficients))
 
-			list(
-				full_fit = full_fit_boot,
-				fit_null = function(d, start = NULL){
-					y_null = y_sim - as.numeric(X_fit[, j] * d)
-					res = stats::lm.fit(X_fit[, -j, drop = FALSE], y_null)
-					b_full = numeric(ncol(X_fit))
-					b_full[j] = d
-					b_full[-j] = as.numeric(res$coefficients)
-					list(b = b_full, rss = sum((y_null - as.numeric(X_fit[, -j, drop = FALSE] %*% res$coefficients))^2))
-				},
-				neg_loglik = function(fit){
-					rss_fit = if (!is.null(fit$rss)) fit$rss else sum((y_sim - as.numeric(X_fit %*% as.numeric(fit$b)))^2)
-					0.5 * rss_fit / sig2
-				}
-			)
+			linear_bootstrap_likelihood_spec(X_fit, y_sim, j, full_fit_boot, sig2,
+				linear_lm_coefficients)
 		},
 		get_likelihood_test_spec = function(){
 			private$shared(estimate_only = FALSE)
@@ -472,29 +422,68 @@ InferenceContinLin = define_inference_class(
 			b_full = as.numeric(private$cached_mod$b)
 			rss_full = sum((y - X_fit %*% b_full)^2)
 			sig2 = rss_full / (length(y) - ncol(X_fit))
-			list(
-				X = X_fit,
-				y = y,
-				j = j_treat,
-				full_fit = private$cached_mod,
-				fit_null = function(delta, start = NULL){
-					y_null = y - as.numeric(X_fit[, j_treat] * delta)
-					res = stats::lm.fit(X_fit[, -j_treat, drop = FALSE], y_null)
-					b_full = numeric(ncol(X_fit))
-					b_full[j_treat] = delta
-					b_full[-j_treat] = as.numeric(res$coefficients)
-					list(b = b_full, rss = sum((y_null - as.numeric(X_fit[, -j_treat, drop = FALSE] %*% res$coefficients))^2))
-				},
-				score = function(fit){
-					as.numeric(t(X_fit) %*% (y - X_fit %*% as.numeric(fit$b)) / sig2)
-				},
-				observed_information = function(fit) (t(X_fit) %*% X_fit) / sig2,
-				fisher_information   = function(fit) (t(X_fit) %*% X_fit) / sig2,
-				neg_loglik = function(fit){
-					if (!is.null(fit$rss)) return(0.5 * fit$rss / sig2)
-					0.5 * sum((y - as.numeric(X_fit %*% as.numeric(fit$b)))^2) / sig2
-				}
-			)
+			linear_likelihood_test_spec(X_fit, y, j_treat, private$cached_mod, sig2,
+				linear_lm_coefficients)
+		},
+		# @description Wald confidence interval for \eqn{\beta_T} using the HC2
+		#   heteroskedasticity-robust standard error
+		#   (\code{\link{ols_hc2_post_fit_cpp}}); see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   \eqn{t}/\eqn{z} interval contract. Fits the model first if not already
+		#   cached.
+		# @param alpha The confidence level in the computed confidence interval is
+		#   1 - \code{alpha}. The default is 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$shared()
+			# v1.0.7-TODO-181: an unavailable estimate or HC2 standard error is NA with a warning
+			# (checked first, so the warning names this fit's reason; v1.0.7-TODO-235).
+			ci = if (edi_wald_inputs_usable(private$cached_values$beta_hat_T, private$cached_values$s_beta_hat_T)) {
+				private$compute_z_or_t_ci_from_s_and_df(alpha)
+			} else NA_real_
+			if (any(!is.finite(ci))) {
+				return(edi_wald_unavailable_na(self, private, alpha = alpha, reason = edi_wald_se_na_reason(private)))
+			}
+			ci
+		},
+		# @description Two-sided Wald test of \eqn{H_0: \beta_T = \code{delta}}
+		#   using the HC2 heteroskedasticity-robust standard error; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   \eqn{t}/\eqn{z} test contract. Fits the model first if not already
+		#   cached.
+		# @param delta The null treatment effect. Defaults to 0.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared()
+			pval = if (edi_wald_inputs_usable(private$cached_values$beta_hat_T, private$cached_values$s_beta_hat_T)) {
+				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			} else NA_real_
+			if (!is.finite(pval)) {
+				return(edi_wald_unavailable_na(self, private, reason = edi_wald_se_na_reason(private)))
+			}
+			pval
 		}
 	)
 )
+
+# v1.0.7-TODO-181: the NA InferenceContinLin$compute_estimate() returns, with the reason the
+# fit recorded (every call; silent inside resampling).
+lin_estimate_unavailable_na = function(self, private) {
+	reason = private$cached_values$nonestimable_reason %||% "linear_model_coefficients_unavailable"
+	detail = switch(reason,
+		linear_model_design_unusable = paste0(
+			"After collinear columns are dropped, Lin's model (intercept, treatment, the centered covariates and ",
+			"their interactions with treatment) has at least as many columns as there are subjects (n = ",
+			length(private$y), "), so it has no residual degrees of freedom. Use fewer covariates (model_formula) ",
+			"or a class without the interactions, e.g. InferenceContinOLS."),
+		NULL)
+	edi_estimate_unavailable_na(self, private, reason = reason, detail = detail)
+}

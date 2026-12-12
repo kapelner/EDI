@@ -24,9 +24,17 @@ test_that("compute_subsampling_two_sided_pval dispatches to the RR-specific subs
 })
 
 test_that("a non-positive or non-finite null delta is nonestimable with the shared reason, for every invalid value", {
+	# DECISION-v1.1.0-TODO-299l: compute_pval()'s delta is a real-line shift (0 maps to RR = 1) and any other delta
+	# is refused on this ratio-scale class, so an RR null <= 0 reaches the guard only through the private method,
+	# which still takes the RR null.
+	inf <- rr_fx()
+	expect_error(inf$compute_pval(delta = -1, procedure = edi_subsampling(B = 20), control = edi_control(show_progress = FALSE)),
+		"does not support a nonzero delta", class = "edi_unsupported_procedure")
+	expect_error(inf$compute_pval(delta = NA_real_, procedure = edi_subsampling(B = 20), control = edi_control(show_progress = FALSE)),
+		"missing values")
 	for (d in c(0, -1, NA)) {
 		inf <- rr_fx()
-		pv <- inf$compute_subsampling_two_sided_pval(delta = d, B = 20, show_progress = FALSE)
+		pv <- suppressWarnings(inf$.__enclos_env__$private$compute_rr_subsampling_two_sided_pval(delta = d, B = 20, show_progress = FALSE))
 		expect_true(is.na(pv), info = paste("delta =", d))
 		# TODO-116: a bad null is a subsampling-procedure failure; Wald state stays intact.
 		expect_false(inf$is_nonestimable("any"), info = paste("delta =", d))
@@ -36,7 +44,8 @@ test_that("a non-positive or non-finite null delta is nonestimable with the shar
 
 test_that("a usable positive delta does not trip this guard and returns a finite p-value", {
 	inf <- rr_fx()
-	pv <- inf$compute_subsampling_two_sided_pval(delta = 1, B = 80, show_progress = FALSE)
+	# v1.1.0-TODO-299: the old RR null 1 is the verb's delta = 0 (DECISION-v1.1.0-TODO-299l)
+	pv <- inf$compute_pval(delta = 0, procedure = edi_subsampling(B = 80), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pv))
 	expect_false(inf$is_nonestimable("any"))
 })

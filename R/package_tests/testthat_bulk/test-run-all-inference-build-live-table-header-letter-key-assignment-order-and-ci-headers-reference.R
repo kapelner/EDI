@@ -33,7 +33,7 @@ test_that("compute_conf_intervals = FALSE selects the no-CI header set and its o
 	tasks <- list(list(cls_name = "InferenceContinOLS", model_formula = y ~ x1))
 	r <- build_header(tasks, d, compute_conf_intervals = FALSE)
 	expect_identical(r$headers, no_ci_headers)
-	expect_false("ci_a" %in% r$headers)
+	expect_false("ci_lower" %in% r$headers)
 	expect_identical(r$header_lines[1:2], fmt_row(no_ci_headers, no_ci_headers))
 })
 

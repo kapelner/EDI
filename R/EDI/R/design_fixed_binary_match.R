@@ -1,3 +1,16 @@
+# Validate supplied assignments after the design's pair IDs are available.
+assert_precomputed_pair_assignments = function(w, m){
+	if (is.null(m)) return(invisible(NULL))
+	n_treated = tapply(w, m, sum)
+	pair_sizes = tapply(w, m, length)
+	bad = names(n_treated)[pair_sizes == 2L & n_treated != 1L]
+	if (length(bad)) {
+		stop("w_precomputed must assign exactly one treated subject per pair; offending pair IDs: ",
+			paste(utils::head(bad, 5L), collapse = ", "), ".", call. = FALSE)
+	}
+	invisible(NULL)
+}
+
 #' A Fixed, Non-Bipartite-Matched-Pair Design with Within-Pair Randomization
 #'
 #' A fixed-sample-size \code{\link[EDI:DesignFixed]{DesignFixed}} that (1) partitions the
@@ -16,7 +29,7 @@
 #'
 #' @details
 #' \strong{Matching algorithm.} Pairing is computed once (lazily, on first call to
-#' \code{draw_ws_raw()}/\code{assign_w_to_all_subjects()}, via
+#' \code{assign_w_to_all_subjects()}, via
 #' \code{private$ensure_matching_structure_computed()}) by
 #' \code{compute_binary_match_structure()}, which forms an \eqn{n \times n} pairwise
 #' distance matrix — Mahalanobis distance if \code{mahal_match = TRUE} (the
@@ -50,8 +63,8 @@
 #'
 #' \strong{Batch pregeneration.} \code{draw_binary_match_assignments_cpp()}'s output is
 #' trusted unvalidated -- it guarantees exactly \code{n x r} valid \eqn{\{0,1\}} columns
-#' with \eqn{n/2} treated subjects per column by construction (see
-#' fix_design_hierarchy.md, "AllocationMatrixValidation"). \code{supports_batch_w_pregeneration()} returns \code{TRUE} so that the
+#' with \eqn{n/2} treated subjects per column by construction.
+#' \code{supports_batch_w_pregeneration()} returns \code{TRUE} so that the
 #' calling framework generates all replicate \code{w} vectors for a simulation cell in one
 #' batch (amortizing the one-time \pkg{nbpMatching} matching cost across all replicates
 #' of that cell) rather than recomputing the matching structure per replicate.
@@ -177,14 +190,21 @@ DesignFixedBinaryMatch = define_design_class(
 		#'   populated regardless of how \code{w} was obtained.
 		#' @param w_precomputed Optional \{0,1\} numeric vector of length \code{n}. If
 		#'   supplied, it is used directly as the treatment allocation instead of drawing
-		#'   a fresh within-pair-randomized allocation.
+		#'   a fresh within-pair-randomized allocation. When pairs exist, exactly one
+		#'   subject per pair must be treated.
+		#' @return Called for its side effect of setting the treatment allocation; returns invisibly and has no useful value.
 		assign_w_to_all_subjects = function(w_precomputed = NULL){
-			private$assert_n_known_for_assignment() # v1.0.6-TODO-298
+			private$assert_n_known_for_assignment() # v1.0.6-TODO-185
 			private$ensure_matching_structure_computed()
 			super$assign_w_to_all_subjects(w_precomputed)
 		}
 	),
 	private = list(
+		validate_w_precomputed = function(w){
+			w = super$validate_w_precomputed(w)
+			assert_precomputed_pair_assignments(w, private$m)
+			w
+		},
 		mahal_match = NULL,
 		match_objective = NULL,
 		bms = NULL,
@@ -298,4 +318,17 @@ DesignFixedBinaryMatch = define_design_class(
 #'   or \code{0} / \code{NA} for an unmatched subject. Defaults to this design's
 #'   own match vector.
 #' @return An integer vector of length \code{n}.
+NULL
+
+#' @R6method DesignFixedBinaryMatch$is_matching_design
+#' @description Check whether this design currently has matching structure.
+#'   This is the structural check run by every design that composes the matching
+#'   component (the KK14 and KK21 sequential designs, the fixed binary-match and
+#'   greedy pair-switching designs, and the observational matching design); each
+#'   of those pages links here. It returns \code{TRUE} when the design was built
+#'   with matching capability, whether or not any pairs have been formed yet.
+#'   Unlike the base \code{Design} method, which always returns \code{FALSE}, it
+#'   reflects the design's actual configuration.
+#' @return \code{TRUE} if the design advertises matching support, \code{FALSE}
+#'   otherwise.
 NULL

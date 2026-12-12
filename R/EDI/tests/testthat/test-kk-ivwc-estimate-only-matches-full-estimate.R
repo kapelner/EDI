@@ -1,4 +1,4 @@
-# v1.0.6-TODO-132: compute_estimate(estimate_only = TRUE) must be the same estimator as
+# v1.0.6-TODO-86: compute_estimate(estimate_only = TRUE) must be the same estimator as
 # compute_estimate(). InferenceSurvivalKKStratCoxPHIVWC (sample-size weights) and both
 # Weibull frailty IVWC classes (50/50 weights, or halves with no finite variance kept)
 # pooled the matched and reservoir halves differently under estimate_only, so the
@@ -40,8 +40,8 @@ quiet_ivwc = function(expr) suppressWarnings(suppressMessages(expr))
 expect_estimate_only_matches_full = function(generator, des){
 	full_first = generator$new(des, verbose = FALSE)
 	est_full = quiet_ivwc(full_first$compute_estimate())
-	ci_full = quiet_ivwc(full_first$compute_asymp_confidence_interval())
-	pval_full = quiet_ivwc(full_first$compute_asymp_two_sided_pval())
+	ci_full = quiet_ivwc(edi_result_strip(full_first$compute_ci(procedure = edi_wald())))
+	pval_full = quiet_ivwc(edi_result_strip(full_first$compute_pval(procedure = edi_wald())))
 	expect_true(is.finite(est_full))
 	expect_true(all(is.finite(ci_full)))
 	expect_identical(quiet_ivwc(full_first$compute_estimate(estimate_only = TRUE)), est_full)
@@ -49,8 +49,8 @@ expect_estimate_only_matches_full = function(generator, des){
 	eo_first = generator$new(des, verbose = FALSE)
 	expect_equal(quiet_ivwc(eo_first$compute_estimate(estimate_only = TRUE)), est_full, tolerance = 1e-12)
 	expect_equal(quiet_ivwc(eo_first$compute_estimate()), est_full, tolerance = 1e-12)
-	expect_equal(quiet_ivwc(eo_first$compute_asymp_confidence_interval()), ci_full, tolerance = 1e-12)
-	expect_equal(quiet_ivwc(eo_first$compute_asymp_two_sided_pval()), pval_full, tolerance = 1e-12)
+	expect_equal(quiet_ivwc(edi_result_strip(eo_first$compute_ci(procedure = edi_wald()))), ci_full, tolerance = 1e-12)
+	expect_equal(quiet_ivwc(edi_result_strip(eo_first$compute_pval(procedure = edi_wald()))), pval_full, tolerance = 1e-12)
 	est_full
 }
 
@@ -89,7 +89,7 @@ test_that("KK StratCox IVWC: jackknife replicates centre on the reported estimat
 	inf = InferenceSurvivalKKStratCoxPHIVWC$new(kk_ivwc_eo_rare_strat_cox_design(), verbose = FALSE)
 	inf$num_cores = 1L
 	est = quiet_ivwc(inf$compute_estimate())
-	jack = quiet_ivwc(inf$approximate_jackknife_distribution_beta_hat_T())
+	jack = quiet_ivwc(resampled_draws(inf$compute_se(procedure = edi_jackknife())))
 	expect_true(all(is.finite(jack)))
 	# Leave-one-out replicates of the IVW estimator stay near it (the old
 	# sample-size-weighted replicates averaged -4.40 against an estimate of -0.757).
@@ -112,6 +112,20 @@ for (generator_name in c("InferenceSurvivalGLMMWeibullFrailtyNormalIVWC", "Infer
 
 test_that("KK CondLogit IVWC: a full call after estimate_only still has its standard error", {
 	expect_estimate_only_matches_full(InferenceIncidKKCondLogitIVWC, kk_ivwc_eo_design("incidence", seed = 1L))
-	expect_estimate_only_matches_full(InferenceIncidKKCondLogitIVWC, kk_ivwc_eo_design("incidence", seed = 2L))
+	# 4afef59c added the separation guard to this class's shared(): the seed-2 fixture's reservoir (8 subjects,
+	# 5 coefficients) is genuinely separated (glm fitted probabilities 0 / 1), so its SE is NA by design
+	# ("kk_clogit_ivwc_separation"). The order contract still holds there: estimate_only first, then a full call,
+	# gives the same estimate and the same NA SE as a full call alone.
+	sep_des = kk_ivwc_eo_design("incidence", seed = 2L)
+	full_first = InferenceIncidKKCondLogitIVWC$new(sep_des, verbose = FALSE)
+	est_sep = quiet_ivwc(full_first$compute_estimate())
+	expect_true(is.finite(est_sep))
+	expect_true(all(is.na(quiet_ivwc(edi_result_strip(full_first$compute_ci(procedure = edi_wald()))))))
+	expect_identical(full_first$get_nonestimable_reason(), "kk_clogit_ivwc_separation")
+	eo_first = InferenceIncidKKCondLogitIVWC$new(sep_des, verbose = FALSE)
+	expect_equal(quiet_ivwc(eo_first$compute_estimate(estimate_only = TRUE)), est_sep, tolerance = 1e-12)
+	expect_equal(quiet_ivwc(eo_first$compute_estimate()), est_sep, tolerance = 1e-12)
+	expect_true(all(is.na(quiet_ivwc(edi_result_strip(eo_first$compute_ci(procedure = edi_wald()))))))
+	expect_identical(eo_first$get_nonestimable_reason(), "kk_clogit_ivwc_separation")
 	expect_worker_matches_slow_path(InferenceIncidKKCondLogitIVWC, kk_ivwc_eo_design("incidence", seed = 1L))
 })

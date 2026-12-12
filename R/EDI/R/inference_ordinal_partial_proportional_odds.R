@@ -55,7 +55,32 @@
 #'   model this generalizes (see
 #'   \code{\link[EDI:InferenceOrdinalPropOddsRegr]{InferenceOrdinalPropOddsRegr}}).
 #' @inheritSection InferenceContinOLS Blocking designs
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here the null fit is the partial proportional-odds model without the
+#' treatment (a parallel term), the \code{nonparallel} covariates keeping one
+#' coefficient per threshold, fitted in C++ (also when the class's own fit uses
+#' \code{VGAM} or \code{ordinal}); \eqn{r_i} is the derivative of unit \eqn{i}'s
+#' log-likelihood in its linear predictor at that fit.
 #' @eval rd_small_sample_section("InferenceOrdinalPartialProportionalOddsRegr")
+#' @examples
+#' \donttest{
+#' set.seed(1)
+#' seq_des = DesignSeqOneByOneBernoulli$new(n = 30, response_type = 'ordinal')
+#' for (i in 1:30) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
+#' }
+#' seq_des$add_all_subject_responses(sample(1:4, 30, replace = TRUE))
+#' inf = InferenceOrdinalPartialProportionalOddsRegr$new(seq_des)
+#' inf$compute_estimate()
+#' }
 #' @export
 InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 	classname = "InferenceOrdinalPartialProportionalOddsRegr",
@@ -68,9 +93,6 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 		"Wald"
 	),
 	public = list(
-		#' @description Uses the shared randomization two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize partial proportional-odds ordinal regression
 		#'   inference for a completed design with an ordinal, uncensored response.
 		#' @param des_obj A completed \code{DesignSeqOneByOne} object with an ordinal
@@ -78,7 +100,8 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 		#' @param nonparallel Names of covariates (not including \code{"treatment"},
 		#'   which is always fit as a parallel/proportional term) allowed a separate
 		#'   coefficient at each cumulative threshold, relaxing the proportional-odds
-		#'   assumption for those covariates specifically.
+		#'   assumption for those covariates specifically. Unknown covariate names
+		#'   raise an error.
 		#' @param model_formula Optional formula for covariate adjustment. If \code{NULL} (default),
 		#'   the formula from the design object is used and its pre-computed design matrix is
 		#'   reused. If a formula is provided, a new design matrix is constructed from the
@@ -86,10 +109,8 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values by default.
 		#' @param harden Whether to apply robustness measures.
+		#' @template return-new
 		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL, nonparallel = character(0), smart_cold_start_default = NULL){
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "ordinal")
-			}
 			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
@@ -98,6 +119,12 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 			if ("treatment" %in% nonparallel) {
 				warning("'treatment' in `nonparallel` is ignored: the treatment effect is always fit as a single parallel (proportional-odds) term.", call. = FALSE)
 				nonparallel = setdiff(nonparallel, "treatment")
+			}
+			if (length(nonparallel)) {
+				unknown = setdiff(nonparallel, colnames(private$ppo_covariate_matrix()))
+				if (length(unknown)) {
+					stop("Unknown covariates in `nonparallel`: ", paste(unknown, collapse = ", "), call. = FALSE)
+				}
 			}
 			private$nonparallel = unique(nonparallel)
 		},
@@ -109,6 +136,8 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 		#' @return The estimated treatment effect.
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -119,16 +148,16 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 		#'   \code{$compute_estimate(estimate_only = TRUE)}. Otherwise refits with
 		#'   weights via the same backend cascade as the unweighted fit
 		#'   (\code{VGAM}/\code{ordinal}/\code{MASS::polr}, each weighted), and if
-		#'   \strong{all} of those fail, falls back further to a plain weighted
-		#'   binary-logistic surrogate fit
-		#'   (\code{weighted_ordinal_bootstrap_surrogate_fit(..., method =
-		#'   "logistic")}) that does not model the ordinal structure at all. Never
-		#'   computes a standard error on any weighted path (\code{s_beta_hat_T} is
-		#'   always \code{NA}), regardless of \code{estimate_only}.
+		#'   \strong{all} of those fail, tries a weighted proportional-odds
+		#'   surrogate (\code{MASS::polr} with a logistic link). If that fails,
+		#'   it fits weighted least squares on the numeric category codes
+		#'   (\code{stats::lm.wfit}). All weighted paths return \code{NA} for
+		#'   the standard error (\code{s_beta_hat_T}), regardless of \code{estimate_only}.
 		#' @param subject_or_block_weights Subject-, block-, cluster-, or matched-set
 		#'   bootstrap weights.
 		#' @param estimate_only Present for interface parity; this method never
 		#'   computes variance components regardless of its value.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {
@@ -146,100 +175,11 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 			private$cached_values$beta_hat_T
 		},
 
-			#' @description Computes a Wald-style confidence interval for the
-			#'   treatment log-odds shift, using the model-based standard error
-			#'   from whichever backend (fast Rcpp solver, \code{VGAM},
-			#'   \code{ordinal}, or \code{MASS::polr}) successfully fit the
-			#'   unweighted model (see class documentation). If that standard
-			#'   error is unavailable (\code{NA}, non-finite, or 0) — e.g. because
-			#'   the fit succeeded via a fallback path that doesn't report one —
-			#'   the interval is explicitly marked non-estimable
-			#'   (\code{c(NA, NA)}) when \code{private$harden} is \code{TRUE}, or
-			#'   raises an error otherwise, rather than silently returning a
-			#'   misleading result. Identical to \code{$compute_wald_confidence_interval()}.
-			#' @param alpha Significance level for the interval.
-			#'
-			#' @return A confidence interval for the treatment effect.
-			compute_asymp_confidence_interval = function(alpha = 0.05){
-				if (should_run_asserts()) {
-					assertNumeric(
-						alpha,
-						len = 1,
-						lower = .Machine$double.xmin,
-						upper = 1 - .Machine$double.eps,
-						any.missing = FALSE
-					)
-				}
-				private$shared()
-				if (!private$has_finite_se()){
-					return(private$missing_asymp_ci(alpha))
-				}
-				private$compute_z_or_t_ci_from_s_and_df(alpha)
-			},
 
-			#' @description Computes a Wald-style two-sided p-value testing
-			#'   \eqn{H_0: \beta_T = \code{delta}}, using the same model-based
-			#'   standard error as \code{$compute_asymp_confidence_interval()}; if
-			#'   unavailable, marked non-estimable (\code{NA}) or an error is
-			#'   raised, per \code{private$harden} — see that method's
-			#'   documentation. Identical to \code{$compute_wald_two_sided_pval()}.
-			#' @param delta Null treatment effect to test.
-			#'
-			#' @return A two-sided p-value.
-			compute_asymp_two_sided_pval = function(delta = 0){
-				if (should_run_asserts()) {
-					assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-				}
-				private$shared()
-				if (!private$has_finite_se()){
-					return(private$missing_asymp_pval())
-				}
-				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-			},
-			#' @description Identical to \code{$compute_asymp_confidence_interval()};
-			#'   provided as an explicit alias for callers that want to name the
-			#'   Wald method directly rather than via the generic "asymptotic"
-			#'   dispatch.
-			#' @param alpha Significance level for the interval.
-			#'
-			#' @return A confidence interval for the treatment effect.
-			compute_wald_confidence_interval = function(alpha = 0.05){
-				if (should_run_asserts()) {
-					assertNumeric(
-						alpha,
-						len = 1,
-						lower = .Machine$double.xmin,
-						upper = 1 - .Machine$double.eps,
-						any.missing = FALSE
-					)
-				}
-				private$shared()
-				if (!private$has_finite_se()){
-					return(private$missing_asymp_ci(alpha))
-				}
-				private$compute_z_or_t_ci_from_s_and_df(alpha)
-			},
 
-			#' @description Identical to \code{$compute_asymp_two_sided_pval()};
-			#'   provided as an explicit alias for callers that want to name the
-			#'   Wald method directly rather than via the generic "asymptotic"
-			#'   dispatch.
-			#' @param delta Null treatment effect to test.
-			#'
-			#' @return A two-sided p-value.
-			compute_wald_two_sided_pval = function(delta = 0){
-				if (should_run_asserts()) {
-					assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-				}
-				private$shared()
-				if (!private$has_finite_se()){
-					return(private$missing_asymp_pval())
-				}
-				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-			},
 
 		#' @description Diagnostic helper for performance investigation: runs the
-		#'   same computation as \code{$compute_asymp_two_sided_pval()} (fit the
+		#'   same computation as \code{$compute_pval(procedure = edi_wald())} (fit the
 		#'   partial proportional-odds model requiring a standard error, cache the
 		#'   estimate/SE/df, compute the two-sided Wald p-value) but separately
 		#'   times each of the three stages — model fit, cache materialization, and
@@ -257,6 +197,25 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 				}
+
+				# v1.0.7-TODO-148: time a cold refit and leave the object as it was. The
+				# breakdown used to refit from the warm start, so it returned a different
+				# estimate from the public methods and wrote it into the cache.
+				saved_state = list(
+					cached_values = private$cached_values,
+					best_X_colnames = private$best_X_colnames,
+					fit_warm_start = private$fit_warm_start,
+					fit_warm_start_fisher = private$fit_warm_start_fisher,
+					fit_warm_start_type = private$fit_warm_start_type,
+					fit_warm_start_weights = private$fit_warm_start_weights
+				)
+				on.exit({
+					for (nm in names(saved_state)) private[[nm]] = saved_state[[nm]]
+				}, add = TRUE)
+				private$fit_warm_start = NULL
+				private$fit_warm_start_fisher = NULL
+				private$fit_warm_start_type = NULL
+				private$fit_warm_start_weights = NULL
 
 				t0 = proc.time()[["elapsed"]]
 				fit = private$fit_partial_proportional_odds(require_se = TRUE)
@@ -277,7 +236,7 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 			t1 = proc.time()[["elapsed"]]
 			private$cached_values$beta_hat_T = fit$beta
 			private$cached_values$s_beta_hat_T = fit$se
-			private$cached_values$df = private$n - 1
+			private$cached_values$df = NA_real_
 			cache_time = round(proc.time()[["elapsed"]] - t1, 6)
 
 			t2 = proc.time()[["elapsed"]]
@@ -297,6 +256,15 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 	),
 	private = list(
 		nonparallel = character(0),
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-6): the score randomization hook read by
+		# the shared compute_score_rand_pval(). Null fit: the partial proportional-odds model without the treatment (a
+		# parallel term), the nonparallel covariates keeping one coefficient per threshold, fitted in C++ (the
+		# proportional-odds kernel's fit as the start, then damped Newton on the partial model; the class's own fit
+		# uses VGAM / ordinal when `nonparallel` is non-empty, and the null fit does not, as DECISION-v1.1.0-TODO-300j);
+		# r_i = d log P(Y_i = y_i) / d eta_i (ordinal_null_unit_scores_cpp("cumulative", X_nonparallel = ...)).
+		rand_score_residuals = function() ordinal_rand_score_cached(private,
+			paste0("cumulative|logit|nonparallel=", paste(sort(private$nonparallel), collapse = ",")),
+			function() ordinal_rand_score_cumulative(private, "logit", nonparallel = private$nonparallel)),
 
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
 			if (is.null(private$best_X_colnames)){
@@ -340,11 +308,11 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 						estimate_fit = private$fit_partial_proportional_odds(require_se = FALSE)
 						if (!is.null(estimate_fit) && is.finite(estimate_fit$beta)) {
 							private$cached_values$beta_hat_T = estimate_fit$beta
-							private$cached_values$df = private$n - 1
+							private$cached_values$df = NA_real_
 							private$cache_nonestimable_se("ppor_standard_error_unavailable")
 						} else {
 							private$cache_nonestimable_estimate("ppor_fit_unavailable")
-							private$cached_values$df = private$n - 1
+							private$cached_values$df = NA_real_
 						}
 					} else {
 						private$cache_nonestimable_estimate("ppor_fit_unavailable")
@@ -354,7 +322,7 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 
 				private$cached_values$beta_hat_T = fit$beta
 				private$cached_values$s_beta_hat_T = fit$se
-				private$cached_values$df = private$n - 1
+				private$cached_values$df = NA_real_
 				if (!estimate_only && !private$has_finite_se()) {
 					private$cache_nonestimable_se("ppor_standard_error_unavailable")
 				} else {
@@ -386,8 +354,8 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 			missing_asymp_ci = function(alpha = 0.05, reason = "ppor_standard_error_unavailable"){
 				if (isTRUE(private$harden)) {
 					private$cache_nonestimable_se(reason)
-					ci = c(NA_real_, NA_real_)
-					names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+					ci = edi_na_ci(alpha)
+					names(ci) = edi_ci_names(alpha)
 					return(ci)
 				}
 				stop("Partial proportional-odds regression could not compute a finite model-based standard error.", call. = FALSE)
@@ -491,11 +459,12 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 				X_fit = matrix(X_fit, ncol = 1)
 				colnames(X_fit) = "treatment"
 			}
-			
+
 			X_fit = private$center_scale_covariates(X_fit)
 			start_len = ncol(X_fit) + nlevels(ordered(private$y)) - 1L
+			# Through ordinal_fit_scaled() for the optimizer setting and the Newton polish (v1.0.7-TODO-148).
 			res = tryCatch(
-				fast_ordinal_regression_with_var_cpp(
+				ordinal_fit_scaled(fast_ordinal_regression_with_var_cpp,
 					X = X_fit,
 					y = as.numeric(private$y),
 					warm_start_params = private$get_fit_warm_start_for_length("params", start_len),
@@ -529,7 +498,7 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 			w_fit = as.numeric(row_weights[ok])
 			start_len = ncol(X_fit) + length(sort(unique(y_fit))) - 1L
 			res = tryCatch(
-				fast_ordinal_regression_weighted_cpp(
+				ordinal_fit_scaled(fast_ordinal_regression_weighted_cpp,
 					X = X_fit,
 					y = y_fit,
 					weights = w_fit,
@@ -622,7 +591,7 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 			)
 			# VGAM's vcov is the expected information (Fisher scoring). The
 			# published Wald SE is the observed information at VGAM's estimate,
-			# as for the fast solver and clm (v1.0.6-TODO-215 item 3, owner
+			# as for the fast solver and clm (v1.0.6-TODO-156 item 3, owner
 			# decision 2026-11-20). If the observed information is not positive
 			# definite (VGAM did not stop at a maximum) the SE is NA, and a
 			# caller that needs an SE falls through to clm.
@@ -789,16 +758,115 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 			if (is.null(out)) return(NULL)
 			out$se = NA_real_
 			out
-		}
+		},
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+			# @description Computes a Wald-style confidence interval for the
+			#   treatment log-odds shift, using the model-based standard error
+			#   from whichever backend (fast Rcpp solver, \code{VGAM},
+			#   \code{ordinal}, or \code{MASS::polr}) successfully fit the
+			#   unweighted model (see class documentation). If that standard
+			#   error is unavailable (\code{NA}, non-finite, or 0) — e.g. because
+			#   the fit succeeded via a fallback path that doesn't report one —
+			#   the interval is explicitly marked non-estimable
+			#   (\code{c(NA, NA)}) when \code{private$harden} is \code{TRUE}, or
+			#   raises an error otherwise, rather than silently returning a
+			#   misleading result. Identical to \code{$compute_wald_confidence_interval()}.
+			# @param alpha Significance level for the interval.
+			#
+			# @return A confidence interval for the treatment effect.
+			compute_asymp_confidence_interval_private = function(alpha = 0.05){
+				edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+				if (should_run_asserts()) {
+					assertNumeric(
+						alpha,
+						len = 1,
+						lower = .Machine$double.xmin,
+						upper = 1 - .Machine$double.eps,
+						any.missing = FALSE
+					)
+				}
+				private$shared()
+				if (!private$has_finite_se()){
+					return(private$missing_asymp_ci(alpha))
+				}
+				private$compute_z_or_t_ci_from_s_and_df(alpha)
+			},
+			# @description Computes a Wald-style two-sided p-value testing
+			#   \eqn{H_0: \beta_T = \code{delta}}, using the same model-based
+			#   standard error as \code{$compute_asymp_confidence_interval()}; if
+			#   unavailable, marked non-estimable (\code{NA}) or an error is
+			#   raised, per \code{private$harden} — see that method's
+			#   documentation. Identical to \code{$compute_wald_two_sided_pval()}.
+			# @param delta Null treatment effect to test.
+			#
+			# @return A two-sided p-value.
+			compute_asymp_two_sided_pval_private = function(delta = 0){
+				edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+				if (should_run_asserts()) {
+					assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+				}
+				private$shared()
+				if (!private$has_finite_se()){
+					return(private$missing_asymp_pval())
+				}
+				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			},
+			# @description Identical to \code{$compute_asymp_confidence_interval()};
+			#   provided as an explicit alias for callers that want to name the
+			#   Wald method directly rather than via the generic "asymptotic"
+			#   dispatch.
+			# @param alpha Significance level for the interval.
+			#
+			# @return A confidence interval for the treatment effect.
+			compute_wald_confidence_interval_private = function(alpha = 0.05){
+				edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
+				if (should_run_asserts()) {
+					assertNumeric(
+						alpha,
+						len = 1,
+						lower = .Machine$double.xmin,
+						upper = 1 - .Machine$double.eps,
+						any.missing = FALSE
+					)
+				}
+				private$shared()
+				if (!private$has_finite_se()){
+					return(private$missing_asymp_ci(alpha))
+				}
+				private$compute_z_or_t_ci_from_s_and_df(alpha)
+			},
+			# @description Identical to \code{$compute_asymp_two_sided_pval()};
+			#   provided as an explicit alias for callers that want to name the
+			#   Wald method directly rather than via the generic "asymptotic"
+			#   dispatch.
+			# @param delta Null treatment effect to test.
+			#
+			# @return A two-sided p-value.
+			compute_wald_two_sided_pval_private = function(delta = 0){
+				edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
+				if (should_run_asserts()) {
+					assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+				}
+				private$shared()
+				if (!private$has_finite_se()){
+					return(private$missing_asymp_pval())
+				}
+				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			}
 	),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_wald_confidence_interval", "compute_wald_two_sided_pval",
-			"compute_rand_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_wald_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_wald_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
 			"get_standard_error", "get_degrees_of_freedom",
 			"compute_treatment_estimate_during_randomization_inference",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
@@ -812,7 +880,7 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 
 # Observed or expected (Fisher) information of the partial proportional-odds
 # cumulative-logit model, in ordinal::clm's `nominal` parameterization
-# (v1.0.6-TODO-215 item 3):
+# (v1.0.6-TODO-156 item 3):
 #
 #   logit P(Y <= k | x) = alpha_k + x_np' gamma_k - x_par' beta,  k = 1..K-1,
 #
@@ -894,7 +962,7 @@ ordinal_partial_po_information = function(X_par, X_np, y, params, type = c("obse
 }
 
 # Treatment SE from the observed information of a VGAM::vglm(cumulative())
-# partial-PO fit, at VGAM's estimate (v1.0.6-TODO-215 item 3, owner decision
+# partial-PO fit, at VGAM's estimate (v1.0.6-TODO-156 item 3, owner decision
 # 2026-11-20). VGAM orders its coefficients as the K-1 intercepts, then each
 # term of `all_terms` in order: one coefficient for a parallel term, K-1 for a
 # nonparallel one; it models logit P(Y <= k) = a_k + b'x + g_k'x_np, so

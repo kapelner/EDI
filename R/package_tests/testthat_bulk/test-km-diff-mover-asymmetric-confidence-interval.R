@@ -31,7 +31,7 @@ test_that("KMDiff asymptotic CI is the MOVER combination of the arms' median CIs
 	fx <- km_mover_fixture()
 	inf <- InferenceSurvivalKMDiff$new(fx$des)
 	for (alpha in c(0.05, 0.1)) {
-		ci <- inf$compute_asymp_confidence_interval(alpha = alpha)
+		ci <- edi_result_strip(inf$compute_ci(alpha = alpha, procedure = edi_asymp(test = "native")))
 		hw <- mover_half_widths_reference(fx$y, fx$dead, fx$w, alpha)
 		est <- inf$compute_estimate()
 		expect_equal(unname(ci), unname(c(est - hw[["lower"]], est + hw[["upper"]])), tolerance = 1e-8)
@@ -43,9 +43,9 @@ test_that("KMDiff asymptotic CI is the MOVER combination of the arms' median CIs
 test_that("KMDiff asymptotic p-value is 0.05 at both 95% MOVER bounds", {
 	fx <- km_mover_fixture()
 	inf <- InferenceSurvivalKMDiff$new(fx$des)
-	ci <- inf$compute_asymp_confidence_interval(alpha = 0.05)
-	expect_equal(inf$compute_asymp_two_sided_pval(delta = ci[[1]]), 0.05, tolerance = 1e-8)
-	expect_equal(inf$compute_asymp_two_sided_pval(delta = ci[[2]]), 0.05, tolerance = 1e-8)
-	p0 <- inf$compute_asymp_two_sided_pval(delta = 0)
+	ci <- inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "native"))
+	expect_equal(edi_result_strip(inf$compute_pval(delta = ci[[1]], procedure = edi_asymp(test = "native"))), 0.05, tolerance = 1e-8)
+	expect_equal(edi_result_strip(inf$compute_pval(delta = ci[[2]], procedure = edi_asymp(test = "native"))), 0.05, tolerance = 1e-8)
+	p0 <- inf$compute_pval(delta = 0, procedure = edi_asymp(test = "native"))
 	expect_identical(p0 < 0.05, ci[[1]] > 0 || ci[[2]] < 0)
 })

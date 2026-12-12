@@ -1,4 +1,4 @@
-# v1.0.6-TODO-138: when the hardened fit drops a covariate beyond the QR rank
+# v1.0.6-TODO-92: when the hardened fit drops a covariate beyond the QR rank
 # set (its full-rank fit diverged under separation, or was otherwise unusable)
 # and reports the reduced model, the class warns once per object with class
 # edi_covariate_dropped_warning (fields dropped, reason, diverged), never from
@@ -61,7 +61,7 @@ test_that("InferenceIncidProbitRegr warns once naming the separated covariate it
 	des = fx_blocking_incidence(TRUE)
 	inf = InferenceIncidProbitRegr$new(des, verbose = FALSE)
 	res = catch_drop_warnings({
-		c(inf$compute_estimate(), inf$compute_asymp_two_sided_pval(), inf$compute_asymp_confidence_interval())
+		c(inf$compute_estimate(), edi_result_strip(inf$compute_pval(procedure = edi_wald())), edi_result_strip(inf$compute_ci(procedure = edi_wald())))
 	})
 	expect_length(res$warnings, 1L)
 	w = res$warnings[[1L]]
@@ -83,7 +83,7 @@ test_that("InferenceIncidProbitRegr warns once naming the separated covariate it
 test_that("the TODO-138 fixture keeps its estimate (3.39, p 1.5e-4); its null twin is silent", {
 	res = catch_drop_warnings({
 		inf = InferenceIncidProbitRegr$new(fx_blocking_incidence(TRUE), verbose = FALSE)
-		c(inf$compute_estimate(), inf$compute_asymp_two_sided_pval())
+		c(inf$compute_estimate(), edi_result_strip(inf$compute_pval(procedure = edi_wald())))
 	})
 	expect_length(res$warnings, 1L)
 	expect_equal(res$value[1L], 3.38874, tolerance = 1e-5)
@@ -94,7 +94,7 @@ test_that("the TODO-138 fixture keeps its estimate (3.39, p 1.5e-4); its null tw
 		res0 = catch_drop_warnings({
 			inf0 = gen$new(des0, verbose = FALSE)
 			inf0$compute_estimate()
-			inf0$compute_asymp_two_sided_pval()
+			edi_result_strip(inf0$compute_pval(procedure = edi_wald()))
 		})
 		expect_length(res0$warnings, 0L)
 	}
@@ -102,7 +102,7 @@ test_that("the TODO-138 fixture keeps its estimate (3.39, p 1.5e-4); its null tw
 
 test_that("non-separated data and collinear-only drops stay silent", {
 	inf = InferenceIncidProbitRegr$new(fx_blocking_incidence(FALSE), verbose = FALSE)
-	expect_length(catch_drop_warnings({ inf$compute_estimate(); inf$compute_asymp_two_sided_pval() })$warnings, 0L)
+	expect_length(catch_drop_warnings({ inf$compute_estimate(); edi_result_strip(inf$compute_pval(procedure = edi_wald())) })$warnings, 0L)
 	# x1_copy duplicates x1: the QR step drops it (rank deficiency), which is not a model change
 	set.seed(4); n = 40
 	X = data.frame(x1 = rnorm(n)); X$x1_copy = 2 * X$x1
@@ -112,24 +112,27 @@ test_that("non-separated data and collinear-only drops stay silent", {
 	des$add_all_subject_responses(rbinom(n, 1, plogis(0.4 * as.numeric(des$get_w()) + 0.5 * X$x1)))
 	for (gen in list(InferenceIncidProbitRegr, InferenceIncidLogRegr, InferenceIncidGCompRiskDiff)) {
 		inf = gen$new(des, verbose = FALSE)
-		expect_length(catch_drop_warnings({ inf$compute_estimate(); inf$compute_asymp_two_sided_pval() })$warnings, 0L)
+		expect_length(catch_drop_warnings({ inf$compute_estimate(); edi_result_strip(inf$compute_pval(procedure = edi_wald())) })$warnings, 0L)
 	}
 })
 
 test_that("resampling on a dropped-covariate fit never repeats the warning", {
+	# DECISION-v1.1.0-TODO-299af (a): the estimate warns once per object; a resampling verb call runs on an
+	# isolated work object and warns once per call, never once per draw (B = 51 draws here).
 	des = fx_blocking_incidence(TRUE)
 	inf = InferenceIncidProbitRegr$new(des, verbose = FALSE)
 	inf$num_cores = 1L
+	boot_p = function(o) o$compute_pval(procedure = edi_bootstrap(B = 51L), control = edi_control(show_progress = FALSE))
 	res = catch_drop_warnings({
 		inf$compute_estimate()
-		inf$compute_bootstrap_two_sided_pval(B = 51L)
+		boot_p(inf)
 	})
-	expect_length(res$warnings, 1L)
-	# a resampling call first on a fresh object warns at most once (the full fit), never per draw
+	expect_length(res$warnings, 2L)
+	# a resampling call first on a fresh object warns once for that call (the full fit), never per draw
 	inf2 = InferenceIncidProbitRegr$new(des, verbose = FALSE)
 	inf2$num_cores = 1L
-	res2 = catch_drop_warnings(inf2$compute_bootstrap_two_sided_pval(B = 51L))
-	expect_lte(length(res2$warnings), 1L)
+	res2 = catch_drop_warnings(boot_p(inf2))
+	expect_length(res2$warnings, 1L)
 	# the helper itself is silent while a resampling operation is active
 	priv = InferenceIncidProbitRegr$new(des, verbose = FALSE)$.__enclos_env__$private
 	priv$active_resampling_operation = "non_param_boot"

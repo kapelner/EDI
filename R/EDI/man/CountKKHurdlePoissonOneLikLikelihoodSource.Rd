@@ -7,55 +7,6 @@
 CountKKHurdlePoissonOneLikLikelihoodSource
 }
 \description{
-Initialize KK hurdle-Poisson one-likelihood inference for
-  count responses and prepare the combined matched/reservoir likelihood.
-  See \code{\link[EDI:InferenceCountKKHurdlePoissonOneLik]{InferenceCountKKHurdlePoissonOneLik}}
-  and \code{\link[EDI:InferenceParamBootstrap]{InferenceParamBootstrap}}
-  for related likelihood and bootstrap methods.
-
-Compute the one-likelihood hurdle-Poisson treatment-effect
-  estimate by fitting the combined count likelihood and caching the
-  treatment log-rate coefficient for related p-value and interval methods.
-
-Recomputes the combined hurdle-Poisson estimate under
-  Bayesian-bootstrap weights.
-
-Compute the configured asymptotic confidence interval for the
-  one-likelihood hurdle-Poisson treatment coefficient, delegating to Wald,
-  score, likelihood-ratio, gradient, model-only Bartlett-corrected
-  likelihood-ratio (\code{"lik_ratio_bartlett_approx"}) or
-  design-conservative Bartlett
-  (\code{"lik_ratio_bartlett_approx_design_conservative"}) paths; see
-  \code{\link[EDI:InferenceCountKKHurdlePoissonOneLik]{InferenceCountKKHurdlePoissonOneLik}}.
-
-Computes a design-conservative score confidence interval.
-
-Computes a design-conservative likelihood-ratio confidence interval.
-
-Computes a design-conservative gradient confidence interval.
-
-Compute the configured asymptotic two-sided p-value for the
-  one-likelihood hurdle-Poisson treatment coefficient, delegating to the
-  same paths as \code{compute_asymp_confidence_interval()}; see
-  \code{\link[EDI:InferenceCountKKHurdlePoissonOneLik]{InferenceCountKKHurdlePoissonOneLik}}.
-
-Computes a design-conservative score p-value.
-
-Computes a design-conservative likelihood-ratio p-value.
-
-Computes a design-conservative gradient p-value.
-
-Compute the Wald confidence interval for the one-likelihood
-  hurdle-Poisson treatment coefficient. When the model standard error is
-  unavailable the interval is \code{NA}, with the reason recorded and an
-  \code{edi_wald_unavailable_warning}; no other procedure is substituted
-  (call \code{compute_bootstrap_confidence_interval()} for a bootstrap
-  interval). See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-
-Compute the Wald two-sided p-value for the one-likelihood
-  hurdle-Poisson treatment coefficient: \code{NA} (reason recorded, with an
-  \code{edi_wald_unavailable_warning}) when the model standard error is
-  unavailable, never a bootstrap p-value. See
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+KK Hurdle Poisson Combined-Likelihood Inference for Count Responses
 }
 \keyword{internal}

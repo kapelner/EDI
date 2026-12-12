@@ -7,7 +7,7 @@ test_that("jackknife public distribution API is coherent", {
 
 	inf <- InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
 
-	jack <- inf$approximate_jackknife_distribution_beta_hat_T()
+	jack <- resampled_draws(inf$compute_se(procedure = edi_jackknife()))
 	expect_length(jack, des$get_n())
 
 	full_est <- inf$compute_estimate()
@@ -16,13 +16,13 @@ test_that("jackknife public distribution API is coherent", {
 	manual_est <- full_est - manual_bias
 	manual_se <- sqrt(((length(jack) - 1) / length(jack)) * sum((jack - jack_bar)^2))
 
-	expect_equal(inf$compute_jackknife_bias_estimate(), manual_bias, tolerance = 1e-12)
-	expect_equal(inf$compute_jackknife_estimate(), manual_est, tolerance = 1e-12)
-	expect_equal(inf$compute_jackknife_std_error(), manual_se, tolerance = 1e-12)
+	expect_equal(estimated_bias(inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())), manual_bias, tolerance = 1e-12)
+	expect_equal(edi_result_strip(inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())), manual_est, tolerance = 1e-12)
+	expect_equal(edi_result_strip(inf$compute_se(procedure = edi_jackknife())), manual_se, tolerance = 1e-12)
 })
 
 test_that("clustered designs support cluster jackknife deletion", {
-	# 6 clusters (was 4): since v1.0.6-TODO-135 a jackknife with fewer than 5 deletion units is
+	# 6 clusters (was 4): since v1.0.6-TODO-89 a jackknife with fewer than 5 deletion units is
 	# NA with a warning (test-jackknife-too-few-deletion-units-na-warns.R checks 4 vs 5 clusters).
 	des <- DesignFixedCluster$new(
 		n = 12,
@@ -40,7 +40,7 @@ test_that("clustered designs support cluster jackknife deletion", {
 	des$add_all_subject_responses(c(8, 10, 1, 3, 9, 11, 2, 4, 12, 7, 0, 5))
 
 	inf <- InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
-	cluster_jack <- inf$approximate_jackknife_distribution_beta_hat_T(unit = "cluster")
+	cluster_jack <- resampled_draws(inf$compute_se(procedure = edi_jackknife(unit = "cluster")))
 	expect_length(cluster_jack, 6L)
 
 	cluster_ids <- as.character(des$get_X_raw()$cl)
@@ -57,7 +57,7 @@ test_that("clustered designs support cluster jackknife deletion", {
 	manual_se <- sqrt(((length(manual_jack) - 1) / length(manual_jack)) * sum((manual_jack - jack_bar)^2))
 
 	expect_equal(unname(cluster_jack), unname(manual_jack), tolerance = 1e-12)
-	expect_equal(inf$compute_jackknife_bias_estimate(unit = "cluster"), manual_bias, tolerance = 1e-12)
-	expect_equal(inf$compute_jackknife_estimate(unit = "cluster"), manual_est, tolerance = 1e-12)
-	expect_equal(inf$compute_jackknife_std_error(unit = "cluster"), manual_se, tolerance = 1e-12)
+	expect_equal(estimated_bias(inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife(unit = "cluster"))), manual_bias, tolerance = 1e-12)
+	expect_equal(edi_result_strip(inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife(unit = "cluster"))), manual_est, tolerance = 1e-12)
+	expect_equal(edi_result_strip(inf$compute_se(procedure = edi_jackknife(unit = "cluster"))), manual_se, tolerance = 1e-12)
 })

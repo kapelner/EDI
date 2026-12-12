@@ -63,21 +63,22 @@ Rcpp::List gradient_test_from_restricted_score_cpp( const Eigen::Map<Eigen::Vect
 
 // [[Rcpp::export]]
 double mean_cpp( const Eigen::Map<Eigen::VectorXd>& x) {
-
-	
-	if (x.size() == 0) {
-	return NA_REAL;
-	}
-	return x.mean();
+	if (x.size() == 0) return NA_REAL;
+	// Fixed reduction order, independent of where R allocated the vector.
+	double total = x[0];
+	for (Eigen::Index i = 1; i < x.size(); ++i) total += x[i];
+	return total / static_cast<double>(x.size());
 }
 
 // [[Rcpp::export]]
 double var_cpp( const Eigen::Map<Eigen::VectorXd>& x) {
-
-	
-	if (x.size() <= 1) {
-	return NA_REAL;
+	if (x.size() <= 1) return NA_REAL;
+	const double center = mean_cpp(x);
+	double total = 0.0;
+	for (Eigen::Index i = 0; i < x.size(); ++i) {
+		const double delta = x[i] - center;
+		total += delta * delta;
 	}
-	return (x.array() - x.mean()).square().sum() / (x.size() - 1);
+	return total / static_cast<double>(x.size() - 1);
 }
 #endif // EDI_CORE_ONLY

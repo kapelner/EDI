@@ -9,7 +9,8 @@
 # Static leaf source (2026-08-18 migration, fix_inference_hierarchy.md "KK And
 # IVWC Estimators"): this file previously defined
 # `InferenceAbstractKKQuantileRegrIVWC` R6-inheriting from the hybrid
-# `InferenceAbstractQuantileRandCI` (itself already `define_inference_class(
+# `InferenceAbstractQuantileRandCI` (deleted under v1.1.0-TODO-272; it was
+# already `define_inference_class(
 # inherit = InferenceKKPassThroughCompoundNoParamBootstrap, components =
 # "QuantileRandomizationCI")` -- a partially migrated class that still
 # R6-inherits the old ladder). This class's own `super$initialize()` chain
@@ -25,9 +26,8 @@
 # genuinely supports both design families -- preserved as-is. Registered as
 # the `KKQuantileRegrIVWC` component with `dependencies = c("KKCompound",
 # "QuantileRandomizationCI")` (the latter is what actually supplies
-# `compute_rand_confidence_interval()` post-migration; docs on
-# `InferenceExtQuantileRandCI` calling itself "composed into exactly one
-# host" are now stale -- see contracts_mixins.R for the up-to-date list).
+# `compute_rand_confidence_interval()` post-migration; see contracts_mixins.R
+# for the up-to-date dependency list).
 # Free-function helper (same pattern as .compute_kk_basic_match_data_cached
 # in helper_matching.R): factored out of the Source's own initialize so that
 # InferenceContinKKQuantileRegrIVWC and InferencePropKKQuantileRegrIVWC --
@@ -41,7 +41,7 @@
 .init_kk_quantile_regr_ivwc = function(self, private, super, des_obj, model_formula, tau, transform_y_fn, verbose, smart_cold_start_default){
 	if (should_run_asserts()) {
 		assertFormula(model_formula, null.ok = TRUE)
-		assertNumeric(tau, len = 1, lower = .Machine$double.eps, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+		assert_open_unit_interval(tau, lower = .Machine$double.eps)
 	}
 	if (should_run_asserts()) {
 		if (!check_package_installed("quantreg")) {
@@ -66,7 +66,7 @@
 	invisible(NULL)
 }
 
-# v1.0.6-TODO-235 (2): row selection and scaling for a weighted (Bayesian-bootstrap)
+# v1.0.6-TODO-169 (2): row selection and scaling for a weighted (Bayesian-bootstrap)
 # quantile half. Rows with a zero, negative or non-finite weight carry no information
 # and are dropped: quantreg::rq() would keep them as all-zero rows of the LP, and its
 # "nid" sparsity estimate (bandwidth from the row count) would still count them. A
@@ -134,6 +134,7 @@ KKQuantileRegrIVWCSource = list(
 		#' @param verbose                 A flag indicating whether messages should be displayed.
 		#'   Default is \code{FALSE}.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, tau = 0.5, transform_y_fn = identity,  verbose = FALSE, smart_cold_start_default = NULL){
 			.init_kk_quantile_regr_ivwc(self, private, super, des_obj, model_formula, tau, transform_y_fn, verbose, smart_cold_start_default)
 		},
@@ -142,40 +143,12 @@ KKQuantileRegrIVWCSource = list(
 		#' @return 	The setting-appropriate numeric estimate of the treatment effect
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			if (is.null(private$cached_values$beta_hat_T)){
 				private$shared(estimate_only = estimate_only)
 			}
 			private$cached_values$beta_hat_T
-		},
-		#' @description Computes a 1-alpha level frequentist confidence interval based on asymptotic normality
-		#' of the quantile regression estimator (z-based).
-		#'
-		#' @param alpha                                   The confidence level in the computed
-		#'   confidence interval is 1 - \code{alpha}. The default is 0.05.
-		#'
-		#' @return 	A (1 - alpha)-sized frequentist confidence interval for the treatment effect
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			if (is.null(private$cached_values$s_beta_hat_T)){
-				private$shared()
-			}
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Computes a 2-sided p-value based on asymptotic normality of the quantile regression estimator.
-		#'
-		#' @param delta  				The null difference to test against. Default is zero.
-		#'
-		#' @return 	The approximate frequentist p-value
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			if (is.null(private$cached_values$s_beta_hat_T)){
-				private$shared()
-			}
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	private = list(
@@ -201,26 +174,18 @@ KKQuantileRegrIVWCSource = list(
 		reduce_full_rank_matrix = function(X, n_rows){
 			X_orig = private$matrix_with_n_rows(X, n_rows)
 			if (ncol(X_orig) == 0L) return(list(X = X_orig, keep = integer(0)))
-			reduced = qr_reduce_full_rank_cpp(X_orig)
-			keep = as.integer(reduced$keep)
-			if (length(keep) > 0L && all(is.finite(keep)) && all(keep >= 1L) && all(keep <= ncol(X_orig))){
-				X_red = X_orig[, keep, drop = FALSE]
-				return(list(X = X_red, keep = keep))
-			}
-			X_red = private$matrix_with_n_rows(reduced$X_reduced, nrow(X_orig))
-			list(X = X_red, keep = seq_len(ncol(X_red)))
+			# v1.0.7-TODO-251: shared kernel. Xd holds pair differences and rq() adds
+			# the intercept (the treatment effect), so the intercept is implicit and
+			# a difference column constant across pairs is dropped.
+			reduced = edi_reduce_preserve_cols(X_orig, integer(0), implicit_intercept = TRUE)
+			list(X = reduced$X, keep = reduced$keep)
 		},
 		reduce_preserve_cols_matrix = function(X, required_cols){
 			X_orig = as.matrix(X)
 			if (ncol(X_orig) == 0L) return(list(X = X_orig, keep = integer(0)))
-			reduced = qr_reduce_preserve_cols_cpp(X_orig, required_cols)
-			keep = as.integer(reduced$keep)
-			if (length(keep) > 0L && all(is.finite(keep)) && all(keep >= 1L) && all(keep <= ncol(X_orig))){
-				X_red = X_orig[, keep, drop = FALSE]
-				return(list(X = X_red, keep = keep))
-			}
-			X_red = private$matrix_with_n_rows(reduced$X_reduced, nrow(X_orig))
-			list(X = X_red, keep = seq_len(ncol(X_red)))
+			# DECISION-v1.0.7-TODO-254: the shared helper (design order, treatment check).
+			reduced = edi_reduce_preserve_cols(X_orig, required_cols, treatment_col = required_cols[1L], self = self, private = private)
+			list(X = reduced$X, keep = reduced$keep)
 		},
 		set_colnames_safely = function(X, names_vec){
 			n = ncol(X)
@@ -275,7 +240,7 @@ KKQuantileRegrIVWCSource = list(
 			}
 			invisible(NULL)
 		},
-		# v1.0.6-TODO-235 (2): the Bayesian-bootstrap replicate. Both halves are refit by
+		# v1.0.6-TODO-169 (2): the Bayesian-bootstrap replicate. Both halves are refit by
 		# weighted quantile regression, quantreg::rq(weights = ), under the draw's
 		# Dirichlet weights (pair weight = mean of its two subjects' row weights; reservoir
 		# subjects keep their own), each half takes its standard error from that weighted
@@ -302,7 +267,7 @@ KKQuantileRegrIVWCSource = list(
 			private$cached_values$s_beta_hat_T = if (estimate_only) NA_real_ else sqrt(pooled$ssq)
 			pooled$beta
 		},
-		# `weights` (v1.0.6-TODO-235): one weight per matched pair, in increasing pair id
+		# `weights` (v1.0.6-TODO-169): one weight per matched pair, in increasing pair id
 		# (the KKstats row order), for the Bayesian-bootstrap replicate. NULL is the
 		# unweighted fit. Pairs with a zero weight are dropped (see kk_quantile_weighted_rows()).
 		quantile_for_matched_pairs = function(weights = NULL){
@@ -358,7 +323,7 @@ KKQuantileRegrIVWCSource = list(
 			beta = tryCatch(coef(fit)[["(Intercept)"]], error = function(e) NA_real_)
 			list(beta = beta, ssq = if (is.finite(se) && se > 0) se^2 else NA_real_)
 		},
-		# `weights` (v1.0.6-TODO-235): one weight per reservoir subject, in KKstats row
+		# `weights` (v1.0.6-TODO-169): one weight per reservoir subject, in KKstats row
 		# order, for the Bayesian-bootstrap replicate; NULL is the unweighted fit.
 		quantile_for_reservoir = function(weights = NULL){
 			y_r = private$transform_y_fn_list$fn(private$cached_values$KKstats$y_reservoir)
@@ -472,6 +437,8 @@ KKQuantileRegrIVWCSource = list(
 			cn = paste0("xr", seq_len(p))
 			cn[j_treat] = "trt__"
 			X_full = private$set_colnames_safely(X_full, cn)
+			# Impute the response under the sharp null using the observed
+			# assignment. Every permutation tests on this same response.
 			y_adj_obs = ty - delta_0 * w_r
 			# suppressWarnings hoisted here for the same reason as in compute_rand_pval_matched_pairs.
 			suppressWarnings({
@@ -482,7 +449,7 @@ KKQuantileRegrIVWCSource = list(
 						w_perm = sample(w_r)
 						X_perm = X_full
 						X_perm[, j_treat] = w_perm
-						private$qr_trt_coef_reservoir(ty - delta_0 * w_perm, X_perm, tau)
+						private$qr_trt_coef_reservoir(y_adj_obs, X_perm, tau)
 					}, error = function(e) NA_real_)
 				}, FUN.VALUE = numeric(1L))
 			})
@@ -522,6 +489,29 @@ KKQuantileRegrIVWCSource = list(
 			)
 			if (is.null(fit)) return(NA_real_)
 			tryCatch(coef(fit)[["trt__"]], error = function(e) NA_real_)
+		},
+		# @description Computes a 1-alpha level frequentist confidence interval based on asymptotic normality
+		# of the quantile regression estimator (z-based).
+		#
+		# @param alpha                                   The confidence level in the computed
+		#   confidence interval is 1 - \code{alpha}. The default is 0.05.
+		#
+		# @return 	A (1 - alpha)-sized frequentist confidence interval for the treatment effect
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			# shared() returns at once when s_beta_hat_T is cached, so the old
+			# is.null(s_beta_hat_T) guard here was redundant (v1.1.0-TODO-272).
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
+		},
+		# @description Computes a 2-sided p-value based on asymptotic normality of the quantile regression estimator.
+		#
+		# @param delta  				The null difference to test against. Default is zero.
+		#
+		# @return 	The approximate frequentist p-value
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}
 	)
 )
+

@@ -184,7 +184,7 @@ for (case_index in seq_along(all_param_boot_smoke_cases)) {
 
 		inf$set_seed(20260917L + case_index)
 		inf$num_cores <- 1L
-		p_boot <- inf$compute_lik_ratio_bootstrap_two_sided_pval(
+		p_boot <- edi_test_removed_method(inf, "compute_lik_ratio_bootstrap_two_sided_pval")(
 			delta = 0,
 			B = 2L,
 			show_progress = FALSE,

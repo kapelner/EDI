@@ -5,6 +5,7 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include "_helper_functions.h"
 #include "result_map_rcpp.h"
+#include "robust_sandwich_engine.h"
 #endif
 #include <limits>
 #include <unordered_map>
@@ -67,7 +68,11 @@ SummarizeWithVcovResult summarize_with_vcov_result(const Eigen::VectorXd& coef_h
 // resid^2/(1-hat), meat = X' diag(omega) X, vcov = bread*meat*bread), fused
 // into one call on plain Eigen types so a separate Python binding
 // translation unit can call it without ols_hc2_post_fit_cpp's internal
-// SEXP round-trip through ols_hc2_setup_cpp.
+// SEXP round-trip through ols_hc2_setup_cpp. Its HC2 loop is NOT on the shared
+// engine (robust_sandwich_engine.h) yet, unlike the R-facing functions below:
+// that would make the Python wheel link robust_sandwich_engine.cpp, which joins
+// python/cmake/edi_core_sources.cmake only with its own binding (plan
+// hc_sandwich_standard_errors_all_classes.md TODO-13). Keep the two in step.
 SummarizeWithVcovResult ols_hc2_post_fit_result(const Eigen::Ref<const Eigen::MatrixXd>& X_fit,
                                                 const Eigen::Ref<const Eigen::VectorXd>& y,
                                                 const Eigen::Ref<const Eigen::VectorXd>& coef_hat,
@@ -128,44 +133,31 @@ edi::ResultMap summarize_with_vcov(const Eigen::VectorXd& coef_hat,
     .set("z_vals", res.z_vals);
 }
 
-// Named cluster_meat_robust (not cluster_meat) because gcomp_speedups.cpp's
-// same-named function computes the same result via a different
-// implementation strategy (map keyed directly by cluster id, instead of a
-// lookup-table + vector of accumulators) -- not unified, since picking one
-// strategy for both call sites is a separate, out-of-scope performance
-// decision. See unity_build_collision_audit.md.
-Eigen::MatrixXd cluster_meat_robust(const Eigen::MatrixXd& X_fit,
-                             const Eigen::VectorXd& resid,
-                             const IntegerVector& cluster_id) {
-  const int n = X_fit.rows();
-  const int p = X_fit.cols();
+// Encodes cluster ids as 0-based codes in order of first appearance (the order
+// the old cluster_meat_robust accumulated them in), for the shared engine's CR0a
+// meat. Any int, NA_INTEGER included, is its own label.
+std::vector<int> cluster_codes_first_appearance(const IntegerVector& cluster_id, int n, int& n_clusters) {
   if (cluster_id.size() != n) {
     stop("dimension mismatch in cluster_meat");
   }
-
   std::unordered_map<int, int> cluster_lookup;
-  std::vector<Eigen::VectorXd> cluster_scores;
-  cluster_scores.reserve(static_cast<std::size_t>(n));
-
+  std::vector<int> codes(static_cast<std::size_t>(n));
   for (int i = 0; i < n; ++i) {
-    const int id = cluster_id[i];
-    auto it = cluster_lookup.find(id);
-    int pos;
-    if (it == cluster_lookup.end()) {
-      pos = static_cast<int>(cluster_scores.size());
-      cluster_lookup.emplace(id, pos);
-      cluster_scores.push_back(Eigen::VectorXd::Zero(p));
-    } else {
-      pos = it->second;
-    }
-    cluster_scores[static_cast<std::size_t>(pos)].noalias() += X_fit.row(i).transpose() * resid[i];
+    auto ins = cluster_lookup.emplace(cluster_id[i], static_cast<int>(cluster_lookup.size()));
+    codes[static_cast<std::size_t>(i)] = ins.first->second;
   }
+  n_clusters = static_cast<int>(cluster_lookup.size());
+  return codes;
+}
 
-  Eigen::MatrixXd meat = Eigen::MatrixXd::Zero(p, p);
-  for (const auto& score_g : cluster_scores) {
-    meat.noalias() += score_g * score_g.transpose();
+// Runs the shared engine (robust_sandwich_engine.h) and returns its symmetrized
+// bread * meat * bread', converting a refusal to an R error.
+Eigen::MatrixXd engine_vcov(const edi_sandwich::SandwichInput& in) {
+  try {
+    return edi_sandwich::compute_robust_sandwich(in).vcov;
+  } catch (const std::exception& e) {
+    stop(e.what());
   }
-  return meat;
 }
 
 }  // namespace
@@ -225,15 +217,20 @@ List ols_hc2_post_fit_precomputed_cpp(const Eigen::Map<Eigen::MatrixXd>& X_fit, 
     stop("non-finite residuals");
   }
 
-  Eigen::VectorXd omega(n);
-  for (int i = 0; i < n; ++i) {
-    omega[i] = resid[i] * resid[i] / std::max(1.0 - hat[i], std::numeric_limits<double>::epsilon());
-  }
-
-  Eigen::MatrixXd meat = weighted_crossprod(X_fit, omega);
-  Eigen::MatrixXd vcov = bread * meat * bread;
-  vcov = 0.5 * (vcov + vcov.transpose());
-  return edi::to_rcpp_list(summarize_with_vcov(coef_hat, vcov, j_treat));
+  // HC2 on the shared engine (v1.1.0-TODO-294, plan TODO-13), with this
+  // function's long-standing clamp of 1 - h_ii at machine eps (a unit of
+  // leverage one gives a finite, huge variance here, not hc_meat_cpp's NA).
+  const Eigen::MatrixXd X_m = X_fit;
+  const Eigen::MatrixXd bread_m = bread;
+  const Eigen::VectorXd hat_m = hat;
+  edi_sandwich::SandwichInput in;
+  in.Xw = &X_m;
+  in.resid = &resid;
+  in.bread = &bread_m;
+  in.hat = &hat_m;
+  in.type = edi_sandwich::SandwichType::HC2;
+  in.one_minus_h_floor = std::numeric_limits<double>::epsilon();
+  return edi::to_rcpp_list(summarize_with_vcov(coef_hat, engine_vcov(in), j_treat));
 }
 
 //' HC2 Heteroskedasticity-Robust Post-Fit Inference for OLS (C++)
@@ -292,35 +289,26 @@ List ols_hc2_post_fit_cpp(const Eigen::Map<Eigen::MatrixXd>& X_fit, SEXP y, cons
   );
 }
 
-// [[Rcpp::export]]
-List glm_sandwich_post_fit_cpp(const Eigen::Map<Eigen::MatrixXd>& X_fit, SEXP y, const Eigen::Map<Eigen::VectorXd>& coef_hat, const Eigen::Map<Eigen::VectorXd>& mu_hat, const Eigen::Map<Eigen::VectorXd>& working_weights, int j_treat) {
-	NumericVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
-
-
-  
-
-  
-
-  
-
-  
-
-  
+template <typename Configure>
+static List glm_sandwich_post_fit(
+    const Eigen::Map<Eigen::MatrixXd>& X_fit, SEXP y, const Eigen::Map<Eigen::VectorXd>& coef_hat,
+    const Eigen::Map<Eigen::VectorXd>& mu_hat, const Eigen::Map<Eigen::VectorXd>& working_weights,
+    int j_treat, const char* caller, Configure configure) {
+  NumericVector y_numeric(y);
+  Eigen::Map<const Eigen::VectorXd> response(y_numeric.begin(), y_numeric.size());
   const int n = X_fit.rows();
   const int p = X_fit.cols();
-  if (y_vec_coerced.size() != n || coef_hat.size() != p || mu_hat.size() != n || working_weights.size() != n) {
-    stop("dimension mismatch in glm_sandwich_post_fit_cpp");
+  if (response.size() != n || coef_hat.size() != p || mu_hat.size() != n || working_weights.size() != n) {
+    stop(std::string("dimension mismatch in ") + caller);
   }
   if (!all_finite_vec(coef_hat) || !all_finite_vec(mu_hat) || !all_finite_vec(working_weights)) {
     stop("non-finite inputs");
   }
-
   for (int i = 0; i < n; ++i) {
     if (working_weights[i] <= 0.0) {
       stop("non-positive working weights");
     }
   }
-
   const Eigen::MatrixXd XtWX = weighted_crossprod(X_fit, working_weights);
   Eigen::LDLT<Eigen::MatrixXd> ldlt(XtWX);
   if (ldlt.info() != Eigen::Success) {
@@ -330,58 +318,34 @@ List glm_sandwich_post_fit_cpp(const Eigen::Map<Eigen::MatrixXd>& X_fit, SEXP y,
   if (ldlt.info() != Eigen::Success || !all_finite_mat(bread)) {
     stop("failed to invert X'WX");
   }
+  edi_sandwich::SandwichInput in;
+  configure(in, n);
+  const Eigen::VectorXd resid = response - mu_hat;
+  if (!all_finite_vec(resid)) {
+    // The old meat went NaN here and summarize_with_vcov refused it; keep that error.
+    return edi::to_rcpp_list(summarize_with_vcov(coef_hat, Eigen::MatrixXd::Constant(p, p, std::numeric_limits<double>::quiet_NaN()), j_treat));
+  }
+  // Per-unit score x_i (y_i - mu_i) (canonical link); HC0 / CR0a meat on the shared engine.
+  const Eigen::MatrixXd scores = X_fit.array().colwise() * resid.array();
+  in.scores = &scores;
+  in.bread = &bread;
+  return edi::to_rcpp_list(summarize_with_vcov(coef_hat, engine_vcov(in), j_treat));
+}
 
-  const Eigen::VectorXd resid = y_vec_coerced - mu_hat;
-  const Eigen::VectorXd resid_sq = resid.array().square().matrix();
-  Eigen::MatrixXd meat = weighted_crossprod(X_fit, resid_sq);
-  Eigen::MatrixXd vcov = bread * meat * bread;
-  vcov = 0.5 * (vcov + vcov.transpose());
-  return edi::to_rcpp_list(summarize_with_vcov(coef_hat, vcov, j_treat));
+// [[Rcpp::export]]
+List glm_sandwich_post_fit_cpp(const Eigen::Map<Eigen::MatrixXd>& X_fit, SEXP y, const Eigen::Map<Eigen::VectorXd>& coef_hat, const Eigen::Map<Eigen::VectorXd>& mu_hat, const Eigen::Map<Eigen::VectorXd>& working_weights, int j_treat) {
+  return glm_sandwich_post_fit(X_fit, y, coef_hat, mu_hat, working_weights, j_treat,
+    "glm_sandwich_post_fit_cpp", [](edi_sandwich::SandwichInput& in, int) {
+      in.type = edi_sandwich::SandwichType::HC0;
+    });
 }
 
 // [[Rcpp::export]]
 List glm_cluster_sandwich_post_fit_cpp(const Eigen::Map<Eigen::MatrixXd>& X_fit, SEXP y, const Eigen::Map<Eigen::VectorXd>& coef_hat, const Eigen::Map<Eigen::VectorXd>& mu_hat, const Eigen::Map<Eigen::VectorXd>& working_weights, const IntegerVector& cluster_id, int j_treat) {
-	NumericVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
-
-
-  
-
-  
-
-  
-
-  
-
-  
-  const int n = X_fit.rows();
-  const int p = X_fit.cols();
-  if (y_vec_coerced.size() != n || coef_hat.size() != p || mu_hat.size() != n || working_weights.size() != n) {
-    stop("dimension mismatch in glm_cluster_sandwich_post_fit_cpp");
-  }
-  if (!all_finite_vec(coef_hat) || !all_finite_vec(mu_hat) || !all_finite_vec(working_weights)) {
-    stop("non-finite inputs");
-  }
-
-  for (int i = 0; i < n; ++i) {
-    if (working_weights[i] <= 0.0) {
-      stop("non-positive working weights");
-    }
-  }
-
-  const Eigen::MatrixXd XtWX = weighted_crossprod(X_fit, working_weights);
-  Eigen::LDLT<Eigen::MatrixXd> ldlt(XtWX);
-  if (ldlt.info() != Eigen::Success) {
-    stop("failed to factorize X'WX");
-  }
-  const Eigen::MatrixXd bread = ldlt.solve(Eigen::MatrixXd::Identity(p, p));
-  if (ldlt.info() != Eigen::Success || !all_finite_mat(bread)) {
-    stop("failed to invert X'WX");
-  }
-
-  const Eigen::VectorXd resid = y_vec_coerced - mu_hat;
-  Eigen::MatrixXd meat = cluster_meat_robust(X_fit, resid, cluster_id);
-  Eigen::MatrixXd vcov = bread * meat * bread;
-  vcov = 0.5 * (vcov + vcov.transpose());
-  return edi::to_rcpp_list(summarize_with_vcov(coef_hat, vcov, j_treat));
+  return glm_sandwich_post_fit(X_fit, y, coef_hat, mu_hat, working_weights, j_treat,
+    "glm_cluster_sandwich_post_fit_cpp", [&](edi_sandwich::SandwichInput& in, int n) {
+      in.type = edi_sandwich::SandwichType::CR0a;
+      in.cluster_codes = cluster_codes_first_appearance(cluster_id, n, in.n_clusters);
+    });
 }
 #endif // EDI_CORE_ONLY

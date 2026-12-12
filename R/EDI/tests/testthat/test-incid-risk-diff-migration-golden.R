@@ -201,7 +201,7 @@ risk_diff_se_formula_changed_labels = c("asymp_ci", "asymp_pval", "wald_ci", "wa
 # golden.R for why this is the only safe general pattern for classes whose
 # nominally-deterministic methods may consume the global RNG stream.
 #
-# v1.0.6-TODO-212: the shared harness calls use r = B = 9, below the 10 finite
+# v1.0.6-TODO-153: the shared harness calls use r = B = 9, below the 10 finite
 # draws the randomization and randomization-bootstrap p-values need, so those
 # two columns compared NA with NA on both sides. This file raises them to 12 and
 # pins the (finite) value both sides must return.
@@ -236,7 +236,7 @@ expect_risk_diff_migration_outputs_equal = function(legacy_class, migrated_class
 				legacy_value = as.numeric(legacy_result$value)
 				legacy$set_seed(20260817L)
 				legacy_wald_ci = inference_migration_with_seed(20260817L,
-					as.numeric(legacy$compute_wald_confidence_interval(alpha = 0.2)))
+					as.numeric(legacy$compute_ci(alpha = 0.2, procedure = edi_wald())))
 				degenerate = all(is.na(legacy_value))
 				wald_fallback = length(legacy_value) == 2L && all(is.finite(legacy_value)) &&
 					isTRUE(all.equal(legacy_value, legacy_wald_ci, tolerance = 1e-10))

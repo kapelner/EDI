@@ -46,7 +46,8 @@ make_mock_env <- function(priv, y = priv$y, mod_override = NULL) {
 		e$required_cols <- required_cols
 		mod <- if (is.null(mod_override)) fit_fun(X_full) else mod_override
 		e$fit_ok_result <- fit_ok(mod, X_full, seq_len(ncol(X_full)))
-		list(fit = mod, X = X_full, keep = seq_len(ncol(X_full)))
+		# The real walk reports fit_ok's verdict as fit_accepted (v1.0.7-TODO-222).
+		list(fit = mod, X = X_full, keep = seq_len(ncol(X_full)), fit_accepted = isTRUE(e$fit_ok_result))
 	}
 	e
 }
@@ -105,7 +106,8 @@ test_that("fit_ok rejects divergent, non-finite and zero-variance conditional-lo
 	cases <- list(
 		usable = list(mod = list(b = c(1.5, 0.2), ssq_b_j = 0.3), ok = TRUE, estimable = TRUE),
 		at_ceiling = list(mod = list(b = c(10, 0), ssq_b_j = 1), ok = TRUE, estimable = TRUE),
-		divergent = list(mod = list(b = c(10.5, 0), ssq_b_j = 1), ok = FALSE, estimable = TRUE),
+		# v1.0.7-TODO-222: a fit fit_ok rejects for |beta| > 10 is now refused by the driver too.
+		divergent = list(mod = list(b = c(10.5, 0), ssq_b_j = 1), ok = FALSE, estimable = FALSE),
 		zero_var = list(mod = list(b = c(1, 0), ssq_b_j = 0), ok = FALSE, estimable = FALSE),
 		na_var = list(mod = list(b = c(1, 0), ssq_b_j = NA_real_), ok = FALSE, estimable = FALSE),
 		na_beta = list(mod = list(b = c(NA_real_, 0), ssq_b_j = 1), ok = FALSE, estimable = FALSE)
@@ -136,7 +138,7 @@ test_that("the public Wald CI and p-value equal beta +/- z * SE and the Wald p-v
 	df <- data.frame(y = ex$y, tr = ex$w, x1 = e$captured_X[, 2], st = ex$strata)
 	ref <- survival::clogit(y ~ tr + x1 + strata(st), data = df)
 	b <- unname(coef(ref)["tr"]); se <- unname(sqrt(vcov(ref)["tr", "tr"]))
-	expect_equal(unname(f$inf$compute_asymp_confidence_interval(0.1)), b + c(-1, 1) * qnorm(0.95) * se, tolerance = 1e-3)
-	expect_equal(f$inf$compute_asymp_two_sided_pval(0), unname(summary(ref)$coefficients["tr", "Pr(>|z|)"]), tolerance = 1e-3)
-	expect_equal(f$inf$compute_asymp_two_sided_pval(0.2), 2 * pnorm(-abs((b - 0.2) / se)), tolerance = 1e-3)
+	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald()))), b + c(-1, 1) * qnorm(0.95) * se, tolerance = 1e-3)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald())), unname(summary(ref)$coefficients["tr", "Pr(>|z|)"]), tolerance = 1e-3)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.2, procedure = edi_wald())), 2 * pnorm(-abs((b - 0.2) / se)), tolerance = 1e-3)
 })

@@ -1,7 +1,7 @@
 """Input-validation gate for the Python kernels (edi_kernels._checks).
 
-v1.0.6-TODO-101: every exported kernel is a thin wrapper that checks its inputs
-before calling the pybind11 function. This file also closes v1.0.6-TODO-86: with
+v1.0.6-TODO-59: every exported kernel is a thin wrapper that checks its inputs
+before calling the pybind11 function. This file also closes v1.0.6-TODO-47: with
 y = [1, 2, 3.5, 4, 2.2, 3.1], every death observed and a 1/2- or -1/1-coded `w`,
 wilcox_hl_point_estimate, get_survival_stat_diff and fast_ridit_analysis
 silently returned nan and fast_logrank_stats flipped the sign of beta_hat. Now
@@ -47,6 +47,11 @@ REPO = PY_DIR.parent
 STUB = PY_DIR / "src" / "edi_kernels" / "_core.pyi"
 RCPP_EXPORTS = REPO / "R" / "EDI" / "R" / "RcppExports.R"
 CONTRACTS = REPO / "R" / "package_tests" / "checkmate_argument_contracts.csv"
+# v1.1.0-TODO-299: the unified procedure API checks verb and spec arguments against its family schema, not
+# with checkmate calls in a method body, so those rules are read from a schema-derived CSV with the same
+# columns (class_name "": a verb or spec argument is the same for every class), written by
+# R/package_tests/extract_unified_api_schema_contracts.R.
+SCHEMA_CONTRACTS = REPO / "R" / "package_tests" / "unified_api_schema_contracts.csv"
 
 
 @pytest.fixture(autouse=True)
@@ -197,6 +202,20 @@ def _num_or_none(s):
     return float(s) if s not in ("", "NA") else None
 
 
+def _rows(path, cls, method, arg):
+    if not path.is_file():
+        return []
+    with path.open(newline="") as fh:
+        return [r for r in csv.DictReader(fh)
+                if r["class_name"] == cls and r["method_name"] == method and r["arg"] == arg]
+
+
+def _r_contract_rows(cls, where, arg):
+    """The R contract rows for (class, where, arg): the class's own checkmate row, else the unified API's
+    schema row for a verb / spec argument."""
+    return _rows(CONTRACTS, cls, where, arg) or _rows(SCHEMA_CONTRACTS, "", where, arg)
+
+
 @pytest.mark.skipif(not CONTRACTS.is_file(), reason="needs R/package_tests/checkmate_argument_contracts.csv")
 @pytest.mark.parametrize("kernel,rule", R_RULES, ids=[f"{k}.{r.arg}" for k, r in R_RULES])
 def test_rule_matches_r_checkmate_contract(kernel, rule):
@@ -205,10 +224,7 @@ def test_rule_matches_r_checkmate_contract(kernel, rule):
     The CSV holds R6 public-method contracts only (no *_cpp rows), so a rule is
     compared with the R class argument that feeds the same kernel argument.
     """
-    cls, method, arg = rule.r_contract
-    with CONTRACTS.open(newline="") as fh:
-        rows = [r for r in csv.DictReader(fh)
-                if r["class_name"] == cls and r["method_name"] == method and r["arg"] == arg]
+    rows = _r_contract_rows(*rule.r_contract)
     assert rows, f"no R contract row for {rule.r_contract}"
     row = rows[0]
     expected_kind = {"choice": "assertChoice", "count": "assertCount", "numeric": "assertNumeric"}[rule.kind]
@@ -398,6 +414,21 @@ def test_wrong_length_raises_through_real_kernels(checks_on):
         edi_kernels.fast_ols(np.ones((5, 2)), np.ones(4))
     with pytest.raises(ValueError, match="'a', 'b' must have the same length"):
         edi_kernels.fast_lbeta(np.ones(3), np.ones(2))
+
+
+@pytest.mark.parametrize(
+    ("kernel", "message"),
+    [
+        ("fast_pchisq_upper", "'statistic', 'df' must have the same length"),
+        ("fast_lbeta", "'a', 'b' must have the same length"),
+    ],
+)
+def test_core_fast_math_rejects_mismatched_vector_lengths(kernel, message):
+    from edi_kernels import _core
+
+    fn = getattr(_core, kernel)
+    with pytest.raises(ValueError, match=message):
+        fn(np.ones(2), np.ones(3))
 
 
 def test_nan_raises_through_real_kernels_unless_checks_off():

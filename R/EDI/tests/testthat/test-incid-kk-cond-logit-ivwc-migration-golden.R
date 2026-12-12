@@ -15,16 +15,20 @@ library(EDI)
 # class verbatim. Real classname on the fixture (see the count-KK golden for
 # why "...Legacy" suffixes break dispatch). The OneLik sibling is untouched
 # (one-likelihood phase).
+# v1.1.0-TODO-272: `InferenceKKPassThroughCompoundNoParamBootstrap` is no longer a
+# package class; `LegacyKKPassThroughCompoundNoParamBootstrap` below is its verbatim
+# rebuild, injected by with_legacy_kk_passthrough_compound_no_param_bootstrap()
+# (helper-legacy-kk-passthrough-compound-no-param-bootstrap.R).
 make_incid_kk_cond_logit_legacy_generator = function() {
 	src = EDI:::IncidKKCondLogitIVWCSource
-	R6::R6Class(
+	with_legacy_kk_passthrough_compound_no_param_bootstrap(R6::R6Class(
 		"InferenceIncidKKCondLogitIVWC",
 		lock_objects = FALSE,
 		parent_env = asNamespace("EDI"),
-		inherit = EDI:::InferenceKKPassThroughCompoundNoParamBootstrap,
+		inherit = LegacyKKPassThroughCompoundNoParamBootstrap,
 		public = src$public,
 		private = src$private
-	)
+	))
 }
 
 incid_kk_cond_logit_golden_design = function(n = 24L, seed = 20260817L) {
@@ -68,7 +72,7 @@ test_that("InferenceIncidKKCondLogitIVWC migration produces identical outputs", 
 				legacy_value = as.numeric(legacy_result$value)
 				legacy$set_seed(20260817L)
 				legacy_wald_ci = inference_migration_with_seed(20260817L,
-					as.numeric(legacy$compute_wald_confidence_interval(alpha = 0.2)))
+					as.numeric(legacy$compute_ci(alpha = 0.2, procedure = edi_wald())))
 				degenerate = all(is.na(legacy_value))
 				# Collapsed-onto-estimate degenerate form (see the Bai golden).
 				if (!degenerate && length(legacy_value) == 2L && all(is.finite(legacy_value)) &&

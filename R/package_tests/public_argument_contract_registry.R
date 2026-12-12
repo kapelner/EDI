@@ -257,7 +257,8 @@ invariants_for_entry = function(method_name) {
 	if (grepl("pval|p_value", nm, ignore.case = TRUE)) {
 		invariants = c(invariants, "pval_in_0_1")
 	}
-	if (grepl("confidence_interval|\\bci\\b", nm, ignore.case = TRUE)) {
+	# (^|_)ci($|_): "_" is a word character, so \bci\b never matched the verb compute_ci (v1.1.0-TODO-299).
+	if (grepl("confidence_interval|(^|_)ci($|_)", nm, ignore.case = TRUE)) {
 		invariants = c(invariants, "ci_length_2", "ci_ordered", "ci_numeric_or_documented_missing")
 	}
 	if (grepl("estimate", nm, ignore.case = TRUE)) {
@@ -365,16 +366,15 @@ flatten_registry = function(registry) {
 	do.call(rbind, rows)
 }
 
+# v1.1.0-TODO-299 Phase 4 (DECISION-v1.1.0-TODO-299w (a)): the per-procedure methods were removed; the public
+# inference API is the verbs and the procedure specs, whose argument domains come from the registry schema
+# (unified_api_schema_contracts.csv, written by extract_unified_api_schema_contracts.R).
 high_priority_methods = c(
-	"compute_estimate",
-	"compute_asymp_two_sided_pval",
-	"compute_asymp_confidence_interval",
-	"compute_bootstrap_two_sided_pval",
-	"compute_bootstrap_confidence_interval",
-	"compute_bayesian_bootstrap_two_sided_pval",
-	"compute_bayesian_bootstrap_confidence_interval",
-	"compute_rand_two_sided_pval",
-	"compute_rand_confidence_interval"
+	"compute_pval",
+	"compute_ci",
+	"edi_wald",
+	"edi_bootstrap",
+	"edi_randomization"
 )
 
 validate_registry = function(registry, flat) {
@@ -396,6 +396,12 @@ main = function() {
 		stop("Missing package_tests/checkmate_argument_contracts.csv. Run Phase 1 first.", call. = FALSE)
 	}
 	contracts = read_csv_fast(contracts_path, stringsAsFactors = FALSE, na.strings = character())
+	# DECISION-v1.1.0-TODO-299w (a): the verbs' and specs' argument contracts, from the registry schema.
+	schema_path = file.path(repo_root, "package_tests", "unified_api_schema_contracts.csv")
+	if (file.exists(schema_path)) {
+		schema = read_csv_fast(schema_path, stringsAsFactors = FALSE, na.strings = character())
+		contracts = rbind(contracts, schema[, names(contracts), drop = FALSE])
+	}
 	contracts = contracts[nzchar(contracts$arg), , drop = FALSE]
 	contracts$key = target_key(contracts$api_name, contracts$method_name)
 	groups = split(contracts, contracts$key)

@@ -89,3 +89,30 @@ test_that("a fit with NA coefficients is retried from a jittered start until a c
 	expect_false(isTRUE(all.equal(inits[[2]], inits[[1]])))
 	expect_false(isTRUE(all.equal(inits[[3]], inits[[2]])))
 })
+
+test_that("survreg helpers drop an indicator aliased with the implicit intercept", {
+	f <- surv_fixture(8L)
+	level <- factor(rep(1:3, length.out = length(f$y)))
+	indicators <- model.matrix(~ level - 1)
+	X <- cbind(f$X, indicators)
+	ref_data <- data.frame(y = f$y, dead = f$dead, f$X, level = level)
+	ref <- survival::survreg(survival::Surv(y, dead) ~ x1 + x2 + level, data = ref_data)
+	real <- survival::survreg
+	calls <- 0L
+	local_mocked_bindings(survreg = function(...) {
+		calls <<- calls + 1L
+		real(...)
+	}, .package = "survival")
+
+	robust <- robust_survreg(f$y, f$dead, X)
+	expect_equal(calls, 1L)
+	expect_false(anyNA(coef(robust)))
+	expect_equal(unname(coef(robust)[c("x1", "x2")]), unname(coef(ref)[c("x1", "x2")]), tolerance = 1e-6)
+	expect_equal(as.numeric(logLik(robust)), as.numeric(logLik(ref)), tolerance = 1e-6)
+
+	fallback <- EDI:::fast_weibull_regression(f$y, f$dead, X, use_rcpp = FALSE)
+	expect_equal(calls, 2L)
+	expect_false(anyNA(fallback$coefficients))
+	expect_equal(fallback$neg_log_lik, -as.numeric(logLik(ref)), tolerance = 1e-6)
+	expect_equal(unname(fallback$coefficients[c("x1", "x2")]), unname(coef(ref)[c("x1", "x2")]), tolerance = 1e-6)
+})

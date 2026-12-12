@@ -5,7 +5,7 @@
 \title{Randomization test/CI on a user-supplied statistic}
 \description{
 Runs a randomization test (and, via
-\code{compute_rand_confidence_interval()}, a randomization confidence interval) for an arbitrary
+\code{compute_ci(procedure = edi_randomization())}, a randomization confidence interval) for an arbitrary
 user-supplied statistic, without writing an \code{Inference} subclass.
 The statistic function is called once per permutation as
 \code{fn(y, w, dead)} -- plain numeric/integer vectors: the current
@@ -24,6 +24,13 @@ statistic and fail the argument check) and no \code{// [[Rcpp::export]]} line of
 your own (the function would be exported twice and the compile fails). Put helper
 logic in a lambda inside the statistic.
 
+Supply the source as one string or a character vector of lines. You can also
+supply a function compiled with \code{Rcpp::cppFunction()} or an external
+pointer from \code{RcppXPtrUtils::cppXPtr()} with a recorded Eigen signature.
+With generated assignments or assignments supplied as a matrix,
+\code{compute_pval(procedure = edi_randomization())} evaluates all three statistic forms
+in the calling R process, including when \code{num_cores} is greater than one.
+
 Only a randomization test and randomization confidence interval are
 available -- there is no package point-estimator, Wald path, or bootstrap
 machinery on this class, so no other action needs disabling.
@@ -37,12 +44,12 @@ statistic must respond to the shift (be monotone in \eqn{\delta}); if the test
 rejects every \eqn{\delta} tried the CI errors instead of returning a rejected
 band.
 
-Draws on which the statistic returns \code{NA}, \code{NaN} or an infinite
-value are dropped silently (whatever \code{na.rm} is) and the p-value is
-computed over the finite draws; at least
-\eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
-required, otherwise the p-value is \code{NA}. See
-\code{InferenceRand$compute_rand_two_sided_pval()}.
+Use \code{r >= 10} for the randomization p-value or confidence interval.
+Non-finite reference statistics are dropped regardless of \code{na.rm}.
+The p-value uses the finite draws and requires at least
+\eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} of them. If fewer
+are available, the p-value returns \code{NA} and warns with both counts.
+See \code{compute_pval(procedure = edi_randomization())}.
 
 \strong{The p-value rule.} With \eqn{B} finite draws, \eqn{b_{\ge}}{b_ge} of them at
 least and \eqn{b_{\le}}{b_le} at most the observed statistic, the observed allocation
@@ -65,10 +72,10 @@ same scale, and the statistic always sees responses on their own scale. Under
 the default \code{transform_responses = "none"}:
 \itemize{
   \item continuous: additive, \eqn{y_i(1) = y_i(0) + \delta};
-    \code{compute_rand_confidence_interval()} is an interval for the additive effect.
+    \code{compute_ci(procedure = edi_randomization())} is an interval for the additive effect.
   \item survival: \eqn{\delta} is a log time ratio, \eqn{y_i(1) = y_i(0) e^\delta}
     (censoring times are scaled alike, event indicators unchanged);
-    \code{compute_rand_confidence_interval()} is an interval for \eqn{\delta}, so
+    \code{compute_ci(procedure = edi_randomization())} is an interval for \eqn{\delta}, so
     exponentiate its bounds for an interval for the time ratio \eqn{e^\delta}.
   \item count: \eqn{\delta} is a log rate ratio, the treated counts multiplied by
     \eqn{e^\delta} and rounded to integers.
@@ -84,7 +91,7 @@ on the scale of this class's raw-scale estimate); on those types use the
 p-value, at \code{delta = 0} or at a chosen \code{delta}.
 }
 \references{
-Monte Carlo randomization p-value (v1.2.0-TODO-207; see \code{[PhipsonSmyth2010]}
+Monte Carlo randomization p-value (see \code{[PhipsonSmyth2010]}
   in REFERENCES.md): Phipson, B. and Smyth, G. K. (2010). Permutation P-values should never
   be zero: calculating exact P-values when permutations are randomly drawn.
   \emph{Statistical Applications in Genetics and Molecular Biology}, 9(1), Article 39,
@@ -116,26 +123,22 @@ Monte Carlo randomization p-value (v1.2.0-TODO-207; see \code{[PhipsonSmyth2010]
 }
 \if{html}{\out{<details><summary>+ inherited public methods from InferenceCustomRand</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceCustomRand.html#method-InferenceCustomRand-approximate_randomization_distribution_beta_hat_T'><code>InferenceCustomRand$approximate_randomization_distribution_beta_hat_T()</code></a></li>
   <li><a href='../../EDI/html/InferenceCustomRand.html#method-InferenceCustomRand-compute_estimate'><code>InferenceCustomRand$compute_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceCustomRand.html#method-InferenceCustomRand-compute_rand_confidence_interval'><code>InferenceCustomRand$compute_rand_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceCustomRand.html#method-InferenceCustomRand-compute_rand_two_sided_pval'><code>InferenceCustomRand$compute_rand_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceCustomRand.html#method-InferenceCustomRand-supports_rand_pval_for_incidence'><code>InferenceCustomRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -143,14 +146,21 @@ Monte Carlo randomization p-value (v1.2.0-TODO-207; see \code{[PhipsonSmyth2010]
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
@@ -178,6 +188,9 @@ Monte Carlo randomization p-value (v1.2.0-TODO-207; see \code{[PhipsonSmyth2010]
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -196,6 +209,11 @@ Monte Carlo randomization p-value (v1.2.0-TODO-207; see \code{[PhipsonSmyth2010]
       \item{\code{estimate_only}}{Unused; present for the `fit()` contract.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A list with one element, \code{estimate}: the custom randomization statistic evaluated on the
+  observed data (a numeric scalar). A non-finite value triggers a warning, and the estimate,
+  p-value and interval are then \code{NA}.
   }
 }
 

@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-205: InferenceIncidBinomialIdentityRiskDiff's randomization p-value was not reproducible
+# v1.0.6-TODO-146: InferenceIncidBinomialIdentityRiskDiff's randomization p-value was not reproducible
 # (two seeded calls on one object gave 1 vs 0.555) and the reusable-worker and slow paths disagreed
 # (1.000 vs 0.587). Cause: the warm start carried into each draw holds the Fisher information of a fit
 # on another assignment; the constrained line search then rejected every step and the kernel returned
@@ -23,17 +23,17 @@ binid_rand_fixture <- function(seed = 1L, n = 20L) {
 binid_rand_pval <- function(des, use_worker, estimand = "conditional") {
 	inf <- InferenceIncidBinomialIdentityRiskDiff$new(des, verbose = FALSE)
 	inf$num_cores <- 1L
-	if (!identical(estimand, "conditional")) inf$set_estimand(estimand)
+	if (!identical(estimand, "conditional")) edi_test_set_estimand(inf, estimand)
 	inf$.__enclos_env__$private$reusable_bootstrap_worker_enabled <- use_worker
 	set.seed(11L)
-	inf$compute_rand_two_sided_pval(r = 201, show_progress = FALSE)
+	edi_test_removed_method(inf, "compute_rand_two_sided_pval")(r = 201, show_progress = FALSE)
 }
 
 test_that("two seeded rand p-values on one object are identical", {
 	inf <- InferenceIncidBinomialIdentityRiskDiff$new(binid_rand_fixture(1L), verbose = FALSE)
 	inf$num_cores <- 1L
-	set.seed(11L); pv1 <- inf$compute_rand_two_sided_pval(show_progress = FALSE)
-	set.seed(11L); pv2 <- inf$compute_rand_two_sided_pval(show_progress = FALSE)
+	set.seed(11L); pv1 <- edi_result_strip(inf$compute_pval(procedure = edi_randomization(), control = edi_control(show_progress = FALSE)))
+	set.seed(11L); pv2 <- edi_result_strip(inf$compute_pval(procedure = edi_randomization(), control = edi_control(show_progress = FALSE)))
 	expect_identical(pv1, pv2)
 	expect_true(is.finite(pv1) && pv1 > 0 && pv1 < 1)
 })

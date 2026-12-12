@@ -54,32 +54,32 @@ InferenceBaiAdjustedTKK21 = define_inference_class(
 		"BaiAdjustedT"
 	),
 	public = list(
-		# Pinned from InferenceRand -- same flattened-super$ rationale as every
-		# other KK migration this stretch.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
 	),
 	private = list(
-		# v1.0.6-TODO-217: no Bayesian bootstrap. Without a weighted refit of this
+		# v1.0.6-TODO-158: no Bayesian bootstrap. Without a weighted refit of this
 		# estimator the replicate fell through to the KK compound's generic
 		# mean-difference fallback, a different estimator from compute_estimate();
 		# the Bai et al. pair-of-pairs variance that sets its weights has no weighted analogue.
 		supports_bayesian_bootstrap = function() FALSE,
 		distance = function(avg1, avg2){
 			sum(private$des_obj_priv_int$covariate_weights * (avg1 - avg2)^2)
-		}
+		},
+		# Pinned from InferenceRand -- same flattened-super$ rationale as every
+		# other KK migration this stretch.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "none"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"approximate_bootstrap_distribution_beta_hat_T",
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"supports_bayesian_bootstrap",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
@@ -98,14 +98,26 @@ InferenceBaiAdjustedTKK21 = define_inference_class(
 	)
 )
 
-#' @R6method InferenceBaiAdjustedTKK21$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceBaiAdjustedTKK21$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
 NULL
 
-#' @R6method InferenceBaiAdjustedTKK21$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
+# DECISION-v1.1.0-TODO-272h: this class's constructor comes from a component or abstract
+# parent documented on another page, so its arguments are documented here too.
+#' @R6method InferenceBaiAdjustedTKK21$initialize
+#' @description Initialize Bai adjusted-t inference for a completed
+#'   \code{\link[EDI:DesignSeqOneByOneKK21]{DesignSeqOneByOneKK21}} design with a
+#'   continuous response, including the optional convex combination of the matched-pair and
+#'   reservoir estimates. The estimator is closed-form, so there are no warm-start or cold-
+#'   start options.
+#' @param des_obj A completed \code{DesignSeqOneByOneKK21} object: all \code{n} subjects assigned and
+#'   every response recorded.
+#' @param model_formula Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+#'   the design object is used and its pre-computed design matrix is reused. If a formula
+#'   is provided, a new design matrix is constructed from the design's imputed covariates.
+#' @param verbose Whether to print progress messages. Default \code{FALSE}.
+#' @param convex_flag If \code{TRUE}, combine the Bai et al. matched-pairs estimate with the reservoir
+#'   estimate by inverse-variance weighting when both are usable; if \code{FALSE}
+#'   (default), use the Bai et al. matched-pairs estimate alone.
+#' @return A new \code{InferenceBaiAdjustedTKK21} object.
 NULL

@@ -14,7 +14,7 @@
 # Differences: 120/120 mismatches (average diff: 0.181) [1] 0.3594 - -0.15705 == 0.5165 [2] 0.0355 -
 # 0.12276 == -0.0873 [3] 0.0208 - -0.06887 == 0.0896 [4] 0.0426 - -0.02693 == 0.0696 [5] -0.1281 -
 # -0.16200 == 0.0339 [6] 0.1538 - -0.00920 == 0.16
-# Regression test for v1.0.6-TODO-53 (fixed 2026-11-19; the skip() was removed).
+# Regression test for v1.0.6-TODO-17 (fixed 2026-11-19; the skip() was removed).
 
 test_that("seeded smoothed bootstrap-randomization p-value and lazily drawn assignments are identical with 1 and 2 cores", {
 		child = function(cores) {
@@ -33,11 +33,12 @@ test_that("seeded smoothed bootstrap-randomization p-value and lazily drawn assi
 			inf$set_seed(3L)
 			set.seed(1000L + cores)
 			invisible(runif(7L * cores))
-			p = inf$compute_rand_bootstrap_two_sided_pval(B = 199L, show_progress = FALSE, type = "smoothed")
+			# the callr child has no test helpers; call the private implementation directly (v1.1.0-TODO-299 Phase 4)
 			priv = inf$.__enclos_env__$private
+			p = priv$compute_rand_bootstrap_two_sided_pval_private(B = 199L, show_progress = FALSE, type = "smoothed")
 			set.seed(11L)
 			draws = priv$generate_rand_bootstrap_draws(120L, materialize_w = FALSE)
-			t0 = inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 120L, show_progress = FALSE, rand_bootstrap_draws = draws)
+			t0 = priv$approximate_rand_bootstrap_distribution_beta_hat_T_private(B = 120L, show_progress = FALSE, rand_bootstrap_draws = draws)
 			list(inf_cores = as.integer(inf$num_cores), p = p, t0 = as.numeric(t0))
 		}
 		run = function(cores) callr::r(

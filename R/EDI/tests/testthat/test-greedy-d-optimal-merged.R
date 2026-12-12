@@ -185,9 +185,9 @@ test_that("unmatched interest names error informatively at draw time", {
 	expect_error(des2$draw_ws_according_to_design(r = 2), "object 'zz' not found|not found in the design's model matrix")
 })
 
-test_that("contrast-matrix interest still routes to the Stage-2 error; two-sided formulas rejected", {
+test_that("contrast-matrix interest is refused as unavailable; two-sided formulas rejected", {
 	expect_error(DesignFixedGreedyDOptimal$new(response_type = "continuous", n = 10, interest = diag(2)),
-		"Stage 2")
+		"Contrast-matrix interest (general D_A) is unavailable", fixed = TRUE)
 	expect_error(DesignFixedGreedyDOptimal$new(response_type = "continuous", n = 10, interest = y ~ x1),
 		"one-sided")
 })

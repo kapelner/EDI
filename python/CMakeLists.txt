@@ -165,7 +165,7 @@ if(NOT EXISTS ${EDI_LBFGSPP_SHIM_DIR}/optimization)
 endif()
 
 # Portable by default, mirroring R/EDI/configure's EDI_PORTABLE=1 default
-# (ds-python-kernels-44358267779-f1, v1.0.6-TODO-284). The old default (OFF,
+# (ds-python-kernels-44358267779-f1, v1.0.6-TODO-205). The old default (OFF,
 # i.e. -march=native) made every plain `pip wheel ./python`, `pip install .`
 # and sdist install target the build host's CPU. The docs-scenarios audit
 # built its wheel that way on one GitHub runner (AVX-512) and imported it on
@@ -200,51 +200,9 @@ endif()
 add_compile_definitions(EDI_CORE_ONLY)
 
 # R/EDI/src/*.cpp sources compiled directly into this extension (not copied).
-# Add one line here per R/EDI/src file whose general *_internal function gets a
-# Python binding, in step with the corresponding python/cpp/bindings_*.cpp
-# file that declares/calls it.
-set(EDI_KERNEL_SOURCES
-    ${EDI_SRC_DIR}/fast_poisson_glmm.cpp
-    ${EDI_SRC_DIR}/fast_ols.cpp
-    ${EDI_SRC_DIR}/fast_robust_regression.cpp
-    ${EDI_SRC_DIR}/fast_logistic_regression.cpp
-    ${EDI_SRC_DIR}/fast_probit_regression.cpp
-    ${EDI_SRC_DIR}/fast_poisson_regression.cpp
-    ${EDI_SRC_DIR}/fast_negbin_regression.cpp
-    ${EDI_SRC_DIR}/fast_zinb.cpp
-    ${EDI_SRC_DIR}/fast_zero_augmented_poisson.cpp
-    ${EDI_SRC_DIR}/fast_beta_regression.cpp
-    ${EDI_SRC_DIR}/fast_zero_one_inflated_beta.cpp
-    ${EDI_SRC_DIR}/fast_adjacent_category_logit.cpp
-    ${EDI_SRC_DIR}/fast_continuation_ratio_regression.cpp
-    ${EDI_SRC_DIR}/fast_gee.cpp
-    ${EDI_SRC_DIR}/fast_coxph_regression.cpp
-    ${EDI_SRC_DIR}/fast_weibull_regression.cpp
-    ${EDI_SRC_DIR}/fast_gaussian_lmm.cpp
-    ${EDI_SRC_DIR}/fast_logistic_glmm.cpp
-    ${EDI_SRC_DIR}/fast_ordinal_regression.cpp
-    ${EDI_SRC_DIR}/fast_ordinal_probit_regression.cpp
-    ${EDI_SRC_DIR}/fast_ordinal_cauchit_regression.cpp
-    ${EDI_SRC_DIR}/fast_ordinal_cloglog_regression.cpp
-    ${EDI_SRC_DIR}/fast_ordinal_clmm.cpp
-    ${EDI_SRC_DIR}/fast_stereotype_logit.cpp
-    ${EDI_SRC_DIR}/fast_ordinal_glmm.cpp
-    ${EDI_SRC_DIR}/fast_cpoisson_combined.cpp
-    ${EDI_SRC_DIR}/fast_weibull_frailty.cpp
-    ${EDI_SRC_DIR}/fast_clogit_plus_glmm.cpp
-    ${EDI_SRC_DIR}/fast_survival_models_optim.cpp
-    ${EDI_SRC_DIR}/fast_hurdle_poisson_glmm.cpp
-    ${EDI_SRC_DIR}/fast_hurdle_negbin.cpp
-    ${EDI_SRC_DIR}/fast_log_binomial_regression.cpp
-    ${EDI_SRC_DIR}/miettinen_nurminen_speedups.cpp
-    ${EDI_SRC_DIR}/newcombe_speedups.cpp
-    ${EDI_SRC_DIR}/fast_gehan_wilcox.cpp
-    ${EDI_SRC_DIR}/fast_logrank.cpp
-    ${EDI_SRC_DIR}/fast_wilcox_hl.cpp
-    ${EDI_SRC_DIR}/fast_survival_stats.cpp
-    ${EDI_SRC_DIR}/fast_ridit_analysis.cpp
-    ${EDI_SRC_DIR}/robust_post_fit_speedups.cpp
-)
+# The list (EDI_KERNEL_SOURCES) is shared with cpp_tests/ (v1.0.7-TODO-12): edit it in
+# cmake/edi_core_sources.cmake.
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/edi_core_sources.cmake)
 
 # R/EDI/src's unity-build collision audit and fix pass are complete
 # (R/package_metadata/finished_features/v1_0_0/unity_build_collision_audit.md) --

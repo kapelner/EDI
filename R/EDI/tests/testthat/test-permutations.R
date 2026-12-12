@@ -24,7 +24,7 @@ test_that("Different designs work with continuous response", {
 	}
 })
 
-# morrison = TRUE is reserved and not implemented (v1.0.6-TODO-46): it warns and runs the
+# morrison = TRUE is reserved and not implemented (v1.0.6-TODO-11): it warns and runs the
 # standard KK14 schedule, so the design must still work end to end.
 test_that("KK14 with morrison = TRUE warns that it is not implemented and still works", {
 	n <- 20
@@ -91,14 +91,97 @@ test_that("Generated permutations support randomization p-values", {
 	expect_true(is.list(perms))
 	expect_true(!is.null(perms$w_mat))
 
-	pval <- inf$compute_rand_two_sided_pval(
-		r = 64,
-		show_progress = FALSE,
-		permutations = perms
-	)
+	pval <- inf$compute_pval(procedure = edi_randomization(r = 64, permutations = perms), control = edi_control(show_progress = FALSE))
 	expect_true(is.numeric(pval))
 	expect_true(is.finite(pval))
 	expect_true(pval >= 0 && pval <= 1)
+})
+
+test_that("supplied permutations are validated by both randomization entry points", {
+	set.seed(42)
+	n <- 50L
+	x <- data.frame(x1 = rnorm(n))
+	des <- DesignFixedBernoulli$new(n = n, response_type = "continuous", verbose = FALSE)
+	des$add_all_subjects_to_experiment(x)
+	des$assign_w_to_all_subjects()
+	w <- des$get_w()
+	y <- 1 + x$x1 + w + rt(n, df = 3)
+	des$add_all_subject_responses(y)
+	stat <- function(y, w, dead) mean(y[w == 1], trim = .2) - mean(y[w == 0], trim = .2)
+	inf <- InferenceRandCustom$new(des, custom_randomization_statistic_function = stat)
+	set.seed(11)
+	r <- 31L
+	P <- replicate(r, rbinom(n, 1, .5))
+	ref <- apply(P, 2L, function(w_draw) stat(y, w_draw, NULL))
+	observed <- stat(y, w, NULL)
+	expected <- min(1, 2 * (1 + min(sum(ref >= observed), sum(ref <= observed))) / (r + 1))
+
+	for (perms in list(P, list(w_mat = P), cbind(P, P[, 1L]))) {
+		expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE))), expected)
+		expect_equal(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE))), ref)
+	}
+
+	missing_w <- P
+	missing_w[1, 1] <- NA_real_
+	for (entry in list(edi_test_removed_method(inf, "compute_rand_two_sided_pval"), edi_test_removed_method(inf, "approximate_randomization_distribution_beta_hat_T"))) {
+		check <- function(perms, message) expect_error(entry(r = r, permutations = perms, show_progress = FALSE), message)
+		check(list(W = P), "list with w_mat")
+		check(list(w_mat = P[, 1L]), "w_mat must be a matrix")
+		check(t(P), "must have 50 rows")
+		check(list(w_mat = P[1:40, ]), "must have 50 rows")
+		check(list(w_mat = P[, -1]), "at least r = 31 columns")
+		check(list(w_mat = P + 1), "only 0/1 assignments")
+		check(missing_w, "without missing values")
+		check(list(w_mat = P, m_mat = P[, -1]), "same dimensions")
+	}
+})
+
+test_that("response transforms validate their names and domains before randomization", {
+	n <- 20L
+	w <- rep(0:1, each = n / 2L)
+	y <- seq(0.05, 0.95, length.out = n)
+	stat <- function(y, w, dead) mean(y[w == 1]) - mean(y[w == 0])
+	make_inf <- function(y, response_type = "continuous") {
+		des <- DesignFixedBernoulli$new(n = n, response_type = response_type, verbose = FALSE)
+		des$add_all_subjects_to_experiment(data.frame(x = sin(seq_len(n))))
+		des$overwrite_all_subject_assignments(w)
+		des$add_all_subject_responses(y)
+		InferenceRandCustom$new(des, custom_randomization_statistic_function = stat)
+	}
+	bad <- make_inf(c(-0.5, 0, 1.5, y[-(1:3)]))
+	good <- make_inf(y)
+	set.seed(70)
+	P <- replicate(31L, sample(w))
+	delta <- 0.2
+	# v1.1.0-TODO-299 Phase 4 item R2 (DECISION-v1.1.0-TODO-299t (c)): edi_randomization() takes no `shift`
+	# (1.0.x transform_responses); the shift is the call's estimand's, which for every class and its default
+	# estimand is the 1.0.x "auto" transform of the response type (additive for continuous, logit for
+	# proportion). Its domain is the estimand registry's predicate rand_shift_domain.
+	ctl <- edi_control(show_progress = FALSE)
+	rand <- function(inf, d = delta) inf$compute_pval(delta = d,
+		procedure = edi_randomization(r = 31L, permutations = P), control = ctl)
+	expect_error(edi_randomization(r = 31L, shift = "additive"))
+	pred <- get("rand_shift_domain", envir = EDI:::EDI_UNIFIED_PREDICATES)$fn
+	for (transform in c("multiplicative", "logit")) expect_false(pred(bad, transform), info = transform)
+	expect_true(pred(good, "logit"))
+
+	for (rt in c("continuous", "proportion")) {
+		transform <- if (identical(rt, "proportion")) "logit" else "none"
+		expected <- apply(P, 2L, function(w_draw) {
+			shift <- delta * (w_draw - w)
+			y_draw <- switch(transform, none = y + shift, logit = plogis(qlogis(y) + shift))
+			stat(y_draw, w_draw, NULL)
+		})
+		res <- rand(make_inf(y, rt))
+		expect_equal(as.numeric(resampled_draws(res)), expected, tolerance = 1e-12, info = rt)
+		observed <- stat(y, w, NULL)
+		expected_p <- min(1, 2 * (1 + min(sum(expected >= observed), sum(expected <= observed))) / 32)
+		expect_equal(edi_result_strip(res), expected_p, info = rt)
+	}
+
+	count <- make_inf(rep(0:4, length.out = n), "count")
+	p_auto <- edi_result_strip(rand(count))
+	expect_true(is.finite(p_auto))
 })
 
 test_that("KK21 stepwise randomization draws replay outcome-adaptive matching when not conditioning on ws", {
@@ -234,47 +317,6 @@ test_that("KK designs with KK inference work", {
 	}
 })
 
-test_that("Debug randomization does not poison the cached p-value path", {
-	n <- 24
-	des <- DesignSeqOneByOneBernoulli$new(n = n, response_type = "continuous", verbose = FALSE)
-	set.seed(11)
-	for (i in 1:n) {
-		des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
-	}
-	add_all_subject_responses_seq(des, rnorm(n))
-
-	inf <- InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
-	perms <- inf$.__enclos_env__$private$generate_permutations(32)
-
-	debug_rand <- inf$approximate_randomization_distribution_beta_hat_T(
-		r = 32,
-		show_progress = FALSE,
-		permutations = perms,
-		debug = TRUE
-	)
-	pval_after_debug <- inf$compute_rand_two_sided_pval(
-		r = 32,
-		show_progress = FALSE,
-		permutations = perms
-	)
-
-	inf_fresh <- InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
-	pval_fresh <- inf_fresh$compute_rand_two_sided_pval(
-		r = 32,
-		show_progress = FALSE,
-		permutations = perms
-	)
-
-	expect_true(is.list(debug_rand))
-	expect_true(all(is.finite(debug_rand$values)))
-	expect_true(is.numeric(pval_after_debug))
-	expect_true(is.finite(pval_after_debug))
-	expect_true(pval_after_debug >= 0 && pval_after_debug <= 1)
-	expect_equal(pval_after_debug, pval_fresh, tolerance = 1e-12)
-})
-
-
-
 test_that("Fast randomization worker does not mutate shared proportion design state", {
 	skip_if_not_installed("betareg")
 	n <- 30
@@ -291,13 +333,8 @@ test_that("Fast randomization worker does not mutate shared proportion design st
 	perms <- inf$.__enclos_env__$private$generate_permutations(19)
 	y_before <- des$.__enclos_env__$private$y
 
-	pval <- inf$compute_rand_two_sided_pval(
-		r = 19,
-		delta = 0.5,
-		transform_responses = "logit",
-		show_progress = FALSE,
-		permutations = perms
-	)
+	# v1.1.0-TODO-299 Phase 4 item R2: the proportion estimand's shift is the logit shift (no `shift` argument)
+	pval <- inf$compute_pval(delta = 0.5, procedure = edi_randomization(r = 19, permutations = perms), control = edi_control(show_progress = FALSE))
 	y_after <- des$.__enclos_env__$private$y
 
 	expect_true(is.numeric(pval))

@@ -48,9 +48,67 @@ InferenceIncidWald = define_inference_class(
 		"SimpleMeanDifference"
 	),
 	public = list(
+		#' @description Initialize Wald risk-difference incidence inference and
+		#'   prepare the treatment/control binomial summaries used by
+		#'   \code{\link[EDI:InferenceIncidWald]{InferenceIncidWald}} and related
+		#'   \code{\link[EDI:InferenceIncidRiskDiff]{InferenceIncidRiskDiff}}
+		#'   methods.
+		#' @param des_obj A completed design object.
+		#' @param model_formula   Optional formula for covariate adjustment. If \code{NULL} (default),
+		#'   the formula from the design object is used and its pre-computed design matrix is
+		#'   reused. If a formula is provided, a new design matrix is constructed from the
+		#'   design's imputed covariates.
+		#' @param verbose Whether to print progress messages.
+		#' @return A new \code{InferenceIncidWald} object.
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
+			if (should_run_asserts()) {
+				assertNoCensoring(private$any_censoring)
+			}
+			if (!any(private$w == 1) || !any(private$w == 0)) {
+				private$compute_incidence_wald_components()
+			}
+		}
+	),
+	private = list(
+		get_standard_error = function(){
+			if (is.null(private$cached_values$incidence_wald_se)) {
+				private$compute_incidence_wald_components()
+			}
+			private$cached_values$incidence_wald_se
+		},
+		get_degrees_of_freedom = function(){
+			NA_real_
+		},
+		# v1.1.0-TODO-294: compute_se(edi_wald()) is the unpooled two-proportion SE the class's Wald CI and
+		# p-value use, not the Welch SE (sample variances with n - 1) the shared mean-difference fit caches
+		# as s_beta_hat_T (it returned the Welch SE before 2026-12-06).
+		wald_class_default_se = function(){
+			private$get_standard_error()
+		},
+		compute_incidence_wald_components = function(){
+			if (is.null(private$cached_values$beta_hat_T)) {
+				self$compute_estimate()
+			}
+			y_t = private$cached_values$yTs
+			y_c = private$cached_values$yCs
+			n_t = length(y_t)
+			n_c = length(y_c)
+			if (n_t == 0L || n_c == 0L) {
+				private$cached_values$incidence_wald_se = NA_real_
+				private$cache_nonestimable_estimate("incidence_wald_empty_arm")
+				return(invisible(NULL))
+			}
+			p_t = mean(y_t)
+			p_c = mean(y_c)
+			var_hat = p_t * (1 - p_t) / n_t + p_c * (1 - p_c) / n_c
+			private$cached_values$incidence_wald_se =
+				if (is.finite(var_hat) && var_hat >= 0) sqrt(var_hat) else NA_real_
+			invisible(NULL)
+		},
 		# Uses the randomization-CI layer's two-sided p-value contract
 		#   (\code{InferenceRandCI}'s version, not \code{InferenceRand}'s): for
-		#   incidence responses it does not refuse outright; the default p-value
+		#   incidence responses the default p-value
 		#   comes from the randomization draws, and the Zhang exact randomization
 		#   test is used only when \code{type = "Zhang"} is passed explicitly
 		#   (where applicable). This matches this class's pre-migration
@@ -65,7 +123,7 @@ InferenceIncidWald = define_inference_class(
 		#   incidence" for the same designs the old ladder handled correctly) --
 		#   found via \code{test-incid-wald-migration-golden.R}'s
 		#   \code{randomization_pval} case going from `"ok"` to `"unsupported"`.
-		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval,
+		compute_rand_two_sided_pval_private = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private,
 		# Pins asymptotic CI dispatch to the composed \code{Wald}
 		#   component's implementation (\code{InferenceAsymp}), which uses
 		#   \code{private$get_standard_error()} (this class's two-proportion
@@ -75,73 +133,22 @@ InferenceIncidWald = define_inference_class(
 		#   wins the assembly-order collision and dispatches its own Welch's
 		#   t-test on raw \code{y} instead, making the documented Wald formula
 		#   dead code. See class documentation.
-		compute_asymp_confidence_interval = InferenceAsymp$public_methods$compute_asymp_confidence_interval,
+		compute_asymp_confidence_interval_private = InferenceAsymp$private_methods$compute_asymp_confidence_interval_private,
 		# Pins asymptotic p-value dispatch to the composed
 		#   \code{Wald} component's implementation; see
 		#   \code{$compute_asymp_confidence_interval()} for the rationale.
-		compute_asymp_two_sided_pval = InferenceAsymp$public_methods$compute_asymp_two_sided_pval,
-		#' @description Initialize Wald risk-difference incidence inference and
-		#'   prepare the treatment/control binomial summaries used by
-		#'   \code{\link[EDI:InferenceIncidWald]{InferenceIncidWald}} and related
-		#'   \code{\link[EDI:InferenceIncidRiskDiff]{InferenceIncidRiskDiff}}
-		#'   methods.
-		#' @param des_obj A completed design object.
-		#' @param model_formula   Optional formula for covariate adjustment. If \code{NULL} (default),
-		#'   the formula from the design object is used and its pre-computed design matrix is
-		#'   reused. If a formula is provided, a new design matrix is constructed from the
-		#'   design's imputed covariates.
-		#' @param verbose Whether to print progress messages.
-		#' @return A new \code{InferenceIncidWald} object.
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "incidence")
-			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
-			if (should_run_asserts()) {
-				assertNoCensoring(private$any_censoring)
-			}
-		}
-	),
-	private = list(
-		get_standard_error = function(){
-			if (is.null(private$cached_values$incidence_wald_se)) {
-				private$compute_incidence_wald_components()
-			}
-			private$cached_values$incidence_wald_se
-		},
-		get_degrees_of_freedom = function(){
-			NA_real_
-		},
-		compute_incidence_wald_components = function(){
-			if (is.null(private$cached_values$beta_hat_T)) {
-				self$compute_estimate()
-			}
-			y_t = private$cached_values$yTs
-			y_c = private$cached_values$yCs
-			n_t = length(y_t)
-			n_c = length(y_c)
-			if (n_t == 0L || n_c == 0L) {
-				private$cached_values$incidence_wald_se = NA_real_
-				return(invisible(NULL))
-			}
-			p_t = mean(y_t)
-			p_c = mean(y_c)
-			var_hat = p_t * (1 - p_t) / n_t + p_c * (1 - p_c) / n_c
-			private$cached_values$incidence_wald_se =
-				if (is.finite(var_hat) && var_hat >= 0) sqrt(var_hat) else NA_real_
-			invisible(NULL)
-		}
+		compute_asymp_two_sided_pval_private = InferenceAsymp$private_methods$compute_asymp_two_sided_pval_private
 	),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
 			"compute_estimate",
 			"compute_estimate_with_bootstrap_weights",
 			"initialize"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"get_standard_error",
 			"get_degrees_of_freedom",
@@ -166,29 +173,3 @@ InferenceIncidWald = define_inference_class(
 		)
 	)
 )
-
-#' @R6method InferenceIncidWald$compute_rand_two_sided_pval
-#' @description Randomization two-sided p-value for the risk difference. For incidence
-#'   responses the default p-value comes from the randomization draws; the Zhang exact
-#'   randomization test is used only when \code{type = "Zhang"} is passed explicitly
-#'   (where applicable).
-#' @template randci-compute-rand-two-sided-pval-params
-#' @return A two-sided p-value (a single-tail p-value when \code{alternative} is not \code{"two.sided"}).
-NULL
-
-#' @R6method InferenceIncidWald$compute_asymp_confidence_interval
-#' @description Two-proportion Wald confidence interval for the risk difference,
-#'   \eqn{\hat\theta \pm z_{1-\alpha/2}\,\hat s(\hat\theta)}, with the unpooled
-#'   standard error given in the class description.
-#' @param alpha The confidence level in the computed confidence
-#'   interval is 1 - \code{alpha}. The default is 0.05.
-#' @return A length-2 numeric vector of lower and upper bounds.
-NULL
-
-#' @R6method InferenceIncidWald$compute_asymp_two_sided_pval
-#' @description Two-sided Wald test of \eqn{H_0: \theta = \delta}, using the
-#'   statistic \eqn{(\hat\theta - \delta) / \hat s(\hat\theta)} referred to the
-#'   standard normal distribution.
-#' @param delta Null treatment effect value. The default is 0.
-#' @return A two-sided p-value.
-NULL

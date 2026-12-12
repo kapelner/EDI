@@ -7,18 +7,7 @@
 KKLWACoxIVWCPartialLikelihoodSource
 }
 \description{
-Initialize KK LWA Cox IVWC inference and prepare the
-  matched/reservoir marginal Cox partial-likelihood components used by
-  \code{\link[EDI:InferenceSurvivalKKLWACoxPHIVWC]{InferenceSurvivalKKLWACoxPHIVWC}}.
-
-Returns the estimated treatment effect (log-hazard ratio).
-
-Uses the shared asymptotic confidence-interval contract; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-
-Compute the LWA Cox asymptotic p-value for the treatment
-  log-hazard ratio using the cluster-robust partial-likelihood standard
-  error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+Abstract class for LWA-style Marginal Cox / Standard Cox Compound Inference
 }
 \details{
 This class implements a compound estimator for KK matching-on-the-fly designs with

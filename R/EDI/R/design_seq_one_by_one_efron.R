@@ -47,6 +47,15 @@ DesignSeqOneByOneEfron = define_design_class(
 		#' @param missingness_method How to handle missing values in covariates.
 		#' @param design_formula A formula object.
 		#' @param seed Integer seed for reproducibility.
+		#' @param sequential_imputation How missing covariate values are imputed as subjects arrive
+		#'   (with \code{missingness_method = "impute"}). \code{"incremental"} (default) imputes each new
+		#'   arrival with the forests of the last full imputation and refits them once \code{t} has grown
+		#'   by \code{imputation_refit_proportion}, using only subjects \code{1..t}: fast, but earlier
+		#'   subjects keep their imputed values between refits. \code{"full"} re-imputes all \code{t}
+		#'   rows at every arrival: exact but slow (about one random-forest imputation per arrival).
+		#'   This design's rule does not read the covariate model matrix, so it only stores the setting.
+		#' @param imputation_refit_proportion With \code{"incremental"}, refit the imputation forests once
+		#'   \code{t} has grown by this proportion since the last fit (default \code{0.25}). A number > 0.
 		#' @param weighted_coin_prob The probability of assigning the next
 		#'   subject to whichever of treatment/control currently has fewer subjects,
 		#'   when the running counts are unequal: a single number with
@@ -64,16 +73,18 @@ DesignSeqOneByOneEfron = define_design_class(
 						weighted_coin_prob = 2/3,
 				missingness_method = "impute",
 				design_formula = ~ .,
-				seed = NULL
+				seed = NULL,
+				sequential_imputation = c("incremental", "full"),
+				imputation_refit_proportion = 0.25
 			) {
-			# v1.0.6-TODO-70: the docs promised p > 0.5 but nothing checked it; a p outside
+			# v1.0.6-TODO-33: the docs promised p > 0.5 but nothing checked it; a p outside
 			# (0.5, 1] gave NA draws (p > 1) or a coin that pushes toward imbalance (p < 0.5).
 			# p = 1 (the deterministic limit) stays valid; tests rely on it.
 			if (!is.numeric(weighted_coin_prob) || length(weighted_coin_prob) != 1L || is.na(weighted_coin_prob) ||
 					!(weighted_coin_prob > 0.5 && weighted_coin_prob <= 1)) {
 				stop("weighted_coin_prob must be a single number with 0.5 < weighted_coin_prob <= 1.", call. = FALSE)
 			}
-			super$initialize(response_type, 0.5, include_is_missing_as_a_new_feature, n, verbose, missingness_method, design_formula, seed = seed)
+			super$initialize(response_type, 0.5, include_is_missing_as_a_new_feature, n, verbose, missingness_method, design_formula, seed = seed, sequential_imputation = sequential_imputation, imputation_refit_proportion = imputation_refit_proportion)
 			private$weighted_coin_prob = weighted_coin_prob
 		},
 		#' @description Draw the next subject's treatment assignment via Efron's
@@ -102,7 +113,7 @@ DesignSeqOneByOneEfron = define_design_class(
 	private = list(
 		weighted_coin_prob = NULL,
 		draw_ws_raw = function(r = 100){
-			# v1.0.6-TODO-183: one row per enrolled subject (t), like every other
+			# v1.0.6-TODO-129: one row per enrolled subject (t), like every other
 			# sequential design; the coin depends only on the running counts, so a t-row
 			# replay has the law of the first t subjects. Identical to n once complete.
 			generate_permutations_efron_cpp(

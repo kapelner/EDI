@@ -55,14 +55,14 @@ test_that("pval_bca reproduces the hand-computed BCa p-value, is floored at 2 / 
 	}
 	expect_equal(f$p$pval_bca(boot, est, -0.4), 2 / length(boot))         # far in the lower tail: hits the 2 / B floor
 	expect_lte(f$p$pval_bca(boot, est, -0.4), f$p$pval_bca(boot, est, -0.2))
-	expect_equal(f$p$pval_bca(boot, est, 5), 2 / length(boot))            # beyond every draw: the 2 / B floor, not NA (v1.0.6-TODO-75)
+	expect_equal(f$p$pval_bca(boot, est, 5), 2 / length(boot))            # beyond every draw: the 2 / B floor, not NA (v1.0.6-TODO-37)
 })
 
 test_that("non-finite jackknife draws are dropped; fewer than two usable ones make the result NA with a reason", {
 	f <- fx(c(jack, NA, Inf))
 	expect_equal(f$p$ci_bca(boot, 0.05, est), ref_ci(boot, jack, est, 0.05), tolerance = 1e-9)
 	g <- fx(0.5)
-	expect_equal(g$p$ci_bca(boot, 0.05, est), c(NA_real_, NA_real_))
+	expect_equal(g$p$ci_bca(boot, 0.05, est), EDI:::edi_na_ci(0.05))  # named NA pair (DECISION-v1.1.0-TODO-292)
 	# TODO-116: a BCa/jackknife failure is a bootstrap-procedure failure; the Wald state stays valid.
 	expect_false(isTRUE(g$p$cached_values$nonestimable))
 	expect_equal(g$p$cached_values$procedure_failure_reason$bootstrap, "bootstrap_bca_jackknife_unavailable")

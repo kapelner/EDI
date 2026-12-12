@@ -24,7 +24,7 @@ InferenceExtPRWSubsampling = list(
 		#' @param debug If \code{TRUE}, return distribution diagnostics in addition
 		#'   to the subsampled estimates.
 		#' @param subsampling_type Optional empirical-resampling scheme. See
-		#'   \code{approximate_bootstrap_distribution_beta_hat_T()}.
+		#'   \code{edi_bootstrap()}.
 		#' @param scaling Scaling sequence for centered subsampling pivots. The
 		#'   default \code{"sqrt_n"} uses \code{sqrt(b)} for the subsample
 		#'   distribution and converts back to the full-sample scale using
@@ -45,25 +45,16 @@ InferenceExtPRWSubsampling = list(
 		#'   \emph{Subsampling}. Springer.
 		approximate_subsampling_distribution_beta_hat_T_impl = function(B = 501, b = NULL, show_progress = TRUE, debug = FALSE, subsampling_type = NULL, scaling = "sqrt_n", center = "full_estimate"){
 			private$check_bootstrap_replicate_deadline("subsampling distribution setup")
+			private$assert_design_supports_resampling("PRW subsampling inference")
 			if (should_run_asserts()) {
-				private$assert_design_supports_resampling("PRW subsampling inference")
 				private$assert_valid_bootstrap_type(subsampling_type)
 				assertCount(B, positive = TRUE)
 				assertFlag(show_progress)
 				assertFlag(debug)
 			}
 			unit_info = private$get_exchangeable_units(unit = "auto", resampling_type = subsampling_type)
-			if (is.list(b)) {
-				selection = do.call(self$select_optimal_b_subsampling, c(list(
-					B = as.integer(b$B %||% min(as.integer(B), 251L)),
-					alpha = as.numeric(b$alpha %||% 0.05),
-					subsampling_type = subsampling_type,
-					scaling = scaling,
-					show_progress = show_progress
-				), b[setdiff(names(b), c("method", "B", "alpha"))]))
-				b = selection$b_optimal
-				if (!is.finite(b)) stop("PRW subsampling b selection failed.", call. = FALSE)
-			}
+			# DECISION-v1.1.0-TODO-299ad (c): the list-valued `b` selector form was dropped (v1.1.0-TODO-299 Phase 4);
+			# select_optimal_b_subsampling() is the two-step replacement.
 			b = private$resolve_resampling_size(b, unit_info$n_units, "b")
 			cache_key = private$subsampling_cache_key(B = B, b = b, subsampling_type = subsampling_type, scaling = scaling, center = center)
 			if (!isTRUE(debug)) {
@@ -71,50 +62,9 @@ InferenceExtPRWSubsampling = list(
 				cached = private$get_cached_resampling_distribution("subsampling", cache_key)
 				if (!is.null(cached)) return(cached)
 			}
-			private$check_bootstrap_replicate_deadline("subsampling draw generation")
-			if (!is.null(private$seed)) {
-				had_seed = exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-				if (had_seed) old_seed = get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-				on.exit(
-					if (had_seed) assign(".Random.seed", old_seed, envir = .GlobalEnv) else rm(".Random.seed", envir = .GlobalEnv),
-					add = TRUE
-				)
-				set.seed(private$seed)
-			}
-			draws = private$generate_exchangeable_resampling_draws(
-				unit_info = unit_info,
-				B = B,
-				size = b,
-				replace = FALSE,
-				stratified = !identical(subsampling_type, "resample_blocks"),
-				preserve_order = TRUE,
-				size_label = "b"
-			)
-			# Flag only the replicate loop (v1.0.6-TODO-207), restoring the caller's value
-			# (v1.0.6-TODO-185), so this method's own top-level code is not silenced.
-			prev_resampling_operation = private$active_resampling_operation
-			private$active_resampling_operation = "subsampling"
-			res = tryCatch(
-				private$compute_resampling_draw_distribution(
-					draws = draws,
-					operation = "subsampling",
-					show_progress = show_progress,
-					debug = debug,
-					cache_key = cache_key
-				),
-				finally = private$active_resampling_operation <- prev_resampling_operation
-			)
-			if (isTRUE(debug)) {
-				private$check_bootstrap_replicate_deadline("subsampling debug summary")
-				est = tryCatch(as.numeric(self$compute_estimate(estimate_only = TRUE))[1L], error = private$resampling_error_to_na)
-				res$centered_scaled_values = private$resampling_scaling_factor(b, scaling) * (res$values - est)
-				res$full_estimate = est
-				res$b = b
-				res$n_units = unit_info$n_units
-				res$scaling = scaling
-				res$unit_type = unit_info$unit_type
-			}
-			res
+			edi_exchangeable_resample_distribution(self, private, unit_info, B, b, subsampling_type, scaling,
+				show_progress, debug, cache_key, operation = "subsampling", family = "subsampling",
+				size_label = "b", replace = FALSE)
 		},
 		#' @description Computes a centered PRW subsampling two-sided p-value.
 		#'
@@ -123,7 +73,7 @@ InferenceExtPRWSubsampling = list(
 		#' @param b Number of exchangeable units drawn without replacement. If
 		#'   \code{NULL} (default), use \code{floor(n_units^0.7)} subject to the
 		#'   validation bounds documented for
-		#'   \code{approximate_subsampling_distribution_beta_hat_T()}.
+		#'   \code{approximate_subsampling_distribution_beta_hat_T_impl()}.
 		#' @param type P-value type. Currently only \code{"centered"} is supported.
 		#' @param show_progress A flag indicating whether a progress bar should be
 		#'   displayed.
@@ -141,20 +91,24 @@ InferenceExtPRWSubsampling = list(
 		#' @return A numeric two-sided p-value, or \code{NA_real_} if the procedure
 		#'   fails (recorded as a failure of this procedure only; the Wald estimate
 		#'   and standard error are kept).
-		compute_subsampling_two_sided_pval_impl = function(delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = ratio_resampling_min_fraction_usable){
+		compute_subsampling_two_sided_pval_impl = function(delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = ratio_resampling_min_fraction_usable, alternative = "two.sided"){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 				assertCount(B, positive = TRUE)
 				assertCount(min_number_usable_samples, positive = TRUE)
-				assertChoice(type, c("centered"))
+				assertChoice(type, EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$subsampling$pval)
+				assertChoice(alternative, EDI_UNIFIED_VERB_SCHEMA$alternative$values)
 			}
+			# v1.0.6-TODO-164: ratio estimands use the symmetric p-value, which has no one-sided version.
+			symmetric = !is.null(edi_ratio_resampling_degenerate_rule(self, private))
+			if (symmetric) edi_bootstrap_refuse_one_sided(self, alternative, "the subsampling p-value of a ratio estimand (symmetric, v1.0.6-TODO-164)")
 			setup = private$resampling_centered_pivot_for_inference("subsampling", "pval", B = B, size = b, alpha = NULL, show_progress = show_progress,
 				min_number_usable_samples = min_number_usable_samples, resampling_type = subsampling_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples)
 			if (is.null(setup$pivot)) return(setup$value)
 			pivot = setup$pivot
-			# v1.0.6-TODO-230: ratio estimands (classes with a degenerate-draw rule) use the symmetric p-value.
+			# v1.0.6-TODO-164: ratio estimands (classes with a degenerate-draw rule) use the symmetric p-value.
 			private$resampling_centered_pval(pivot$centered_scaled, est = pivot$est, delta = delta, n_units = pivot$n_units, scaling = scaling,
-				symmetric = !is.null(edi_ratio_resampling_degenerate_rule(self, private)))
+				symmetric = symmetric, alternative = alternative)
 		},
 		#' @description Computes a basic PRW subsampling confidence interval.
 		#'
@@ -163,7 +117,7 @@ InferenceExtPRWSubsampling = list(
 		#' @param b Number of exchangeable units drawn without replacement. If
 		#'   \code{NULL} (default), use \code{floor(n_units^0.7)} subject to the
 		#'   validation bounds documented for
-		#'   \code{approximate_subsampling_distribution_beta_hat_T()}.
+		#'   \code{approximate_subsampling_distribution_beta_hat_T_impl()}.
 		#' @param type Confidence-interval type. Currently only \code{"basic"} is
 		#'   supported.
 		#' @param show_progress A flag indicating whether a progress bar should be
@@ -185,10 +139,10 @@ InferenceExtPRWSubsampling = list(
 		#'   kept).
 		compute_subsampling_confidence_interval_impl = function(alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = ratio_resampling_min_fraction_usable){
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				assertCount(B, positive = TRUE)
 				assertCount(min_number_usable_samples, positive = TRUE)
-				assertChoice(type, c("basic"))
+				assertChoice(type, EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$subsampling$ci)
 			}
 			setup = private$resampling_centered_pivot_for_inference("subsampling", "ci", B = B, size = b, alpha = alpha, show_progress = show_progress,
 				min_number_usable_samples = min_number_usable_samples, resampling_type = subsampling_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples)
@@ -228,8 +182,8 @@ InferenceExtPRWSubsampling = list(
 		select_optimal_b_subsampling_impl = function(B = 251, alpha = 0.05, b_pow_of_n_grid = seq(0.5, 0.9, by = 0.05), b_grid = NULL, objective = "ci_width", target = "ci", volatility_window = 3L, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, min_finite_fraction = 0.8){
 			if (should_run_asserts()) {
 				assertCount(B, positive = TRUE)
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-				assertChoice(target, c("ci"))
+				assert_open_unit_interval(alpha)
+				assertChoice(target, EDI_BOOTSTRAP_FAMILY_VOCABULARY$size_targets)
 			}
 			unit_info = private$get_exchangeable_units(unit = "auto", resampling_type = subsampling_type)
 			if (is.null(b_grid)) {
@@ -296,7 +250,10 @@ InferenceExtPRWSubsampling = list(
 		}
 		,
 		subsampling_cache_key = function(B, b, subsampling_type = NULL, scaling = "sqrt_n", center = "full_estimate"){
-			paste(as.integer(B), as.integer(b), subsampling_type %||% "NULL", private$resampling_scaling_key(scaling), center, sep = "|")
+			# v1.0.7-TODO-242: re-imputed subsamples are cached apart from the default ones.
+			# Collapsed from a vector: paste(..., NULL, sep = "|") turned the absent "reimpute" part into a trailing "|".
+			paste(c(as.integer(B), as.integer(b), subsampling_type %||% "NULL", private$resampling_scaling_key(scaling), center,
+				if (edi_bootstrap_reimputes(private)) "reimpute"), collapse = "|")
 		},
 		subsampling_centered_pivot = function(B, b, unit_info, show_progress = TRUE, subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = ratio_resampling_min_fraction_usable){
 			private$check_bootstrap_replicate_deadline("subsampling centered pivot")
@@ -305,25 +262,27 @@ InferenceExtPRWSubsampling = list(
 			if (is.null(pivot)) {
 				# Builds the pivot from fresh draws; a failure (ok = FALSE) is returned uncached.
 				pivot = (function(){
-					# Control conditions (timeouts, interrupts) re-throw, as in the m-out-of-n pivot (v1.0.6-TODO-194).
+					# Control conditions (timeouts, interrupts) re-throw, as in the m-out-of-n pivot (v1.0.6-TODO-139).
 					est = tryCatch(as.numeric(self$compute_estimate(estimate_only = TRUE))[1L], error = private$resampling_error_to_na)
 					if (!is.finite(est)) {
 						return(list(ok = FALSE, reason = "subsampling_original_estimate_unavailable"))
 					}
-					sub = self$approximate_subsampling_distribution_beta_hat_T(
+					sub = private$approximate_subsampling_distribution_beta_hat_T_private(
 						B = B,
 						b = b,
 						show_progress = show_progress,
 						subsampling_type = subsampling_type,
 						scaling = scaling
 					)
+					# v1.1.0-TODO-299: the draws behind this pivot, for the unified verbs' results.
+					edi_bootstrap_capture(private, draws = sub)
 					finite = sub[is.finite(sub)]
 					# Fraction-based failure gate (2026-09-06): see the identical
 					# comment in inference_ext_m_out_of_n_bootstrap.R's
 					# m_out_of_n_bootstrap_centered_pivot() -- same rationale, same
 					# fix, kept consistent across both resampling families. A class with a
 					# degenerate-draw rule uses min_fraction_usable_samples instead
-					# (subsampling_centered_pivot(); v1.0.6-TODO-269).
+					# (subsampling_centered_pivot(); v1.0.6-TODO-204).
 					has_ratio_rule = !is.null(edi_ratio_resampling_degenerate_rule(self, private))
 					if (!has_ratio_rule && length(sub) > 0L && length(finite) / length(sub) < 0.5) {
 						return(list(ok = FALSE, reason = "subsampling_high_replicate_failure_rate"))
@@ -351,14 +310,17 @@ InferenceExtPRWSubsampling = list(
 						n_units = unit_info$n_units,
 						scaling = scaling,
 						n_draws = length(sub),
-						n_degenerate = sum(is.nan(sub))
+						n_degenerate = sum(is.nan(sub)),
+						draws = sub
 					)
 					pivot
 				})()
 				if (!isTRUE(pivot$ok)) return(pivot)
 				private$set_cached_centered_resampling_pivot("subsampling", cache_key, pivot)
+			} else {
+				edi_bootstrap_capture(private, draws = pivot$draws)
 			}
-			# v1.0.6-TODO-230 / 269: a ratio estimand with degenerate (NaN) or failed (NA) draws needs
+			# v1.0.6-TODO-164 / 269: a ratio estimand with degenerate (NaN) or failed (NA) draws needs
 			# min_fraction_usable_samples of the B subsamples to be usable. Checked after the cache so a
 			# pivot built under one cap is judged under the cap of each call.
 			too_few_usable = edi_ratio_resampling_usable_fraction_failure(self, private, "subsampling",
@@ -392,7 +354,7 @@ InferenceExtPRWSubsampling = list(
 			if (!is.finite(est)) {
 				return(list(status = "nonestimable", dominant_failure_reason = "subsampling_original_estimate_unavailable", finite_fraction = 0, n_finite = 0L))
 			}
-			sub = self$approximate_subsampling_distribution_beta_hat_T(B = B, b = b, show_progress = show_progress, subsampling_type = subsampling_type, scaling = scaling)
+			sub = private$approximate_subsampling_distribution_beta_hat_T_private(B = B, b = b, show_progress = show_progress, subsampling_type = subsampling_type, scaling = scaling)
 			finite = sub[is.finite(sub)]
 			# Same finite-population correction as subsampling_centered_pivot() -- see the comment there.
 			fpc = 1 / sqrt(max(1 - as.numeric(b) / as.numeric(unit_info$n_units), .Machine$double.eps))

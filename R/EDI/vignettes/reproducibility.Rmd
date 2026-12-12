@@ -251,8 +251,8 @@ and the merged `DesignFixedGreedyDOptimal` class inherits that behavior:
 **repeated calls with the same `seed` return identical allocations**
 (verified empirically in `test-greedy-d-optimal-merged.R`, and reflected in
 the `seed_reproducible_draw` registry field). Because randomization-based
-inference (`compute_rand_two_sided_pval()`,
-`compute_rand_confidence_interval()`) generates its reference distribution by
+inference (`compute_pval()` and `compute_ci()` with
+`procedure = edi_randomization()`) generates its reference distribution by
 calling the design's own `draw_ws_according_to_design()` (see below),
 randomization p-values/CIs against this design are exactly reproducible with
 `seed` set, like every other design's.
@@ -286,7 +286,7 @@ permutation-drawing logic; it duplicates the design object
   caller's RNG stream untouched. (The duplicated design itself has no seed, so
   before this was wired in the draws came from whatever the global stream held
   at the first call.) With neither seed set the draws come from the global
-  stream at the first call, as before. Because the effective seed is set
+  stream at the first call (one seed drawn and stored on the object). Because the effective seed is set
   right before the duplicate draws, this holds for sequential designs as well
   as fixed ones: a randomization p-value on a sequential trial does not depend
   on where the global stream was when the trial ended.
@@ -318,18 +318,24 @@ object's resampling: the randomization draws above and the bootstrap. Each
 such call sets the seed inside a save/restore of the caller's `.Random.seed`,
 so the result is the same whatever the global state was, and the caller's
 stream is left exactly as it was. This is the same for fixed and sequential
-designs. Compare runs at the same `num_cores` setting. Without an inference
-seed, the bootstrap draws from the global stream (so `set.seed()` before the
-call reproduces it), and an inference object reuses its own bootstrap
-distribution on later calls with the same `B` instead of drawing again.
+designs. Compare runs at the same `num_cores` setting.
+
+Without an inference seed, the procedure's `seed = "auto"` falls back to the
+design's `seed`, for every resampling procedure (randomization, bootstrap,
+subsampling, parametric bootstrap). So a seeded design is enough to reproduce
+all of its inference, and the caller's stream is still left untouched. Only
+when neither the inference object nor the design has a seed is one integer
+drawn from the global stream, the first time the object needs it; it is stored
+on the object and reused by every later call, so `set.seed()` before that first
+call reproduces it. An explicit `seed =` on the procedure (for example
+`edi_bootstrap(seed = 11)`) overrides both.
 
 ```{r seed-inference, eval = TRUE}
 saved$design$add_all_subject_responses(rnorm(n))
 inf = InferenceAllSimpleMeanDiffPooledVar$new(saved$design, verbose = FALSE)
 inf$set_seed(3)
-p_first = inf$compute_rand_two_sided_pval(r = 199, show_progress = FALSE)
-ci_first = inf$compute_bootstrap_confidence_interval(B = 499, type = "percentile",
-                                                     show_progress = FALSE)
+p_first = inf$compute_pval(procedure = edi_randomization(r = 199))
+ci_first = inf$compute_ci(procedure = edi_bootstrap(B = 499, type = "percentile"))
 
 # A fresh object with the same seed, after unrelated random-number use.
 invisible(runif(10))
@@ -337,9 +343,8 @@ stream_before = .Random.seed
 inf2 = InferenceAllSimpleMeanDiffPooledVar$new(saved$design, verbose = FALSE)
 inf2$set_seed(3)
 inf2$clear_randomization_cache()       # force a fresh draw of the permutations
-identical(p_first, inf2$compute_rand_two_sided_pval(r = 199, show_progress = FALSE))
-identical(ci_first, inf2$compute_bootstrap_confidence_interval(B = 499, type = "percentile",
-                                                               show_progress = FALSE))
+identical(p_first, inf2$compute_pval(procedure = edi_randomization(r = 199)))
+identical(ci_first, inf2$compute_ci(procedure = edi_bootstrap(B = 499, type = "percentile")))
 identical(stream_before, .Random.seed) # the caller's stream was not touched
 ```
 

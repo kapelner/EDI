@@ -6,6 +6,31 @@ number tracks `R/EDI/DESCRIPTION`'s `Version` field (see
 "Versioning" checklist item) — a `.postN` suffix is used for
 Python-packaging-only changes that don't touch `R/EDI/src/*.cpp`.
 
+## [Unreleased]
+
+### Changed
+
+- KK21 covariate weights (`kk21_continuous_weights_cpp`,
+  `kk21_stepwise_continuous_weights_cpp`, shared with R): a covariate that
+  predicts the responses so far exactly, with at least 5 residual degrees of
+  freedom, now gets the weight instead of `eps` / `NA`. Perfect predictors
+  split it uniformly when nothing else carries weight; otherwise they take 90%
+  and the rest share 10% by their usual weights. Weights without a perfect
+  predictor are unchanged (v1.0.7-TODO-50).
+
+### Fixed
+
+- `fast_log_pnorm` now evaluates both tails of the normal log-CDF
+  (v1.0.7-TODO-60).
+- `fast_beta_regression` now returns the fitted negative log-likelihood in
+  `neg_loglik`, including in estimate-only mode (v1.0.7-TODO-123).
+
+### Documentation
+
+- Clarified that `smart_cold_start` defaults to `False` for
+  `fast_logistic_regression` and `True` for `fast_probit_regression`.
+  Each default matches the corresponding R kernel.
+
 ## [1.0.5] - 2026-12-10
 
 Kernel-level changes in `R/EDI/src/*.cpp` since the `py-v1.0.2` tag, so per

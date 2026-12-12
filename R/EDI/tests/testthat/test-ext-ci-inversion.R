@@ -19,7 +19,7 @@ test_that("CI inversion mixin is composed into likelihood inference classes", {
 		c(
 			"finalize_inverted_ci",
 			"invert_test_pval_confidence_interval",
-			"invert_gradient_ci_uniroot",
+			"invert_gradient_ci_bisection",
 			"invert_lik_ratio_ci_newton"
 		)
 	)

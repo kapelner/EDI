@@ -1,5 +1,12 @@
 # `ModelSelection`: Comparative Fit over the Model × Formula Grid, with an Honest Exit
 
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
+> DECISION-v1.1.0-TODO-5h (d)): the selection-inclusive test is `compute_pval(procedure = edi_randomization())`
+> (and later `compute_ci()`) on the `InferenceRandCustom` pipeline object, and the BRT variant is
+> `edi_rand_bootstrap()`; `compute_rand_*` names below describe today's methods, which become defunct stubs. The
+> typed refusal of naive inference on a selection-tainted winner is a refusal of model-based specs (`edi_wald()`,
+> `edi_asymp()`) by the verbs, recorded through the registry like other unsupported procedures.
+
 > **Depends on:** `InferenceSuite`'s shipped plumbing (registry discovery,
 > per-class failure isolation, `num_cores`, `formulas`, screen/HTML
 > reporting) — reused, not duplicated. Consumes
@@ -72,8 +79,9 @@
 >   2.0.0-shaped cost (§7). Whether response-type coverage alone still
 >   merits a 2.0.0 slot under this file's own release-line rule
 >   ("genuinely new functionality requiring large refactoring"), or fits
->   v1.4.0's response-and-data-extensions theme better, is an open
->   question this correction surfaces but does not resolve — see TODO-9.
+>   v1.4.0's response-and-data-extensions theme better, was an open
+>   question this correction surfaced. **Resolved 2026-11-27 (owner,
+>   DECISION-v2.0.0-TODO-6h): v1.4.0** (`release_v1_4_0.md → TODO-21`) — see TODO-9.
 >
 > (Global ordering: see `_master.md` 5AI.)
 
@@ -299,8 +307,9 @@ resample-then-redraw) and re-run steps 1–5 per replicate, via
 `InferenceRandCustom`: construct it over the design with
 `custom_randomization_statistic_function` set to the whole
 choose-then-fit pipeline (steps 1–5 above, returning the winner's
-treatment estimate), then call `compute_rand_two_sided_pval()`/
-`compute_rand_confidence_interval()` on that object. Valid post-selection
+treatment estimate), then call `compute_pval(procedure = edi_randomization())` /
+`compute_ci(procedure = edi_randomization())` on that object (today
+`compute_rand_two_sided_pval()` / `compute_rand_confidence_interval()`). Valid post-selection
 p-values with no power sacrificed to a split and no conditioning
 formula — selection costs compute, not validity.
 
@@ -695,7 +704,9 @@ other (see the header's open question and TODO-9).
   full re-run of steps 1–5 dispatched over `set_num_cores()`'s
   persistent pool (fork on Unix, `mirai` on Windows — `globals.R:533`)
   across both replicates and cells, the provenance-driven dispatch and
-  the typed refusal of naive inference on a selection-tainted winner,
+  the typed refusal of naive inference on a selection-tainted winner (the
+  verbs refuse `edi_wald()` / `edi_asymp()` on it; `procedure = "auto"`
+  resolves to `edi_randomization()` there),
   warm-start and shared-design-matrix wiring so each replicate is cheap,
   and the level simulation study (naive inflation → exact size → power
   vs. a pre-specified model). **CI inversion for the selection-inclusive
@@ -746,7 +757,7 @@ other (see the header's open question and TODO-9).
   plan already cites** — do not let either citation ship as prose in
   this plan file only.
 - [ ] TODO-9 *(narrowed 2026-09-06 — no longer "Design extensions";
-  release TBD, see the header's open question)*: **Response-type
+  release decided 2026-11-27: v1.4.0, `release_v1_4_0.md → TODO-21`, after Phase A)*: **Response-type
   coverage.** Roll out `ModelSelection` and the selection-inclusive
   randomization test to the response types not reached in the v1.1.0
   pilot (count, proportion, survival, ordinal): registry-driven per-tier
@@ -757,8 +768,8 @@ other (see the header's open question and TODO-9).
   every other design family already uses (nothing design-specific left
   to build for this item — design coverage moved to TODO-3/TODO-7 as
   part of Phase A). Whether that makes this a 1.4.0-shaped item (response
-  extensions) rather than a 2.0.0-shaped one is unresolved — see the
-  header.
+  extensions) rather than a 2.0.0-shaped one was unresolved; decided
+  2026-11-27 (owner, DECISION-v2.0.0-TODO-6h): v1.4.0.
 
 ## References
 

@@ -23,10 +23,10 @@ test_that("Extended Robins p-value is the normal z-test at delta = 0 (default) a
 	est <- inf$compute_estimate()
 	se <- inf$.__enclos_env__$private$get_standard_error()
 	expect_true(is.finite(se) && se > 0)
-	expect_equal(inf$compute_asymp_two_sided_pval(), 2 * pnorm(-abs(est / se)), tolerance = 1e-12)
-	expect_identical(inf$compute_asymp_two_sided_pval(), inf$compute_asymp_two_sided_pval(delta = 0))
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald())), 2 * pnorm(-abs(est / se)), tolerance = 1e-12)
+	expect_identical(edi_result_strip(inf$compute_pval(procedure = edi_wald())), edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald())))
 	for (d in c(0.1, -0.25)) {
-		expect_equal(inf$compute_asymp_two_sided_pval(delta = d), 2 * pnorm(-abs((est - d) / se)), tolerance = 1e-12, info = format(d))
+		expect_equal(edi_result_strip(inf$compute_pval(delta = d, procedure = edi_wald())), 2 * pnorm(-abs((est - d) / se)), tolerance = 1e-12, info = format(d))
 	}
 })
 

@@ -25,8 +25,10 @@ cox_partial_likelihood_reduce_covariates = function(w, y, X_covars) {
 		return(matrix(numeric(0), nrow = nrow(X_covars), ncol = 0))
 	}
 	full_design = cbind(w = w, X_covars)
-	reduced = drop_linearly_dependent_cols(full_design)
-	X_keep = reduced$M
+	# v1.0.7-TODO-251: shared kernel, treatment required. The baseline hazard
+	# absorbs a constant, so the intercept is implicit: a covariate set summing to
+	# a constant (both dummies of a factor) is dropped too.
+	X_keep = edi_reduce_preserve_cols(full_design, 1L, implicit_intercept = TRUE)$X
 	if (ncol(X_keep) == 0) {
 		return(matrix(numeric(0), nrow = nrow(full_design), ncol = 0))
 	}
@@ -60,7 +62,7 @@ cox_partial_likelihood_fit_estimate_only_fast = function(X, surv_y, strata = NUL
 	if (is.null(coxph_control)) {
 		coxph_control = survival::coxph.control()
 	}
-	fit = tryCatch(
+	fit = .edi_coxph_fit_with_convergence(
 		survival::coxph.fit(
 			x = X,
 			y = surv_y,
@@ -73,7 +75,7 @@ cox_partial_likelihood_fit_estimate_only_fast = function(X, surv_y, strata = NUL
 			rownames = rownames %||% as.character(seq_len(nrow(X))),
 			resid = FALSE
 		),
-		error = function(e) NULL
+		iter_max = coxph_control$iter.max
 	)
 	if (is.null(fit)) return(NULL)
 	b = as.numeric(fit$coefficients %||% numeric(0))
@@ -89,7 +91,7 @@ cox_partial_likelihood_fit_estimate_only_fast = function(X, surv_y, strata = NUL
 		neg_loglik = neg_ll,
 		neg_log_lik = neg_ll,
 		fisher_information = NULL,
-		converged = TRUE
+		converged = fit$converged
 	)
 }
 
@@ -153,6 +155,21 @@ StratifiedCoxPartialLikelihoodSource = list(
 #' inf = InferenceSurvivalStratCoxPHRegr$new(seq_des)
 #' inf$compute_estimate()
 #' @inheritSection InferenceContinOLS Blocking designs
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' the treatment term removed, every unit, censoring indicators as data). The
+#' null fit does not depend on the assignment, so it serves every redraw and
+#' each redraw is a dot product; the test is exact under the sharp null of no
+#' effect. Opt-in (the default statistic is unchanged); p-values at
+#' \code{delta = 0} only, so \code{delta != 0} and transformed responses are
+#' refused.
+#' Here the null fit is the Breslow partial likelihood stratified on the
+#' class's covariate strata, with the remaining covariates linear, on every
+#' unit (strata with one arm included), and \eqn{r_i} is its stratified
+#' martingale residual; with no linear covariates \eqn{T} is the stratified
+#' log-rank statistic.
 #' @eval rd_small_sample_section("InferenceSurvivalStratCoxPHRegr")
 #' @export
 InferenceSurvivalStratCoxPHRegr = define_inference_class(
@@ -192,15 +209,6 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		"StratifiedCoxPartialLikelihood"
 	),
 	public = list(
-		#' @description Uses the shared randomization two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}. Pinned from
-		#'   \code{InferenceRand} for the same traced reason as
-		#'   \code{InferenceSurvivalCoxPHRegr} (see that factory call's comment):
-		#'   \code{InferenceRandCI}'s richer override calls \code{super$...()},
-		#'   which resolves against \code{Inference} once flattened, and its only
-		#'   other behavior is an incidence-only Zhang special case that never
-		#'   applies to survival data.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize stratified Cox proportional-hazards inference and
 		#'   prepare the partial-likelihood fit used by
 		#'   \code{\link[EDI:InferenceSurvivalStratCoxPHRegr]{InferenceSurvivalStratCoxPHRegr}}.
@@ -212,9 +220,9 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		#' @param optimization_alg Optimization algorithm: \code{"lbfgs"} (default) or \code{"newton_raphson"}.
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = "lbfgs", verbose = FALSE, smart_cold_start_default = NULL) {
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "survival")
 				assertFlag(use_rcpp)
 			}
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
@@ -225,56 +233,13 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 					"it is NOT coxph(... + strata(pair)). Use InferenceSurvivalKKStratCoxPHOneLik for a pair-stratified Cox model.", call. = FALSE)
 			}
 		},
-		#' @description Computes an asymptotic confidence interval using the configured likelihood-backed test.
-		#' @param alpha Significance level 1 - \code{alpha}. Default 0.05.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (private$testing_type == "wald") {
-				private$shared(estimate_only = FALSE)
-				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
-					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
-				}
-			}
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			switch(
-				private$testing_type,
-				wald = private$compute_wald_confidence_interval_impl(alpha),
-				score = private$compute_score_confidence_interval_impl(alpha),
-				gradient = private$compute_gradient_confidence_interval_impl(alpha),
-				lik_ratio = private$compute_lik_ratio_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha)
-			)
-		},
-		#' @description Computes an asymptotic two-sided p-value using the configured likelihood-backed test.
-		#' @param delta Null treatment effect to test against. Default 0.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (private$testing_type == "wald") {
-				private$shared(estimate_only = FALSE)
-				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
-					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
-				}
-			}
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			switch(
-				private$testing_type,
-				wald = private$compute_wald_two_sided_pval_impl(delta),
-				score = private$compute_score_two_sided_pval_impl(delta),
-				gradient = private$compute_gradient_two_sided_pval_impl(delta),
-				lik_ratio = private$compute_lik_ratio_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta)
-			)
-		},
 		#' @description Recomputes the stratified Cox PH treatment estimate under
 		#'   Bayesian-bootstrap weights.
 		#' @param subject_or_block_weights Subject-, block-, cluster-, or matched-set
 		#'   bootstrap weights.
 		#' @param estimate_only If \code{TRUE}, compute only the weighted point
 		#'   estimate.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {
@@ -294,24 +259,16 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 			private$cached_values$beta_hat_T = if (is.null(fit)) NA_real_ else as.numeric(fit$beta_hat)
 			private$cached_values$s_beta_hat_T = NA_real_
 			private$cached_values$beta_hat_T
-		},
-		#' @description Not supported: randomization confidence intervals are not
-		#'   available for the stratified Cox model, and calling this method always
-		#'   signals an error. The log-hazard-ratio estimator units are not
-		#'   commensurate with the randomization CI bisection's log-time-ratio
-		#'   (AFT-effect) null search. Use \code{compute_rand_two_sided_pval()} for a
-		#'   randomization test, or an asymptotic or bootstrap interval.
-		#' @param alpha Unused (the method always errors).
-		#' @param r Unused (the method always errors).
-		#' @param pval_epsilon Unused (the method always errors).
-		#' @param show_progress Unused (the method always errors).
-		#' @param ci_search_control Unused.
-		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
-			stop("Randomization confidence intervals are not supported for stratified Cox PH models because the estimator units (Log-Hazard Ratio) are inconsistent with the randomization test's required transformed scale (Log-Time Ratio / AFT effect).")
 		}
 	),
 		private = list(
 		use_rcpp = TRUE,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-8): the score randomization hook read by the
+		# shared compute_score_rand_pval(). The stratified Breslow partial likelihood without the treatment column: the
+		# class's covariate strata (compute_survival_strata_ids_cpp(), w-free), the other covariates linear, every unit
+		# (also strata with one arm, which the class's own fit drops by w); r_i = the null fit's stratified martingale
+		# residual (with no linear covariates T(w) is the stratified log-rank statistic).
+		rand_score_residuals = function() count_rand_score_cached(private, "strat_cox", function() strat_cox_rand_score_residuals(private)),
 		strat_cox_X_linear_cache = NULL,
 		strat_cox_strata_info_cache = NULL,
 		strat_cox_informative_rows_cache = NULL,
@@ -320,6 +277,7 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		strat_cox_dead_full_cache = NULL,
 		strat_cox_X_cov_cache = NULL,
 		strat_cox_data_cache = NULL,
+		strat_cox_all_rows_cache = NULL,
 		strat_cox_X_fit_cache = NULL,
 		strat_cox_y_cache = NULL,
 		strat_cox_dead_cache = NULL,
@@ -610,6 +568,7 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 				if (!is.null(private$strat_cox_strata_info_cache$strata_id) && isTRUE(private$strat_cox_strata_info_cache$num_strata > 1L)){
 					private$strat_cox_informative_rows_cache = private$get_informative_rows(private$strat_cox_strata_info_cache$strata_id)
 				}
+				private$strat_cox_all_rows_cache = NULL
 				# Build prebuilt C++ data cache to avoid per-call strata grouping and sort overhead
 				X_lin_c = private$strat_cox_X_linear_cache
 				si_c    = private$strat_cox_strata_info_cache
@@ -626,81 +585,41 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 					private$strat_cox_strata_sub_cache = st_s
 					private$strat_cox_data_cache = tryCatch(build_stratified_cox_data_cache_cpp(X_f, y_s, d_s, st_s), error = function(e) NULL)
 				} else {
-					X_f = as.matrix(if (ncol(X_lin_c) > 0) cbind(w = private$w, X_lin_c) else matrix(private$w, ncol = 1L, dimnames = list(NULL, "w")))
-					y_a = as.numeric(private$y)
-					d_a = as.numeric(private$dead)
-					private$strat_cox_X_fit_cache     = X_f
-					private$strat_cox_y_cache         = y_a
-					private$strat_cox_dead_cache      = d_a
+					all_rows_cache = strat_cox_build_unstratified_cache(private, X_lin_c)
+					private$strat_cox_X_fit_cache = all_rows_cache$X
+					private$strat_cox_y_cache = all_rows_cache$y
+					private$strat_cox_dead_cache = all_rows_cache$dead
 					private$strat_cox_strata_sub_cache = NULL
-					private$strat_cox_data_cache = tryCatch(build_cox_data_cache_cpp(X_f, y_a, d_a), error = function(e) NULL)
+					private$strat_cox_data_cache = all_rows_cache$data
 				}
 				private$strat_cox_w_cache = private$w
 				private$strat_cox_y_full_cache = private$y
 				private$strat_cox_dead_full_cache = private$dead
 				private$strat_cox_X_cov_cache = X_cov
 			}
-			
+
 			X_linear = private$strat_cox_X_linear_cache
 			strata_info = private$strat_cox_strata_info_cache
 			informative_rows = private$strat_cox_informative_rows_cache
-			
+
 			if (length(informative_rows) >= 4){
 				if (private$use_rcpp){
-					p_fit = ncol(private$strat_cox_X_fit_cache)
-					fit = NULL
-					if (!is.null(private$strat_cox_data_cache)) {
-						fit = tryCatch(
-							fast_coxph_regression_prebuilt_cpp(
-								private$strat_cox_data_cache,
-								estimate_only = estimate_only,
-								warm_start_beta = private$get_fit_warm_start_for_length("params", p_fit),
-								warm_start_fisher_info = private$get_fit_warm_start_fisher(p_fit),
-								smart_cold_start = private$smart_cold_start_default %||% FALSE,
-								optimization_alg = "newton_raphson"
-							),
-							error = function(e) NULL
-						)
-					}
+					fit = strat_cox_fit_prebuilt(private, estimate_only,
+						private$strat_cox_data_cache, ncol(private$strat_cox_X_fit_cache))
 					if (!is.null(fit) && isTRUE(fit$converged)){
-						private$cached_mod = fit
-						private$set_fit_warm_start(as.numeric(fit$coefficients %||% fit$b), "params", fisher = fit$fisher_information, force_pd = TRUE)
-						if (!estimate_only) {
-							private$cached_values$likelihood_test_context = list(
-								X = private$strat_cox_X_fit_cache, y = private$strat_cox_y_cache,
-								dead = private$strat_cox_dead_cache, strata = private$strat_cox_strata_sub_cache,
-								stratified = TRUE, j_treat = 1L,
-								full_neg_loglik = fit$neg_ll %||% fit$neg_log_lik
-							)
-						}
-						return(private$format_rcpp_output(fit))
+						return(strat_cox_cache_native_fit(private, fit, estimate_only, TRUE,
+							private$strat_cox_X_fit_cache, private$strat_cox_y_cache, private$strat_cox_dead_cache, private$strat_cox_strata_sub_cache))
 					}
 					# Fallback: old per-call path (C++ prebuilt failed)
 					res = private$fit_rcpp_stratified(informative_rows, X_linear, strata_info$strata_id, estimate_only = estimate_only)
 					if (!is.null(res) && isTRUE(res$fit$converged)){
-						private$cached_mod = res$fit
-						private$set_fit_warm_start(as.numeric(res$fit$coefficients %||% res$fit$b), "params", fisher = res$fit$fisher_information, force_pd = TRUE)
-						if (!estimate_only) {
-							private$cached_values$likelihood_test_context = list(
-								X = res$X, y = res$y, dead = res$dead, strata = res$strata,
-								stratified = TRUE, j_treat = 1L,
-								full_neg_loglik = res$fit$neg_ll %||% res$fit$neg_log_lik
-							)
-						}
-						return(private$format_rcpp_output(res$fit))
+						return(strat_cox_cache_native_fit(private, res$fit, estimate_only, TRUE,
+							res$X, res$y, res$dead, res$strata))
 					}
 					res = private$fit_rcpp_unstratified(informative_rows, X_linear, estimate_only = estimate_only)
 					if (!is.null(res) && isTRUE(res$fit$converged)){
-						private$cached_mod = res$fit
-						private$set_fit_warm_start(as.numeric(res$fit$coefficients %||% res$fit$b), "params", fisher = res$fit$fisher_information, force_pd = TRUE)
-						if (!estimate_only) {
-							private$cached_values$likelihood_test_context = list(
-								X = res$X, y = res$y, dead = res$dead, strata = res$strata,
-								stratified = FALSE, j_treat = 1L,
-								full_neg_loglik = res$fit$neg_ll %||% res$fit$neg_log_lik
-							)
-						}
-						return(private$format_rcpp_output(res$fit))
+						return(strat_cox_cache_native_fit(private, res$fit, estimate_only, FALSE,
+							res$X, res$y, res$dead, res$strata))
 					}
 				} else {
 					colnames(X_linear) = paste0("x", seq_len(ncol(X_linear)))
@@ -747,46 +666,26 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 			}
 			all_rows = seq_len(length(private$y))
 			if (private$use_rcpp){
-				p_fit = ncol(private$strat_cox_X_fit_cache)
-				fit = NULL
-				if (!is.null(private$strat_cox_data_cache)) {
-					fit = tryCatch(
-						fast_coxph_regression_prebuilt_cpp(
-							private$strat_cox_data_cache,
-							estimate_only = estimate_only,
-							warm_start_beta = private$get_fit_warm_start_for_length("params", p_fit),
-							warm_start_fisher_info = private$get_fit_warm_start_fisher(p_fit),
-							smart_cold_start = private$smart_cold_start_default %||% FALSE,
-							optimization_alg = "newton_raphson"
-						),
-						error = function(e) NULL
+				if (is.null(private$strat_cox_strata_sub_cache)) {
+					all_rows_cache = list(
+						data = private$strat_cox_data_cache, X = private$strat_cox_X_fit_cache,
+						y = private$strat_cox_y_cache, dead = private$strat_cox_dead_cache
 					)
-				}
-				if (!is.null(fit) && isTRUE(fit$converged)){
-					private$cached_mod = fit
-					private$set_fit_warm_start(as.numeric(fit$coefficients %||% fit$b), "params", fisher = fit$fisher_information, force_pd = TRUE)
-					if (!estimate_only) {
-						private$cached_values$likelihood_test_context = list(
-							X = private$strat_cox_X_fit_cache, y = private$strat_cox_y_cache,
-							dead = private$strat_cox_dead_cache, strata = NULL,
-							stratified = FALSE, j_treat = 1L,
-							full_neg_loglik = fit$neg_ll %||% fit$neg_log_lik
-						)
+				} else {
+					if (is.null(private$strat_cox_all_rows_cache)) {
+						private$strat_cox_all_rows_cache = strat_cox_build_unstratified_cache(private, X_linear)
 					}
-					return(private$format_rcpp_output(fit))
+					all_rows_cache = private$strat_cox_all_rows_cache
+				}
+				fit = strat_cox_fit_prebuilt(private, estimate_only, all_rows_cache$data, ncol(all_rows_cache$X))
+				if (!is.null(fit) && isTRUE(fit$converged)) {
+					return(strat_cox_cache_native_fit(private, fit, estimate_only, FALSE,
+						all_rows_cache$X, all_rows_cache$y, all_rows_cache$dead, NULL))
 				}
 				res = private$fit_rcpp_unstratified(all_rows, X_linear, estimate_only = estimate_only)
 				if (!is.null(res) && isTRUE(res$fit$converged)){
-					private$cached_mod = res$fit
-					private$set_fit_warm_start(as.numeric(res$fit$coefficients %||% res$fit$b), "params", fisher = res$fit$fisher_information, force_pd = TRUE)
-					if (!estimate_only) {
-						private$cached_values$likelihood_test_context = list(
-							X = res$X, y = res$y, dead = res$dead, strata = NULL,
-							stratified = FALSE, j_treat = 1L,
-							full_neg_loglik = res$fit$neg_ll %||% res$fit$neg_log_lik
-						)
-					}
-					return(private$format_rcpp_output(res$fit))
+					return(strat_cox_cache_native_fit(private, res$fit, estimate_only, FALSE,
+						res$X, res$y, res$dead, NULL))
 				}
 			} else {
 				colnames(X_linear) = paste0("x", seq_len(ncol(X_linear)))
@@ -875,28 +774,95 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 				}
 			}
 			list(b = c(NA_real_, NA_real_), ssq_b_2 = NA_real_, neg_log_lik = NA_real_)
+		},
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}. Pinned from
+		#   \code{InferenceRand} for the same traced reason as
+		#   \code{InferenceSurvivalCoxPHRegr} (see that factory call's comment):
+		#   \code{InferenceRandCI}'s richer override calls \code{super$...()},
+		#   which resolves against \code{Inference} once flattened, and its only
+		#   other behavior is an incidence-only Zhang special case that never
+		#   applies to survival data.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Computes an asymptotic confidence interval using the configured likelihood-backed test.
+		# @param alpha Significance level 1 - \code{alpha}. Default 0.05.
+		# @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
+		#   \alpha} confidence interval for the log hazard ratio (names are the percentiles, e.g.
+		#   \code{"2.5\%"} and \code{"97.5\%"}); a Wald interval when \code{get_testing_type()} is
+		#   \code{"wald"} and a finite standard error is available, otherwise from the configured
+		#   likelihood-based test. The bounds are \code{NA} when the interval cannot be computed.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (edi_call_testing_type(private) == "wald") {
+				private$shared(estimate_only = FALSE)
+				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
+					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
+				}
+			}
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			edi_likelihood_asymp_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha), unsupported = NULL)
+		},
+		# @description Computes an asymptotic two-sided p-value using the configured likelihood-backed test.
+		# @param delta Null treatment effect to test against. Default 0.
+		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis that the
+		#   log hazard ratio equals \code{delta}, from the Wald test when \code{get_testing_type()} is
+		#   \code{"wald"} and a finite standard error is available and from the configured
+		#   likelihood-based test otherwise; \code{NA_real_} when it cannot be computed.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (edi_call_testing_type(private) == "wald") {
+				private$shared(estimate_only = FALSE)
+				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
+					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
+				}
+			}
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			edi_likelihood_asymp_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta), unsupported = NULL)
+		},
+		# @description Not supported: randomization confidence intervals are not
+		#   available for the stratified Cox model, and calling this method always
+		#   signals an error. The log-hazard-ratio estimator units are not
+		#   commensurate with the randomization CI bisection's log-time-ratio
+		#   (AFT-effect) null search. Use \code{compute_rand_two_sided_pval()} for a
+		#   randomization test, or an asymptotic or bootstrap interval.
+		# @param alpha Unused (the method always errors).
+		# @param r Unused (the method always errors).
+		# @param pval_epsilon Unused (the method always errors).
+		# @param show_progress Unused (the method always errors).
+		# @param ci_search_control Unused.
+		# @return Does not return: always raises an error, because randomization confidence intervals
+		#   are not supported for the stratified Cox model.
+		compute_rand_confidence_interval_private = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_confidence_interval")
+			edi_stop_unsupported_procedure(self, "randomization_ci")
 		}
 	),
 	metadata = list(likelihood_tier = "partial"),
 	overrides = list(
 		public = c(
 			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type",
 			# Host's own weighted stratified-Cox implementation must win over
 			# BayesianBootstrap's generic default (same as InferenceSurvivalCoxPHRegr).
-			"compute_estimate_with_bootstrap_weights",
+			"compute_estimate_with_bootstrap_weights"
 			# RandomizationCI vs RandomizationTest collision inside BayesianBootstrap's
 			# dependency chain, plus the host pin above -- see the public-list comment.
-			"compute_rand_two_sided_pval",
 			# Host's deliberate not-supported stop() (log-hazard-ratio units are
 			# inconsistent with the randomization CI's log-time-ratio scale) must win
 			# over RandomizationCI's generic inversion, same pattern as
 			# InferenceSurvivalKMDiff/RestrictedMeanDiff.
-			"compute_rand_confidence_interval"
 		),
 		private = c(
+			"check_testing_type_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"compute_rand_two_sided_pval_private",
+			"compute_rand_confidence_interval_private",
 			"shared",
 			"cached_mod",
 			"supports_likelihood_tests",
@@ -942,3 +908,39 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		)
 	)
 )
+
+strat_cox_build_unstratified_cache = function(private, X_linear) {
+	X = cbind(w = private$w, X_linear)
+	y = as.numeric(private$y)
+	dead = as.numeric(private$dead)
+	data = tryCatch(build_cox_data_cache_cpp(X, y, dead), error = function(e) NULL)
+	list(X = X, y = y, dead = dead, data = data)
+}
+
+strat_cox_fit_prebuilt = function(private, estimate_only, data, p_fit) {
+	if (is.null(data)) return(NULL)
+	tryCatch(
+		fast_coxph_regression_prebuilt_cpp(
+			data,
+			estimate_only = estimate_only,
+			warm_start_beta = private$get_fit_warm_start_for_length("params", p_fit),
+			warm_start_fisher_info = private$get_fit_warm_start_fisher(p_fit),
+			smart_cold_start = private$smart_cold_start_default %||% FALSE,
+			optimization_alg = "newton_raphson"
+		),
+		error = function(e) NULL
+	)
+}
+
+strat_cox_cache_native_fit = function(private, fit, estimate_only, stratified, X, y, dead, strata) {
+	private$cached_mod = fit
+	private$set_fit_warm_start(as.numeric(fit$coefficients %||% fit$b), "params",
+		fisher = fit$fisher_information, force_pd = TRUE)
+	if (!estimate_only) {
+		private$cached_values$likelihood_test_context = list(
+			X = X, y = y, dead = dead, strata = strata, stratified = stratified, j_treat = 1L,
+			full_neg_loglik = fit$neg_ll %||% fit$neg_log_lik
+		)
+	}
+	private$format_rcpp_output(fit)
+}

@@ -1,5 +1,12 @@
 # Incidence Randomization CIs: Per-Estimand-Scale Zhang Exact Intervals
 
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
+> DECISION-v1.1.0-TODO-5h (d)): the fix lands in the private randomization-CI implementation that
+> `compute_ci(procedure = edi_randomization())` dispatches to; `compute_rand_confidence_interval()` /
+> `compute_rand_two_sided_pval()` below describe today's code and become defunct stubs (DECISION-v1.1.0-TODO-299b).
+> The Zhang shift model must follow the call's resolved `estimand` (per-call, no `set_estimand()`), and the result
+> records it in its spec.
+
 > **Depends on:** none (touches `InferenceRandCI$compute_rand_confidence_interval()`'s
 > incidence branch in `inference_all_abstract_rand_ci.R` and the Zhang exact
 > machinery in `inference_helpers_zhang.R`); independent of
@@ -212,7 +219,10 @@ functionality back sooner than the full fix.
    bug** -- fit >= 2 classes with genuinely different estimand tags to the
    *same* incidence design/response and assert their `rand` CIs are not
    identical (this exact multi-class-same-design comparison is what exposed
-   the bug and what no existing single-class test could have caught).
+   the bug and what no existing single-class test could have caught). Write it
+   against `compute_ci(procedure = edi_randomization())`, and add a case on one
+   MarginalEstimand class asserting `estimand = "conditional"` and a marginal
+   `estimand` give CIs on their own scales.
 3. If option 2: derive and validate each estimand family's exact shift
    model against a brute-force/simulation check (permute-and-count by hand
    for a small `n`, compare to the closed-form kernel) before trusting the
@@ -228,7 +238,9 @@ functionality back sooner than the full fix.
    guarding *something*; find out what before removing that guard for the
    general case.
 5. Once a real fix ships, remove this plan's stopgap `stop()` in
-   `compute_rand_confidence_interval()` **and** restore `"rand"` in
+   the private randomization-CI implementation behind
+   `compute_ci(procedure = edi_randomization())` (today
+   `compute_rand_confidence_interval()`) **and** restore `"rand"` in
    `run_all_inference_class_applicable_methods()`'s incidence branch (both
    stopgaps landed together, 2026-08-27, and should be reverted together --
    the CI block alone would leave the suite still not offering the now-fixed
@@ -236,7 +248,9 @@ functionality back sooner than the full fix.
    passes for real (not just "no longer identical," but each class's CI
    genuinely on its own scale, sanity-checked against that class's own Wald
    CI for rough plausibility), plus a `run_all_inference()`-level check that
-   the `rand` row reappears for incidence with a real (non-`NA`) CI.
+   the `rand` row reappears for incidence with a real (non-`NA`) CI (after
+   `unified_procedure_api.md` TODO-9 the Suite row is keyed by the
+   `edi_randomization()` spec rather than the `"rand"` method name).
 6. Cross-reference this plan from `release_v1_1_0.md`/`_master.md` once a
    TODO number is assigned there.
 

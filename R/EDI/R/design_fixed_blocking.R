@@ -124,9 +124,9 @@ largest_divisor_at_most = function(n, target) {
 #'     \emph{Introduction to Variance Estimation}, 2nd ed., Sec. 4.5; formulas in
 #'     \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}). A block of one subject
 #'     contributes nothing. The jackknife-Wald test and interval use the t distribution
-#'     with \eqn{\sum_h (n_h - 1)} degrees of freedom (v1.0.6-TODO-231). Before EDI 1.0.6
+#'     with \eqn{\sum_h (n_h - 1)} degrees of freedom. Before EDI 1.0.6
 #'     a replicate deleted a whole block, which left only as many replicates as blocks
-#'     (v1.0.6-TODO-4).
+#'  .
 #'   \item \strong{Not block-aware:} the regression-type classes (OLS, Lin, robust,
 #'     quantile, GLM, ordinal, survival regressions, ...) add \emph{no} block fixed
 #'     effects automatically; the blocks enter the model only if the blocking column is
@@ -316,3 +316,16 @@ DesignFixedBlocking = define_design_class(
 		# version via test-design-blocking-structure-bootstrap-golden.R before removal.
 	)
 )
+
+#' @R6method DesignFixedBlocking$is_blocking_design
+#' @description Check whether this design currently has blocking structure.
+#'   This is the structural check run by every design that composes the blocking
+#'   component (the fixed and sequential blocking designs, the matching designs,
+#'   and the observational blocks and matching designs); each of those pages links
+#'   here. It returns \code{TRUE} when the design was built with blocking
+#'   capability, or when a block or match vector has already been stored for its
+#'   subjects. Unlike the base \code{Design} method, which always returns
+#'   \code{FALSE}, it reflects the design's actual state.
+#' @return \code{TRUE} if the design supports blocking or manual block ids have
+#'   been recorded, \code{FALSE} otherwise.
+NULL

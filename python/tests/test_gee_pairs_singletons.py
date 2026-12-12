@@ -4,9 +4,8 @@ This does NOT re-verify the statistical correctness of the matched-pair/
 singleton GEE fit itself -- that's the same gee_pairs_singletons_cpp_impl
 object code the R package's own test suite already exercises via
 gee_pairs_singletons_cpp. What this test covers, which nothing on the R
-side can: the pybind11 binding layer itself (argument marshaling, the
-group_id -> grp_start/grp_size sort+partition logic reimplemented in the
-Python binding, edi::to_py_dict field conversion) and the EDI_CORE_ONLY
+side can: the pybind11 binding layer itself (argument marshaling, calls to
+the shared grouping code, and result conversion) and the EDI_CORE_ONLY
 compiled path (this extension links fetched Eigen + LBFGSpp, not the R
 build's RcppEigen/RcppNumerical).
 
@@ -20,7 +19,7 @@ updating, regenerate from R and update the comment with the date/EDI version.
 import numpy as np
 import pytest
 
-from edi_kernels import gee_pairs_singletons
+from edi_kernels import _core, gee_pairs_singletons
 
 ATOL = 1e-9
 RTOL = 1e-9
@@ -78,6 +77,16 @@ def test_result_shape_and_types():
     assert isinstance(res["niter"], int)
 
 
+def test_negative_first_cluster_label_matches_positive_relabeling():
+    X, y, group_id = _synthetic_data()
+    expected = gee_pairs_singletons(X, y, group_id, "gaussian")
+    actual = gee_pairs_singletons(X, y, group_id - 2, "gaussian")
+
+    assert actual.keys() == expected.keys()
+    for name, value in expected.items():
+        np.testing.assert_array_equal(actual[name], value)
+
+
 def test_family_argument_accepted():
     X, y, group_id = _synthetic_data()
     # Just confirm the other two family strings are accepted and produce a
@@ -91,3 +100,10 @@ def test_family_argument_accepted():
     y_count = np.abs(np.round(y - y.min())).astype(float)
     res_pois = gee_pairs_singletons(X, y_count, group_id, "poisson")
     assert isinstance(res_pois["converged"], bool)
+
+
+@pytest.mark.parametrize("family", ["Binomial", "logit", ""])
+def test_core_rejects_unknown_family(family):
+    X, y, group_id = _synthetic_data()
+    with pytest.raises(ValueError, match="family_str must be 'gaussian', 'binomial', or 'poisson'"):
+        _core.gee_pairs_singletons(X, y, group_id, family)

@@ -1,3 +1,21 @@
+# Private aliases of the component methods that the overrides below call in
+# place of `super$...` (which does not resolve under flat composition). Private:
+# internal plumbing, not part of the public API (DECISION-v1.1.0-TODO-272f).
+# Shared with the KK classes via IncidenceKKGComputationSource.
+incidence_gcomp_generic_aliases = list(
+	compute_bootstrap_confidence_interval_generic = InferenceNonParamBootstrap$private_methods$compute_bootstrap_confidence_interval_private,
+	compute_bootstrap_two_sided_pval_generic = InferenceNonParamBootstrap$private_methods$compute_bootstrap_two_sided_pval_private,
+	approximate_bootstrap_distribution_beta_hat_T_generic = InferenceNonParamBootstrap$private_methods$approximate_bootstrap_distribution_beta_hat_T_private,
+	compute_subsampling_two_sided_pval_generic = InferenceNonParamBootstrap$private_methods$compute_subsampling_two_sided_pval_private,
+	compute_subsampling_confidence_interval_generic = InferenceNonParamBootstrap$private_methods$compute_subsampling_confidence_interval_private,
+	compute_m_out_of_n_bootstrap_two_sided_pval_generic = InferenceNonParamBootstrap$private_methods$compute_m_out_of_n_bootstrap_two_sided_pval_private,
+	compute_m_out_of_n_bootstrap_confidence_interval_generic = InferenceNonParamBootstrap$private_methods$compute_m_out_of_n_bootstrap_confidence_interval_private,
+	compute_bayesian_bootstrap_two_sided_pval_generic = InferenceBayesianBootstrap$private_methods$compute_bayesian_bootstrap_two_sided_pval_private,
+	compute_bayesian_bootstrap_confidence_interval_generic = InferenceBayesianBootstrap$private_methods$compute_bayesian_bootstrap_confidence_interval_private,
+	compute_jackknife_wald_two_sided_pval_generic = InferenceJackknife$private_methods$compute_jackknife_wald_two_sided_pval_private,
+	compute_jackknife_wald_confidence_interval_generic = InferenceJackknife$private_methods$compute_jackknife_wald_confidence_interval_private
+)
+
 # Generic-`self$`-aliased overrides for the `IncidenceGComputation` component's
 # harvested public methods whose bodies call `super$...` (valid under the old
 # `InferenceIncidGCompAbstract` R6 inheritance ladder the component was
@@ -11,134 +29,171 @@
 #'
 #' @keywords internal
 incidence_gcomp_generic_alias_overrides = list(
-	#' @description Uses the shared randomization two-sided p-value contract; see
-	#'   \code{\link[EDI:InferenceRand]{InferenceRand}}.
-	compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
-	#' @description Uses the shared Wald testing-type contract; see
-	#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}. `Wald` is not composed
-	#'   directly (its private `get_standard_error` clashes with
-	#'   `IncidenceGComputation`'s public `get_standard_error`, an R6-forbidden
-	#'   same-name-both-slots collision), so only this piece is aliased.
-	get_supported_testing_types = InferenceAsymp$public_methods$get_supported_testing_types,
-	compute_bootstrap_confidence_interval_generic = InferenceNonParamBootstrap$public_methods$compute_bootstrap_confidence_interval,
-	compute_bootstrap_two_sided_pval_generic = InferenceNonParamBootstrap$public_methods$compute_bootstrap_two_sided_pval,
-	approximate_bootstrap_distribution_beta_hat_T_generic = InferenceNonParamBootstrap$public_methods$approximate_bootstrap_distribution_beta_hat_T,
-	compute_subsampling_two_sided_pval_generic = InferenceNonParamBootstrap$public_methods$compute_subsampling_two_sided_pval,
-	compute_subsampling_confidence_interval_generic = InferenceNonParamBootstrap$public_methods$compute_subsampling_confidence_interval,
-	compute_m_out_of_n_bootstrap_two_sided_pval_generic = InferenceNonParamBootstrap$public_methods$compute_m_out_of_n_bootstrap_two_sided_pval,
-	compute_m_out_of_n_bootstrap_confidence_interval_generic = InferenceNonParamBootstrap$public_methods$compute_m_out_of_n_bootstrap_confidence_interval,
-	compute_bayesian_bootstrap_two_sided_pval_generic = InferenceBayesianBootstrap$public_methods$compute_bayesian_bootstrap_two_sided_pval,
-	compute_bayesian_bootstrap_confidence_interval_generic = InferenceBayesianBootstrap$public_methods$compute_bayesian_bootstrap_confidence_interval,
-	compute_jackknife_wald_two_sided_pval_generic = InferenceJackknife$public_methods$compute_jackknife_wald_two_sided_pval,
-	compute_jackknife_wald_confidence_interval_generic = InferenceJackknife$public_methods$compute_jackknife_wald_confidence_interval,
+	# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+	# @description Uses the shared randomization two-sided p-value contract; see
+	#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+	compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+	# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+	# @description Uses the shared Wald testing-type contract; see
+	#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}. `Wald` is not composed
+	#   directly (its private `get_standard_error` clashes with
+	#   `IncidenceGComputation`'s public `get_standard_error`, an R6-forbidden
+	#   same-name-both-slots collision), so only this piece is aliased.
+	get_supported_testing_types_private = InferenceAsymp$private_methods$get_supported_testing_types_private,
+	# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+	# @description Sets the asymptotic testing type; only \code{"wald"} is
+	#   supported (v1.0.7-TODO-138: listed by \code{get_supported_testing_types()}
+	#   but used to fail with "attempt to apply non-function"). See
+	#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+	# @param testing_type \code{"wald"}.
+	check_testing_type_private = InferenceAsymp$private_methods$check_testing_type_private,
 	# Uses the shared nonparametric bootstrap distribution contract; see
 	# InferenceNonParamBootstrap. Documented via @R6method (see
 	# gcomp-bootstrap-distribution-beta-hat-t template).
-	approximate_bootstrap_distribution_beta_hat_T = function(B = 501, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL){
-		self$approximate_bootstrap_distribution_beta_hat_T_generic(B, show_progress, debug, bootstrap_type)
+	approximate_bootstrap_distribution_beta_hat_T_private = function(B = 501, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE){
+		edi_estimate_type_gate(self, private, "other", "approximate_bootstrap_distribution_beta_hat_T")
+		private$approximate_bootstrap_distribution_beta_hat_T_generic(B, show_progress, debug, bootstrap_type,
+			reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)))
 	},
 	# Computes a bootstrap confidence interval for the treatment effect.
 	# Documented via @R6method (see gcomp-bootstrap-confidence-interval template).
-	compute_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L){
+	compute_bootstrap_confidence_interval_private = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL){
+		edi_estimate_type_gate(self, private, "other", "compute_bootstrap_confidence_interval")
+		reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
 		type_resolved = tolower(type %||% "percentile")
 		if (identical(private$get_estimand_type(), "RR") && identical(type_resolved, "basic")) {
-			return(private$compute_rr_bootstrap_basic_confidence_interval(alpha = alpha, B = B, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples))
+			# v1.1.0-TODO-299: the resampling scheme (`resample`) reaches the log-scale interval too.
+			if (!is.null(bootstrap_type)) private$assert_valid_bootstrap_type(bootstrap_type)
+			return(private$compute_rr_bootstrap_basic_confidence_interval(alpha = alpha, B = B, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples,
+				reimpute_missing_vals_each_resample = reimpute, bootstrap_type = bootstrap_type))
 		}
-		self$compute_bootstrap_confidence_interval_generic(alpha = alpha, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples)
+		private$compute_bootstrap_confidence_interval_generic(alpha = alpha, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples,
+			reimpute_missing_vals_each_resample = reimpute, bootstrap_type = bootstrap_type)
 	},
 	# Computes a bootstrap two-sided p-value for the treatment effect.
-	# Documented via @R6method (see gcomp-bootstrap-two-sided-pval template).
-	compute_bootstrap_two_sided_pval = function(delta = NULL, B = 501, type = "symmetric", na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95){
+	# Documented via @R6method.
+	compute_bootstrap_two_sided_pval_private = function(delta = NULL, B = 501, type = "symmetric", na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL){
+		edi_estimate_type_gate(self, private, "other", "compute_bootstrap_two_sided_pval")
+		reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
 		if (is.null(delta)){
 			delta = private$default_null_value()
 		}
-		self$compute_bootstrap_two_sided_pval_generic(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, min_fraction_usable_samples = min_fraction_usable_samples)
+		private$compute_bootstrap_two_sided_pval_generic(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, min_fraction_usable_samples = min_fraction_usable_samples,
+			reimpute_missing_vals_each_resample = reimpute, alternative = alternative, bootstrap_type = bootstrap_type)
 	},
 	# Computes a Bayesian-bootstrap two-sided p-value for the treatment effect.
 	# Documented via @R6method (see gcomp-bayesian-bootstrap-two-sided-pval template).
-	compute_bayesian_bootstrap_two_sided_pval = function(delta = NULL, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
+	compute_bayesian_bootstrap_two_sided_pval_private = function(delta = NULL, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"){
+		edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
 		if (is.null(delta)){
 			delta = private$default_null_value()
 		}
-		self$compute_bayesian_bootstrap_two_sided_pval_generic(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type, min_fraction_usable_samples = min_fraction_usable_samples)
+		private$compute_bayesian_bootstrap_two_sided_pval_generic(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type, min_fraction_usable_samples = min_fraction_usable_samples, alternative = alternative)
 	},
 	# Computes a Bayesian-bootstrap confidence interval for the treatment effect.
 	# Documented via @R6method (see gcomp-bayesian-bootstrap-confidence-interval template).
-	compute_bayesian_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL){
+	compute_bayesian_bootstrap_confidence_interval_private = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL){
+		edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_confidence_interval")
 		type_resolved = tolower(type %||% "percentile")
-		# v1.0.6-TODO-168 (a): symmetric studentized interval on log(RR) (RR classes only).
+		# v1.0.6-TODO-116 (a): symmetric studentized interval on log(RR) (RR classes only).
 		if (identical(private$get_estimand_type(), "RR") && identical(type_resolved, "symmetric-percentile-t")) {
 			return(edi_rr_bayesian_bootstrap_symmetric_studentized_ci(self, private, alpha = alpha, B = B, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type))
 		}
 		if (identical(private$get_estimand_type(), "RR") && type_resolved %in% c("basic", "wald")) {
 			return(private$compute_rr_bayesian_bootstrap_log_confidence_interval(alpha = alpha, B = B, type = type_resolved, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type))
 		}
-		self$compute_bayesian_bootstrap_confidence_interval_generic(alpha = alpha, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type)
+		private$compute_bayesian_bootstrap_confidence_interval_generic(alpha = alpha, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type)
 	},
 	# Computes a jackknife-Wald two-sided p-value for the treatment effect.
 	# Documented via @R6method (see gcomp-jackknife-wald-two-sided-pval template).
-	compute_jackknife_wald_two_sided_pval = function(delta = NULL, unit = "auto"){
+	compute_jackknife_wald_two_sided_pval_private = function(delta = NULL, unit = "auto"){
+		edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
 		if (is.null(delta)){
 			delta = private$default_null_value()
 		}
 		if (identical(private$get_estimand_type(), "RR")) {
 			return(private$compute_rr_jackknife_wald_two_sided_pval(delta = delta, unit = unit))
 		}
-		self$compute_jackknife_wald_two_sided_pval_generic(delta = delta, unit = unit)
+		private$compute_jackknife_wald_two_sided_pval_generic(delta = delta, unit = unit)
 	},
 	# Computes a jackknife-Wald confidence interval for the treatment effect.
 	# Documented via @R6method (see gcomp-jackknife-wald-confidence-interval template).
-	compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
+	compute_jackknife_wald_confidence_interval_private = function(alpha = 0.05, unit = "auto"){
+		edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
 		if (identical(private$get_estimand_type(), "RR")) {
 			return(private$compute_rr_jackknife_wald_confidence_interval(alpha = alpha, unit = unit))
 		}
-		self$compute_jackknife_wald_confidence_interval_generic(alpha = alpha, unit = unit)
+		private$compute_jackknife_wald_confidence_interval_generic(alpha = alpha, unit = unit)
 	},
 	# Computes a PRW subsampling two-sided p-value for the treatment effect.
 	# Documented via @R6method (see gcomp-subsampling-two-sided-pval template).
-	compute_subsampling_two_sided_pval = function(delta = NULL, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, min_fraction_usable_samples = 0.8){
-		# v1.0.6-TODO-191: risk ratio only (the risk difference ignores it).
+	compute_subsampling_two_sided_pval_private = function(delta = NULL, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"){
+		edi_estimate_type_gate(self, private, "other", "compute_subsampling_two_sided_pval")
+		# v1.0.7-TODO-242: both branches reach the base resampling methods, which inherit this.
+		prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
+		on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
+		if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
+		# v1.0.6-TODO-137: risk ratio only (the risk difference ignores it).
 		if (should_run_asserts()) assert_min_fraction_usable_samples(min_fraction_usable_samples)
 		if (is.null(delta)){
 			delta = private$default_null_value()
 		}
 		if (identical(private$get_estimand_type(), "RR")) {
+			# v1.1.0-TODO-299 (plan §4b): the log(RR) pivot's p-value is symmetric (v1.0.6-TODO-164), so no one-sided version.
+			edi_bootstrap_refuse_one_sided(self, alternative, "the subsampling p-value of a ratio estimand (symmetric, v1.0.6-TODO-164)")
 			return(private$compute_rr_subsampling_two_sided_pval(delta = delta, B = B, b = b, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type, min_fraction_usable_samples = min_fraction_usable_samples))
 		}
-		self$compute_subsampling_two_sided_pval_generic(delta = delta, B = B, b = b, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type)
+		private$compute_subsampling_two_sided_pval_generic(delta = delta, B = B, b = b, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type, alternative = alternative)
 	},
 	# Computes a PRW subsampling confidence interval for the treatment effect.
 	# Documented via @R6method (see gcomp-subsampling-confidence-interval template).
-	compute_subsampling_confidence_interval = function(alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, min_fraction_usable_samples = 0.8){
-		# v1.0.6-TODO-191: risk ratio only (the risk difference ignores it).
+	compute_subsampling_confidence_interval_private = function(alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE){
+		edi_estimate_type_gate(self, private, "other", "compute_subsampling_confidence_interval")
+		# v1.0.7-TODO-242: both branches reach the base resampling methods, which inherit this.
+		prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
+		on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
+		if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
+		# v1.0.6-TODO-137: risk ratio only (the risk difference ignores it).
 		if (should_run_asserts()) assert_min_fraction_usable_samples(min_fraction_usable_samples)
 		if (identical(private$get_estimand_type(), "RR")) {
 			return(private$compute_rr_subsampling_confidence_interval(alpha = alpha, B = B, b = b, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type, min_fraction_usable_samples = min_fraction_usable_samples))
 		}
-		self$compute_subsampling_confidence_interval_generic(alpha = alpha, B = B, b = b, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type)
+		private$compute_subsampling_confidence_interval_generic(alpha = alpha, B = B, b = b, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type)
 	},
 	# Computes an m-out-of-n bootstrap two-sided p-value for the treatment effect.
 	# Documented via @R6method (see gcomp-m-out-of-n-bootstrap-two-sided-pval template).
-	compute_m_out_of_n_bootstrap_two_sided_pval = function(delta = NULL, B = 501, m = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, min_fraction_usable_samples = 0.8){
-		# v1.0.6-TODO-191: risk ratio only (the risk difference ignores it).
+	compute_m_out_of_n_bootstrap_two_sided_pval_private = function(delta = NULL, B = 501, m = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"){
+		edi_estimate_type_gate(self, private, "other", "compute_m_out_of_n_bootstrap_two_sided_pval")
+		# v1.0.7-TODO-242: both branches reach the base resampling methods, which inherit this.
+		prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
+		on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
+		if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
+		# v1.0.6-TODO-137: risk ratio only (the risk difference ignores it).
 		if (should_run_asserts()) assert_min_fraction_usable_samples(min_fraction_usable_samples)
 		if (is.null(delta)){
 			delta = private$default_null_value()
 		}
 		if (identical(private$get_estimand_type(), "RR")) {
+			# v1.1.0-TODO-299 (plan §4b): the log(RR) pivot's p-value is symmetric (v1.0.6-TODO-164), so no one-sided version.
+			edi_bootstrap_refuse_one_sided(self, alternative, "the m-out-of-n bootstrap p-value of a ratio estimand (symmetric, v1.0.6-TODO-164)")
 			return(private$compute_rr_m_out_of_n_bootstrap_two_sided_pval(delta = delta, B = B, m = m, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type, min_fraction_usable_samples = min_fraction_usable_samples))
 		}
-		self$compute_m_out_of_n_bootstrap_two_sided_pval_generic(delta = delta, B = B, m = m, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type)
+		private$compute_m_out_of_n_bootstrap_two_sided_pval_generic(delta = delta, B = B, m = m, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type, alternative = alternative)
 	},
 	# Computes an m-out-of-n bootstrap confidence interval for the treatment effect.
 	# Documented via @R6method (see gcomp-m-out-of-n-bootstrap-confidence-interval template).
-	compute_m_out_of_n_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, min_fraction_usable_samples = 0.8){
-		# v1.0.6-TODO-191: risk ratio only (the risk difference ignores it).
+	compute_m_out_of_n_bootstrap_confidence_interval_private = function(alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE){
+		edi_estimate_type_gate(self, private, "other", "compute_m_out_of_n_bootstrap_confidence_interval")
+		# v1.0.7-TODO-242: both branches reach the base resampling methods, which inherit this.
+		prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
+		on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
+		if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
+		# v1.0.6-TODO-137: risk ratio only (the risk difference ignores it).
 		if (should_run_asserts()) assert_min_fraction_usable_samples(min_fraction_usable_samples)
 		if (identical(private$get_estimand_type(), "RR")) {
 			return(private$compute_rr_m_out_of_n_bootstrap_confidence_interval(alpha = alpha, B = B, m = m, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type, min_fraction_usable_samples = min_fraction_usable_samples))
 		}
-		self$compute_m_out_of_n_bootstrap_confidence_interval_generic(alpha = alpha, B = B, m = m, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type)
+		private$compute_m_out_of_n_bootstrap_confidence_interval_generic(alpha = alpha, B = B, m = m, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type)
 	}
 )
 
@@ -167,7 +222,7 @@ incidence_gcomp_worker_overrides = list(
 	load_bootstrap_sample_into_worker = function(worker_state, indices){
 		private$load_bootstrap_sample_into_design_backed_worker(worker_state, indices)
 	},
-	# v1.0.6-TODO-191 / v1.0.6-TODO-230: marks degenerate risk-ratio subsampling /
+	# v1.0.6-TODO-137 / v1.0.6-TODO-164: marks degenerate risk-ratio subsampling /
 	# m-out-of-n draws as unusable (NaN).
 	compute_bootstrap_worker_estimate = function(worker_state){
 		edi_mark_degenerate_resampling_worker_draw(self, private,
@@ -178,17 +233,27 @@ incidence_gcomp_worker_overrides = list(
 incidence_gcomp_overrides = list(
 	public = c(
 		"initialize", "compute_estimate", "get_standard_error",
-		"compute_estimate_with_bootstrap_weights", "compute_asymp_confidence_interval",
-		"compute_asymp_two_sided_pval", "compute_wald_two_sided_pval", "compute_wald_confidence_interval",
-		"approximate_bootstrap_distribution_beta_hat_T", "compute_rand_two_sided_pval",
-		"get_supported_testing_types", "set_testing_type",
-		"compute_bootstrap_confidence_interval", "compute_bootstrap_two_sided_pval",
-		"compute_bayesian_bootstrap_two_sided_pval", "compute_bayesian_bootstrap_confidence_interval",
-		"compute_jackknife_wald_two_sided_pval", "compute_jackknife_wald_confidence_interval",
-		"compute_subsampling_two_sided_pval", "compute_subsampling_confidence_interval",
-		"compute_m_out_of_n_bootstrap_two_sided_pval", "compute_m_out_of_n_bootstrap_confidence_interval"
+		"compute_estimate_with_bootstrap_weights" 
 	),
 	private = c(
+		"compute_wald_confidence_interval_private",
+		"compute_wald_two_sided_pval_private",
+		"compute_rand_two_sided_pval_private",
+		"check_testing_type_private",
+		"compute_bootstrap_two_sided_pval_private",
+		"compute_bayesian_bootstrap_confidence_interval_private",
+		"compute_jackknife_wald_confidence_interval_private",
+		"compute_subsampling_confidence_interval_private",
+		"compute_asymp_confidence_interval_private",
+		"compute_asymp_two_sided_pval_private",
+		"approximate_bootstrap_distribution_beta_hat_T_private",
+		"get_supported_testing_types_private",
+		"compute_bootstrap_confidence_interval_private",
+		"compute_bayesian_bootstrap_two_sided_pval_private",
+		"compute_jackknife_wald_two_sided_pval_private",
+		"compute_subsampling_two_sided_pval_private",
+		"compute_m_out_of_n_bootstrap_two_sided_pval_private",
+		"compute_m_out_of_n_bootstrap_confidence_interval_private",
 		"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
 		"mark_jackknife_nonestimable_if_block_unsupported",
 		"compute_treatment_estimate_during_randomization_inference",
@@ -257,6 +322,25 @@ incidence_gcomp_overrides = list(
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @eval rd_small_sample_section("InferenceIncidGCompRiskDiff")
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here \eqn{r_i = y_i - \hat p_i} from the logistic working model fit on the
+#' intercept and covariates: at \eqn{\beta_T = 0} the gradient of the marginal
+#' risk difference points along \eqn{\beta_T}, so the statistic is the logistic
+#' score, the same as
+#' \code{\link[EDI:InferenceIncidLogRegr]{InferenceIncidLogRegr}}'s.
+#' Under separation (the treatment's maximum-likelihood estimate does not
+#' exist) the null fit still exists, so this p-value stays finite where the
+#' refit statistic is \code{NA}. Units the null fit separates (fitted mean
+#' numerically equal to \eqn{y}) score 0; if every unit is separated the
+#' p-value is 1.
 #' @export
 InferenceIncidGCompRiskDiff = define_inference_class(
 	classname = "InferenceIncidGCompRiskDiff",
@@ -268,60 +352,38 @@ InferenceIncidGCompRiskDiff = define_inference_class(
 		"Jackknife",
 		"IncidenceGComputation"
 	),
-	public = incidence_gcomp_generic_alias_overrides,
-	private = c(incidence_gcomp_worker_overrides, list(
+	public = list(),
+	private = c(incidence_gcomp_worker_overrides, incidence_gcomp_generic_aliases, incidence_gcomp_generic_alias_overrides, list(
 		get_supported_testing_types_impl = function() "wald",
 		build_design_matrix = function(){
 			private$create_design_matrix()
 		},
-		get_estimand_type = function() "RD"
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-4): the score randomization hook read by
+		# the shared compute_score_rand_pval(). The g-computation working model is logistic, and at beta_T = 0 the gradient
+		# of the marginal risk difference in the coefficients points along beta_T, so the statistic is the logistic score: null fit of
+		# y on [1 | X] (no treatment column), r_i = y_i - expit(eta_i) (C++ incidence_null_unit_scores_cpp()).
+		rand_score_residuals = function() count_rand_score_cached(private, "incid_logit", function() incidence_rand_score_glm(private, "logit")),
+		get_estimand_type = function() "RD",
+		# v1.1.0-TODO-294 TODO-4: edi_wald(se = <"classical", HC, CR>) by the delta method on the working fit
+		wald_glm_parts = function(){
+			private$shared(estimate_only = FALSE)
+			edi_wald_gcomp_parts(private, "rd")
+		}
 	)),
 	overrides = incidence_gcomp_overrides,
 	metadata = list(likelihood_tier = "none")
 )
 
-#' @R6method InferenceIncidGCompRiskDiff$approximate_bootstrap_distribution_beta_hat_T
-#' @template gcomp-bootstrap-distribution-beta-hat-t
-NULL
-
-#' @R6method InferenceIncidGCompRiskDiff$compute_bootstrap_confidence_interval
-#' @template gcomp-bootstrap-confidence-interval
-NULL
-
-#' @R6method InferenceIncidGCompRiskDiff$compute_bootstrap_two_sided_pval
-#' @template gcomp-bootstrap-two-sided-pval
-NULL
-
-#' @R6method InferenceIncidGCompRiskDiff$compute_bayesian_bootstrap_two_sided_pval
-#' @template gcomp-bayesian-bootstrap-two-sided-pval
-NULL
-
-#' @R6method InferenceIncidGCompRiskDiff$compute_bayesian_bootstrap_confidence_interval
-#' @template gcomp-bayesian-bootstrap-confidence-interval
-NULL
-
-#' @R6method InferenceIncidGCompRiskDiff$compute_jackknife_wald_two_sided_pval
-#' @template gcomp-jackknife-wald-two-sided-pval
-NULL
-
-#' @R6method InferenceIncidGCompRiskDiff$compute_jackknife_wald_confidence_interval
-#' @template gcomp-jackknife-wald-confidence-interval
-NULL
-
-#' @R6method InferenceIncidGCompRiskDiff$compute_subsampling_two_sided_pval
-#' @template gcomp-subsampling-two-sided-pval
-NULL
-
-#' @R6method InferenceIncidGCompRiskDiff$compute_subsampling_confidence_interval
-#' @template gcomp-subsampling-confidence-interval
-NULL
-
-#' @R6method InferenceIncidGCompRiskDiff$compute_m_out_of_n_bootstrap_two_sided_pval
-#' @template gcomp-m-out-of-n-bootstrap-two-sided-pval
-NULL
-
-#' @R6method InferenceIncidGCompRiskDiff$compute_m_out_of_n_bootstrap_confidence_interval
-#' @template gcomp-m-out-of-n-bootstrap-confidence-interval
+#' @R6method InferenceIncidGCompRiskDiff$get_standard_error
+#' @description Standard error of the g-computation effect estimate (see
+#'   \code{compute_estimate()}): for the risk difference, the delta-method standard
+#'   error of the difference of the standardized all-treated and all-control risks; for the
+#'   risk ratio, the delta-method standard error of the ratio (the ratio times the
+#'   standard error of its logarithm). It is built from the sandwich covariance of the
+#'   logistic working model's coefficients and conditions on the observed covariates used
+#'   for standardization. The model is fit on first use and the result cached.
+#' @return A single numeric standard error, or \code{NA_real_} if it is unavailable
+#'   (for example when the working model could not be fit).
 NULL
 
 #' G-Computation Risk-Ratio Inference for Binary Responses
@@ -338,13 +400,13 @@ NULL
 #' formula (\code{mean1}/\code{mean0}). The estimate, its confidence intervals
 #' and \code{delta} are on the \strong{ratio} scale (\code{delta = 1}, the
 #' default, is no effect). \code{\link[EDI:InferenceIncidLogRegr]{InferenceIncidLogRegr}}
-#' with \code{set_estimand("marginal_ratio")} computes the same standardized risk
+#' with \code{estimand = "marginal_ratio"} computes the same standardized risk
 #' ratio from the same logistic model but reports its \strong{log} (estimate,
 #' intervals and \code{delta} all on the log scale, \code{delta = 0} no effect),
 #' so its estimate is \code{log()} of this class's. Bootstrap/jackknife inference on this
 #' estimand is generally done on the \strong{log} risk-ratio scale internally
-#' (see \code{$compute_bootstrap_confidence_interval()},
-#' \code{$compute_bayesian_bootstrap_confidence_interval()}, and the
+#' (see \code{$compute_ci()} with \code{edi_bootstrap()} and
+#' \code{edi_bootstrap(weights = "bayesian")}, and the
 #' jackknife-Wald methods, whose \code{"basic"}/\code{"wald"} interval types
 #' route through log-scale-specific helpers for this estimand), then
 #' back-transformed, since ratio estimators are typically closer to normally
@@ -360,7 +422,7 @@ NULL
 #'
 #' \strong{Bayesian-bootstrap intervals.} The \code{type = "studentized"}
 #' (\code{"bootstrap-t"}) interval of
-#' \code{$compute_bayesian_bootstrap_confidence_interval()} is studentized on the
+#' \code{$compute_ci(procedure = edi_bootstrap(weights = "bayesian"))} is studentized on the
 #' raw risk-ratio scale and undercovers in small samples: in a simulation with a
 #' logistic outcome model, two covariates and a true risk ratio of about 1.4, a nominal
 #' 95\% interval covered about 89\% of the time at \eqn{n = 60} and about 93\% at
@@ -397,8 +459,8 @@ NULL
 #' test uses and put a floor of about twice their fraction under the p-value. Kept, they made
 #' the tests almost never reject (null size 0.005 for subsampling and 0.000 for m-out-of-n at
 #' \eqn{n = 80}, nominal 0.05). Degenerate draws are therefore unusable: the
-#' \code{approximate_subsampling_distribution_beta_hat_T()} and
-#' \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()} replicates are
+#' \code{edi_subsampling()} and \code{edi_bootstrap(m = "auto")}
+#' replicates (\code{resampled_draws()}) are
 #' \code{NaN} for them. If fewer than \code{min_fraction_usable_samples} (default 0.8) of
 #' the \code{B} draws are usable (not degenerate and not failed), the p-value or interval is
 #' \code{NA}, the reason (\code{"subsampling_too_few_usable_draws_fraction"} or
@@ -415,7 +477,7 @@ NULL
 #' no data set was \code{NA} and the sizes stayed 0.040 and 0.030. Set
 #' \code{min_fraction_usable_samples} higher to return \code{NA} sooner, or lower (down to 0) to use
 #' whatever usable draws there are.
-#' \strong{The p-value is symmetric} (since v1.0.6-TODO-230): with the pivot draws
+#' \strong{The p-value is symmetric.} With the pivot draws
 #' \eqn{T^*_j = \sqrt{b}(\log\widehat{RR}^*_j - \log\widehat{RR})} (\eqn{\sqrt{m}} for m-out-of-n) and
 #' \eqn{t = \sqrt{n}(\log\widehat{RR} - \log\delta)}, it is the share of usable draws with
 #' \eqn{|T^*_j| \ge |t|} (at least \eqn{1/B}), not the equal-tailed
@@ -429,7 +491,7 @@ NULL
 #' confidence intervals are unchanged (basic, equal-tailed quantiles of the same pivot), so a
 #' p-value and an interval can disagree at the boundary.
 #' For the risk ratio the ordinary bootstrap
-#' (\code{compute_bootstrap_two_sided_pval()}, \code{compute_bootstrap_confidence_interval()})
+#' (\code{compute_pval()}/\code{compute_ci()} with \code{procedure = edi_bootstrap()})
 #' is the recommended resampling method: the estimator is smooth, the \eqn{n}-out-of-\eqn{n}
 #' bootstrap is consistent, and resampling fewer than \eqn{n} units only adds these
 #' small-sample failures. Firth-penalized fits inside the draws are planned as an option.
@@ -438,17 +500,37 @@ NULL
 #'   for the risk-difference version of this same standardized logistic working model.
 #'
 #' @examples
-#' seq_des = DesignSeqOneByOneBernoulli$new(n = 40, response_type = 'incidence')
+#' n = 100
+#' seq_des = DesignSeqOneByOneBernoulli$new(n = n, response_type = 'incidence')
 #' \donttest{
-#' for (i in 1:40) {
+#' for (i in seq_len(n)) {
 #'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 #' }
-#' seq_des$add_all_subject_responses(rbinom(40, 1, 0.5))
+#' seq_des$add_all_subject_responses(rbinom(n, 1, 0.5))
 #' inf = InferenceIncidGCompRiskRatio$new(seq_des)
 #' inf$compute_estimate()
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @eval rd_small_sample_section("InferenceIncidGCompRiskRatio")
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here \eqn{r_i = y_i - \hat p_i} from the logistic working model fit on the
+#' intercept and covariates: at \eqn{\beta_T = 0} the gradient of the marginal
+#' log risk ratio points along \eqn{\beta_T}, so the statistic is the logistic
+#' score, the same as
+#' \code{\link[EDI:InferenceIncidLogRegr]{InferenceIncidLogRegr}}'s.
+#' Under separation (the treatment's maximum-likelihood estimate does not
+#' exist) the null fit still exists, so this p-value stays finite where the
+#' refit statistic is \code{NA}. Units the null fit separates (fitted mean
+#' numerically equal to \eqn{y}) score 0; if every unit is separated the
+#' p-value is 1.
 #' @export
 InferenceIncidGCompRiskRatio = define_inference_class(
 	classname = "InferenceIncidGCompRiskRatio",
@@ -460,15 +542,25 @@ InferenceIncidGCompRiskRatio = define_inference_class(
 		"Jackknife",
 		"IncidenceGComputation"
 	),
-	public = incidence_gcomp_generic_alias_overrides,
-	private = c(incidence_gcomp_worker_overrides, list(
+	public = list(),
+	private = c(incidence_gcomp_worker_overrides, incidence_gcomp_generic_aliases, incidence_gcomp_generic_alias_overrides, list(
 		get_supported_testing_types_impl = function() "wald",
 		build_design_matrix = function(){
 			private$create_design_matrix()
 		},
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-4): the score randomization hook read by
+		# the shared compute_score_rand_pval(). The g-computation working model is logistic, and at beta_T = 0 the gradient
+		# of the marginal risk ratio in the coefficients points along beta_T, so the statistic is the logistic score: null fit of
+		# y on [1 | X] (no treatment column), r_i = y_i - expit(eta_i) (C++ incidence_null_unit_scores_cpp()).
+		rand_score_residuals = function() count_rand_score_cached(private, "incid_logit", function() incidence_rand_score_glm(private, "logit")),
 		get_estimand_type = function() "RR",
-		# v1.0.6-TODO-168 (a): adds the log(RR) symmetric studentized interval.
-		bayesian_bootstrap_ci_types = c("percentile", "basic", "wald", "studentized", "bootstrap-t", "bca", "symmetric-percentile-t")
+		# v1.1.0-TODO-294 TODO-4: edi_wald(se = <"classical", HC, CR>) by the delta method on the working fit
+		wald_glm_parts = function(){
+			private$shared(estimate_only = FALSE)
+			edi_wald_gcomp_parts(private, "rr")
+		},
+		# v1.0.6-TODO-116 (a): adds the log(RR) symmetric studentized interval.
+		bayesian_bootstrap_ci_types = gcomp_rr_bayesian_bootstrap_ci_types
 	)),
 	overrides = list(
 		public = incidence_gcomp_overrides$public,
@@ -477,46 +569,21 @@ InferenceIncidGCompRiskRatio = define_inference_class(
 	metadata = list(likelihood_tier = "none")
 )
 
-#' @R6method InferenceIncidGCompRiskRatio$approximate_bootstrap_distribution_beta_hat_T
-#' @template gcomp-bootstrap-distribution-beta-hat-t
-NULL
-
-#' @R6method InferenceIncidGCompRiskRatio$compute_bootstrap_confidence_interval
-#' @template gcomp-bootstrap-confidence-interval
-NULL
-
-#' @R6method InferenceIncidGCompRiskRatio$compute_bootstrap_two_sided_pval
-#' @template gcomp-bootstrap-two-sided-pval
-NULL
-
-#' @R6method InferenceIncidGCompRiskRatio$compute_bayesian_bootstrap_two_sided_pval
-#' @template gcomp-bayesian-bootstrap-two-sided-pval
-NULL
-
-#' @R6method InferenceIncidGCompRiskRatio$compute_bayesian_bootstrap_confidence_interval
-#' @template gcomp-bayesian-bootstrap-confidence-interval
-NULL
-
-#' @R6method InferenceIncidGCompRiskRatio$compute_jackknife_wald_two_sided_pval
-#' @template gcomp-jackknife-wald-two-sided-pval
-NULL
-
-#' @R6method InferenceIncidGCompRiskRatio$compute_jackknife_wald_confidence_interval
-#' @template gcomp-jackknife-wald-confidence-interval
-NULL
-
-#' @R6method InferenceIncidGCompRiskRatio$compute_subsampling_two_sided_pval
-#' @template gcomp-subsampling-two-sided-pval
-NULL
-
-#' @R6method InferenceIncidGCompRiskRatio$compute_subsampling_confidence_interval
-#' @template gcomp-subsampling-confidence-interval
-NULL
-
-#' @R6method InferenceIncidGCompRiskRatio$compute_m_out_of_n_bootstrap_two_sided_pval
-#' @template gcomp-m-out-of-n-bootstrap-two-sided-pval
-NULL
-
-#' @R6method InferenceIncidGCompRiskRatio$compute_m_out_of_n_bootstrap_confidence_interval
-#' @template gcomp-m-out-of-n-bootstrap-confidence-interval
+# DECISION-v1.1.0-TODO-272h: this class's constructor comes from a component or abstract
+# parent documented on another page, so its arguments are documented here too.
+#' @R6method InferenceIncidGCompRiskRatio$initialize
+#' @description Initialize g-computation inference for the marginal risk ratio of a completed design
+#'   with an incidence response.
+#' @param des_obj A completed \code{Design} object with an incidence response.
+#' @param model_formula Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+#'   the design object is used and its pre-computed design matrix is reused. If a formula
+#'   is provided, a new design matrix is constructed from the design's imputed covariates.
+#' @param verbose Whether to print progress messages. Default \code{FALSE}.
+#' @param prob_clip_eps Probability clamp applied to fitted values before computing the sandwich covariance.
+#'   Predicted probabilities \eqn{\mu} are clipped to \code{[prob_clip_eps, 1 -
+#'   prob_clip_eps]} so that the IWLS weight \eqn{\mu(1-\mu)} stays away from zero. Must be
+#'   in \code{[0, 0.5)}. Default \code{.Machine$double.eps} (essentially no clamping).
+#' @param smart_cold_start_default Whether to use smart cold start values by default for the model fit. \code{NULL}
+#'   (default) consults the global cold-start dispatch policy.
+#' @return A new \code{InferenceIncidGCompRiskRatio} object.
 NULL

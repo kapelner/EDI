@@ -1,64 +1,34 @@
 library(testthat)
 library(EDI)
 
-kk21_negbin_weight_reference <- function(x, y) {
-	design <- cbind(1, x)
-	beta <- numeric(2L)
-	y_mean <- mean(y)
-	y_var <- sum((y - y_mean)^2) / (length(y) - 1)
-	theta <- if (y_var > y_mean) y_mean^2 / (y_var - y_mean) else 10
-	theta <- pmax(0.01, pmin(1000, theta))
-
-	for (outer in seq_len(50L)) {
-		for (iteration in seq_len(25L)) {
-			eta <- drop(design %*% beta)
-			mu <- exp(pmin(eta, 20))
-			w <- pmax(1e-10, mu / (1 + mu / theta))
-			z <- eta + (y - mu) / mu
-			beta_new <- drop(solve(crossprod(design, design * w), crossprod(design, w * z)))
-			if (sqrt(sum((beta - beta_new)^2)) < 1e-6) {
-				beta <- beta_new
-				break
-			}
-			beta <- beta_new
-		}
-
-		eta <- drop(design %*% beta)
-		mu <- exp(pmin(eta, 20))
-		score <- sum(
-			digamma(y + theta) - digamma(theta) + log(theta) - log(theta + mu) + 1 -
-				(y + theta) / (theta + mu)
-		)
-		information <- sum(
-			-trigamma(y + theta) + trigamma(theta) - 1 / theta + 2 / (theta + mu) -
-				(y + theta) / (theta + mu)^2
-		)
-		if (abs(information) < 1e-10) break
-		theta_new <- pmax(0.01, pmin(1000, theta - score / information))
-		if (abs(theta_new - theta) < 1e-6) {
-			theta <- theta_new
-			break
-		}
-		theta <- theta_new
-	}
-
-	eta <- drop(design %*% beta)
-	mu <- exp(pmin(eta, 20))
-	w <- pmax(1e-10, mu / (1 + mu / theta))
-	variance <- solve(crossprod(design, design * w))[2L, 2L]
-	abs(beta[2L] / sqrt(variance))
+kk21_negbin_weight_reference <- function(predictors, y) {
+	dat <- data.frame(y = y, predictors)
+	fit <- MASS::glm.nb(y ~ ., data = dat, control = glm.control(maxit = 100))
+	theta <- MASS::theta.ml(y, fitted(fit), limit = 100)
+	expect_true(theta > 0.01 && theta < 1000)
+	expect_equal(fit$theta, as.numeric(theta), tolerance = 1e-5)
+	unname(abs(coef(summary(fit))[2L, "z value"]))
 }
 
-test_that("KK21 negative-binomial weights match an independent R implementation", {
+test_that("KK21 count weights use the interior negative-binomial dispersion optimum", {
 	set.seed(78)
-	n <- 80L
-	X <- cbind(x1 = rnorm(n), x2 = runif(n, -1, 1), x3 = rep(c(-1, 1), n / 2L))
-	mu <- exp(0.3 + 0.45 * X[, 1L] - 0.25 * X[, 2L])
-	y <- as.numeric(rnbinom(n, size = 2.5, mu = mu))
+	n <- 240L
+	X <- cbind(x1 = rnorm(n), x2 = runif(n, -1, 1))
+	w <- rep(0:1, n / 2L)
+	mu <- exp(0.4 + 0.5 * X[, 1L] - 0.25 * X[, 2L] + 0.15 * w)
+	y <- as.numeric(rnbinom(n, size = 0.8, mu = mu))
 
-	expected <- apply(X, 2L, kk21_negbin_weight_reference, y = y)
-	actual <- EDI:::kk21_negbin_weights_cpp(X, y)
-	expect_equal(as.numeric(actual), unname(expected), tolerance = 1e-7)
+	one <- vapply(seq_len(ncol(X)), function(j)
+		kk21_negbin_weight_reference(X[, j, drop = FALSE], y), numeric(1))
+	expect_equal(as.numeric(EDI:::kk21_negbin_weights_cpp(X, y)), one, tolerance = 1e-5)
+
+	first_step <- vapply(seq_len(ncol(X)), function(j)
+		kk21_negbin_weight_reference(cbind(X[, j, drop = FALSE], w = w), y), numeric(1))
+	first <- which.max(first_step)
+	second <- setdiff(seq_len(ncol(X)), first)
+	stepwise <- first_step
+	stepwise[second] <- kk21_negbin_weight_reference(cbind(X[, c(second, first)], w = w), y)
+	expect_equal(as.numeric(EDI:::kk21_stepwise_negbin_weights_cpp(X, y, w)), stepwise, tolerance = 1e-5)
 })
 
 test_that("KK21 negative-binomial weights preserve edge and stepwise invariants", {

@@ -34,11 +34,11 @@ test_that("intercept-only m-out-of-n and subsampling draws remain fully estimabl
 	f <- make_intercept_only_identity_fixture()
 	b <- floor(f$n ^ 0.7)
 	f$inf$set_seed(27028L)
-	m_draws <- f$inf$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T(
+	m_draws <- edi_test_removed_method(f$inf, "approximate_m_out_of_n_bootstrap_distribution_beta_hat_T")(
 		B = 31L, m = b, show_progress = FALSE, debug = TRUE
 	)
 	f$inf$set_seed(27028L)
-	s_draws <- f$inf$approximate_subsampling_distribution_beta_hat_T(
+	s_draws <- edi_test_removed_method(f$inf, "approximate_subsampling_distribution_beta_hat_T")(
 		B = 31L, b = b, show_progress = FALSE, debug = TRUE
 	)
 

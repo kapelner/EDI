@@ -290,21 +290,18 @@ test_that("TODO-58 planned OLS public percentile CI matches the boot lm.fit stat
 		unname(stats::lm.fit(X_full[idx, , drop = FALSE], y[idx])$coefficients[2L])
 	}, numeric(1L))
 
+	# v1.1.0-TODO-299: the verbs always seed; seed = row_seed draws the same index sets as set.seed(row_seed).
+	boot <- edi_bootstrap(B = B, type = "percentile", seed = row_seed)
+	ctl <- edi_control(show_progress = FALSE, num_cores = 1L)
 	inf <- InferenceContinOLS$new(des, model_formula = ~., verbose = FALSE)
-	inf$num_cores <- 1L
-	set.seed(row_seed)
-	observed <- inf$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE)
+	observed <- resampled_draws(inf$compute_pval(procedure = boot, control = ctl))
 	expect_equal(as.numeric(observed), reference, tolerance = 1e-10)
 
 	# The public CI uses the same predeclared percentile probabilities and EDI's
 	# type-8 quantile rule. A fresh inference object ensures this exercises the
 	# public procedure rather than a previously cached distribution.
 	ci_inf <- InferenceContinOLS$new(des, model_formula = ~., verbose = FALSE)
-	ci_inf$num_cores <- 1L
-	set.seed(row_seed)
-	observed_ci <- ci_inf$compute_bootstrap_confidence_interval(
-		B = B, type = "percentile", show_progress = FALSE
-	)
+	observed_ci <- ci_inf$compute_ci(procedure = boot, control = ctl)
 	reference_ci <- stats::quantile(reference, probs = c(0.025, 0.975), names = FALSE, type = 8)
 	expect_equal(as.numeric(observed_ci), as.numeric(reference_ci), tolerance = 1e-10)
 })

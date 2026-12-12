@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-4: the jackknife on DesignSeqOneByOneSPBR and DesignFixedBlocking used to delete whole
+# v1.0.6-TODO-1: the jackknife on DesignSeqOneByOneSPBR and DesignFixedBlocking used to delete whole
 # strata (get_block_ids() returns stratum ids), leaving 2-4 replicates. The automatic units are now
 # "permuted_block" (SPBR: the design's permuted blocks, a trailing partial block merged into the
 # previous block of its stratum) and "observation_within_block" (FixedBlocking: one subject at a time),
@@ -52,36 +52,36 @@ test_that("FixedBlocking: the automatic jackknife deletes one subject and pools 
 	expect_identical(f$p$resolve_jackknife_unit("auto"), "observation_within_block")
 	theta_hat <- mean_diff(f$y, f$w)
 	loo <- vapply(seq_along(f$y), function(i) mean_diff(f$y[-i], f$w[-i]), numeric(1))
-	expect_equal(f$inf$approximate_jackknife_distribution_beta_hat_T(), loo, tolerance = 1e-12)
+	expect_equal(resampled_draws(f$inf$compute_se(procedure = edi_jackknife())), loo, tolerance = 1e-12)
 	hand <- stratified_hand(loo, f$blk, theta_hat)
-	expect_equal(f$inf$compute_jackknife_std_error(), hand$se, tolerance = 1e-12)
-	expect_equal(f$inf$compute_jackknife_bias_estimate(), hand$bias, tolerance = 1e-12)
-	expect_equal(f$inf$compute_jackknife_estimate(), theta_hat - hand$bias, tolerance = 1e-12)
-	# v1.0.6-TODO-231: t reference with df = sum_h (n_h - 1) = 3 * 3 on the stratified units.
+	expect_equal(edi_result_strip(f$inf$compute_se(procedure = edi_jackknife())), hand$se, tolerance = 1e-12)
+	expect_equal(estimated_bias(f$inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())), hand$bias, tolerance = 1e-12)
+	expect_equal(edi_result_strip(f$inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())), theta_hat - hand$bias, tolerance = 1e-12)
+	# v1.0.6-TODO-165: t reference with df = sum_h (n_h - 1) = 3 * 3 on the stratified units.
 	df <- sum(table(f$blk) - 1)
 	expect_equal(df, 9)
 	z <- qt(0.975, df)
-	expect_equal(unname(f$inf$compute_jackknife_wald_confidence_interval()),
+	expect_equal(unname(edi_result_strip(f$inf$compute_ci(procedure = edi_wald(se = edi_jackknife())))),
 		theta_hat - hand$bias + c(-1, 1) * z * hand$se, tolerance = 1e-12)
-	expect_equal(f$inf$compute_jackknife_wald_two_sided_pval(),
+	expect_equal(edi_result_strip(f$inf$compute_pval(procedure = edi_wald(se = edi_jackknife()))),
 		2 * pt(-abs((theta_hat - hand$bias) / hand$se), df), tolerance = 1e-12)
 	# Closed forms: v = ((N-1)/N)^2 sum_h n_h/(n_h-1) sum_i (theta_(h,i) - theta_bar_h)^2 and, with no
 	# singleton stratum, bias = (N - 1)(theta_bar - theta_hat).
 	N <- length(loo)
 	v_closed <- sum(vapply(unique(f$blk), function(h) { th <- loo[f$blk == h]; n_h <- length(th)
 		((N - 1) / N)^2 * n_h / (n_h - 1) * sum((th - mean(th))^2) }, numeric(1)))
-	expect_equal(f$inf$compute_jackknife_std_error(), sqrt(v_closed), tolerance = 1e-12)
-	expect_equal(f$inf$compute_jackknife_bias_estimate(), (N - 1) * (mean(loo) - theta_hat), tolerance = 1e-12)
+	expect_equal(edi_result_strip(f$inf$compute_se(procedure = edi_jackknife())), sqrt(v_closed), tolerance = 1e-12)
+	expect_equal(estimated_bias(f$inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())), (N - 1) * (mean(loo) - theta_hat), tolerance = 1e-12)
 	# Not the unstratified delete-1 formula (which also counts the between-stratum spread).
 	G <- length(loo)
-	expect_false(isTRUE(all.equal(f$inf$compute_jackknife_std_error(), sqrt((G - 1) / G * sum((loo - mean(loo))^2)))))
+	expect_false(isTRUE(all.equal(edi_result_strip(f$inf$compute_se(procedure = edi_jackknife())), sqrt((G - 1) / G * sum((loo - mean(loo))^2)))))
 })
 
 test_that("FixedBlocking: an explicit unit = \"block\" still deletes whole strata", {
 	f <- fixed_blocking_fixture()
-	expect_length(f$inf$approximate_jackknife_distribution_beta_hat_T(unit = "block"), 3L)
+	expect_length(resampled_draws(f$inf$compute_se(procedure = edi_jackknife(unit = "block"))), 3L)
 	# 3 strata: below EDI_JACKKNIFE_MIN_DELETION_UNITS, so NA with a warning.
-	expect_warning(se <- f$inf$compute_jackknife_std_error(unit = "block"), class = "edi_procedure_na_warning")
+	expect_warning(se <- edi_result_strip(f$inf$compute_se(procedure = edi_jackknife(unit = "block"))), class = "edi_procedure_na_warning")
 	expect_true(is.na(se))
 })
 
@@ -93,7 +93,7 @@ test_that("FixedBlocking: a one-subject stratum contributes nothing to the strat
 	theta_hat <- mean_diff(f$y, f$w)
 	loo <- vapply(seq_along(f$y), function(i) mean_diff(f$y[-i], f$w[-i]), numeric(1))
 	hand <- stratified_hand(loo, f$blk, theta_hat)
-	expect_equal(f$inf$compute_jackknife_std_error(), hand$se, tolerance = 1e-12)
+	expect_equal(edi_result_strip(f$inf$compute_se(procedure = edi_jackknife())), hand$se, tolerance = 1e-12)
 	strata <- f$p$jackknife_replicate_strata("auto")
 	m <- EDI:::edi_jackknife_bias_variance(loo, theta_hat, strata)
 	# The singleton's replicate value never enters (it still counts in N, the number of units).
@@ -106,13 +106,13 @@ test_that("FixedBlocking: a one-subject stratum contributes nothing to the strat
 test_that("FixedBlocking: too few within-stratum degrees of freedom gives NA with the stratified message", {
 	f <- fixed_blocking_fixture(sizes = c(2L, 2L, 2L), seed = 4L)
 	expect_identical(EDI:::edi_jackknife_effective_units(6L, f$p$jackknife_replicate_strata("auto")), 4L)
-	expect_warning(se <- f$inf$compute_jackknife_std_error(), "degrees of freedom within strata", class = "edi_procedure_na_warning")
+	expect_warning(se <- edi_result_strip(f$inf$compute_se(procedure = edi_jackknife())), "degrees of freedom within strata", class = "edi_procedure_na_warning")
 	expect_true(is.na(se))
 })
 
 test_that("SPBR: the deletion units are the permuted blocks; a trailing partial block is merged", {
 	f <- spbr_fixture()
-	# v1.0.6-TODO-270: 2-3 blocks per stratum here, so "auto" deletes single subjects; the permuted-block
+	# v1.0.7-TODO-122: 2-3 blocks per stratum here, so "auto" deletes single subjects; the permuted-block
 	# layout itself is checked through the explicit unit.
 	expect_identical(f$p$resolve_jackknife_unit("auto"), "observation_within_block")
 	lay <- f$p$jackknife_stratified_layout("permuted_block")
@@ -152,27 +152,27 @@ test_that("SPBR: a stratum with only a partial block is one unit", {
 })
 
 test_that("SPBR: jackknife SE and bias are the stratified JKn of the block-deleted replicates", {
-	# v1.0.6-TODO-270: n large enough for >= 10 blocks in each stratum, so "auto" is the permuted block.
+	# v1.0.7-TODO-122: n large enough for >= 10 blocks in each stratum, so "auto" is the permuted block.
 	f <- spbr_fixture(n = 120L, seed = 9L)
 	expect_identical(f$p$resolve_jackknife_unit("auto"), "permuted_block")
 	lay <- f$p$jackknife_stratified_layout("auto")
 	theta_hat <- mean_diff(f$y, f$w)
 	loo <- vapply(lay$delete, function(d) mean_diff(f$y[-d], f$w[-d]), numeric(1))
-	expect_equal(f$inf$approximate_jackknife_distribution_beta_hat_T(), loo, tolerance = 1e-12)
+	expect_equal(resampled_draws(f$inf$compute_se(procedure = edi_jackknife())), loo, tolerance = 1e-12)
 	hand <- stratified_hand(loo, lay$strata, theta_hat)
-	expect_equal(f$inf$compute_jackknife_std_error(), hand$se, tolerance = 1e-12)
-	expect_equal(f$inf$compute_jackknife_estimate(), theta_hat - hand$bias, tolerance = 1e-12)
+	expect_equal(edi_result_strip(f$inf$compute_se(procedure = edi_jackknife())), hand$se, tolerance = 1e-12)
+	expect_equal(edi_result_strip(f$inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())), theta_hat - hand$bias, tolerance = 1e-12)
 })
 
 test_that("unit = \"permuted_block\" needs SPBR; \"observation_within_block\" needs a blocking design", {
 	f <- fixed_blocking_fixture()
-	expect_error(f$inf$compute_jackknife_std_error(unit = "permuted_block"), "DesignSeqOneByOneSPBR")
+	expect_error(f$inf$compute_se(procedure = edi_jackknife(unit = "permuted_block")), "DesignSeqOneByOneSPBR")
 	set.seed(1)
 	des <- DesignFixedBernoulli$new(n = 20L, response_type = "continuous", verbose = FALSE)
 	des$add_all_subjects_to_experiment(data.frame(x = rnorm(20L))); des$assign_w_to_all_subjects()
 	des$add_all_subject_responses(rnorm(20L))
 	inf <- InferenceAllSimpleAverageDiff$new(des)
-	expect_error(inf$compute_jackknife_std_error(unit = "observation_within_block"), "requires a blocking design")
+	expect_error(inf$compute_se(procedure = edi_jackknife(unit = "observation_within_block")), "requires a blocking design")
 })
 
 test_that("unstratified units keep the ordinary jackknife formula bit for bit", {
@@ -189,9 +189,9 @@ test_that("unstratified units keep the ordinary jackknife formula bit for bit", 
 	inf <- InferenceAllSimpleAverageDiff$new(des)
 	p <- inf$.__enclos_env__$private
 	expect_null(p$jackknife_replicate_strata("auto"))
-	loo <- inf$approximate_jackknife_distribution_beta_hat_T()
+	loo <- resampled_draws(inf$compute_se(procedure = edi_jackknife()))
 	G <- length(loo)
-	expect_identical(inf$compute_jackknife_std_error(), sqrt(((G - 1) / G) * sum((loo - mean(loo))^2)))
+	expect_identical(edi_result_strip(inf$compute_se(procedure = edi_jackknife())), sqrt(((G - 1) / G) * sum((loo - mean(loo))^2)))
 })
 
 test_that("with a single stratum the stratified formulas reduce to the ordinary jackknife", {
@@ -202,7 +202,7 @@ test_that("with a single stratum the stratified formulas reduce to the ordinary 
 	expect_equal(m1, m0, tolerance = 1e-12)
 })
 
-# v1.0.6-TODO-231 (3): DesignSeqOneByOneRandomBlockSize draws each block's size at random, so its blocks
+# v1.0.6-TODO-165 (3): DesignSeqOneByOneRandomBlockSize draws each block's size at random, so its blocks
 # cannot be rebuilt from the enrolment order; assign_wt() records the block of every subject (and each
 # block's stratum and drawn size), and the jackknife deletes one recorded block at a time, with SPBR's
 # rule for a stratum's trailing unfilled block (merged into that stratum's previous block).
@@ -242,7 +242,7 @@ test_that("RandomBlockSize: assign_wt() records balanced permuted blocks within 
 })
 
 test_that("RandomBlockSize: the jackknife deletes one recorded block, merging a trailing unfilled block", {
-	# v1.0.6-TODO-270: n large enough for >= 10 blocks in each stratum, so "auto" is the permuted block.
+	# v1.0.7-TODO-122: n large enough for >= 10 blocks in each stratum, so "auto" is the permuted block.
 	f <- rbs_fixture(n = 120L)
 	expect_identical(f$p$resolve_jackknife_unit("auto"), "permuted_block")
 	ids <- f$dp$permuted_block_ids
@@ -266,12 +266,12 @@ test_that("RandomBlockSize: the jackknife deletes one recorded block, merging a 
 	expect_identical(lay$strata, expected_strata)
 	theta_hat <- mean_diff(f$y, f$w)
 	loo <- vapply(lay$delete, function(d) mean_diff(f$y[-d], f$w[-d]), numeric(1))
-	expect_equal(f$inf$approximate_jackknife_distribution_beta_hat_T(), loo, tolerance = 1e-12)
+	expect_equal(resampled_draws(f$inf$compute_se(procedure = edi_jackknife())), loo, tolerance = 1e-12)
 	hand <- stratified_hand(loo, lay$strata, theta_hat)
-	expect_equal(f$inf$compute_jackknife_std_error(), hand$se, tolerance = 1e-12)
-	expect_equal(f$inf$compute_jackknife_estimate(), theta_hat - hand$bias, tolerance = 1e-12)
+	expect_equal(edi_result_strip(f$inf$compute_se(procedure = edi_jackknife())), hand$se, tolerance = 1e-12)
+	expect_equal(edi_result_strip(f$inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())), theta_hat - hand$bias, tolerance = 1e-12)
 	# Explicit "block" still deletes whole strata.
-	expect_length(f$inf$approximate_jackknife_distribution_beta_hat_T(unit = "block"), 2L)
+	expect_length(resampled_draws(f$inf$compute_se(procedure = edi_jackknife(unit = "block"))), 2L)
 })
 
 test_that("RandomBlockSize without strata: the recorded blocks form one stratum (ordinary delete-a-block jackknife)", {
@@ -279,9 +279,9 @@ test_that("RandomBlockSize without strata: the recorded blocks form one stratum 
 	expect_identical(f$p$resolve_jackknife_unit("auto"), "permuted_block")
 	lay <- f$p$jackknife_stratified_layout("auto")
 	expect_identical(unique(lay$strata), 1L)
-	loo <- f$inf$approximate_jackknife_distribution_beta_hat_T()
+	loo <- resampled_draws(f$inf$compute_se(procedure = edi_jackknife()))
 	G <- length(loo)
-	expect_equal(f$inf$compute_jackknife_std_error(), sqrt((G - 1) / G * sum((loo - mean(loo))^2)), tolerance = 1e-12)
+	expect_equal(edi_result_strip(f$inf$compute_se(procedure = edi_jackknife())), sqrt((G - 1) / G * sum((loo - mean(loo))^2)), tolerance = 1e-12)
 })
 
 test_that("RandomBlockSize without a block record (an object saved before 1.0.6) keeps the whole-stratum unit", {
@@ -292,7 +292,7 @@ test_that("RandomBlockSize without a block record (an object saved before 1.0.6)
 	expect_null(inf$.__enclos_env__$private$jackknife_stratified_layout("permuted_block"))
 })
 
-# v1.0.6-TODO-231 (4): the BCa acceleration on the stratified units is the skewness of the empirical
+# v1.0.6-TODO-165 (4): the BCa acceleration on the stratified units is the skewness of the empirical
 # influence values centred within strata (Davison & Hinkley 1997, stratified case):
 # a = sum_h c_h^3 sum_i d^3 / (6 (sum_h c_h^2 sum_i d^2)^(3/2)), d = r_h (theta_bar_h - theta_(h,i)),
 # c_h = (n_h - 1)/n_h.
@@ -332,17 +332,17 @@ test_that("FixedBlocking BCa interval uses the stratified acceleration", {
 		p$bca_ci_core(boot, 0.05, est, jack, reason_prefix = "bootstrap_bca_", on_failure = fail, strata = strata))
 })
 
-# v1.0.6-TODO-231 (6), owner decision 2026-11-20: the stratified units use t with sum_h (n_h - 1) df;
+# v1.0.6-TODO-165 (6), owner decision 2026-11-20: the stratified units use t with sum_h (n_h - 1) df;
 # unstratified units keep the normal reference bit for bit.
 test_that("SPBR jackknife-Wald test and interval use t with sum_h (n_h - 1) degrees of freedom", {
 	f <- spbr_fixture(n = 120L, seed = 9L)
 	expect_identical(f$p$resolve_jackknife_unit("auto"), "permuted_block")
 	lay <- f$p$jackknife_stratified_layout("auto")
 	df <- sum(table(lay$strata) - 1)
-	est <- f$inf$compute_jackknife_estimate(); se <- f$inf$compute_jackknife_std_error()
-	expect_equal(unname(f$inf$compute_jackknife_wald_confidence_interval(alpha = 0.1)),
+	est <- f$inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife()); se <- f$inf$compute_se(procedure = edi_jackknife())
+	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald(se = edi_jackknife())))),
 		est + c(-1, 1) * qt(0.95, df) * se, tolerance = 1e-12)
-	expect_equal(f$inf$compute_jackknife_wald_two_sided_pval(delta = 0.2), 2 * pt(-abs((est - 0.2) / se), df), tolerance = 1e-12)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.2, procedure = edi_wald(se = edi_jackknife()))), 2 * pt(-abs((est - 0.2) / se), df), tolerance = 1e-12)
 	expect_equal(f$p$compute_jackknife_summary("auto")$df, df)
 })
 
@@ -352,17 +352,17 @@ test_that("unstratified jackknife-Wald keeps the normal reference exactly", {
 	des$add_all_subjects_to_experiment(data.frame(x = rnorm(30L))); des$assign_w_to_all_subjects()
 	des$add_all_subject_responses(rnorm(30L))
 	inf <- InferenceAllSimpleAverageDiff$new(des)
-	est <- inf$compute_jackknife_estimate(); se <- inf$compute_jackknife_std_error()
+	est <- inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife()); se <- inf$compute_se(procedure = edi_jackknife())
 	expect_identical(inf$.__enclos_env__$private$compute_jackknife_summary("auto")$df, Inf)
 	z <- stats::qnorm(1 - 0.05 / 2)
-	expect_identical(unname(inf$compute_jackknife_wald_confidence_interval()), c(est - z * se, est + z * se))
-	expect_identical(inf$compute_jackknife_wald_two_sided_pval(), 2 * stats::pnorm(-abs(est / se)))
+	expect_identical(unname(edi_result_strip(inf$compute_ci(procedure = edi_wald(se = edi_jackknife())))), c(est - z * se, est + z * se))
+	expect_identical(edi_result_strip(inf$compute_pval(procedure = edi_wald(se = edi_jackknife()))), 2 * stats::pnorm(-abs(est / se)))
 	# Explicit "block" on a blocking design (unstratified delete-a-group) also stays normal.
 	f <- fixed_blocking_fixture(sizes = c(4L, 4L, 4L, 4L, 4L, 4L))
 	expect_identical(f$p$compute_jackknife_summary("block")$df, Inf)
 })
 
-# v1.0.6-TODO-231 (5), owner decision 2026-11-20.
+# v1.0.6-TODO-165 (5), owner decision 2026-11-20.
 obs_blocks_fixture <- function(n_blocks, per = 12L, seed = 2L) {
 	set.seed(seed)
 	n <- n_blocks * per
@@ -378,13 +378,13 @@ obs_blocks_fixture <- function(n_blocks, per = 12L, seed = 2L) {
 test_that("ObservationalDesignBlocks: fewer than 5 blocks -> one subject within its block; 5 or more -> the block", {
 	few <- obs_blocks_fixture(3L)
 	expect_identical(few$p$resolve_jackknife_unit("auto"), "observation_within_block")
-	expect_length(few$inf$approximate_jackknife_distribution_beta_hat_T(), 36L)
-	expect_true(is.finite(few$inf$compute_jackknife_wald_two_sided_pval()))
+	expect_length(resampled_draws(few$inf$compute_se(procedure = edi_jackknife())), 36L)
+	expect_true(is.finite(few$inf$compute_pval(procedure = edi_wald(se = edi_jackknife()))))
 	expect_equal(few$p$compute_jackknife_summary("auto")$df, 33)
 	# Explicit units still work.
-	expect_length(few$inf$approximate_jackknife_distribution_beta_hat_T(unit = "block"), 3L)
+	expect_length(resampled_draws(few$inf$compute_se(procedure = edi_jackknife(unit = "block"))), 3L)
 	many <- obs_blocks_fixture(6L, per = 4L)
 	expect_identical(many$p$resolve_jackknife_unit("auto"), "block")
-	expect_length(many$inf$approximate_jackknife_distribution_beta_hat_T(), 6L)
-	expect_length(many$inf$approximate_jackknife_distribution_beta_hat_T(unit = "observation_within_block"), 24L)
+	expect_length(resampled_draws(many$inf$compute_se(procedure = edi_jackknife())), 6L)
+	expect_length(resampled_draws(many$inf$compute_se(procedure = edi_jackknife(unit = "observation_within_block"))), 24L)
 })

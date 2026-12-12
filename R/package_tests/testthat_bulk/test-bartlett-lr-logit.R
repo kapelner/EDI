@@ -14,13 +14,13 @@ make_logit_inference <- function(seed = 1, n = 120){
 
 test_that("InferenceIncidLogRegr auto-inherits approx Bartlett support (via InferenceParamBootstrap) and advertises the testing type", {
 	inf <- make_logit_inference(seed = 201)
-	expect_true("lik_ratio_bartlett_approx" %in% inf$get_supported_testing_types())
+	expect_true("lik_ratio_bartlett_approx" %in% edi_test_removed_method(inf, "get_supported_testing_types")())
 })
 
 test_that("B defaults to 99 on the public wrapper methods", {
 	inf <- make_logit_inference(seed = 208)
-	expect_equal(formals(inf$compute_lik_ratio_bartlett_approx_two_sided_pval)$B, 99)
-	expect_equal(formals(inf$compute_lik_ratio_bartlett_approx_confidence_interval)$B, 99)
+	expect_equal(formals(edi_test_removed_method(inf, "compute_lik_ratio_bartlett_approx_two_sided_pval"))$B, 99)
+	expect_equal(formals(edi_test_removed_method(inf, "compute_lik_ratio_bartlett_approx_confidence_interval"))$B, 99)
 })
 
 test_that("Bartlett factor: is finite, positive, and reproducible given a fixed seed and B", {
@@ -77,7 +77,7 @@ test_that("Bartlett p-value matches pchisq(raw LR statistic / factor, df=1) exac
 	spec <- priv$get_likelihood_test_spec()
 
 	inf$set_seed(999)
-	raw_pval <- inf$compute_lik_ratio_two_sided_pval(delta = 0)
+	raw_pval <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio")))
 	expect_true(is.finite(raw_pval))
 	raw_stat <- qchisq(raw_pval, df = 1, lower.tail = FALSE)
 
@@ -87,7 +87,7 @@ test_that("Bartlett p-value matches pchisq(raw LR statistic / factor, df=1) exac
 	expected_bartlett_pval <- pchisq(raw_stat / factor, df = 1, lower.tail = FALSE)
 
 	inf$set_seed(999)
-	bartlett_pval <- inf$compute_lik_ratio_bartlett_approx_two_sided_pval(delta = 0, B = 31)
+	bartlett_pval <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_approx", B = 31)))
 
 	expect_true(is.finite(bartlett_pval))
 	expect_equal(bartlett_pval, expected_bartlett_pval, tolerance = 1e-4)
@@ -96,11 +96,11 @@ test_that("Bartlett p-value matches pchisq(raw LR statistic / factor, df=1) exac
 test_that("Bartlett p-value is reproducible for the same (delta, B, seed) and differs when B changes", {
 	inf <- make_logit_inference(seed = 210)
 	inf$set_seed(654)
-	pval_B60_a <- inf$compute_lik_ratio_bartlett_approx_two_sided_pval(delta = 0, B = 31)
+	pval_B60_a <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_approx", B = 31)))
 	inf$set_seed(654)
-	pval_B60_b <- inf$compute_lik_ratio_bartlett_approx_two_sided_pval(delta = 0, B = 31)
+	pval_B60_b <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_approx", B = 31)))
 	inf$set_seed(654)
-	pval_B120 <- inf$compute_lik_ratio_bartlett_approx_two_sided_pval(delta = 0, B = 51)
+	pval_B120 <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_approx", B = 51)))
 
 	expect_true(is.finite(pval_B60_a) && is.finite(pval_B60_b) && is.finite(pval_B120))
 	expect_equal(pval_B60_a, pval_B60_b, tolerance = 0)
@@ -110,9 +110,9 @@ test_that("Bartlett p-value is reproducible for the same (delta, B, seed) and di
 test_that("Bartlett p-value differs from the raw LR p-value whenever the factor is not 1", {
 	inf <- make_logit_inference(seed = 205)
 	inf$set_seed(555)
-	raw_pval <- inf$compute_lik_ratio_two_sided_pval(delta = 0)
+	raw_pval <- inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio"))
 	inf$set_seed(555)
-	bartlett_pval <- inf$compute_lik_ratio_bartlett_approx_two_sided_pval(delta = 0)
+	bartlett_pval <- inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_approx"))
 
 	expect_true(is.finite(raw_pval))
 	expect_true(is.finite(bartlett_pval))
@@ -123,7 +123,7 @@ test_that("Bartlett confidence interval is finite, ordered, and brackets the est
 	inf <- make_logit_inference(seed = 206)
 	inf$set_seed(333)
 	est <- inf$compute_estimate()
-	ci <- inf$compute_lik_ratio_bartlett_approx_confidence_interval(alpha = 0.2)
+	ci <- inf$compute_ci(alpha = 0.2, procedure = edi_asymp(test = "lik_ratio_bartlett_approx"))
 
 	expect_length(ci, 2)
 	expect_true(all(is.finite(ci)))
@@ -134,7 +134,7 @@ test_that("Bartlett confidence interval honors an explicit B and stays finite/or
 	inf <- make_logit_inference(seed = 211)
 	inf$set_seed(1357)
 	est <- inf$compute_estimate()
-	ci <- inf$compute_lik_ratio_bartlett_approx_confidence_interval(alpha = 0.2, B = 21)
+	ci <- inf$compute_ci(alpha = 0.2, procedure = edi_asymp(test = "lik_ratio_bartlett_approx", B = 21))
 
 	expect_length(ci, 2)
 	expect_true(all(is.finite(ci)))
@@ -143,23 +143,22 @@ test_that("Bartlett confidence interval honors an explicit B and stays finite/or
 
 test_that("Bartlett confidence interval via configured testing_type dispatch matches the direct wrapper", {
 	inf <- make_logit_inference(seed = 207)
-	inf$set_testing_type("lik_ratio_bartlett_approx")
 	inf$set_seed(444)
-	ci_dispatch <- inf$compute_asymp_confidence_interval(alpha = 0.2)
+	ci_dispatch <- edi_result_strip(inf$compute_ci(alpha = 0.2, procedure = edi_asymp(test = "lik_ratio_bartlett_approx")))
 	inf$set_seed(444)
-	ci_direct <- inf$compute_lik_ratio_bartlett_approx_confidence_interval(alpha = 0.2)
+	ci_direct <- edi_result_strip(inf$compute_ci(alpha = 0.2, procedure = edi_asymp(test = "lik_ratio_bartlett_approx")))
 
 	expect_equal(ci_dispatch, ci_direct, tolerance = 1e-6)
 })
 
 test_that("The seed is inherited from the inference object's own set_seed(), with no separate seed argument", {
 	inf <- make_logit_inference(seed = 212)
-	expect_false("seed" %in% names(formals(inf$compute_lik_ratio_bartlett_approx_two_sided_pval)))
-	expect_false("seed" %in% names(formals(inf$compute_lik_ratio_bartlett_approx_confidence_interval)))
+	expect_false("seed" %in% names(formals(edi_test_removed_method(inf, "compute_lik_ratio_bartlett_approx_two_sided_pval"))))
+	expect_false("seed" %in% names(formals(edi_test_removed_method(inf, "compute_lik_ratio_bartlett_approx_confidence_interval"))))
 
 	inf$set_seed(2468)
-	pval_a <- inf$compute_lik_ratio_bartlett_approx_two_sided_pval(delta = 0, B = 15)
+	pval_a <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_approx", B = 15)))
 	inf$set_seed(2468)
-	pval_b <- inf$compute_lik_ratio_bartlett_approx_two_sided_pval(delta = 0, B = 15)
+	pval_b <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_approx", B = 15)))
 	expect_equal(pval_a, pval_b, tolerance = 0)
 })

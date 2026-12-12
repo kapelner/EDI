@@ -55,6 +55,11 @@ A list with components \code{b, params} (the fitted coefficients \eqn{\hat\beta}
   \code{hessian} (the negative of that same matrix), \code{neg_loglik}/\code{neg_ll}
   (two aliases for the negative log-likelihood), \code{loglik} (\code{-neg_ll}, or
   \code{NA} if non-finite), \code{converged}, and \code{num_iter}.
+  The list ends with \code{sandwich_parts}, the pieces the robust
+  sandwich engine (\code{hc_meat_cpp}) takes at \eqn{\hat\beta}: \code{X} (as
+  fitted), \code{param_idx}, \code{mu}, \code{variance}, \code{working_weights},
+  \code{resid_working}, \code{resid_whitened}, \code{Xw}, \code{scores}
+  (per-unit \eqn{x_i (y_i - \mu_i) \mu'_i / V(\mu_i)}), \code{XtWX} and \code{bread}.
 }
 \description{
 Fits the same probit model as \code{\link{fast_probit_regression_cpp}} (see that

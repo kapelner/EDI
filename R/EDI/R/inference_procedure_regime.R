@@ -1,6 +1,6 @@
 # Per-procedure validity regime (v1.0.5 TODO-192).
 #
-# Which regime a `run_all_inference()` sentinel label belongs to: "asymptotic"
+# Which regime a procedure kind belongs to: "asymptotic"
 # (valid as n grows; small-sample excess is expected behavior) or "finite_sample"
 # (valid at every n by construction). The regime is a property of the procedure,
 # not of the inference class. Consumed by the calibration gate
@@ -11,7 +11,11 @@
 # effects beyond defining these objects. The calibration publish job runs without
 # EDI installed and sys.source()s this file from the checkout.
 # inference_suite.R checks at load time that this table and the sentinel tables
-# list exactly the same labels.
+# list exactly the same labels. Since DECISION-v1.1.0-TODO-299y the suite's results
+# carry no sentinel label: these keys are procedure kinds, which the suite derives
+# from each request's spec (family plus the arguments that tell kinds of one family
+# apart, run_all_inference_spec_label()), and the calibration study keeps using them
+# as its procedure vocabulary.
 
 #' @keywords internal
 #' @noRd
@@ -51,17 +55,18 @@ EDI_INFERENCE_PROCEDURE_REGIME = c(
 	rand_bootstrap            = "asymptotic"
 )
 
-#' Procedure labels that are a typed variant of a sentinel, not a sentinel
-#' themselves: label -> the sentinel it is a variant of. They take that
-#' sentinel's regime and its convergence-registry entries (every layer). Used
-#' by the calibration study (R/package_tests/calibration/, its
-#' CAL_EXTRA_PVAL_PROCEDURES), which records such a variant under its own
-#' label. Kept apart from EDI_INFERENCE_PROCEDURE_REGIME because that table
-#' must list exactly the run_all_inference() sentinels (inference_suite.R).
-#'   rand_score: compute_rand_two_sided_pval(type = "score") of the KK CLMM
-#'     classes (v1.1.0-TODO-267, DECISION-v1.1.0-TODO-267 (a); calibration
-#'     study v1.1.0-TODO-269). A randomization test with another statistic,
-#'     so exact under the sharp null like `rand`.
+# Procedure labels that are a typed variant of a sentinel, not a sentinel
+# themselves: label -> the sentinel it is a variant of. They take that
+# sentinel's regime and its convergence-registry entries (every layer). Used
+# by the calibration study (R/package_tests/calibration/, its
+# CAL_EXTRA_PVAL_PROCEDURES), which records such a variant under its own
+# label. Kept apart from EDI_INFERENCE_PROCEDURE_REGIME because that table
+# must list exactly the run_all_inference() sentinels (inference_suite.R).
+#   rand_score: compute_rand_two_sided_pval(type = "score") of the KK CLMM
+#     classes (v1.1.0-TODO-267, DECISION-v1.1.0-TODO-267 (a); calibration
+#     study v1.1.0-TODO-269). A randomization test with another statistic,
+#     so exact under the sharp null like `rand`.
+#
 #'
 #' @keywords internal
 #' @noRd
@@ -162,7 +167,7 @@ EDI_CONVERGENCE_PROCEDURE_DEFAULTS = {
 		r("param_boot_direct", 1, 1, "literature", paste("Basic (reflected-quantile) interval, inference_ext_param_bootstrap_estimate.R; percentile-type two-sided error O(n^-1): Hall (1992) ch. 3;", bias_ref), "Hall1992"),
 		r("bootstrap", 1, 1, "literature", paste("Equal-tailed percentile, BC, BCa and percentile-t intervals all have two-sided coverage error O(n^-1): Hall (1992) ch. 3. BCa (the default type, globals.R get_bootstrap_dispatch_policy) improves only the one-sided error, O(n^-1) vs O(n^-1/2); it falls back to percentile and several classes are pinned to percentile;", bias_ref), "Hall1992"),
 		r("bayes_boot", 1, 1, "literature", paste("Bayesian-bootstrap percentile interval, same order as the percentile bootstrap: Rubin (1981); Lo (1987);", bias_ref), "Rubin1981, Lo1987"),
-		r("rand_bootstrap", 1, 1, "assumed_default", paste("Resamples the data (TODO-192 regime note); no derivation of its order was found, bootstrap-type O(n^-1) assumed;", bias_ref), "Hall1992, Kallus2018")
+		r("rand_bootstrap", 1, 1, "assumed_default", paste("Resamples the data; no derivation of its order was found, bootstrap-type O(n^-1) assumed;", bias_ref), "Hall1992, Kallus2018")
 	)
 }
 
@@ -383,16 +388,17 @@ inference_convergence_validate = function(defaults = EDI_CONVERGENCE_PROCEDURE_D
 	prob
 }
 
-#' Resolves the convergence expectation of design x class x procedure triples
-#' (recycled to a common length). `design` is a design class name or the
-#' calibration study's label ("DesignFixedBernoulli@prob_T=0.2"). Returns one
-#' row per triple: the TODO-192 `regime`, `size_order`, `bias_order`, `n_eff`,
-#' `regularity`, `basis` / `reference` (of the size order), `bias_basis` /
-#' `bias_reference`, the matching `reference_key` / `bias_reference_key` (comma-separated
-#' REFERENCES.md citation keys), and `<field>_layer` = the layer that supplied each field.
-#' An unregistered procedure stops with an error. A variant label
-#' (EDI_INFERENCE_PROCEDURE_VARIANTS) is resolved as its sentinel in every
-#' layer; the returned `procedure` column keeps the label as given.
+# Resolves the convergence expectation of design x class x procedure triples
+# (recycled to a common length). `design` is a design class name or the
+# calibration study's label ("DesignFixedBernoulli@prob_T=0.2"). Returns one
+# row per triple: the TODO-192 `regime`, `size_order`, `bias_order`, `n_eff`,
+# `regularity`, `basis` / `reference` (of the size order), `bias_basis` /
+# `bias_reference`, the matching `reference_key` / `bias_reference_key` (comma-separated
+# REFERENCES.md citation keys), and `<field>_layer` = the layer that supplied each field.
+# An unregistered procedure stops with an error. A variant label
+# (EDI_INFERENCE_PROCEDURE_VARIANTS) is resolved as its sentinel in every
+# layer; the returned `procedure` column keeps the label as given.
+#
 #'
 #' @keywords internal
 #' @noRd

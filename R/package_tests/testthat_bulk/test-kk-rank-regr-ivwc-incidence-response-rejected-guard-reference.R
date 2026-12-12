@@ -1,10 +1,9 @@
 library(testthat)
 library(EDI)
 
-# InferenceAbstractKKRankRegrIVWC's initialize() (inference_survival_KK_rank_regr_ivwc_abstract.R)
-# rejects construction on an incidence-response design before even reaching the survival-response-
-# type assertion: "Rank-based regression is not recommended for incidence data; clogit and compound
-# mean diff is recommended." A codebase-wide grep confirmed this exact message had zero test
+# InferenceSurvivalKKRankRegrIVWC refuses an incidence-response design. Since 2026-12-04 the
+# registry's response-type gate in Inference$initialize() does it (the class used to carry its own
+# "Rank-based regression is not recommended for incidence data" check before that). A codebase-wide grep confirmed this exact message had zero test
 # references anywhere -- distinct from the already-closed sibling guards on this same abstract class
 # (the "Package 'aftgee' is required" guard, and "Testing non-zero delta is not yet implemented",
 # closed in test-kk-rank-regr-ivwc-nonzero-delta-not-implemented-guard-reference.R). Exercised via
@@ -20,7 +19,8 @@ test_that("constructing on an incidence-response design is rejected with the doc
 
 	expect_error(
 		InferenceSurvivalKKRankRegrIVWC$new(des, verbose = FALSE),
-		"Rank-based regression is not recommended for incidence data; clogit and compound mean diff is recommended.",
-		fixed = TRUE
+		"does not support response type 'incidence'",
+		fixed = TRUE,
+		class = "edi_inference_design_incompatible"
 	)
 })

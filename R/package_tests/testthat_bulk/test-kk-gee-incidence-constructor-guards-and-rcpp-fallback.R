@@ -3,7 +3,7 @@ library(EDI)
 
 # docs-claims audit, finding docs-claims-d334f1c8f (InferenceIncidKKGEE): initialize validates the
 # matched/reservoir design and the incidence response; use_rcpp = TRUE (the default) uses the Rcpp
-# GEE solver and falls back to geepack::geeglm when that solver fails.
+# GEE solver, and (since v1.1.0-TODO-302) does not fall back to geepack::geeglm when that solver fails.
 
 make_kk_gee_design <- function(seed, n = 40L) {
 	set.seed(seed)
@@ -26,7 +26,7 @@ test_that("InferenceIncidKKGEE initialize rejects a non-KK design and a non-inci
 	expect_error(InferenceIncidKKGEE$new(kk_cont), "does not support response type 'continuous'")
 })
 
-test_that("InferenceIncidKKGEE defaults to use_rcpp = TRUE and falls back to geepack::geeglm when the Rcpp solver fails", {
+test_that("InferenceIncidKKGEE defaults to use_rcpp = TRUE and returns NA without geepack when the Rcpp solver fails", {
 	skip_if_not_installed("geepack")
 	des <- make_kk_gee_design(21L)
 	inf_default <- InferenceIncidKKGEE$new(des, verbose = FALSE)
@@ -47,8 +47,12 @@ test_that("InferenceIncidKKGEE defaults to use_rcpp = TRUE and falls back to gee
 		gee_pairs_singletons_cpp = function(...) { calls <<- calls + 1L; list(converged = FALSE, beta = NA_real_) },
 		.package = "EDI"
 	)
+	# v1.1.0-TODO-302 (DECISION-v1.1.0-TODO-302): no geepack fallback; a failed C++ fit is NA.
+	n_geeglm <- 0L
+	local_mocked_bindings(geeglm = function(...) { n_geeglm <<- n_geeglm + 1L; stop("geeglm must not be called") }, .package = "geepack")
 	inf_fb <- InferenceIncidKKGEE$new(des, verbose = FALSE)
-	est_fb <- inf_fb$compute_estimate()
+	est_fb <- suppressWarnings(inf_fb$compute_estimate())
 	expect_gt(calls, 0L)
-	expect_equal(est_fb, est_geepack, tolerance = 1e-8)
+	expect_identical(n_geeglm, 0L)
+	expect_true(is.na(est_fb))
 })

@@ -1,10 +1,10 @@
-# v1.0.6-TODO-195 (1) / (3): the KK hurdle-Poisson classes fit the count part of a
+# v1.0.6-TODO-140 (1) / (3): the KK hurdle-Poisson classes fit the count part of a
 # hurdle model (a zero-truncated Poisson GLMM on the matched rows with a positive
 # count; OneLik adds a plain Poisson likelihood on the reservoir). They had none of
 # the zero-augmented guards: when every positive matched row was treated the
 # estimate was an arbitrary -0.43 (SE 0.31), when every treated positive count was
 # 1 it was -14 (SE 335), and aliased count covariates were kept. Now the count
-# rows get the same guards as InferenceCountHurdlePoisson (v1.0.6-TODO-186 and
+# rows get the same guards as InferenceCountHurdlePoisson (v1.0.6-TODO-132 and
 # -195 (2) / (3)): see kk_hurdle_count_guard().
 
 kk_hurdle_guard_design = function(y_fun, n = 40L, seed = 2L, x = NULL) {
@@ -72,7 +72,7 @@ test_that("a treated arm whose positive counts are all 1 gives NA with a recorde
 		# permuted assignments mix the 1s into both arms: replicates are finite and
 		# respond to the assignment (no warm-start constant)
 		set.seed(5)
-		distr = suppressWarnings(inf$approximate_randomization_distribution_beta_hat_T(r = 12, show_progress = FALSE))
+		distr = suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 12, statistic = "estimate"), control = edi_control(show_progress = FALSE))))
 		expect_gt(sum(is.finite(distr)), 8L)
 		expect_gt(sd(distr[is.finite(distr)]), 0.05)
 	}
@@ -85,7 +85,7 @@ test_that("when every positive count is 1 every randomization replicate is NA to
 		inf = get(cls)$new(des, verbose = FALSE)
 		expect_true(is.na(suppressWarnings(inf$compute_estimate(), classes = "edi_hurdle_count_mle_not_finite_warning")))
 		set.seed(5)
-		distr = suppressWarnings(inf$approximate_randomization_distribution_beta_hat_T(r = 8, show_progress = FALSE))
+		distr = suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 8, statistic = "estimate"), control = edi_control(show_progress = FALSE))))
 		expect_true(all(is.na(distr)), info = cls)
 	}
 })

@@ -131,7 +131,7 @@ below, compared with that output on the same platform:
   reference is exact today. Those TODOs say so explicitly; the release rule
   does not demand it.
 - **Cross-platform vs cross-release.** The cross-platform "tolerance" level
-  (CI's `REPRO_FLOAT_TOL`, 1e-8 until TODO-4's first run sets it) compares
+  (CI's `REPRO_FLOAT_TOL`, 1e-12 since TODO-4's first run, 2026-11-15) compares
   different machines and is looser. The table above compares the same
   machine across versions and is tighter.
 
@@ -191,7 +191,7 @@ noted, and pass on all CI platform legs.
       tolerance-equal ones;
     - a test that the static check fails on each planted violation,
       including a floating-point `parallel for` reduction.
-  - Status 2026-11-15: static check scripts/check_thread_determinism.py (+ allowlist, 32-case self-test) wired into scripts/pre-push; 0 hits on src. Same-binary test test-same-binary-determinism-registry.R (102 cases, 1 vs rerun vs 4 cores) in the nightly repro filter. OPEN, known failures: (a) InferenceBaiAdjustedTKK14/KK21 last-bit nondeterminism from Eigen::Map mean()/sum() alignment peeling (mean_cpp, _helper_functions.cpp:65) — any Eigen reduction on R memory, not thread-related; (b) InferenceIncidBinomialIdentityRiskDiff, InferenceIncidKKCondLogitGLMMOneLik, InferenceOrdinalGCompMeanDiff rand p differs at 4 cores, likely solver warm starts carried across replicates. Tracked as release_v1_0_7.md TODO-27 (a) and TODO-35 (b), cited on SAME_BINARY_KNOWN_FAILURES (2026-11-16).
+  - Status 2026-11-15: static check scripts/check_thread_determinism.py (+ allowlist, 32-case self-test) wired into scripts/pre-push; 0 hits on src. Same-binary test test-same-binary-determinism-registry.R (102 cases, 1 vs rerun vs 4 cores) in the nightly repro filter. OPEN, known failures: (a) InferenceBaiAdjustedTKK14/KK21 last-bit nondeterminism from Eigen::Map mean()/sum() alignment peeling (mean_cpp, _helper_functions.cpp:65) — any Eigen reduction on R memory, not thread-related; (b) InferenceIncidBinomialIdentityRiskDiff, InferenceIncidKKCondLogitGLMMOneLik, InferenceOrdinalGCompMeanDiff rand p differs at 4 cores, likely solver warm starts carried across replicates. Tracked as v1.0.7-TODO-27 (a) and v1.0.6-TODO-7 (b; fixed 2026-11-19, removed from SAME_BINARY_KNOWN_FAILURES), cited on SAME_BINARY_KNOWN_FAILURES (2026-11-16).
 - [x] TODO-3: **Tie tolerance in randomization p-value counting.**
   Verify first, then fix.
   - `inference_all_abstract_rand.R:334,712` counts `t0s >= t` and
@@ -303,7 +303,7 @@ noted, and pass on all CI platform legs.
         (`needs: R-CMD-check`, `!cancelled()`). It runs
         `.github/scripts/compare_repro_digests.R`, which fails on any digest
         mismatch, on any float spread above `REPRO_FLOAT_TOL` (provisional
-        1e-8), or when fewer than `REPRO_EXPECTED_LEGS` (8) legs report. It
+        1e-8 when written; 1e-12 since 2026-11-15), or when fewer than `REPRO_EXPECTED_LEGS` (8) legs report. It
         writes a leg × class table to the job summary. Verified locally on
         matching and perturbed inputs.
       - [x] The `paths:` filter now includes `R/EDI/tests/**` and the

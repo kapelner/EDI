@@ -264,8 +264,9 @@ conv_main <- function(args) {
 		plan$rep_from <- 1L
 		class_prog <- cal_class_progress(cal_unit_progress(plan, tests))
 	}
-	tests <- tests[tests$stage == "screen", ]
-	est <- if (is.null(est)) NULL else est[est$stage == "screen", ]
+	# The real-data null cells (v1.1.0-TODO-271) run at one n each, their dataset's: no convergence to fit.
+	tests <- tests[tests$stage == "screen" & tests$effect_label != "real_null", ]
+	est <- if (is.null(est)) NULL else est[est$stage == "screen" & est$effect_label != "real_null", ]
 
 	# Point table: one row per cell x metric x effect x n.
 	cellc <- c("response_type", "design", "prob_T", "inf_class", "formula", "inf_procedure")

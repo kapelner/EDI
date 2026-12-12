@@ -33,12 +33,13 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 		#'   \eqn{mu(1-mu)} is bounded away from zero. Must be in \code{[0, 0.5)}.
 		#'   Default \code{.Machine$double.eps} (essentially no clamping).
 		#' @param smart_cold_start_default Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, prob_clip_eps = .Machine$double.eps, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "incidence")
 				assertFormula(model_formula, null.ok = TRUE)
-				assertNumber(prob_clip_eps, lower = 0, upper = 0.5)
-				if (prob_clip_eps >= 0.5) stop("prob_clip_eps must be in [0, 0.5): at 0.5 every fitted probability is clipped to 0.5.", call. = FALSE)
+				if (!checkmate::testNumber(prob_clip_eps, lower = 0) || prob_clip_eps >= 0.5) {
+					stop("prob_clip_eps must be in [0, 0.5): at 0.5 every fitted probability is clipped to 0.5.", call. = FALSE)
+				}
 			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
@@ -46,21 +47,18 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 			}
 			private$prob_clip_eps = prob_clip_eps
 		},
-		#' @description Uses the shared nonparametric bootstrap distribution contract; see
-		#'   \code{\link[EDI:InferenceNonParamBootstrap]{InferenceNonParamBootstrap}}.
-		#' @param B  					Number of bootstrap samples.
-		#' @param show_progress Whether to show a progress bar.
-		#' @param debug         Whether to return diagnostics.
-		#' @param bootstrap_type Optional resampling scheme.
-		#' @return A numeric vector of bootstrap estimates.
-		approximate_bootstrap_distribution_beta_hat_T = function(B = 501, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL){
-			super$approximate_bootstrap_distribution_beta_hat_T(B, show_progress, debug, bootstrap_type)
-		},
 		#' @description Computes the g-computation treatment-effect estimate.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @return The standardized (g-computation) risk difference, a numeric scalar in \eqn{[-1, 1]},
+		#'   or \code{NA_real_} when it cannot be estimated (the reason is reported with a warning).
+		#'   The value is cached on the object for the other inference methods.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
-			private$get_effect_estimate()
+			# v1.0.7-TODO-235: an NA estimate says why, on every call.
+			edi_estimate_na_explained(self, private, private$get_effect_estimate(),
+				reason = private$cached_values$estimate_na_reason)
 		},
 		get_standard_error = function(){
 			private$shared(estimate_only = FALSE)
@@ -75,6 +73,19 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 			}
 			as.numeric(se)[1L]
 		},
+		#' @description Recomputes the g-computation standardized effect under
+		#'   subject/block-level bootstrap weights (expanded to row level via
+		#'   \code{private$expand_subject_or_block_weights_to_row_weights()}). The
+		#'   outcome logistic model is refit with the row weights, the weighted
+		#'   standardized treated and all-control risks are formed over the
+		#'   covariate distribution, and the risk difference or risk ratio (per
+		#'   the class) is returned. Unless \code{estimate_only} is \code{TRUE}, a
+		#'   delta-method standard error through the weighted HC0 sandwich
+		#'   covariance is cached for the studentized Bayesian-bootstrap variants.
+		#'   If the weighted fit is unusable the estimate is \code{NA}.
+		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
+		#' @param estimate_only If \code{TRUE}, skip the standard-error computation.
+		#' @return The weighted standardized risk difference or risk ratio, or \code{NA_real_}.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			effects = private$weighted_gcomp_effects_from_row_weights(row_weights)
@@ -89,7 +100,7 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 				inference_ready = FALSE
 			)
 			private$cached_values$beta_hat_T = if (identical(private$get_estimand_type(), "RD")) effects$rd else effects$rr
-			# v1.0.6-TODO-134: the Bayesian-bootstrap studentized path reads this draw's
+			# v1.0.6-TODO-88: the Bayesian-bootstrap studentized path reads this draw's
 			# SE (last_weighted_refit$s_beta_hat_T), which was never set. Delta-method SE
 			# through the weighted HC0 sandwich; at unit weights it equals the unweighted SE.
 			private$cached_values$s_beta_hat_T = NA_real_
@@ -106,138 +117,162 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 				}
 			}
 			private$cached_values$beta_hat_T
-		},
-		#' @description Computes a 1 - \code{alpha} confidence interval.
-		#' @param alpha The confidence level in the computed confidence interval is 1 - \code{alpha}.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_warn_cluster_independence_once(self, private, "wald")
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared(estimate_only = FALSE)
-			private$compute_effect_confidence_interval(alpha)
-		},
-		#' @description Uses the shared asymptotic two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param delta The null treatment effect. Defaults to 0 for RD and 1 for RR.
-		compute_asymp_two_sided_pval = function(delta = NULL){
-			edi_warn_cluster_independence_once(self, private, "wald")
-			private$shared(estimate_only = FALSE)
-			private$compute_effect_pvalue(delta)
-		},
-		#' @description Computes a Wald two-sided p-value for the treatment effect.
-		#' @param delta The null treatment effect. Defaults to 0 for RD and 1 for RR.
-		compute_wald_two_sided_pval = function(delta = NULL){
-			edi_warn_cluster_independence_once(self, private, "wald")
-			private$shared(estimate_only = FALSE)
-			private$compute_effect_pvalue(delta)
-		},
-		#' @description Uses the shared Wald confidence-interval contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param alpha The confidence level in the computed confidence interval is 1 - \code{alpha}.
-		compute_wald_confidence_interval = function(alpha = 0.05){
-			edi_warn_cluster_independence_once(self, private, "wald")
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared(estimate_only = FALSE)
-			private$compute_effect_confidence_interval(alpha)
-		},
-		#' @description Computes a bootstrap confidence interval for the treatment effect.
-		#' @param alpha Significance level. Default 0.05.
-		#' @param B Number of bootstrap samples.
-		#' @param type Bootstrap CI type. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
-		#' @param na.rm Whether to remove non-finite bootstrap replicates.
-		#' @param min_number_usable_samples Minimum number of finite bootstrap samples required.
-		compute_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L){
-			type_resolved = tolower(type %||% "percentile")
-			if (identical(private$get_estimand_type(), "RR") && identical(type_resolved, "basic")) {
-				return(private$compute_rr_bootstrap_basic_confidence_interval(alpha = alpha, B = B, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples))
-			}
-			super$compute_bootstrap_confidence_interval(alpha = alpha, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples)
-		},
-		#' @description Computes a bootstrap two-sided p-value for the treatment effect.
-		#' @param delta The null treatment effect. Defaults to 0 for RD and 1 for RR.
-		#' @param B Number of bootstrap samples.
-		#' @param type Bootstrap p-value type. See \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.
-		#' @param na.rm Whether to remove non-finite bootstrap replicates. Default
-		#'   \code{FALSE}: any non-finite replicate makes the p-value \code{NA}, with a
-		#'   once-per-object warning of class \code{edi_bootstrap_nonfinite_na_warning}.
-		#' @param min_number_usable_samples Minimum number of finite bootstrap samples required.
-		#' @param min_fraction_usable_samples Minimum fraction of the \code{B} replicates that must be
-		#'   finite when \code{na.rm = TRUE}. Default 0.95. See
-		#'   \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.
-		compute_bootstrap_two_sided_pval = function(delta = NULL, B = 501, type = "symmetric", na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95){
-			if (is.null(delta)){
-				delta = private$default_null_value()
-			}
-			super$compute_bootstrap_two_sided_pval(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, min_fraction_usable_samples = min_fraction_usable_samples)
-		},
-		#' @description Computes a Bayesian-bootstrap two-sided p-value for the treatment effect.
-		#' @param delta The null treatment effect. Defaults to 0 for RD and 1 for RR.
-		#' @param B Number of Bayesian-bootstrap samples.
-		#' @param type Bayesian-bootstrap p-value type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.
-		#' @param na.rm Whether to remove non-finite bootstrap replicates. Default
-		#'   \code{FALSE}: any non-finite replicate makes the p-value \code{NA}, with a
-		#'   once-per-object warning of class \code{edi_bootstrap_nonfinite_na_warning}.
-		#' @param show_progress Whether to show a progress bar.
-		#' @param min_number_usable_samples Minimum number of finite bootstrap samples required.
-		#' @param weighting_unit_type Optional Bayesian-bootstrap weighting-unit scheme. See
-		#'   \code{InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T}.
-		#' @param min_fraction_usable_samples Minimum fraction of the \code{B} replicates that must be
-		#'   finite when \code{na.rm = TRUE}. Default 0.95. See
-		#'   \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.
-		compute_bayesian_bootstrap_two_sided_pval = function(delta = NULL, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
-			if (is.null(delta)){
-				delta = private$default_null_value()
-			}
-			super$compute_bayesian_bootstrap_two_sided_pval(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type, min_fraction_usable_samples = min_fraction_usable_samples)
-		},
-		#' @description Computes a Bayesian-bootstrap confidence interval for the treatment effect.
-		#' @param alpha Significance level. Default 0.05.
-		#' @param B Number of Bayesian-bootstrap samples.
-		#' @param type Bayesian-bootstrap CI type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval}.
-		#' @param na.rm Whether to remove non-finite bootstrap replicates.
-		#' @param show_progress Whether to show a progress bar.
-		#' @param min_number_usable_samples Minimum number of finite bootstrap samples required.
-		#' @param weighting_unit_type Optional Bayesian-bootstrap weighting-unit scheme. See
-		#'   \code{InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T}.
-		compute_bayesian_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL){
-			type_resolved = tolower(type %||% "percentile")
-			# v1.0.6-TODO-168 (a): symmetric studentized interval on log(RR) (RR classes only).
-			if (identical(private$get_estimand_type(), "RR") && identical(type_resolved, "symmetric-percentile-t")) {
-				return(edi_rr_bayesian_bootstrap_symmetric_studentized_ci(self, private, alpha = alpha, B = B, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type))
-			}
-			if (identical(private$get_estimand_type(), "RR") && type_resolved %in% c("basic", "wald")) {
-				return(private$compute_rr_bayesian_bootstrap_log_confidence_interval(alpha = alpha, B = B, type = type_resolved, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type))
-			}
-			super$compute_bayesian_bootstrap_confidence_interval(alpha = alpha, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type)
-		},
-		#' @description Computes a jackknife-Wald two-sided p-value for the treatment effect.
-		#' @param delta The null treatment effect. Defaults to 0 for RD and 1 for RR.
-		#' @param unit Deletion unit. Default \code{"auto"}.
-		compute_jackknife_wald_two_sided_pval = function(delta = NULL, unit = "auto"){
-			if (is.null(delta)){
-				delta = private$default_null_value()
-			}
-			if (identical(private$get_estimand_type(), "RR")) {
-				return(private$compute_rr_jackknife_wald_two_sided_pval(delta = delta, unit = unit))
-			}
-			super$compute_jackknife_wald_two_sided_pval(delta = delta, unit = unit)
-		},
-		#' @description Computes a jackknife-Wald confidence interval for the treatment effect.
-		#' @param alpha Significance level. Default \code{0.05}.
-		#' @param unit Deletion unit. Default \code{"auto"}.
-		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
-			if (identical(private$get_estimand_type(), "RR")) {
-				return(private$compute_rr_jackknife_wald_confidence_interval(alpha = alpha, unit = unit))
-			}
-			super$compute_jackknife_wald_confidence_interval(alpha = alpha, unit = unit)
 		}
 	),
 	# default_null_value() and the compute_rr_*() risk-ratio methods: gcomp_incid_rr_private_methods
-	# (helper_gcomp.R), shared by the KK and non-KK classes (v1.0.6-TODO-193).
+	# (helper_gcomp.R), shared by the KK and non-KK classes (v1.0.7-TODO-54).
 	private = c(gcomp_incid_rr_private_methods, list(
+		# @description Uses the shared nonparametric bootstrap distribution contract; see
+		#   \code{\link[EDI:InferenceNonParamBootstrap]{InferenceNonParamBootstrap}}.
+		# @param B  					Number of bootstrap samples.
+		# @param show_progress Whether to show a progress bar.
+		# @param debug         Whether to return diagnostics.
+		# @param bootstrap_type Optional resampling scheme.
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples: \code{FALSE}
+		#   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
+		#   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
+		# @return A numeric vector of bootstrap estimates.
+		approximate_bootstrap_distribution_beta_hat_T_private = function(B = 501, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE){
+			edi_estimate_type_gate(self, private, "other", "approximate_bootstrap_distribution_beta_hat_T")
+			super$approximate_bootstrap_distribution_beta_hat_T_private(B, show_progress, debug, bootstrap_type,
+				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)))
+		},
+		# @description Computes a 1 - \code{alpha} confidence interval.
+		# @param alpha The confidence level in the computed confidence interval is 1 - \code{alpha}.
+		# @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
+		#   \alpha} Wald confidence interval for the standardized risk difference (not clamped to
+		#   \eqn{[-1, 1]}). The bounds are \code{NA} when the standard error cannot be computed.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_warn_cluster_independence_once(self, private, "wald")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$shared(estimate_only = FALSE)
+			private$compute_effect_confidence_interval(alpha)
+		},
+		# @description Uses the shared asymptotic two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param delta The null treatment effect. Defaults to 0 for RD and 1 for RR.
+		# @return A numeric scalar two-sided Wald p-value in \eqn{[0, 1]} for the null hypothesis that
+		#   the standardized risk difference equals \code{delta} (default 0), or \code{NA_real_} when
+		#   it cannot be computed.
+		compute_asymp_two_sided_pval_private = function(delta = NULL){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			edi_warn_cluster_independence_once(self, private, "wald")
+			private$shared(estimate_only = FALSE)
+			private$compute_effect_pvalue(delta)
+		},
+		# @description Computes a Wald two-sided p-value for the treatment effect.
+		# @param delta The null treatment effect. Defaults to 0 for RD and 1 for RR.
+		# @return A numeric scalar two-sided Wald p-value in \eqn{[0, 1]} for the null hypothesis that
+		#   the standardized risk difference equals \code{delta} (default 0), or \code{NA_real_} when
+		#   it cannot be computed.
+		compute_wald_two_sided_pval_private = function(delta = NULL){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
+			edi_warn_cluster_independence_once(self, private, "wald")
+			private$shared(estimate_only = FALSE)
+			private$compute_effect_pvalue(delta)
+		},
+		# @description Uses the shared Wald confidence-interval contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param alpha The confidence level in the computed confidence interval is 1 - \code{alpha}.
+		# @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
+		#   \alpha} Wald confidence interval for the standardized risk difference (not clamped to
+		#   \eqn{[-1, 1]}). The bounds are \code{NA} when the standard error cannot be computed.
+		compute_wald_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
+			edi_warn_cluster_independence_once(self, private, "wald")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$shared(estimate_only = FALSE)
+			private$compute_effect_confidence_interval(alpha)
+		},
+		# @description Computes a bootstrap confidence interval for the treatment effect.
+		# @param alpha Significance level. Default 0.05.
+		# @param B Number of bootstrap samples.
+		# @param type Bootstrap CI type. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
+		# @param na.rm Whether to remove non-finite bootstrap replicates.
+		# @param min_number_usable_samples Minimum number of finite bootstrap samples required.
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples: \code{FALSE}
+		#   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
+		#   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
+		compute_bootstrap_confidence_interval_private = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE){
+			edi_estimate_type_gate(self, private, "other", "compute_bootstrap_confidence_interval")
+			gcomp_incid_bootstrap_confidence_interval(private, super$compute_bootstrap_confidence_interval_private,
+				alpha, B, type, na.rm, show_progress, min_number_usable_samples,
+				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)))
+		},
+		# @description Computes a bootstrap two-sided p-value for the treatment effect.
+		# @param delta The null treatment effect. Defaults to 0 for RD and 1 for RR.
+		# @param B Number of bootstrap samples.
+		# @param type Bootstrap p-value type. See \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.
+		# @param na.rm Whether to remove non-finite bootstrap replicates. Default
+		#   \code{FALSE}: any non-finite replicate makes the p-value \code{NA}, with a
+		#   once-per-object warning of class \code{edi_bootstrap_nonfinite_na_warning}.
+		# @param min_number_usable_samples Minimum number of finite bootstrap samples required.
+		# @param min_fraction_usable_samples Minimum fraction of the \code{B} replicates that must be
+		#   finite when \code{na.rm = TRUE}. Default 0.95. See
+		#   \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples: \code{FALSE}
+		#   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
+		#   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
+		compute_bootstrap_two_sided_pval_private = function(delta = NULL, B = 501, type = "symmetric", na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE){
+			edi_estimate_type_gate(self, private, "other", "compute_bootstrap_two_sided_pval")
+			gcomp_incid_bootstrap_two_sided_pval(private, super$compute_bootstrap_two_sided_pval_private,
+				delta, B, type, na.rm, show_progress, min_number_usable_samples, min_fraction_usable_samples,
+				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)))
+		},
+		# @description Computes a Bayesian-bootstrap two-sided p-value for the treatment effect.
+		# @param delta The null treatment effect. Defaults to 0 for RD and 1 for RR.
+		# @param B Number of Bayesian-bootstrap samples.
+		# @param type Bayesian-bootstrap p-value type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.
+		# @param na.rm Whether to remove non-finite bootstrap replicates. Default
+		#   \code{FALSE}: any non-finite replicate makes the p-value \code{NA}, with a
+		#   once-per-object warning of class \code{edi_bootstrap_nonfinite_na_warning}.
+		# @param show_progress Whether to show a progress bar.
+		# @param min_number_usable_samples Minimum number of finite bootstrap samples required.
+		# @param weighting_unit_type Optional Bayesian-bootstrap weighting-unit scheme. See
+		#   \code{InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T}.
+		# @param min_fraction_usable_samples Minimum fraction of the \code{B} replicates that must be
+		#   finite when \code{na.rm = TRUE}. Default 0.95. See
+		#   \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.
+		compute_bayesian_bootstrap_two_sided_pval_private = function(delta = NULL, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
+			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
+			gcomp_incid_bayesian_bootstrap_two_sided_pval(private, super$compute_bayesian_bootstrap_two_sided_pval_private,
+				delta, B, type, na.rm, show_progress, min_number_usable_samples, weighting_unit_type, min_fraction_usable_samples)
+		},
+		# @description Computes a Bayesian-bootstrap confidence interval for the treatment effect.
+		# @param alpha Significance level. Default 0.05.
+		# @param B Number of Bayesian-bootstrap samples.
+		# @param type Bayesian-bootstrap CI type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval}.
+		# @param na.rm Whether to remove non-finite bootstrap replicates.
+		# @param show_progress Whether to show a progress bar.
+		# @param min_number_usable_samples Minimum number of finite bootstrap samples required.
+		# @param weighting_unit_type Optional Bayesian-bootstrap weighting-unit scheme. See
+		#   \code{InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T}.
+		compute_bayesian_bootstrap_confidence_interval_private = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL){
+			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_confidence_interval")
+			gcomp_incid_bayesian_bootstrap_confidence_interval(private, super$compute_bayesian_bootstrap_confidence_interval_private,
+				alpha, B, type, na.rm, show_progress, min_number_usable_samples, weighting_unit_type)
+		},
+		# @description Computes a jackknife-Wald two-sided p-value for the treatment effect.
+		# @param delta The null treatment effect. Defaults to 0 for RD and 1 for RR.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		compute_jackknife_wald_two_sided_pval_private = function(delta = NULL, unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
+			gcomp_incid_jackknife_wald_two_sided_pval(private, super$compute_jackknife_wald_two_sided_pval_private,
+				delta, unit)
+		},
+		# @description Computes a jackknife-Wald confidence interval for the treatment effect.
+		# @param alpha Significance level. Default \code{0.05}.
+		# @param unit Deletion unit. Default \code{"auto"}.
+		compute_jackknife_wald_confidence_interval_private = function(alpha = 0.05, unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
+			gcomp_incid_jackknife_wald_confidence_interval(private, super$compute_jackknife_wald_confidence_interval_private,
+				alpha, unit)
+		},
 		is_a_incid_gcomp = function() TRUE,
 		best_X_colnames = NULL,
 		gcomp_boot_beta = NULL,
@@ -247,74 +282,16 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 				private$shared(estimate_only = TRUE)
 			}
 			# Fallback if initial fit failed
-			if (is.null(private$best_X_colnames)){
-				private$shared(estimate_only = TRUE)
-			}
-			if (is.null(private$best_X_colnames)){
-				return(self$compute_estimate(estimate_only = estimate_only))
-			}
-			# Use the same design matrix structure as the original fit
-			X_cols = private$best_X_colnames
-			X_data = private$get_X()
-			
-			if (length(X_cols) == 0L){
-				# Univariate case
-				X = cbind("(Intercept)" = 1, treatment = private$w)
-			} else {
-				# Multivariate case
-				X_cov = X_data[, intersect(X_cols, colnames(X_data)), drop = FALSE]
-				X = cbind("(Intercept)" = 1, treatment = private$w, X_cov)
-			}
-			fit = tryCatch(
-				fast_logistic_regression_cpp(
-					X = X, 
-					y = as.numeric(private$y),
-					warm_start_beta = private$get_fit_warm_start_for_length("beta", ncol(X)),
-					warm_start_fisher_info = private$get_fit_warm_start_fisher(ncol(X))
-				),
-				error = function(e) {
-					if (is_edi_control_condition(e)) stop(e)
-					NULL
-				}
-			)
-			if (is.null(fit) || !private$coefficients_are_usable(as.numeric(fit$b))){
-				return(NA_real_)
-			}
-			private$set_fit_warm_start(fit$b, "beta", fisher = fit$fisher_information)
-			
-			# Standardized effect
-			coef_hat = as.numeric(fit$b)
-			X1 = X
-			X0 = X
-			X1[, 2L] = 1
-			X0[, 2L] = 0
-			risk1 = mean(stats::plogis(as.numeric(X1 %*% coef_hat)))
-			risk0 = mean(stats::plogis(as.numeric(X0 %*% coef_hat)))
-			estimand = private$get_estimand_type()
-			if (identical(estimand, "RD")) return(risk1 - risk0)
-			if (risk1 > 0 && risk0 > 0) return(risk1 / risk0)
-			NA_real_
+			gcomp_incid_rand_estimate(self, private, estimate_only)
 		},
 		prob_clip_eps = .Machine$double.eps,
 		max_abs_reasonable_coef = 25,
 		build_design_matrix = function(){
-			X_cov = private$get_X()
-			if (is.null(X_cov) || ncol(X_cov) == 0) {
-				X = cbind(`(Intercept)` = 1, treatment = private$w)
-			} else {
-				X = cbind(`(Intercept)` = 1, treatment = private$w, X_cov)
-			}
-			X
+			intercept_treatment_covariate_design_matrix(private$get_X(), private$w)
 		},
 		get_estimand_type = function() stop(class(self)[1], " must implement get_estimand_type()."),
 		get_covariate_names = function(){
-			X = private$get_X()
-			p = ncol(X)
-			x_names = colnames(X)
-			if (is.null(x_names)){
-				x_names = paste0("x", seq_len(p))
-			}
-			x_names
+			gcomp_covariate_names(private$get_X())
 		},
 		set_failed_fit_cache = function(inference_ready = TRUE){
 			private$cached_values = gcomp_cache_failed_standardized_effects(
@@ -354,7 +331,7 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 				# optimization independent of the arbitrary overall weight scale.
 				fit_weights = as.numeric(row_weights[ok])
 				fit_weights = fit_weights / max(fit_weights)
-				# v1.0.6-TODO-192: a non-converged or unusable fit is retried from the
+				# v1.0.6-TODO-138: a non-converged or unusable fit is retried from the
 				# full-data warm start and then cold before the covariate-drop rule runs.
 				attempt = gcomp_weighted_logistic_fit_with_retries(private, X_fit[ok, , drop = FALSE],
 					as.numeric(private$y[ok]), fit_weights, chain_beta = private$gcomp_boot_beta)
@@ -410,11 +387,9 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 			effects
 		},
 		coefficients_are_usable = function(coef_hat){
-			length(coef_hat) > 0L &&
-				all(is.finite(coef_hat)) &&
-				max(abs(coef_hat), na.rm = TRUE) <= private$max_abs_reasonable_coef
+			gcomp_incid_coefficients_are_usable(private, coef_hat)
 		},
-		# One body with the KK class (v1.0.6-TODO-193, code-duplication audit decision
+		# One body with the KK class (v1.0.7-TODO-54, code-duplication audit decision
 		# code-duplication-da35f9c8f): this class clamps at prob_clip_eps and uses the HC0 sandwich.
 		fit_logistic_with_sandwich = function(X_full, estimate_only = FALSE){
 			gcomp_fit_logistic_with_sandwich(private, X_full, estimate_only, clip_eps = private$prob_clip_eps,
@@ -429,157 +404,19 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 				})
 		},
 		compute_standardized_effects_r = function(fit){
-			X_fit = fit$X
-			coef_hat = fit$coefficients
-			vcov_robust = fit$vcov
-			j_treat = fit$j_treat
-			estimate_only = isTRUE(fit$estimate_only)
-			potential_outcomes = gcomp_logistic_potential_outcomes(X_fit, coef_hat, j_treat)
-			X1 = potential_outcomes$X1
-			X0 = potential_outcomes$X0
-			risk1_i = potential_outcomes$risk1_i
-			risk0_i = potential_outcomes$risk0_i
-			risk1 = potential_outcomes$risk1
-			risk0 = potential_outcomes$risk0
-			rd = risk1 - risk0
-			log_rr = if (risk1 > 0 && risk0 > 0) log(risk1) - log(risk0) else NA_real_
-			rr = if (is.finite(log_rr)) exp(log_rr) else NA_real_
-			if (estimate_only){
-				return(list(
-					risk1 = risk1,
-					risk0 = risk0,
-					rd = rd,
-					se_rd = NA_real_,
-					log_rr = log_rr,
-					rr = rr,
-					se_log_rr = NA_real_,
-					full_coefficients = coef_hat,
-					full_vcov = NULL,
-					summary_table = NULL
-				))
-			}
-			grad1 = as.numeric(crossprod(X1, risk1_i * (1 - risk1_i))) / nrow(X1)
-			grad0 = as.numeric(crossprod(X0, risk0_i * (1 - risk0_i))) / nrow(X0)
-			grad_rd = grad1 - grad0
-			var_rd = as.numeric(t(grad_rd) %*% vcov_robust %*% grad_rd)
-			grad_log_rr = if (risk1 > 0 && risk0 > 0) grad1 / risk1 - grad0 / risk0 else rep(NA_real_, length(grad1))
-			var_log_rr = if (all(is.finite(grad_log_rr))) as.numeric(t(grad_log_rr) %*% vcov_robust %*% grad_log_rr) else NA_real_
-			std_err = sqrt(pmax(diag(vcov_robust), 0))
-			z_vals = coef_hat / std_err
-			summary_table = cbind(
-				Value = coef_hat,
-				`Std. Error` = std_err,
-				`z value` = z_vals,
-				`Pr(>|z|)` = 2 * stats::pnorm(-abs(z_vals))
-			)
-			list(
-				risk1 = risk1,
-				risk0 = risk0,
-				rd = rd,
-				se_rd = if (is.finite(var_rd) && var_rd >= 0) sqrt(var_rd) else NA_real_,
-				log_rr = log_rr,
-				rr = rr,
-				se_log_rr = if (is.finite(var_log_rr) && var_log_rr >= 0) sqrt(var_log_rr) else NA_real_,
-				full_coefficients = coef_hat,
-				full_vcov = vcov_robust,
-				summary_table = summary_table
-			)
+			gcomp_incid_compute_standardized_effects_r(private, fit)
 		},
 		compute_standardized_effects = function(fit){
-			if (isTRUE(fit$estimate_only)){
-				return(private$compute_standardized_effects_r(fit))
-			}
-			X_fit = fit$X
-			coef_hat = fit$coefficients
-			j_treat = fit$j_treat
-			fast = fit$post_fit
-			if (is.null(fast)){
-				return(private$compute_standardized_effects_r(fit))
-			}
-			vcov_robust = fast$vcov
-			colnames(vcov_robust) = rownames(vcov_robust) = names(coef_hat)
-			std_err = fast$std_err
-			names(std_err) = names(coef_hat)
-			z_vals = fast$z_vals
-			names(z_vals) = names(coef_hat)
-			summary_table = cbind(
-				Value = coef_hat,
-				`Std. Error` = std_err,
-				`z value` = z_vals,
-				`Pr(>|z|)` = 2 * stats::pnorm(-abs(z_vals))
-			)
-			list(
-				risk1 = fast$risk1,
-				risk0 = fast$risk0,
-				rd = fast$rd,
-				se_rd = fast$se_rd,
-				log_rr = fast$log_rr,
-				rr = fast$rr,
-				se_log_rr = fast$se_log_rr,
-				full_coefficients = coef_hat,
-				full_vcov = vcov_robust,
-				summary_table = summary_table
-			)
+			gcomp_incid_compute_standardized_effects(private, fit)
 		},
 		get_effect_estimate = function(){
-			estimand = private$get_estimand_type()
-			if (identical(estimand, "RD")) return(private$cached_values$rd)
-			private$cached_values$rr
+			gcomp_incid_get_effect_estimate(private)
 		},
 		compute_effect_confidence_interval = function(alpha){
-			z = stats::qnorm(1 - alpha / 2)
-			estimand = private$get_estimand_type()
-			if (identical(estimand, "RD")){
-				est = private$cached_values$rd
-				se = private$cached_values$se_rd
-				if (!is.finite(est) || !is.finite(se) || se <= 0){
-					return(c(NA_real_, NA_real_))
-				}
-				ci = est + c(-1, 1) * z * se
-			} else {
-				log_rr = private$cached_values$log_rr
-				se_log_rr = private$cached_values$se_log_rr
-				if (!is.finite(log_rr) || !is.finite(se_log_rr) || se_log_rr <= 0){
-					return(c(NA_real_, NA_real_))
-				}
-				ci_log = log_rr + c(-1, 1) * z * se_log_rr
-				if (!all(is.finite(exp(ci_log)))){
-					stop("G-computation RR: could not compute a finite delta-method confidence interval.")
-				}
-				ci = exp(ci_log)
-			}
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
-			ci
+			gcomp_incid_compute_effect_confidence_interval(self, private, alpha, "G-computation")
 		},
 		compute_effect_pvalue = function(delta){
-			estimand = private$get_estimand_type()
-			if (is.null(delta)){
-				delta = private$default_null_value()
-			}
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			if (identical(estimand, "RD")){
-				est = private$cached_values$rd
-				se = private$cached_values$se_rd
-				if (!is.finite(est) || !is.finite(se) || se <= 0){
-					return(NA_real_)
-				}
-				z_stat = (est - delta) / se
-			} else {
-				log_rr = private$cached_values$log_rr
-				se_log_rr = private$cached_values$se_log_rr
-				if (should_run_asserts()) {
-					if (delta <= 0){
-						stop("For RR inference, delta must be strictly positive.")
-					}
-				}
-				if (!is.finite(log_rr) || !is.finite(se_log_rr) || se_log_rr <= 0){
-					return(NA_real_)
-				}
-				z_stat = (log_rr - log(delta)) / se_log_rr
-			}
-			2 * stats::pnorm(-abs(z_stat))
+			gcomp_incid_compute_effect_pvalue(self, private, delta)
 		},
 		shared = function(estimate_only = FALSE){
 			if (gcomp_standardized_effect_cache_is_ready(private$cached_values, estimate_only = estimate_only)) return(invisible(NULL))
@@ -606,50 +443,14 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 					return(invisible(NULL))
 				}
 			}
-			X_full = gcomp_normalize_treatment_design_matrix(
-				private$build_design_matrix(),
-				covariate_names = private$get_covariate_names
-			)
-			fit = private$fit_logistic_with_sandwich(X_full, estimate_only = estimate_only)
-			if (!is.null(fit)) {
-				private$best_X_colnames = setdiff(colnames(fit$X), c("(Intercept)", "treatment"))
-			}
-			effects = if (!is.null(fit)) private$compute_standardized_effects(fit) else NULL
-			treatment_only_fallback = FALSE
-			if (private$harden && (is.null(fit) || is.null(effects) || !private$effects_are_usable(effects, estimate_only)) && ncol(X_full) > 2L){
-				fit = private$fit_logistic_with_sandwich(X_full[, 1:2, drop = FALSE], estimate_only = estimate_only)
-				treatment_only_fallback = TRUE
-				effects = if (!is.null(fit)) private$compute_standardized_effects(fit) else NULL
-			}
-			if (is.null(fit) || is.null(effects) || !private$effects_are_usable(effects, estimate_only)){
-				private$set_failed_fit_cache(inference_ready = !estimate_only)
-				return(invisible(NULL))
-			}
-			# v1.0.6-TODO-109: separation warning (once per object, silent in resampling; no numeric change).
-			edi_warn_logistic_separation_once(self, private, fit$X, fit$coefficients)
-			# v1.0.6-TODO-191: convergence / separation flags for the risk-ratio subsampling filter.
-			gcomp_record_fit_diagnostics(private, fit$X, fit$coefficients, converged = fit$converged)
-			# v1.0.6-TODO-138: name covariates dropped beyond collinearity (same rules).
-			edi_warn_gcomp_covariate_drop(self, private, X_full, fit, treatment_only_fallback)
-			private$cached_values = gcomp_cache_standardized_effects(
-				private$cached_values,
-				effects,
-				inference_ready = !estimate_only
-			)
-			# Populate beta_hat_T for the base class methods
-			private$cached_values$beta_hat_T = if (identical(private$get_estimand_type(), "RD")) effects$rd else effects$rr
-			# v1.0.6-TODO-134: the generic studentized bootstrap reads s_beta_hat_T (replicate
-			# and original SEs); mirror get_standard_error()'s value. Full fits only.
-			if (!estimate_only) {
-				private$cached_values$s_beta_hat_T = if (identical(private$get_estimand_type(), "RD")) effects$se_rd else effects$rr * effects$se_log_rr
-			}
+			gcomp_incid_fit_and_cache_effects(self, private, estimate_only)
 		}
 	))
 )
 
 IncidenceGComputationSource = inference_component_source_parts(InferenceIncidGCompAbstract)
 
-# v1.0.6-TODO-168 (a): symmetric studentized (percentile-t) Bayesian-bootstrap interval for the
+# v1.0.6-TODO-116 (a): symmetric studentized (percentile-t) Bayesian-bootstrap interval for the
 # g-computation risk ratio, type = "symmetric-percentile-t" of
 # compute_bayesian_bootstrap_confidence_interval() on InferenceIncidGCompRiskRatio and
 # InferenceIncidKKGCompRiskRatio (the same type name and pivot as the nonparametric and
@@ -664,7 +465,7 @@ IncidenceGComputationSource = inference_component_source_parts(InferenceIncidGCo
 edi_rr_bayesian_bootstrap_symmetric_studentized_ci = function(self, private, alpha = 0.05, B = 501, na.rm = TRUE,
 		show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL){
 	if (should_run_asserts()) {
-		assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+		assert_open_unit_interval(alpha)
 		assertCount(B, positive = TRUE)
 		assertFlag(na.rm)
 		assertFlag(show_progress)
@@ -674,8 +475,8 @@ edi_rr_bayesian_bootstrap_symmetric_studentized_ci = function(self, private, alp
 	edi_clear_procedure_failure(private, "bayesian_bootstrap")
 	private$cached_values$ci_call_failure_reason = NA_character_
 	on.exit({private$cached_values$ci_call_failure_reason <- NULL; private$cached_values$ci_call_ctx <- NULL}, add = TRUE)
-	ci = c(NA_real_, NA_real_)
-	names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+	ci = edi_na_ci(alpha)
+	names(ci) = edi_ci_names(alpha)
 	if (!is.finite(est) || est <= 0) {
 		return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_original_estimate_unavailable", stage = "estimate"))
 	}

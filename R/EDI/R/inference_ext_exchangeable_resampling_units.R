@@ -1,3 +1,110 @@
+# v1.1.0-TODO-299 (unified_procedure_api.md §4c, Phase 2 family (b)): the one list of legal values for
+# the nonparametric-bootstrap family's procedure arguments (bootstrap / Bayesian / m-out-of-n /
+# subsampling). The unified API's family schema (unified_api_family_bootstrap.R) and the old
+# compute_* methods both read these values; no method of the family carries its own literal choice
+# list. Defined here, in the first file of the family in the Collate order, because the R6 class
+# definitions of InferenceNonParamBootstrap / InferenceBayesianBootstrap read the type lists when the
+# classes are built (the family schema file is collated after them).
+#' @keywords internal
+#' @noRd
+EDI_BOOTSTRAP_FAMILY_VOCABULARY = list(
+	# interval / p-value `type` per scheme and verb (the class-support defaults; a class may narrow or
+	# extend its own list through its private *_types fields)
+	types = list(
+		ordinary = list(
+			pval = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
+			ci = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted",
+				"double-bootstrap", "calibrated", "smoothed")),
+		bayesian = list(
+			pval = c("percentile", "symmetric", "wald", "studentized", "bootstrap-t", "bca"),
+			ci = c("percentile", "basic", "wald", "studentized", "bootstrap-t", "bca")),
+		m_out_of_n = list(pval = "centered", ci = "basic"),
+		subsampling = list(pval = "centered", ci = "basic")),
+	# types that divide by a per-replicate standard error (need the statistics path with SEs)
+	se_types = c("studentized", "bootstrap-t", "symmetric-percentile-t"),
+	# the studentized (t) pivot types without symmetrization
+	t_types = c("studentized", "bootstrap-t"),
+	# second-level types: a nested bootstrap calibrates the level, or the replicates are smoothed
+	nested_types = c("prepivoted", "double-bootstrap", "calibrated"),
+	smoothed_types = "smoothed",
+	# types built from |statistic|: no one-sided p-value (plan §4b, DECISION-v1.1.0-TODO-299a)
+	symmetric_types = c("symmetric", "symmetric-percentile-t"),
+	# p-value types with a signed statistic, so a one-sided p-value (§4b)
+	one_sided_pval_types = c("percentile", "studentized", "bootstrap-t", "bca", "wald", "centered"),
+	# n-out-of-n types whose statistic is the estimate itself (read a non-raw estimate type, 5a / 5e)
+	reads_estimate_type = c("percentile", "basic", "symmetric"),
+	# `resample` (DECISION-v1.1.0-TODO-299k): 1.0.x bootstrap_type / subsampling_type / weighting_unit_type;
+	# "design_default" is 1.0.x NULL
+	resample = c("design_default", "within_blocks", "resample_blocks"),
+	resample_default = "design_default",
+	# the old argument each scheme's `resample` replaces
+	resample_old_arg = c(ordinary = "bootstrap_type", bayesian = "weighting_unit_type", m_out_of_n = "bootstrap_type",
+		subsampling = "subsampling_type"),
+	# the designs on which a non-default `resample` is defined (assert_valid_bootstrap_type())
+	blocking_designs = c("DesignFixedBlocking", "DesignFixedOptimalBlocks", "DesignSeqOneByOneSPBR", "DesignFixedBlockedCluster"),
+	# m-out-of-n / subsampling size selection (select_optimal_*(), compute_subsampling_sensitivity())
+	size_targets = "ci",
+	size_objectives = c("ci_width", "pval_stability", "estimate_stability", "finite_fraction_penalized_ci_width"),
+	scaling = "sqrt_n"
+)
+
+#' Whether a non-default resampling scheme (`resample` / 1.0.x bootstrap_type) is defined on a design:
+#' only the blocking designs listed in EDI_BOOTSTRAP_FAMILY_VOCABULARY$blocking_designs. NULL /
+#' "design_default" is defined everywhere. The unified API's named predicate and the old methods'
+#' assert_valid_bootstrap_type() both call this, so they cannot disagree.
+#' @keywords internal
+#' @noRd
+edi_bootstrap_resample_defined = function(des_obj, resample) {
+	if (is.null(resample) || identical(resample, EDI_BOOTSTRAP_FAMILY_VOCABULARY$resample_default)) return(TRUE)
+	if (is.null(des_obj)) return(FALSE)
+	any(vapply(EDI_BOOTSTRAP_FAMILY_VOCABULARY$blocking_designs, function(cls) methods::is(des_obj, cls), logical(1)))
+}
+
+#' Record the resampling draws (and the test statistic) a family computation used, for the unified
+#' verbs' results (v1.1.0-TODO-299, plan §6 / §8: resampled_draws() returns exactly the draws the
+#' p-value or interval was computed from, so a result never has to recompute them or keep a reference
+#' to its inference object). The verb's dispatch hook installs a capture environment on the object it
+#' runs on (private$unified_draws_capture, owner = that object's private environment); outside a verb
+#' call, or on another object (a duplicate or resampling worker inherits the field), this is a no-op.
+#' The first record of each kind wins: the outer computation records before any nested one runs.
+#' @keywords internal
+#' @noRd
+edi_bootstrap_capture = function(private, draws = NULL, statistic = NULL, estimate = NULL) {
+	cap = private$unified_draws_capture
+	if (!is.environment(cap) || !identical(cap$owner, private)) return(invisible(NULL))
+	if (!is.null(draws) && !exists("draws", envir = cap, inherits = FALSE)) cap$draws = draws
+	if (!is.null(statistic) && !exists("statistic", envir = cap, inherits = FALSE)) cap$statistic = statistic
+	if (!is.null(estimate) && !exists("estimate", envir = cap, inherits = FALSE)) cap$estimate = estimate
+	invisible(NULL)
+}
+
+#' One-sided tail p-value of a signed resampling statistic: (1 + #{draws on the alternative's side of
+#' the observed value}) / (1 + n), the randomization rule (rand_pval_from_tail_counts()); plan §4b.
+#' `null_draws` are the draws of the statistic under the null, `observed` the observed statistic, both
+#' signed so that a positive value means "estimate above delta".
+#' @keywords internal
+#' @noRd
+edi_bootstrap_one_sided_tail_pval = function(null_draws, observed, alternative) {
+	null_draws = null_draws[is.finite(null_draws)]
+	n = length(null_draws)
+	if (!n || !is.finite(observed)) return(NA_real_)
+	if (identical(alternative, "greater")) {
+		rand_pval_from_tail_counts(sum(null_draws >= observed), 0L, n, "greater")
+	} else {
+		rand_pval_from_tail_counts(0L, sum(null_draws <= observed), n, "less")
+	}
+}
+
+#' Refuse a one-sided p-value inside an old method whose statistic is symmetric (|statistic|).
+#' @keywords internal
+#' @noRd
+edi_bootstrap_refuse_one_sided = function(self, alternative, what) {
+	if (identical(alternative, "two.sided")) return(invisible(NULL))
+	edi_unified_raise(self, "bootstrap", "one_sided_not_supported",
+		why = sprintf("alternative = \"%s\" with %s: its statistic is symmetric (|statistic|), so it has no one-sided p-value",
+			alternative, what), label = "a one-sided p-value")
+}
+
 #' Shared Exchangeable Resampling Unit Helpers
 #'
 #' Internal helpers for resampling methods that operate on empirical units.
@@ -235,7 +342,7 @@ InferenceExtExchangeableResamplingUnits = list(
 			}
 			n_draws = length(draws)
 			if (n_draws == 0L) return(numeric(0))
-			# v1.0.6-TODO-230: ratio estimands mark a degenerate subsampling / m-out-of-n draw
+			# v1.0.6-TODO-164: ratio estimands mark a degenerate subsampling / m-out-of-n draw
 			# NaN (unusable) on every path: the reused worker, the fresh-object path and debug.
 			degenerate_rule = if (operation %in% c("subsampling", "m_out_of_n_boot")) edi_ratio_resampling_degenerate_rule(self, private) else NULL
 			mark_draw = function(theta, draw, worker_priv = NULL) {
@@ -330,7 +437,7 @@ InferenceExtExchangeableResamplingUnits = list(
 		# level for CI targets; NULL (p-value targets) uses size$alpha, default
 		# 0.05. Returns the selected size, which may be NA when selection fails;
 		# the caller records the failure. Shared by the generic setup below and
-		# the risk-ratio log-scale pivots (v1.0.6-TODO-196).
+		# the risk-ratio log-scale pivots (v1.0.6-TODO-141).
 		select_resampling_size_from_spec = function(family, size, B, alpha = NULL, resampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE){
 			m_out_of_n = identical(family, "m_out_of_n")
 			selector = if (m_out_of_n) self$select_optimal_m_out_of_n_bootstrap else self$select_optimal_b_subsampling
@@ -347,7 +454,7 @@ InferenceExtExchangeableResamplingUnits = list(
 		},
 		# Shared setup for the centered-pivot p-value and CI of the m-out-of-n
 		# bootstrap (family "m_out_of_n") and PRW subsampling (family
-		# "subsampling"), target "pval" or "ci" (v1.0.6-TODO-194). The four
+		# "subsampling"), target "pval" or "ci" (v1.0.6-TODO-139). The four
 		# callers held four copies of this, and the subsampling copies had lost
 		# the setup deadline check. Runs the deadline check, the optional
 		# minimum-volatility size selection (size given as a list), size
@@ -374,7 +481,7 @@ InferenceExtExchangeableResamplingUnits = list(
 				}
 				if (record) {
 					edi_record_procedure_failure(self, private, reason, "estimate", procedure = procedure)
-					# Warn like the CI branch (missing_bootstrap_ci()) instead of a silent NA (v1.0.6-TODO-207).
+					# Warn like the CI branch (missing_bootstrap_ci()) instead of a silent NA (v1.0.6-TODO-148).
 					edi_warn_procedure_na(self, private, procedure = label, reason = reason, detail = detail)
 				}
 				list(value = NA_real_)
@@ -386,6 +493,9 @@ InferenceExtExchangeableResamplingUnits = list(
 					return(fail(if (m_out_of_n) "m_out_of_n_m_selection_failed" else "subsampling_b_selection_failed", harden_only = FALSE))
 				}
 			}
+			# v1.1.0-TODO-299: check the resampling scheme before sizing; on a design without blocks
+			# "resample_blocks" finds no units and used to fail as "m must satisfy 5 <= m <= 0."
+			private$assert_valid_bootstrap_type(resampling_type)
 			unit_info = private$get_exchangeable_units(unit = "auto", resampling_type = resampling_type)
 			size = private$resolve_resampling_size(size, unit_info$n_units, if (m_out_of_n) "m" else "b")
 			pivot = if (m_out_of_n) {
@@ -393,7 +503,7 @@ InferenceExtExchangeableResamplingUnits = list(
 			} else {
 				private$subsampling_centered_pivot(B = B, b = size, unit_info = unit_info, show_progress = show_progress, subsampling_type = resampling_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples)
 			}
-			# v1.0.6-TODO-230: too few usable draws for a ratio estimand is recorded and warned
+			# v1.0.6-TODO-164: too few usable draws for a ratio estimand is recorded and warned
 			# even unhardened (the risk-ratio pivots do the same).
 			if (!isTRUE(pivot$ok)) return(fail(pivot$reason, procedure = family, harden_only = is.null(pivot$detail), detail = pivot$detail))
 			if (length(pivot$finite) < as.integer(min_number_usable_samples)) {
@@ -403,22 +513,30 @@ InferenceExtExchangeableResamplingUnits = list(
 		},
 		resampling_ci_from_centered_distribution = function(centered_scaled, alpha, est, n_units, scaling = "sqrt_n"){
 			centered_scaled = centered_scaled[is.finite(centered_scaled)]
-			if (!length(centered_scaled)) return(c(NA_real_, NA_real_))
+			if (!length(centered_scaled)) return(edi_na_ci(alpha))
 			tau_n = private$resampling_scaling_factor(n_units, scaling)
 			q = stats::quantile(centered_scaled, probs = c(alpha / 2, 1 - alpha / 2), names = FALSE, type = 8)
 			ci = c(est - q[2L] / tau_n, est - q[1L] / tau_n)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
-		# symmetric = TRUE (v1.0.6-TODO-230, owner decision 2026-11-20; ratio estimands only):
+		# symmetric = TRUE (v1.0.6-TODO-164, owner decision 2026-11-20; ratio estimands only):
 		# p = mean(|pivot| >= |t_obs|) instead of the equal-tailed 2 * min(left, right). On the
 		# log-ratio scale the small-b law of the estimate is skewed toward the observed effect,
 		# and the equal-tailed rule doubles that heavy tail.
-		resampling_centered_pval = function(centered_scaled, est, delta, n_units, scaling = "sqrt_n", symmetric = FALSE){
+		# alternative (v1.1.0-TODO-299, plan §4b): "greater" / "less" are the single tail of the signed
+		# scaled centred statistic, (1 + count) / (1 + n); not offered with symmetric = TRUE.
+		resampling_centered_pval = function(centered_scaled, est, delta, n_units, scaling = "sqrt_n", symmetric = FALSE, alternative = "two.sided"){
 			centered_scaled = centered_scaled[is.finite(centered_scaled)]
 			if (!length(centered_scaled)) return(NA_real_)
 			tau_n = private$resampling_scaling_factor(n_units, scaling)
 			t_obs = tau_n * (as.numeric(est)[1L] - as.numeric(delta)[1L])
+			edi_bootstrap_capture(private, statistic = list(statistic = t_obs, kind = if (isTRUE(symmetric)) "abs_scaled_centered" else "scaled_centered",
+				reference = "scaled centred resample statistics tau_size * (T* - estimate)", n_draws = length(centered_scaled)))
+			if (!identical(alternative, "two.sided")) {
+				if (isTRUE(symmetric)) edi_bootstrap_refuse_one_sided(self, alternative, "a symmetric centred resampling p-value")
+				return(edi_bootstrap_one_sided_tail_pval(centered_scaled, t_obs, alternative))
+			}
 			if (isTRUE(symmetric)) {
 				return(min(1, max(1 / length(centered_scaled), mean(abs(centered_scaled) >= abs(t_obs)))))
 			}
@@ -436,14 +554,14 @@ InferenceExtExchangeableResamplingUnits = list(
 	)
 )
 
-#' Degenerate-draw rule for ratio estimands in subsampling / m-out-of-n (v1.0.6-TODO-230).
+#' Degenerate-draw rule for ratio estimands in subsampling / m-out-of-n.
 #'
 #' At the small sizes subsampling and the m-out-of-n bootstrap draw at (\code{b = m =
 #' floor(n^0.7)} by default), a draw in which a treatment arm has no events (or, for a
 #' logit-scale estimand, only events; for a count, a zero total) has no finite log ratio:
 #' the fitter stops near \eqn{\pm 20} and the draw is an atom, not a sample from the law the
 #' pivot estimates. Kept, such atoms land in the tail the test uses and put a floor of about
-#' twice their fraction under the p-value (v1.0.6-TODO-191). This returns the rule for the
+#' twice their fraction under the p-value. This returns the rule for the
 #' calling class, or \code{NULL} when the class keeps every finite draw:
 #' \describe{
 #'   \item{\code{arm}}{\code{function(y, w)}: \code{TRUE} when the draw's responses
@@ -461,7 +579,7 @@ InferenceExtExchangeableResamplingUnits = list(
 #' @noRd
 edi_ratio_resampling_degenerate_rule = function(self, private){
 	cls = class(self)[1L]
-	estimand = tryCatch(self$get_estimand(), error = function(e) "conditional")
+	estimand = tryCatch(edi_effective_estimand(private), error = function(e) "conditional")
 	if (identical(estimand, "marginal_mean_diff")) return(NULL)
 	no_or_all_events = function(y, w){
 		for (arm in c(0, 1)) {
@@ -482,7 +600,7 @@ edi_ratio_resampling_degenerate_rule = function(self, private){
 	switch(cls,
 		# log odds ratio (or a marginal ratio from the logit fit): zero or all events in an arm,
 		# or a (quasi-)separated fit (a fitted probability numerically 0 or 1, the
-		# v1.0.6-TODO-109 criterion), where the coefficient sits where the fitter stopped.
+		# v1.0.6-TODO-63 criterion), where the coefficient sits where the fitter stopped.
 		InferenceIncidLogRegr = list(arm = no_or_all_events, fit = function(worker_priv){
 			mod = worker_priv$cached_mod
 			n_extreme = if (is.null(mod)) NA_integer_ else edi_logistic_n_fitted_extreme(mod$X, mod$b)
@@ -503,12 +621,12 @@ edi_ratio_resampling_degenerate_rule = function(self, private){
 }
 
 #' Minimum usable fraction of the B draws for the generic subsampling / m-out-of-n pivot of a
-#' class with a degenerate-draw rule (v1.0.6-TODO-230). Same value and reasoning as the
+#' class with a degenerate-draw rule. Same value and reasoning as the
 #' g-computation risk ratio's \code{min_fraction_usable_samples} default (owner decision
 #' 2026-11-19): degenerate draws pile up in the data sets with an extreme estimate, so a
 #' stricter cap (0.95) returned \code{NA} on most data sets a test should reject. It is the
 #' default of the public methods' \code{min_fraction_usable_samples} (user-settable since
-#' v1.0.6-TODO-269).
+#' ).
 #'
 #' @keywords internal
 #' @noRd
@@ -538,12 +656,12 @@ edi_mark_degenerate_resampling_draw = function(self, private, operation, theta, 
 	theta
 }
 
-#' The pivot-level cap (v1.0.6-TODO-230): \code{NULL} when the draws are acceptable, else the
+#' The pivot-level cap: \code{NULL} when the draws are acceptable, else the
 #' failure list (\code{ok = FALSE}, a reason and a warning detail) for the generic subsampling /
 #' m-out-of-n centered pivots. Applies only to classes with a degenerate-draw rule; there a
 #' failed fit (\code{NA}) and a degenerate draw (\code{NaN}) both count as unusable. Takes the
 #' draw counts (stored on the cached pivot) so the check runs on every call, whatever
-#' \code{min_fraction} the cached pivot was first built with (v1.0.6-TODO-269).
+#' \code{min_fraction} the cached pivot was first built with.
 #'
 #' @keywords internal
 #' @noRd
@@ -561,12 +679,12 @@ edi_ratio_resampling_usable_fraction_failure = function(self, private, family, n
 			format(100 * min_fraction), "% are needed (min_fraction_usable_samples = ", format(min_fraction), "). A degenerate draw's log ratio sits ",
 			"where the fitter stopped (about +/-20), not in the sampling law the pivot needs, and keeping ",
 			"only the usable draws would describe only the resamples where the estimator worked. ",
-			"Use the ordinary bootstrap (compute_bootstrap_two_sided_pval() / compute_bootstrap_confidence_interval()), ",
+			"Use the ordinary bootstrap (compute_pval(procedure = edi_bootstrap()) / compute_ci(procedure = edi_bootstrap())), ",
 			"a larger ", if (identical(family, "subsampling")) "b" else "m", " or a lower min_fraction_usable_samples.")
 	)
 }
 
-#' Reused-worker version of \code{edi_mark_degenerate_resampling_draw()} (v1.0.6-TODO-230).
+#' Reused-worker version of \code{edi_mark_degenerate_resampling_draw()}.
 #'
 #' Called from \code{compute_bootstrap_worker_estimate()} with the worker that just estimated
 #' the draw, so the fit rule (non-convergence, separation) can read the worker's fit. Acts only
@@ -589,4 +707,53 @@ edi_mark_degenerate_resampling_worker_draw = function(self, private, theta, work
 	if (isTRUE(rule$arm(y[ok], w[ok]))) return(NaN)
 	if (is.function(rule$fit) && isTRUE(rule$fit(worker_priv))) return(NaN)
 	theta
+}
+
+# Run the exchangeable draw and refit phase under the procedure's own seed.
+edi_exchangeable_resample_distribution = function(self, private, unit_info, B, size, resampling_type, scaling,
+												   show_progress, debug, cache_key, operation, family, size_label, replace) {
+	private$check_bootstrap_replicate_deadline(paste(family, "draw generation"))
+	if (!is.null(private$seed)) {
+		had_seed = exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+		if (had_seed) old_seed = get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+		on.exit(
+			if (had_seed) assign(".Random.seed", old_seed, envir = .GlobalEnv) else rm(".Random.seed", envir = .GlobalEnv),
+			add = TRUE
+		)
+		set.seed(private$seed)
+	}
+	draws = private$generate_exchangeable_resampling_draws(
+		unit_info = unit_info,
+		B = B,
+		size = size,
+		replace = replace,
+		stratified = !identical(resampling_type, "resample_blocks"),
+		preserve_order = !replace,
+		size_label = size_label
+	)
+	# Flag only the replicate loop (v1.0.6-TODO-148), restoring the caller's value
+	# (v1.0.6-TODO-131), so this method's own top-level code is not silenced.
+	prev_resampling_operation = private$active_resampling_operation
+	private$active_resampling_operation = operation
+	res = tryCatch(
+		private$compute_resampling_draw_distribution(
+			draws = draws,
+			operation = operation,
+			show_progress = show_progress,
+			debug = debug,
+			cache_key = cache_key
+		),
+		finally = private$active_resampling_operation <- prev_resampling_operation
+	)
+	if (isTRUE(debug)) {
+		private$check_bootstrap_replicate_deadline(paste(family, "debug summary"))
+		est = tryCatch(as.numeric(self$compute_estimate(estimate_only = TRUE))[1L], error = private$resampling_error_to_na)
+		res$centered_scaled_values = private$resampling_scaling_factor(size, scaling) * (res$values - est)
+		res$full_estimate = est
+		res[[size_label]] = size
+		res$n_units = unit_info$n_units
+		res$scaling = scaling
+		res$unit_type = unit_info$unit_type
+	}
+	res
 }

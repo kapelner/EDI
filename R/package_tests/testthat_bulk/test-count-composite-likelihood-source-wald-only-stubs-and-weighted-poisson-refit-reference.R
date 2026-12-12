@@ -20,14 +20,14 @@ f <- mk()
 test_that("Wald is the only supported testing type and likelihood-based tests are disabled", {
 	expect_false(f$p$supports_likelihood_tests()); expect_false(f$p$supports_lik_ratio_param_bootstrap())
 	expect_identical(f$p$get_supported_testing_types_impl(), "wald")
-	expect_identical(f$inf$get_supported_testing_types(), "wald")
+	expect_identical(edi_test_removed_method(f$inf, "get_supported_testing_types")(), "wald")
 })
 
 test_that("score and gradient inference stop with class-named messages", {
-	expect_error(f$p$compute_score_two_sided_pval_impl(0), "InferenceCountQuasiPoisson does not support score p-values")
-	expect_error(f$p$compute_score_confidence_interval_impl(0.05), "does not support score confidence intervals")
-	expect_error(f$p$compute_gradient_two_sided_pval_impl(0), "does not support gradient p-values")
-	expect_error(f$p$compute_gradient_confidence_interval_impl(0.05), "does not support gradient confidence intervals")
+	expect_error(f$p$compute_score_two_sided_pval_impl(0), class = "edi_unsupported_procedure_error")
+	expect_error(f$p$compute_score_confidence_interval_impl(0.05), class = "edi_unsupported_procedure_error")
+	expect_error(f$p$compute_gradient_two_sided_pval_impl(0), class = "edi_unsupported_procedure_error")
+	expect_error(f$p$compute_gradient_confidence_interval_impl(0.05), class = "edi_unsupported_procedure_error")
 })
 
 test_that("the point estimate is the quasi-Poisson treatment coefficient", {

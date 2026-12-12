@@ -153,13 +153,13 @@ test_that("SimpleAverageDiff jackknife Wald uses the shared bias-corrected estim
 	w <- rep(0:1, each = 5L)
 	inf <- InferenceAllSimpleAverageDiff$new(make_cont_design(y, w))
 	theta_hat <- as.numeric(inf$compute_estimate(estimate_only = TRUE))
-	jack <- inf$approximate_jackknife_distribution_beta_hat_T(unit = "observation")
+	jack <- resampled_draws(inf$compute_se(procedure = edi_jackknife(unit = "observation")))
 	jack_bar <- mean(jack)
 	se_hand <- sqrt((length(jack) - 1) / length(jack) * sum((jack - jack_bar)^2))
 
-	expect_equal(inf$compute_jackknife_std_error(unit = "observation"), se_hand, tolerance = 1e-12)
-	jack_estimate <- inf$compute_jackknife_estimate(unit = "observation")
-	ci <- inf$compute_jackknife_wald_confidence_interval(alpha = 0.05, unit = "observation")
+	expect_equal(edi_result_strip(inf$compute_se(procedure = edi_jackknife(unit = "observation"))), se_hand, tolerance = 1e-12)
+	jack_estimate <- edi_result_strip(inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife(unit = "observation")))
+	ci <- edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = edi_jackknife(unit = "observation"))))
 	expect_equal(unname(ci), jack_estimate + c(-1, 1) * qnorm(0.975) * se_hand, tolerance = 1e-12)
 	expect_equal(jack_estimate, theta_hat, tolerance = 1e-12)
 

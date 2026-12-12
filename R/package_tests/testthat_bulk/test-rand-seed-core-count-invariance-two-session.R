@@ -8,6 +8,9 @@
 # Set EDI_TODO112_LOAD_ALL=<path to R/EDI> to have the children overlay the
 # current R sources on the installed build via
 # pkgload::load_all(<path>, compile = FALSE) (never compiles).
+#
+# v1.1.0-TODO-299 Phase 4: the removed compute_rand_two_sided_pval() / compute_rand_confidence_interval() are the
+# compute_pval() / compute_ci() verb calls with edi_randomization() (the callr child has no test helpers).
 
 todo112_child = function(cores, load_all_path) {
 	suppressPackageStartupMessages(library(EDI))
@@ -38,13 +41,13 @@ todo112_child = function(cores, load_all_path) {
 	d_ib = make_design(DesignFixediBCRD, 7L)
 	inf_ds = InferenceContinOLS$new(d_ib)
 	out$inference_num_cores = inf_ds$num_cores
-	out$p_design_seed = inf_ds$compute_rand_two_sided_pval(r = 101L, show_progress = FALSE)
+	out$p_design_seed = as.numeric(inf_ds$compute_pval(procedure = edi_randomization(r = 101L), control = edi_control(show_progress = FALSE)))
 
 	# (2) rand p-value + CI seeded by Inference$set_seed() (overrides design seed)
 	inf_ss = InferenceContinOLS$new(make_design(DesignFixediBCRD, 7L))
 	inf_ss$set_seed(3L)
-	out$p_set_seed = inf_ss$compute_rand_two_sided_pval(r = 101L, show_progress = FALSE)
-	out$ci_set_seed = inf_ss$compute_rand_confidence_interval(r = 51L, show_progress = FALSE)
+	out$p_set_seed = as.numeric(inf_ss$compute_pval(procedure = edi_randomization(r = 101L), control = edi_control(show_progress = FALSE)))
+	out$ci_set_seed = as.numeric(inf_ss$compute_ci(procedure = edi_randomization(r = 51L), control = edi_control(show_progress = FALSE)))
 
 	# (3) draw_ws_according_to_design() on seeded designs, including the
 	# OpenMP-kernel designs from TODO-95 (draw-index seeding)
@@ -63,7 +66,7 @@ todo112_child = function(cores, load_all_path) {
 	# (4) rand p-value on a seeded OpenMP-kernel design (permutations drawn by
 	# the native kernel under the effective seed)
 	inf_gr = InferenceContinOLS$new(make_design(DesignFixedGreedy, 11L))
-	out$p_greedy_design_seed = inf_gr$compute_rand_two_sided_pval(r = 101L, show_progress = FALSE)
+	out$p_greedy_design_seed = as.numeric(inf_gr$compute_pval(procedure = edi_randomization(r = 101L), control = edi_control(show_progress = FALSE)))
 
 	# (5) R-worker path: InferenceCountPoisson has no fast C++ randomization
 	# kernel, so its null statistics go through par_lapply() and, in the 2-core
@@ -91,8 +94,8 @@ todo112_child = function(cores, load_all_path) {
 		}
 		inf
 	}
-	out$p_worker_design_seed = instrument(make_count_inf(NULL))$compute_rand_two_sided_pval(r = 301L, show_progress = FALSE)
-	out$p_worker_set_seed = instrument(make_count_inf(3L))$compute_rand_two_sided_pval(r = 301L, show_progress = FALSE)
+	out$p_worker_design_seed = as.numeric(instrument(make_count_inf(NULL))$compute_pval(procedure = edi_randomization(r = 301L, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
+	out$p_worker_set_seed = as.numeric(instrument(make_count_inf(3L))$compute_pval(procedure = edi_randomization(r = 301L, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 	out$par_cores_seen = sort(unique(par_cores_seen))
 
 	# (6) sequential-MC deferred path: draws are made batch by batch from the
@@ -102,7 +105,7 @@ todo112_child = function(cores, load_all_path) {
 		mc_enable = TRUE, mc_stop_threshold = 0.05, mc_batch_size = 50L,
 		mc_min_draws = 100L, mc_conf_level = 0.99
 	)
-	out$p_worker_seq_mc = inf_smc$compute_rand_two_sided_pval(r = 301L, show_progress = FALSE)
+	out$p_worker_seq_mc = as.numeric(inf_smc$compute_pval(procedure = edi_randomization(r = 301L, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 	out
 }
 

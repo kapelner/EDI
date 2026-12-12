@@ -1,7 +1,7 @@
 #' Randomization test/CI on a user-supplied statistic
 #'
 #' Runs a randomization test (and, via
-#' \code{compute_rand_confidence_interval()}, a randomization confidence interval) for an arbitrary
+#' \code{compute_ci(procedure = edi_randomization())}, a randomization confidence interval) for an arbitrary
 #' user-supplied statistic, without writing an \code{Inference} subclass.
 #' The statistic function is called once per permutation as
 #' \code{fn(y, w, dead)} -- plain numeric/integer vectors: the current
@@ -20,6 +20,13 @@
 #' your own (the function would be exported twice and the compile fails). Put helper
 #' logic in a lambda inside the statistic.
 #'
+#' Supply the source as one string or a character vector of lines. You can also
+#' supply a function compiled with \code{Rcpp::cppFunction()} or an external
+#' pointer from \code{RcppXPtrUtils::cppXPtr()} with a recorded Eigen signature.
+#' With generated assignments or assignments supplied as a matrix,
+#' \code{compute_pval(procedure = edi_randomization())} evaluates all three statistic forms
+#' in the calling R process, including when \code{num_cores} is greater than one.
+#'
 #' Only a randomization test and randomization confidence interval are
 #' available -- there is no package point-estimator, Wald path, or bootstrap
 #' machinery on this class, so no other action needs disabling.
@@ -33,12 +40,12 @@
 #' rejects every \eqn{\delta} tried the CI errors instead of returning a rejected
 #' band.
 #'
-#' Draws on which the statistic returns \code{NA}, \code{NaN} or an infinite
-#' value are dropped silently (whatever \code{na.rm} is) and the p-value is
-#' computed over the finite draws; at least
-#' \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
-#' required, otherwise the p-value is \code{NA}. See
-#' \code{InferenceRand$compute_rand_two_sided_pval()}.
+#' Use \code{r >= 10} for the randomization p-value or confidence interval.
+#' Non-finite reference statistics are dropped regardless of \code{na.rm}.
+#' The p-value uses the finite draws and requires at least
+#' \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} of them. If fewer
+#' are available, the p-value returns \code{NA} and warns with both counts.
+#' See \code{compute_pval(procedure = edi_randomization())}.
 #'
 #' \strong{The p-value rule.} With \eqn{B} finite draws, \eqn{b_{\ge}}{b_ge} of them at
 #' least and \eqn{b_{\le}}{b_le} at most the observed statistic, the observed allocation
@@ -61,10 +68,10 @@
 #' the default \code{transform_responses = "none"}:
 #' \itemize{
 #'   \item continuous: additive, \eqn{y_i(1) = y_i(0) + \delta};
-#'     \code{compute_rand_confidence_interval()} is an interval for the additive effect.
+#'     \code{compute_ci(procedure = edi_randomization())} is an interval for the additive effect.
 #'   \item survival: \eqn{\delta} is a log time ratio, \eqn{y_i(1) = y_i(0) e^\delta}
 #'     (censoring times are scaled alike, event indicators unchanged);
-#'     \code{compute_rand_confidence_interval()} is an interval for \eqn{\delta}, so
+#'     \code{compute_ci(procedure = edi_randomization())} is an interval for \eqn{\delta}, so
 #'     exponentiate its bounds for an interval for the time ratio \eqn{e^\delta}.
 #'   \item count: \eqn{\delta} is a log rate ratio, the treated counts multiplied by
 #'     \eqn{e^\delta} and rounded to integers.
@@ -84,8 +91,9 @@
 #' @param custom_randomization_statistic_function A function of
 #'   \code{(y, w, dead)} returning one scalar. Exactly one of this or
 #'   \code{custom_randomization_statistic_cpp} must be supplied.
-#' @param custom_randomization_statistic_cpp Either a C++ source code
-#'   string, a pre-compiled Rcpp function, or an
+#' @param custom_randomization_statistic_cpp C++ source code (one
+#'   string or a character vector of lines), an Rcpp function compiled with
+#'   \code{Rcpp::cppFunction()}, or an
 #'   \code{RcppXPtrUtils::cppXPtr()} external pointer. A source string or
 #'   Rcpp function must return a scalar \code{double} and accept either
 #'   \code{(NumericVector y, IntegerVector w)} or \code{(NumericVector y,
@@ -93,10 +101,9 @@
 #'   package-wide \code{user_compiled_fns.h} calling convention shared with
 #'   \code{DesignFixedOptimal}'s \code{custom_objective} -- Eigen types:
 #'   \code{double f(const Eigen::VectorXd& y, const Eigen::VectorXd& w)}, or
-#'   the 3-argument form appending \code{const Eigen::VectorXd& dead} -- and,
-#'   like a pre-compiled Rcpp function, is valid in the main process only
-#'   (external pointers do not survive serialization to parallel workers;
-#'   use a source string for parallel paths).
+#'   the 3-argument form appending \code{const Eigen::VectorXd& dead}.
+#'   Create external pointers and precompiled functions in the R process
+#'   that runs the test.
 #' @param verbose Whether to print progress messages.
 #' @template rand-mc-pvalue-references
 #' @export
@@ -109,6 +116,7 @@ InferenceRandCustom = define_inference_class(
 		#' @param custom_randomization_statistic_function See class description.
 		#' @param custom_randomization_statistic_cpp See class description.
 		#' @param verbose See class description.
+		#' @template return-new
 		initialize = function(des_obj, custom_randomization_statistic_function = NULL, custom_randomization_statistic_cpp = NULL, verbose = FALSE){
 			if (!is.null(custom_randomization_statistic_function) && !is.null(custom_randomization_statistic_cpp)) {
 				stop("Supply custom_randomization_statistic_function or custom_randomization_statistic_cpp, not both.", call. = FALSE)
@@ -142,10 +150,13 @@ InferenceRandCustom = define_inference_class(
 		},
 		#' @description Calls the user-supplied statistic on the observed data.
 		#' @param estimate_only Unused; present for the `fit()` contract.
+		#' @return A list with one element, \code{estimate}: the custom randomization statistic evaluated on the
+		#'   observed data (a numeric scalar). A non-finite value triggers a warning, and the estimate,
+		#'   p-value and interval are then \code{NA}.
 		fit = function(estimate_only = FALSE){
 			dat = self$get_analysis_data()
 			est = private$evaluate_stat(dat$y, dat$w, dat$dead)
-			# v1.0.6-TODO-111: a statistic that is NA/NaN/Inf on the observed data
+			# v1.0.6-TODO-65: a statistic that is NA/NaN/Inf on the observed data
 			# used to give an NA estimate, p-value and CI with no warning (only the
 			# nonestimable reason "custom_estimate_unavailable" was recorded).
 			if (!is.finite(est)) {
@@ -181,21 +192,23 @@ InferenceRandCustom = define_inference_class(
 			se = sqrt(sum(c(v1, v0), na.rm = TRUE))
 			list(est = est, se = se)
 		},
-		# v1.0.6-TODO-286: the survival randomization CI inverts this class's own
+		# v1.0.6-TODO-207: the survival randomization CI inverts this class's own
 		# compute_rand_two_sided_pval(delta) (the statistic sees raw times; delta
 		# multiplies the treated times by exp(delta)) instead of evaluating the
 		# user's statistic on log times under an additive shift.
 		randomization_ci_shifts_raw_survival_times = function() TRUE,
 		compiled_cpp_stat_fn = NULL,
 		compiled_cpp_stat_src = NULL,
-		# Ported unchanged from the removed InferenceRand$set_custom_
-		# randomization_statistic_cpp(): source-string compile (source kept
-		# for per-worker recompilation), pre-compiled Rcpp function, or XPtr,
-		# with the same arity check and the same shared XPtr shim
+		# Accept source code, a precompiled Rcpp function, or an XPtr.
+		# Validate the arity and use the shared XPtr shim
 		# (normalize_user_cpp_fn(), eval_custom_rand_stat_[dead_]xptr_cpp())
 		# used by DesignFixedOptimal's custom_objective.
 		install_stat_cpp = function(fn){
-			if (is.character(fn) && length(fn) == 1L) {
+			if (is.character(fn)) {
+				if (!length(fn) || anyNA(fn)) {
+					stop("custom_randomization_statistic_cpp source must be a nonempty character vector without NA.", call. = FALSE)
+				}
+				fn = paste(fn, collapse = "\n")
 				compiled = cached_cpp_compile(fn)
 				arity = length(formals(compiled))
 				if (!arity %in% c(2L, 3L)) stop("custom_randomization_statistic_cpp source must define a function with 2 arguments (y, w) or 3 arguments (y, w, dead); got ", arity, ".")
@@ -225,7 +238,11 @@ InferenceRandCustom = define_inference_class(
 					function(y, w) eval_custom_rand_stat_xptr_cpp(xptr, as.numeric(y), as.numeric(w))
 				}
 			} else {
-				if (!is.function(fn)) stop("custom_randomization_statistic_cpp must be a C++ source string, a compiled Rcpp function, or an RcppXPtrUtils::cppXPtr() external pointer, not a ", class(fn)[1], ".")
+				if (!is.function(fn)) {
+					stop("custom_randomization_statistic_cpp must be C++ source code, a compiled Rcpp function, ",
+						"or an RcppXPtrUtils::cppXPtr() external pointer. Received class ",
+						paste(class(fn), collapse = "/"), " of length ", length(fn), ".", call. = FALSE)
+				}
 				arity = length(formals(fn))
 				if (!arity %in% c(2L, 3L)) stop("custom_randomization_statistic_cpp must accept 2 arguments (y, w) or 3 arguments (y, w, dead); got ", arity, ".")
 				private[["compiled_cpp_stat_src"]] = NULL
@@ -240,7 +257,7 @@ InferenceRandCustom = define_inference_class(
 			} else {
 				private$custom_randomization_statistic_function(y, w, dead)
 			}
-			# v1.0.6-TODO-83: a statistic returning several values used to be cut to its
+			# v1.0.6-TODO-44: a statistic returning several values used to be cut to its
 			# first element with no error. Checked on every call, so the observed-data
 			# call in fit() (made before any draw) is the one the user sees.
 			if (length(val) != 1L) {
@@ -267,16 +284,15 @@ InferenceRandCustom = define_inference_class(
 			w_mat = permutations$w_mat
 			if (is.null(w_mat)) return(NULL)
 			dead = private$dead
-			# cpp_fn_override: a worker recompiles its own copy from
-			# compiled_cpp_stat_src rather than dereferencing an XPtr serialized
-			# from the main process (same rationale as the ported code above).
+			# Evaluate all draws in this process; source-based statistics use
+			# the process-local compile cache.
 			cpp_fn_override = if (!is.null(private$compiled_cpp_stat_src)) cached_cpp_compile(private$compiled_cpp_stat_src) else NULL
 			# `y` arrives with delta already removed from the observed treated units
 			# on the transform_responses scale (setup_randomization_template_and_
 			# shifts()); each permuted assignment must re-impose delta on its own
 			# treated units on that same scale. Ignoring delta made the null
 			# distribution identical for every delta. Re-adding it additively
-			# whatever the transform (as this did until v1.0.6-TODO-286) mixed a
+			# whatever the transform (as this did until v1.0.6-TODO-207) mixed a
 			# log/logit removal with an additive re-add on survival, count and
 			# proportion responses (and on "log"/"logit" continuous), so no sharp
 			# null was tested. shift_randomization_responses() is the helper every

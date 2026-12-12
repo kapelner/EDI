@@ -10,7 +10,7 @@
 #' frequently \code{NA} (reason \code{"bootstrap_bca_adjustment_on_boundary"}, reported once per
 #' object per type by an \code{edi_bootstrap_bca_boundary_warning}). Use B of 501
 #' or more for \code{"bca"}, or \code{type = "percentile"} for small B. The same
-#' guidance applies to \code{compute_bayesian_bootstrap_confidence_interval(type = "bca")}.
+#' guidance applies to \code{compute_ci(procedure = edi_bootstrap(weights = "bayesian", type = "bca"))}.
 #' This small-B guard is deliberate: it is not relaxed, and EDI does not silently
 #' substitute a percentile interval. When it trips the interval is returned as
 #' \code{c(NA, NA)} (with the warning above) and counts as an invalid interval;
@@ -118,155 +118,6 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		InferenceExtMOutOfNBootstrap$public,
 		InferenceExtPRWSubsampling$public,
 		list(
-		# 2026-08-19 (inference_suite_inspect.md audit): real introspection
-		# accessors for compute_bootstrap_two_sided_pval()/compute_bootstrap_
-		# confidence_interval()'s valid `type` values, mirroring likelihood_
-		# tests's existing get_supported_testing_types()/get_supported_
-		# information_preferences() pattern -- split by CI vs. p-value side
-		# since the two sets are not identical (see private$bootstrap_pval_
-		# types/bootstrap_ci_types). Blocking prerequisite for
-		# run_all_inference()'s planned `methods` argument `type` fan-out.
-		#' @description Returns the \code{type} values
-		#'   \code{compute_bootstrap_two_sided_pval()} accepts.
-		get_supported_bootstrap_pval_types = function(){
-			private$bootstrap_pval_types
-		},
-		#' @description Returns the \code{type} values
-		#'   \code{compute_bootstrap_confidence_interval()} accepts.
-		get_supported_bootstrap_ci_types = function(){
-			private$bootstrap_ci_types
-		},
-		#' @description Creates the m-out-of-n bootstrap distribution of the
-		#'   treatment-effect estimate.
-		#'
-		#' @param B Number of resamples. Default 501.
-		#' @param m Number of exchangeable resampling units drawn with replacement.
-		#'   If \code{NULL} (default), use the deterministic intermediate-size rule
-		#'   \code{floor(n_units^0.7)}, where \code{n_units} is the number of
-		#'   exchangeable units used by the design (observations, clusters, pairs, or
-		#'   matched sets). The resolved value must satisfy
-		#'   \code{max(5, p_eff + 2) <= m <= floor(n_units / 2)}.
-		#' @param show_progress A flag indicating whether a progress bar should be
-		#'   displayed.
-		#' @param debug If \code{TRUE}, return distribution diagnostics in addition
-		#'   to the resampled estimates.
-		#' @param bootstrap_type Optional empirical-resampling scheme. See
-		#'   \code{approximate_bootstrap_distribution_beta_hat_T()}.
-		#' @param scaling Scaling sequence for centered m-out-of-n pivots. The
-		#'   default \code{"sqrt_n"} uses \code{sqrt(m)} for the m-sample
-		#'   distribution and converts back to the full-sample scale using
-		#'   \code{sqrt(n_units)}.
-		#' @param center Centering convention for diagnostics and cache keys.
-		#'
-		#' @details The default \code{m = NULL} rule is a cheap deterministic
-		#'   intermediate sequence: \eqn{m \to \infty} and \eqn{m / n \to 0}, as
-		#'   required by the standard m-out-of-n bootstrap asymptotic setup
-		#'   (Bickel, Gotze, and van Zwet; Bickel and Sakov). The exponent 0.7 is a
-		#'   pragmatic interior point in \eqn{(0, 1)}; it is not a silver-bullet
-		#'   optimal choice. Use \code{select_optimal_m_out_of_n_bootstrap()} for
-		#'   data-adaptive minimum-volatility selection.
-		#'
-		#' @return A numeric vector of bootstrap estimates, or when
-		#'   \code{debug = TRUE}, a diagnostic list.
-		#'
-		#' @references Bickel, P. J., Gotze, F., and van Zwet, W. R. (1997).
-		#'   Resampling fewer than n observations: gains, losses, and remedies for
-		#'   losses. \emph{Statistica Sinica}.
-		#'
-		#' @references Bickel, P. J. and Sakov, A. (2008). On the choice of m in
-		#'   the m out of n bootstrap. \emph{The Annals of Statistics}.
-		approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = function(B = 501, m = NULL, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL, scaling = "sqrt_n", center = "full_estimate"){
-			private$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T_impl(B = B, m = m, show_progress = show_progress, debug = debug, bootstrap_type = bootstrap_type, scaling = scaling, center = center)
-		},
-		#' @description Computes a centered m-out-of-n bootstrap two-sided p-value.
-		#'
-		#' @param delta Null treatment effect. Default 0.
-		#' @param B Number of resamples. Default 501.
-		#' @param m Number of exchangeable units drawn with replacement. If
-		#'   \code{NULL} (default), use \code{floor(n_units^0.7)} subject to the
-		#'   validation bounds documented for
-		#'   \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()}.
-		#' @param type P-value type. Currently only \code{"centered"} is supported.
-		#' @param show_progress A flag indicating whether a progress bar should be
-		#'   displayed.
-		#' @param min_number_usable_samples Minimum number of finite resampled
-		#'   estimates required after filtering. Default 5.
-		#' @param bootstrap_type Optional empirical-resampling scheme.
-		#' @param scaling Scaling sequence for centered m-out-of-n pivots.
-		#' @param min_fraction_usable_samples Minimum fraction of the \code{B}
-		#'   resamples that must be usable, for a ratio estimand
-		#'   (\code{InferenceIncidLogRegr}, \code{InferenceIncidKKGEE},
-		#'   \code{InferenceIncidModifiedPoisson}, \code{InferenceIncidLogBinomial},
-		#'   \code{InferenceCountPoisson}). A draw is unusable when it is degenerate (a
-		#'   treatment arm with no events; on the logit scale also only events; for a
-		#'   count a zero total; or a separated logistic fit) or its fit fails. Below this
-		#'   fraction the method returns \code{NA} with reason
-		#'   \code{"m_out_of_n_too_few_usable_draws_fraction"} and one
-		#'   \code{edi_procedure_na_warning}; otherwise it uses the usable draws only.
-		#'   Default 0.8 (v1.0.6-TODO-230): degenerate draws concentrate in the data sets
-		#'   with an extreme estimate, so a stricter cap returns \code{NA} on many data
-		#'   sets a test should reject. Lower it (down to 0) to keep more data sets, raise
-		#'   it to return \code{NA} sooner. Other classes ignore it and keep their fixed
-		#'   rule (at least half of the resamples finite).
-		#'
-		#' @details The default \code{m = NULL} follows the intermediate-sequence
-		#'   convention from the m-out-of-n bootstrap literature:
-		#'   \eqn{m \to \infty} and \eqn{m / n \to 0}. The deterministic exponent
-		#'   0.7 is a first-pass default; for unstable paths prefer the
-		#'   minimum-volatility selector.
-		#'
-		#' @return A numeric two-sided p-value, or \code{NA_real_} if the procedure
-		#'   fails (recorded as a failure of this procedure only; the Wald estimate
-		#'   and standard error are kept).
-		compute_m_out_of_n_bootstrap_two_sided_pval = function(delta = 0, B = 501, m = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8){
-			if (should_run_asserts()) assert_min_fraction_usable_samples(min_fraction_usable_samples)
-			private$compute_m_out_of_n_bootstrap_two_sided_pval_impl(delta = delta, B = B, m = m, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples)
-		},
-		#' @description Computes a basic m-out-of-n bootstrap confidence interval.
-		#'
-		#' @param alpha Significance level. Default 0.05.
-		#' @param B Number of resamples. Default 501.
-		#' @param m Number of exchangeable units drawn with replacement. If
-		#'   \code{NULL} (default), use \code{floor(n_units^0.7)} subject to the
-		#'   validation bounds documented for
-		#'   \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()}.
-		#' @param type Confidence-interval type. Currently only \code{"basic"} is
-		#'   supported.
-		#' @param show_progress A flag indicating whether a progress bar should be
-		#'   displayed.
-		#' @param min_number_usable_samples Minimum number of finite resampled
-		#'   estimates required after filtering. Default 5.
-		#' @param bootstrap_type Optional empirical-resampling scheme.
-		#' @param scaling Scaling sequence for centered m-out-of-n pivots.
-		#' @param min_fraction_usable_samples Minimum fraction of the \code{B}
-		#'   resamples that must be usable, for a ratio estimand
-		#'   (\code{InferenceIncidLogRegr}, \code{InferenceIncidKKGEE},
-		#'   \code{InferenceIncidModifiedPoisson}, \code{InferenceIncidLogBinomial},
-		#'   \code{InferenceCountPoisson}). A draw is unusable when it is degenerate (a
-		#'   treatment arm with no events; on the logit scale also only events; for a
-		#'   count a zero total; or a separated logistic fit) or its fit fails. Below this
-		#'   fraction the method returns \code{NA} with reason
-		#'   \code{"m_out_of_n_too_few_usable_draws_fraction"} and one
-		#'   \code{edi_procedure_na_warning}; otherwise it uses the usable draws only.
-		#'   Default 0.8 (v1.0.6-TODO-230): degenerate draws concentrate in the data sets
-		#'   with an extreme estimate, so a stricter cap returns \code{NA} on many data
-		#'   sets a test should reject. Lower it (down to 0) to keep more data sets, raise
-		#'   it to return \code{NA} sooner. Other classes ignore it and keep their fixed
-		#'   rule (at least half of the resamples finite).
-		#'
-		#' @details The \code{NULL} default is grounded in the standard m-out-of-n
-		#'   asymptotic condition \eqn{m \to \infty} and \eqn{m / n \to 0}. The
-		#'   minimum-volatility selector is available when a fixed deterministic
-		#'   exponent is too brittle for a specific estimator/design path.
-		#'
-		#' @return A length-2 numeric confidence interval, or
-		#'   \code{c(NA_real_, NA_real_)} if the procedure fails (recorded as a
-		#'   failure of this procedure only; the Wald estimate and standard error are
-		#'   kept).
-		compute_m_out_of_n_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8){
-			if (should_run_asserts()) assert_min_fraction_usable_samples(min_fraction_usable_samples)
-			private$compute_m_out_of_n_bootstrap_confidence_interval_impl(alpha = alpha, B = B, m = m, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples)
-		},
 		#' @description Selects an m-out-of-n bootstrap size by minimum volatility.
 		#'
 		#' @param B Number of resamples per candidate size. Default 251.
@@ -292,135 +143,20 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#'
 		#' @return An \code{EDIMOutOfNBootstrapMSelection} list with the selected
 		#'   \code{m}, mapped exponent, candidate table, status, and reason.
-		select_optimal_m_out_of_n_bootstrap = function(B = 251, alpha = 0.05, m_pow_of_n_grid = seq(0.5, 0.9, by = 0.05), m_grid = NULL, objective = "ci_width", target = "ci", volatility_window = 3L, bootstrap_type = NULL, scaling = "sqrt_n", show_progress = TRUE, min_finite_fraction = 0.8){
+		#' @param reimpute_missing_vals_each_resample Missing covariate values in the resamples.
+		#'   \code{FALSE} (default): every resample analyses its rows of the design's original
+		#'   imputation. \code{TRUE}: each resample runs the design's missing-data step
+		#'   (\code{missingness_method}) again on its own raw covariates, at the cost of one
+		#'   imputation per resample (a small resample may hold too few rows to impute, and
+		#'   then its estimate is \code{NA}). Without missing covariates the two are identical.
+		#'   Not available when the inference's covariate matrix differs from the design's.
+		#'   See \code{compute_ci(procedure = edi_bootstrap())}.
+		select_optimal_m_out_of_n_bootstrap = function(B = 251, alpha = 0.05, m_pow_of_n_grid = seq(0.5, 0.9, by = 0.05), m_grid = NULL, objective = "ci_width", target = "ci", volatility_window = 3L, bootstrap_type = NULL, scaling = "sqrt_n", show_progress = TRUE, min_finite_fraction = 0.8, reimpute_missing_vals_each_resample = FALSE){
+			# v1.0.7-TODO-242: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
+			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
+			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
+			if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
 			private$select_optimal_m_out_of_n_bootstrap_impl(B = B, alpha = alpha, m_pow_of_n_grid = m_pow_of_n_grid, m_grid = m_grid, objective = objective, target = target, volatility_window = volatility_window, bootstrap_type = bootstrap_type, scaling = scaling, show_progress = show_progress, min_finite_fraction = min_finite_fraction)
-		},
-		#' @description Creates the Politis/Romano/Wolf subsampling distribution of
-		#'   the treatment-effect estimate.
-		#'
-		#' @param B Number of subsamples. Default 501.
-		#' @param b Number of exchangeable units drawn without replacement. If
-		#'   \code{NULL} (default), use the deterministic intermediate-size rule
-		#'   \code{floor(n_units^0.7)}, where \code{n_units} is the number of
-		#'   exchangeable units used by the design (observations, clusters, pairs, or
-		#'   matched sets). The resolved value must satisfy
-		#'   \code{max(5, p_eff + 2) <= b <= floor(n_units / 2)}.
-		#' @param show_progress A flag indicating whether a progress bar should be
-		#'   displayed.
-		#' @param debug If \code{TRUE}, return distribution diagnostics in addition
-		#'   to the subsampled estimates.
-		#' @param subsampling_type Optional empirical-resampling scheme. See
-		#'   \code{approximate_bootstrap_distribution_beta_hat_T()}.
-		#' @param scaling Scaling sequence for centered subsampling pivots. The
-		#'   default \code{"sqrt_n"} uses \code{sqrt(b)} for the subsample
-		#'   distribution and converts back to the full-sample scale using
-		#'   \code{sqrt(n_units)}.
-		#' @param center Centering convention for diagnostics and cache keys.
-		#'
-		#' @details The default \code{b = NULL} rule is a cheap deterministic
-		#'   intermediate sequence: \eqn{b \to \infty} and \eqn{b / n \to 0}, as
-		#'   required by the Politis, Romano, and Wolf subsampling framework. The
-		#'   exponent 0.7 is a pragmatic interior point in \eqn{(0, 1)}; it is not a
-		#'   universal optimum. Use \code{select_optimal_b_subsampling()} for
-		#'   data-adaptive minimum-volatility selection.
-		#'
-		#' @return A numeric vector of subsampled estimates, or when
-		#'   \code{debug = TRUE}, a diagnostic list.
-		#'
-		#' @references Politis, D. N., Romano, J. P., and Wolf, M. (1999).
-		#'   \emph{Subsampling}. Springer.
-		approximate_subsampling_distribution_beta_hat_T = function(B = 501, b = NULL, show_progress = TRUE, debug = FALSE, subsampling_type = NULL, scaling = "sqrt_n", center = "full_estimate"){
-			private$approximate_subsampling_distribution_beta_hat_T_impl(B = B, b = b, show_progress = show_progress, debug = debug, subsampling_type = subsampling_type, scaling = scaling, center = center)
-		},
-		#' @description Computes a centered PRW subsampling two-sided p-value.
-		#'
-		#' @param delta Null treatment effect. Default 0.
-		#' @param B Number of subsamples. Default 501.
-		#' @param b Number of exchangeable units drawn without replacement. If
-		#'   \code{NULL} (default), use \code{floor(n_units^0.7)} subject to the
-		#'   validation bounds documented for
-		#'   \code{approximate_subsampling_distribution_beta_hat_T()}.
-		#' @param type P-value type. Currently only \code{"centered"} is supported.
-		#' @param show_progress A flag indicating whether a progress bar should be
-		#'   displayed.
-		#' @param min_number_usable_samples Minimum number of finite subsampled
-		#'   estimates required after filtering. Default 5.
-		#' @param subsampling_type Optional empirical-resampling scheme.
-		#' @param scaling Scaling sequence for centered subsampling pivots.
-		#' @param min_fraction_usable_samples Minimum fraction of the \code{B}
-		#'   subsamples that must be usable, for a ratio estimand
-		#'   (\code{InferenceIncidLogRegr}, \code{InferenceIncidKKGEE},
-		#'   \code{InferenceIncidModifiedPoisson}, \code{InferenceIncidLogBinomial},
-		#'   \code{InferenceCountPoisson}). A draw is unusable when it is degenerate (a
-		#'   treatment arm with no events; on the logit scale also only events; for a
-		#'   count a zero total; or a separated logistic fit) or its fit fails. Below this
-		#'   fraction the method returns \code{NA} with reason
-		#'   \code{"subsampling_too_few_usable_draws_fraction"} and one
-		#'   \code{edi_procedure_na_warning}; otherwise it uses the usable draws only.
-		#'   Default 0.8 (v1.0.6-TODO-230): degenerate draws concentrate in the data sets
-		#'   with an extreme estimate, so a stricter cap returns \code{NA} on many data
-		#'   sets a test should reject. Lower it (down to 0) to keep more data sets, raise
-		#'   it to return \code{NA} sooner. Other classes ignore it and keep their fixed
-		#'   rule (at least half of the subsamples finite).
-		#'
-		#' @details The default \code{b = NULL} follows the intermediate-sequence
-		#'   convention from the Politis/Romano/Wolf subsampling literature:
-		#'   \eqn{b \to \infty} and \eqn{b / n \to 0}. The deterministic exponent
-		#'   0.7 is a first-pass default; for unstable paths prefer the
-		#'   minimum-volatility selector.
-		#'
-		#' @return A numeric two-sided p-value, or \code{NA_real_} if the procedure
-		#'   fails (recorded as a failure of this procedure only; the Wald estimate
-		#'   and standard error are kept).
-		compute_subsampling_two_sided_pval = function(delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8){
-			if (should_run_asserts()) assert_min_fraction_usable_samples(min_fraction_usable_samples)
-			private$compute_subsampling_two_sided_pval_impl(delta = delta, B = B, b = b, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples)
-		},
-		#' @description Computes a basic PRW subsampling confidence interval.
-		#'
-		#' @param alpha Significance level. Default 0.05.
-		#' @param B Number of subsamples. Default 501.
-		#' @param b Number of exchangeable units drawn without replacement. If
-		#'   \code{NULL} (default), use \code{floor(n_units^0.7)} subject to the
-		#'   validation bounds documented for
-		#'   \code{approximate_subsampling_distribution_beta_hat_T()}.
-		#' @param type Confidence-interval type. Currently only \code{"basic"} is
-		#'   supported.
-		#' @param show_progress A flag indicating whether a progress bar should be
-		#'   displayed.
-		#' @param min_number_usable_samples Minimum number of finite subsampled
-		#'   estimates required after filtering. Default 5.
-		#' @param subsampling_type Optional empirical-resampling scheme.
-		#' @param scaling Scaling sequence for centered subsampling pivots.
-		#' @param min_fraction_usable_samples Minimum fraction of the \code{B}
-		#'   subsamples that must be usable, for a ratio estimand
-		#'   (\code{InferenceIncidLogRegr}, \code{InferenceIncidKKGEE},
-		#'   \code{InferenceIncidModifiedPoisson}, \code{InferenceIncidLogBinomial},
-		#'   \code{InferenceCountPoisson}). A draw is unusable when it is degenerate (a
-		#'   treatment arm with no events; on the logit scale also only events; for a
-		#'   count a zero total; or a separated logistic fit) or its fit fails. Below this
-		#'   fraction the method returns \code{NA} with reason
-		#'   \code{"subsampling_too_few_usable_draws_fraction"} and one
-		#'   \code{edi_procedure_na_warning}; otherwise it uses the usable draws only.
-		#'   Default 0.8 (v1.0.6-TODO-230): degenerate draws concentrate in the data sets
-		#'   with an extreme estimate, so a stricter cap returns \code{NA} on many data
-		#'   sets a test should reject. Lower it (down to 0) to keep more data sets, raise
-		#'   it to return \code{NA} sooner. Other classes ignore it and keep their fixed
-		#'   rule (at least half of the subsamples finite).
-		#'
-		#' @details The \code{NULL} default is grounded in the standard
-		#'   Politis/Romano/Wolf asymptotic condition \eqn{b \to \infty} and
-		#'   \eqn{b / n \to 0}. The minimum-volatility selector is available when a
-		#'   fixed deterministic exponent is too brittle for a specific
-		#'   estimator/design path.
-		#'
-		#' @return A length-2 numeric confidence interval, or
-		#'   \code{c(NA_real_, NA_real_)} if the procedure fails (recorded as a
-		#'   failure of this procedure only; the Wald estimate and standard error are
-		#'   kept).
-		compute_subsampling_confidence_interval = function(alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8){
-			if (should_run_asserts()) assert_min_fraction_usable_samples(min_fraction_usable_samples)
-			private$compute_subsampling_confidence_interval_impl(alpha = alpha, B = B, b = b, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples)
 		},
 		#' @description Selects a PRW subsampling size by minimum volatility.
 		#'
@@ -447,695 +183,21 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#'
 		#' @return An \code{EDISubsamplingBSelection} list with the selected
 		#'   \code{b}, mapped exponent, candidate table, status, and reason.
-		select_optimal_b_subsampling = function(B = 251, alpha = 0.05, b_pow_of_n_grid = seq(0.5, 0.9, by = 0.05), b_grid = NULL, objective = "ci_width", target = "ci", volatility_window = 3L, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, min_finite_fraction = 0.8){
+		#' @param reimpute_missing_vals_each_resample Missing covariate values in the resamples.
+		#'   \code{FALSE} (default): every resample analyses its rows of the design's original
+		#'   imputation. \code{TRUE}: each resample runs the design's missing-data step
+		#'   (\code{missingness_method}) again on its own raw covariates, at the cost of one
+		#'   imputation per resample (a small resample may hold too few rows to impute, and
+		#'   then its estimate is \code{NA}). Without missing covariates the two are identical.
+		#'   Not available when the inference's covariate matrix differs from the design's.
+		#'   See \code{compute_ci(procedure = edi_bootstrap())}.
+		select_optimal_b_subsampling = function(B = 251, alpha = 0.05, b_pow_of_n_grid = seq(0.5, 0.9, by = 0.05), b_grid = NULL, objective = "ci_width", target = "ci", volatility_window = 3L, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, min_finite_fraction = 0.8, reimpute_missing_vals_each_resample = FALSE){
+			# v1.0.7-TODO-242: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
+			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
+			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
+			if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
 			private$select_optimal_b_subsampling_impl(B = B, alpha = alpha, b_pow_of_n_grid = b_pow_of_n_grid, b_grid = b_grid, objective = objective, target = target, volatility_window = volatility_window, subsampling_type = subsampling_type, scaling = scaling, show_progress = show_progress, min_finite_fraction = min_finite_fraction)
-		},
-		#' @description Computes PRW subsampling sensitivity over candidate sizes.
-		#'
-		#' @param B Number of subsamples per candidate size. Default 251.
-		#' @param alpha Significance level for interval-width objectives.
-		#' @param b_pow_of_n_grid Candidate exponent grid used when
-		#'   \code{b_grid = NULL}. Defaults to \code{seq(0.5, 0.9, by = 0.05)}.
-		#' @param b_grid Optional explicit integer candidate sizes.
-		#' @param objective Selection objective. Currently \code{"ci_width"}.
-		#' @param target Target summary. Currently \code{"ci"}.
-		#' @param volatility_window Rolling window size used to measure local
-		#'   volatility across candidate sizes.
-		#' @param subsampling_type Optional empirical-resampling scheme.
-		#' @param scaling Scaling sequence for centered subsampling pivots.
-		#' @param show_progress A flag indicating whether a progress bar should be
-		#'   displayed.
-		#' @param min_finite_fraction Minimum finite-subsample fraction required for
-		#'   a candidate size to be eligible. Defaults to 0 for sensitivity scans.
-		#'
-		#' @return An \code{EDISubsamplingSensitivity} list containing the candidate
-		#'   grid table without selecting a final \code{b}.
-		compute_subsampling_sensitivity = function(B = 251, alpha = 0.05, b_pow_of_n_grid = seq(0.5, 0.9, by = 0.05), b_grid = NULL, objective = "ci_width", target = "ci", volatility_window = 3L, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, min_finite_fraction = 0){
-			private$compute_subsampling_sensitivity_impl(B = B, alpha = alpha, b_pow_of_n_grid = b_pow_of_n_grid, b_grid = b_grid, objective = objective, target = target, volatility_window = volatility_window, subsampling_type = subsampling_type, scaling = scaling, show_progress = show_progress, min_finite_fraction = min_finite_fraction)
-		},
-		#' @description Creates the bootstrap distribution of the estimate for the treatment effect.
-		#'   The resampling unit is design-specific (rows, within-strata rows, matched pairs plus
-		#'   reservoir, or clusters); see the class-level section \emph{Design-specific validity
-		#'   caveats for the nonparametric bootstrap} for the conservativeness and asymptotics of
-		#'   each concrete design.
-		#'
-		#' @param B  					Number of bootstrap samples. The default is 501.
-		#' @param show_progress  		A flag indicating whether a progress bar should be displayed.
-		#' @param debug  				If \code{TRUE}, return a list with the distribution values and
-		#'   per-iteration diagnostics including error messages, warning messages, counts of each,
-		#'   and summary proportions for iterations with errors, warnings, and illegal (non-finite)
-		#'   values. Runs serially. Default \code{FALSE}.
-		#' @return 	When \code{debug = FALSE} (default), a numeric vector of length \code{B}
-		#'   containing the bootstrap estimates. When \code{debug = TRUE}, a list with: \code{values},
-		#'   \code{errors} (list of character vectors, one per iteration), \code{warnings} (list of
-		#'   character vectors, one per iteration), \code{num_errors}, \code{num_warnings},
-		#'   \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
-		#'   \code{prop_illegal_values}.
-		#' @param bootstrap_type Optional bootstrap-resampling scheme. Legal public values are:
-		#'   \describe{
-		#'     \item{\code{NULL}}{Use the design's default row-resampling bootstrap. For ordinary
-		#'       non-blocking designs this is the usual subject-level resample-with-replacement
-		#'       bootstrap. For certain blocking designs, \code{NULL} maps to the same behavior
-		#'       as \code{"within_blocks"}.}
-		#'     \item{\code{"within_blocks"}}{Only legal for blocking-style designs that support
-		#'       block-aware bootstrap resampling:
-		#'       \code{DesignFixedBlocking}, \code{DesignFixedOptimalBlocks}, and
-		#'       \code{DesignFixedBlockedCluster}. (\code{DesignSeqOneByOneSPBR} is a
-		#'       \code{DesignSeqOneByOne} subclass, so the nonparametric bootstrap is not
-		#'       supported on it at all; see the class documentation.)
-		#'       Resamples observational units within each observed block/stratum. For blocked
-		#'       cluster designs this means resampling clusters within strata.}
-		#'     \item{\code{"resample_blocks"}}{Only legal for the same blocking-style designs as
-		#'       \code{"within_blocks"}. Resamples entire observed blocks/strata with replacement
-		#'       rather than resampling units within each block.}
-		#'   }
-		#'   Any non-\code{NULL} value is rejected for designs outside that blocking family.
-		approximate_bootstrap_distribution_beta_hat_T = function(B = 501, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL){
-			# v1.0.6-TODO-185: restore the caller's operation (not NULL) so a nested call keeps an outer one.
-			prev_resampling_operation = private$active_resampling_operation
-			private$active_resampling_operation = "non_param_boot"
-			on.exit(private$active_resampling_operation <- prev_resampling_operation, add = TRUE)
-			if (should_run_asserts()) {
-				private$assert_design_supports_resampling("Bootstrap inference")
-				private$assert_valid_bootstrap_type(bootstrap_type)
-				assertCount(B, positive = TRUE); assertFlag(debug)
-			}
-			# Check cache (skipped in debug mode to always get fresh diagnostic results)
-			# Key on the resampling scheme too: a "resample_blocks" diagnostic call must not return (or
-			# leave behind for compute_bootstrap_*()) draws of another scheme (v1.0.6-TODO-299).
-			cache_key = paste0(as.character(B), "::", if (is.null(bootstrap_type)) "default" else bootstrap_type)
-			cached_boot_distr = private$get_cached_resampling_distribution("non_param_boot", cache_key)
-			if (!isTRUE(debug) && !is.null(cached_boot_distr)) {
-				return(cached_boot_distr)
-			}
-			if (private$verbose) cat("Computing bootstrap distribution...\n")
-			# Duplicate objects for thread safety
-			inf_template = self$duplicate()
-			des_template = private$des_obj$duplicate()
-			has_match_structure_local = private$has_match_structure
-			if (!is.null(private$seed)) {
-				had_seed = exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-				if (had_seed) old_seed = get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-				on.exit(
-					if (had_seed) assign(".Random.seed", old_seed, envir = .GlobalEnv) else rm(".Random.seed", envir = .GlobalEnv),
-					add = TRUE
-				)
-				set.seed(private$seed)
-			}
-			boot_draws = replicate(
-				as.integer(B),
-				private$bootstrap_sample_indices(private$n, bootstrap_type),
-				simplify = FALSE
-			)
-			run_one_boot_iter = function(worker_des, worker_inf) {
-				boot_draw = boot_draws[[1L]]
-				sub_inf = private$bootstrap_subset_inference(boot_draw, smooth = FALSE)
-				if (is.null(sub_inf)) return(NA_real_)
-				as.numeric(sub_inf$compute_estimate(estimate_only = TRUE))[1L]
-			}
-			if (isTRUE(debug)) {
-				run_debug_boot_iter = function(boot_draw, worker_des = NULL, worker_inf = NULL, worker_state = NULL) {
-					private$check_bootstrap_replicate_deadline("Bootstrap debug replicate")
-					iter_warns = character(0)
-					iter_errs = character(0)
-					iter_val = withCallingHandlers(
-						tryCatch({
-							if (!is.null(worker_state)) {
-								private$load_non_param_bootstrap_draw_into_worker(worker_state = worker_state, draw = boot_draw)
-								private$estimate_bootstrap_worker(worker_state)
-							} else {
-								sub_inf = private$bootstrap_subset_inference(boot_draw, smooth = FALSE)
-								if (is.null(sub_inf)) NA_real_ else as.numeric(sub_inf$compute_estimate(estimate_only = TRUE))[1L]
-							}
-						}, error = function(e) {
-							if (private$is_resampling_control_condition(e)) stop(e)
-							iter_errs <<- c(iter_errs, conditionMessage(e)); NA_real_
-						}),
-						warning = function(w) { iter_warns <<- c(iter_warns, conditionMessage(w)); invokeRestart("muffleWarning") }
-					)
-					private$check_bootstrap_replicate_deadline("Bootstrap debug replicate")
-					list(
-						val = as.numeric(iter_val)[1L],
-						errors = iter_errs,
-						warnings = iter_warns
-					)
-				}
-					actual_debug_cores = private$effective_parallel_cores("bootstrap", self$num_cores)
-					chunk_n = max(1L, min(as.integer(actual_debug_cores), as.integer(B)))
-					chunk_id = ceiling(seq_len(B) / ceiling(B / chunk_n))
-					chunks = split(seq_len(B), chunk_id)
-					run_debug_chunk = if (isTRUE(private$use_reusable_bootstrap_worker())) {
-						function(idxs) {
-							worker_state = private$create_reusable_bootstrap_worker()
-							lapply(idxs, function(idx) run_debug_boot_iter(boot_draw = boot_draws[[idx]], worker_state = worker_state))
-						}
-					} else {
-						function(idxs) {
-							lapply(idxs, function(idx) {
-								worker_des = des_template$duplicate()
-								worker_inf = inf_template$duplicate(make_fork_cluster = FALSE)
-								run_debug_boot_iter(boot_draw = boot_draws[[idx]], worker_des = worker_des, worker_inf = worker_inf)
-							})
-						}
-					}
-					debug_results = if (actual_debug_cores <= 1L) {
-						run_debug_chunk(seq_len(B))
-					} else {
-						# par_lapply flattens its internal chunking, so if run_debug_chunk returns a list,
-						# par_lapply returns a list of lists.
-						res_raw = private$par_lapply(
-							chunks,
-							run_debug_chunk,
-							n_cores = actual_debug_cores,
-							budget = 1L,
-							show_progress = show_progress
-						)
-						# Flatten chunks into a single list of results
-						unlist(res_raw, recursive = FALSE, use.names = FALSE)
-					}
-					# Harden debug_results: remove any NULLs or non-list results that might 
-					# have come from worker crashes in par_lapply.
-					debug_results_surviving = Filter(function(x) is.list(x) && !is.null(x$val), debug_results)
-					if (length(debug_results_surviving) < length(debug_results)) {
-						warning("Some bootstrap iterations (", length(debug_results) - length(debug_results_surviving), ") were lost due to worker crashes or invalid results.")
-					}
-					debug_results = debug_results_surviving
-				
-					if (length(debug_results) == 0L) {
-						if (should_run_asserts()) {
-							stop("All bootstrap iterations failed or returned invalid results. Check for worker crashes or out-of-memory issues.")
-						}
-					}
-					values = vapply(debug_results, function(x) {
-						if (is.list(x) && !is.null(x[["val"]])) as.numeric(x[["val"]])[1L] else NA_real_
-					}, numeric(1))
-					errors_list = lapply(debug_results, function(x) {
-						if (is.list(x) && !is.null(x[["errors"]])) x[["errors"]] else character(0)
-					})
-					warnings_list = lapply(debug_results, function(x) {
-						if (is.list(x) && !is.null(x[["warnings"]])) x[["warnings"]] else character(0)
-					})
-					num_errors_vec = lengths(errors_list)
-					num_warnings_vec = lengths(warnings_list)
-					# Populate the normal cache so subsequent non-debug calls can reuse the values
-					private$set_cached_resampling_distribution("non_param_boot", cache_key, values)
-					return(list(
-						values = values,
-						errors = errors_list,
-						warnings = warnings_list,
-						num_errors = num_errors_vec,
-						num_warnings = num_warnings_vec,
-						prop_iterations_with_errors = mean(num_errors_vec > 0),
-						prop_iterations_with_warnings = mean(num_warnings_vec > 0),
-						prop_illegal_values = mean(!is.finite(values))
-					))
-				}
-			# Optional class-specific batch path. Draws have already been generated,
-			# so a supported hook preserves the generic path's RNG contract. Debug
-			# calls returned above with per-replicate diagnostics and never batch.
-			if (private$has_private_method("compute_fast_non_param_bootstrap_distr")) {
-				fast_boot_distr = private$compute_fast_non_param_bootstrap_distr(
-					boot_draws = boot_draws,
-					bootstrap_type = bootstrap_type
-				)
-				if (!is.null(fast_boot_distr)) {
-					fast_boot_distr = as.numeric(fast_boot_distr)
-					private$set_cached_resampling_distribution("non_param_boot", cache_key, fast_boot_distr)
-					return(fast_boot_distr)
-				}
-			}
-			# Determine cores — warm-up guard: run one iteration serially to estimate per-iteration
-			# cost, then only parallelize if computation outweighs overhead per worker.
-			# For an existing persistent fork cluster the per-call overhead is ~10ms (socket
-			# round-trip); if the cluster doesn't exist yet it will be created lazily (~300ms).
-			# We run the warmup iteration TWICE and use the second timing. The first call often
-			# pays cold-start penalties (C++ JIT, OS page-cache misses, R bytecode compilation)
-			# that can inflate the estimate 5-15x vs steady-state cost, causing the guard to
-			# wrongly choose parallel for small B values like r = 19.
-			actual_cores = private$effective_parallel_cores("bootstrap", self$num_cores)
-			if (actual_cores > 1L) {
-				do_warmup_iter = if (isTRUE(private$use_reusable_bootstrap_worker())) {
-						function() {
-							worker_state = private$create_reusable_bootstrap_worker()
-							boot_draw = boot_draws[[1L]]
-							private$load_non_param_bootstrap_draw_into_worker(worker_state = worker_state, draw = boot_draw)
-							tryCatch(private$estimate_bootstrap_worker(worker_state), error = private$resampling_error_to_na)
-						}
-					} else {
-						function() {
-							boot_draw = boot_draws[[1L]]
-							tryCatch({
-								sub_inf = private$bootstrap_subset_inference(boot_draw, smooth = FALSE)
-								if (is.null(sub_inf)) NA_real_ else as.numeric(sub_inf$compute_estimate(estimate_only = TRUE))[1L]
-							}, error = private$resampling_error_to_na)
-						}
-					}
-				system.time(do_warmup_iter())  # First call: discarded (cold-start overhead)
-				private$check_bootstrap_replicate_deadline("Bootstrap warmup")
-				t_boot_warmup = system.time(do_warmup_iter())[[3]]  # Second call: representative cost
-				private$check_bootstrap_replicate_deadline("Bootstrap warmup")
-				# Existing cluster: ~10ms round-trip overhead. No cluster yet: ~300ms lazy creation.
-				fork_overhead_estimate = if (!is.null(get_global_fork_cluster())) 0.01 else 0.3
-				if (!(t_boot_warmup * B > fork_overhead_estimate * actual_cores))
-					actual_cores = 1L
-			}
-			boot_distr = if (isTRUE(private$use_reusable_bootstrap_worker())) {
-				private$compute_bootstrap_distribution_with_reused_workers(
-					boot_draws = boot_draws,
-					actual_cores = actual_cores,
-					show_progress = show_progress,
-					bootstrap_type = bootstrap_type
-				)
-			} else {
-				unlist(private$par_lapply(seq_along(boot_draws), function(idx) {
-					private$check_bootstrap_replicate_deadline("Bootstrap replicate")
-					boot_draw = boot_draws[[idx]]
-					out = tryCatch({
-						sub_inf = private$bootstrap_subset_inference(boot_draw, smooth = FALSE)
-						if (is.null(sub_inf)) NA_real_ else as.numeric(sub_inf$compute_estimate(estimate_only = TRUE))[1L]
-					}, error = private$resampling_error_to_na)
-					private$check_bootstrap_replicate_deadline("Bootstrap replicate")
-					out
-				}, n_cores = actual_cores, show_progress = show_progress,
-				export_list = list(
-					des_template = des_template,
-					inf_template = inf_template,
-					has_match_structure_local = has_match_structure_local,
-					boot_draws = boot_draws
-				)))
-			}
-			if (!is.numeric(boot_distr)) boot_distr = as.numeric(boot_distr)
-			private$set_cached_resampling_distribution("non_param_boot", cache_key, boot_distr)
-			boot_distr
-		},
-		#' @description Computes a bootstrap-based two-sided p-value for the treatment effect.
-		#'   Validity is asymptotic and design-dependent; for most covariate-adaptive designs the
-		#'   p-value errs conservative. See the class-level section \emph{Design-specific validity
-		#'   caveats for the nonparametric bootstrap}.
-		#'
-		#' @param delta  				Null hypothesis value. Default 0.
-		#' @param B  					Number of bootstrap samples. Default 501.
-		#' @param min_number_usable_samples Minimum number of finite bootstrap samples
-		#'   required after filtering. Default 5. Must be less than or equal to \code{B}.
-		#' @param type  				Bootstrap p-value type. Supported values are
-		#'   \code{"percentile"}, \code{"symmetric"}, \code{"studentized"},
-		#'   \code{"bootstrap-t"}, and \code{"bca"}.
-		#'   \code{"percentile"}: shifts the bootstrap distribution to be centred at
-		#'   \code{delta} and counts the two-tail proportion (Hall 1992).
-		#'   \code{"symmetric"}: uses \eqn{|T^* - \bar{T}^*| \ge |t_{\rm obs} - \delta|}
-		#'   for a symmetric one-sample test; recommended by Hall & Wilson (1991) when the
-		#'   null distribution may be skewed. This pooled-tail test is offered only as a
-		#'   p-value here, not as a confidence-interval \code{type} in
-		#'   \code{compute_bootstrap_confidence_interval}: pooling both tails via
-		#'   \eqn{|\cdot|} improves testing power (Hall & Wilson's original use case), but
-		#'   inverting it unstudentized would add no value as an interval. The unstudentized
-		#'   pivot is not asymptotically pivotal, so the resulting interval would have the
-		#'   same first-order \eqn{O(n^\{-1/2\})} coverage error as \code{"percentile"}/
-		#'   \code{"basic"}, while forcing symmetric bounds around a possibly skewed
-		#'   bootstrap distribution --- strictly worse than \code{"percentile"}/\code{"basic"}
-		#'   for shape-adaptivity, and strictly worse than \code{"symmetric-percentile-t"} for
-		#'   accuracy, since studentizing (not the absolute-value pooling) is what buys the
-		#'   \eqn{O(n^\{-1\})} improvement. The CI-worthy symmetric variant is therefore
-		#'   \code{"symmetric-percentile-t"} (studentized pivot), not a plain \code{"symmetric"}
-		#'   CI type.
-		#'   \code{"studentized"} / \code{"bootstrap-t"}: pivots by the per-replicate
-		#'   standard error, giving O(n^\{-1\}) error versus O(n^\{-1/2\}) for the percentile
-		#'   method (Hall 1992; Davidson & MacKinnon 1999).
-		#'   \code{"bca"}: bias-corrected and accelerated p-value via closed-form CI
-		#'   inversion using the jackknife acceleration and bias-correction constants;
-		#'   second-order accurate (Efron 1987; Efron & Tibshirani 1993). When \code{delta}
-		#'   lies outside every BCa interval (outside the range of the bootstrap draws, or past
-		#'   the acceleration's turning point) the p-value is the floor \eqn{2/B} that the other
-		#'   types also report, not \code{NA}. It is \code{NA} only when the BCa adjustment
-		#'   itself is degenerate: on the order-statistic boundary (one
-		#'   \code{edi_bootstrap_bca_boundary_warning} per object) or with an unstable bias
-		#'   correction or acceleration (one \code{edi_bootstrap_bca_unstable_warning} per
-		#'   object); use \code{type = "percentile"} then. It is also \code{NA} when the jackknife
-		#'   behind the acceleration (automatic unit: blocks, clusters, matched sets or subjects)
-		#'   has fewer than 5 deletion units (reason
-		#'   \code{"bootstrap_bca_jackknife_too_few_deletion_units"}, the same minimum as
-		#'   \code{compute_jackknife_std_error()}) or fewer than 2 finite replicates (reason
-		#'   \code{"bootstrap_bca_jackknife_unavailable"}), with one
-		#'   \code{edi_procedure_na_warning}.
-		#' @param na.rm  				Remove non-finite bootstrap replicates. Default FALSE, in which case a
-		#'   single non-finite replicate makes the p-value \code{NA} (with a once-per-object warning of class
-		#'   \code{edi_bootstrap_nonfinite_na_warning} saying how many replicates were non-finite). The
-		#'   confidence-interval method always drops non-finite replicates, so it can be finite
-		#'   when this p-value is \code{NA}; \code{na.rm = TRUE} drops them here too, subject to
-		#'   \code{min_number_usable_samples} and \code{min_fraction_usable_samples}.
-		#' @param min_fraction_usable_samples Minimum fraction of the \code{B} replicates that must
-		#'   be finite when \code{na.rm = TRUE} (for the studentized types: a finite estimate and a
-		#'   positive finite standard error). A number in \eqn{[0, 1]}; default \code{0.95}, which
-		#'   mirrors the 5\% cap on invalid intervals that EDI's coverage calibration applies to
-		#'   confidence intervals. Below it the p-value is \code{NA} with the recorded reason
-		#'   \code{"bootstrap_too_few_valid_replicates_fraction"} and one
-		#'   \code{edi_procedure_na_warning} (silent inside an outer resampling operation), so a
-		#'   p-value is never formed from the few resamples on which the estimator happened to
-		#'   work. \code{0} turns the check off; \code{1} requires every replicate. Ignored when
-		#'   \code{na.rm = FALSE}, which already returns \code{NA} on any non-finite replicate.
-		#' @param show_progress  		A flag indicating whether a progress bar should be displayed.
-		#'
-		#' @return 	A bootstrap two-sided p-value.
-		compute_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-				assertBootstrapArgs(B = B, min_number_usable_samples = min_number_usable_samples, context = "compute_bootstrap_two_sided_pval")
-				assert_min_fraction_usable_samples(min_fraction_usable_samples)
-			}
-			if (should_run_asserts()) {
-				assertFlag(na.rm)
-				assertFlag(show_progress)
-			}
-			type = tolower(private$get_bootstrap_type(type))
-			if (should_run_asserts()) {
-				assertChoice(type, private$bootstrap_pval_types)
-			}
-			est = as.numeric(self$compute_estimate())
-			if (length(est) == 0L || !is.finite(est[1])) {
-				if (isTRUE(private$harden)) private$cache_nonestimable_estimate("bootstrap_original_estimate_unavailable")
-				return(NA_real_)
-			}
-			est = est[1]
-			private$clear_nonestimable_state()
-			edi_clear_procedure_failure(private, "bootstrap")
-			# A studentized p-value that is NA for missing/unstable SEs warns like the CI does
-			# (v1.0.6-TODO-140); silent inside resampling (edi_warn_procedure_na()).
-			warn_studentized_na = function(reason) edi_warn_procedure_na(self, private,
-				procedure = "bootstrap p-value", reason = reason, detail = bootstrap_studentized_se_na_detail())
-			# The other NA returns warn the same way (v1.0.6-TODO-145).
-			warn_pval_na = function(reason, detail = NULL) edi_warn_procedure_na(self, private,
-				procedure = "bootstrap p-value", reason = reason, detail = detail)
-			if (type %in% c("studentized", "bootstrap-t")) {
-				boot_stats = private$approximate_bootstrap_statistics_beta_hat_T(
-					B = B,
-					na.rm = isTRUE(na.rm),
-					require_se = TRUE,
-					show_progress = show_progress
-				)
-				boot_distr = boot_stats$theta
-			} else {
-				boot_distr = self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress)
-				boot_stats = NULL
-			}
-			if (isTRUE(na.rm)) boot_distr = boot_distr[is.finite(boot_distr)]
-			else if (any(!is.finite(boot_distr))) {
-				edi_warn_bootstrap_nonfinite_na_once(self, private, boot_distr)
-				return(NA_real_)
-			}
-			if (length(boot_distr) < as.integer(min_number_usable_samples)) {
-				if (isTRUE(private$harden)) {
-					if (!is.null(boot_stats)) {
-						# studentized path: empty because SEs are missing, not because estimates are missing
-						edi_record_procedure_failure(self, private, "bootstrap_too_few_finite_standard_errors", "se")
-					} else {
-						edi_record_procedure_failure(self, private, "bootstrap_too_few_finite_estimates", "estimate")
-					}
-				}
-				if (!is.null(boot_stats)) warn_studentized_na("bootstrap_too_few_finite_standard_errors")
-				else warn_pval_na("bootstrap_too_few_finite_estimates",
-					bootstrap_too_few_finite_na_detail(length(boot_distr), B, min_number_usable_samples))
-				return(NA_real_)
-			}
-			# v1.0.6-TODO-12: na.rm = TRUE needs min_fraction_usable_samples of the B replicates.
-			if (isTRUE(na.rm) && bootstrap_valid_fraction_too_low(length(boot_distr), B, min_fraction_usable_samples)) {
-				if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "bootstrap_too_few_valid_replicates_fraction",
-					if (!is.null(boot_stats)) "se" else "estimate")
-				warn_pval_na("bootstrap_too_few_valid_replicates_fraction", bootstrap_valid_fraction_na_detail(
-					length(boot_distr), B, min_fraction_usable_samples,
-					what = if (!is.null(boot_stats)) "replicates (estimate and standard error)" else "replicate estimates"))
-				return(NA_real_)
-			}
-			if (length(boot_distr) == 0L) return(NA_real_)
-			if (private$bootstrap_estimates_extreme(boot_distr, est = est)) {
-				if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "bootstrap_extreme_finite_estimates", "estimate")
-				warn_pval_na("bootstrap_extreme_finite_estimates", bootstrap_extreme_na_detail())
-				return(NA_real_)
-			}
-			if (type == "percentile") {
-				# Shift bootstrap distribution to be centred at delta (null hypothesis)
-				boot_null = boot_distr - mean(boot_distr) + delta
-				n_bs = length(boot_null)
-				pval = min(1, max(2 / n_bs, 2 * min(
-					sum(boot_null >= est) / n_bs,
-					sum(boot_null <= est) / n_bs
-				)))
-				if (!is.finite(pval)) {
-					if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "bootstrap_pvalue_unavailable", "estimate")
-					warn_pval_na("bootstrap_pvalue_unavailable")
-					return(NA_real_)
-				}
-				pval
-			} else if (type == "symmetric") {
-				# Hall & Wilson (1991) symmetric test: pool both tails via absolute deviations.
-				# p = P(|T* - mean(T*)| >= |t_obs - delta|)
-				D_obs = abs(est - delta)
-				D_boot = abs(boot_distr - mean(boot_distr))
-				n_bs = length(D_boot)
-				pval = min(1, max(2 / n_bs, mean(D_boot >= D_obs)))
-				if (!is.finite(pval)) {
-					if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "bootstrap_pvalue_unavailable", "estimate")
-					warn_pval_na("bootstrap_pvalue_unavailable")
-					return(NA_real_)
-				}
-				pval
-			} else if (type %in% c("studentized", "bootstrap-t")) {
-				# Studentized (bootstrap-t) p-value: pivot by standard error.
-				# t_obs = (est - delta) / se_hat
-				# t*_b  = (T*_b  - est)  / se*_b    [centred at original estimate, not null]
-				# p = P(|t*_b| >= |t_obs|)
-				se_hat = tryCatch(private$infer_original_se(), error = private$resampling_error_to_na)
-				if (!is.finite(se_hat) || se_hat <= 0) {
-					if (isTRUE(private$harden)) private$cache_nonestimable_se("bootstrap_original_standard_error_unavailable")
-					warn_studentized_na("bootstrap_original_standard_error_unavailable")
-					return(NA_real_)
-				}
-				t_obs = abs(est - delta) / se_hat
-				se_boot = boot_stats$se
-				t_boot = tryCatch(
-					private$studentized_bootstrap_pivots(
-						theta = boot_distr,
-						se = se_boot,
-						est = est,
-						se_hat = se_hat,
-						min_number_usable_samples = min_number_usable_samples,
-						symmetric = TRUE
-					),
-					error = function(e) numeric(0)
-				)
-					if (length(t_boot) < as.integer(min_number_usable_samples)) {
-						if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "bootstrap_unstable_studentized_standard_errors", "se")
-						warn_studentized_na("bootstrap_unstable_studentized_standard_errors")
-						return(NA_real_)
-					}
-					if (private$studentized_interval_scale_unstable(
-						theta = boot_distr,
-						se_hat = se_hat,
-						pivots = t_boot,
-						est = est,
-						alpha = 0.05
-					)) {
-						if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "bootstrap_unstable_studentized_standard_errors", "se")
-						warn_studentized_na("bootstrap_unstable_studentized_standard_errors")
-						return(NA_real_)
-					}
-					min(1, max(2 / length(t_boot), mean(t_boot >= t_obs)))
-				} else if (type == "bca") {
-				# BCa p-value via closed-form CI inversion (Efron 1987; Efron & Tibshirani 1993).
-				pval = tryCatch(
-					private$pval_bca(boot_distr, est, delta),
-					error = function(e) {
-						if (isTRUE(private$harden)) {
-							edi_record_procedure_failure(self, private, "bootstrap_pvalue_unavailable", "estimate")
-							warn_pval_na("bootstrap_pvalue_unavailable", paste0("The BCa p-value failed: ", conditionMessage(e)))
-							return(NA_real_)
-						}
-						stop(e)
-					}
-				)
-				if (!is.finite(pval) && isTRUE(private$harden)) {
-					if (!isTRUE(self$is_nonestimable()) && !edi_has_procedure_failure(private, "bootstrap")) {
-						edi_record_procedure_failure(self, private, "bootstrap_pvalue_unavailable", "estimate")
-						# only here: the other BCa NA paths (jackknife gate, boundary) already warned or recorded a reason
-						warn_pval_na("bootstrap_pvalue_unavailable")
-					}
-					return(NA_real_)
-				}
-				pval
-			}
-		},
-		#' @description Computes a bootstrap-based confidence interval.
-		#'   Coverage is asymptotic and design-dependent; for most covariate-adaptive designs the
-		#'   interval errs conservative (over-coverage). See the class-level section
-		#'   \emph{Design-specific validity caveats for the nonparametric bootstrap}.
-		#'
-		#' @param alpha  				The significance level; the interval has confidence level
-		#'   1 - \code{alpha}. Default 0.05.
-		#' @param B  					Number of bootstrap samples. Default 501.
-		#' @param min_number_usable_samples Minimum number of finite bootstrap samples
-		#'   required after filtering. Default 5. Must be less than or equal to \code{B}.
-		#' @param type  				Bootstrap CI type. Supported values are
-		#'   \code{"percentile"}, \code{"basic"}, \code{"studentized"},
-		#'   \code{"bootstrap-t"}, \code{"symmetric-percentile-t"},
-		#'   \code{"bca"}, \code{"prepivoted"}, \code{"double-bootstrap"},
-		#'   \code{"calibrated"}, and \code{"smoothed"}.
-		#'   There is no plain \code{"symmetric"} CI type (contrast with the \code{"symmetric"}
-		#'   p-value type in \code{compute_bootstrap_two_sided_pval}): inverting the unstudentized
-		#'   Hall & Wilson pooled-tail statistic would add no value as an interval, since it is not
-		#'   asymptotically pivotal and so has the same first-order \eqn{O(n^\{-1/2\})} coverage
-		#'   error as \code{"percentile"}/\code{"basic"}, while forcing symmetric bounds around a
-		#'   possibly skewed bootstrap distribution --- strictly worse than \code{"percentile"}/
-		#'   \code{"basic"} for shape-adaptivity, and strictly worse than
-		#'   \code{"symmetric-percentile-t"} for accuracy, since studentizing (not the
-		#'   absolute-value pooling) is what buys the \eqn{O(n^\{-1\})} improvement.
-		#'   \code{"symmetric-percentile-t"} is the CI-worthy symmetric variant.
-		#'   \strong{Minimum B for \code{"bca"}:} the BCa adjusted tail probabilities must stay
-		#'   more than two order statistics (2/(B + 1)) inside the sample range, so at small B
-		#'   the interval is \code{NA} (reason \code{"bootstrap_bca_adjustment_on_boundary"}, with
-		#'   one \code{edi_bootstrap_bca_boundary_warning} per object). B of about 501 or more is
-		#'   recommended for \code{"bca"}; at B of about 100 it is NA for many datasets. Use
-		#'   \code{type = "percentile"} when a small B is needed. The BCa interval is also
-		#'   \code{NA} when the bias correction or acceleration is unstable (\eqn{|z_0| > 2.5},
-		#'   i.e. the estimate lies in the far tail of the bootstrap draws, \eqn{|a| > 1}, either
-		#'   not finite, or a (near) zero BCa denominator; reason
-		#'   \code{"bootstrap_bca_unstable_bias_or_acceleration"}), with one
-		#'   \code{edi_bootstrap_bca_unstable_warning} per object; a larger B does not help there,
-		#'   use \code{type = "percentile"}. \strong{Minimum units for \code{"bca"}:} the
-		#'   acceleration comes from the jackknife on the design's automatic unit (blocks,
-		#'   clusters, matched sets or subjects); with fewer than 5 deletion units (the same
-		#'   minimum as \code{compute_jackknife_std_error()}) the interval is \code{NA} (reason
-		#'   \code{"bootstrap_bca_jackknife_too_few_deletion_units"}; with fewer than 2 finite
-		#'   replicates, \code{"bootstrap_bca_jackknife_unavailable"}) with one
-		#'   \code{edi_procedure_na_warning}. Each such \code{NA} raises only that one warning.
-		#' @param na.rm                                   Remove non-finite bootstrap replicates.
-		#'   Default TRUE. Non-finite replicates are always removed internally.
-		#' @param show_progress  		Show progress bar.
-		#'
-		#' @return 	A bootstrap confidence interval.
-		compute_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L){
-			if (should_run_asserts()) {
-				private$assert_design_supports_resampling("Bootstrap inference")
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-				assertBootstrapArgs(B = B, min_number_usable_samples = min_number_usable_samples, context = "compute_bootstrap_confidence_interval")
-			}
-			type = tolower(private$get_bootstrap_type(type))
-			if (should_run_asserts()) {
-				assertChoice(type, private$bootstrap_ci_types)
-			}
-			est = as.numeric(self$compute_estimate(estimate_only = FALSE))
-			if (length(est) == 0L || !is.finite(est[1])) {
-				if (isTRUE(private$harden)) {
-					return(private$missing_bootstrap_ci(alpha, "bootstrap_original_estimate_unavailable", stage = "estimate"))
-				}
-				stop("Bootstrap confidence interval returned NA bounds")
-			}
-			est = est[1]
-			edi_clear_procedure_failure(private, "bootstrap")
-			private$cached_values$ci_call_failure_reason = NA_character_
-			on.exit({private$cached_values$ci_call_failure_reason <- NULL; private$cached_values$ci_call_ctx <- NULL}, add = TRUE)
-			# BCa only needs theta (not se), so route it through the parallel bootstrap path.
-			# studentized/symmetric-percentile-t need se per replicate → serial statistics path.
-			boot_stats = if (type %in% c("studentized", "bootstrap-t", "symmetric-percentile-t", "prepivoted", "double-bootstrap", "calibrated", "smoothed")) {
-				private$approximate_bootstrap_statistics_beta_hat_T(
-					B = B,
-					show_progress = show_progress,
-					na.rm = na.rm,
-					smooth = identical(type, "smoothed"),
-					require_se = type %in% c("studentized", "bootstrap-t", "symmetric-percentile-t")
-				)
-			} else {
-				list(theta = self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress), se = NULL)
-			}
-			boot_distr = boot_stats$theta
-			private$cached_values$ci_call_ctx = list(B = B, alpha = alpha, all_finite = all(is.finite(boot_distr)))
-			boot_distr = boot_distr[is.finite(boot_distr)]
-			if (type %in% c("studentized", "bootstrap-t", "symmetric-percentile-t")) {
-				se_boot = boot_stats$se
-				ok = is.finite(boot_stats$theta) & is.finite(se_boot) & se_boot > 0
-				if (sum(ok) < as.integer(min_number_usable_samples)) {
-					if (isTRUE(private$harden)) {
-						return(private$missing_bootstrap_ci(alpha, "bootstrap_too_few_finite_standard_errors", stage = "se"))
-					}
-					stop("Bootstrap confidence interval returned NA bounds")
-				}
-			} else if (length(boot_distr) < as.integer(min_number_usable_samples)) {
-				if (isTRUE(private$harden)) {
-					return(private$missing_bootstrap_ci(alpha, "bootstrap_too_few_finite_estimates", stage = "estimate"))
-				}
-				stop("Bootstrap confidence interval returned NA bounds")
-			}
-			if (private$bootstrap_ci_estimates_extreme(boot_distr, est = est)) {
-				if (isTRUE(private$harden)) {
-					return(private$missing_bootstrap_ci(alpha, "bootstrap_extreme_finite_estimates", stage = "estimate"))
-				}
-				stop("Bootstrap estimates are numerically unstable.")
-			}
-			ci = tryCatch({
-				if (type == "percentile") {
-					private$ci_from_boot_distribution(boot_distr, alpha, "percentile")
-				} else if (type == "basic") {
-					private$ci_from_boot_distribution(boot_distr, alpha, "basic", est = est)
-				} else if (type %in% c("studentized", "bootstrap-t")) {
-					private$ci_studentized(boot_stats, alpha, est, min_number_usable_samples = min_number_usable_samples)
-				} else if (type == "symmetric-percentile-t") {
-					private$ci_symmetric_studentized(boot_stats, alpha, est, min_number_usable_samples = min_number_usable_samples)
-				} else if (type == "bca") {
-					private$ci_bca(boot_distr, alpha, est)
-				} else if (type %in% c("prepivoted", "double-bootstrap", "calibrated")) {
-					private$ci_calibrated_bootstrap(alpha, B, type, est, show_progress = show_progress, na.rm = na.rm)
-				} else if (type == "smoothed") {
-					private$ci_smoothed_bootstrap(alpha, B, est, show_progress = show_progress, na.rm = na.rm)
-				} else {
-					if (should_run_asserts()) {
-						stop("Unsupported bootstrap CI type: ", type)
-					}
-				}
-			}, error = function(e) {
-				if (isTRUE(private$harden)) {
-					stage = if (type %in% c("studentized", "bootstrap-t", "symmetric-percentile-t")) "se" else "estimate"
-					reason = if (identical(stage, "se")) "bootstrap_standard_error_ci_unavailable" else "bootstrap_ci_unavailable"
-					return(private$missing_bootstrap_ci(alpha, reason, stage = stage))
-				}
-				stop(e)
-			})
-				if (length(ci) != 2L || !all(is.finite(ci[1:2]))) {
-					if (isTRUE(private$harden)) {
-						stage = if (type %in% c("studentized", "bootstrap-t", "symmetric-percentile-t", "bca")) "se" else "estimate"
-					reason = if (identical(stage, "se")) {
-						if (type == "bca" && private$jackknife_block_size_gt_one_unsupported(unit = "auto")) {
-							"jackknife_block_size_gt_one_not_supported"
-						} else {
-							"bootstrap_standard_error_ci_unavailable"
-						}
-					} else {
-						"bootstrap_ci_unavailable"
-					}
-					return(private$missing_bootstrap_ci(alpha, reason, stage = stage))
-					}
-					stop("Bootstrap confidence interval returned NA bounds")
-				}
-				if (isTRUE(all(ci[1:2] == ci[1L]))) {
-					if (isTRUE(private$harden)) {
-						return(private$missing_bootstrap_ci(alpha, "bootstrap_degenerate_confidence_interval", stage = "se"))
-					}
-					stop("Degenerate bootstrap confidence interval")
-				}
-				if (type %in% c("studentized", "bootstrap-t", "symmetric-percentile-t") &&
-				    private$studentized_interval_scale_unstable(theta = boot_stats$theta, ci = ci, est = est, alpha = alpha)) {
-					if (isTRUE(private$harden)) {
-						return(private$missing_bootstrap_ci(alpha, "bootstrap_unstable_studentized_interval", stage = "se"))
-					}
-					stop("Studentized bootstrap interval is numerically unstable.")
-				}
-				if (private$bootstrap_confidence_interval_extreme(ci, est = est, theta = boot_distr)) {
-					if (isTRUE(private$harden)) {
-						stage = if (type %in% c("studentized", "bootstrap-t", "symmetric-percentile-t")) "se" else "estimate"
-						return(private$missing_bootstrap_ci(alpha, "bootstrap_extreme_confidence_interval", stage = stage))
-					}
-					stop("Bootstrap confidence interval is numerically unstable.")
-				}
-				names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
-				ci
-			}
+		}
 	)),
 	private = c(
 		InferenceExtBcaBootstrapCI$private,
@@ -1159,21 +221,19 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		# reading source directly that the two sides are NOT the same set
 		# ("symmetric" pval-side vs. "symmetric-percentile-t" CI-side; CI
 		# side has 10 values, pval side has 5).
-		bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-		bootstrap_ci_types = c(
-			"percentile", "basic", "studentized", "bootstrap-t",
-			"symmetric-percentile-t", "bca", "prepivoted",
-			"double-bootstrap", "calibrated", "smoothed"
-		),
+		# v1.1.0-TODO-299: the values come from the family vocabulary (EDI_BOOTSTRAP_FAMILY_VOCABULARY,
+		# inference_ext_exchangeable_resampling_units.R), which the unified API's schema reads too.
+		bootstrap_pval_types = EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$ordinary$pval,
+		bootstrap_ci_types = EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$ordinary$ci,
 		assert_valid_bootstrap_type = function(bootstrap_type){
 			if (is.null(bootstrap_type)) return(invisible(NULL))
 			if (should_run_asserts()) {
-				assertChoice(bootstrap_type, c("within_blocks", "resample_blocks"))
+				assertChoice(bootstrap_type, setdiff(EDI_BOOTSTRAP_FAMILY_VOCABULARY$resample, EDI_BOOTSTRAP_FAMILY_VOCABULARY$resample_default))
 			}
-			valid_blocking_classes = c("DesignFixedBlocking", "DesignFixedOptimalBlocks", "DesignSeqOneByOneSPBR", "DesignFixedBlockedCluster")
+			# v1.1.0-TODO-299: the same rule as the unified API's blocking_design_resample predicate.
 			if (should_run_asserts()) {
-				if (!any(vapply(valid_blocking_classes, function(cls) is(private$des_obj, cls), logical(1)))){
-					stop("bootstrap_type can only be set for blocking designs: ", paste(valid_blocking_classes, collapse = ", "))
+				if (!edi_bootstrap_resample_defined(private$des_obj, bootstrap_type)) {
+					stop("bootstrap_type can only be set for blocking designs: ", paste(EDI_BOOTSTRAP_FAMILY_VOCABULARY$blocking_designs, collapse = ", "))
 				}
 			}
 			invisible(NULL)
@@ -1194,19 +254,19 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			} else if (is_cluster_design) {
 				"cluster"
 			} else if (is_blocking_design) {
-				# v1.0.6-TODO-4 (owner decisions 2026-11-19): get_block_ids() returns STRATUM ids,
+				# v1.0.6-TODO-1 (owner decisions 2026-11-19): get_block_ids() returns STRATUM ids,
 				# so leave-one-block-out deleted whole strata (G = 2-4 units, coverage ~0.85).
 				# SPBR deletes one permuted block at a time and DesignFixedBlocking one subject at
 				# a time, both within strata (the stratified jackknife; see
 				# jackknife_stratified_layout() and edi_jackknife_bias_variance()).
 				if (is(design_obj, "DesignSeqOneByOneSPBR") || is(design_obj, "DesignSeqOneByOneRandomBlockSize")) {
-					# v1.0.6-TODO-231: on RandomBlockSize the permuted blocks assign_wt() recorded; a design
+					# v1.0.6-TODO-165: on RandomBlockSize the permuted blocks assign_wt() recorded; a design
 					# object without that record (saved before EDI 1.0.6) keeps the old whole-stratum unit.
 					pb_layout = private$jackknife_stratified_layout("permuted_block")
 					if (is.null(pb_layout)) {
 						if (is(design_obj, "DesignSeqOneByOneRandomBlockSize")) "block" else "permuted_block"
 					} else if (min(tabulate(pb_layout$strata)) < EDI_JACKKNIFE_MIN_PERMUTED_BLOCKS_PER_STRATUM) {
-						# v1.0.6-TODO-270 (owner decision 2026-11-20): with few permuted blocks in a stratum
+						# v1.0.7-TODO-122 (owner decision 2026-11-20): with few permuted blocks in a stratum
 						# the permuted-block jackknife-Wald test is too liberal (RandomBlockSize, Poisson ~1,
 						# prob_T 0.2, n 200, 3-4 blocks in the smallest stratum: size 0.082, against 0.055
 						# deleting one subject at a time), so delete one subject within its stratum instead
@@ -1218,7 +278,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				} else if (is(design_obj, "DesignFixedBlocking")) {
 					"observation_within_block"
 				} else if (is(design_obj, "ObservationalDesignBlocks")) {
-					# v1.0.6-TODO-231 (owner decision 2026-11-20): the user's blocks may be matched sets or
+					# v1.0.6-TODO-165 (owner decision 2026-11-20): the user's blocks may be matched sets or
 					# clusters (leave-one-block-out) or a few strata, where leave-one-block-out has fewer than
 					# EDI_JACKKNIFE_MIN_DELETION_UNITS units and is NA; then delete one subject at a time,
 					# pooled within blocks as strata.
@@ -1235,7 +295,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				"observation"
 			}
 		},
-		# v1.0.6-TODO-4: the deletion units and their strata for the two stratified jackknife
+		# v1.0.6-TODO-1: the deletion units and their strata for the two stratified jackknife
 		# units, or NULL for every other unit. Returns list(delete = list of integer row-index
 		# vectors, one per deletion unit, in unit order; strata = integer stratum id per unit).
 		# "permuted_block" (DesignSeqOneByOneSPBR): the unit is the design's permuted block,
@@ -1251,7 +311,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			design_obj = private$des_obj
 			n = design_obj$get_n()
 			if (unit == "permuted_block" && is(design_obj, "DesignSeqOneByOneRandomBlockSize")) {
-				# v1.0.6-TODO-231: DesignSeqOneByOneRandomBlockSize draws each block's size at random,
+				# v1.0.6-TODO-165: DesignSeqOneByOneRandomBlockSize draws each block's size at random,
 				# so its blocks are read from the record assign_wt() keeps (block of each subject,
 				# stratum key and drawn size of each block). Same merge rule as SPBR: a stratum's
 				# trailing block that was not filled is merged into that stratum's previous block.
@@ -1305,7 +365,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				return(list(delete = unname(split(seq_len(n), factor(unit_id, levels = seq_len(next_id)))),
 					strata = unit_stratum))
 			}
-			# v1.0.6-TODO-270: a RandomBlockSize design without strata_cols (one stratum, "overall") can now
+			# v1.0.7-TODO-122: a RandomBlockSize design without strata_cols (one stratum, "overall") can now
 			# resolve "auto" here; its get_block_ids() errors, so treat all subjects as one stratum.
 			if (is(design_obj, "DesignSeqOneByOneRandomBlockSize") && is.null(private$des_obj_priv_int$strata_cols)) {
 				return(list(delete = as.list(seq_len(n)), strata = rep.int(1L, n)))
@@ -1353,8 +413,8 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		mark_jackknife_nonestimable_if_block_unsupported = function(unit = "auto"){
 			if (!private$jackknife_block_size_gt_one_unsupported(unit = unit)) return(FALSE)
 			private$cache_procedure_failure("jackknife", "jackknife_block_size_gt_one_not_supported")
-			# Public jackknife methods return NA right after this; say why (v1.0.6-TODO-108,
-			# the v1.0.6-TODO-95 rule). Silent inside resampling (edi_warn_procedure_na()).
+			# Public jackknife methods return NA right after this; say why (v1.0.6-TODO-62,
+			# the v1.0.6-TODO-54 rule). Silent inside resampling (edi_warn_procedure_na()).
 			edi_warn_procedure_na(self, private, procedure = "jackknife",
 				reason = "jackknife_block_size_gt_one_not_supported",
 				detail = paste0("Deletion unit \"", private$resolve_jackknife_unit(unit), "\" is not supported on this ",
@@ -1363,7 +423,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			TRUE
 		},
 		# `warn = FALSE` records the reason without the generic edi_procedure_na_warning; the
-		# Bayesian BCa CI passes it when a specific BCa warning covers this NA (v1.0.6-TODO-116).
+		# Bayesian BCa CI passes it when a specific BCa warning covers this NA (v1.0.6-TODO-70).
 		missing_bootstrap_ci = function(alpha, reason, stage = c("estimate", "se"), procedure = NULL, warn = TRUE){
 			stage = match.arg(stage)
 			# Keep-first (TODO-101): a specific reason already recorded during this CI call
@@ -1374,22 +434,22 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				if (identical(reason, "jackknife_block_size_gt_one_not_supported")) private$cache_procedure_failure("jackknife", reason)
 				else {
 					edi_record_procedure_failure(self, private, reason, stage, procedure = procedure)
-					# A recorded reason must not reach the user as a silent NA (v1.0.6-TODO-113).
+					# A recorded reason must not reach the user as a silent NA (v1.0.6-TODO-67).
 					if (isTRUE(warn)) edi_warn_procedure_na(self, private, procedure = "bootstrap confidence interval", reason = reason,
 						detail = if (grepl("extreme_confidence_interval$", reason)) paste0(
 							"The interval was wider than EDI's stability cap, so it is treated as numerically ",
 							"unstable (typically a few resamples near separation, or too few independent units ",
 							"such as clusters).",
-							# Class-aware advice (v1.0.6-TODO-125): name the randomization CI only when this
+							# Class-aware advice (v1.0.6-TODO-79): name the randomization CI only when this
 							# class offers it (e.g. RMST refuses it).
 							if (isTRUE(tryCatch(self$supports("randomization_ci")[[1L]], error = function(e) FALSE)))
-								" A randomization interval (compute_rand_confidence_interval()) may still be available."
+								" A randomization interval (compute_ci(procedure = edi_randomization())) may still be available."
 						))
 				}
 				if (is.character(cf)) private$cached_values$ci_call_failure_reason = reason
 			}
-			ci = c(NA_real_, NA_real_)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			ci = edi_na_ci(alpha)
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		check_bootstrap_replicate_deadline = function(label = "Bootstrap replicate"){
@@ -1413,7 +473,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		bootstrap_outcome_scale = function(){
 			y = tryCatch(suppressWarnings(as.numeric(private$y)), error = function(e) numeric(0))
 			if (isTRUE(private$has_general_censoring) && length(private$y_L) == length(y) && length(private$y_R) == length(y)) {
-				# Left-/interval-censored survival (v1.0.6-TODO-91): y is NA for every censored row,
+				# Left-/interval-censored survival (v1.0.6-TODO-50): y is NA for every censored row,
 				# so the scale fell back to 1 and the width cap to 5 time units, and ordinary
 				# percentile intervals were discarded as "extreme". Use one time per subject: the
 				# exact time, else the interval midpoint, else the right-censoring time.
@@ -1432,12 +492,12 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			ci = as.numeric(ci)
 			if (length(ci) < 2L || !all(is.finite(ci[1:2]))) return(FALSE)
 			on_link_scale = isTRUE(private$bootstrap_estimand_on_link_scale())
-			# v1.0.6-TODO-160 (2): a raw ratio estimand (g-computation risk ratio) is judged on
+			# v1.0.6-TODO-109 (2): a raw ratio estimand (g-computation risk ratio) is judged on
 			# log(ratio) with the link-scale rule, so a legitimately skewed ratio interval such as
 			# [0.5, 6] is not rejected by the outcome-SD width cap on the ratio scale, while a
 			# ratio interval reaching e^-10 or e^10 is. Only with replicates (theta) and positive
 			# bounds; otherwise the previous ratio-scale check runs unchanged.
-			# v1.0.6-TODO-175 (2): the log(ratio) rule no longer needs replicates, so theta-free
+			# v1.0.6-TODO-121 (2): the log(ratio) rule no longer needs replicates, so theta-free
 			# callers (the risk-ratio subsampling / m-out-of-n pivots, the m-selection objective)
 			# judge an interval such as [3e-5, 2.83] on the log scale too. Those pivots pass no
 			# replicates on purpose: their b- / m-size replicates are sqrt(n / b) more spread out
@@ -1457,12 +517,12 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			max_abs = as.numeric(max_abs)[1L]
 			if (!is.finite(max_abs) || max_abs <= 0) max_abs = EDI_SEPARATION_THRESHOLD
 			if (any(abs(ci[1:2]) > max_abs)) return(TRUE)
-			# v1.0.6-TODO-160 (1): on the link scale a bound beyond +-bootstrap_extreme_link_scale_max_abs
+			# v1.0.6-TODO-109 (1): on the link scale a bound beyond +-bootstrap_extreme_link_scale_max_abs
 			# (a ratio of e^10, about 22,000) is always extreme, whatever the outcome SD. Before,
 			# a large outcome SD (counts with SD 20) put the width cap below at ~100 log units, so
 			# degenerate log-rate-ratio intervals such as [-25.8, -5.0] passed. Only when
 			# replicates are passed (theta), so callers without them keep the previous behavior;
-			# a raw ratio moved to log(ratio) always gets it (v1.0.6-TODO-175 (2)).
+			# a raw ratio moved to log(ratio) always gets it (v1.0.6-TODO-121 (2)).
 			if (on_link_scale && (!is.null(theta) || ratio_on_log)) {
 				link_max_abs = as.numeric(private$bootstrap_extreme_link_scale_max_abs)[1L]
 				if (is.finite(link_max_abs) && any(abs(ci[1:2]) > link_max_abs)) return(TRUE)
@@ -1478,13 +538,13 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			max_width = min(scaled_max_width, absolute_max_width, na.rm = TRUE)
 			if (!is.finite(max_width) || max_width <= 0) max_width = scaled_max_width
 			if (!(is.finite(width) && width > max_width)) return(FALSE)
-			# v1.0.6-TODO-157: the outcome-SD cap above is on the wrong scale for a log-ratio /
+			# v1.0.6-TODO-104: the outcome-SD cap above is on the wrong scale for a log-ratio /
 			# link-scale estimand (a 5.6-wide log-OR CI from 10 clusters was rejected). For those,
 			# an interval over the cap is kept when it is narrow relative to the replicates' own
 			# robust spread and stays out of separation territory; otherwise the cap stands.
 			!private$bootstrap_link_scale_ci_plausible(ci, width, theta, on_link_scale = on_link_scale)
 		},
-		# v1.0.6-TODO-157: TRUE when compute_estimate() is a log ratio (odds, rate, risk, hazard,
+		# v1.0.6-TODO-104: TRUE when compute_estimate() is a log ratio (odds, rate, risk, hazard,
 		# time) or a link-scale coefficient (probit/cloglog/cauchit/stereotype/logit effect), read
 		# from EDI_INFERENCE_ESTIMAND_TAGS (nearest class in class(self)) or get_estimand_type().
 		# A marginal estimand (set_estimand(), e.g. a risk difference) is not on the link scale.
@@ -1493,20 +553,20 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			tag = if (length(tags) > 0L) as.character(tags[[1L]])[1L] else
 				tryCatch(as.character(private$get_estimand_type())[1L], error = function(e) NA_character_)
 			if (length(tag) != 1L || is.na(tag)) return(FALSE)
-			if (is.function(self$get_estimand)) {
-				estimand = tryCatch(as.character(self$get_estimand())[1L], error = function(e) NA_character_)
+			{
+				estimand = tryCatch(as.character(edi_effective_estimand(private))[1L], error = function(e) NA_character_)
 				if (!identical(estimand, "conditional")) return(FALSE)
 			}
 			grepl("^log_(hazard|odds|rate|risk|time)_ratio|link_effect|^probit_effect|^logit_effect", tag)
 		},
-		# v1.0.6-TODO-160/175: TRUE for a raw ratio estimand that the extreme checks judge on
+		# v1.0.6-TODO-109 / v1.0.6-TODO-121: TRUE for a raw ratio estimand that the extreme checks judge on
 		# log(ratio). "RR" (risk1 / risk0) is the tag of InferenceIncidGCompRiskRatio and
 		# InferenceIncidKKGCompRiskRatio, whose get_estimand_type() is also "RR".
 		bootstrap_estimand_is_raw_ratio = function(){
 			if (isTRUE(private$bootstrap_estimand_on_link_scale())) return(FALSE)
 			identical(tryCatch(as.character(private$get_estimand_type())[1L], error = function(e) NA_character_), "RR")
 		},
-		# v1.0.6-TODO-175 (1): the replicate guard of the bootstrap CI paths. For a raw ratio it
+		# v1.0.6-TODO-121 (1): the replicate guard of the bootstrap CI paths. For a raw ratio it
 		# runs on log(ratio), as it already does for every log-ratio estimand (log OR, log rate
 		# ratio), so one replicate with a near-zero control risk (RR > 1e6) no longer rejects the
 		# whole bootstrap; a degenerate interval is still caught by
@@ -1522,7 +582,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			}
 			private$bootstrap_estimates_extreme(theta, est = est)
 		},
-		# v1.0.6-TODO-157: whether a link-scale interval wider than the outcome-SD cap is still a
+		# v1.0.6-TODO-104: whether a link-scale interval wider than the outcome-SD cap is still a
 		# plausible interval rather than a degenerate one. Both must hold:
 		# * width <= bootstrap_extreme_ci_width_spread_multiple robust SDs of the replicates
 		#   (MAD; a normal percentile interval is 3.92 SDs wide), so the interval is wide because
@@ -1535,7 +595,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		# keep the previous behavior.
 		bootstrap_extreme_ci_width_spread_multiple = 10,
 		bootstrap_extreme_link_scale_max_abs = 10,
-		# on_link_scale: whether ci and theta are on the link scale (v1.0.6-TODO-160 passes TRUE
+		# on_link_scale: whether ci and theta are on the link scale (v1.0.6-TODO-109 passes TRUE
 		# for a raw ratio already moved to log(ratio)).
 		bootstrap_link_scale_ci_plausible = function(ci, width, theta = NULL, on_link_scale = private$bootstrap_estimand_on_link_scale()){
 			if (is.null(theta)) return(FALSE)
@@ -1580,7 +640,8 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		},
 		estimate_bootstrap_worker = function(worker_state){
 			private$validate_bootstrap_worker_state(worker_state)
-			theta = private$compute_bootstrap_worker_estimate(worker_state)
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate for the current type under a non-raw type.
+			theta = edi_estimate_type_worker_hook(private, private$compute_bootstrap_worker_estimate)(worker_state)
 			if (!is.numeric(theta) || length(theta) != 1L) {
 				stop("Reusable bootstrap workers must return one numeric treatment estimate.")
 			}
@@ -1603,7 +664,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			}
 			worker_priv$X = private$get_X()
 			base_X = if (!is.null(private$X)) private$X else private$get_X()
-			# v1.0.6-TODO-130: base_X is the INFERENCE's matrix (model_formula). When that
+			# v1.0.6-TODO-84: base_X is the INFERENCE's matrix (model_formula). When that
 			# differs from the design's own design_formula matrix, keep the design's matrix
 			# separately so the worker design redraws on its own columns. NULL means the two
 			# coincide (the usual case) and the historical shared-matrix path is used.
@@ -1629,6 +690,8 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				base_fit_warm_start_fisher = private$fit_warm_start_fisher,
 				base_Xraw = if (!is.null(source_des_priv$Xraw)) bootstrap_subset_source(source_des_priv$Xraw) else NULL,
 				base_Ximp = if (!is.null(source_des_priv$Ximp)) bootstrap_subset_source(source_des_priv$Ximp) else NULL,
+				# v1.0.7-TODO-242: whether the draws' covariates hold imputed values at all.
+				base_covariates_missing = isTRUE(edi_bootstrap_covariates_have_missingness(private)),
 				base_X = base_X,
 				base_des_X = base_des_X,
 				base_w = if (!is.null(source_des_priv$w)) as.numeric(source_des_priv$w) else NULL,
@@ -1667,8 +730,12 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			stop("Reusable bootstrap workers are not implemented for this class.")
 		},
 		load_bootstrap_sample_into_design_backed_worker = function(worker_state, indices){
+			# v1.0.7-TODO-242: a draw may carry its rows already re-imputed (`reimputed_Ximp`,
+			# the bootstrap-randomization test's once-per-draw imputation).
+			pre_imputed_Ximp = NULL
 			if (is.list(indices)) {
 				m_vec_override = indices$m_vec_b
+				pre_imputed_Ximp = indices[["reimputed_Ximp"]]
 				indices = indices$i_b
 			} else {
 				m_vec_override = NULL
@@ -1701,8 +768,17 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 					bootstrap_qr_rank_certificate = list(mode = "unweighted", X = X_rank)
 				}
 			}
+			# v1.0.7-TODO-242: reimpute_missing_vals_each_resample = TRUE re-runs the missing-data
+			# step on every draw, so no draw may reuse the full-data (imputed) matrix directly.
+			reimpute_draw = is.null(pre_imputed_Ximp) && isTRUE(worker_state$base_covariates_missing) &&
+				isTRUE(private$cached_values$bootstrap_reimpute_active) &&
+				!identical(private$des_obj_priv_int$missingness_method, "error")
+			if (reimpute_draw || !is.null(pre_imputed_Ximp)) {
+				use_direct_X_subset = FALSE
+				bootstrap_qr_rank_certificate = NULL
+			}
 			w_priv$X = if (isTRUE(use_direct_X_subset)) X_subset else NULL
-			# v1.0.6-TODO-130: with a model_formula that differs from the design_formula, a
+			# v1.0.6-TODO-84: with a model_formula that differs from the design_formula, a
 			# NULL inference X would fall back to the design's matrix (get_X()), fitting on
 			# the design's columns. Keep the model-formula subset, as the slow path does.
 			if (!is.null(worker_state[["base_des_X"]]) && is.null(w_priv$X)) w_priv$X = X_subset
@@ -1747,7 +823,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				# explicitly in both directions: otherwise a previous fallback leaves
 				# the reusable design permanently stale and defeats later direct draws.
 				des_priv$model_matrix_stale = !isTRUE(use_direct_X_subset)
-				# v1.0.6-TODO-130: the design redraws on its own design_formula matrix, not
+				# v1.0.6-TODO-84: the design redraws on its own design_formula matrix, not
 				# the inference's. Subset it directly when it stays full rank; otherwise
 				# rebuild it from the resampled Ximp, as the shared path does.
 				base_des_X = worker_state[["base_des_X"]]
@@ -1792,7 +868,13 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 					x
 				}
 				des_priv$Xraw = subset_field(worker_state$base_Xraw)
-				des_priv$Ximp = subset_field(worker_state$base_Ximp)
+				des_priv$Ximp = if (!is.null(pre_imputed_Ximp)) pre_imputed_Ximp else subset_field(worker_state$base_Ximp)
+				# v1.0.7-TODO-242: by default a draw that needs its model matrix rebuilt (a
+				# rank-deficient resample) rebuilds it from these resampled imputed rows, as a
+				# full-rank draw uses them, instead of imputing the resample again. A draw that
+				# carries its own re-imputed rows rebuilds from those.
+				des_priv$rebuild_model_matrix_from_ximp = !is.null(pre_imputed_Ximp) ||
+					(isTRUE(worker_state$base_covariates_missing) && !reimpute_draw)
 				if (!is.null(worker_state$base_y_i_t_i)) des_priv$y_i_t_i = worker_state$base_y_i_t_i[indices]
 
 				des_priv$all_subject_data_cache = list()
@@ -1886,7 +968,9 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				}
 				worker_state = if (identical(backend, "serial")) get_worker_state() else private$create_reusable_bootstrap_worker()
 				load_draw = private[[contract$loader]]
-				estimate_draw = private[[contract$estimator]]
+				# DECISION-v1.1.0-TODO-5a (a'): under a non-raw estimate type every draw's
+				# statistic is the worker's estimate for that type (the hook itself under "raw").
+				estimate_draw = edi_estimate_type_worker_hook(private, private[[contract$estimator]])
 				process_logical_chunk = function(task) {
 					draw_chunk = task$draws
 					out = numeric(length(draw_chunk))
@@ -2102,9 +1186,13 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		bootstrap_subset_inference = function(boot_draw, smooth = FALSE){
 			# boot_draw is list(i_b, m_vec_b) from des_obj$draw_bootstrap_indices()
 			# For backward compatibility also accept a bare integer vector.
+			pre_imputed_Ximp = NULL
 			if (is.list(boot_draw)){
 				indices = as.integer(boot_draw$i_b)
 				m_vec_b = boot_draw$m_vec_b
+				# v1.0.7-TODO-242: rows already re-imputed for this draw (see
+				# edi_rand_bootstrap_attach_reimputed()).
+				pre_imputed_Ximp = boot_draw[["reimputed_Ximp"]]
 			} else {
 				indices = as.integer(boot_draw)
 				m_vec_b = NULL
@@ -2123,10 +1211,16 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			}
 			if (!is.null(orig_des_priv$Xraw)) sub_des_priv$Xraw = subset_field(orig_des_priv$Xraw)
 			if (!is.null(orig_des_priv$Ximp)) sub_des_priv$Ximp = subset_field(orig_des_priv$Ximp)
+			# v1.0.7-TODO-242: missing covariates. By default the subset keeps the resampled rows
+			# of the original imputation, also if its matrix is rebuilt; with
+			# reimpute_missing_vals_each_resample = TRUE it re-runs the missing-data step.
+			reimpute_draw = is.null(pre_imputed_Ximp) && isTRUE(private$cached_values$bootstrap_reimpute_active) && edi_bootstrap_reimputes(private)
+			if (!reimpute_draw && isTRUE(edi_bootstrap_covariates_have_missingness(private))) sub_des_priv$rebuild_model_matrix_from_ximp = TRUE
+			if (!is.null(pre_imputed_Ximp)) sub_des_priv$Ximp = pre_imputed_Ximp
 			if (!is.null(orig_des_priv$X)) sub_des_priv$X = subset_field(orig_des_priv$X)
 			if (!is.null(orig_des_priv$w)) sub_des_priv$w = as.numeric(orig_des_priv$w[indices])
 			if (!is.null(orig_des_priv$y)) sub_des_priv$y = as.numeric(orig_des_priv$y[indices])
-			# v1.0.6-TODO-131: the design's y_L / y_R / y_original are per-subject too. Left at the
+			# v1.0.6-TODO-85: the design's y_L / y_R / y_original are per-subject too. Left at the
 			# parent's n rows, get_effective_time() paired the subset's y with the parent's y_L
 			# (wrong censoring times), the rand-bootstrap slow path copied them into the subset
 			# Inference on interval-censored data, and assert_all_responses_recorded() /
@@ -2162,7 +1256,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			}
 			sub_inf = self$duplicate(verbose = FALSE, make_fork_cluster = FALSE)
 			sub_inf_priv = sub_inf$.__enclos_env__$private
-			# v1.0.6-TODO-142: duplicate() applies the warm-start dispatch policy only while a
+			# v1.0.7-TODO-47: duplicate() applies the warm-start dispatch policy only while a
 			# resampling operation is active; a copy made outside one kept the parent's warm
 			# start whatever the policy says, so the same draw fitted differently by call path.
 			# Such a copy is a nonparametric-bootstrap subset, so it follows that operation's
@@ -2177,6 +1271,18 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			sub_inf_priv$des_obj = sub_des
 			sub_inf_priv$des_obj_priv_int = sub_des_priv
 			sub_inf_priv$X = if (!is.null(private$X)) subset_field(private$X) else NULL
+			if (reimpute_draw) {
+				# Rebuild from the resample's raw covariates (edi_assert_bootstrap_reimpute_supported()
+				# has checked that the inference uses the design's own matrix).
+				sub_des_priv$model_matrix_stale = TRUE
+				sub_des_priv$rebuild_model_matrix_from_ximp = FALSE
+				sub_inf_priv$X = NULL
+			} else if (!is.null(pre_imputed_Ximp)) {
+				# Rebuild from the draw's re-imputed rows, without imputing again.
+				sub_des_priv$model_matrix_stale = TRUE
+				sub_des_priv$rebuild_model_matrix_from_ximp = TRUE
+				sub_inf_priv$X = NULL
+			}
 			# Subset y from the source Inference's own private$y, NOT from the
 			# design's raw y (sub_des_priv$y): post y/y_L/y_R migration the design
 			# stores NA for every censored subject, while Inference$initialize()
@@ -2218,7 +1324,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			sub_inf_priv$cached_X_full_for_reduced = NULL
 			sub_inf_priv$cached_keep_for_reduced = NULL
 			sub_inf_priv$cached_j_treat_for_reduced = NULL
-			# v1.0.6-TODO-126: the zero-inflated / hurdle covariate caches are n-row
+			# v1.0.6-TODO-80: the zero-inflated / hurdle covariate caches are n-row
 			# matrices too. duplicate() copies the parent's full-data ones, which
 			# build_component_matrix() then cbind()s against the subset's w (silently
 			# recycled), so the subset refit fitted the wrong rows.
@@ -2229,7 +1335,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			}
 
 			if (!is.null(sub_des_priv$m)) sub_inf_priv$m = sub_des_priv$m
-			# v1.0.6-TODO-131: generic guard for every other per-subject cache. Every
+			# v1.0.6-TODO-85: generic guard for every other per-subject cache. Every
 			# remaining private field still holding the parent's rows was copied by
 			# duplicate(), not rebuilt for this subset, so it is cleared and the class
 			# rebuilds it lazily (see clear_parent_row_private_caches()).
@@ -2259,8 +1365,8 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				c(theta = NA_real_, se = NA_real_)
 			})
 		},
-		approximate_bootstrap_statistics_beta_hat_T = function(B = 501, show_progress = TRUE, na.rm = TRUE, smooth = FALSE, require_se = FALSE){
-			# v1.0.6-TODO-185: restore the caller's operation (not NULL) so a nested call keeps an outer one.
+		approximate_bootstrap_statistics_beta_hat_T = function(B = 501, show_progress = TRUE, na.rm = TRUE, smooth = FALSE, require_se = FALSE, bootstrap_type = NULL){
+			# v1.0.6-TODO-131: restore the caller's operation (not NULL) so a nested call keeps an outer one.
 			prev_resampling_operation = private$active_resampling_operation
 			private$active_resampling_operation = "non_param_boot"
 			on.exit(private$active_resampling_operation <- prev_resampling_operation, add = TRUE)
@@ -2269,7 +1375,8 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				assertFlag(require_se)
 			}
 			if (!isTRUE(require_se) && !isTRUE(smooth)) {
-				theta = self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress)
+				theta = if (is.null(bootstrap_type)) private$approximate_bootstrap_distribution_beta_hat_T_private(B = B, show_progress = show_progress) else
+					private$approximate_bootstrap_distribution_beta_hat_T_private(B = B, show_progress = show_progress, bootstrap_type = bootstrap_type)
 				if (isTRUE(na.rm)) theta = theta[is.finite(theta)]
 				if (length(theta) == 0L) {
 					return(list(theta = numeric(0), se = numeric(0)))
@@ -2287,6 +1394,15 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			# entry.  Wholesale cached_values resets (set_optimization_alg(),
 			# duplicate()) drop the entry together with the plain distribution cache.
 			stats_cache_key = paste0("stats::", as.character(B), "::", if (isTRUE(smooth)) "smooth" else "plain")
+			# v1.1.0-TODO-299: a non-default resampling scheme gets its own entry (the default key is unchanged).
+			if (!is.null(bootstrap_type)) {
+				private$assert_valid_bootstrap_type(bootstrap_type)
+				stats_cache_key = paste0(stats_cache_key, "::", bootstrap_type)
+			}
+			if (edi_bootstrap_reimputes(private)) {
+				edi_assert_bootstrap_reimpute_supported(private)
+				stats_cache_key = paste0(stats_cache_key, "::reimpute")
+			}
 			stats_cache = private$cached_values$boot_stats_cache
 			cached_stats = stats_cache[[paste0(stats_cache_key, "::se")]]
 			if (is.null(cached_stats) && !isTRUE(require_se)) cached_stats = stats_cache[[paste0(stats_cache_key, "::nose")]]
@@ -2315,7 +1431,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			}
 			for (b in seq_len(B)) {
 				private$check_bootstrap_replicate_deadline("Bootstrap statistic replicate")
-				idx = private$bootstrap_sample_indices(n)
+				idx = private$bootstrap_sample_indices(n, bootstrap_type)
 				stats_mat[b, ] = private$bootstrap_replication_stats(idx, smooth = smooth, require_se = require_se)  # idx is a boot_draw list
 				private$check_bootstrap_replicate_deadline("Bootstrap statistic replicate")
 				if (!is.null(pb)) utils::setTxtProgressBar(pb, b)
@@ -2336,15 +1452,20 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			list(theta = stats_mat[, 1L], se = stats_mat[, 2L])
 		},
 		approximate_jackknife_distribution_beta_hat_T_private = function(unit = "auto"){
-			# v1.0.6-TODO-185: restore the caller's operation (not NULL) so a nested call keeps an outer one.
+			# v1.0.6-TODO-131: restore the caller's operation (not NULL) so a nested call keeps an outer one.
 			prev_resampling_operation = private$active_resampling_operation
 			private$active_resampling_operation = "jackknife"
 			on.exit(private$active_resampling_operation <- prev_resampling_operation, add = TRUE)
+			# DECISION-v1.1.0-TODO-5b: the jackknife is built from the raw estimate,
+			# so it and its leave-out clones run with compute_estimate() raw.
+			prev_force_raw = private$estimate_type_force_raw
+			private$estimate_type_force_raw = TRUE
+			on.exit(private$estimate_type_force_raw <- prev_force_raw, add = TRUE)
 			unit = private$normalize_jackknife_unit(unit)
 			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) {
 				return(numeric(0))
 			}
-			theta_hat = tryCatch(as.numeric(self$compute_estimate(estimate_only = TRUE))[1L], error = private$resampling_error_to_na)
+			theta_hat = tryCatch(as.numeric(private$compute_raw_estimate(estimate_only = TRUE))[1L], error = private$resampling_error_to_na)
 			if (is.function(self$is_nonestimable) && isTRUE(self$is_nonestimable("estimate"))) {
 				theta_hat = NA_real_
 			}
@@ -2357,6 +1478,9 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			if (n_draws <= 1L) return(numeric(0))
 			actual_cores = private$effective_parallel_cores("jackknife", self$num_cores)
 			cache_key = paste0(unit, "::", as.character(n_draws))
+			# v1.0.7-TODO-242: a jackknife run inside a reimpute_missing_vals_each_resample = TRUE bootstrap (BCa)
+			# re-imputes each leave-out; keep it apart from the default jackknife's reuse of the full-data imputation.
+			if (isTRUE(edi_bootstrap_reimputes(private))) cache_key = paste0(cache_key, "::reimpute")
 			if (!is.null(private$cached_values$jack_distr_cache[[cache_key]])) {
 				return(private$cached_values$jack_distr_cache[[cache_key]])
 			}
@@ -2438,28 +1562,23 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			)
 		},
 		ci_bca = function(boot_distr, alpha, est){
-			jack_all = private$approximate_jackknife_distribution_beta_hat_T_private(unit = "auto")
-			jack = jack_all[is.finite(jack_all)]
-			# v1.0.6-TODO-231: stratum of each finite replicate for the stratified acceleration.
-			jack_strata = private$jackknife_replicate_strata("auto")
-			jack_strata = if (length(jack_strata) == length(jack_all)) jack_strata[is.finite(jack_all)] else NULL
-			# v1.0.6-TODO-135 follow-up: also NA below EDI_JACKKNIFE_MIN_DELETION_UNITS units.
-			reason = edi_bca_jackknife_gate_reason(private, jack_all, jack, "bootstrap_bca_")
+			jackknife = bootstrap_bca_jackknife_inputs(private)
+			reason = jackknife$reason
 			if (!is.null(reason)) {
 				if (identical(reason, "jackknife_block_size_gt_one_not_supported")) private$cache_procedure_failure("jackknife", reason) else edi_record_procedure_failure(self, private, reason, "se")
 				if (is.character(private$cached_values$ci_call_failure_reason)) private$cached_values$ci_call_failure_reason = reason
 				edi_warn_bca_jackknife_unavailable(self, private, reason, "bootstrap confidence interval (type = \"bca\")",
-					n_units = length(jack_all), unit_label = private$resolve_jackknife_unit("auto"))
-				return(c(NA_real_, NA_real_))
+					n_units = length(jackknife$jack_all), unit_label = private$resolve_jackknife_unit("auto"))
+				return(edi_na_ci(alpha))
 			}
-			private$bca_ci_core(boot_distr, alpha, est, jack, reason_prefix = "bootstrap_bca_", strata = jack_strata, on_failure = function(reason){
+			private$bca_ci_core(boot_distr, alpha, est, jackknife$jack, reason_prefix = "bootstrap_bca_", strata = jackknife$strata, on_failure = function(reason){
 				edi_record_procedure_failure(self, private, reason, "se")
 				if (is.character(private$cached_values$ci_call_failure_reason)) private$cached_values$ci_call_failure_reason = reason
 				ctx = private$cached_values$ci_call_ctx
 				if (!is.null(ctx) && isTRUE(ctx$all_finite)) {
 					edi_warn_bca_boundary_once(self, private, ctx$B, "bca", reason, ctx$alpha)
 				} else {
-					# v1.0.6-TODO-162: with some non-finite draws (e.g. a cluster resample with no treated
+					# v1.0.6-TODO-111: with some non-finite draws (e.g. a cluster resample with no treated
 					# or no control cluster) the specific warning above was skipped, and
 					# missing_bootstrap_ci() then saw this recorded reason (keep-first) and did not warn
 					# either, so the NA was silent. Warn here with the reason and the finite-draw count.
@@ -2489,7 +1608,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			}
 			n_outer = max(25L, min(as.integer(B), 101L))
 			n_inner = max(25L, min(as.integer(B), 51L))
-			# v1.0.6-TODO-142: the outer resamples are nonparametric-bootstrap replicates, so
+			# v1.0.7-TODO-47: the outer resamples are nonparametric-bootstrap replicates, so
 			# their subset copies follow that operation's warm-start policy (the inner
 			# bootstrap's on.exit would otherwise leave no operation set). Restored on exit
 			# so a caller's own operation survives.
@@ -2503,9 +1622,9 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				covered = logical(n_outer)
 				for (b in seq_len(n_outer)) {
 					idx = private$bootstrap_sample_indices(private$des_obj$get_n())  # returns boot_draw list
-					outer_inf = private$bootstrap_subset_inference(idx, smooth = identical(type, "smoothed"))
+					outer_inf = private$bootstrap_subset_inference(idx, smooth = type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$smoothed_types)
 					if (is.null(outer_inf)) next
-					inner_boot = outer_inf$approximate_bootstrap_distribution_beta_hat_T(B = n_inner, show_progress = FALSE, debug = FALSE)
+					inner_boot = outer_inf$.__enclos_env__$private$approximate_bootstrap_distribution_beta_hat_T_private(B = n_inner, show_progress = FALSE, debug = FALSE)
 					inner_boot = inner_boot[is.finite(inner_boot)]
 					if (length(inner_boot) < 10L) next
 					ci_inner = private$ci_from_boot_distribution(inner_boot, a, "percentile")
@@ -2520,7 +1639,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				B = B,
 				show_progress = show_progress,
 				na.rm = na.rm,
-				smooth = identical(type, "smoothed")
+				smooth = type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$smoothed_types
 			)$theta
 			outer_boot = outer_boot[is.finite(outer_boot)]
 			if (should_run_asserts()) {
@@ -2538,8 +1657,8 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			}
 			ci
 		},
-		ci_smoothed_bootstrap = function(alpha, B, est, show_progress = TRUE, na.rm = TRUE){
-			boot_stats = private$approximate_bootstrap_statistics_beta_hat_T(B = B, show_progress = show_progress, na.rm = na.rm, smooth = TRUE)
+		ci_smoothed_bootstrap = function(alpha, B, est, show_progress = TRUE, na.rm = TRUE, bootstrap_type = NULL){
+			boot_stats = private$approximate_bootstrap_statistics_beta_hat_T(B = B, show_progress = show_progress, na.rm = na.rm, smooth = TRUE, bootstrap_type = bootstrap_type)
 			boot_distr = boot_stats$theta[is.finite(boot_stats$theta)]
 			if (should_run_asserts()) {
 				if (length(boot_distr) < 10L) stop("Smoothed bootstrap CI returned too few finite bootstrap draws.")
@@ -2564,37 +1683,1177 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		# delta_0.  The two-sided p-value is  2 * min(Phi(adj_z), 1 - Phi(adj_z))  where
 		#   z_delta = Phi^{-1}(F_boot(delta_0)),   s = z_delta - z0,
 		#   adj_z   = s / (1 + a*s) - z0.
-		pval_bca = function(boot_distr, est, delta){
-			jack_all = private$approximate_jackknife_distribution_beta_hat_T_private(unit = "auto")
-			jack = jack_all[is.finite(jack_all)]
-			# v1.0.6-TODO-231: stratum of each finite replicate for the stratified acceleration.
-			jack_strata = private$jackknife_replicate_strata("auto")
-			jack_strata = if (length(jack_strata) == length(jack_all)) jack_strata[is.finite(jack_all)] else NULL
-			# v1.0.6-TODO-135 follow-up: also NA below EDI_JACKKNIFE_MIN_DELETION_UNITS units.
-			reason = edi_bca_jackknife_gate_reason(private, jack_all, jack, "bootstrap_bca_")
+		pval_bca = function(boot_distr, est, delta, alternative = "two.sided"){
+			jackknife = bootstrap_bca_jackknife_inputs(private)
+			reason = jackknife$reason
 			if (!is.null(reason)) {
 				if (identical(reason, "jackknife_block_size_gt_one_not_supported")) private$cache_procedure_failure("jackknife", reason) else edi_record_procedure_failure(self, private, reason, "se")
 				edi_warn_bca_jackknife_unavailable(self, private, reason, "bootstrap p-value (type = \"bca\")",
-					n_units = length(jack_all), unit_label = private$resolve_jackknife_unit("auto"))
+					n_units = length(jackknife$jack_all), unit_label = private$resolve_jackknife_unit("auto"))
 				return(NA_real_)
 			}
-			private$bca_pval_core(boot_distr, est, delta, jack, reason_prefix = "bootstrap_bca_", strata = jack_strata, on_failure = function(reason){
+			private$bca_pval_core(boot_distr, est, delta, jackknife$jack, reason_prefix = "bootstrap_bca_", strata = jackknife$strata, alternative = alternative, on_failure = function(reason){
 				edi_record_procedure_failure(self, private, reason, "se")
-				# v1.0.6-TODO-114: warn like the BCa CI does on the same boundary (no-op for other reasons)
+				# v1.0.6-TODO-68: warn like the BCa CI does on the same boundary (no-op for other reasons)
 				edi_warn_bca_boundary_once(self, private, length(boot_distr), "bca", reason, what = "p-value")
 				NA_real_
 			})
-		}
+		},
+		# 2026-08-19 (inference_suite_inspect.md audit): real introspection
+		# accessors for compute_bootstrap_two_sided_pval()/compute_bootstrap_
+		# confidence_interval()'s valid `type` values, mirroring likelihood_
+		# tests's existing get_supported_testing_types()/get_supported_
+		# information_preferences() pattern -- split by CI vs. p-value side
+		# since the two sets are not identical (see private$bootstrap_pval_
+		# types/bootstrap_ci_types). Blocking prerequisite for
+		# run_all_inference()'s planned `methods` argument `type` fan-out.
+		# @description Returns the \code{type} values
+		#   \code{compute_bootstrap_two_sided_pval()} accepts.
+		# @return A character vector of the \code{type} values \code{compute_bootstrap_two_sided_pval()} accepts.
+		get_supported_bootstrap_pval_types_private = function(){
+			private$bootstrap_pval_types
+		},
+		# @description Returns the \code{type} values
+		#   \code{compute_bootstrap_confidence_interval()} accepts.
+		# @return A character vector of the \code{type} values \code{compute_bootstrap_confidence_interval()} accepts.
+		get_supported_bootstrap_ci_types_private = function(){
+			private$bootstrap_ci_types
+		},
+		# @description Creates the m-out-of-n bootstrap distribution of the
+		#   treatment-effect estimate.
+		#
+		# @param B Number of resamples. Default 501.
+		# @param m Number of exchangeable resampling units drawn with replacement.
+		#   If \code{NULL} (default), use the deterministic intermediate-size rule
+		#   \code{floor(n_units^0.7)}, where \code{n_units} is the number of
+		#   exchangeable units used by the design (observations, clusters, pairs, or
+		#   matched sets). The resolved value must satisfy
+		#   \code{max(5, p_eff + 2) <= m <= floor(n_units / 2)}.
+		# @param show_progress A flag indicating whether a progress bar should be
+		#   displayed.
+		# @param debug If \code{TRUE}, return distribution diagnostics in addition
+		#   to the resampled estimates.
+		# @param bootstrap_type Optional empirical-resampling scheme. See
+		#   \code{approximate_bootstrap_distribution_beta_hat_T()}.
+		# @param scaling Scaling sequence for centered m-out-of-n pivots. The
+		#   default \code{"sqrt_n"} uses \code{sqrt(m)} for the m-sample
+		#   distribution and converts back to the full-sample scale using
+		#   \code{sqrt(n_units)}.
+		# @param center Centering convention for diagnostics and cache keys.
+		#
+		# @details The default \code{m = NULL} rule is a cheap deterministic
+		#   intermediate sequence: \eqn{m \to \infty} and \eqn{m / n \to 0}, as
+		#   required by the standard m-out-of-n bootstrap asymptotic setup
+		#   (Bickel, Gotze, and van Zwet; Bickel and Sakov). The exponent 0.7 is a
+		#   pragmatic interior point in \eqn{(0, 1)}; it is not a silver-bullet
+		#   optimal choice. Use \code{select_optimal_m_out_of_n_bootstrap()} for
+		#   data-adaptive minimum-volatility selection.
+		#
+		# @return A numeric vector of bootstrap estimates, or when
+		#   \code{debug = TRUE}, a diagnostic list.
+		#
+		# @references Bickel, P. J., Gotze, F., and van Zwet, W. R. (1997).
+		#   Resampling fewer than n observations: gains, losses, and remedies for
+		#   losses. \emph{Statistica Sinica}.
+		#
+		# @references Bickel, P. J. and Sakov, A. (2008). On the choice of m in
+		#   the m out of n bootstrap. \emph{The Annals of Statistics}.
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples.
+		#   \code{FALSE} (default): every resample analyses its rows of the design's original
+		#   imputation. \code{TRUE}: each resample runs the design's missing-data step
+		#   (\code{missingness_method}) again on its own raw covariates, at the cost of one
+		#   imputation per resample (a small resample may hold too few rows to impute, and
+		#   then its estimate is \code{NA}). Without missing covariates the two are identical.
+		#   Not available when the inference's covariate matrix differs from the design's.
+		#   See \code{compute_bootstrap_confidence_interval()}.
+		approximate_m_out_of_n_bootstrap_distribution_beta_hat_T_private = function(B = 501, m = NULL, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL, scaling = "sqrt_n", center = "full_estimate", reimpute_missing_vals_each_resample = FALSE){
+			# v1.0.7-TODO-242: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
+			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
+			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
+			if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
+			private$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T_impl(B = B, m = m, show_progress = show_progress, debug = debug, bootstrap_type = bootstrap_type, scaling = scaling, center = center)
+		},
+		# @description Computes a centered m-out-of-n bootstrap two-sided p-value.
+		#
+		# @param delta Null treatment effect. Default 0.
+		# @param B Number of resamples. Default 501.
+		# @param m Number of exchangeable units drawn with replacement. If
+		#   \code{NULL} (default), use \code{floor(n_units^0.7)} subject to the
+		#   validation bounds documented for
+		#   \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()}.
+		# @param type P-value type. Currently only \code{"centered"} is supported.
+		# @param show_progress A flag indicating whether a progress bar should be
+		#   displayed.
+		# @param min_number_usable_samples Minimum number of finite resampled
+		#   estimates required after filtering. Default 5.
+		# @param bootstrap_type Optional empirical-resampling scheme.
+		# @param scaling Scaling sequence for centered m-out-of-n pivots.
+		# @param min_fraction_usable_samples Minimum fraction of the \code{B}
+		#   resamples that must be usable, for a ratio estimand
+		#   (\code{InferenceIncidLogRegr}, \code{InferenceIncidKKGEE},
+		#   \code{InferenceIncidModifiedPoisson}, \code{InferenceIncidLogBinomial},
+		#   \code{InferenceCountPoisson}). A draw is unusable when it is degenerate (a
+		#   treatment arm with no events; on the logit scale also only events; for a
+		#   count a zero total; or a separated logistic fit) or its fit fails. Below this
+		#   fraction the method returns \code{NA} with reason
+		#   \code{"m_out_of_n_too_few_usable_draws_fraction"} and one
+		#   \code{edi_procedure_na_warning}; otherwise it uses the usable draws only.
+		#   Default 0.8: degenerate draws concentrate in the data sets
+		#   with an extreme estimate, so a stricter cap returns \code{NA} on many data
+		#   sets a test should reject. Lower it (down to 0) to keep more data sets, raise
+		#   it to return \code{NA} sooner. Other classes ignore it and keep their fixed
+		#   rule (at least half of the resamples finite).
+		#
+		# @details The default \code{m = NULL} follows the intermediate-sequence
+		#   convention from the m-out-of-n bootstrap literature:
+		#   \eqn{m \to \infty} and \eqn{m / n \to 0}. The deterministic exponent
+		#   0.7 is a first-pass default; for unstable paths prefer the
+		#   minimum-volatility selector.
+		#
+		# @return A numeric two-sided p-value, or \code{NA_real_} if the procedure
+		#   fails (recorded as a failure of this procedure only; the Wald estimate
+		#   and standard error are kept).
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples.
+		#   \code{FALSE} (default): every resample analyses its rows of the design's original
+		#   imputation. \code{TRUE}: each resample runs the design's missing-data step
+		#   (\code{missingness_method}) again on its own raw covariates, at the cost of one
+		#   imputation per resample (a small resample may hold too few rows to impute, and
+		#   then its estimate is \code{NA}). Without missing covariates the two are identical.
+		#   Not available when the inference's covariate matrix differs from the design's.
+		#   See \code{compute_bootstrap_confidence_interval()}.
+		# @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"}: a
+		#   one-sided p-value is the single tail of the signed scaled centred statistic,
+		#   (1 + count) / (1 + B). Not offered for ratio estimands, whose p-value is symmetric
+		#   (v1.1.0-TODO-299, plan §4b).
+		compute_m_out_of_n_bootstrap_two_sided_pval_private = function(delta = 0, B = 501, m = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"){
+			edi_estimate_type_gate(self, private, "other", "compute_m_out_of_n_bootstrap_two_sided_pval")
+			# v1.0.7-TODO-242: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
+			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
+			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
+			if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
+			if (should_run_asserts()) assert_min_fraction_usable_samples(min_fraction_usable_samples)
+			private$compute_m_out_of_n_bootstrap_two_sided_pval_impl(delta = delta, B = B, m = m, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples, alternative = alternative)
+		},
+		# @description Computes a basic m-out-of-n bootstrap confidence interval.
+		#
+		# @param alpha Significance level. Default 0.05.
+		# @param B Number of resamples. Default 501.
+		# @param m Number of exchangeable units drawn with replacement. If
+		#   \code{NULL} (default), use \code{floor(n_units^0.7)} subject to the
+		#   validation bounds documented for
+		#   \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()}.
+		# @param type Confidence-interval type. Currently only \code{"basic"} is
+		#   supported.
+		# @param show_progress A flag indicating whether a progress bar should be
+		#   displayed.
+		# @param min_number_usable_samples Minimum number of finite resampled
+		#   estimates required after filtering. Default 5.
+		# @param bootstrap_type Optional empirical-resampling scheme.
+		# @param scaling Scaling sequence for centered m-out-of-n pivots.
+		# @param min_fraction_usable_samples Minimum fraction of the \code{B}
+		#   resamples that must be usable, for a ratio estimand
+		#   (\code{InferenceIncidLogRegr}, \code{InferenceIncidKKGEE},
+		#   \code{InferenceIncidModifiedPoisson}, \code{InferenceIncidLogBinomial},
+		#   \code{InferenceCountPoisson}). A draw is unusable when it is degenerate (a
+		#   treatment arm with no events; on the logit scale also only events; for a
+		#   count a zero total; or a separated logistic fit) or its fit fails. Below this
+		#   fraction the method returns \code{NA} with reason
+		#   \code{"m_out_of_n_too_few_usable_draws_fraction"} and one
+		#   \code{edi_procedure_na_warning}; otherwise it uses the usable draws only.
+		#   Default 0.8: degenerate draws concentrate in the data sets
+		#   with an extreme estimate, so a stricter cap returns \code{NA} on many data
+		#   sets a test should reject. Lower it (down to 0) to keep more data sets, raise
+		#   it to return \code{NA} sooner. Other classes ignore it and keep their fixed
+		#   rule (at least half of the resamples finite).
+		#
+		# @details The \code{NULL} default is grounded in the standard m-out-of-n
+		#   asymptotic condition \eqn{m \to \infty} and \eqn{m / n \to 0}. The
+		#   minimum-volatility selector is available when a fixed deterministic
+		#   exponent is too brittle for a specific estimator/design path.
+		#
+		# @return A length-2 numeric confidence interval, or
+		#   \code{c(NA_real_, NA_real_)} if the procedure fails (recorded as a
+		#   failure of this procedure only; the Wald estimate and standard error are
+		#   kept).
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples.
+		#   \code{FALSE} (default): every resample analyses its rows of the design's original
+		#   imputation. \code{TRUE}: each resample runs the design's missing-data step
+		#   (\code{missingness_method}) again on its own raw covariates, at the cost of one
+		#   imputation per resample (a small resample may hold too few rows to impute, and
+		#   then its estimate is \code{NA}). Without missing covariates the two are identical.
+		#   Not available when the inference's covariate matrix differs from the design's.
+		#   See \code{compute_bootstrap_confidence_interval()}.
+		compute_m_out_of_n_bootstrap_confidence_interval_private = function(alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE){
+			edi_estimate_type_gate(self, private, "other", "compute_m_out_of_n_bootstrap_confidence_interval")
+			# v1.0.7-TODO-242: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
+			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
+			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
+			if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
+			if (should_run_asserts()) assert_min_fraction_usable_samples(min_fraction_usable_samples)
+			private$compute_m_out_of_n_bootstrap_confidence_interval_impl(alpha = alpha, B = B, m = m, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples)
+		},
+		# @description Creates the Politis/Romano/Wolf subsampling distribution of
+		#   the treatment-effect estimate.
+		#
+		# @param B Number of subsamples. Default 501.
+		# @param b Number of exchangeable units drawn without replacement. If
+		#   \code{NULL} (default), use the deterministic intermediate-size rule
+		#   \code{floor(n_units^0.7)}, where \code{n_units} is the number of
+		#   exchangeable units used by the design (observations, clusters, pairs, or
+		#   matched sets). The resolved value must satisfy
+		#   \code{max(5, p_eff + 2) <= b <= floor(n_units / 2)}.
+		# @param show_progress A flag indicating whether a progress bar should be
+		#   displayed.
+		# @param debug If \code{TRUE}, return distribution diagnostics in addition
+		#   to the subsampled estimates.
+		# @param subsampling_type Optional empirical-resampling scheme. See
+		#   \code{approximate_bootstrap_distribution_beta_hat_T()}.
+		# @param scaling Scaling sequence for centered subsampling pivots. The
+		#   default \code{"sqrt_n"} uses \code{sqrt(b)} for the subsample
+		#   distribution and converts back to the full-sample scale using
+		#   \code{sqrt(n_units)}.
+		# @param center Centering convention for diagnostics and cache keys.
+		#
+		# @details The default \code{b = NULL} rule is a cheap deterministic
+		#   intermediate sequence: \eqn{b \to \infty} and \eqn{b / n \to 0}, as
+		#   required by the Politis, Romano, and Wolf subsampling framework. The
+		#   exponent 0.7 is a pragmatic interior point in \eqn{(0, 1)}; it is not a
+		#   universal optimum. Use \code{select_optimal_b_subsampling()} for
+		#   data-adaptive minimum-volatility selection.
+		#
+		# @return A numeric vector of subsampled estimates, or when
+		#   \code{debug = TRUE}, a diagnostic list.
+		#
+		# @references Politis, D. N., Romano, J. P., and Wolf, M. (1999).
+		#   \emph{Subsampling}. Springer.
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples.
+		#   \code{FALSE} (default): every resample analyses its rows of the design's original
+		#   imputation. \code{TRUE}: each resample runs the design's missing-data step
+		#   (\code{missingness_method}) again on its own raw covariates, at the cost of one
+		#   imputation per resample (a small resample may hold too few rows to impute, and
+		#   then its estimate is \code{NA}). Without missing covariates the two are identical.
+		#   Not available when the inference's covariate matrix differs from the design's.
+		#   See \code{compute_bootstrap_confidence_interval()}.
+		approximate_subsampling_distribution_beta_hat_T_private = function(B = 501, b = NULL, show_progress = TRUE, debug = FALSE, subsampling_type = NULL, scaling = "sqrt_n", center = "full_estimate", reimpute_missing_vals_each_resample = FALSE){
+			# v1.0.7-TODO-242: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
+			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
+			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
+			if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
+			private$approximate_subsampling_distribution_beta_hat_T_impl(B = B, b = b, show_progress = show_progress, debug = debug, subsampling_type = subsampling_type, scaling = scaling, center = center)
+		},
+		# @description Computes a centered PRW subsampling two-sided p-value.
+		#
+		# @param delta Null treatment effect. Default 0.
+		# @param B Number of subsamples. Default 501.
+		# @param b Number of exchangeable units drawn without replacement. If
+		#   \code{NULL} (default), use \code{floor(n_units^0.7)} subject to the
+		#   validation bounds documented for
+		#   \code{approximate_subsampling_distribution_beta_hat_T()}.
+		# @param type P-value type. Currently only \code{"centered"} is supported.
+		# @param show_progress A flag indicating whether a progress bar should be
+		#   displayed.
+		# @param min_number_usable_samples Minimum number of finite subsampled
+		#   estimates required after filtering. Default 5.
+		# @param subsampling_type Optional empirical-resampling scheme.
+		# @param scaling Scaling sequence for centered subsampling pivots.
+		# @param min_fraction_usable_samples Minimum fraction of the \code{B}
+		#   subsamples that must be usable, for a ratio estimand
+		#   (\code{InferenceIncidLogRegr}, \code{InferenceIncidKKGEE},
+		#   \code{InferenceIncidModifiedPoisson}, \code{InferenceIncidLogBinomial},
+		#   \code{InferenceCountPoisson}). A draw is unusable when it is degenerate (a
+		#   treatment arm with no events; on the logit scale also only events; for a
+		#   count a zero total; or a separated logistic fit) or its fit fails. Below this
+		#   fraction the method returns \code{NA} with reason
+		#   \code{"subsampling_too_few_usable_draws_fraction"} and one
+		#   \code{edi_procedure_na_warning}; otherwise it uses the usable draws only.
+		#   Default 0.8: degenerate draws concentrate in the data sets
+		#   with an extreme estimate, so a stricter cap returns \code{NA} on many data
+		#   sets a test should reject. Lower it (down to 0) to keep more data sets, raise
+		#   it to return \code{NA} sooner. Other classes ignore it and keep their fixed
+		#   rule (at least half of the subsamples finite).
+		#
+		# @details The default \code{b = NULL} follows the intermediate-sequence
+		#   convention from the Politis/Romano/Wolf subsampling literature:
+		#   \eqn{b \to \infty} and \eqn{b / n \to 0}. The deterministic exponent
+		#   0.7 is a first-pass default; for unstable paths prefer the
+		#   minimum-volatility selector.
+		#
+		# @return A numeric two-sided p-value, or \code{NA_real_} if the procedure
+		#   fails (recorded as a failure of this procedure only; the Wald estimate
+		#   and standard error are kept).
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples.
+		#   \code{FALSE} (default): every resample analyses its rows of the design's original
+		#   imputation. \code{TRUE}: each resample runs the design's missing-data step
+		#   (\code{missingness_method}) again on its own raw covariates, at the cost of one
+		#   imputation per resample (a small resample may hold too few rows to impute, and
+		#   then its estimate is \code{NA}). Without missing covariates the two are identical.
+		#   Not available when the inference's covariate matrix differs from the design's.
+		#   See \code{compute_bootstrap_confidence_interval()}.
+		# @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"}: a
+		#   one-sided p-value is the single tail of the signed scaled centred statistic,
+		#   (1 + count) / (1 + B). Not offered for ratio estimands, whose p-value is symmetric
+		#   (v1.1.0-TODO-299, plan §4b).
+		compute_subsampling_two_sided_pval_private = function(delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"){
+			edi_estimate_type_gate(self, private, "other", "compute_subsampling_two_sided_pval")
+			# v1.0.7-TODO-242: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
+			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
+			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
+			if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
+			if (should_run_asserts()) assert_min_fraction_usable_samples(min_fraction_usable_samples)
+			private$compute_subsampling_two_sided_pval_impl(delta = delta, B = B, b = b, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples, alternative = alternative)
+		},
+		# @description Computes a basic PRW subsampling confidence interval.
+		#
+		# @param alpha Significance level. Default 0.05.
+		# @param B Number of subsamples. Default 501.
+		# @param b Number of exchangeable units drawn without replacement. If
+		#   \code{NULL} (default), use \code{floor(n_units^0.7)} subject to the
+		#   validation bounds documented for
+		#   \code{approximate_subsampling_distribution_beta_hat_T()}.
+		# @param type Confidence-interval type. Currently only \code{"basic"} is
+		#   supported.
+		# @param show_progress A flag indicating whether a progress bar should be
+		#   displayed.
+		# @param min_number_usable_samples Minimum number of finite subsampled
+		#   estimates required after filtering. Default 5.
+		# @param subsampling_type Optional empirical-resampling scheme.
+		# @param scaling Scaling sequence for centered subsampling pivots.
+		# @param min_fraction_usable_samples Minimum fraction of the \code{B}
+		#   subsamples that must be usable, for a ratio estimand
+		#   (\code{InferenceIncidLogRegr}, \code{InferenceIncidKKGEE},
+		#   \code{InferenceIncidModifiedPoisson}, \code{InferenceIncidLogBinomial},
+		#   \code{InferenceCountPoisson}). A draw is unusable when it is degenerate (a
+		#   treatment arm with no events; on the logit scale also only events; for a
+		#   count a zero total; or a separated logistic fit) or its fit fails. Below this
+		#   fraction the method returns \code{NA} with reason
+		#   \code{"subsampling_too_few_usable_draws_fraction"} and one
+		#   \code{edi_procedure_na_warning}; otherwise it uses the usable draws only.
+		#   Default 0.8: degenerate draws concentrate in the data sets
+		#   with an extreme estimate, so a stricter cap returns \code{NA} on many data
+		#   sets a test should reject. Lower it (down to 0) to keep more data sets, raise
+		#   it to return \code{NA} sooner. Other classes ignore it and keep their fixed
+		#   rule (at least half of the subsamples finite).
+		#
+		# @details The \code{NULL} default is grounded in the standard
+		#   Politis/Romano/Wolf asymptotic condition \eqn{b \to \infty} and
+		#   \eqn{b / n \to 0}. The minimum-volatility selector is available when a
+		#   fixed deterministic exponent is too brittle for a specific
+		#   estimator/design path.
+		#
+		# @return A length-2 numeric confidence interval, or
+		#   \code{c(NA_real_, NA_real_)} if the procedure fails (recorded as a
+		#   failure of this procedure only; the Wald estimate and standard error are
+		#   kept).
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples.
+		#   \code{FALSE} (default): every resample analyses its rows of the design's original
+		#   imputation. \code{TRUE}: each resample runs the design's missing-data step
+		#   (\code{missingness_method}) again on its own raw covariates, at the cost of one
+		#   imputation per resample (a small resample may hold too few rows to impute, and
+		#   then its estimate is \code{NA}). Without missing covariates the two are identical.
+		#   Not available when the inference's covariate matrix differs from the design's.
+		#   See \code{compute_bootstrap_confidence_interval()}.
+		compute_subsampling_confidence_interval_private = function(alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE){
+			edi_estimate_type_gate(self, private, "other", "compute_subsampling_confidence_interval")
+			# v1.0.7-TODO-242: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
+			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
+			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
+			if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
+			if (should_run_asserts()) assert_min_fraction_usable_samples(min_fraction_usable_samples)
+			private$compute_subsampling_confidence_interval_impl(alpha = alpha, B = B, b = b, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples)
+		},
+		# @description Computes PRW subsampling sensitivity over candidate sizes.
+		#
+		# @param B Number of subsamples per candidate size. Default 251.
+		# @param alpha Significance level for interval-width objectives.
+		# @param b_pow_of_n_grid Candidate exponent grid used when
+		#   \code{b_grid = NULL}. Defaults to \code{seq(0.5, 0.9, by = 0.05)}.
+		# @param b_grid Optional explicit integer candidate sizes.
+		# @param objective Selection objective. Currently \code{"ci_width"}.
+		# @param target Target summary. Currently \code{"ci"}.
+		# @param volatility_window Rolling window size used to measure local
+		#   volatility across candidate sizes.
+		# @param subsampling_type Optional empirical-resampling scheme.
+		# @param scaling Scaling sequence for centered subsampling pivots.
+		# @param show_progress A flag indicating whether a progress bar should be
+		#   displayed.
+		# @param min_finite_fraction Minimum finite-subsample fraction required for
+		#   a candidate size to be eligible. Defaults to 0 for sensitivity scans.
+		#
+		# @return An \code{EDISubsamplingSensitivity} list containing the candidate
+		#   grid table without selecting a final \code{b}.
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples.
+		#   \code{FALSE} (default): every resample analyses its rows of the design's original
+		#   imputation. \code{TRUE}: each resample runs the design's missing-data step
+		#   (\code{missingness_method}) again on its own raw covariates, at the cost of one
+		#   imputation per resample (a small resample may hold too few rows to impute, and
+		#   then its estimate is \code{NA}). Without missing covariates the two are identical.
+		#   Not available when the inference's covariate matrix differs from the design's.
+		#   See \code{compute_bootstrap_confidence_interval()}.
+		compute_subsampling_sensitivity_private = function(B = 251, alpha = 0.05, b_pow_of_n_grid = seq(0.5, 0.9, by = 0.05), b_grid = NULL, objective = "ci_width", target = "ci", volatility_window = 3L, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, min_finite_fraction = 0, reimpute_missing_vals_each_resample = FALSE){
+			# v1.0.7-TODO-242: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
+			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
+			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
+			if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
+			private$compute_subsampling_sensitivity_impl(B = B, alpha = alpha, b_pow_of_n_grid = b_pow_of_n_grid, b_grid = b_grid, objective = objective, target = target, volatility_window = volatility_window, subsampling_type = subsampling_type, scaling = scaling, show_progress = show_progress, min_finite_fraction = min_finite_fraction)
+		},
+		# @description Creates the bootstrap distribution of the estimate for the treatment effect.
+		#   The resampling unit is design-specific (rows, within-strata rows, matched pairs plus
+		#   reservoir, or clusters); see the class-level section \emph{Design-specific validity
+		#   caveats for the nonparametric bootstrap} for the conservativeness and asymptotics of
+		#   each concrete design.
+		#
+		# @param B  					Number of bootstrap samples. The default is 501.
+		# @param show_progress  		A flag indicating whether a progress bar should be displayed.
+		# @param debug  				If \code{TRUE}, return a list with the distribution values and
+		#   per-iteration diagnostics including error messages, warning messages, counts of each,
+		#   and summary proportions for iterations with errors, warnings, and illegal (non-finite)
+		#   values. Runs serially. Default \code{FALSE}.
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples.
+		#   \code{FALSE} (default): every resample analyses its rows of the design's original
+		#   imputation, so the interval or p-value is conditional on that imputation, and a
+		#   resample costs no more than with complete data. \code{TRUE}: each resample runs the
+		#   design's missing-data step (\code{missingness_method}) again on its own raw
+		#   covariates, so the bootstrap includes the imputation's variability, at the cost of
+		#   one imputation per resample. Without missing covariates the two are identical. Not
+		#   available when the inference's covariate matrix differs from the design's (a
+		#   \code{model_formula}, or covariates dropped as perfect predictors); a class-specific
+		#   batch kernel is bypassed when it is \code{TRUE}.
+		# @return 	When \code{debug = FALSE} (default), a numeric vector of length \code{B}
+		#   containing the bootstrap estimates. When \code{debug = TRUE}, a list with: \code{values},
+		#   \code{errors} (list of character vectors, one per iteration), \code{warnings} (list of
+		#   character vectors, one per iteration), \code{num_errors}, \code{num_warnings},
+		#   \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
+		#   \code{prop_illegal_values}.
+		# @param bootstrap_type Optional bootstrap-resampling scheme. Legal public values are:
+		#   \describe{
+		#     \item{\code{NULL}}{Use the design's default row-resampling bootstrap. For ordinary
+		#       non-blocking designs this is the usual subject-level resample-with-replacement
+		#       bootstrap. For certain blocking designs, \code{NULL} maps to the same behavior
+		#       as \code{"within_blocks"}.}
+		#     \item{\code{"within_blocks"}}{Only legal for blocking-style designs that support
+		#       block-aware bootstrap resampling:
+		#       \code{DesignFixedBlocking}, \code{DesignFixedOptimalBlocks}, and
+		#       \code{DesignFixedBlockedCluster}. (\code{DesignSeqOneByOneSPBR} is a
+		#       \code{DesignSeqOneByOne} subclass, so the nonparametric bootstrap is not
+		#       supported on it at all; see the class documentation.)
+		#       Resamples observational units within each observed block/stratum. For blocked
+		#       cluster designs this means resampling clusters within strata.}
+		#     \item{\code{"resample_blocks"}}{Only legal for the same blocking-style designs as
+		#       \code{"within_blocks"}. Resamples entire observed blocks/strata with replacement
+		#       rather than resampling units within each block.}
+		#   }
+		#   Any non-\code{NULL} value is rejected for designs outside that blocking family.
+		approximate_bootstrap_distribution_beta_hat_T_private = function(B = 501, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE){
+			edi_estimate_type_gate(self, private, "bootstrap", "approximate_bootstrap_distribution_beta_hat_T")
+			# v1.0.6-TODO-131: restore the caller's operation (not NULL) so a nested call keeps an outer one.
+			prev_resampling_operation = private$active_resampling_operation
+			private$active_resampling_operation = "non_param_boot"
+			on.exit(private$active_resampling_operation <- prev_resampling_operation, add = TRUE)
+			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
+			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
+			reimpute = edi_bootstrap_reimputes(private)
+			if (reimpute) edi_assert_bootstrap_reimpute_supported(private)
+			private$assert_design_supports_resampling("Bootstrap inference")
+			if (should_run_asserts()) {
+				private$assert_valid_bootstrap_type(bootstrap_type)
+				assertCount(B, positive = TRUE); assertFlag(debug)
+			}
+			# Check cache (skipped in debug mode to always get fresh diagnostic results)
+			# Key on the resampling scheme too: a "resample_blocks" diagnostic call must not return (or
+			# leave behind for compute_bootstrap_*()) draws of another scheme (v1.0.6-TODO-186).
+			cache_key = paste0(as.character(B), "::", if (is.null(bootstrap_type)) "default" else bootstrap_type)
+			if (reimpute) cache_key = paste0(cache_key, "::reimpute")
+			cached_boot_distr = private$get_cached_resampling_distribution("non_param_boot", cache_key)
+			if (!isTRUE(debug) && !is.null(cached_boot_distr)) {
+				return(cached_boot_distr)
+			}
+			if (private$verbose) cat("Computing bootstrap distribution...\n")
+			# Duplicate objects for thread safety
+			inf_template = self$duplicate()
+			des_template = private$des_obj$duplicate()
+			has_match_structure_local = private$has_match_structure
+			if (!is.null(private$seed)) {
+				had_seed = exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+				if (had_seed) old_seed = get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+				on.exit(
+					if (had_seed) assign(".Random.seed", old_seed, envir = .GlobalEnv) else rm(".Random.seed", envir = .GlobalEnv),
+					add = TRUE
+				)
+				set.seed(private$seed)
+			}
+			boot_draws = replicate(
+				as.integer(B),
+				private$bootstrap_sample_indices(private$n, bootstrap_type),
+				simplify = FALSE
+			)
+			run_one_boot_iter = function(worker_des, worker_inf) {
+				boot_draw = boot_draws[[1L]]
+				sub_inf = private$bootstrap_subset_inference(boot_draw, smooth = FALSE)
+				if (is.null(sub_inf)) return(NA_real_)
+				as.numeric(sub_inf$compute_estimate(estimate_only = TRUE))[1L]
+			}
+			if (isTRUE(debug)) {
+				run_debug_boot_iter = function(boot_draw, worker_des = NULL, worker_inf = NULL, worker_state = NULL) {
+					private$check_bootstrap_replicate_deadline("Bootstrap debug replicate")
+					iter_warns = character(0)
+					iter_errs = character(0)
+					iter_val = withCallingHandlers(
+						tryCatch({
+							if (!is.null(worker_state)) {
+								private$load_non_param_bootstrap_draw_into_worker(worker_state = worker_state, draw = boot_draw)
+								private$estimate_bootstrap_worker(worker_state)
+							} else {
+								sub_inf = private$bootstrap_subset_inference(boot_draw, smooth = FALSE)
+								if (is.null(sub_inf)) NA_real_ else as.numeric(sub_inf$compute_estimate(estimate_only = TRUE))[1L]
+							}
+						}, error = function(e) {
+							if (private$is_resampling_control_condition(e)) stop(e)
+							iter_errs <<- c(iter_errs, conditionMessage(e)); NA_real_
+						}),
+						warning = function(w) { iter_warns <<- c(iter_warns, conditionMessage(w)); invokeRestart("muffleWarning") }
+					)
+					private$check_bootstrap_replicate_deadline("Bootstrap debug replicate")
+					list(
+						val = as.numeric(iter_val)[1L],
+						errors = iter_errs,
+						warnings = iter_warns
+					)
+				}
+					actual_debug_cores = private$effective_parallel_cores("bootstrap", self$num_cores)
+					chunk_n = max(1L, min(as.integer(actual_debug_cores), as.integer(B)))
+					chunk_id = ceiling(seq_len(B) / ceiling(B / chunk_n))
+					chunks = split(seq_len(B), chunk_id)
+					run_debug_chunk = if (isTRUE(private$use_reusable_bootstrap_worker())) {
+						function(idxs) {
+							worker_state = private$create_reusable_bootstrap_worker()
+							lapply(idxs, function(idx) run_debug_boot_iter(boot_draw = boot_draws[[idx]], worker_state = worker_state))
+						}
+					} else {
+						function(idxs) {
+							lapply(idxs, function(idx) {
+								worker_des = des_template$duplicate()
+								worker_inf = inf_template$duplicate(make_fork_cluster = FALSE)
+								run_debug_boot_iter(boot_draw = boot_draws[[idx]], worker_des = worker_des, worker_inf = worker_inf)
+							})
+						}
+					}
+					debug_results = if (actual_debug_cores <= 1L) {
+						run_debug_chunk(seq_len(B))
+					} else {
+						# par_lapply flattens its internal chunking, so if run_debug_chunk returns a list,
+						# par_lapply returns a list of lists.
+						res_raw = private$par_lapply(
+							chunks,
+							run_debug_chunk,
+							n_cores = actual_debug_cores,
+							budget = 1L,
+							show_progress = show_progress
+						)
+						# Flatten chunks into a single list of results
+						unlist(res_raw, recursive = FALSE, use.names = FALSE)
+					}
+					# Harden debug_results: remove any NULLs or non-list results that might 
+					# have come from worker crashes in par_lapply.
+					debug_results_surviving = Filter(function(x) is.list(x) && !is.null(x$val), debug_results)
+					if (length(debug_results_surviving) < length(debug_results)) {
+						warning("Some bootstrap iterations (", length(debug_results) - length(debug_results_surviving), ") were lost due to worker crashes or invalid results.")
+					}
+					debug_results = debug_results_surviving
+				
+					if (length(debug_results) == 0L) {
+						if (should_run_asserts()) {
+							stop("All bootstrap iterations failed or returned invalid results. Check for worker crashes or out-of-memory issues.")
+						}
+					}
+					values = vapply(debug_results, function(x) {
+						if (is.list(x) && !is.null(x[["val"]])) as.numeric(x[["val"]])[1L] else NA_real_
+					}, numeric(1))
+					errors_list = lapply(debug_results, function(x) {
+						if (is.list(x) && !is.null(x[["errors"]])) x[["errors"]] else character(0)
+					})
+					warnings_list = lapply(debug_results, function(x) {
+						if (is.list(x) && !is.null(x[["warnings"]])) x[["warnings"]] else character(0)
+					})
+					num_errors_vec = lengths(errors_list)
+					num_warnings_vec = lengths(warnings_list)
+					# Populate the normal cache so subsequent non-debug calls can reuse the values
+					private$set_cached_resampling_distribution("non_param_boot", cache_key, values)
+					return(list(
+						values = values,
+						errors = errors_list,
+						warnings = warnings_list,
+						num_errors = num_errors_vec,
+						num_warnings = num_warnings_vec,
+						prop_iterations_with_errors = mean(num_errors_vec > 0),
+						prop_iterations_with_warnings = mean(num_warnings_vec > 0),
+						prop_illegal_values = mean(!is.finite(values))
+					))
+				}
+			# Optional class-specific batch path. Draws have already been generated,
+			# so a supported hook preserves the generic path's RNG contract. Debug
+			# calls returned above with per-replicate diagnostics and never batch.
+			# A class's batch kernel resamples the fixed imputed matrix, so it cannot re-impute.
+			# A batch kernel computes the raw estimate, so it is skipped under a non-raw estimate type.
+			if (!reimpute && !edi_estimate_type_is_active(private) && private$has_private_method("compute_fast_non_param_bootstrap_distr")) {
+				fast_boot_distr = private$compute_fast_non_param_bootstrap_distr(
+					boot_draws = boot_draws,
+					bootstrap_type = bootstrap_type
+				)
+				if (!is.null(fast_boot_distr)) {
+					fast_boot_distr = as.numeric(fast_boot_distr)
+					private$set_cached_resampling_distribution("non_param_boot", cache_key, fast_boot_distr)
+					return(fast_boot_distr)
+				}
+			}
+			# Determine cores — warm-up guard: run one iteration serially to estimate per-iteration
+			# cost, then only parallelize if computation outweighs overhead per worker.
+			# For an existing persistent fork cluster the per-call overhead is ~10ms (socket
+			# round-trip); if the cluster doesn't exist yet it will be created lazily (~300ms).
+			# We run the warmup iteration TWICE and use the second timing. The first call often
+			# pays cold-start penalties (C++ JIT, OS page-cache misses, R bytecode compilation)
+			# that can inflate the estimate 5-15x vs steady-state cost, causing the guard to
+			# wrongly choose parallel for small B values like r = 19.
+			actual_cores = private$effective_parallel_cores("bootstrap", self$num_cores)
+			if (actual_cores > 1L) {
+				do_warmup_iter = if (isTRUE(private$use_reusable_bootstrap_worker())) {
+						function() {
+							worker_state = private$create_reusable_bootstrap_worker()
+							boot_draw = boot_draws[[1L]]
+							private$load_non_param_bootstrap_draw_into_worker(worker_state = worker_state, draw = boot_draw)
+							tryCatch(private$estimate_bootstrap_worker(worker_state), error = private$resampling_error_to_na)
+						}
+					} else {
+						function() {
+							boot_draw = boot_draws[[1L]]
+							tryCatch({
+								sub_inf = private$bootstrap_subset_inference(boot_draw, smooth = FALSE)
+								if (is.null(sub_inf)) NA_real_ else as.numeric(sub_inf$compute_estimate(estimate_only = TRUE))[1L]
+							}, error = private$resampling_error_to_na)
+						}
+					}
+				system.time(do_warmup_iter())  # First call: discarded (cold-start overhead)
+				private$check_bootstrap_replicate_deadline("Bootstrap warmup")
+				t_boot_warmup = system.time(do_warmup_iter())[[3]]  # Second call: representative cost
+				private$check_bootstrap_replicate_deadline("Bootstrap warmup")
+				# Existing cluster: ~10ms round-trip overhead. No cluster yet: ~300ms lazy creation.
+				fork_overhead_estimate = if (!is.null(get_global_fork_cluster())) 0.01 else 0.3
+				if (!(t_boot_warmup * B > fork_overhead_estimate * actual_cores))
+					actual_cores = 1L
+			}
+			boot_distr = if (isTRUE(private$use_reusable_bootstrap_worker())) {
+				private$compute_bootstrap_distribution_with_reused_workers(
+					boot_draws = boot_draws,
+					actual_cores = actual_cores,
+					show_progress = show_progress,
+					bootstrap_type = bootstrap_type
+				)
+			} else {
+				unlist(private$par_lapply(seq_along(boot_draws), function(idx) {
+					private$check_bootstrap_replicate_deadline("Bootstrap replicate")
+					boot_draw = boot_draws[[idx]]
+					out = tryCatch({
+						sub_inf = private$bootstrap_subset_inference(boot_draw, smooth = FALSE)
+						if (is.null(sub_inf)) NA_real_ else as.numeric(sub_inf$compute_estimate(estimate_only = TRUE))[1L]
+					}, error = private$resampling_error_to_na)
+					private$check_bootstrap_replicate_deadline("Bootstrap replicate")
+					out
+				}, n_cores = actual_cores, show_progress = show_progress,
+				export_list = list(
+					des_template = des_template,
+					inf_template = inf_template,
+					has_match_structure_local = has_match_structure_local,
+					boot_draws = boot_draws
+				)))
+			}
+			if (!is.numeric(boot_distr)) boot_distr = as.numeric(boot_distr)
+			private$set_cached_resampling_distribution("non_param_boot", cache_key, boot_distr)
+			boot_distr
+		},
+		# @description Computes a bootstrap-based two-sided p-value for the treatment effect.
+		#   Validity is asymptotic and design-dependent; for most covariate-adaptive designs the
+		#   p-value errs conservative. See the class-level section \emph{Design-specific validity
+		#   caveats for the nonparametric bootstrap}.
+		#
+		# @param delta  				Null hypothesis value. Default 0.
+		# @param B  					Number of bootstrap samples. Default 501.
+		# @param min_number_usable_samples Minimum number of finite bootstrap samples
+		#   required after filtering. Default 5. Must be less than or equal to \code{B}.
+		# @param type  				Bootstrap p-value type. Supported values are
+		#   \code{"percentile"}, \code{"symmetric"}, \code{"studentized"},
+		#   \code{"bootstrap-t"}, and \code{"bca"}.
+		#   \code{"percentile"}: shifts the bootstrap distribution to be centred at
+		#   \code{delta} and counts the two-tail proportion (Hall 1992).
+		#   \code{"symmetric"}: uses \eqn{|T^* - \bar{T}^*| \ge |t_{\rm obs} - \delta|}
+		#   for a symmetric one-sample test; recommended by Hall & Wilson (1991) when the
+		#   null distribution may be skewed. This pooled-tail test is offered only as a
+		#   p-value here, not as a confidence-interval \code{type} in
+		#   \code{compute_bootstrap_confidence_interval}: pooling both tails via
+		#   \eqn{|\cdot|} improves testing power (Hall & Wilson's original use case), but
+		#   inverting it unstudentized would add no value as an interval. The unstudentized
+		#   pivot is not asymptotically pivotal, so the resulting interval would have the
+		#   same first-order \eqn{O(n^\{-1/2\})} coverage error as \code{"percentile"}/
+		#   \code{"basic"}, while forcing symmetric bounds around a possibly skewed
+		#   bootstrap distribution --- strictly worse than \code{"percentile"}/\code{"basic"}
+		#   for shape-adaptivity, and strictly worse than \code{"symmetric-percentile-t"} for
+		#   accuracy, since studentizing (not the absolute-value pooling) is what buys the
+		#   \eqn{O(n^\{-1\})} improvement. The CI-worthy symmetric variant is therefore
+		#   \code{"symmetric-percentile-t"} (studentized pivot), not a plain \code{"symmetric"}
+		#   CI type.
+		#   \code{"studentized"} / \code{"bootstrap-t"}: pivots by the per-replicate
+		#   standard error, giving O(n^\{-1\}) error versus O(n^\{-1/2\}) for the percentile
+		#   method (Hall 1992; Davidson & MacKinnon 1999).
+		#   \code{"bca"}: bias-corrected and accelerated p-value via closed-form CI
+		#   inversion using the jackknife acceleration and bias-correction constants;
+		#   second-order accurate (Efron 1987; Efron & Tibshirani 1993). When \code{delta}
+		#   lies outside every BCa interval (outside the range of the bootstrap draws, or past
+		#   the acceleration's turning point) the p-value is the floor \eqn{2/B} that the other
+		#   types also report, not \code{NA}. It is \code{NA} only when the BCa adjustment
+		#   itself is degenerate: on the order-statistic boundary (one
+		#   \code{edi_bootstrap_bca_boundary_warning} per object) or with an unstable bias
+		#   correction or acceleration (one \code{edi_bootstrap_bca_unstable_warning} per
+		#   object); use \code{type = "percentile"} then. It is also \code{NA} when the jackknife
+		#   behind the acceleration (automatic unit: blocks, clusters, matched sets or subjects)
+		#   has fewer than 5 deletion units (reason
+		#   \code{"bootstrap_bca_jackknife_too_few_deletion_units"}, the same minimum as
+		#   \code{compute_jackknife_std_error()}) or fewer than 2 finite replicates (reason
+		#   \code{"bootstrap_bca_jackknife_unavailable"}), with one
+		#   \code{edi_procedure_na_warning}.
+		# @param na.rm  				Remove non-finite bootstrap replicates. Default FALSE, in which case a
+		#   single non-finite replicate makes the p-value \code{NA} (with a once-per-object warning of class
+		#   \code{edi_bootstrap_nonfinite_na_warning} saying how many replicates were non-finite). The
+		#   confidence-interval method always drops non-finite replicates, so it can be finite
+		#   when this p-value is \code{NA}; \code{na.rm = TRUE} drops them here too, subject to
+		#   \code{min_number_usable_samples} and \code{min_fraction_usable_samples}.
+		# @param min_fraction_usable_samples Minimum fraction of the \code{B} replicates that must
+		#   be finite when \code{na.rm = TRUE} (for the studentized types: a finite estimate and a
+		#   positive finite standard error). A number in \eqn{[0, 1]}; default \code{0.95}, which
+		#   mirrors the 5\% cap on invalid intervals that EDI's coverage calibration applies to
+		#   confidence intervals. Below it the p-value is \code{NA} with the recorded reason
+		#   \code{"bootstrap_too_few_valid_replicates_fraction"} and one
+		#   \code{edi_procedure_na_warning} (silent inside an outer resampling operation), so a
+		#   p-value is never formed from the few resamples on which the estimator happened to
+		#   work. \code{0} turns the check off; \code{1} requires every replicate. Ignored when
+		#   \code{na.rm = FALSE}, which already returns \code{NA} on any non-finite replicate.
+		# @param show_progress  		A flag indicating whether a progress bar should be displayed.
+		#
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples.
+		#   \code{FALSE} (default): every resample analyses its rows of the design's original
+		#   imputation, so the interval or p-value is conditional on that imputation, and a
+		#   resample costs no more than with complete data. \code{TRUE}: each resample runs the
+		#   design's missing-data step (\code{missingness_method}) again on its own raw
+		#   covariates, so the bootstrap includes the imputation's variability, at the cost of
+		#   one imputation per resample. Without missing covariates the two are identical. Not
+		#   available when the inference's covariate matrix differs from the design's (a
+		#   \code{model_formula}, or covariates dropped as perfect predictors); a class-specific
+		#   batch kernel is bypassed when it is \code{TRUE}.
+		# @param alternative \code{"two.sided"} (default), \code{"greater"} (H1: effect > \code{delta}) or
+		#   \code{"less"}. A one-sided p-value is the single tail of the signed statistic,
+		#   (1 + count) / (1 + B) for the percentile and studentized types and the BCa-adjusted normal
+		#   tail for \code{"bca"}; \code{"symmetric"} has none (v1.1.0-TODO-299, plan §4b).
+		# @param bootstrap_type Optional resampling scheme (\code{NULL}, \code{"within_blocks"} or
+		#   \code{"resample_blocks"}); see \code{approximate_bootstrap_distribution_beta_hat_T()}.
+		# @return 	A bootstrap p-value (two-sided unless \code{alternative} says otherwise).
+		compute_bootstrap_two_sided_pval_private = function(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL){
+			edi_estimate_type_gate(self, private, "bootstrap", "compute_bootstrap_two_sided_pval")
+			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
+			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+				assertBootstrapArgs(B = B, min_number_usable_samples = min_number_usable_samples, context = "compute_bootstrap_two_sided_pval")
+				assert_min_fraction_usable_samples(min_fraction_usable_samples)
+			}
+			if (should_run_asserts()) {
+				assertFlag(na.rm)
+				assertFlag(show_progress)
+			}
+			type = tolower(private$get_bootstrap_type(type))
+			if (should_run_asserts()) {
+				assertChoice(type, private$bootstrap_pval_types)
+				assertChoice(alternative, EDI_UNIFIED_VERB_SCHEMA$alternative$values)
+			}
+			if (type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$symmetric_types) edi_bootstrap_refuse_one_sided(self, alternative, paste0("the bootstrap p-value type \"", type, "\""))
+			if (!is.null(bootstrap_type)) private$assert_valid_bootstrap_type(bootstrap_type)
+			edi_estimate_type_bootstrap_type_gate(self, private, type, "compute_bootstrap_two_sided_pval")
+			est = as.numeric(self$compute_estimate())
+			if (length(est) == 0L || !is.finite(est[1])) {
+				if (isTRUE(private$harden)) private$cache_nonestimable_estimate("bootstrap_original_estimate_unavailable")
+				return(NA_real_)
+			}
+			est = est[1]
+			private$clear_nonestimable_state()
+			edi_clear_procedure_failure(private, "bootstrap")
+			# A studentized p-value that is NA for missing/unstable SEs warns like the CI does
+			# (v1.0.6-TODO-93); silent inside resampling (edi_warn_procedure_na()).
+			warn_studentized_na = function(reason) edi_warn_procedure_na(self, private,
+				procedure = "bootstrap p-value", reason = reason, detail = bootstrap_studentized_se_na_detail())
+			# The other NA returns warn the same way (v1.0.6-TODO-97).
+			warn_pval_na = function(reason, detail = NULL) edi_warn_procedure_na(self, private,
+				procedure = "bootstrap p-value", reason = reason, detail = detail)
+			if (type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$t_types) {
+				boot_stats = private$approximate_bootstrap_statistics_beta_hat_T(
+					B = B,
+					na.rm = isTRUE(na.rm),
+					require_se = TRUE,
+					show_progress = show_progress,
+					bootstrap_type = bootstrap_type
+				)
+				boot_distr = boot_stats$theta
+				edi_bootstrap_capture(private, draws = structure(boot_stats$theta, se = boot_stats$se), estimate = est)
+			} else {
+				boot_distr = if (is.null(bootstrap_type)) private$approximate_bootstrap_distribution_beta_hat_T_private(B = B, show_progress = show_progress) else
+					private$approximate_bootstrap_distribution_beta_hat_T_private(B = B, show_progress = show_progress, bootstrap_type = bootstrap_type)
+				boot_stats = NULL
+				edi_bootstrap_capture(private, draws = boot_distr, estimate = est)
+			}
+			if (isTRUE(na.rm)) boot_distr = boot_distr[is.finite(boot_distr)]
+			else if (any(!is.finite(boot_distr))) {
+				edi_warn_bootstrap_nonfinite_na_once(self, private, boot_distr)
+				return(NA_real_)
+			}
+			if (length(boot_distr) < as.integer(min_number_usable_samples)) {
+				if (isTRUE(private$harden)) {
+					if (!is.null(boot_stats)) {
+						# studentized path: empty because SEs are missing, not because estimates are missing
+						edi_record_procedure_failure(self, private, "bootstrap_too_few_finite_standard_errors", "se")
+					} else {
+						edi_record_procedure_failure(self, private, "bootstrap_too_few_finite_estimates", "estimate")
+					}
+				}
+				if (!is.null(boot_stats)) warn_studentized_na("bootstrap_too_few_finite_standard_errors")
+				else warn_pval_na("bootstrap_too_few_finite_estimates",
+					bootstrap_too_few_finite_na_detail(length(boot_distr), B, min_number_usable_samples))
+				return(NA_real_)
+			}
+			# v1.0.6-TODO-2: na.rm = TRUE needs min_fraction_usable_samples of the B replicates.
+			if (isTRUE(na.rm) && bootstrap_valid_fraction_too_low(length(boot_distr), B, min_fraction_usable_samples)) {
+				if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "bootstrap_too_few_valid_replicates_fraction",
+					if (!is.null(boot_stats)) "se" else "estimate")
+				warn_pval_na("bootstrap_too_few_valid_replicates_fraction", bootstrap_valid_fraction_na_detail(
+					length(boot_distr), B, min_fraction_usable_samples,
+					what = if (!is.null(boot_stats)) "replicates (estimate and standard error)" else "replicate estimates"))
+				return(NA_real_)
+			}
+			if (length(boot_distr) == 0L) return(NA_real_)
+			if (private$bootstrap_estimates_extreme(boot_distr, est = est)) {
+				if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "bootstrap_extreme_finite_estimates", "estimate")
+				warn_pval_na("bootstrap_extreme_finite_estimates", bootstrap_extreme_na_detail())
+				return(NA_real_)
+			}
+			if (type == "percentile") {
+				# Shift bootstrap distribution to be centred at delta (null hypothesis)
+				boot_null = boot_distr - mean(boot_distr) + delta
+				n_bs = length(boot_null)
+				edi_bootstrap_capture(private, statistic = list(statistic = est - delta, kind = "estimate_minus_delta",
+					reference = "bootstrap draws centred at delta", n_draws = n_bs))
+				pval = if (identical(alternative, "two.sided")) min(1, max(2 / n_bs, 2 * min(
+					sum(boot_null >= est) / n_bs,
+					sum(boot_null <= est) / n_bs
+				))) else edi_bootstrap_one_sided_tail_pval(boot_null - delta, est - delta, alternative)
+				if (!is.finite(pval)) {
+					if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "bootstrap_pvalue_unavailable", "estimate")
+					warn_pval_na("bootstrap_pvalue_unavailable")
+					return(NA_real_)
+				}
+				pval
+			} else if (type == "symmetric") {
+				# Hall & Wilson (1991) symmetric test: pool both tails via absolute deviations.
+				# p = P(|T* - mean(T*)| >= |t_obs - delta|)
+				D_obs = abs(est - delta)
+				D_boot = abs(boot_distr - mean(boot_distr))
+				n_bs = length(D_boot)
+				edi_bootstrap_capture(private, statistic = list(statistic = D_obs, kind = "abs_estimate_minus_delta",
+					reference = "absolute deviations of the bootstrap draws from their mean", n_draws = n_bs))
+				pval = min(1, max(2 / n_bs, mean(D_boot >= D_obs)))
+				if (!is.finite(pval)) {
+					if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "bootstrap_pvalue_unavailable", "estimate")
+					warn_pval_na("bootstrap_pvalue_unavailable")
+					return(NA_real_)
+				}
+				pval
+			} else if (type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$t_types) {
+				# Studentized (bootstrap-t) p-value: pivot by standard error.
+				# t_obs = (est - delta) / se_hat
+				# t*_b  = (T*_b  - est)  / se*_b    [centred at original estimate, not null]
+				# p = P(|t*_b| >= |t_obs|)
+				se_hat = tryCatch(private$infer_original_se(), error = private$resampling_error_to_na)
+				if (!is.finite(se_hat) || se_hat <= 0) {
+					if (isTRUE(private$harden)) private$cache_nonestimable_se("bootstrap_original_standard_error_unavailable")
+					warn_studentized_na("bootstrap_original_standard_error_unavailable")
+					return(NA_real_)
+				}
+				t_obs = abs(est - delta) / se_hat
+				se_boot = boot_stats$se
+				# Signed pivots (T*_b - est) / se*_b; the two-sided p-value uses their absolute values.
+				t_boot_signed = tryCatch(
+					private$studentized_bootstrap_pivots(
+						theta = boot_distr,
+						se = se_boot,
+						est = est,
+						se_hat = se_hat,
+						min_number_usable_samples = min_number_usable_samples,
+						symmetric = FALSE
+					),
+					error = function(e) numeric(0)
+				)
+				t_boot = abs(t_boot_signed)
+					if (length(t_boot) < as.integer(min_number_usable_samples)) {
+						if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "bootstrap_unstable_studentized_standard_errors", "se")
+						warn_studentized_na("bootstrap_unstable_studentized_standard_errors")
+						return(NA_real_)
+					}
+					if (private$studentized_interval_scale_unstable(
+						theta = boot_distr,
+						se_hat = se_hat,
+						pivots = t_boot,
+						est = est,
+						alpha = 0.05
+					)) {
+						if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "bootstrap_unstable_studentized_standard_errors", "se")
+						warn_studentized_na("bootstrap_unstable_studentized_standard_errors")
+						return(NA_real_)
+					}
+					edi_bootstrap_capture(private, statistic = list(statistic = (est - delta) / se_hat, kind = "studentized",
+						reference = "studentized bootstrap pivots (T* - estimate) / se*", n_draws = length(t_boot), se = se_hat))
+					if (!identical(alternative, "two.sided")) return(edi_bootstrap_one_sided_tail_pval(t_boot_signed, (est - delta) / se_hat, alternative))
+					min(1, max(2 / length(t_boot), mean(t_boot >= t_obs)))
+				} else if (type == "bca") {
+				# BCa p-value via closed-form CI inversion (Efron 1987; Efron & Tibshirani 1993).
+				pval = tryCatch(
+					private$pval_bca(boot_distr, est, delta, alternative = alternative),
+					error = function(e) {
+						if (isTRUE(private$harden)) {
+							edi_record_procedure_failure(self, private, "bootstrap_pvalue_unavailable", "estimate")
+							warn_pval_na("bootstrap_pvalue_unavailable", paste0("The BCa p-value failed: ", conditionMessage(e)))
+							return(NA_real_)
+						}
+						stop(e)
+					}
+				)
+				if (!is.finite(pval) && isTRUE(private$harden)) {
+					if (!isTRUE(self$is_nonestimable()) && !edi_has_procedure_failure(private, "bootstrap")) {
+						edi_record_procedure_failure(self, private, "bootstrap_pvalue_unavailable", "estimate")
+						# only here: the other BCa NA paths (jackknife gate, boundary) already warned or recorded a reason
+						warn_pval_na("bootstrap_pvalue_unavailable")
+					}
+					return(NA_real_)
+				}
+				pval
+			}
+		},
+		# @description Computes a bootstrap-based confidence interval.
+		#   Coverage is asymptotic and design-dependent; for most covariate-adaptive designs the
+		#   interval errs conservative (over-coverage). See the class-level section
+		#   \emph{Design-specific validity caveats for the nonparametric bootstrap}.
+		#
+		# @param alpha  				The significance level; the interval has confidence level
+		#   1 - \code{alpha}. Default 0.05.
+		# @param B  					Number of bootstrap samples. Default 501.
+		# @param min_number_usable_samples Minimum number of finite bootstrap samples
+		#   required after filtering. Default 5. Must be less than or equal to \code{B}.
+		# @param type  				Bootstrap CI type. Supported values are
+		#   \code{"percentile"}, \code{"basic"}, \code{"studentized"},
+		#   \code{"bootstrap-t"}, \code{"symmetric-percentile-t"},
+		#   \code{"bca"}, \code{"prepivoted"}, \code{"double-bootstrap"},
+		#   \code{"calibrated"}, and \code{"smoothed"}.
+		#   There is no plain \code{"symmetric"} CI type (contrast with the \code{"symmetric"}
+		#   p-value type in \code{compute_bootstrap_two_sided_pval}): inverting the unstudentized
+		#   Hall & Wilson pooled-tail statistic would add no value as an interval, since it is not
+		#   asymptotically pivotal and so has the same first-order \eqn{O(n^\{-1/2\})} coverage
+		#   error as \code{"percentile"}/\code{"basic"}, while forcing symmetric bounds around a
+		#   possibly skewed bootstrap distribution --- strictly worse than \code{"percentile"}/
+		#   \code{"basic"} for shape-adaptivity, and strictly worse than
+		#   \code{"symmetric-percentile-t"} for accuracy, since studentizing (not the
+		#   absolute-value pooling) is what buys the \eqn{O(n^\{-1\})} improvement.
+		#   \code{"symmetric-percentile-t"} is the CI-worthy symmetric variant.
+		#   \strong{Minimum B for \code{"bca"}:} the BCa adjusted tail probabilities must stay
+		#   more than two order statistics (2/(B + 1)) inside the sample range, so at small B
+		#   the interval is \code{NA} (reason \code{"bootstrap_bca_adjustment_on_boundary"}, with
+		#   one \code{edi_bootstrap_bca_boundary_warning} per object). B of about 501 or more is
+		#   recommended for \code{"bca"}; at B of about 100 it is NA for many datasets. Use
+		#   \code{type = "percentile"} when a small B is needed. The BCa interval is also
+		#   \code{NA} when the bias correction or acceleration is unstable (\eqn{|z_0| > 2.5},
+		#   i.e. the estimate lies in the far tail of the bootstrap draws, \eqn{|a| > 1}, either
+		#   not finite, or a (near) zero BCa denominator; reason
+		#   \code{"bootstrap_bca_unstable_bias_or_acceleration"}), with one
+		#   \code{edi_bootstrap_bca_unstable_warning} per object; a larger B does not help there,
+		#   use \code{type = "percentile"}. \strong{Minimum units for \code{"bca"}:} the
+		#   acceleration comes from the jackknife on the design's automatic unit (blocks,
+		#   clusters, matched sets or subjects); with fewer than 5 deletion units (the same
+		#   minimum as \code{compute_jackknife_std_error()}) the interval is \code{NA} (reason
+		#   \code{"bootstrap_bca_jackknife_too_few_deletion_units"}; with fewer than 2 finite
+		#   replicates, \code{"bootstrap_bca_jackknife_unavailable"}) with one
+		#   \code{edi_procedure_na_warning}. Each such \code{NA} raises only that one warning.
+		# @param na.rm                                   Remove non-finite bootstrap replicates.
+		#   Default TRUE. Non-finite replicates are always removed internally.
+		# @param show_progress  		Show progress bar.
+		#
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples.
+		#   \code{FALSE} (default): every resample analyses its rows of the design's original
+		#   imputation, so the interval or p-value is conditional on that imputation, and a
+		#   resample costs no more than with complete data. \code{TRUE}: each resample runs the
+		#   design's missing-data step (\code{missingness_method}) again on its own raw
+		#   covariates, so the bootstrap includes the imputation's variability, at the cost of
+		#   one imputation per resample. Without missing covariates the two are identical. Not
+		#   available when the inference's covariate matrix differs from the design's (a
+		#   \code{model_formula}, or covariates dropped as perfect predictors); a class-specific
+		#   batch kernel is bypassed when it is \code{TRUE}.
+		# @param bootstrap_type Optional resampling scheme (\code{NULL}, \code{"within_blocks"} or
+		#   \code{"resample_blocks"}); see \code{approximate_bootstrap_distribution_beta_hat_T()}. Not
+		#   available for the nested types (\code{"prepivoted"}, \code{"double-bootstrap"},
+		#   \code{"calibrated"}), whose inner bootstrap always uses the design default.
+		# @return 	A bootstrap confidence interval.
+		compute_bootstrap_confidence_interval_private = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL){
+			edi_estimate_type_gate(self, private, "bootstrap", "compute_bootstrap_confidence_interval")
+			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
+			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
+			private$assert_design_supports_resampling("Bootstrap inference")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+				assertBootstrapArgs(B = B, min_number_usable_samples = min_number_usable_samples, context = "compute_bootstrap_confidence_interval")
+			}
+			type = tolower(private$get_bootstrap_type(type))
+			if (should_run_asserts()) {
+				assertChoice(type, private$bootstrap_ci_types)
+			}
+			if (!is.null(bootstrap_type)) {
+				private$assert_valid_bootstrap_type(bootstrap_type)
+				if (type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$nested_types) {
+					stop("bootstrap_type is not available for the nested bootstrap CI type \"", type, "\" (its inner bootstrap uses the design default).", call. = FALSE)
+				}
+			}
+			edi_estimate_type_bootstrap_type_gate(self, private, type, "compute_bootstrap_confidence_interval")
+			est = as.numeric(self$compute_estimate(estimate_only = FALSE))
+			if (length(est) == 0L || !is.finite(est[1])) {
+				if (isTRUE(private$harden)) {
+					return(private$missing_bootstrap_ci(alpha, "bootstrap_original_estimate_unavailable", stage = "estimate"))
+				}
+				stop("Bootstrap confidence interval returned NA bounds")
+			}
+			est = est[1]
+			edi_clear_procedure_failure(private, "bootstrap")
+			private$cached_values$ci_call_failure_reason = NA_character_
+			on.exit({private$cached_values$ci_call_failure_reason <- NULL; private$cached_values$ci_call_ctx <- NULL}, add = TRUE)
+			# BCa only needs theta (not se), so route it through the parallel bootstrap path.
+			# studentized/symmetric-percentile-t need se per replicate → serial statistics path.
+			se_types = EDI_BOOTSTRAP_FAMILY_VOCABULARY$se_types
+			second_level = c(EDI_BOOTSTRAP_FAMILY_VOCABULARY$nested_types, EDI_BOOTSTRAP_FAMILY_VOCABULARY$smoothed_types)
+			boot_stats = if (type %in% c(se_types, second_level)) {
+				private$approximate_bootstrap_statistics_beta_hat_T(
+					B = B,
+					show_progress = show_progress,
+					na.rm = na.rm,
+					smooth = type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$smoothed_types,
+					require_se = type %in% se_types,
+					bootstrap_type = bootstrap_type
+				)
+			} else {
+				list(theta = if (is.null(bootstrap_type)) private$approximate_bootstrap_distribution_beta_hat_T_private(B = B, show_progress = show_progress) else
+					private$approximate_bootstrap_distribution_beta_hat_T_private(B = B, show_progress = show_progress, bootstrap_type = bootstrap_type), se = NULL)
+			}
+			# v1.1.0-TODO-299: the draws this interval is computed from (the second-level types draw
+			# again inside their calibration, so they record none).
+			if (!(type %in% second_level)) edi_bootstrap_capture(private, draws = if (is.null(boot_stats$se)) boot_stats$theta else structure(boot_stats$theta, se = boot_stats$se), estimate = est)
+			boot_distr = boot_stats$theta
+			private$cached_values$ci_call_ctx = list(B = B, alpha = alpha, all_finite = all(is.finite(boot_distr)))
+			boot_distr = boot_distr[is.finite(boot_distr)]
+			if (type %in% se_types) {
+				se_boot = boot_stats$se
+				ok = is.finite(boot_stats$theta) & is.finite(se_boot) & se_boot > 0
+				if (sum(ok) < as.integer(min_number_usable_samples)) {
+					if (isTRUE(private$harden)) {
+						return(private$missing_bootstrap_ci(alpha, "bootstrap_too_few_finite_standard_errors", stage = "se"))
+					}
+					stop("Bootstrap confidence interval returned NA bounds")
+				}
+			} else if (length(boot_distr) < as.integer(min_number_usable_samples)) {
+				if (isTRUE(private$harden)) {
+					return(private$missing_bootstrap_ci(alpha, "bootstrap_too_few_finite_estimates", stage = "estimate"))
+				}
+				stop("Bootstrap confidence interval returned NA bounds")
+			}
+			if (private$bootstrap_ci_estimates_extreme(boot_distr, est = est)) {
+				if (isTRUE(private$harden)) {
+					return(private$missing_bootstrap_ci(alpha, "bootstrap_extreme_finite_estimates", stage = "estimate"))
+				}
+				stop("Bootstrap estimates are numerically unstable.")
+			}
+			ci = tryCatch({
+				if (type == "percentile") {
+					private$ci_from_boot_distribution(boot_distr, alpha, "percentile")
+				} else if (type == "basic") {
+					private$ci_from_boot_distribution(boot_distr, alpha, "basic", est = est)
+				} else if (type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$t_types) {
+					private$ci_studentized(boot_stats, alpha, est, min_number_usable_samples = min_number_usable_samples)
+				} else if (type == "symmetric-percentile-t") {
+					private$ci_symmetric_studentized(boot_stats, alpha, est, min_number_usable_samples = min_number_usable_samples)
+				} else if (type == "bca") {
+					private$ci_bca(boot_distr, alpha, est)
+				} else if (type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$nested_types) {
+					private$ci_calibrated_bootstrap(alpha, B, type, est, show_progress = show_progress, na.rm = na.rm)
+				} else if (type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$smoothed_types) {
+					private$ci_smoothed_bootstrap(alpha, B, est, show_progress = show_progress, na.rm = na.rm, bootstrap_type = bootstrap_type)
+				} else {
+					if (should_run_asserts()) {
+						stop("Unsupported bootstrap CI type: ", type)
+					}
+				}
+			}, error = function(e) {
+				if (isTRUE(private$harden)) {
+					stage = if (type %in% se_types) "se" else "estimate"
+					reason = if (identical(stage, "se")) "bootstrap_standard_error_ci_unavailable" else "bootstrap_ci_unavailable"
+					return(private$missing_bootstrap_ci(alpha, reason, stage = stage))
+				}
+				stop(e)
+			})
+				if (length(ci) != 2L || !all(is.finite(ci[1:2]))) {
+					if (isTRUE(private$harden)) {
+						stage = if (type %in% c(se_types, "bca")) "se" else "estimate"
+					reason = if (identical(stage, "se")) {
+						if (type == "bca" && private$jackknife_block_size_gt_one_unsupported(unit = "auto")) {
+							"jackknife_block_size_gt_one_not_supported"
+						} else {
+							"bootstrap_standard_error_ci_unavailable"
+						}
+					} else {
+						"bootstrap_ci_unavailable"
+					}
+					return(private$missing_bootstrap_ci(alpha, reason, stage = stage))
+					}
+					stop("Bootstrap confidence interval returned NA bounds")
+				}
+				if (isTRUE(all(ci[1:2] == ci[1L]))) {
+					if (isTRUE(private$harden)) {
+						return(private$missing_bootstrap_ci(alpha, "bootstrap_degenerate_confidence_interval", stage = "se"))
+					}
+					stop("Degenerate bootstrap confidence interval")
+				}
+				if (type %in% se_types &&
+				    private$studentized_interval_scale_unstable(theta = boot_stats$theta, ci = ci, est = est, alpha = alpha)) {
+					if (isTRUE(private$harden)) {
+						return(private$missing_bootstrap_ci(alpha, "bootstrap_unstable_studentized_interval", stage = "se"))
+					}
+					stop("Studentized bootstrap interval is numerically unstable.")
+				}
+				if (private$bootstrap_confidence_interval_extreme(ci, est = est, theta = boot_distr)) {
+					if (isTRUE(private$harden)) {
+						stage = if (type %in% se_types) "se" else "estimate"
+						return(private$missing_bootstrap_ci(alpha, "bootstrap_extreme_confidence_interval", stage = stage))
+					}
+					stop("Bootstrap confidence interval is numerically unstable.")
+				}
+				names(ci) = edi_ci_names(alpha)
+				ci
+			}
 	))
 )
 
-# Details for bootstrap / Bayesian-bootstrap p-values that are NA (v1.0.6-TODO-145).
+# Details for bootstrap / Bayesian-bootstrap p-values that are NA (v1.0.6-TODO-97).
 bootstrap_too_few_finite_na_detail = function(n_finite, B, min_usable) {
 	paste0("Only ", n_finite, " of ", B, " replicate estimates were finite; at least ", min_usable,
 		" are needed (min_number_usable_samples). The estimator fails on most resamples of this data; ",
 		"try a more stable estimator, a larger B, or an asymptotic or randomization p-value.")
 }
-# v1.0.6-TODO-12 (owner decision 2026-11-19): with na.rm = TRUE a bootstrap-family p-value
+# v1.0.6-TODO-2 (owner decision 2026-11-19): with na.rm = TRUE a bootstrap-family p-value
 # (nonparametric, Bayesian, randomization bootstrap) needs at least min_fraction_usable_samples
 # of its replicates to be finite. The default 0.95 mirrors the 5% invalid-interval cap EDI's
 # coverage calibration applies to confidence intervals. TRUE when n_valid of n_total falls short;
@@ -2621,7 +2880,7 @@ bootstrap_extreme_na_detail = function() {
 		"randomization p-value.")
 }
 
-# Detail for a studentized bootstrap p-value that is NA for missing/unstable SEs (v1.0.6-TODO-140).
+# Detail for a studentized bootstrap p-value that is NA for missing/unstable SEs (v1.0.6-TODO-93).
 bootstrap_studentized_se_na_detail = function() {
 	paste0("The studentized (bootstrap-t) p-value needs finite, stable standard errors for the original fit ",
 		"and for enough bootstrap replicates, and this class did not supply them on this data. ",
@@ -2631,15 +2890,21 @@ bootstrap_studentized_se_na_detail = function() {
 # Why a BCa CI / p-value cannot use these jackknife replicates for its acceleration, or NULL
 # when it can. jack_all is one replicate per deletion unit (non-finite included), jack_finite
 # its finite subset. Fewer than 2 finite replicates: "<prefix>jackknife_unavailable"
-# (v1.0.6-TODO-108). Fewer than EDI_JACKKNIFE_MIN_DELETION_UNITS deletion units:
+# (v1.0.6-TODO-62). Fewer than EDI_JACKKNIFE_MIN_DELETION_UNITS deletion units:
 # "<prefix>jackknife_too_few_deletion_units" (owner decision 2026-11-18, follow-up to
-# v1.0.6-TODO-135): the acceleration is a skewness estimated from G replicates (identically 0
-# at G = 2) and the bootstrap resamples only those G units, so BCa is as unreliable there as
-# the jackknife SE. The unit count is taken before dropping non-finite replicates, so results
-# with >= EDI_JACKKNIFE_MIN_DELETION_UNITS units are unchanged. block_check = FALSE skips the
-# plain-jackknife block-size check (the Bayesian path has its own weighting units).
+# v1.0.6-TODO-89): the acceleration is a skewness estimated from G replicates (identically 0
+# at G = 2). The unit count is taken before dropping non-finite replicates.
+# block_check = FALSE skips the plain-jackknife block-size check because the Bayesian
+# path has its own weighting units.
 edi_bca_jackknife_gate_reason = function(private, jack_all, jack_finite, reason_prefix, block_check = TRUE){
-	if (length(jack_finite) >= 2L && length(jack_all) >= EDI_JACKKNIFE_MIN_DELETION_UNITS) return(NULL)
+	if (length(jack_finite) >= 2L && length(jack_all) >= EDI_JACKKNIFE_MIN_DELETION_UNITS) {
+		des_obj = private$des_obj
+		if (length(jack_all) > 2L && inherits(des_obj, "DesignFixedBlocking") &&
+			length(unique(des_obj$get_block_ids())) == 2L) {
+			return(paste0(reason_prefix, "two_block_acceleration_unvalidated"))
+		}
+		return(NULL)
+	}
 	if (isTRUE(block_check) && length(jack_finite) < 2L && private$jackknife_block_size_gt_one_unsupported(unit = "auto")) {
 		return("jackknife_block_size_gt_one_not_supported")
 	}
@@ -2649,7 +2914,7 @@ edi_bca_jackknife_gate_reason = function(private, jack_all, jack_finite, reason_
 
 # BCa needs >= 2 finite jackknife replicates and >= EDI_JACKKNIFE_MIN_DELETION_UNITS deletion
 # units for its acceleration; with fewer, the BCa CI / p-value is NA. Warn instead of returning
-# it silently (v1.0.6-TODO-108, the v1.0.6-TODO-95 rule). Silent inside resampling
+# it silently (v1.0.6-TODO-62, the v1.0.6-TODO-54 rule). Silent inside resampling
 # (edi_warn_procedure_na()). n_units / unit_label name the deletion units in the message.
 edi_warn_bca_jackknife_unavailable = function(self, private, reason, what, n_units = NA_integer_, unit_label = NULL){
 	detail = if (identical(reason, "jackknife_block_size_gt_one_not_supported")) {
@@ -2661,13 +2926,109 @@ edi_warn_bca_jackknife_unavailable = function(self, private, reason, what, n_uni
 			as.integer(n_units), " deletion units",
 			if (length(unit_label) && nzchar(unit_label[1L])) paste0(" (unit = \"", unit_label[1L], "\")") else "",
 			"; at least ", EDI_JACKKNIFE_MIN_DELETION_UNITS, " are needed. With so few units the ",
-			"acceleration is unreliable (identically 0 with 2) and the bootstrap itself resamples only those units. ",
-			"Use a randomization test or interval (compute_rand_two_sided_pval(), compute_rand_confidence_interval()); ",
-			"a non-BCa bootstrap type on so few units should also be read with care.")
+			"acceleration is unreliable. Request the percentile bootstrap separately ",
+			"(type = \"percentile\") where supported.")
+	} else if (endsWith(reason, "two_block_acceleration_unvalidated")) {
+		paste0("This design has only two blocks. Block deletion gives too few replicates ",
+			"for BCa acceleration, and within-block acceleration has not been validated for ",
+			"this case. Request the percentile bootstrap separately (type = \"percentile\") ",
+			"where supported.")
 	} else {
 		paste0("The BCa acceleration needs at least two finite jackknife replicate estimates and fewer were ",
-			"available (see approximate_jackknife_distribution_beta_hat_T()). Use type = \"percentile\" ",
+			"available (see resampled_draws(compute_se(procedure = edi_jackknife()))). Use type = \"percentile\" ",
 			"(or another non-BCa type).")
 	}
 	edi_warn_procedure_na(self, private, procedure = what, reason = reason, detail = detail)
+}
+
+bootstrap_bca_jackknife_inputs = function(private) {
+	jack_all = private$approximate_jackknife_distribution_beta_hat_T_private(unit = "auto")
+	jack = jack_all[is.finite(jack_all)]
+	# v1.0.6-TODO-165: stratum of each finite replicate for the stratified acceleration.
+	jack_strata = private$jackknife_replicate_strata("auto")
+	jack_strata = if (length(jack_strata) == length(jack_all)) jack_strata[is.finite(jack_all)] else NULL
+	# v1.0.6-TODO-89 follow-up: also NA below EDI_JACKKNIFE_MIN_DELETION_UNITS units.
+	reason = edi_bca_jackknife_gate_reason(private, jack_all, jack, "bootstrap_bca_")
+	list(jack_all = jack_all, jack = jack, strata = jack_strata, reason = reason)
+}
+
+# v1.0.7-TODO-242: missing covariate values in nonparametric bootstrap resamples. By default
+# (reimpute_missing_vals_each_resample = FALSE) every resample analyses its rows of the
+# design's original imputation, whichever path fits it; TRUE re-runs the design's missing-data
+# step on each resample's raw covariates. Without missing covariates the flag changes nothing.
+# The value of the bootstrap call in progress lives in private$cached_values (NULL outside
+# one); a nested call that does not pass the argument keeps its caller's. Package-level
+# functions rather than private methods: the inference-component contract lists every
+# private member of InferenceNonParamBootstrap (contracts_mixins.R).
+edi_bootstrap_reimpute_enter = function(private, value, passed) {
+	prev = private$cached_values$bootstrap_reimpute_active
+	# A class override forwards NULL when its caller left the argument out
+	# (edi_bootstrap_reimpute_forward()), so an inner call inherits the outer setting
+	# exactly as a call with the argument missing does.
+	passed = isTRUE(passed) && !is.null(value)
+	if (passed || is.null(prev)) {
+		if (is.null(value)) value = FALSE
+		if (should_run_asserts()) assertFlag(value)
+		private$cached_values$bootstrap_reimpute_active = isTRUE(value)
+	}
+	prev
+}
+
+# What a class override of a bootstrap method passes on for
+# reimpute_missing_vals_each_resample: the value when its caller gave one, NULL
+# otherwise (an R formal with a default is never "missing" in the callee).
+edi_bootstrap_reimpute_forward = function(value, was_missing) {
+	if (isTRUE(was_missing)) NULL else value
+}
+
+# For a class override with its own resampling loop, which always analyses rows of
+# the original imputed covariates: refuse reimpute_missing_vals_each_resample = TRUE
+# when there is anything to re-impute, rather than ignoring it. TRUE is requested
+# either by this call's own argument or, when that was left out, by an enclosing base
+# bootstrap call that is running with it (the base CI / p-value reach the class's
+# distribution method without the argument).
+edi_assert_bootstrap_reimpute_not_requested = function(private, value, was_missing, class_label) {
+	given = !isTRUE(was_missing) && !is.null(value)
+	if (given && should_run_asserts()) assertFlag(value)
+	active = if (given) isTRUE(value) else isTRUE(private$cached_values$bootstrap_reimpute_active)
+	if (active && !identical(private$des_obj_priv_int$missingness_method, "error") &&
+			edi_bootstrap_covariates_have_missingness(private)) {
+		stop(class_label, ": this bootstrap resamples the original imputed covariates and cannot re-impute them per ",
+			"resample; use reimpute_missing_vals_each_resample = FALSE.", call. = FALSE)
+	}
+	invisible(TRUE)
+}
+
+edi_bootstrap_covariates_have_missingness = function(private) {
+	des_priv = private$des_obj_priv_int
+	Xraw = if (is.null(des_priv)) NULL else des_priv$Xraw
+	if (is.null(Xraw) || NCOL(Xraw) == 0L || NROW(Xraw) == 0L) return(FALSE)
+	t = min(NROW(Xraw), des_priv$t)
+	Xraw_current = if (data.table::is.data.table(Xraw)) Xraw[seq_len(t)] else Xraw[seq_len(t), , drop = FALSE]
+	any(columns_have_missingness_cpp(Xraw_current))
+}
+
+# TRUE when this bootstrap call re-runs the missing-data step per resample.
+edi_bootstrap_reimputes = function(private) {
+	isTRUE(private$cached_values$bootstrap_reimpute_active) &&
+		!identical(private$des_obj_priv_int$missingness_method, "error") &&
+		edi_bootstrap_covariates_have_missingness(private)
+}
+
+# Re-imputing rebuilds the design's model matrix per resample. An inference whose own matrix
+# differs from the design's (a model_formula, or covariates dropped as perfect predictors)
+# cannot be rebuilt that way, so it refuses instead of ignoring the flag.
+edi_assert_bootstrap_reimpute_supported = function(private) {
+	des_priv = private$des_obj_priv_int
+	if (is.null(des_priv$X) || isTRUE(des_priv$model_matrix_stale)) des_priv$covariate_impute_if_necessary_and_then_create_model_matrix()
+	inf_X = private$X
+	des_X = des_priv$X
+	same = is.null(inf_X) || (identical(dim(inf_X), dim(des_X)) && identical(colnames(inf_X), colnames(des_X)) &&
+		identical(as.vector(inf_X), as.vector(des_X)))
+	if (!same) {
+		stop("reimpute_missing_vals_each_resample = TRUE needs the inference to use the design's own covariate ",
+			"matrix; this one differs (a model_formula, or covariates dropped as perfect predictors). ",
+			"Use reimpute_missing_vals_each_resample = FALSE.", call. = FALSE)
+	}
+	invisible(TRUE)
 }

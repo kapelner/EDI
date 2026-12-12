@@ -4,13 +4,12 @@
 \alias{InferenceMarginalEstimand}
 \title{Marginal vs. Conditional Estimand Switch}
 \description{
-Component scaffold providing \code{set_estimand()}/
-\code{get_estimand()}/\code{get_supported_estimands()} for classes whose
+Component scaffold providing the verbs' \code{estimand}
+argument and \code{get_supported_estimands()} for classes whose
 reported treatment coefficient is conditional on a latent mixture
 component -- e.g. the interior beta submodel in zero/one-inflated beta
 regression, or the count-process submodel in zero-augmented/hurdle
-Poisson -- rather than the unconditional response mean \eqn{E[Y]}. See
-\code{marginal_estimand_report.md} for the full design discussion.
+Poisson -- rather than the unconditional response mean \eqn{E[Y]}.
 
 Mirrors the \code{testing_type} switch (\code{InferenceAsympLik}) on its
 own, orthogonal axis: default \code{"conditional"} (today's behavior,
@@ -21,83 +20,18 @@ them via their own \code{get_supported_estimands_impl()} override (the
 same override pattern already used for
 \code{get_supported_testing_types_impl()}).
 
-\strong{Scope note (2026-08-18):} this component provides only the
-get/set/supported-values switch and the cache-key helper. It does not
-itself compute any marginal estimate -- no class currently composes it.
-Wiring a class's own \code{compute_estimate()} to consult
-\code{self$get_estimand()} and, for a marginal estimand, call into a
-family-specific model-implied mean function plus a shared
-g-computation-average/delta-method-gradient helper, is
-\code{marginal_estimand_report.md → TODO-4/5/9} -- deliberately deferred
-until their target classes (still on the legacy deep-hierarchy ladder as
-of this writing) migrate to the shallow hierarchy under
-\code{fix_inference_hierarchy.md}'s Full-Likelihood Estimators remainder.
-\code{compute_estimate()} itself stays 100 percent class-owned either way
--- this component never overrides or wraps it, so no
-\code{allowed_host_overrides} declaration is needed.
+Each inference class computes its own estimate. For an example of a
+class that supports marginal inference, see
+\code{\link[EDI:InferencePropZeroOneInflatedBetaRegr]{InferencePropZeroOneInflatedBetaRegr}}.
 }
 \keyword{internal}
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-InferenceMarginalEstimand-set_estimand}{\code{InferenceMarginalEstimand$set_estimand()}}
-    \item \href{#method-InferenceMarginalEstimand-get_estimand}{\code{InferenceMarginalEstimand$get_estimand()}}
     \item \href{#method-InferenceMarginalEstimand-get_supported_estimands}{\code{InferenceMarginalEstimand$get_supported_estimands()}}
     \item \href{#method-InferenceMarginalEstimand-clone}{\code{InferenceMarginalEstimand$clone()}}
   }
 }
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceMarginalEstimand-set_estimand"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceMarginalEstimand-set_estimand}{}}}
-\subsection{\code{InferenceMarginalEstimand$set_estimand()}}{
-  Sets the target estimand for this inference object.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceMarginalEstimand$set_estimand(estimand)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{estimand}}{One of \code{get_supported_estimands()}. Accepts the
-canonical values (\code{"conditional"}, \code{"marginal_mean_diff"},
-\code{"marginal_ratio"}) case-insensitively.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Details}{
-    If this object also composes \code{LikelihoodTests} (checked
-  via \code{self$supports("likelihood_tests")}, the sanctioned
-  capability query -- see
-  \code{marginal_estimand_report.md → TODO-6}), switching to a
-  non-\code{"conditional"} estimand shrinks the set of supported
-  testing types to \code{"wald"} only. If the currently configured
-  \code{testing_type} is no longer in that shrunk set, this errors
-  loudly and leaves the estimand unchanged, rather than silently
-  leaving the object in an inconsistent state -- the same guarantee
-  holds regardless of which of \code{set_testing_type()}/
-  \code{set_estimand()} is called first.
-  }
-  \subsection{Returns}{
-    The inference object, invisibly.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceMarginalEstimand-get_estimand"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceMarginalEstimand-get_estimand}{}}}
-\subsection{\code{InferenceMarginalEstimand$get_estimand()}}{
-  Gets the current target estimand.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceMarginalEstimand$get_estimand()}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A character scalar, one of \code{get_supported_estimands()}.
-  }
-}
-
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceMarginalEstimand-get_supported_estimands"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceMarginalEstimand-get_supported_estimands}{}}}
@@ -110,10 +44,11 @@ canonical values (\code{"conditional"}, \code{"marginal_mean_diff"},
   }
   \subsection{Returns}{
     A character vector. Always includes \code{"conditional"}.
-Canonicalizes a requested estimand value, rejecting anything not in
-the fixed set of recognized spellings -- unlike
-`get_supported_estimands_impl()` below (host-overridable, varies by
-class), this recognizes syntax, not per-class support.
+Canonicalizes a requested estimand value, rejecting anything the
+estimand registry (EDI_ESTIMAND_SCHEMA, unified_api_estimand.R) does
+not know -- unlike `get_supported_estimands_impl()` below
+(host-overridable, varies by class), this recognizes syntax, not
+per-class support. v1.1.0-TODO-299 Phase 4 item R2: no literal list.
 Default: every class implicitly supports only the conditional
 estimand until it declares otherwise. Concrete classes override this
 private method (via `define_inference_class()`'s `overrides`

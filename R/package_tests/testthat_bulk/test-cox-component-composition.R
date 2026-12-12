@@ -39,29 +39,29 @@ test_that("InferenceSurvivalCoxPHRegr's randomization/bootstrap/jackknife family
 	inf = InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)
 	inf$num_cores = 1L
 	inf$set_seed(5001L)
-	expect_true(is.function(inf$compute_rand_two_sided_pval))
-	rand_pv = inf$compute_rand_two_sided_pval(r = 31, show_progress = FALSE)
+	expect_true(is.function(edi_test_removed_method(inf, "compute_rand_two_sided_pval")))
+	rand_pv = inf$compute_pval(procedure = edi_randomization(r = 31), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(rand_pv) && rand_pv >= 0 && rand_pv <= 1)
 
-	boot_distr = inf$approximate_bootstrap_distribution_beta_hat_T(B = 31, show_progress = FALSE)
+	boot_distr = resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 31), control = edi_control(show_progress = FALSE)))
 	expect_gt(mean(is.finite(boot_distr)), 0.8)
 	expect_gt(sd(boot_distr[is.finite(boot_distr)]), 0)
 
-	bboot_distr = inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 31, show_progress = FALSE)
+	bboot_distr = resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 31), control = edi_control(show_progress = FALSE)))
 	expect_gt(mean(is.finite(bboot_distr)), 0.8)
 	expect_gt(sd(bboot_distr[is.finite(bboot_distr)]), 0)
-	bboot_pv = inf$compute_bayesian_bootstrap_two_sided_pval(B = 31, type = "percentile", show_progress = FALSE)
+	bboot_pv = edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 31, type = "percentile"), control = edi_control(show_progress = FALSE)))
 	expect_true(is.finite(bboot_pv))
 	fresh_bboot = InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)
 	fresh_bboot$num_cores = 1L
 	fresh_bboot$set_seed(5001L)
-	expect_equal(bboot_distr, fresh_bboot$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 31, show_progress = FALSE))
-	expect_equal(bboot_pv, fresh_bboot$compute_bayesian_bootstrap_two_sided_pval(B = 31, type = "percentile", show_progress = FALSE))
+	expect_equal(bboot_distr, resampled_draws(fresh_bboot$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 31), control = edi_control(show_progress = FALSE))))
+	expect_equal(bboot_pv, edi_result_strip(fresh_bboot$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 31, type = "percentile"), control = edi_control(show_progress = FALSE))))
 
-	brt_pv = inf$compute_rand_bootstrap_two_sided_pval(B = 31, show_progress = FALSE)
+	brt_pv = inf$compute_pval(procedure = edi_rand_bootstrap(B = 31), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(brt_pv))
 
-	jack_est = as.numeric(inf$compute_jackknife_estimate())[1L]
+	jack_est = as.numeric(inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife()))[1L]
 	expect_true(is.finite(jack_est))
 })
 
@@ -83,17 +83,17 @@ test_that("InferenceSurvivalKMDiff Bayesian bootstrap is unchanged after randomi
 	fresh = InferenceSurvivalKMDiff$new(des, verbose = FALSE)
 	fresh$num_cores = 1L
 	fresh$set_seed(5042L)
-	expected_distr = fresh$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 31, show_progress = FALSE)
-	expected_pval = fresh$compute_bayesian_bootstrap_two_sided_pval(B = 31, type = "percentile", show_progress = FALSE)
+	expected_distr = resampled_draws(fresh$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 31), control = edi_control(show_progress = FALSE)))
+	expected_pval = edi_result_strip(fresh$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 31, type = "percentile"), control = edi_control(show_progress = FALSE)))
 
 	reused = InferenceSurvivalKMDiff$new(des, verbose = FALSE)
 	reused$num_cores = 1L
 	reused$set_seed(5042L)
-	expect_true(is.finite(reused$compute_rand_two_sided_pval(r = 31, show_progress = FALSE)))
-	boot_distr = reused$approximate_bootstrap_distribution_beta_hat_T(B = 31, show_progress = FALSE)
+	expect_true(is.finite(reused$compute_pval(procedure = edi_randomization(r = 31), control = edi_control(show_progress = FALSE))))
+	boot_distr = resampled_draws(reused$compute_se(procedure = edi_bootstrap(B = 31), control = edi_control(show_progress = FALSE)))
 	expect_gt(mean(is.finite(boot_distr)), 0.8)
-	observed_distr = reused$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 31, show_progress = FALSE)
-	observed_pval = reused$compute_bayesian_bootstrap_two_sided_pval(B = 31, type = "percentile", show_progress = FALSE)
+	observed_distr = resampled_draws(reused$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 31), control = edi_control(show_progress = FALSE)))
+	observed_pval = edi_result_strip(reused$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 31, type = "percentile"), control = edi_control(show_progress = FALSE)))
 
 	expect_identical(observed_distr, expected_distr)
 	expect_identical(observed_pval, expected_pval)

@@ -16,12 +16,12 @@ gradient of the mean-difference functional with respect to the fitted
 variance-covariance matrix, \eqn{\widehat{\mathrm{Var}}(\widehat{\mathrm{md}}) =
 \nabla^\top \widehat{\mathrm{Var}}(\hat\theta) \nabla}. If that delta-method
 standard error is unavailable or non-finite, the Wald-style methods
-(\code{$compute_asymp_confidence_interval()}, \code{$compute_asymp_two_sided_pval()},
-\code{$compute_wald_confidence_interval()}, \code{$compute_wald_two_sided_pval()})
+(\code{$compute_ci()} and \code{$compute_pval()} with
+\code{procedure = edi_wald()})
 all return \code{NA}, with the reason recorded and an
 \code{edi_wald_unavailable_warning}; no bootstrap interval or p-value is
-substituted (they fell back to the bootstrap before EDI 1.0.6,
-v1.0.6-TODO-380). Call \code{$compute_bootstrap_confidence_interval()} for a
+substituted (they fell back to the bootstrap before EDI 1.0.6).
+Call \code{$compute_ci(procedure = edi_bootstrap())} for a
 bootstrap interval.
 
 \strong{Small samples.} With unequal allocation (\code{prob_T = 0.2}, about
@@ -34,6 +34,23 @@ calibration campaign (2026-11-09-8c32d060; provisional, 1000 screening
 replicates per cell, Monte Carlo standard error about 0.007; measured at n =
 50 only), \url{https://github.com/kapelner/EDI/tree/calibration-results}.
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+every term containing \eqn{W} removed). The null fit does not depend on the
+assignment, so it serves every redraw and each redraw is a dot product; the
+test is exact under the sharp null of no effect. Opt-in (the default
+statistic is unchanged); p-values at \code{delta = 0} only, so
+\code{delta != 0} and transformed responses are refused.
+Here the null fit is the proportional-odds working model on the covariates
+and \eqn{r_i} its score of \eqn{\beta_T} (as for
+\code{InferenceOrdinalPropOddsRegr}): at \eqn{\beta_T = 0} the marginal mean
+difference is 0 whatever the other coefficients, so its gradient points along
+\eqn{\beta_T}.
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the
@@ -52,11 +69,30 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 to 5,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceOrdinalGCompMeanDiff")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.053 (0.038 to 0.067) \tab 0.051 (0.035 to 0.067) \tab - \tab - \cr
+\code{wald} \tab 0.074 (0.024 to 0.122) \tab 0.050 (0.021 to 0.063) \tab 0.926 (0.878 to 0.976) \tab 0.950 (0.937 to 0.979)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
 regular parametric model, and the cited works establish it for that case only. EDI has not
 derived it for this class.
+
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
 
 Design-specific differences from the table:
 \itemize{
@@ -128,24 +164,22 @@ inf$compute_estimate()
     \item \href{#method-InferenceOrdinalGCompMeanDiff-initialize}{\code{InferenceOrdinalGCompMeanDiff$new()}}
     \item \href{#method-InferenceOrdinalGCompMeanDiff-compute_estimate}{\code{InferenceOrdinalGCompMeanDiff$compute_estimate()}}
     \item \href{#method-InferenceOrdinalGCompMeanDiff-compute_estimate_with_bootstrap_weights}{\code{InferenceOrdinalGCompMeanDiff$compute_estimate_with_bootstrap_weights()}}
-    \item \href{#method-InferenceOrdinalGCompMeanDiff-compute_asymp_confidence_interval}{\code{InferenceOrdinalGCompMeanDiff$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceOrdinalGCompMeanDiff-compute_asymp_two_sided_pval}{\code{InferenceOrdinalGCompMeanDiff$compute_asymp_two_sided_pval()}}
-    \item \href{#method-InferenceOrdinalGCompMeanDiff-compute_wald_confidence_interval}{\code{InferenceOrdinalGCompMeanDiff$compute_wald_confidence_interval()}}
-    \item \href{#method-InferenceOrdinalGCompMeanDiff-compute_wald_two_sided_pval}{\code{InferenceOrdinalGCompMeanDiff$compute_wald_two_sided_pval()}}
     \item \href{#method-InferenceOrdinalGCompMeanDiff-clone}{\code{InferenceOrdinalGCompMeanDiff$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -153,24 +187,38 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceOrdinalGCompMeanDiff-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceOrdinalGCompMeanDiff-initialize}{}}}
 \subsection{\code{InferenceOrdinalGCompMeanDiff$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
   Initialize the ordinal g-computation (G-Comp) inference
   object for a completed design with an ordinal, uncensored response.
   \subsection{Usage}{
@@ -196,6 +244,9 @@ the design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -216,6 +267,11 @@ the design's imputed covariates.}
       \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The g-computation standardized mean difference of the ordinal response (treated minus
+  control, in category-score units), a numeric scalar, or \code{NA_real_} when it cannot be estimated.
+  The value is cached on the object for the other inference methods.
   }
 }
 
@@ -250,97 +306,10 @@ the design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceOrdinalGCompMeanDiff-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceOrdinalGCompMeanDiff-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceOrdinalGCompMeanDiff$compute_asymp_confidence_interval()}}{
-  Computes a \eqn{1-\alpha} confidence interval for the
-  G-Comp mean difference using the delta-method standard error (see
-  class documentation); \code{NA} with an
-  \code{edi_wald_unavailable_warning} if that standard error is
-  unavailable (v1.0.6-TODO-380). Identical to \code{$compute_wald_confidence_interval()}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceOrdinalGCompMeanDiff$compute_asymp_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{The significance level (default 0.05).}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceOrdinalGCompMeanDiff-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceOrdinalGCompMeanDiff-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceOrdinalGCompMeanDiff$compute_asymp_two_sided_pval()}}{
-  Computes a two-sided Wald p-value testing \eqn{H_0:
-  \mathrm{md} = \code{delta}} using the delta-method standard error (see
-  class documentation); \code{NA} with an
-  \code{edi_wald_unavailable_warning} if that standard error is
-  unavailable (v1.0.6-TODO-380). Identical to \code{$compute_wald_two_sided_pval()}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceOrdinalGCompMeanDiff$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{The null treatment effect (default 0).}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceOrdinalGCompMeanDiff-compute_wald_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceOrdinalGCompMeanDiff-compute_wald_confidence_interval}{}}}
-\subsection{\code{InferenceOrdinalGCompMeanDiff$compute_wald_confidence_interval()}}{
-  Identical to \code{$compute_asymp_confidence_interval()}
-  (both compute the same delta-method-based Wald interval, \code{NA}
-  when its standard error is unavailable); provided as an explicit alias for callers
-  that want to name the Wald method directly rather than via the
-  generic "asymptotic" dispatch.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceOrdinalGCompMeanDiff$compute_wald_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{The significance level (default 0.05).}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceOrdinalGCompMeanDiff-compute_wald_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceOrdinalGCompMeanDiff-compute_wald_two_sided_pval}{}}}
-\subsection{\code{InferenceOrdinalGCompMeanDiff$compute_wald_two_sided_pval()}}{
-  Identical to \code{$compute_asymp_two_sided_pval()} (both
-  compute the same delta-method-based Wald p-value, \code{NA} when its
-  standard error is unavailable); provided as an explicit alias for callers that
-  want to name the Wald method directly rather than via the generic
-  "asymptotic" dispatch.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceOrdinalGCompMeanDiff$compute_wald_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{The null treatment effect (default 0).}
-    }
-    \if{html}{\out{</div>}}
+  \subsection{Returns}{
+    The mean difference refit under \code{subject_or_block_weights}, a numeric scalar on the
+  same scale as \code{compute_estimate()}, or \code{NA_real_} when the weighted fit fails. The object's
+  ordinary cached fit is left unchanged.
   }
 }
 

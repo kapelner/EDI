@@ -10,7 +10,7 @@ kk_cox_fully_fixed_null_fit = function(X, y, dead, strata, delta){
 		converged = TRUE, fixed_all = TRUE)
 }
 
-# v1.0.6-TODO-128: columns of a stratified Cox design that are aliased once each
+# v1.0.6-TODO-82: columns of a stratified Cox design that are aliased once each
 # stratum's mean is removed (constant within every stratum, or a within-stratum
 # linear combination of earlier columns) are not identified by the partial
 # likelihood. Returns X unchanged when it has full within-strata rank; otherwise
@@ -21,9 +21,10 @@ kk_strat_cox_drop_within_strata_aliased_cols = function(X, strata){
 	if (ncol(X) <= 1L || nrow(X) == 0L) return(X)
 	strata = as.integer(strata)
 	Xc = X - apply(X, 2L, function(col) stats::ave(col, strata))
-	qr_c = qr(Xc, tol = 1e-7)
-	if (qr_c$rank == ncol(X)) return(X)
-	keep = sort(qr_c$pivot[seq_len(qr_c$rank)])
+	# v1.0.7-TODO-251: shared kernel on the within-strata centred matrix, treatment required.
+	reduced = edi_reduce_preserve_cols(Xc, 1L, tol = 1e-7)
+	if (!isTRUE(reduced$rank_deficient)) return(X)
+	keep = reduced$keep
 	if (!(1L %in% keep)) return(X)
 	X[, keep, drop = FALSE]
 }
@@ -55,10 +56,8 @@ SurvivalKKStratCoxIVWCSource = list(
 		#'   design's imputed covariates.
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL){
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "survival")
-			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			private$init_kk_passthrough(des_obj)
 		},
@@ -66,41 +65,12 @@ SurvivalKKStratCoxIVWCSource = list(
 		#' @param estimate_only If TRUE, return a cached estimate when one exists. The
 		#'   estimate is always the inverse-variance-weighted combination, which needs
 		#'   both halves' variances, so a fresh call costs the same as a full fit.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
-		},
-		#' @description Uses the shared asymptotic confidence-interval contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param alpha                                   The confidence level in the computed
-		#'   confidence interval is 1 - \code{alpha}. The default is 0.05.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Compute the stratified-Cox asymptotic p-value for the
-		#'   treatment log-hazard ratio using the fitted partial-likelihood standard
-		#'   error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param delta                                   The null difference to test against.
-		#'   Only zero (the default, testing for any treatment effect at all) is currently
-		#'   supported; a non-zero value raises an error, or returns \code{NA} when
-		#'   assertions are disabled.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			if (delta == 0){
-				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-			} else {
-				if (should_run_asserts()) {
-					stop("Testing non-zero delta is not yet implemented for this class.")
-				}
-				NA_real_
-			}
 		}
 	),
 	private = list(
@@ -201,7 +171,7 @@ SurvivalKKStratCoxIVWCSource = list(
 			}
 			candidates
 		},
-		# v1.0.6-TODO-217: the Bayesian-bootstrap replicate. It used to fall through to
+		# v1.0.6-TODO-158: the Bayesian-bootstrap replicate. It used to fall through to
 		# the KK compound's generic mean-difference fallback, which reads
 		# KKstats$y_matched_diffs; this class never builds that field, so every
 		# replicate was sum(NULL) / ... = 0 and the interval was [0, 0]. Now it is the
@@ -261,14 +231,13 @@ SurvivalKKStratCoxIVWCSource = list(
 			if (estimate_only) return(TRUE)
 			# A negative variance is unusable; test it before sqrt() so it does not
 			# warn "NaNs produced" (every resampling replicate now takes this path,
-			# v1.0.6-TODO-132).
+			# v1.0.6-TODO-86).
 			v = fit$vcov[1L, 1L]
 			is.finite(v) && v > 0 && sqrt(v) <= private$max_abs_reasonable_coef
 		},
 		shared = function(estimate_only = FALSE){
-			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
-			if (!estimate_only && !is.null(private$cached_values$s_beta_hat_T)) return(invisible(NULL))
-			# v1.0.6-TODO-132 (owner decision 2026-11-19): estimate_only = TRUE used
+			if (kk_ivwc_cache_is_current(private, estimate_only)) return(invisible(NULL))
+			# v1.0.6-TODO-86 (owner decision 2026-11-19): estimate_only = TRUE used
 			# to combine the two halves by sample size (and to accept halves whose
 			# variance was not finite), a different estimator from the reported
 			# inverse-variance-weighted one. The reusable worker, the jackknife and
@@ -278,10 +247,7 @@ SurvivalKKStratCoxIVWCSource = list(
 			# returned). The IVW weights need both halves' variances, so every call
 			# now runs the full fit; estimate_only only selects the cache check above.
 			private$clear_nonestimable_state()
-			if (is.null(private$cached_values$KKstats)){
-				private$compute_basic_match_data()
-			}
-			KKstats = private$cached_values$KKstats
+			KKstats = kk_ivwc_match_stats(private)
 			if (is.null(KKstats)) return(invisible(NULL))
 			m = KKstats$m
 			nRT = KKstats$nRT
@@ -299,7 +265,7 @@ SurvivalKKStratCoxIVWCSource = list(
 				strata_m = KKstats$m_matched_long
 				X_cov_m = KKstats$X_matched_long
 				X_m = cbind(w = w_m, X_cov_m)
-				# v1.0.6-TODO-128: a covariate constant within every pair (e.g. a rare
+				# v1.0.6-TODO-82: a covariate constant within every pair (e.g. a rare
 				# binary whose carriers all sit in the reservoir, or a bootstrap draw
 				# that omits them) is aliased with the pair strata. The C++ fitter then
 				# returns a finite treatment coefficient but a NaN vcov, so the matched
@@ -337,7 +303,7 @@ SurvivalKKStratCoxIVWCSource = list(
 						break
 					}
 				}
-				# v1.0.6-TODO-133: the treatment-only fallback used to be accepted
+				# v1.0.6-TODO-87: the treatment-only fallback used to be accepted
 				# unchecked, so a separated reservoir (e.g. one treated subject)
 				# passed an infinite-coefficient fit (|beta| ~ 22, huge SE) into the
 				# combination. It also ran when an arm was empty, where y_r/dead_r
@@ -367,7 +333,7 @@ SurvivalKKStratCoxIVWCSource = list(
 			} else if (m_ok){
 				private$cached_values$beta_hat_T = beta_m
 				private$cached_values$s_beta_hat_T = sqrt(ssq_m)
-				# v1.0.6-TODO-133: say so whenever a non-empty reservoir is dropped
+				# v1.0.6-TODO-87: say so whenever a non-empty reservoir is dropped
 				# (warn on direct calls only, never inside resampling). Owner decision
 				# 2026-11-18: an empty reservoir arm warns too; it carries no treatment
 				# contrast, so the reservoir subjects do not contribute to the estimate.
@@ -392,7 +358,7 @@ SurvivalKKStratCoxIVWCSource = list(
 				private$cached_values$s_beta_hat_T = sqrt(ssq_r)
 			} else {
 				private$cache_nonestimable_estimate("kk_strat_cox_ivwc_both_failed")
-				# v1.0.6-TODO-128: do not hand back NA silently. Resampling replicates
+				# v1.0.6-TODO-82: do not hand back NA silently. Resampling replicates
 				# are summarised by the resampling layer, so warn only on direct calls.
 				if (is.null(private$active_resampling_operation)) {
 					warning(structure(
@@ -407,6 +373,34 @@ SurvivalKKStratCoxIVWCSource = list(
 					))
 				}
 			}
+		},
+		# @description Uses the shared asymptotic confidence-interval contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param alpha                                   The confidence level in the computed
+		#   confidence interval is 1 - \code{alpha}. The default is 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
+		},
+		# @description Compute the stratified-Cox asymptotic p-value for the
+		#   treatment log-hazard ratio using the fitted partial-likelihood standard
+		#   error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param delta                                   The null difference to test against.
+		#   Zero (the default) tests for any treatment effect at all; any finite value is
+		#   tested on the log-hazard-ratio scale.
+		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the treatment effect is
+		#   \code{delta}, or \code{NA_real_} when it cannot be computed. Any finite
+		#   \code{delta} is tested (the Wald statistic is \eqn{(\hat\beta_T - \code{delta}) / \widehat{\mathrm{SE}}}).
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared()
+			# v1.1.0-TODO-291: the Wald statistic is (beta_hat_T - delta) / s_beta_hat_T for any delta; this used to
+			# refuse a nonzero delta (an error with assertions on, a bare NA with them off).
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	)
 )
@@ -454,27 +448,29 @@ InferenceSurvivalKKStratCoxPHIVWC = define_inference_class(
 		"SurvivalKKStratCoxIVWC"
 	),
 	public = list(
+	),
+	private = list(
 		# Pinned from InferenceRand -- same flattened-super$ rationale as every
 		# other survival/count KK migration this stretch.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "partial"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
 			# KKCompound chain vs bootstrap/Wald chain: the KK-aware versions win
 			# via component order (KKCompound resolves after BayesianBootstrap/
 			# Wald), matching the old ladder's inherited behavior -- the source
 			# dropped the class's no-op eval(body(...)) restatement of
 			# approximate_bootstrap_distribution_beta_hat_T.
-			"approximate_bootstrap_distribution_beta_hat_T",
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -493,16 +489,8 @@ InferenceSurvivalKKStratCoxPHIVWC = define_inference_class(
 	)
 )
 
-#' @R6method InferenceSurvivalKKStratCoxPHIVWC$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceSurvivalKKStratCoxPHIVWC$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceSurvivalKKStratCoxPHIVWC$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
 NULL
 
 #' Stratified Cox Combined-Likelihood Compound Inference for KK Designs
@@ -536,10 +524,8 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 		#' @param model_formula Optional formula for covariate adjustment.
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL){
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "survival")
-			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			# Lesson 1 (see KKNewcombeRiskDiffIVWCSource): post-migration
 			# super$initialize() resolves to the root Inference, not
@@ -550,7 +536,10 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 		#' @description Returns the model-specific combined-likelihood treatment estimate; see
 		#'   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}.
 		#' @param estimate_only If \code{TRUE}, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared_combined_likelihood(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -560,6 +549,7 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 		#'   bootstrap weights.
 		#' @param estimate_only If \code{TRUE}, compute only the weighted point
 		#'   estimate.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {
@@ -591,52 +581,6 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 			private$cached_values$beta_hat_T = if (is.null(fit)) NA_real_ else as.numeric(fit$beta_hat)
 			private$cached_values$s_beta_hat_T = NA_real_
 			private$cached_values$beta_hat_T
-		},
-		#' @description Computes an asymptotic confidence interval for the treatment effect.
-		#' @param alpha Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			# TODO-121: honor the configured testing type. This override used to
-			# return the Wald interval for every type, so score / lik_ratio /
-			# gradient requests were silently served Wald under another label.
-			tt = self$get_testing_type()
-			if (!identical(tt, "wald")) {
-				return(switch(
-					tt,
-					score = private$compute_score_confidence_interval_impl(alpha),
-					gradient = private$compute_gradient_confidence_interval_impl(alpha),
-					lik_ratio = private$compute_lik_ratio_confidence_interval_impl(alpha),
-					lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
-					lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha),
-					stop(class(self)[1], ": unsupported testing_type \"", tt, "\".", call. = FALSE)
-				))
-			}
-			private$shared_combined_likelihood(estimate_only = FALSE)
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Returns a 2-sided p-value for H0: beta_T = delta.
-		#' @param delta Null treatment effect value.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			# TODO-121: honor the configured testing type (see the CI above).
-			tt = self$get_testing_type()
-			if (!identical(tt, "wald")) {
-				return(switch(
-					tt,
-					score = private$compute_score_two_sided_pval_impl(delta),
-					gradient = private$compute_gradient_two_sided_pval_impl(delta),
-					lik_ratio = private$compute_lik_ratio_two_sided_pval_impl(delta),
-					lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
-					lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta),
-					stop(class(self)[1], ": unsupported testing_type \"", tt, "\".", call. = FALSE)
-				))
-			}
-			private$shared_combined_likelihood(estimate_only = FALSE)
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	private = list(
@@ -692,7 +636,10 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 				}
 			)
 			res = attempt$fit
-			if (!is.null(res)){
+			# Keep a converged, bounded estimate when only variance failed.
+			beta = as.numeric(res$coefficients)[1L]
+			if (!is.null(res) && (!isFALSE(attempt$fit_accepted) ||
+					(isTRUE(res$converged) && is.finite(beta) && abs(beta) <= private$max_abs_reasonable_coef))){
 				private$best_X_colnames = setdiff(colnames(attempt$X), "w")
 				private$cached_mod = res
 				private$cached_values$likelihood_test_context = list(
@@ -704,8 +651,11 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 				)
 				private$cached_values$beta_hat_T = as.numeric(res$coefficients[1L])
 				if (!estimate_only){
-					se = sqrt(res$vcov[1L, 1L])
-					private$cached_values$s_beta_hat_T = if (is.finite(se) && se > 0) se else NA_real_
+					if (isFALSE(attempt$fit_accepted)) {
+						private$cache_nonestimable_se("kk_strat_cox_combined_variance_unusable")
+					} else {
+						private$cached_values$s_beta_hat_T = sqrt(res$vcov[1L, 1L])
+					}
 				}
 				return(invisible(NULL))
 			}
@@ -805,6 +755,56 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 				},
 				neg_loglik = function(fit) as.numeric(fit$neg_loglik %||% fit$neg_ll)
 			)
+		},
+		# @description Computes an asymptotic confidence interval for the treatment effect.
+		# @param alpha Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			# TODO-121: honor the configured testing type. This override used to
+			# return the Wald interval for every type, so score / lik_ratio /
+			# gradient requests were silently served Wald under another label.
+			tt = edi_call_testing_type(private)
+			if (!identical(tt, "wald")) {
+				return(switch(
+					tt,
+					score = private$compute_score_confidence_interval_impl(alpha),
+					gradient = private$compute_gradient_confidence_interval_impl(alpha),
+					lik_ratio = private$compute_lik_ratio_confidence_interval_impl(alpha),
+					lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
+					lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha),
+					stop(class(self)[1], ": unsupported testing_type \"", tt, "\".", call. = FALSE)
+				))
+			}
+			private$shared_combined_likelihood(estimate_only = FALSE)
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Returns a 2-sided p-value for H0: beta_T = delta.
+		# @param delta Null treatment effect value.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			# TODO-121: honor the configured testing type (see the CI above).
+			tt = edi_call_testing_type(private)
+			if (!identical(tt, "wald")) {
+				return(switch(
+					tt,
+					score = private$compute_score_two_sided_pval_impl(delta),
+					gradient = private$compute_gradient_two_sided_pval_impl(delta),
+					lik_ratio = private$compute_lik_ratio_two_sided_pval_impl(delta),
+					lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
+					lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta),
+					stop(class(self)[1], ": unsupported testing_type \"", tt, "\".", call. = FALSE)
+				))
+			}
+			private$shared_combined_likelihood(estimate_only = FALSE)
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	)
 )
@@ -831,6 +831,39 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 #' Analysis for Large Numbers of Small Groups of Correlated Failure Time
 #' Observations." In Survival Analysis: State of the Art, 237-247. Springer.
 #' \doi{10.1007/978-94-015-7983-4_14}
+#' @examples
+#' \donttest{
+#' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'survival')
+#' for (i in 1:10) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+#' }
+#' seq_des$add_all_subject_responses(runif(10))
+#' inf = InferenceSurvivalKKStratCoxPHOneLik$new(seq_des)
+#' inf$compute_estimate()
+#' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' the treatment term removed, every unit, censoring indicators as data). The
+#' null fit does not depend on the assignment, so it serves every redraw and
+#' each redraw is a dot product; the test is exact under the sharp null of no
+#' effect. Opt-in (the default statistic is unchanged); p-values at
+#' \code{delta = 0} only, so \code{delta != 0} and transformed responses are
+#' refused.
+#' Here the null fit is the class's Cox model stratified by matched pair (the
+#' reservoir one more stratum) without the treatment column, on the observed
+#' pairs, which every redraw keeps, and \eqn{r_i} is its stratified
+#' martingale residual. On KK21stepwise with the default
+#' \code{condition_on_ws_for_rand_tests = TRUE} the test is approximate, as the default
+#' statistic is. On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
 #' @eval rd_small_sample_section("InferenceSurvivalKKStratCoxPHOneLik")
 #' @export
 # Migrated 2026-08-18 (fix_inference_hierarchy.md "Partial-Likelihood
@@ -847,23 +880,34 @@ InferenceSurvivalKKStratCoxPHOneLik = define_inference_class(
 		"SurvivalKKStratCoxOneLikPartialLikelihood"
 	),
 	public = list(
+	),
+	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-8): the score randomization hook read by the
+		# shared compute_score_rand_pval(). The class's Cox model stratified by pair, the reservoir one more stratum, as
+		# its own fit, without the treatment column; strata from the design's matching structure (fixed on every
+		# randomization redraw; on KK21 replay they serve every replayed assignment, DECISION-v1.0.7-TODO-229; KK21stepwise
+		# replay is refused before any draw, DECISION-v1.1.0-TODO-300e), every unit,
+		# w-free covariates; r_i = the null fit's stratified martingale residual.
+		rand_score_residuals = function() count_rand_score_cached(private, "kk_strat_cox", function()
+			cox_rand_score_residuals(private, strata = kk_rand_score_pair_ids(private))),
 		# Pinned from InferenceRand -- same flattened-super$ rationale as every
 		# other survival/count KK migration this stretch.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "partial"),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"approximate_bootstrap_distribution_beta_hat_T",
-			"get_supported_testing_types", "set_testing_type"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
+			"get_supported_testing_types_private",
+			"check_testing_type_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -893,15 +937,7 @@ InferenceSurvivalKKStratCoxPHOneLik = define_inference_class(
 	)
 )
 
-#' @R6method InferenceSurvivalKKStratCoxPHOneLik$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceSurvivalKKStratCoxPHOneLik$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
-NULL
-
-#' @R6method InferenceSurvivalKKStratCoxPHOneLik$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
 NULL
 

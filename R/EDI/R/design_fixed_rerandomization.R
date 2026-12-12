@@ -17,9 +17,11 @@
 #' tests/CIs restricted to that truncated support).
 #'
 #' Two mutually exclusive acceptance modes are supported (specifying both errors):
-#' \code{obj_val_cutoff} accepts/rejects each draw against a fixed threshold \code{a};
-#' \code{prop_acceptable} instead makes every allocation the one with the \emph{lowest}
-#' \eqn{M(w)} among \eqn{k = \mathrm{round}(1 / prop\_acceptable)} independent base draws
+#' \code{obj_val_cutoff} accepts/rejects each draw against a fixed threshold \code{a},
+#' with numerical tolerance \eqn{\sqrt{\epsilon}\max(1, |a|)};
+#' \code{prop_acceptable} instead selects the lowest \eqn{M(w)} among
+#' \eqn{k = \mathrm{round}(1 / prop\_acceptable)} independent base draws,
+#' with the first draw winning numerical ties
 #' (best of \eqn{k}). The same rule gives the realized allocation and every redrawn one
 #' (randomization p-values and CIs, bootstrap-randomization replays), so the realized
 #' allocation and the randomization reference follow the same law and the randomization
@@ -32,8 +34,10 @@
 #' \strong{Objective \eqn{M(w)}.} \code{objective = "mahal_dist"} (default) uses the
 #' squared Mahalanobis distance between treated and control covariate means,
 #' \eqn{M(w) = (\bar X_T - \bar X_C)^\top S^{-1} (\bar X_T - \bar X_C)}, where \eqn{S} is
-#' the sample covariance of all covariates (ridge-regularized by \eqn{10^{-6}I} if
-#' \eqn{|\det S| < 10^{-10}}), cached in \code{private$S_inv} and recomputed
+#' the sample covariance of the covariates, after dropping constant columns and
+#' columns that are linear combinations of the others (the distance is then the
+#' generalized Mahalanobis distance over all covariates, and every draw path uses the same
+#' columns), cached in \code{private$S_inv} and recomputed
 #' whenever the covariate matrix changes (e.g. on a bootstrap-randomization replay).
 #' \code{objective = "abs_sum_diff"} instead uses the sum of absolute
 #' \emph{standardized} mean differences,
@@ -55,11 +59,12 @@
 #' \code{"mahal_dist"} and \eqn{f_{\mathrm{cpp}} = M(w)/2} for \code{"abs_sum_diff"};
 #' the user-facing \code{obj_val_cutoff} is converted to this internal scale before
 #' being passed to C++, so the accepted allocations are those with \eqn{M(w) \le a},
-#' exactly as on the other paths. One exception: if the Cholesky factorization of the
-#' covariate covariance fails (a covariance that is not numerically positive definite),
-#' the fast path's \code{"mahal_dist"} falls back to the standardized
-#' \code{"abs_sum_diff"} criterion (accepting \eqn{M_{\mathrm{abs}}(w) \le a/2}),
-#' whereas the other paths ridge-regularize \eqn{S}. The
+#' exactly as on the other paths. Constant and collinear columns are dropped before the
+#' covariance is formed (as on the other paths), so the Cholesky factorization only fails
+#' for a covariance that is numerically not positive definite; the fast path's
+#' \code{"mahal_dist"} then falls back to the standardized \code{"abs_sum_diff"}
+#' criterion (accepting \eqn{M_{\mathrm{abs}}(w) \le a/2}), whereas the other paths
+#' ridge-regularize \eqn{S}. The
 #' sampler draws up to \code{max(r * 1000, 100000)} candidates internally; if fewer than
 #' \code{r} allocations are accepted within that budget (an overly tight cutoff), this
 #' errors naming how many were actually found -- loosen \code{obj_val_cutoff} or use
@@ -146,7 +151,8 @@ DesignFixedRerandomization = define_design_class(
 		#'   exactly \code{round(n * prob_T)} treated subjects; drawing errors if that
 		#'   leaves no treated or no control subject.
 		#' @param obj_val_cutoff 	The maximum allowable objective value \eqn{a}; a candidate
-		#'   allocation is accepted iff \eqn{M(w) \le a}. Exactly one of this and prop_acceptable is required.
+		#'   allocation is accepted when \eqn{M(w) \le a} within the numerical tolerance above.
+		#'   Exactly one of this and prop_acceptable is required.
 		#'   For how to pick \eqn{a} for a target acceptance rate, see "Choosing
 		#'   \code{obj_val_cutoff} for a target acceptance rate" in the class details.
 		#' @param prop_acceptable	The proportion of randomizations to accept, e.g. \code{0.1}: the realized
@@ -192,7 +198,7 @@ DesignFixedRerandomization = define_design_class(
 				stop("Specify an acceptance rule: obj_val_cutoff (accept a draw iff M(w) <= the cutoff) or prop_acceptable ",
 					"(keep the best fraction of draws, e.g. prop_acceptable = 0.1). prop_acceptable = 1 accepts every draw.", call. = FALSE)
 			}
-			# v1.0.6-TODO-70: the balanced C++ fast path treated any objective other than
+			# v1.0.6-TODO-33: the balanced C++ fast path treated any objective other than
 			# "mahal_dist" as abs_sum_diff, so a typo filtered silently on the wrong criterion.
 			private$assert_supported_objective(objective)
 			super$initialize(response_type, prob_T, include_is_missing_as_a_new_feature, n, verbose, missingness_method, design_formula, seed = seed)
@@ -209,6 +215,7 @@ DesignFixedRerandomization = define_design_class(
 		objective = NULL,
 		S_inv = NULL,
 		S_inv_source_X = NULL,
+		mahal_keep = NULL,
 		assert_supported_objective = function(objective){
 			if (!is.character(objective) || length(objective) != 1L || is.na(objective) ||
 					!(objective %in% c("mahal_dist", "abs_sum_diff"))) {
@@ -216,7 +223,7 @@ DesignFixedRerandomization = define_design_class(
 			}
 			invisible(NULL)
 		},
-		# abs_sum_diff is sum_j |mean_T,j - mean_C,j| / sd_j on every path (v1.0.6-TODO-70).
+		# abs_sum_diff is sum_j |mean_T,j - mean_C,j| / sd_j on every path (v1.0.6-TODO-33).
 		# Both C++ kernels (rerandomization_search_cpp, compute_objective_vals_cpp) and
 		# DesignFixedGreedy's abs_sum_diff standardize; the pure-R path and compute_obj
 		# used raw differences, so the same cutoff accepted different allocations at odd n
@@ -244,23 +251,22 @@ DesignFixedRerandomization = define_design_class(
 			if (is.null(private$X) || ncol(private$X) == 0){
 				return(replicate(r, sample(c(rep(1, n_T), rep(0, n - n_T)))))
 			}
-			# Every path below must see a supported objective before any C++ call (v1.0.6-TODO-70).
+			# Every path below must see a supported objective before any C++ call (v1.0.6-TODO-33).
 			private$assert_supported_objective(private$objective)
 			# prop_acceptable path: each returned allocation is the best of k = round(1 / prop_acceptable)
-			# base draws (v1.0.6-TODO-294, DECISION-v1.0.6-TODO-294 (b)). The realized allocation
+			# base draws (v1.0.6-TODO-181, DECISION-v1.0.6-TODO-294 (b)). The realized allocation
 			# (r = 1) was always the best of k, but r > 1 kept the best r of r / prop_acceptable draws
 			# overall, so the randomization reference followed a tighter law than the realized
 			# allocation and the rand test over-rejected (7.25% at nominal 5%). Now draw r * k
 			# candidates and keep the best of each consecutive group of k: column j is the best of
-			# draws (j - 1) * k + 1, ..., j * k, the same rule as the realized draw. At r = 1 this is
-			# the same draws and the same pick as before, so realized allocations are unchanged.
+			# draws (j - 1) * k + 1, ..., j * k, the same rule as the realized draw.
 			if (!is.null(private$prop_acceptable)) {
 				private$ensure_S_inv_current(n)
 				X = private$X[1:n, , drop = FALSE]
 				k = max(1L, as.integer(round(1 / private$prop_acceptable)))
 				n_draw = as.integer(r) * k
 				ext_seed = if (!is.null(private$seed)) private$seed else sample.int(.Machine$integer.max, 1L)
-				# v1.0.6-TODO-234: the forced-balanced kernel draws floor(n / 2) treated, which
+				# v1.0.6-TODO-168: the forced-balanced kernel draws floor(n / 2) treated, which
 				# equals round(n * prob_T) only for even n; odd n uses the n_T kernel like
 				# every other path (n = 23: 12 treated, not 11).
 				if (private$prob_T == 0.5 && n %% 2 == 0) {
@@ -268,13 +274,13 @@ DesignFixedRerandomization = define_design_class(
 				} else {
 					indicTs = complete_randomization_imbalanced_cpp(n, n_T, n_draw, ext_seed)
 				}
-				obj_vals = compute_objective_vals_cpp(X, indicTs, private$objective, private$S_inv)
-				# Best of each group of k (first minimum on ties, as order() picked before; an
-				# all-NaN group keeps its first draw, as order() did).
+				obj_vals = compute_objective_vals_cpp(private$mahal_X(X), indicTs, private$objective, private$S_inv)
+				# Best of each group of k, with the first draw winning a numerical tie.
+				# An all-NaN group keeps its first draw.
 				obj_by_group = matrix(obj_vals, nrow = k)
 				best_in_group = apply(obj_by_group, 2L, function(v){
 					i = which.min(v)
-					if (length(i)) i else 1L
+					if (length(i)) which(v <= edi_objective_tie_upper(v[i]))[1L] else 1L
 				})
 				best_rows = (seq_len(r) - 1L) * k + best_in_group
 				# indicTs is n_draw x n; subset the r group winners, then transpose to n x r
@@ -301,8 +307,9 @@ DesignFixedRerandomization = define_design_class(
 				# found -- now errors instead of silently recycling already-found columns
 				# to pad out to r (which would have meant some "independent" replicates
 				# were literal duplicates).
+				private$ensure_S_inv_current(n)
 				w_mat = rerandomization_search_cpp(
-					X_raw     = X,
+					X_raw     = private$mahal_X(X),
 					r         = as.integer(r),
 					objective = private$objective,
 					cutoff    = as.double(cutoff_cpp),
@@ -331,13 +338,24 @@ DesignFixedRerandomization = define_design_class(
 			if (private$objective != "mahal_dist") return(invisible(NULL))
 			X = private$X[1:n, , drop = FALSE]
 			if (!is.null(private$S_inv) && identical(private$S_inv_source_X, X)) return(invisible(NULL))
-			S = var(X)
+			# v1.0.7-TODO-68: the distance is taken over the constant-free, linearly
+			# independent columns (rerand_mahal_columns()), on every path, so the C++
+			# cutoff path (whose Cholesky failed on a constant or collinear column and
+			# fell back to abs_sum_diff) and these R paths (which ridged S) agree.
+			keep = rerand_mahal_columns(X)
+			S = var(X[, keep, drop = FALSE])
 			if (abs(det(S)) < 1e-10){
-				S = S + diag(1e-6, ncol(X))
+				S = S + diag(1e-6, ncol(S))
 			}
 			private$S_inv = solve(S)
 			private$S_inv_source_X = X
+			private$mahal_keep = keep
 			invisible(NULL)
+		},
+		# Columns of X the mahal_dist objective uses (all columns for abs_sum_diff).
+		mahal_X = function(X){
+			if (private$objective != "mahal_dist" || is.null(private$mahal_keep)) return(X)
+			X[, private$mahal_keep, drop = FALSE]
 		},
 		# Batched rejection sampler for the unbalanced / odd-n case (TODO-118). Same
 		# candidate law as every other path and generate_one_rerandomized_w(): a fixed
@@ -350,9 +368,10 @@ DesignFixedRerandomization = define_design_class(
 			n = self$get_n()
 			X = private$X[1:n, , drop = FALSE]
 			if (private$objective == "abs_sum_diff") X = private$abs_sum_diff_scaled_X(X)
+			X = private$mahal_X(X)
 			p_T = private$prob_T
 			n_T_fixed = round(n * p_T)
-			cutoff = if (is.null(private$obj_val_cutoff)) Inf else private$obj_val_cutoff
+			cutoff = if (is.null(private$obj_val_cutoff)) Inf else edi_objective_tie_upper(private$obj_val_cutoff)
 			col_sums_X = colSums(X)
 			max_cand = max(r * 1000, 1e5)
 			batch = as.integer(min(max(2L * r, 512L), 20000L, max(1L, floor(2e7 / n))))
@@ -401,16 +420,18 @@ DesignFixedRerandomization = define_design_class(
 			n = self$get_n()
 			X = private$X[1:n, , drop = FALSE]
 			n_T = round(n * private$prob_T)
+			cutoff = if (is.null(private$obj_val_cutoff)) Inf else edi_objective_tie_upper(private$obj_val_cutoff)
 			repeat {
 				w_cand = sample(c(rep(1, n_T), rep(0, n - n_T)))
 				obj_val = private$compute_obj(X, w_cand)
-				if (is.null(private$obj_val_cutoff) || obj_val <= private$obj_val_cutoff){
+				if (is.null(private$obj_val_cutoff) || obj_val <= cutoff){
 					return(w_cand)
 				}
 			}
 		},
 		compute_obj = function(X, w){
 			if (private$objective == "mahal_dist"){
+				X = private$mahal_X(X)
 				diff = colMeans(X[w == 1, , drop = FALSE]) - colMeans(X[w == 0, , drop = FALSE])
 				return(as.numeric(diff %*% private$S_inv %*% diff))
 			} else if (private$objective == "abs_sum_diff"){
@@ -422,3 +443,22 @@ DesignFixedRerandomization = define_design_class(
 		}
 	)
 )
+
+# v1.0.7-TODO-68: columns of X the rerandomization mahal_dist objective uses: the
+# nonconstant columns, reduced to a linearly independent set (QR with pivoting on the
+# centred, unit-norm columns, tolerance 1e-7), in their original order. A constant
+# column carries no imbalance and a collinear one adds no direction, so the
+# Mahalanobis distance over the kept columns is the generalized (pseudo-inverse)
+# distance over all of them, and the covariance the paths invert is nonsingular.
+rerand_mahal_columns = function(X){
+	X = as.matrix(X)
+	p = ncol(X)
+	if (!p || nrow(X) < 2L) return(seq_len(p))
+	Xc = sweep(X, 2L, colMeans(X), "-")
+	nrm = sqrt(colSums(Xc^2))
+	nonconst = unname(which(nrm > 1e-12 * pmax(1, sqrt(colSums(X^2)))))
+	if (!length(nonconst)) return(seq_len(p))
+	S = Xc[, nonconst, drop = FALSE] / rep(nrm[nonconst], each = nrow(X))
+	q = qr(S, tol = 1e-7)
+	sort(unname(nonconst[q$pivot[seq_len(q$rank)]]))
+}

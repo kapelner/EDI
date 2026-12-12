@@ -1,4 +1,4 @@
-# v1.0.6-TODO-109: InferenceIncidLogRegr (and the logistic g-computation classes)
+# v1.0.6-TODO-63: InferenceIncidLogRegr (and the logistic g-computation classes)
 # warn when fitted probabilities are numerically 0 or 1 ((quasi-)complete
 # separation), once per object, never from resampling inner loops, and without
 # changing any estimate.
@@ -39,8 +39,8 @@ test_that("InferenceIncidLogRegr warns once under quasi-complete separation, est
 	expect_true(w$n_extreme > 0L)
 	expect_identical(w$n, 40L)
 	# later calls on the same object stay silent
-	expect_no_warning(inf$compute_asymp_two_sided_pval(), message = "fitted probabilities")
-	expect_no_warning(inf$compute_asymp_confidence_interval(), message = "fitted probabilities")
+	expect_no_warning(inf$compute_pval(procedure = edi_wald()), message = "fitted probabilities")
+	expect_no_warning(inf$compute_ci(procedure = edi_wald()), message = "fitted probabilities")
 	# no numeric change: same estimate with the warning suppressed on a fresh object
 	inf2 = InferenceIncidLogRegr$new(des, verbose = FALSE)
 	est2 = suppressWarnings(inf2$compute_estimate(), classes = "edi_logistic_separation_warning")
@@ -53,7 +53,7 @@ test_that("InferenceIncidLogRegr is silent on non-separated data", {
 	inf = InferenceIncidLogRegr$new(fx_sep_109(FALSE, seed = 3), verbose = FALSE)
 	res = count_sep_warnings_109({
 		inf$compute_estimate()
-		inf$compute_asymp_two_sided_pval()
+		edi_result_strip(inf$compute_pval(procedure = edi_wald()))
 	})
 	expect_identical(res$n_warn, 0L)
 })
@@ -62,14 +62,14 @@ test_that("resampling on a separated fit warns at most once per user-facing call
 	des = fx_sep_109(TRUE)
 	inf = InferenceIncidLogRegr$new(des, verbose = FALSE)
 	inf$num_cores = 1L
-	res = count_sep_warnings_109(inf$compute_bootstrap_confidence_interval(B = 51, type = "percentile", show_progress = FALSE))
+	res = count_sep_warnings_109(edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 51, type = "percentile"), control = edi_control(show_progress = FALSE))))
 	expect_lte(res$n_warn, 1L)
 	inf_j = InferenceIncidLogRegr$new(des, verbose = FALSE)
-	res_j = count_sep_warnings_109(tryCatch(inf_j$compute_jackknife_wald_confidence_interval(), error = function(e) NULL))
+	res_j = count_sep_warnings_109(tryCatch(edi_result_strip(inf_j$compute_ci(procedure = edi_wald(se = edi_jackknife()))), error = function(e) NULL))
 	expect_lte(res_j$n_warn, 1L)
 	inf_pb = InferenceIncidLogRegr$new(des, verbose = FALSE)
 	inf_pb$num_cores = 1L
-	res_bb = count_sep_warnings_109(tryCatch(inf_pb$compute_bayesian_bootstrap_confidence_interval(B = 51, show_progress = FALSE), error = function(e) NULL))
+	res_bb = count_sep_warnings_109(tryCatch(edi_result_strip(inf_pb$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 51), control = edi_control(show_progress = FALSE))), error = function(e) NULL))
 	expect_lte(res_bb$n_warn, 1L)
 })
 
@@ -78,7 +78,7 @@ test_that("InferenceIncidGCompRiskDiff warns once under quasi-complete separatio
 	inf = InferenceIncidGCompRiskDiff$new(des, verbose = FALSE)
 	res = count_sep_warnings_109({
 		inf$compute_estimate()
-		inf$compute_asymp_two_sided_pval()
+		edi_result_strip(inf$compute_pval(procedure = edi_wald()))
 	})
 	expect_identical(res$n_warn, 1L)
 	inf_ok = InferenceIncidGCompRiskDiff$new(fx_sep_109(FALSE, seed = 3), verbose = FALSE)

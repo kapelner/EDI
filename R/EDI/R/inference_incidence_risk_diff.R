@@ -40,6 +40,18 @@
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @eval rd_small_sample_section("InferenceIncidRiskDiff")
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here \eqn{r_i} are the least-squares residuals of \eqn{Y} on the intercept
+#' and covariates (the linear probability model's treatment score; the HC0
+#' variance only rescales \eqn{T}).
 #' @export
 InferenceIncidRiskDiff = define_inference_class(
 	classname = "InferenceIncidRiskDiff",
@@ -52,17 +64,6 @@ InferenceIncidRiskDiff = define_inference_class(
 		"Wald"
 	),
 	public = list(
-		# Uses the randomization-CI layer's two-sided p-value contract
-		#   (\code{InferenceRandCI}'s version, not
-		#   \code{InferenceRand}'s): for incidence responses it does not refuse
-		#   outright; the default p-value comes from the randomization draws, and
-		#   the Zhang exact randomization test is used only when
-		#   \code{type = "Zhang"} is passed explicitly (where applicable). This
-		#   matches this class's pre-migration old-ladder behavior of not refusing,
-		#   and deliberately differs from the
-		#   \code{InferenceAllSimpleAverageDiff}-family precedent of pinning
-		#   \code{InferenceRand}'s version, which refuses incidence responses.
-		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize a risk-difference inference object.
 		#' @param des_obj A completed \code{Design} object with an incidence response.
 		#' @param model_formula   Optional formula for covariate adjustment. If \code{NULL} (default),
@@ -71,10 +72,8 @@ InferenceIncidRiskDiff = define_inference_class(
 		#'   design's imputed covariates.
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "incidence")
-			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
@@ -89,7 +88,12 @@ InferenceIncidRiskDiff = define_inference_class(
 		#' @param estimate_only If \code{TRUE}, skip the variance/degrees-of-freedom
 		#'   computation and return only \eqn{\hat\beta_T} (cheaper for
 		#'   simulation/randomization callers that never request inference).
+		#' @return The treatment-effect point estimate, a numeric scalar on this class's estimand
+		#'   scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
+		#'   cached on the object for the other inference methods.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			if (estimate_only) {
 				if (!is.null(private$cached_values$beta_hat_T)) return(private$cached_values$beta_hat_T)
 				if (isFALSE(private$harden)) {
@@ -107,35 +111,6 @@ InferenceIncidRiskDiff = define_inference_class(
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
-		#' @description Wald confidence interval for the risk difference,
-		#'   \eqn{\hat\beta_T \pm z_{1-\alpha/2}\, \hat s(\hat\beta_T)}, using the
-		#'   \strong{Huber-White (HC0) sandwich} standard error from the cached
-		#'   model fit (see the class-level documentation) and a normal-quantile
-		#'   multiplier -- \code{fast_ols_with_var_cpp()} doesn't report residual
-		#'   degrees of freedom, so \code{private$compute_z_or_t_ci_from_s_and_df()}
-		#'   always falls back to its \eqn{z} branch here, never a \eqn{t}
-		#'   reference, regardless of \eqn{n}. Interval bounds are not clamped to
-		#'   \eqn{[-1, 1]}; a linear-probability model can produce out-of-range
-		#'   endpoints near the boundary of the covariate space.
-		#' @param alpha Two-sided miscoverage rate; the returned interval has nominal
-		#'   coverage \eqn{1-\alpha}.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Two-sided Wald test of \eqn{H_0: \beta_T = \delta} vs.
-		#'   \eqn{H_1: \beta_T \neq \delta}, via the Wald statistic
-		#'   \eqn{(\hat\beta_T - \delta) / \hat s(\hat\beta_T)} (\eqn{\hat s} the
-		#'   Huber-White sandwich SE) referred to a standard normal distribution
-		#'   -- same \eqn{z}, not \eqn{t}, reference as
-		#'   \code{$compute_asymp_confidence_interval()}, for the same reason
-		#'   (no residual degrees of freedom are ever cached for this class).
-		#' @param delta Null risk-difference value under \eqn{H_0} (default \code{0},
-		#'   no treatment effect).
-		compute_asymp_two_sided_pval = function(delta = 0){
-			private$shared(estimate_only = FALSE)
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-		},
 		#' @description Refits the linear-probability model by weighted least squares
 		#'   under subject/block resampling weights (nonparametric-bootstrap replicate
 		#'   weights or Bayesian-bootstrap Dirichlet weights, both expanded to row
@@ -151,6 +126,7 @@ InferenceIncidRiskDiff = define_inference_class(
 		#' @param estimate_only Accepted for interface compatibility; standard errors
 		#'   are never computed for a single bootstrap replicate regardless of this
 		#'   flag (only the point estimate is used to build the bootstrap distribution).
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			X_full = private$build_design_matrix()
@@ -204,6 +180,10 @@ InferenceIncidRiskDiff = define_inference_class(
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-4): the score randomization hook read by
+		# the shared compute_score_rand_pval(). The linear probability model's treatment score at the null fit: r_i = the
+		# least-squares residuals of y on [1 | X] (C++ ols_null_unit_scores_cpp(); the HC0 variance only rescales T).
+		rand_score_residuals = function() count_rand_score_cached(private, "incid_lpm", function() incidence_rand_score_lpm(private)),
 		supports_likelihood_tests = function(){ FALSE },
 		supports_lik_ratio_param_bootstrap = function(){ FALSE },
 		# Absorbed (minus likelihood-only branches) from
@@ -215,7 +195,7 @@ InferenceIncidRiskDiff = define_inference_class(
 		# StandardModelCache component (whose standard_model_cache capability
 		# requires likelihood_tests, tier >= quasi). The likelihood-free subset
 		# it actually uses -- the shared() model-cache state machine (now the
-		# shared standard_model_cache_shared() helper, v1.0.6-TODO-193), the
+		# shared standard_model_cache_shared() helper, v1.0.7-TODO-54), the
 		# cached-SE/df getters, and the design-backed bootstrap-worker
 		# delegation -- is small enough to own here directly. get_standard_
 		# error() drops the source's information-matrix-preference branch: that
@@ -233,6 +213,20 @@ InferenceIncidRiskDiff = define_inference_class(
 			private$shared(estimate_only = FALSE)
 			private$cached_values$df
 		},
+		# v1.1.0-TODO-294 TODO-2 / TODO-3: the linear-probability fit behind edi_wald(se = <"classical", HC,
+		# CR>), rebuilt from the columns the hardened fit kept (best_X_colnames; the fitted X itself is not cached
+		# until v1.1.0-TODO-294 TODO-16), with y and the treatment column, for the C++ sandwich engine
+		# (edi_unified_wald_sandwich_fit(), which checks the refit reproduces this fit's estimate).
+		wald_linear_parts = function(){
+			private$shared(estimate_only = FALSE)
+			cols = private$best_X_colnames
+			if (is.null(cols)) return(NULL)
+			X_full = private$build_design_matrix()
+			keep = colnames(X_full) %in% c("(Intercept)", "treatment", cols)
+			if (!all(c("(Intercept)", "treatment") %in% colnames(X_full)[keep])) return(NULL)
+			X = X_full[, keep, drop = FALSE]
+			list(X = X, y = as.numeric(private$y), j = match("treatment", colnames(X)))
+		},
 		create_bootstrap_worker_state = function(){
 			private$create_design_backed_bootstrap_worker_state()
 		},
@@ -244,13 +238,7 @@ InferenceIncidRiskDiff = define_inference_class(
 		},
 		best_X_colnames = NULL,
 		build_design_matrix = function(){
-			X_cov = private$get_X()
-			if (is.null(X_cov) || ncol(X_cov) == 0) {
-				X = cbind(`(Intercept)` = 1, treatment = private$w)
-			} else {
-				X = cbind(`(Intercept)` = 1, treatment = private$w, X_cov)
-			}
-			X
+			intercept_treatment_covariate_design_matrix(private$get_X(), private$w)
 		},
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
 			if (is.null(private$best_X_colnames)){
@@ -302,8 +290,8 @@ InferenceIncidRiskDiff = define_inference_class(
 						# misspecified here -- this class's own docs already
 						# claimed "sandwich" variance, but the code was only
 						# ever computing the homoskedastic one.
-						# `robust_sandwich_variance_from_xtwx()` (`helper_
-						# robust_sandwich.R`) is called directly as a plain
+						# `robust_sandwich_variance_from_xtwx_cpp()` (`src/
+						# robust_sandwich_engine.cpp`) is called directly as a plain
 						# function, not via composing the `RobustSandwich`
 						# *component* -- that component's `allowed_likelihood_
 						# tiers = "quasi"` would reject this class's own
@@ -314,7 +302,7 @@ InferenceIncidRiskDiff = define_inference_class(
 						# has no such restriction -- it just needs `X`, the
 						# residuals, and `X'X`, all already on hand here.
 						resid = as.numeric(private$y) - as.numeric(X_fit %*% res$b)
-						ssq_robust = robust_sandwich_variance_from_xtwx(
+						ssq_robust = robust_sandwich_variance_from_xtwx_cpp(
 							X = X_fit, residuals = resid, XtWX = res$XtX, j = j_treat
 						)
 						res$ssq_b_j = ssq_robust
@@ -323,8 +311,7 @@ InferenceIncidRiskDiff = define_inference_class(
 					}
 				},
 				fit_ok = function(mod, X_fit, keep){
-					j_treat = mod$j_treat
-					if (is.null(mod) || length(mod$b) < j_treat || !is.finite(mod$b[j_treat])) return(FALSE)
+					if (!fit_has_finite_treatment_coefficient(mod)) return(FALSE)
 					if (estimate_only) return(TRUE)
 					if (is.finite(mod$ssq_b_j) && mod$ssq_b_j > 0) return(TRUE)
 					if (is.null(finite_estimate_fallback)) {
@@ -333,7 +320,7 @@ InferenceIncidRiskDiff = define_inference_class(
 					FALSE
 				}
 			)
-			# v1.0.6-TODO-389: a perfect fit (e.g. y = w, RD = 1) has zero residuals, so the HC0
+			# v1.0.6-TODO-197: a perfect fit (e.g. y = w, RD = 1) has zero residuals, so the HC0
 			# variance is 0 and every column-dropping retry was rejected, losing the finite point
 			# estimate (compute_estimate() returned NA). When no attempt has a usable SE, keep the
 			# first fit with a finite treatment coefficient and mark only its SE non-estimable.
@@ -346,15 +333,61 @@ InferenceIncidRiskDiff = define_inference_class(
 				private$best_X_colnames = setdiff(colnames(attempt$X), c("(Intercept)", "treatment"))
 			}
 			attempt$fit
+		},
+		# Uses the randomization-CI layer's two-sided p-value contract
+		#   (\code{InferenceRandCI}'s version, not
+		#   \code{InferenceRand}'s): for incidence responses it does not refuse
+		#   outright; the default p-value comes from the randomization draws, and
+		#   the Zhang exact randomization test is used only when
+		#   \code{type = "Zhang"} is passed explicitly (where applicable). This
+		#   matches this class's pre-migration old-ladder behavior of not refusing,
+		#   and deliberately differs from the
+		#   \code{InferenceAllSimpleAverageDiff}-family precedent of pinning
+		#   \code{InferenceRand}'s version, which refused incidence responses on designs that
+		#   are not Bernoulli, matched or rerandomization until DECISION-v1.0.6-TODO-303 (2026-12-03).
+		compute_rand_two_sided_pval_private = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private,
+		# @description Wald confidence interval for the risk difference,
+		#   \eqn{\hat\beta_T \pm z_{1-\alpha/2}\, \hat s(\hat\beta_T)}, using the
+		#   \strong{Huber-White (HC0) sandwich} standard error from the cached
+		#   model fit (see the class-level documentation) and a normal-quantile
+		#   multiplier -- \code{fast_ols_with_var_cpp()} doesn't report residual
+		#   degrees of freedom, so \code{private$compute_z_or_t_ci_from_s_and_df()}
+		#   always falls back to its \eqn{z} branch here, never a \eqn{t}
+		#   reference, regardless of \eqn{n}. Interval bounds are not clamped to
+		#   \eqn{[-1, 1]}; a linear-probability model can produce out-of-range
+		#   endpoints near the boundary of the covariate space.
+		# @param alpha Two-sided miscoverage rate; the returned interval has nominal
+		#   coverage \eqn{1-\alpha}.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Two-sided Wald test of \eqn{H_0: \beta_T = \delta} vs.
+		#   \eqn{H_1: \beta_T \neq \delta}, via the Wald statistic
+		#   \eqn{(\hat\beta_T - \delta) / \hat s(\hat\beta_T)} (\eqn{\hat s} the
+		#   Huber-White sandwich SE) referred to a standard normal distribution
+		#   -- same \eqn{z}, not \eqn{t}, reference as
+		#   \code{$compute_asymp_confidence_interval()}, for the same reason
+		#   (no residual degrees of freedom are ever cached for this class).
+		# @param delta Null risk-difference value under \eqn{H_0} (default \code{0},
+		#   no treatment effect).
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			private$shared(estimate_only = FALSE)
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -367,12 +400,3 @@ InferenceIncidRiskDiff = define_inference_class(
 	),
 	metadata = list(likelihood_tier = "none")
 )
-
-#' @R6method InferenceIncidRiskDiff$compute_rand_two_sided_pval
-#' @description Randomization two-sided p-value for the risk difference. For incidence
-#'   responses the default p-value comes from the randomization draws; the Zhang exact
-#'   randomization test is used only when \code{type = "Zhang"} is passed explicitly
-#'   (where applicable).
-#' @template randci-compute-rand-two-sided-pval-params
-#' @return A two-sided p-value (a single-tail p-value when \code{alternative} is not \code{"two.sided"}).
-NULL

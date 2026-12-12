@@ -1039,8 +1039,8 @@ fast_weibull_regression = function(y, dead, X, use_rcpp = TRUE, estimate_only = 
 	X_no_intercept = X
 	}
 
-	# Drop linearly dependent columns before passing to survreg
-	X_no_intercept = drop_linearly_dependent_cols(X_no_intercept)$M
+	# Include the intercept that survreg will add when checking rank.
+	X_no_intercept = edi_reduce_preserve_cols(X_no_intercept, implicit_intercept = TRUE)$X
 
 	# Use survreg (not survreg.fit) to handle parameter defaults properly
 	if (NCOL(X_no_intercept) > 0) {
@@ -1052,7 +1052,7 @@ fast_weibull_regression = function(y, dead, X, use_rcpp = TRUE, estimate_only = 
 
 	# Fit under safe, unique names: an empty or duplicated column name (e.g. cbind(w, d$age))
 	# made survreg stop with "attempt to use zero-length variable name", which was reported as
-	# "failed to converge" (v1.0.6-TODO-307). The coefficients keep the original names.
+	# "failed to converge" (v1.0.6-TODO-192). The coefficients keep the original names.
 	fit_colnames = ifelse(is.na(original_colnames) | !nzchar(original_colnames),
 		paste0("X", seq_along(original_colnames)), original_colnames)
 	fit_colnames = make.unique(fit_colnames, sep = "_")
@@ -1207,10 +1207,12 @@ fast_beta_regression = function(X, y, start_phi = 10, optimization_alg = "lbfgs"
 	# fit model with control to suppress precision parameter warning
 	tryCatch({
 		suppressWarnings({
-		fit <- betareg::betareg(y ~ ., data = data_df,
-								control = betareg::betareg.control(start = list(phi = start_phi)))
+		# No `start`: betareg >= 3.2-6 needs the full parameter vector there, and a bare
+		# list(phi = ...) made every fallback fail (v1.0.7-TODO-55).
+		fit <- betareg::betareg(y ~ ., data = data_df)
 		})
-		list(b = coef(fit), phi = as.numeric(coef(fit)["(phi)"]))
+		cf <- coef(fit)
+		list(b = unname(cf[names(cf) != "(phi)"]), phi = as.numeric(cf["(phi)"]))
 	}, error = function(e2) {
 		warning("betareg fallback failed, using OLS on logit(y). Error: ", e2$message)
 		list(b = fast_ols_cpp(X, logit(y))$b)
@@ -1300,12 +1302,13 @@ fast_beta_regression_with_var = function(X, y, start_phi = 10, j = 2, optimizati
 	# fit model with control to suppress precision parameter warning
 	tryCatch({
 		suppressWarnings({
-		fit <- betareg::betareg(y ~ ., data = data_df,
-								control = betareg::betareg.control(start = list(phi = start_phi)))
+		# No `start` (v1.0.7-TODO-55; see fast_beta_regression()).
+		fit <- betareg::betareg(y ~ ., data = data_df)
 		})
 		# Get the variance of the j-th coefficient
 		vcov_matrix <- vcov(fit)
-		list(b = coef(fit), phi = as.numeric(coef(fit)["(phi)"]), ssq_b_j = vcov_matrix[j, j], ssq_b_2 = if (nrow(vcov_matrix) >= 2) vcov_matrix[2, 2] else NA_real_)
+		cf <- coef(fit)
+		list(b = unname(cf[names(cf) != "(phi)"]), phi = as.numeric(cf["(phi)"]), ssq_b_j = vcov_matrix[j, j], ssq_b_2 = if (nrow(vcov_matrix) >= 2) vcov_matrix[2, 2] else NA_real_)
 	}, error = function(e2) {
 		warning("betareg fallback failed, using OLS on logit(y). Error: ", e2$message)
 		mod = fast_ols_with_var_cpp(X, logit(y), j = as.integer(j))
@@ -1487,19 +1490,10 @@ fast_negbin_regression <- function(X, y, optimization_alg = "lbfgs", warm_start_
 	}
 
 	if (ncol(X_full) > 2L) {
-		X_cov = X_full[, -(1:2), drop = FALSE]
-		if (ncol(X_cov) > 0L) {
-			qr_cov = qr(X_cov)
-			r_cov = qr_cov$rank
-			if (r_cov < ncol(X_cov)) {
-				keep_cov = sort(qr_cov$pivot[seq_len(r_cov)])
-				X_fit = if (length(keep_cov) > 0L) {
-					cbind(X_full[, 1:2, drop = FALSE], X_cov[, keep_cov, drop = FALSE])
-				} else {
-					X_full[, 1:2, drop = FALSE]
-				}
-			}
-		}
+		# v1.0.7-TODO-251: shared kernel with columns 1 and 2 required (the old
+		# covariates-only qr() missed covariates aliased with the intercept or treatment).
+		reduced = edi_reduce_preserve_cols(X_full, c(1L, 2L))
+		if (isTRUE(reduced$rank_deficient)) X_fit = X_full[, sort(unique(c(1L, 2L, reduced$keep))), drop = FALSE]
 	}
 	res = tryCatch(fast_neg_bin_cpp(X_fit, as.integer(y), smart_cold_start = FALSE, optimization_alg = optimization_alg), error = function(e) NULL)
 	if (!is.null(res)) return(list(b = as.numeric(res$b), fisher_information = res$fisher_information))
@@ -1575,19 +1569,10 @@ fast_negbin_regression_with_var <- function(X, y, j = 2, optimization_alg = "lbf
 	X_full = as.matrix(X)
 	X_curr = X_full
 	if (ncol(X_full) > 2L) {
-		X_cov = X_full[, -(1:2), drop = FALSE]
-		if (ncol(X_cov) > 0L) {
-			qr_cov = qr(X_cov)
-			r_cov = qr_cov$rank
-			if (r_cov < ncol(X_cov)) {
-				keep_cov = sort(qr_cov$pivot[seq_len(r_cov)])
-				X_curr = if (length(keep_cov) > 0L) {
-					cbind(X_full[, 1:2, drop = FALSE], X_cov[, keep_cov, drop = FALSE])
-				} else {
-					X_full[, 1:2, drop = FALSE]
-				}
-			}
-		}
+		# v1.0.7-TODO-251: shared kernel with columns 1 and 2 required (the old
+		# covariates-only qr() missed covariates aliased with the intercept or treatment).
+		reduced = edi_reduce_preserve_cols(X_full, c(1L, 2L))
+		if (isTRUE(reduced$rank_deficient)) X_curr = X_full[, sort(unique(c(1L, 2L, reduced$keep))), drop = FALSE]
 	}
 	res = tryCatch(fast_neg_bin_with_var_cpp(X_curr, as.integer(y), smart_cold_start = FALSE, optimization_alg = optimization_alg), error = function(e) NULL)
 	if (is.null(res)) {
@@ -1991,7 +1976,10 @@ fast_negbin_regression_with_var <- function(X, y, j = 2, optimization_alg = "lbf
 #' @keywords internal
 clogit_helper = function(y_m, X_m, w_m, strata_m){
 	p     = if (is.null(X_m) || ncol(X_m) == 0L) 0L else ncol(X_m)
-	X_mat = if (p > 0L) as.matrix(X_m) else matrix(nrow = length(y_m), ncol = 0L)
+	# v1.0.7-TODO-220: the no-covariate matrix must be double; a logical zero-column matrix makes
+	# collect_discordant_pairs_cpp() (an Eigen::MatrixXd map) stop with "Wrong R type for mapped matrix".
+	X_mat = if (p > 0L) as.matrix(X_m) else matrix(numeric(0), nrow = length(y_m), ncol = 0L)
+	storage.mode(X_mat) = "double"
 
 	res = collect_discordant_pairs_cpp(as.double(y_m), as.double(w_m), X_mat, as.integer(strata_m))
 	nd  = res$nd
@@ -2486,9 +2474,22 @@ NULL
 NULL
 
 # Rename fitted-column names that collide with the response columns of the survreg data frame
-# (v1.0.6-TODO-307): "y" -> "y_1", etc., keeping them unique.
+# (v1.0.6-TODO-192): "y" -> "y_1", etc., keeping them unique.
 setdiff_safe_names = function(nms, reserved) {
 	clash = nms %in% reserved
 	if (any(clash)) nms = make.unique(c(reserved, nms), sep = "_")[-seq_along(reserved)]
 	nms
+}
+
+# Validate the fitted treatment coefficient and convergence before checking
+# the model-specific mean or linear predictor constraints.
+edi_reasonable_glm_coefficients = function(mod, j_treat, max_abs_coef) {
+	if (is.null(mod) || is.null(mod$b)) return(NULL)
+	j_treat = as.integer(j_treat %||% mod$j_treat %||% 2L)
+	if (length(j_treat) != 1L || !is.finite(j_treat) || j_treat < 1L) return(NULL)
+	b = as.numeric(mod$b)
+	if (length(b) < j_treat || any(!is.finite(b))) return(NULL)
+	if (any(abs(b) > max_abs_coef)) return(NULL)
+	if (!is.null(mod$converged) && !isTRUE(mod$converged)) return(NULL)
+	b
 }

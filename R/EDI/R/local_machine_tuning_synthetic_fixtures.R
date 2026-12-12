@@ -1,12 +1,13 @@
+# These build a small, deterministic, complete (fully-responded) experiment
+# per response type. They were originally test-only helpers
+# (`tests/testthat/helper-inference-migration-harness.R`); moved into the
+# package so `local_machine_optimization.md`'s benchmark tuner can
+# reuse the exact same synthetic-data recipe the migration golden tests use,
+# instead of maintaining a second, driftable copy. The migration golden
+# tests now call these package internals directly.
+#
 #' Synthetic-data fixture generators for benchmarking and golden tests
 #'
-#' These build a small, deterministic, complete (fully-responded) experiment
-#' per response type. They were originally test-only helpers
-#' (`tests/testthat/helper-inference-migration-harness.R`); moved into the
-#' package so `local_machine_optimization.md`'s benchmark tuner (TODO-3) can
-#' reuse the exact same synthetic-data recipe the migration golden tests use,
-#' instead of maintaining a second, driftable copy. The migration golden
-#' tests now call these package internals directly.
 #'
 #' @keywords internal
 #' @noRd
@@ -65,19 +66,23 @@ inference_migration_add_subjects = function(des, x) {
 #'   hurdle) classes. At least one zero is guaranteed when positive. The
 #'   default 0 leaves the recipe -- and the migration golden values --
 #'   untouched.
+#' @param structural_endpoint_prob Proportion response only: approximate
+#'   fraction to replace with each of 0 and 1, after assignment. The tuner
+#'   sets this for the zero-one-inflated beta model.
 #' @details The continuous, proportion (logit scale) and survival (log time)
 #'   responses carry a small seeded \code{stats::rnorm()} term, drawn after the
 #'   assignment so \code{w} is unchanged. Without it each was an exact linear
 #'   function of \code{w}, \code{x} and \code{z} (the continuous recipe's
 #'   \code{seq(-0.3, 0.3)} term is collinear with \code{x}), so the
-#'   v1.0.6-TODO-158 perfect-predictor check dropped the covariates in every
-#'   caller's constructor (v1.0.6-TODO-204). The draws happen inside the local
+#'   perfect-predictor check dropped the covariates in every
+#'   caller's constructor. The draws happen inside the local
 #'   seed scope, so the caller's RNG stream is untouched.
 #' @return A completed `DesignSeqOneByOneBernoulli` with every subject
 #'   assigned and responded.
 #' @keywords internal
 #' @noRd
-inference_migration_complete_design = function(response_type, n = 12L, seed = 20260728L, structural_zero_prob = 0) {
+inference_migration_complete_design = function(response_type, n = 12L, seed = 20260728L,
+                                                structural_zero_prob = 0, structural_endpoint_prob = 0) {
 	inference_migration_with_seed(seed, {
 		x = data.frame(
 			x = seq(-1.1, 1.1, length.out = n),
@@ -109,6 +114,11 @@ inference_migration_complete_design = function(response_type, n = 12L, seed = 20
 			add_all_subject_responses_seq(des, y)
 		} else if (identical(response_type, "proportion")) {
 			y = pmin(0.95, pmax(0.05, stats::plogis(linpred + stats::rnorm(n, sd = 0.2))))
+			if (structural_endpoint_prob > 0 && n >= 3L) {
+				per_endpoint = min(floor((n - 1L) / 2L), max(1L, round(n * structural_endpoint_prob)))
+				endpoint_rows = sample.int(n, 2L * per_endpoint)
+				y[endpoint_rows] = rep(c(0, 1), each = per_endpoint)
+			}
 			add_all_subject_responses_seq(des, y)
 		} else if (identical(response_type, "ordinal")) {
 			score = linpred + seq(-0.4, 0.4, length.out = n)

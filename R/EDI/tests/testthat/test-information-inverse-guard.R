@@ -77,11 +77,14 @@ test_that("R wrappers use the shared typed standard-error rejection", {
 	if (!dir.exists(r_dir)) skip("R source tree is unavailable")
 	read_r = function(name) paste(readLines(file.path(r_dir, name), warn = FALSE), collapse = "\n")
 
+	# A fit may name its own reason (se_na_reason, DECISION-v1.0.7-TODO-188b); the shared
+	# rejection still falls back to model_standard_error_unavailable.
 	expect_match(
 		read_r("inference_all_abstract_asymp_lik_std_mod_cache.R"),
-		'cache_nonestimable_se("model_standard_error_unavailable")', fixed = TRUE
+		'cache_nonestimable_se(model_output$se_na_reason %||% "model_standard_error_unavailable")', fixed = TRUE
 	)
-	for (name in c("inference_count_zero_inflated.R", "inference_count_hurdle.R")) {
+	# The zero-inflated and hurdle classes share this rejection through their common parent.
+	for (name in "inference_count_zero_augmented_poisson_abstract.R") {
 		expect_match(
 			read_r(name),
 			'cache_nonestimable_se("model_standard_error_unavailable")', fixed = TRUE
@@ -170,7 +173,7 @@ test_that("Negative Binomial maps a guarded singular covariance to typed SE non-
 	private$negbin_w_cache <- private$w
 	private$negbin_X_cov_cache <- X_data
 
-	ci <- inf$compute_asymp_confidence_interval()
+	ci <- inf$compute_ci(procedure = edi_wald())
 	expect_true(all(is.na(ci)))
 	expect_true(isTRUE(private$cached_values$nonestimable))
 	expect_identical(private$cached_values$nonestimable_reason, "model_standard_error_unavailable")

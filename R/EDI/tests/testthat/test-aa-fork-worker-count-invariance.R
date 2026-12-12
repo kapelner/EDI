@@ -50,7 +50,7 @@ bootstrap_ci_at_workers = function(inference_class, des, workers) {
 		original(..., n_cores = n_cores)
 	}
 	lockBinding("par_lapply", priv)
-	ci = inf$compute_bootstrap_confidence_interval(B = 199L, show_progress = FALSE)
+	ci = edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 199L), control = edi_control(show_progress = FALSE)))
 	list(ci = ci, used = used)
 }
 
@@ -65,7 +65,7 @@ test_that("bootstrap CIs are identical at 1, 2 and 3 fork workers", {
 		isTRUE(EDI:::edi_env$mirai_has_been_used),
 		"fork clusters cannot be started safely after mirai has been used in this R session"
 	)
-	# v1.0.6-TODO-425: under R CMD check --use-valgrind (R-CMD-check run 45295584606) the
+	# v1.0.6-TODO-232: under R CMD check --use-valgrind (R-CMD-check run 45295584606) the
 	# InferenceContinOLS BCa interval at 2 fork workers came back NA ("bootstrap_ci_unavailable",
 	# an error inside the parallel jackknife) while the serial one was finite. Valgrind's
 	# exit reports show five pairs of fork workers in this test where two are expected, which

@@ -56,7 +56,7 @@ ppo_vgam_reference <- function(y, w, x1, weights = NULL) {
 	# (alpha_j - beta x) convention EDI reports (TODO-107).
 	beta <- -VGAM::Coef(mod)[["treatment"]]
 	# The class publishes the OBSERVED-information SE at VGAM's estimate
-	# (v1.0.6-TODO-215 item 3, owner decision 2026-11-20); VGAM's own vcov is
+	# (v1.0.6-TODO-156 item 3, owner decision 2026-11-20); VGAM's own vcov is
 	# the expected information. ordinal::clm (same model, observed Hessian) is
 	# the independent reference for the SE.
 	se <- NA_real_
@@ -93,31 +93,30 @@ test_that("unweighted VGAM primary backend matches an independent vglm fit exact
 	actual_est <- suppressWarnings(fixture$inf$compute_estimate())
 	expect_equal(actual_est, ref$beta, tolerance = 1e-6)
 
-	df <- fixture$n - 1L
 	alpha <- 0.1
-	tcrit <- qt(1 - alpha / 2, df)
+	zcrit <- qnorm(1 - alpha / 2)
 	expected_ci <- stats::setNames(
-		ref$beta + c(-1, 1) * tcrit * ref$se,
+		ref$beta + c(-1, 1) * zcrit * ref$se,
 		paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
 	)
 	expect_equal(
-		suppressWarnings(fixture$inf$compute_asymp_confidence_interval(alpha = alpha)),
+		suppressWarnings(edi_result_strip(fixture$inf$compute_ci(alpha = alpha, procedure = edi_wald()))),
 		expected_ci, tolerance = 1e-4
 	)
 
-	expected_pval <- 2 * pt(-abs(ref$beta / ref$se), df)
+	expected_pval <- 2 * pnorm(-abs(ref$beta / ref$se))
 	expect_equal(
-		suppressWarnings(fixture$inf$compute_asymp_two_sided_pval()),
+		suppressWarnings(edi_result_strip(fixture$inf$compute_pval(procedure = edi_wald()))),
 		expected_pval, tolerance = 1e-4
 	)
 
 	# Wald aliases are identical to the asymp methods.
 	expect_equal(
-		suppressWarnings(fixture$inf$compute_wald_confidence_interval(alpha = alpha)),
+		suppressWarnings(edi_result_strip(fixture$inf$compute_ci(alpha = alpha, procedure = edi_wald()))),
 		expected_ci, tolerance = 1e-4
 	)
 	expect_equal(
-		suppressWarnings(fixture$inf$compute_wald_two_sided_pval()),
+		suppressWarnings(edi_result_strip(fixture$inf$compute_pval(procedure = edi_wald()))),
 		expected_pval, tolerance = 1e-4
 	)
 })

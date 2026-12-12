@@ -19,9 +19,7 @@
 #' unmodified with every \code{\link[EDI:Inference]{Inference}} class; only
 #' \code{draw_ws_raw()} (the low-level allocation-vector generator) and
 #' \code{get_w_factorial()} (an additional factor-level accessor, see below) are
-#' specific to this class. Support for more than two combinations (true multi-factor,
-#' multi-arm designs) is tracked separately — see
-#' \code{package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md}.
+#' specific to this class. The current implementation supports two combinations.
 #'
 #' @details
 #' \strong{Allocation generation.} \code{draw_ws_raw(r)} builds a base allocation vector
@@ -72,7 +70,7 @@ DesignFixedFactorial = define_design_class(
 			if (should_run_asserts()) {
 				assertList(factors, types = "numeric", min.len = 1)
 			}
-			# v1.0.6-TODO-305: 2.5 levels ran as a two-level factor (1:2.5 is 1:2) and an unnamed
+			# v1.0.6-TODO-190: 2.5 levels ran as a two-level factor (1:2.5 is 1:2) and an unnamed
 			# list got the column name Var1. Checked even with asserts off: it decides the design.
 			nms = names(factors)
 			if (is.null(nms) || any(is.na(nms) | !nzchar(nms)) || anyDuplicated(nms)) {

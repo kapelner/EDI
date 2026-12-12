@@ -86,10 +86,6 @@ ObservationalDesign = define_design_class(
 		},
 		#' @description Characterization: \code{FALSE} -- this design has no
 		#'   randomization mechanism to redraw \eqn{w} from (see class documentation).
-		#'   Metadata-declared replacement for the old \code{draw_ws_raw()} throwing
-		#'   stub (still present below as a fallback for any caller that reaches it
-		#'   without checking this first -- see \code{fix_design_hierarchy.md},
-		#'   "Observational Design Migration").
 		#' @return Always \code{FALSE} for this class.
 		supports_randomization_draw = function(){
 			FALSE

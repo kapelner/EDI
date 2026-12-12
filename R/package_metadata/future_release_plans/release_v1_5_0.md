@@ -60,6 +60,15 @@ threads feeding this release.)
   — likely belongs in shared machinery, protecting any other tie-prone
   class, not just this one (TODO-2 of the linked plan determines scope).
   **Not yet implemented.**
+  - Real-data evidence 2026-12-01 (v1.1.0-TODO-271 step 1): `strep_tb` (`rad_num`, 6 levels with
+    counts 18/12/17/5/23/32, n = 107, Bernoulli redraws of w, so the sharp null holds) rejected 0 of
+    200 at alpha 0.05 with the `rand` p-value. Over 10,000 redraws the HL statistic takes only 5
+    values: 0 (91.6%), +-1 (4.0% / 4.2%) and +-0.5 (0.09% each), so the attainable p-values are 1
+    and 0.079-0.086. The attainable size at 0.05 is therefore exactly 0. A randomization test on
+    the rank-sum z, on the same redraws, has 6,683 distinct values and size 0.0499. The observed
+    and redrawn statistics are both HL (`inference_all_simple_wilcox.R:335-345`), so there is no
+    scale mismatch. The simulated campaign 2026-11-15-e36c7710 shows the same for ordinal rand:
+    size 0.000-0.019, falling with n, and power50 at n = 200 of 0.024.
 - [ ] TODO-2 (added 2026-09-24, confirmed by live introspection — high
   confidence): `InferenceAllSimpleMeanDiffPooledVar`'s
   `compute_estimate_with_bootstrap_weights()` silently uses

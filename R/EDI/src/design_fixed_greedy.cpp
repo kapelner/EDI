@@ -5,7 +5,7 @@
 //   2. Criterion vector  d = M * (2w − 1),  M is p×n.
 //   3a. Exhaustive mode (n_iter < 0): each round scans ALL (treated i, control j)
 //       pairs, accepts the globally best improving swap, repeats until no swap
-//       improves — guaranteed convergence to a strict local optimum.
+//       improves beyond numerical tolerance.
 //   3b. Stochastic mode (n_iter >= 0): run exactly n_iter steps; each step
 //       picks a random (treated i, control j) pair and accepts if f(d+Δ) < f(d).
 //
@@ -177,11 +177,9 @@ Rcpp::NumericMatrix greedy_design_search_cpp(
             if (exhaustive) {
                 // ── Exhaustive best-improvement: scan all pairs each round ───
                 if (pair_mode) {
-                    bool any_improved = true;
-                    while (any_improved) {
-                        any_improved = false;
-                        double best_gain = 0.0;
-                        int best_k = -1;
+                    std::vector<double> gains(static_cast<std::size_t>(np));
+                    const double min_gain = edi_search::objective_relative_tolerance;
+                    while (!gains.empty()) {
                         for (int k = 0; k < np; k++) {
                             const int side = pair_cur_t[static_cast<std::size_t>(k)];
                             const int i    = pairs[static_cast<std::size_t>(k)][side];
@@ -190,29 +188,27 @@ Rcpp::NumericMatrix greedy_design_search_cpp(
                             const double f_cand = abs_mode
                                 ? (d + delta).lpNorm<1>()
                                 : f + 2.0 * d.dot(delta) + delta.squaredNorm();
-                            const double gain = f - f_cand;
-                            if (gain > best_gain) { best_gain = gain; best_k = k; }
+                            gains[static_cast<std::size_t>(k)] = f - f_cand;
                         }
-                        if (best_k >= 0) {
-                            const int side = pair_cur_t[static_cast<std::size_t>(best_k)];
-                            const int i    = pairs[static_cast<std::size_t>(best_k)][side];
-                            const int j    = pairs[static_cast<std::size_t>(best_k)][1 - side];
-                            delta.noalias() = 2.0 * (M.col(j) - M.col(i));
-                            w[static_cast<std::size_t>(i)] = 0;
-                            w[static_cast<std::size_t>(j)] = 1;
-                            pair_cur_t[static_cast<std::size_t>(best_k)] ^= 1;
-                            d += delta;
-                            f -= best_gain;
-                            any_improved = true;
-                        }
+                        const double best_gain = *std::max_element(gains.begin(), gains.end());
+                        if (!(best_gain > min_gain)) break;
+                        const double tie_lower = best_gain - edi_search::objective_tie_margin(best_gain);
+                        const auto chosen = std::find_if(gains.begin(), gains.end(), [&](double gain) {
+                            return gain > min_gain && gain >= tie_lower;
+                        });
+                        const auto k = static_cast<std::size_t>(chosen - gains.begin());
+                        const int side = pair_cur_t[k];
+                        const int i = pairs[k][side];
+                        const int j = pairs[k][1 - side];
+                        delta.noalias() = 2.0 * (M.col(j) - M.col(i));
+                        w[static_cast<std::size_t>(i)] = 0;
+                        w[static_cast<std::size_t>(j)] = 1;
+                        pair_cur_t[k] ^= 1;
+                        d += delta;
+                        f -= *chosen;
                     }
                 } else {
-                    // Shared exhaustive best-improvement engine
-                    // (greedy_pairwise_swap_engine.h, fix_design_hierarchy.md
-                    // TODO-31) -- reaches the identical local optimum the
-                    // hand-rolled loop above did (epsilon = 0.0, same
-                    // strict-improvement threshold as the original
-                    // `best_gain = 0.0` init).
+                    // The unrestricted search uses subject indices to break ties.
                     struct GreedyExhaustiveObjective {
                         const MatrixXd& M;
                         bool             abs_mode;
@@ -256,7 +252,7 @@ Rcpp::NumericMatrix greedy_design_search_cpp(
                             ? (d + delta).lpNorm<1>()
                             : f + 2.0 * d.dot(delta) + delta.squaredNorm();
 
-                        if (f_cand < f) {
+                        if (f - f_cand > edi_search::objective_relative_tolerance) {
                             w[static_cast<std::size_t>(i)] = 0;
                             w[static_cast<std::size_t>(j)] = 1;
                             pair_cur_t[static_cast<std::size_t>(k)] ^= 1;
@@ -276,7 +272,7 @@ Rcpp::NumericMatrix greedy_design_search_cpp(
                             ? (d + delta).lpNorm<1>()
                             : f + 2.0 * d.dot(delta) + delta.squaredNorm();
 
-                        if (f_cand < f) {
+                        if (f - f_cand > edi_search::objective_relative_tolerance) {
                             w[static_cast<std::size_t>(i)] = 0;
                             w[static_cast<std::size_t>(j)] = 1;
                             treated[static_cast<std::size_t>(ti)] = j;

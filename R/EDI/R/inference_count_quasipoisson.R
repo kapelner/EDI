@@ -17,7 +17,7 @@
 #'
 #' \strong{Estimand.} Composes
 #' \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}}
-#' (\code{set_estimand()}/\code{get_estimand()}/\code{get_supported_estimands()}).
+#' (the verbs' \code{estimand} argument, \code{attr(result, "estimand")} and \code{get_supported_estimands()}).
 #' Under the default \code{estimand = "conditional"}, \eqn{\hat\beta_T} is the
 #' treatment log-rate-ratio. Under \code{"marginal_mean_diff"} it is the
 #' g-computed difference in the average fitted count under treatment vs. control,
@@ -45,6 +45,31 @@
 #' inf$compute_estimate()
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
+#' \mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
+#' This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
+#' multiplicative shift, so with many zeros it is a poor model of a rate change. Transformed responses are
+#' refused.
+#' Here \eqn{r_i = y_i - \hat\mu_i} from the Poisson mean model fit on the
+#' intercept and covariates (the dispersion only rescales \eqn{T}, which leaves
+#' the p-value unchanged), the same statistic as
+#' \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}}.
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' interval is for the log rate ratio \eqn{\delta} and is approximate, as the null is (through the rounding the
+#' p-value is a step function of \eqn{\delta}).
 #' @eval rd_small_sample_section("InferenceCountQuasiPoisson")
 #' @export
 InferenceCountQuasiPoisson = define_inference_class(
@@ -60,10 +85,7 @@ InferenceCountQuasiPoisson = define_inference_class(
 		"MarginalEstimand"
 	),
 	public = list(
-		#' @description Uses the shared randomization two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
-				
+
 		#' @description Initialize a quasi-Poisson regression inference object for a
 		#'   completed design with a count, uncensored response.
 		#' @param des_obj A completed \code{Design} object with a count response.
@@ -74,10 +96,8 @@ InferenceCountQuasiPoisson = define_inference_class(
 		#' @param verbose  		Whether to print progress messages.
 		#' @param harden  		Whether to apply robustness measures.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE){
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "count")
-			}
 			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
@@ -88,14 +108,17 @@ InferenceCountQuasiPoisson = define_inference_class(
 		#'   documentation for the full model). Under the default
 		#'   \code{estimand = "conditional"} this is the treatment coefficient
 		#'   \eqn{\hat\beta_T}; under \code{"marginal_mean_diff"} or
-		#'   \code{"marginal_ratio"} (set via \code{set_estimand()}) it is the
+		#'   \code{"marginal_ratio"} (given by the call's \code{estimand} argument) it is the
 		#'   g-computed marginal mean difference / log ratio, a pure post-fit
 		#'   transform of the same cached fit (no refit). Rank-deficient covariate
 		#'   columns are dropped before fitting.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
-			estimand = self$get_estimand()
+			estimand = edi_effective_estimand(private)
 			if (estimand %in% c("marginal_mean_diff", "marginal_ratio")) {
 				return(private$compute_marginal_estimand_estimate(estimand, estimate_only = estimate_only))
 			}
@@ -132,6 +155,7 @@ InferenceCountQuasiPoisson = define_inference_class(
 		#'   coefficient, whatever the active estimand (it is not estimand-aware).
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip the dispersion-correction computation.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
 			attempt = private$fit_with_hardened_qr_column_dropping(
@@ -190,36 +214,14 @@ InferenceCountQuasiPoisson = define_inference_class(
 			private$cached_values$df = NA_real_
 			private$set_fit_warm_start(as.numeric(attempt$fit$b), "beta", fisher = attempt$fit$XtWX)
 			private$cached_values$beta_hat_T
-		},
-		#' @description Computes a \eqn{1-\alpha} level Wald confidence interval for the
-		#'   active estimand. Under the default conditional estimand this is the
-		#'   quasi-Poisson treatment coefficient \eqn{\hat\beta_T} with the
-		#'   Pearson-dispersion-scaled standard error from
-		#'   \code{\link{fast_quasipoisson_regression_with_var_cpp}} (see class
-		#'   documentation); under a marginal estimand it is the g-computed functional
-		#'   with its delta-method standard error. Both use a normal reference. See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#'   asymptotic confidence-interval contract this delegates to.
-		#' @param alpha Significance level. Default 0.05.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			self$compute_estimate(estimate_only = FALSE)
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Computes a two-sided Wald p-value testing \eqn{H_0:
-		#'   \beta_T = \code{delta}} under the conditional estimand, or that the
-		#'   active marginal functional equals \code{delta} under a marginal
-		#'   estimand, from the same standard error used by
-		#'   \code{$compute_asymp_confidence_interval()} (normal reference). See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#'   asymptotic two-sided p-value contract this delegates to.
-		#' @param delta Null treatment effect value.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			self$compute_estimate(estimate_only = FALSE)
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	private = list(
-		# v1.0.6-TODO-345: never warm-start from a separated fit (see
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-5): the score randomization hook read by
+		# the shared compute_score_rand_pval(). The Poisson mean model's score: null fit Poisson of y on [1 | X], r_i =
+		# y_i - mu_i (C++ count_null_unit_scores_cpp()); the dispersion / sandwich only rescales T.
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, "poisson", function() count_rand_score_poisson(private), delta),
+		# v1.0.6-TODO-216: never warm-start from a separated fit (see
 		# edi_poisson_warm_start_on_boundary()).
 		warm_start_on_separation_boundary = function(start) edi_poisson_warm_start_on_boundary(start),
 		best_X_colnames = NULL,
@@ -255,13 +257,7 @@ InferenceCountQuasiPoisson = define_inference_class(
 			poisson_family_marginal_estimand_estimate(private, private$cached_mod, estimand, estimate_only, reason_prefix = "quasipoisson")
 		},
 		build_design_matrix = function(){
-			X_cov = private$get_X()
-			if (is.null(X_cov) || ncol(X_cov) == 0) {
-				X = cbind(`(Intercept)` = 1, treatment = private$w)
-			} else {
-				X = cbind(`(Intercept)` = 1, treatment = private$w, X_cov)
-			}
-			X
+			intercept_treatment_covariate_design_matrix(private$get_X(), private$w)
 		},
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
 			if (is.null(private$best_X_colnames)){
@@ -272,7 +268,7 @@ InferenceCountQuasiPoisson = define_inference_class(
 			}
 			X_cols = private$best_X_colnames
 			X_data = private$get_X()
-			
+
 			if (length(X_cols) == 0L){
 				X = cbind(1, private$w)
 			} else {
@@ -283,14 +279,21 @@ InferenceCountQuasiPoisson = define_inference_class(
 			if (is.null(res) || !is.finite(res$b[2])){
 				return(NA_real_)
 			}
-			# v1.0.6-TODO-189: under a marginal estimand return the g-computed
+			# v1.0.6-TODO-135: under a marginal estimand return the g-computed
 			# functional, the scale compute_estimate() and the reused worker use.
-			estimand = self$get_estimand()
+			estimand = edi_effective_estimand(private)
 			if (identical(estimand, "conditional")) return(as.numeric(res$b[2]))
 			edi_rand_statistic_marginal_point(function() private$quasipoisson_marginal_functional(as.numeric(res$b), X, estimand))
 		},
 		supports_reusable_bootstrap_worker = function(){
 			TRUE
+		},
+		# v1.1.0-TODO-294 TODO-4: the fit behind edi_wald(se = <"classical", HC, CR>): its C++ sandwich_parts and the
+		# treatment column, for the C++ sandwich engine (edi_unified_wald_glm_sandwich_fit(), helper_robust_sandwich.R).
+		# "classical" is the class's own model-based SE.
+		wald_glm_parts = function(){
+			private$shared(estimate_only = FALSE)
+			edi_wald_glm_parts_from_mod(private, private$cached_mod, classical_variance = edi_wald_glm_class_variance(private))
 		},
 		generate_mod = function(estimate_only = FALSE){
 			# Use the common GLM fitting pattern
@@ -324,14 +327,20 @@ InferenceCountQuasiPoisson = define_inference_class(
 				fit_ok = function(mod, X_fit, keep){
 					j_treat = mod$j_treat
 					if (is.null(mod) || length(mod$b) < j_treat || !is.finite(mod$b[j_treat])) return(FALSE)
-					# v1.0.6-TODO-395: an unconverged IRLS fit (e.g. stuck at the zero start for
+					# v1.0.6-TODO-200: an unconverged IRLS fit (e.g. stuck at the zero start for
 					# large counts) is not an estimate, even when the Pearson dispersion is finite.
 					if (isFALSE(mod$converged)) return(FALSE)
 					if (estimate_only) return(TRUE)
 					is.finite(mod$ssq_b_j) && mod$ssq_b_j > .Machine$double.eps
 				}
 			)
+			# Keep a converged point estimate if the suitability check failed only on variance.
+			if (isFALSE(attempt$fit_accepted) && !is.null(attempt$fit) && (!fit_has_finite_treatment_coefficient(attempt$fit) || isFALSE(attempt$fit$converged))) {
+				private$cache_nonestimable_estimate("quasipoisson_irls_fit_unusable")
+				attempt["fit"] = list(NULL)
+			}
 			if (!is.null(attempt$fit)){
+				if (isFALSE(attempt$fit_accepted)) attempt$fit$ssq_b_j = NA_real_
 				# Stash the fitting design and the dispersion-scaled coefficient covariance so the marginal-estimand path is a
 				# post-fit transform (the with_var kernel returns dispersion and mu but no information matrix).
 				attempt$fit$X = attempt$X
@@ -348,16 +357,51 @@ InferenceCountQuasiPoisson = define_inference_class(
 				private$cached_values$likelihood_test_context = NULL
 			}
 			attempt$fit
+		},
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Computes a \eqn{1-\alpha} level Wald confidence interval for the
+		#   active estimand. Under the default conditional estimand this is the
+		#   quasi-Poisson treatment coefficient \eqn{\hat\beta_T} with the
+		#   Pearson-dispersion-scaled standard error from
+		#   \code{\link{fast_quasipoisson_regression_with_var_cpp}} (see class
+		#   documentation); under a marginal estimand it is the g-computed functional
+		#   with its delta-method standard error. Both use a normal reference. See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   asymptotic confidence-interval contract this delegates to.
+		# @param alpha Significance level. Default 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			self$compute_estimate(estimate_only = FALSE)
+			private$compute_z_or_t_ci_from_s_and_df(alpha)
+		},
+		# @description Computes a two-sided Wald p-value testing \eqn{H_0:
+		#   \beta_T = \code{delta}} under the conditional estimand, or that the
+		#   active marginal functional equals \code{delta} under a marginal
+		#   estimand, from the same standard error used by
+		#   \code{$compute_asymp_confidence_interval()} (normal reference). See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   asymptotic two-sided p-value contract this delegates to.
+		# @param delta Null treatment effect value.
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			self$compute_estimate(estimate_only = FALSE)
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 		),
 		metadata = list(likelihood_tier = "quasi"),
 		overrides = list(
 			public = c(
-				"compute_estimate", "compute_estimate_with_bootstrap_weights",
-				"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-				"compute_rand_two_sided_pval"
+				"compute_estimate", "compute_estimate_with_bootstrap_weights"
 			),
 			private = c(
+				"compute_asymp_two_sided_pval_private",
+				"compute_asymp_confidence_interval_private",
+				"compute_rand_two_sided_pval_private",
 				"best_X_colnames", "build_design_matrix",
 				"compute_treatment_estimate_during_randomization_inference",
 				"supports_reusable_bootstrap_worker", "generate_mod",

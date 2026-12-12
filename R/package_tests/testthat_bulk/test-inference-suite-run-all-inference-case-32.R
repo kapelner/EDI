@@ -1,7 +1,9 @@
 library(testthat)
 library(EDI)
 
-test_that("run_all_inference: methods argument accepts the TODO-22 list-of-types shape", {
+test_that("run_all_inference: procedures takes a list of specs, one request per (class, spec), each call recording its resolved spec", {
+	# v1.1.0-TODO-299 / DECISION-v1.1.0-TODO-299y: unnamed specs are named by kind (and type); the
+	# long results hold one row per call with the resolved spec in `procedure`.
 	set.seed(20260819)
 	n = 30L
 	des = DesignFixedBernoulli$new(n = n, response_type = "continuous", verbose = FALSE)
@@ -15,27 +17,27 @@ test_that("run_all_inference: methods argument accepts the TODO-22 list-of-types
 		res <- suite$run_all_inference(
 			screen = TRUE, plots = FALSE,
 			classes = "InferenceAllSimpleAverageDiff",
-			methods = list(bootstrap = c("percentile", "bca"), wald = NULL)
+			procedures = list(edi_bootstrap(type = "percentile"), edi_bootstrap(type = "bca"), edi_wald())
 		)
 	})
-	tbl = res$results_table
-	expect_identical("type" %in% names(tbl), TRUE)
-	# Exactly 3 tasks requested: bootstrap x {percentile, bca}, plus wald
-	# (no type axis) -- one row each, all against a class that supports all
-	# three.
+	tbl = suite$get_results(wide = TRUE)
+	# Exactly 3 requests: bootstrap x {percentile, bca}, plus wald (no type axis) -- one wide row
+	# each, all against a class that supports all three.
 	expect_identical(nrow(tbl), 3L)
-	expect_setequal(
-		paste(tbl$method, tbl$type),
-		c("bootstrap percentile", "bootstrap bca", "wald NA")
-	)
+	expect_setequal(tbl$request, c("bootstrap_percentile", "bootstrap_bca", "wald"))
 	expect_true(all(tbl$status == "ok"))
-	# ci_method/pval_method for a typed sentinel report the type-qualified
-	# form via method_with_type_short_label() in the pretty display table,
-	# but results_table itself keeps ci_method/pval_method as plain sentinel
-	# labels (the raw method actually used) with `type` as its own column.
-	boot_rows = tbl[tbl$method == "bootstrap", , drop = FALSE]
-	expect_true(all(boot_rows$ci_method == "bootstrap"))
-	expect_true(all(boot_rows$pval_method == "bootstrap"))
-	expect_setequal(boot_rows$type, c("percentile", "bca"))
+	expect_setequal(names(res$combined_evidence$weights_used), c("InferenceAllSimpleAverageDiff{bootstrap_percentile}",
+		"InferenceAllSimpleAverageDiff{bootstrap_bca}", "InferenceAllSimpleAverageDiff{wald}"))
+	# Every call: estimate, SE, p-value, CI (the default quantities).
+	long = res$results
+	expect_identical(nrow(long), 12L)
+	expect_identical(long$quantity, rep(c("estimate", "se", "pval", "ci"), 3L))
+	# `procedure` holds the resolved spec (every "auto" filled in, the task's seed included).
+	boot = long[startsWith(long$request, "bootstrap_") & long$quantity %in% c("pval", "ci"), , drop = FALSE]
+	expect_true(all(startsWith(boot$procedure, "edi_bootstrap(type = ")))
+	expect_false(any(grepl("\"auto\"", boot$procedure, fixed = TRUE)))
+	expect_true(all(mapply(grepl, sprintf("type = \"%s\"", sub("^bootstrap_", "", boot$request)), boot$procedure, fixed = TRUE)))
+	expect_true(all(boot$family == "bootstrap"))
+	expect_true(all(vapply(boot$result, inherits, logical(1L), "edi_result")))
+	expect_identical(tbl$estimate_type, rep("raw", 3L))
 })
-

@@ -689,7 +689,9 @@ TODO-9's implementation (latent `cached_mod` gap, above) landed 2026-10-07
 and is tracked at `release_v1_0_5.md → TODO-12` (was
 `release_v1_1_0.md → TODO-34`). Its focused regressions pass. The item stays
 open until the release-wide pre/post bit-for-bit sweep can use a comparable
-clean baseline.
+clean baseline. Update 2026-11-15: the isolated-revert release-wide sweep ran
+2026-11-14 and the owner accepted it 2026-11-15 (v1.0.5-TODO-12); this
+condition is met.
 
 **TODO-12 sweep-enumeration metadata correction, 2026-10-20:** the
 `InferenceIncidExactBinomial` registry record was missing its KK-matching

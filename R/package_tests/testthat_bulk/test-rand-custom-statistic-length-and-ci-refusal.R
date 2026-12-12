@@ -1,10 +1,10 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-83: an InferenceRandCustom statistic returning several values was
+# v1.0.6-TODO-44: an InferenceRandCustom statistic returning several values was
 # silently cut to its first value (estimate 1 for function(y, w, dead) c(1, 2)).
 # It is now an error naming the statistic argument and the length.
-# v1.0.6-TODO-84: the count/proportion randomization-CI refusal told
+# v1.0.6-TODO-45: the count/proportion randomization-CI refusal told
 # InferenceRandCustom users the randomization-bootstrap CI "remains available",
 # but this class has no bootstrap. The message now names only the p-value, and
 # the capability lookups agree with what runs.
@@ -32,7 +32,7 @@ test_that("an R statistic returning two values is an error naming the argument a
 	o = InferenceRandCustom$new(d, custom_randomization_statistic_function = function(y, w, dead) c(1, 2))
 	expect_error(o$compute_estimate(), "custom_randomization_statistic_function.*returned 2 values")
 	o = InferenceRandCustom$new(d, custom_randomization_statistic_function = function(y, w, dead) c(1, 2))
-	expect_error(o$compute_rand_two_sided_pval(r = 51, show_progress = FALSE), "returned 2 values")
+	expect_error(edi_test_removed_method(o, "compute_rand_two_sided_pval")(r = 51, show_progress = FALSE), "returned 2 values")
 	o = InferenceRandCustom$new(d, custom_randomization_statistic_function = function(y, w, dead) numeric(0))
 	expect_error(o$compute_estimate(), "returned 0 values")
 })
@@ -63,33 +63,37 @@ test_that("a scalar statistic is unaffected", {
 	y = d$get_y(); w = d$get_w()
 	expect_equal(o$compute_estimate(), mean(y[w == 1]) - mean(y[w == 0]))
 	o$set_seed(1)
-	pv = o$compute_rand_two_sided_pval(r = 51, show_progress = FALSE)
+	pv = edi_test_removed_method(o, "compute_rand_two_sided_pval")(r = 51, show_progress = FALSE)
 	expect_true(is.finite(pv) && pv >= 0 && pv <= 1)
 })
 
 test_that("count/proportion randomization-CI refusal names only what InferenceRandCustom can run", {
-	for (rt in c("count", "proportion")) {
+	built_in_help = c(count = "?InferenceCountPoisson", proportion = "?InferencePropFractionalLogit")
+	for (rt in names(built_in_help)) {
 		d = rand_custom_fixture(rt)
 		o = InferenceRandCustom$new(d, custom_randomization_statistic_function = mean_diff_stat)
 		expect_false(o$supports("randomization_ci"))
 		expect_true(o$supports("randomization_test"))
 		expect_false("randomization_ci" %in% o$capabilities())
 		expect_false("randomization_ci" %in% EDI:::get_effective_capabilities_for_response_type("InferenceRandCustom", rt))
-		err = tryCatch(o$compute_rand_confidence_interval(r = 51, show_progress = FALSE), error = function(e) conditionMessage(e))
+		# v1.1.0-TODO-299: a registry refusal (class + reason); the hint now names the verb call.
+		cnd = expect_error(o$compute_ci(procedure = edi_randomization(r = 51), control = edi_control(show_progress = FALSE)),
+			class = "edi_unsupported_procedure_error")
+		expect_identical(cnd$reason, "randomization_ci_not_supported")
+		err = conditionMessage(cnd)
 		expect_match(err, "not supported for InferenceRandCustom")
-		expect_match(err, "compute_rand_two_sided_pval", fixed = TRUE)
-		expect_no_match(err, "bootstrap")
+		expect_match(err, "at delta = 0 (compute_pval(procedure = edi_randomization()))", fixed = TRUE)
+		expect_match(err, built_in_help[[rt]], fixed = TRUE)
+		expect_no_match(err, "bootstrap|TODO-|package_metadata")
 		# What it does advertise still runs.
-		o$set_seed(1)
-		pv = o$compute_rand_two_sided_pval(r = 51, show_progress = FALSE)
+		pv = o$compute_pval(procedure = edi_randomization(r = 51, seed = 1L), control = edi_control(show_progress = FALSE))
 		expect_true(is.finite(pv))
 	}
 	# Continuous keeps the CI capability and the CI runs.
 	d = rand_custom_fixture("continuous")
 	o = InferenceRandCustom$new(d, custom_randomization_statistic_function = mean_diff_stat)
 	expect_true(o$supports("randomization_ci"))
-	o$set_seed(1)
-	ci = o$compute_rand_confidence_interval(r = 51, show_progress = FALSE)
+	ci = o$compute_ci(procedure = edi_randomization(r = 51, seed = 1L), control = edi_control(show_progress = FALSE))
 	expect_length(ci, 2L)
 	expect_true(all(is.finite(ci)))
 })
@@ -97,6 +101,6 @@ test_that("count/proportion randomization-CI refusal names only what InferenceRa
 test_that("a class with a randomization bootstrap still gets the bootstrap wording", {
 	d = rand_custom_fixture("count")
 	o = InferenceAllSimpleAverageDiff$new(d, verbose = FALSE)
-	err = tryCatch(o$compute_rand_confidence_interval(r = 51, show_progress = FALSE), error = function(e) conditionMessage(e))
+	err = tryCatch(edi_test_removed_method(o, "compute_rand_confidence_interval")(r = 51, show_progress = FALSE), error = function(e) conditionMessage(e))
 	expect_match(err, "randomization-bootstrap CI remain available", fixed = TRUE)
 })

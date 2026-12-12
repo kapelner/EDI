@@ -1,0 +1,110 @@
+name: Formal proofs (Lean)
+
+# Checks the Lean 4 + Mathlib proofs in R/package_metadata/formal_specs/lean/ (the affine-shift
+# identity behind the closed-form randomization CI, and that CI's containment property). Not a
+# required check. The proofs are about a model of the R code, so a green run does not show that
+# the R code still matches the model.
+#
+# Runs on every push, with no paths filter (owner, 2026-12-01): pending_proofs.sh digests each
+# module (its source, its EdiProofs imports, lean-toolchain, lakefile.toml, lake-manifest.json),
+# and only modules whose digest has not passed before are built. Passed digests live in the
+# Actions cache ("lean-passed-digests-v2-*"; v1 was poisoned by the pipefail bug below); a run with nothing pending stops after the digest
+# step and never installs Lean or downloads Mathlib. Caches are per branch (a branch also reads
+# the default branch's), and GitHub evicts one unused for 7 days, so a new branch or an evicted
+# cache costs one full check (~10 min, mostly the Mathlib cache download), then cheap again.
+#
+# A module passes when `lake build <module>` succeeds and neither its build log nor its source
+# mentions sorry/admit. That is deliberately strict: the words are banned in comments too.
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch (each PR merge is one), or a newer commit on the same PR, cancels
+# this workflow's run for the older one (owner, 2026-11-18): merging several PRs in a row queued one
+# full run per merge, holding the 20 free runners for hours. Push and pull_request runs share a group
+# per ref; schedule and workflow_dispatch runs get their own (the run id), so they never cancel or get
+# cancelled, and each tag push is its own ref. A job gated with `always()` keeps running after a
+# cancel, so only short report jobs may use it; long jobs use `!cancelled()`.
+concurrency:
+  group: ${{ github.workflow }}-${{ (github.event_name == 'push' || github.event_name == 'pull_request') && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LEAN_DIR: R/package_metadata/formal_specs/lean
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Restore digests of proofs that already passed
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/lean_passed_digests.txt
+          key: lean-passed-digests-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lean-passed-digests-v2-
+
+      - name: Find proofs whose digest has not passed
+        id: pending
+        run: |
+          bash "$LEAN_DIR/pending_proofs.sh" "$RUNNER_TEMP/lean_passed_digests.txt" > "$RUNNER_TEMP/lean_pending.txt"
+          n=$(wc -l < "$RUNNER_TEMP/lean_pending.txt")
+          echo "count=$n" >> "$GITHUB_OUTPUT"
+          if [ "$n" -eq 0 ]; then
+            echo "Every Lean module matches a digest that already passed; nothing to check."
+          else
+            echo "Modules to check:"; cat "$RUNNER_TEMP/lean_pending.txt"
+          fi
+
+      - name: Install Lean and download the Mathlib cache
+        if: steps.pending.outputs.count != '0'
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          lake-package-directory: ${{ env.LEAN_DIR }}
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "true"
+
+      # `shell: bash` runs with -eo pipefail. Without it a step runs as plain `bash -e`, so
+      # `lake build | tee` took tee's exit code and a failing build was recorded as passed
+      # (run 46641213378, 2026-12-01).
+      - name: Check each pending proof
+        if: steps.pending.outputs.count != '0'
+        working-directory: ${{ env.LEAN_DIR }}
+        shell: bash
+        run: |
+          failed=0
+          while read -r mod digest; do
+            echo "::group::lake build $mod"
+            log="$RUNNER_TEMP/lean_build_${mod}.log"
+            src="${mod//.//}.lean"
+            if lake build "$mod" 2>&1 | tee "$log"; then
+              if grep -q "declaration uses 'sorry'" "$log" || grep -nwE 'sorry|admit' "$src"; then
+                echo "::error file=$LEAN_DIR/$src::$mod builds but uses sorry/admit"
+                failed=1
+              else
+                echo "$digest" >> "$RUNNER_TEMP/lean_passed_digests.txt"
+                echo "$mod passed ($digest)"
+              fi
+            else
+              echo "::error file=$LEAN_DIR/$src::$mod does not compile"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done < "$RUNNER_TEMP/lean_pending.txt"
+          exit $failed
+
+      # Saved even when a proof failed, so the ones that passed are not rechecked next push.
+      - name: Save digests of proofs that passed
+        if: ${{ !cancelled() && steps.pending.outputs.count != '0' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/lean_passed_digests.txt
+          key: lean-passed-digests-v2-${{ github.run_id }}-${{ github.run_attempt }}

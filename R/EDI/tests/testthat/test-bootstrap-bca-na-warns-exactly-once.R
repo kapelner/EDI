@@ -1,8 +1,9 @@
-# v1.0.6-TODO-116: a BCa interval or p-value that is NA because the adjustment is on the boundary
+# v1.0.6-TODO-70: a BCa interval or p-value that is NA because the adjustment is on the boundary
 # or the bias correction / acceleration is unstable raises exactly one warning: the specific
 # edi_bootstrap_bca_boundary_warning / edi_bootstrap_bca_unstable_warning. The Bayesian BCa
 # interval used to raise the generic edi_procedure_na_warning from missing_bootstrap_ci() as well
-# (and again on every repeated call). Checked for the plain and Bayesian bootstrap, CI and p-value.
+# (and again on every repeated call). Since DECISION-v1.0.7-TODO-234 (a) every repeated call raises
+# the specific warning again, still exactly once per call. Checked for the plain and Bayesian bootstrap, CI and p-value.
 
 fx_bca_once = function(){
 	set.seed(1); n = 60
@@ -45,14 +46,14 @@ for (kind in c("unstable", "boundary")) for (bayes in c(FALSE, TRUE)) {
 		inf = fx_bca_once()
 		stub_bca_draws(inf, if (bayes) "approximate_bayesian_bootstrap_distribution_beta_hat_T" else "approximate_bootstrap_distribution_beta_hat_T", kind)
 		ci_fn = if (bayes) {
-			function() inf$compute_bayesian_bootstrap_confidence_interval(B = 201, type = "bca", show_progress = FALSE)
+			function() edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 201, type = "bca"), control = edi_control(show_progress = FALSE)))
 		} else {
-			function() inf$compute_bootstrap_confidence_interval(B = 201, type = "bca", show_progress = FALSE)
+			function() edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 201, type = "bca"), control = edi_control(show_progress = FALSE)))
 		}
 		pv_fn = if (bayes) {
-			function() inf$compute_bayesian_bootstrap_two_sided_pval(B = 201, type = "bca", show_progress = FALSE)
+			function() edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 201, type = "bca"), control = edi_control(show_progress = FALSE)))
 		} else {
-			function() inf$compute_bootstrap_two_sided_pval(B = 201, type = "bca", show_progress = FALSE)
+			function() edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 201, type = "bca"), control = edi_control(show_progress = FALSE)))
 		}
 		want = if (identical(kind, "unstable")) "edi_bootstrap_bca_unstable_warning" else "edi_bootstrap_bca_boundary_warning"
 		reason_end = if (identical(kind, "unstable")) "unstable_bias_or_acceleration$" else "adjustment_on_boundary$"
@@ -68,13 +69,14 @@ for (kind in c("unstable", "boundary")) for (bayes in c(FALSE, TRUE)) {
 		expect_identical(r$classes, want)
 		expect_identical(r$warnings[[1]]$what, "p-value")
 
-		# repeating either call adds no warning at all (no generic procedure-NA warning either)
+		# DECISION-v1.0.7-TODO-234 (a): repeating either call warns again, exactly once per call
+		# (the same specific warning; no generic procedure-NA warning either)
 		r = collect_all_warnings(ci_fn)
 		expect_true(all(is.na(r$value)))
-		expect_length(r$classes, 0L)
+		expect_identical(r$classes, want)
 		r = collect_all_warnings(pv_fn)
 		expect_true(is.na(r$value))
-		expect_length(r$classes, 0L)
+		expect_identical(r$classes, want)
 	})
 }
 

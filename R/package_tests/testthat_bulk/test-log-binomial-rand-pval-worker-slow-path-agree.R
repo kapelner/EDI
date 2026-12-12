@@ -1,9 +1,9 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-209 (1): InferenceIncidLogBinomial's randomization statistic used to be its own
+# v1.0.6-TODO-150 (1): InferenceIncidLogBinomial's randomization statistic used to be its own
 # warm-started refit, which also overwrote the stored warm start, while the reusable worker uses
-# compute_estimate(). It now returns compute_estimate(estimate_only = TRUE), as v1.0.6-TODO-205 did for
+# compute_estimate(). It now returns compute_estimate(estimate_only = TRUE), as v1.0.6-TODO-146 did for
 # InferenceIncidBinomialIdentityRiskDiff. Checked: two seeded rand p-values on one object are identical,
 # the observed estimate is unchanged by a rand call, and the worker and slow paths agree.
 
@@ -22,15 +22,15 @@ logbin_rand_pval <- function(des, use_worker) {
 	inf$num_cores <- 1L
 	inf$.__enclos_env__$private$reusable_bootstrap_worker_enabled <- use_worker
 	set.seed(11L)
-	suppressWarnings(inf$compute_rand_two_sided_pval(r = 201, show_progress = FALSE))
+	suppressWarnings(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 201), control = edi_control(show_progress = FALSE))))
 }
 
 test_that("two seeded rand p-values on one object are identical and leave the estimate unchanged", {
 	inf <- InferenceIncidLogBinomial$new(logbin_rand_fixture(1L), verbose = FALSE)
 	inf$num_cores <- 1L
 	est <- suppressWarnings(inf$compute_estimate())
-	set.seed(11L); pv1 <- suppressWarnings(inf$compute_rand_two_sided_pval(r = 201, show_progress = FALSE))
-	set.seed(11L); pv2 <- suppressWarnings(inf$compute_rand_two_sided_pval(r = 201, show_progress = FALSE))
+	set.seed(11L); pv1 <- suppressWarnings(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 201), control = edi_control(show_progress = FALSE))))
+	set.seed(11L); pv2 <- suppressWarnings(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 201), control = edi_control(show_progress = FALSE))))
 	expect_identical(pv1, pv2)
 	expect_true(is.finite(pv1) && pv1 > 0 && pv1 < 1)
 	expect_identical(suppressWarnings(inf$compute_estimate()), est)

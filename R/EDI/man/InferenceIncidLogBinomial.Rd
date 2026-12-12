@@ -3,16 +3,6 @@
 \name{InferenceIncidLogBinomial}
 \alias{InferenceIncidLogBinomial}
 \title{Log-Binomial Regression Inference for Incidence Responses}
-\value{
-When \code{debug = FALSE} (default), a numeric vector of length \code{r}. When
-  \code{debug = TRUE}, a list with: \code{values}, \code{errors} (list of character
-  vectors, one per iteration), \code{warnings} (list of character vectors, one per
-  iteration), \code{num_errors}, \code{num_warnings},
-  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
-  \code{prop_illegal_values}.
-
-A single logical.
-}
 \description{
 Fits a binomial regression with the \strong{log} link for binary
 (incidence) responses: \eqn{\log P(Y_i = 1) = \beta_0 + \beta_T W_i +
@@ -26,6 +16,10 @@ from \code{\link[EDI:InferenceIncidLogRegr]{InferenceIncidLogRegr}}'s logit
 link. \code{likelihood_tier = "full"}: Wald, score, gradient, and
 likelihood-ratio tests are all available when the model converges, plus
 parametric-likelihood-bootstrap calibration of the likelihood-ratio test.
+The estimate, confidence interval and \code{delta} use the log risk-ratio
+scale (\code{delta = 0} is no effect). For a standardized risk ratio reported
+on the ratio scale (\code{delta = 1} is no effect), see
+\code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.
 Because the log link does not constrain fitted probabilities to
 \eqn{[0,1]} (only to \eqn{[0,\infty)}), fits are hardened by QR
 column-dropping and a coefficient-magnitude cap
@@ -39,23 +33,6 @@ that boundary (some fitted probability equal to 1), the object warns once
 intervals may be unreliable. Validity requires the multiplicative
 log-linear risk model to be correctly specified over the covariate range
 observed.
-
-Computes the randomization distribution of the treatment effect estimate under the sharp null.
-
-Whether \code{compute_rand_two_sided_pval()} is actually
-  usable on this instance right now -- \code{FALSE} exactly when it
-  would \code{stop()}: an \code{incidence}-response instance with no
-  custom randomization statistic and a design not eligible for
-  design-randomization-based incidence inference (see
-  \code{private$should_use_design_randomization_for_incidence()}).
-  \code{TRUE} for every other case, including every non-incidence
-  response type. Public, self-contained (only reads already-set
-  instance state, no side effects), so \code{InferenceSuite} can
-  check this before attempting the sentinel instead of relying on
-  the \code{stop()} being silently swallowed into a \code{pval = NA}
-  "ok" row -- the single source of truth for both this check and
-  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
-  never drift apart.
 }
 \details{
 \strong{Wald standard error.} The Wald standard error is the inverse of the
@@ -65,29 +42,38 @@ Fisher-scoring fit, as \code{glm()} reports for a non-canonical link; it is
 not the observed information, which the score test uses (a documented
 exception to the package's observed-information rule for Wald standard
 errors). The same standard error is used by every Wald interval and p-value
-(\code{compute_asymp_*()} and \code{compute_wald_*()}) and by
+(\code{compute_ci()}/\code{compute_pval()} with \code{edi_wald()}) and by
 \code{InferenceSuite}'s \code{se} column.
 
 \strong{Wald at a boundary MLE.} When the full-data MLE has a subject at
 fitted probability \eqn{\exp(X\hat\beta) = 1} (a linear predictor within
 \eqn{10^{-6}} of 0), the Wald p-value and Wald confidence interval
-(\code{compute_asymp_two_sided_pval()} /
-\code{compute_asymp_confidence_interval()} with \code{testing_type = "wald"},
-and \code{compute_wald_two_sided_pval()} /
-\code{compute_wald_confidence_interval()}) are \code{NA}. There the weight of
+(\code{compute_pval()} /
+\code{compute_ci()} with \code{procedure = edi_wald()})
+are \code{NA}. There the weight of
 the boundary subject is unbounded and the inverse Fisher information treats
 that direction as known, so the Wald standard error is too small (null
 simulations with five covariates: Wald size about 0.17 in boundary fits and
 0.05 in interior ones; \code{glm(family = binomial(link = "log"))} behaves
-the same). The object warns once (\code{edi_wald_mle_boundary_unavailable},
+the same). Every call that returns that NA warns once (\code{edi_wald_mle_boundary_unavailable},
 fields \code{testing_type}, \code{substitute = "lik_ratio"}, \code{reason},
 \code{n_on_boundary}) and points to the likelihood-ratio test and interval
-(\code{set_testing_type("lik_ratio")}). The estimate, its standard error and
+(\code{procedure = edi_asymp(test = "lik_ratio")}). The estimate, its standard error and
 \code{is_nonestimable()} are unchanged, and the reason is recorded under
 \code{"wald"} in the object's procedure-failure reasons. Boundary MLEs are
 common with several covariates at small n (most \code{~ .} fits with five
 covariates at n = 50). With \code{~ 1} the only boundary MLE is an arm in
 which every subject has the event, which is already non-estimable.
+The likelihood intervals' root search (score, gradient, likelihood-ratio
+and Bartlett-corrected likelihood-ratio) starts from the Wald bounds; if it
+fails at a boundary MLE, the interval is \code{NA} (reason
+\code{"<test>_ci_inversion_failed_at_boundary_mle"}, e.g.
+\code{"lik_ratio_ci_inversion_failed_at_boundary_mle"}, recorded under the
+test's name) with a warning of class
+\code{edi_lik_ci_wald_fallback_withheld} pointing to the parametric-bootstrap
+interval (\code{compute_ci(procedure = edi_param_bootstrap())}), not the Wald
+interval it falls back to on an interior fit. In a null study that fallback
+was returned in 64 of 321 boundary fits at n = 50.
 
 \strong{Small samples.} With unequal allocation (\code{prob_T = 0.2}, about
 10 treated subjects at n = 50) and covariate adjustment, the score test
@@ -110,13 +96,12 @@ about.
 }
 \section{Subsampling and m-out-of-n}{
 
-(v1.0.6-TODO-230.) At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
+At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
 \emph{degenerate}: a treatment arm with no events (such fits already fail and return \code{NA}). Its log risk ratio then sits where the fitter stopped (about \eqn{\pm 20}),
 not in the sampling law the pivot estimates, so the draw is \code{NaN} in
-\code{approximate_subsampling_distribution_beta_hat_T()} and
-\code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()} (also with \code{debug = TRUE})
-and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8, user-settable since
-v1.0.6-TODO-269) of the \code{B} draws are usable (degenerate and failed draws both count against
+the \code{resampled_draws()} of the \code{edi_subsampling()} and
+\code{edi_bootstrap(m = "auto")} procedures
+and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8) of the \code{B} draws are usable (degenerate and failed draws both count against
 it), the subsampling / m-out-of-n p-value or interval is \code{NA} with reason
 \code{"subsampling_too_few_usable_draws_fraction"} or \code{"m_out_of_n_too_few_usable_draws_fraction"}
 and one \code{edi_procedure_na_warning}. The p-value is symmetric: the share of usable pivot draws
@@ -153,6 +138,20 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab unknown \tab events \tab boundary \tab unknown \tab [SelfLiang1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab unknown \tab events \tab boundary \tab unknown \tab [SelfLiang1987]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+299 to 5,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceIncidLogBinomial")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{wald} \tab 0.045 (0.014 to 0.081) \tab 0.043 (0.022 to 0.058) \tab 0.955 (0.919 to 0.986) \tab 0.957 (0.942 to 0.978) \cr
+\code{score} \tab 0.081 (0.036 to 0.139) \tab 0.057 (0.024 to 0.087) \tab 0.923 (0.877 to 0.964) \tab 0.944 (0.915 to 0.976) \cr
+\code{lik_ratio} \tab 0.059 (0.026 to 0.081) \tab 0.052 (0.026 to 0.065) \tab 0.939 (0.919 to 0.974) \tab 0.948 (0.935 to 0.974) \cr
+\code{gradient} \tab 0.057 (0.033 to 0.073) \tab 0.050 (0.025 to 0.062) \tab 0.946 (0.927 to 0.967) \tab 0.950 (0.939 to 0.975)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with order \emph{unknown}: no rate is known for this class and procedure, so none is
@@ -161,8 +160,38 @@ excess of unquantified size.
 
 Regularity \emph{boundary}: the maximum-likelihood estimate can sit on the boundary of the parameter space, where the usual chi-square and normal limits fail.
 
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
+
 The procedure list is by declared capability; an object can still report a procedure
-(for example a Bartlett correction) as unavailable through \code{get_supported_testing_types()}.
+(for example a Bartlett correction) as unavailable through \code{get_supported_values("asymp", "test")}.
+}
+
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+every term containing \eqn{W} removed). The null fit does not depend on the
+assignment, so it serves every redraw and each redraw is a dot product; the
+test is exact under the sharp null of no effect. Opt-in (the default
+statistic is unchanged); p-values at \code{delta = 0} only, so
+\code{delta != 0} and transformed responses are refused.
+Here \eqn{r_i = (y_i - \hat\mu_i) / (1 - \hat\mu_i)} at the constrained
+log-binomial fit of \eqn{Y} on the intercept and covariates (the class's
+kernel). A null fit on the boundary \eqn{\hat\mu_i = 1} (only for
+\eqn{y_i = 1}) gives that unit the one-sided derivative 1; the test stays
+exact. If the constrained null fit fails the p-value is \code{NA} with a
+warning.
+Under separation (the treatment's maximum-likelihood estimate does not
+exist) the null fit still exists, so this p-value stays finite where the
+refit statistic is \code{NA}. Units the null fit separates (fitted mean
+numerically equal to \eqn{y}) score 0; if every unit is separated the
+p-value is 1.
 }
 
 \section{Blocking designs}{
@@ -236,25 +265,26 @@ McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-InferenceIncidLogBinomial-approximate_randomization_distribution_beta_hat_T}{\code{InferenceIncidLogBinomial$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceIncidLogBinomial-supports_rand_pval_for_incidence}{\code{InferenceIncidLogBinomial$supports_rand_pval_for_incidence()}}
+    \item \href{#method-InferenceIncidLogBinomial-compute_estimate}{\code{InferenceIncidLogBinomial$compute_estimate()}}
+    \item \href{#method-InferenceIncidLogBinomial-initialize}{\code{InferenceIncidLogBinomial$new()}}
+    \item \href{#method-InferenceIncidLogBinomial-compute_estimate_with_bootstrap_weights}{\code{InferenceIncidLogBinomial$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceIncidLogBinomial-clone}{\code{InferenceIncidLogBinomial$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -262,60 +292,169 @@ McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-initialize'><code>Inference$initialize()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsympLik</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_source_used'><code>InferenceAsympLik$get_information_source_used()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_diagnostics()</code></a></li>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_estimate_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_estimate_diagnostics()</code></a></li>
+</ul>
 </details>}}
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidLogBinomial-approximate_randomization_distribution_beta_hat_T"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidLogBinomial-approximate_randomization_distribution_beta_hat_T}{}}}
-\subsection{\code{InferenceIncidLogBinomial$approximate_randomization_distribution_beta_hat_T()}}{
+\if{html}{\out{<a id="method-InferenceIncidLogBinomial-supports_rand_pval_for_incidence"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidLogBinomial-supports_rand_pval_for_incidence}{}}}
+\subsection{\code{InferenceIncidLogBinomial$supports_rand_pval_for_incidence()}}{
+  Whether \code{compute_pval(procedure = edi_randomization())} is actually
+  usable on this instance right now -- \code{FALSE} exactly when it
+  would \code{stop()}: an \code{incidence}-response instance with no
+  custom randomization statistic and a design not eligible for
+  design-randomization-based incidence inference (see
+  \code{private$should_use_design_randomization_for_incidence()}).
+  \code{TRUE} for every other case, including every non-incidence
+  response type. Public, self-contained (only reads already-set
+  instance state, no side effects), so \code{InferenceSuite} can
+  check this before attempting the sentinel instead of relying on
+  the \code{stop()} being silently swallowed into a \code{pval = NA}
+  "ok" row -- the single source of truth for both this check and
+  the randomization procedure's own guard, so the two can
+  never drift apart.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidLogBinomial$approximate_randomization_distribution_beta_hat_T(
-  r = 501,
-  delta = 0,
-  transform_responses = "none",
-  show_progress = TRUE,
-  permutations = NULL,
-  debug = FALSE,
-  zero_one_logit_clamp = .Machine$double.eps
+    \preformatted{InferenceIncidLogBinomial$supports_rand_pval_for_incidence()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A single logical: \code{FALSE} exactly when \code{compute_pval(procedure = edi_randomization())} would raise
+  an error for this instance (an incidence response on a design with no randomization basis
+  for incidence inference and no custom randomization statistic), \code{TRUE} otherwise.
+  Always \code{TRUE} for a non-incidence response.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidLogBinomial-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidLogBinomial-compute_estimate}{}}}
+\subsection{\code{InferenceIncidLogBinomial$compute_estimate()}}{
+  Computes the treatment estimate using the underlying model.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidLogBinomial$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar on this class's estimand
+  scale (see Details), or \code{NA_real_} when it cannot be estimated. The value is
+  cached on the object for the other inference methods.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidLogBinomial-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidLogBinomial-initialize}{}}}
+\subsection{\code{InferenceIncidLogBinomial$new()}}{
+  Initialize inference for the log-link binomial risk-ratio
+  model \eqn{\log P(Y_i = 1) = \beta_0 + \beta_T W_i + X_i^\top \gamma};
+  see \code{\link[EDI:InferenceIncidLogBinomial]{InferenceIncidLogBinomial}}
+  for the model form. Does not fit the model; the fit is deferred to the
+  first call to \code{compute_estimate()} or a method that requires it.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidLogBinomial$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  smart_cold_start_default = NULL,
+  harden = TRUE,
+  max_abs_reasonable_coef = 25
 )}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{r}}{Number of randomization vectors. Default 501.}
-      \item{\code{delta}}{The null difference. Default 0.}
-      \item{\code{transform_responses}}{Type of transformation. Default "none".}
-      \item{\code{show_progress}}{Show progress bar. Default TRUE.}
-      \item{\code{permutations}}{Pre-computed permutations. Default NULL.}
-      \item{\code{debug}}{If \code{TRUE}, return a list with the distribution values and
-per-iteration diagnostics including error messages, warning messages, counts of each,
-and summary proportions for iterations with errors, warnings, and illegal (non-finite)
-values. Runs serially. Default \code{FALSE}.}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
+      \item{\code{des_obj}}{A completed \code{Design} object with an incidence response.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
+the formula from the design object is used and its pre-computed design matrix is
+reused. If a formula is provided, a new design matrix is constructed from the
+design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
+      \item{\code{harden}}{Whether to apply robustness measures.}
+      \item{\code{max_abs_reasonable_coef}}{Cap for reasonable log-binomial coefficients.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A new object of this class.
   }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidLogBinomial-supports_rand_pval_for_incidence"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidLogBinomial-supports_rand_pval_for_incidence}{}}}
-\subsection{\code{InferenceIncidLogBinomial$supports_rand_pval_for_incidence()}}{
+\if{html}{\out{<a id="method-InferenceIncidLogBinomial-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidLogBinomial-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceIncidLogBinomial$compute_estimate_with_bootstrap_weights()}}{
+  Refits the log-binomial model with subject/block-level weights
+  applied to the fitting log-likelihood (Bayesian-bootstrap or
+  nonparametric-bootstrap draw weights, expanded to row level via
+  \code{private$expand_subject_or_block_weights_to_row_weights()}) via
+  \code{\link{fast_log_binomial_regression_weighted_cpp}}, and returns the
+  reweighted log-risk-ratio estimate \eqn{\hat\beta_T^{(w)}}. Uses the same
+  QR column-dropping hardening and fit-reasonableness check as
+  \code{compute_estimate()}; a hardened-but-still-unreasonable fit is
+  cached as nonestimable and returns \code{NA}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidLogBinomial$supports_rand_pval_for_incidence()}
+    \preformatted{InferenceIncidLogBinomial$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Bootstrap weights at the subject or block level.}
+      \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
   }
 }
 

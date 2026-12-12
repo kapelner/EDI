@@ -56,17 +56,15 @@ test_that("a randomization p-value leaves later fits on the object unchanged", {
 	skip_on_cran()
 	for (f in list(~ 1, ~ .)) {
 		a <- stereotype_null_rep(26L, model_formula = f)
-		set.seed(5)
-		invisible(suppressWarnings(a$compute_rand_two_sided_pval(r = 30, show_progress = FALSE)))
+		# v1.1.0-TODO-299: explicit seeds (the verbs never read the global RNG; seed = "auto" would differ per object).
+		invisible(suppressWarnings(a$compute_pval(procedure = edi_randomization(r = 30, seed = 5L), control = edi_control(show_progress = FALSE))))
 		b <- stereotype_null_rep(26L, model_formula = f)
-		expect_identical(suppressWarnings(a$compute_asymp_confidence_interval()),
-			suppressWarnings(b$compute_asymp_confidence_interval()), info = deparse(f))
-		set.seed(7)
-		bd_a <- suppressWarnings(a$approximate_bootstrap_distribution_beta_hat_T(B = 15, show_progress = FALSE))
+		expect_identical(suppressWarnings(edi_result_strip(a$compute_ci(procedure = edi_wald()))),
+			suppressWarnings(edi_result_strip(b$compute_ci(procedure = edi_wald()))), info = deparse(f))
+		bd_a <- suppressWarnings(resampled_draws(a$compute_se(procedure = edi_bootstrap(B = 15, seed = 7L), control = edi_control(show_progress = FALSE))))
 		# b has the same history except the randomization p (a brand-new object
 		# draws different bootstrap indices from the same seed).
-		set.seed(7)
-		bd_b <- suppressWarnings(b$approximate_bootstrap_distribution_beta_hat_T(B = 15, show_progress = FALSE))
+		bd_b <- suppressWarnings(resampled_draws(b$compute_se(procedure = edi_bootstrap(B = 15, seed = 7L), control = edi_control(show_progress = FALSE))))
 		expect_identical(bd_a, bd_b, info = deparse(f))
 	}
 })

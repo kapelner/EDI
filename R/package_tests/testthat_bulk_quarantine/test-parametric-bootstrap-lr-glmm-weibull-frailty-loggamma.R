@@ -44,14 +44,8 @@ test_that("InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik returns a finite pa
 
 	inf$set_seed(20260917L + case_index)
 	inf$num_cores <- 1L
-	p_boot <- inf$compute_lik_ratio_bootstrap_two_sided_pval(
-		delta = 0,
-		B = 2L,
-		show_progress = FALSE,
-		min_number_usable_samples = 1L,
-		max_attempts_per_replicate = 3L
-	)
-	diagnostics <- inf$get_last_param_bootstrap_diagnostics()
+	p_boot <- inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = 2L, max_attempts_per_replicate = 3L), control = edi_control(show_progress = FALSE, min_number_usable_samples = 1L))
+	diagnostics <- attr(p_boot, "diagnostics")$param_bootstrap
 
 	if (isTRUE(inf$is_nonestimable("estimate"))) {
 		expect_true(is.na(p_boot))

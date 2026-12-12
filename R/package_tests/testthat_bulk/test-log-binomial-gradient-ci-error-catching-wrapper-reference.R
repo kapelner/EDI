@@ -7,7 +7,7 @@ library(EDI)
 # (is_nonestimable() FALSE). Assertions below were updated from get_nonestimable_reason().
 proc_fail <- function(inf, proc) inf$.__enclos_env__$private$cached_values$procedure_failure_reason[[proc]]
 
-# InferenceIncidLogBinomial$compute_gradient_confidence_interval(): the exact same message-filtered error-catching
+# edi_test_removed_method(InferenceIncidLogBinomial, "compute_gradient_confidence_interval")(): the exact same message-filtered error-catching
 # wrapper shape already covered for this class's compute_score_confidence_interval() sibling
 # (test-log-binomial-score-ci-and-binomial-identity-lik-ratio-ci-error-catching-wrapper-reference.R) -- only
 # intercepts a bad 'names' attribute or a replacement-length-mismatch error from
@@ -28,7 +28,7 @@ test_that("a bad 'names' attribute error from _impl is caught and converted to a
 	p <- inf$.__enclos_env__$private
 	unlockBinding("compute_gradient_confidence_interval_impl", p)
 	p$compute_gradient_confidence_interval_impl <- function(alpha) stop("bad 'names' attribute on replacement")
-	ci <- inf$compute_gradient_confidence_interval(0.05)
+	ci <- inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "gradient"))
 	expect_true(all(is.na(ci)))
 	expect_identical(proc_fail(inf, "gradient"), "gradient_confidence_interval_unavailable")
 	expect_false(inf$is_nonestimable())
@@ -39,7 +39,7 @@ test_that("a replacement-length-mismatch error from _impl is caught the same way
 	p <- inf$.__enclos_env__$private
 	unlockBinding("compute_gradient_confidence_interval_impl", p)
 	p$compute_gradient_confidence_interval_impl <- function(alpha) stop("replacement must be the same length as the vector")
-	ci <- inf$compute_gradient_confidence_interval(0.05)
+	ci <- inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "gradient"))
 	expect_true(all(is.na(ci)))
 	expect_identical(proc_fail(inf, "gradient"), "gradient_confidence_interval_unavailable")
 	expect_false(inf$is_nonestimable())
@@ -50,7 +50,7 @@ test_that("an UNRELATED error from _impl propagates instead of being swallowed",
 	p <- inf$.__enclos_env__$private
 	unlockBinding("compute_gradient_confidence_interval_impl", p)
 	p$compute_gradient_confidence_interval_impl <- function(alpha) stop("some unrelated failure")
-	expect_error(inf$compute_gradient_confidence_interval(0.05), "some unrelated failure")
+	expect_error(inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "gradient")), "some unrelated failure")
 })
 
 test_that("a non-error but non-finite/too-short _impl result is also nonestimable (the second fallback)", {
@@ -58,7 +58,7 @@ test_that("a non-error but non-finite/too-short _impl result is also nonestimabl
 	p <- inf$.__enclos_env__$private
 	unlockBinding("compute_gradient_confidence_interval_impl", p)
 	p$compute_gradient_confidence_interval_impl <- function(alpha) c(NA_real_, NA_real_)
-	ci <- inf$compute_gradient_confidence_interval(0.05)
+	ci <- inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "gradient"))
 	expect_true(all(is.na(ci)))
 	expect_identical(proc_fail(inf, "gradient"), "gradient_confidence_interval_unavailable")
 	expect_false(inf$is_nonestimable())
@@ -67,7 +67,7 @@ test_that("a non-error but non-finite/too-short _impl result is also nonestimabl
 	p2 <- inf2$.__enclos_env__$private
 	unlockBinding("compute_gradient_confidence_interval_impl", p2)
 	p2$compute_gradient_confidence_interval_impl <- function(alpha) 0.5              # length 1: too short
-	ci2 <- inf2$compute_gradient_confidence_interval(0.05)
+	ci2 <- inf2$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "gradient"))
 	expect_true(all(is.na(ci2)))
 	expect_identical(proc_fail(inf2, "gradient"), "gradient_confidence_interval_unavailable")
 	expect_false(inf2$is_nonestimable())
@@ -75,7 +75,7 @@ test_that("a non-error but non-finite/too-short _impl result is also nonestimabl
 
 test_that("the ordinary successful path is unaffected", {
 	inf <- fx()
-	ci <- inf$compute_gradient_confidence_interval(0.05)
+	ci <- inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "gradient"))
 	expect_true(all(is.finite(ci)))
 	expect_false(inf$is_nonestimable("any"))
 })

@@ -25,8 +25,8 @@ test_that("use_rcpp = FALSE estimate/CI/p-value match an independent ordinal::cl
 	f <- kk_clmm_rcpp_false_fixture()
 	inf <- InferenceOrdinalKKCLMM$new(f$des, model_formula = ~ 1, use_rcpp = FALSE, verbose = FALSE)
 	est <- suppressWarnings(inf$compute_estimate(estimate_only = FALSE))
-	ci <- suppressWarnings(inf$compute_asymp_confidence_interval())
-	pval <- suppressWarnings(inf$compute_asymp_two_sided_pval())
+	ci <- suppressWarnings(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
+	pval <- suppressWarnings(edi_result_strip(inf$compute_pval(procedure = edi_wald())))
 
 	# The reference clmm fit's Std. Error is non-finite for this fixture (an
 	# already-observed, genuine ordinal::clmm numerical-Hessian limitation),
@@ -58,10 +58,16 @@ test_that("the non-rcpp randomization-inference private path reproduces the same
 	expect_equal(ri_est, direct_est, tolerance = 1e-6)
 })
 
-test_that("compute_asymp_two_sided_pval refuses a nonzero delta with an explicit stop under assertions", {
+test_that("the Wald p-value at a nonzero delta is the shifted-null Wald test", {
+	# v1.1.0-TODO-299: compute_pval(procedure = edi_wald()) is the 1.0.x Wald test (compute_wald_two_sided_pval()),
+	# which takes a shifted null; the 1.0.x compute_asymp_two_sided_pval() "TO-DO" refusal of a nonzero delta has no
+	# verb. A nonzero delta now gives the Wald p-value at that null.
 	f <- kk_clmm_rcpp_false_fixture()
 	inf <- InferenceOrdinalKKCLMM$new(f$des, model_formula = ~ 1, verbose = FALSE)
-	expect_error(inf$compute_asymp_two_sided_pval(delta = 0.5), "TO-DO")
+	est <- inf$compute_estimate()
+	se <- edi_result_strip(inf$compute_se(procedure = edi_wald()))
+	expect_equal(edi_result_strip(inf$compute_pval(delta = 0.5, procedure = edi_wald())), 2 * stats::pnorm(-abs((est - 0.5) / se)),
+		tolerance = 1e-9)
 })
 
 test_that("effectively-constant nonzero bootstrap weights take the fast identical-to-direct-estimate path", {

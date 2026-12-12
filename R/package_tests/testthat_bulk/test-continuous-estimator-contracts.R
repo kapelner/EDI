@@ -18,8 +18,8 @@ test_that("simple average difference matches direct estimates and weighted refit
 	expected = mean(d$y[d$w == 1]) - mean(d$y[d$w == 0])
 	expect_equal(inf$compute_estimate(), expected)
 	expect_equal(inf$compute_estimate(estimate_only = TRUE), expected)
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
-	ci = inf$compute_asymp_confidence_interval()
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
+	ci = inf$compute_ci(procedure = edi_wald())
 	expect_length(ci, 2L)
 	expect_true(all(is.finite(ci)))
 
@@ -39,7 +39,7 @@ test_that("simple Wilcoxon Hodges-Lehmann helper handles weights and empty arms"
 	expect_true(is.na(p$hl_point_estimate(d$y, rep(1, length(d$w)))))
 	expect_true(is.na(p$hl_point_estimate(d$y, d$w, rep(0, length(d$w)))))
 	expect_equal(inf$compute_estimate(), median(pair_diffs))
-	expect_identical(inf$get_supported_testing_types(), "wald")
+	expect_identical(edi_test_removed_method(inf, "get_supported_testing_types")(), "wald")
 	expect_false(inf$supports("bayesian_bootstrap"))
 })
 

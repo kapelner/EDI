@@ -1,7 +1,7 @@
 # Interim class (documentation demoted to plain comments): only consumed via
 # inference_component_source_parts() below; the composed class is documented on the
 # final define_inference_class() assignment.
-#' @inheritSection InferenceContinOLS Blocking designs
+# @inheritSection InferenceContinOLS Blocking designs
 InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 	lock_objects = FALSE,
 	inherit = InferenceAsympLikStdModCache,
@@ -18,7 +18,6 @@ InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 		# @param smart_cold_start_default Whether to use smart cold starts.
 		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "ordinal")
 				assertFormula(model_formula, null.ok = TRUE)
 			}
 			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
@@ -42,29 +41,18 @@ InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 		# @param estimate_only Present for interface parity; this method never
 		#   computes variance components regardless of its value.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
-			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
-			X_fit = private$build_design_matrix()
-			if (!is.null(private$best_Xmm_colnames)) {
-				keep = c("treatment", intersect(private$best_Xmm_colnames, colnames(X_fit)))
-				X_fit = X_fit[, keep, drop = FALSE]
-			}
-			fit = weighted_ordinal_bootstrap_surrogate_fit(X_fit, private$y, row_weights, method = "logistic")
-			if (is.null(fit) || !is.finite(fit$beta_hat)) {
-				private$cached_values$beta_hat_T = NA_real_
-				private$cached_values$s_beta_hat_T = NA_real_
-				private$cached_values$df = NA_real_
-				return(NA_real_)
-			}
-			private$cached_values$beta_hat_T = as.numeric(fit$beta_hat)
-			private$cached_values$s_beta_hat_T = NA_real_
-			private$cached_values$df = NA_real_
-			private$cached_values$full_coefficients = fit$coefficients
-			private$cached_values$summary_table = NULL
-			private$cached_values$beta_hat_T
+			ordinal_surrogate_estimate_with_bootstrap_weights(private, subject_or_block_weights,
+				method = "logistic", colnames_field = "best_Xmm_colnames")
 		}
 	),
 	private = list(
 		supports_likelihood_tests = function(){ TRUE },
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-6): the score randomization hook read by
+		# the shared compute_score_rand_pval(). Null fit: the adjacent-category logit on the w-free covariates (the
+		# kernel's fit polished in C++); r_i = y_i - E[Y_i] on the category codes
+		# (ordinal_null_unit_scores_cpp("adjacent_category")).
+		rand_score_residuals = function() ordinal_rand_score_cached(private, "adjacent_category",
+			function() ordinal_rand_score_adjcat_contratio(private, "adjacent_category")),
 		# The weighted hook below is not estimator-preserving. Keep every public
 		# Bayesian-bootstrap entry point disabled until the native weighted
 		# adjacent-category backend plan is complete.
@@ -175,6 +163,15 @@ InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 					is.finite(mod$ssq_b_j) && mod$ssq_b_j > 0
 				}
 			)
+			# A rejected variance can leave a usable point estimate. A rejected
+			# treatment coefficient cannot seed the model or its likelihood tests.
+			if (isFALSE(attempt$fit_accepted) && !is.null(attempt$fit)) {
+				beta = as.numeric(attempt$fit$b)[1L]
+				if (!is.finite(beta) || abs(beta) > private$max_abs_reasonable_coef) {
+					private$cached_values$generate_mod_nonestimable_reason = "ordinal_adj_cat_logit_coefficient_unusable"
+					attempt["fit"] = list(NULL)
+				}
+			}
 			if (!is.null(attempt$fit)){
 				private$set_fit_warm_start(attempt$fit$params, "params", fisher = attempt$fit$fisher_information)
 				private$best_Xmm_colnames = setdiff(colnames(attempt$X), "treatment")
@@ -332,6 +329,18 @@ InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 #' inf = InferenceOrdinalAdjCatLogitRegr$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here the null fit is the adjacent-category logit model on the covariates
+#' (polished to a stationary point), and \eqn{r_i = y_i - \hat E[Y_i]} on the
+#' category codes.
 #' @eval rd_small_sample_section("InferenceOrdinalAdjCatLogitRegr")
 #' @export
 	InferenceOrdinalAdjCatLogitRegr = define_inference_class(
@@ -346,7 +355,9 @@ InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 			"OrdinalAdjacentCategoryLikelihood"
 		),
 		public = list(
-			compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+		),
+		private = list(
+			compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 		),
 		metadata = list(
 			response_types = "ordinal",
@@ -354,14 +365,15 @@ InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 		),
 		overrides = list(
 			public = c(
-				"compute_rand_two_sided_pval",
-				"compute_asymp_confidence_interval",
-				"compute_asymp_two_sided_pval",
 				"compute_estimate",
-				"compute_estimate_with_bootstrap_weights",
-				"get_supported_testing_types", "set_testing_type"
+				"compute_estimate_with_bootstrap_weights"
 			),
 			private = c(
+				"compute_rand_two_sided_pval_private",
+				"compute_asymp_confidence_interval_private",
+				"compute_asymp_two_sided_pval_private",
+				"get_supported_testing_types_private",
+				"check_testing_type_private",
 				"supports_bayesian_bootstrap",
 				"resolve_jackknife_unit",
 				"jackknife_block_size_gt_one_unsupported",
@@ -393,14 +405,43 @@ InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 	)
 
 
-#' @R6method InferenceOrdinalAdjCatLogitRegr$approximate_randomization_distribution_beta_hat_T
-#' @template rand-approx-distribution-beta-hat-t
-NULL
-
 #' @R6method InferenceOrdinalAdjCatLogitRegr$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
 NULL
 
-#' @R6method InferenceOrdinalAdjCatLogitRegr$compute_rand_two_sided_pval
-#' @template rand-compute-rand-two-sided-pval-params
+#' @R6method InferenceOrdinalAdjCatLogitRegr$compute_estimate_with_bootstrap_weights
+#' @description Recomputes the adjacent-category-logit treatment estimate under
+#'   subject/block resampling weights, used by the nonparametric- and
+#'   Bayesian-bootstrap machinery; see
+#'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
+#'   Rather than refitting the full adjacent-category model with weights, this uses
+#'   a cheaper weighted ordinal-logistic surrogate fit
+#'   (\code{weighted_ordinal_bootstrap_surrogate_fit(..., method = "logistic")}) on
+#'   the design columns kept by a prior full fit, when available. No standard
+#'   error is computed (the standard error and degrees of freedom are always
+#'   \code{NA}); if the surrogate fit fails the estimate is \code{NA}.
+#' @param subject_or_block_weights Numeric vector of resampling weights, one per
+#'   subject or resampling block.
+#' @param estimate_only Accepted for interface compatibility; no standard error is
+#'   computed.
+#' @return The weighted treatment coefficient, or \code{NA_real_} on failure.
+NULL
+
+# DECISION-v1.1.0-TODO-272h: this class's constructor comes from a component or abstract
+# parent documented on another page, so its arguments are documented here too.
+#' @R6method InferenceOrdinalAdjCatLogitRegr$initialize
+#' @description Initialize an adjacent-category-logit inference object for a completed design with an
+#'   ordinal, uncensored response. Does not fit the model; the fit is deferred to the first
+#'   call that needs it (for example \code{compute_estimate()}).
+#' @param des_obj A completed \code{Design} object with an ordinal, uncensored response.
+#' @param verbose Whether to print progress messages. Default \code{FALSE}.
+#' @param harden Whether to apply robustness measures (default \code{TRUE}): QR-based rank reduction of
+#'   the design matrix, correlation-threshold column dropping and fallback fits; see
+#'   \code{\link[EDI:Inference]{Inference}}.
+#' @param model_formula Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+#'   the design object is used and its pre-computed design matrix is reused. If a formula
+#'   is provided, a new design matrix is constructed from the design's imputed covariates.
+#' @param smart_cold_start_default Whether to use smart cold start values by default for the model fit. \code{NULL}
+#'   (default) consults the global cold-start dispatch policy.
+#' @return A new \code{InferenceOrdinalAdjCatLogitRegr} object.
 NULL

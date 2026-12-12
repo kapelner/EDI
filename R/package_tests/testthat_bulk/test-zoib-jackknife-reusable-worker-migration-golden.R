@@ -1,6 +1,9 @@
 library(testthat)
 library(EDI)
 
+# v1.1.0-TODO-299 Phase 4: the compute_jackknife_*() methods compared here were removed from the public API; this
+# migration oracle compares their private implementations through edi_test_removed_method().
+
 test_that("ZOIB reusable jackknife preserves the finite public legacy result", {
 	# Not the tuning fixture (edi_tuning_synthetic_experiment("proportion")): its
 	# response is almost a deterministic function of the treatment (cor 0.9), so
@@ -47,8 +50,8 @@ test_that("ZOIB reusable jackknife preserves the finite public legacy result", {
 		"compute_jackknife_wald_two_sided_pval"
 	)
 	for (method in methods) {
-		new_value <- reusable[[method]]()
-		legacy_value <- legacy[[method]]()
+		new_value <- edi_test_removed_method(reusable, method)()
+		legacy_value <- edi_test_removed_method(legacy, method)()
 		expect_length(new_value, 1L)
 		expect_true(is.finite(new_value), info = method)
 		expect_identical(new_value, legacy_value, info = method)
@@ -68,7 +71,7 @@ test_that("ZOIB reusable worker keeps distinct component matrices aligned across
 	design$assign_w_to_all_subjects()
 	w <- as.numeric(design$get_w())
 	# The noise keeps beta_x an ordinary covariate: without it logit(y) is an
-	# exact linear function of w and beta_x, and the v1.0.6-TODO-158
+	# exact linear function of w and beta_x, and the v1.0.6-TODO-108
 	# perfect-predictor check drops beta_x in the constructor.
 	y <- plogis(-0.3 + 0.55 * w + 0.25 * beta_x + rnorm(n, sd = 0.3))
 	y[seq.int(2L, n, by = 7L)] <- 0
@@ -101,8 +104,8 @@ test_that("ZOIB reusable worker keeps distinct component matrices aligned across
 		"compute_jackknife_std_error",
 		"compute_jackknife_wald_two_sided_pval"
 	)) {
-		new_value <- zoib[[method]]()
-		legacy_value <- legacy[[method]]()
+		new_value <- edi_test_removed_method(zoib, method)()
+		legacy_value <- edi_test_removed_method(legacy, method)()
 		expect_identical(new_value, legacy_value, info = method)
 	}
 	p <- zoib$.__enclos_env__$private
@@ -197,27 +200,29 @@ test_that("ZOIB jackknife extreme-summary NA decision is identical for equal fin
 		reusable = zoib_generator$new(design, verbose = FALSE),
 		legacy = LegacyZOIB$new(design, verbose = FALSE)
 	)
-	# >= 5 replicates so the v1.0.6-TODO-135 minimum-deletion-units guard (EDI_JACKKNIFE_MIN_DELETION_UNITS) does not fire first.
+	# >= 5 replicates so the v1.0.6-TODO-89 minimum-deletion-units guard (EDI_JACKKNIFE_MIN_DELETION_UNITS) does not fire first.
 	jack <- rep(0.25, 5L)
 	for (route in names(instances)) {
 		inf <- instances[[route]]
-		unlockBinding("compute_estimate", inf)
-		inf$compute_estimate <- function(estimate_only = FALSE) 0.2
+		# v1.1.0-TODO-299: stub the private raw estimate (what the jackknife reads); a stub of the public
+		# compute_estimate() would also replace the verb compute_estimate(estimate_type = "jackknife_bc").
 		priv <- inf$.__enclos_env__$private
+		unlockBinding("compute_raw_estimate", priv)
+		priv$compute_raw_estimate <- function(estimate_only = FALSE) 0.2
 		unlockBinding("approximate_jackknife_distribution_beta_hat_T_private", priv)
 		priv$approximate_jackknife_distribution_beta_hat_T_private <- function(unit = "auto") jack
 	}
 
 	# The NA estimate is announced by one edi_procedure_na_warning per route
-	# (v1.0.6-TODO-212 (2): it used to leak out of the test); expect exactly those.
+	# (v1.0.6-TODO-153 (2): it used to leak out of the test); expect exactly those.
 	na_warnings <- list()
 	results <- withCallingHandlers(
 		lapply(instances, function(inf) {
-			list(
-				summary = inf$.__enclos_env__$private$compute_jackknife_summary(unit = "auto"),
-				estimate = inf$compute_jackknife_estimate(),
-				reason = inf$.__enclos_env__$private$cached_values$procedure_failure_reason$jackknife
-			)
+			summary <- inf$.__enclos_env__$private$compute_jackknife_summary(unit = "auto")
+			est <- inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())
+			# the verbs run on a work object: the failure reason travels on the result
+			list(summary = summary, estimate = as.numeric(est),
+				reason = attr(est, "diagnostics")$procedure_failure_reason$jackknife)
 		}),
 		edi_procedure_na_warning = function(cnd) {
 			na_warnings[[length(na_warnings) + 1L]] <<- cnd
@@ -226,7 +231,7 @@ test_that("ZOIB jackknife extreme-summary NA decision is identical for equal fin
 	)
 	expect_length(na_warnings, length(instances))
 	for (cnd in na_warnings) {
-		expect_match(conditionMessage(cnd), "compute_jackknife_estimate() returned NA (reason: jackknife_extreme_summary)", fixed = TRUE)
+		expect_match(conditionMessage(cnd), 'compute_estimate(procedure = edi_jackknife()) returned NA (reason: jackknife_extreme_summary)', fixed = TRUE)  # v1.1.0-TODO-299: messages name the verb call
 	}
 	expect_true(all(is.finite(jack)))
 	expect_identical(instances$reusable$.__enclos_env__$private$supports_reusable_bootstrap_worker(), TRUE)
@@ -243,9 +248,9 @@ test_that("ZOIB jackknife extreme-summary NA decision is identical for equal fin
 test_that("ZOIB exact diagnosed tuning seed preserves finite jackknife draws across routes", {
 	# The tuning fixture's proportion response was noise-free (y = plogis(linpred)),
 	# so logit(y) was an exact linear function of w, x and z: since
-	# v1.0.6-TODO-158 both routes dropped x and z (v1.0.6-TODO-190 asserted that
+	# v1.0.6-TODO-108 both routes dropped x and z (v1.0.6-TODO-136 asserted that
 	# drop here). The fixture now adds a little logit-scale noise
-	# (v1.0.6-TODO-204), so both routes keep x and z and must raise no
+	# (v1.0.6-TODO-145), so both routes keep x and z and must raise no
 	# edi_perfect_predictor_warning, and the summaries are finite. Compare the
 	# leave-one-out values too, so a summary-only equality cannot hide a
 	# migration difference. The NA-producing extreme-summary guard is covered by
@@ -300,7 +305,7 @@ test_that("ZOIB exact diagnosed tuning seed preserves finite jackknife draws acr
 		"compute_jackknife_std_error",
 		"compute_jackknife_wald_two_sided_pval"
 	)) {
-		expect_identical(instances$reusable[[method]](), instances$legacy[[method]](), info = method)
+		expect_identical(edi_test_removed_method(instances$reusable, method)(), edi_test_removed_method(instances$legacy, method)(), info = method)
 	}
 })
 
@@ -312,7 +317,7 @@ test_that("ZOIB reusable jackknife skips futile full-matrix refits after a faile
 	# make no more native calls than the forced-legacy route while returning
 	# bit-identical draws. Call COUNTS are the metric (wall clock is host-noisy).
 	ns <- asNamespace("EDI")
-	# The diagnosed failures need the pre-v1.0.6-TODO-204 tuning fixture: its
+	# The diagnosed failures need the pre-v1.0.6-TODO-145 tuning fixture: its
 	# noise-free proportion response (logit(y) exactly linear in w, x and z) is
 	# what makes 8 direct fits fail. The shared fixture now adds noise, so this
 	# test rebuilds the old recipe locally (same seed, same assignment draws).
@@ -334,7 +339,7 @@ test_that("ZOIB reusable jackknife skips futile full-matrix refits after a faile
 		private = list(supports_reusable_bootstrap_worker = function() FALSE)
 	)
 	# The 8 failed fits come from x and z being exact predictors of logit(y)
-	# on this noise-free design. Since v1.0.6-TODO-158 the constructor drops
+	# on this noise-free design. Since v1.0.6-TODO-108 the constructor drops
 	# them, which removes the failures, so this test stubs the detector to
 	# keep the diagnosed covariates and still reach the fallback it guards.
 	orig_detect <- get("edi_find_perfect_predictors", envir = ns)

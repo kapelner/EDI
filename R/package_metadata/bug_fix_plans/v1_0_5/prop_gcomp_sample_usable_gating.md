@@ -307,6 +307,10 @@ slow paths, each eligible context should attempt at most the three labels
 listed above, i.e. at most 43,200 result rows. These are source-derived upper
 bounds before runtime instantiation/capability and per-call status gates, not
 a substitute for the actual post-fix attempt manifest.
+Superseded 2026-10-22 (v1.0.5-TODO-13 target correction in
+`release_v1_0_5.md`): rand-CI rows are now refused (v1.0.5-TODO-119), so the
+target is the two rand p-value calls only, 28,800 keys; prune the stale
+rand-CI rows.
 
 Partition the full run into 90 independent selectors (`dataset × beta_T ×
 design`); each full chunk covers 40 replicates × 4 formula combinations = 160
@@ -796,7 +800,9 @@ CSV was read for values, changed, or merged.
 
 **Current retained-pilot inventory, 2026-10-21 (read-only):** the
 `/tmp/edi-todo13-*` inventory contains 29 result CSVs (3,120 rows; 1,740
-unique IDs) against the source-derived 43,200-key roster. All observed IDs
+unique IDs) against the source-derived 43,200-key roster (superseded
+2026-10-22: the target is now 28,800 keys, see the note after the candidate
+envelope above). All observed IDs
 are in-roster, leaving 41,460 absent; all rows have `status=ok`, and the 372
 repeated-key groups have no conflicting result/status/error/coverage payloads.
 Twenty-eight CSVs have byte-count/SHA-256-verified receipts (12 schema v1,

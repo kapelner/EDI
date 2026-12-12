@@ -1,13 +1,14 @@
+# The registry is the source of truth for structural metadata used by the future
+# shallow design hierarchy (see \code{fix_design_hierarchy.md}). It is intentionally
+# separated from R6 generator environments so metadata can be validated without
+# instantiating design classes. \code{direct_components} is populated from the
+# unexpanded component list \code{define_design_class()} stashes on each generator it
+# builds (\code{design_class_factory.R}); a generator built with plain
+# \code{R6::R6Class()} instead (not yet migrated) has no such attribute and reads
+# as \code{character()}.
+#
 #' Design Class Metadata Registry
 #'
-#' The registry is the source of truth for structural metadata used by the future
-#' shallow design hierarchy (see \code{fix_design_hierarchy.md}). It is intentionally
-#' separated from R6 generator environments so metadata can be validated without
-#' instantiating design classes. \code{direct_components} is populated from the
-#' unexpanded component list \code{define_design_class()} stashes on each generator it
-#' builds (\code{design_class_factory.R}); a generator built with plain
-#' \code{R6::R6Class()} instead (not yet migrated) has no such attribute and reads
-#' as \code{character()}.
 #'
 #' @keywords internal
 #' @noRd

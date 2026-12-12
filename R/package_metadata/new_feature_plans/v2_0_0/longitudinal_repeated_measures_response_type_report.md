@@ -446,7 +446,8 @@ So the pragmatic recommendation is:
 Added 2026-08-14, derived from this report's own recommendation sections
 (restated for the completed shallow-hierarchy/component architecture).
 
-- [ ] TODO-1: **Make a decision about whether to implement this at all — ask the user.** Do not start the items below until that decision is recorded here.
+- [x] TODO-1: **Make a decision about whether to implement this at all — ask the user.** Do not start the items below until that decision is recorded here.
+  - Decided 2026-11-27 (owner): go: implement the longitudinal / repeated-measures response type (substrate for cluster-robust GLMM / GEE and the multi-period designs); see [DECISION-v2.0.0-TODO-1b](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v2.0.0-TODO-1b).
 - [ ] TODO-2: Stage 1 — extract a response-type-agnostic clustered-fit core from the `KKGEE` component's fit code (`inference_mixin_kk_gee_shared.R`).
 - [ ] TODO-3: Stage 2 — add a ragged/long-format response container to `Design` (this contradicts the one-row-per-subject storage every current path assumes — the report's "hard" verdict lives here).
 - [ ] TODO-4: Stage 3 — add `InferenceLongitudinalGEE` via `define_inference_class()` (components: `Wald` + the extracted clustered core; register response-type metadata).

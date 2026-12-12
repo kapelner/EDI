@@ -5,9 +5,9 @@
 #' (\code{InferenceAsympLik}) -- not a reusable mixin. Provides
 #' information-source selection and treatment-coefficient standard errors for
 #' likelihood-backed inference. The information preference
-#' (\code{set_information_preference()}) drives the score (Rao) test and score
+#' (the \code{information} argument of \code{edi_asymp()}) drives the score (Rao) test and score
 #' CI only; Wald standard errors always use the observed information
-#' (v1.0.6-TODO-215, owner decision 2026-11-19, Efron and Hinkley 1978). Requires code{get_likelihood_test_spec()} and
+#' (owner decision 2026-11-19, Efron and Hinkley 1978). Requires code{get_likelihood_test_spec()} and
 #' code{get_default_information_source()} private methods, as well as
 #' code{information_preference} and code{information_source_used} private
 #' fields, all provided by the host class.
@@ -21,9 +21,9 @@ InferenceExtInformationMatrix = list(
 	public = list(),
 	private = list(
 		# `preference`: NULL (default) resolves the configured information
-		# preference (private$information_preference, "auto" -> the class
+		# preference (edi_call_information_preference(private), "auto" -> the class
 		# default). The Wald SE path passes "observed" explicitly
-		# (v1.0.6-TODO-215).
+		# (v1.0.6-TODO-156).
 		get_information_matrix = function(spec = NULL, fit = NULL, preference = NULL){
 			if (is.null(spec)) {
 				spec = private$get_likelihood_test_spec()
@@ -38,10 +38,10 @@ InferenceExtInformationMatrix = list(
 				tryCatch({
 					if (!is.null(spec$fisher_information)) {
 						spec$fisher_information(fit)
-					} else if (!is.null(fit$fisher_information)) {
-						fit$fisher_information
-					} else if (identical(fit$information_type %||% "", "fisher") && !is.null(fit$information)) {
-						fit$information
+					} else if (!is.null(fit[["fisher_information"]])) {
+						fit[["fisher_information"]]
+					} else if (identical(fit[["information_type"]] %||% "", "fisher") && !is.null(fit[["information"]])) {
+						fit[["information"]]
 					} else {
 						NULL
 					}
@@ -52,10 +52,10 @@ InferenceExtInformationMatrix = list(
 				tryCatch({
 					if (!is.null(spec$observed_information)) {
 						spec$observed_information(fit)
-					} else if (!is.null(fit$observed_information)) {
-						fit$observed_information
-					} else if (identical(fit$information_type %||% "", "observed") && !is.null(fit$information)) {
-						fit$information
+					} else if (!is.null(fit[["observed_information"]])) {
+						fit[["observed_information"]]
+					} else if (identical(fit[["information_type"]] %||% "", "observed") && !is.null(fit[["information"]])) {
+						fit[["information"]]
 					} else {
 						NULL
 					}
@@ -67,12 +67,12 @@ InferenceExtInformationMatrix = list(
 					if (!is.null(spec$information)) {
 						spec$information(fit)
 					} else {
-						fit$information
+						fit[["information"]]
 					}
 				}, error = function(e) NULL)
 			}
 
-			if (is.null(preference)) preference = private$information_preference
+			if (is.null(preference)) preference = edi_call_information_preference(private)
 			if (identical(preference, "auto")) {
 				preference = private$get_default_information_source()
 			}
@@ -135,9 +135,9 @@ InferenceExtInformationMatrix = list(
 		},
 
 		# Wald standard error of coefficient j from an information matrix at the
-		# MLE. v1.0.6-TODO-215 (owner decision 2026-11-19): Wald SEs always use
+		# MLE. v1.0.6-TODO-156 (owner decision 2026-11-19): Wald SEs always use
 		# the OBSERVED information (the negative Hessian of the log-likelihood at
-		# the MLE; Efron and Hinkley 1978), whatever set_information_preference()
+		# the MLE; Efron and Hinkley 1978), whatever the information argument
 		# says -- the preference applies to score tests and score CIs only. A
 		# class that exposes no observed information (only Fisher or a legacy
 		# matrix) falls back to what the configured preference resolves to, as

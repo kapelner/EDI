@@ -50,12 +50,12 @@ InferenceMixinKKPassThroughCompound = list(
 				if (is.null(keep)) return(list(X = X, j_treat = j_treat))
 				return(list(X = X[, keep, drop = FALSE], j_treat = which(keep == j_treat)))
 			}
-			qr_X = qr(X)
+			# v1.0.7-TODO-251: shared kernel; column 1 (intercept, or the treatment
+			# effect on pair differences) and the treatment are required.
+			reduced = edi_reduce_preserve_cols(X, unique(c(1L, j_treat)), treatment_col = j_treat, self = self, private = private)
 			keep = NULL
-			if (qr_X$rank < ncol(X)){
-				keep = qr_X$pivot[seq_len(qr_X$rank)]
-				if (!(j_treat %in% keep)) keep[qr_X$rank] = j_treat
-				keep = sort(unique(keep))
+			if (isTRUE(reduced$rank_deficient)){
+				keep = sort(unique(c(reduced$keep, j_treat)))
 			}
 			private$cached_values[[cache_key]] = list(ncol_in = ncol(X), keep = keep)
 			if (is.null(keep)) list(X = X, j_treat = j_treat) else list(X = X[, keep, drop = FALSE], j_treat = which(keep == j_treat))

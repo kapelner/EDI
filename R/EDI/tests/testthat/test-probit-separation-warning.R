@@ -1,8 +1,8 @@
-# v1.0.6-TODO-119: InferenceIncidProbitRegr warns when fitted probabilities
+# v1.0.6-TODO-73: InferenceIncidProbitRegr warns when fitted probabilities
 # Phi(X b) are numerically 0 or 1 ((quasi-)complete separation), once per
 # object, never from resampling inner loops, and without changing any estimate.
 # Same classed warning (edi_logistic_separation_warning, link = "probit") as the
-# logistic classes of v1.0.6-TODO-109 (see test-logistic-separation-warning.R).
+# logistic classes of v1.0.6-TODO-63 (see test-logistic-separation-warning.R).
 context("probit separation warning")
 
 fx_sep_probit = function(separated = TRUE, seed = 1){
@@ -52,8 +52,8 @@ test_that("InferenceIncidProbitRegr warns once under quasi-complete separation, 
 	expect_identical(w$n, 40L)
 	expect_identical(w$link, "probit")
 	# later calls on the same object stay silent
-	expect_no_warning(inf$compute_asymp_two_sided_pval(), message = "fitted probabilities")
-	expect_no_warning(inf$compute_asymp_confidence_interval(), message = "fitted probabilities")
+	expect_no_warning(inf$compute_pval(procedure = edi_wald()), message = "fitted probabilities")
+	expect_no_warning(inf$compute_ci(procedure = edi_wald()), message = "fitted probabilities")
 	# no numeric change: same estimate with the warning suppressed on a fresh object
 	inf2 = InferenceIncidProbitRegr$new(des, verbose = FALSE)
 	est2 = suppressWarnings(inf2$compute_estimate(), classes = "edi_logistic_separation_warning")
@@ -61,15 +61,15 @@ test_that("InferenceIncidProbitRegr warns once under quasi-complete separation, 
 	expect_equal(est, as.numeric(inf2$.__enclos_env__$private$cached_mod$b[2L]))
 	# the warning fires on the asymptotic p-value path too (fresh object)
 	inf3 = InferenceIncidProbitRegr$new(des, verbose = FALSE)
-	expect_identical(count_probit_sep_warnings(inf3$compute_asymp_two_sided_pval())$n_warn, 1L)
+	expect_identical(count_probit_sep_warnings(edi_result_strip(inf3$compute_pval(procedure = edi_wald())))$n_warn, 1L)
 })
 
 test_that("InferenceIncidProbitRegr is silent on non-separated data", {
 	inf = InferenceIncidProbitRegr$new(fx_sep_probit(FALSE, seed = 3), verbose = FALSE)
 	res = count_probit_sep_warnings({
 		inf$compute_estimate()
-		inf$compute_asymp_two_sided_pval()
-		inf$compute_asymp_confidence_interval()
+		inf$compute_pval(procedure = edi_wald())
+		edi_result_strip(inf$compute_ci(procedure = edi_wald()))
 	})
 	expect_identical(res$n_warn, 0L)
 })
@@ -78,17 +78,17 @@ test_that("probit resampling on a separated fit warns at most once per user-faci
 	des = fx_sep_probit(TRUE)
 	inf = InferenceIncidProbitRegr$new(des, verbose = FALSE)
 	inf$num_cores = 1L
-	res = count_probit_sep_warnings(inf$compute_bootstrap_confidence_interval(B = 51, type = "percentile", show_progress = FALSE))
+	res = count_probit_sep_warnings(edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 51, type = "percentile"), control = edi_control(show_progress = FALSE))))
 	expect_lte(res$n_warn, 1L)
 	inf_j = InferenceIncidProbitRegr$new(des, verbose = FALSE)
-	res_j = count_probit_sep_warnings(inf_j$compute_jackknife_wald_confidence_interval())
+	res_j = count_probit_sep_warnings(edi_result_strip(inf_j$compute_ci(procedure = edi_wald(se = edi_jackknife()))))
 	expect_lte(res_j$n_warn, 1L)
 	inf_bb = InferenceIncidProbitRegr$new(des, verbose = FALSE)
 	inf_bb$num_cores = 1L
-	res_bb = count_probit_sep_warnings(inf_bb$compute_bayesian_bootstrap_confidence_interval(B = 51, show_progress = FALSE))
+	res_bb = count_probit_sep_warnings(edi_result_strip(inf_bb$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 51), control = edi_control(show_progress = FALSE))))
 	expect_lte(res_bb$n_warn, 1L)
 	inf_r = InferenceIncidProbitRegr$new(des, verbose = FALSE)
 	inf_r$num_cores = 1L
-	res_r = count_probit_sep_warnings(inf_r$compute_rand_two_sided_pval(r = 51, show_progress = FALSE))
+	res_r = count_probit_sep_warnings(edi_result_strip(inf_r$compute_pval(procedure = edi_randomization(r = 51), control = edi_control(show_progress = FALSE))))
 	expect_lte(res_r$n_warn, 1L)
 })

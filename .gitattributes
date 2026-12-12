@@ -1,0 +1,2 @@
+# Vendored third-party code: keep it out of GitHub's language statistics.
+cpp_tests/third_party/** linguist-vendored

@@ -23,9 +23,9 @@ test_that("smoothed CI: fast-kernel result matches the forced-slow-fallback resu
 	slow_inf = SlowInferenceAllSimpleWilcox$new(des)
 
 	set.seed(99)
-	fast_ci = fast_inf$compute_rand_bootstrap_confidence_interval(B = 51, type = "smoothed", show_progress = FALSE)
+	fast_ci = fast_inf$compute_ci(procedure = edi_rand_bootstrap(B = 51, type = "smoothed"), control = edi_control(show_progress = FALSE))
 	set.seed(99)
-	slow_ci = slow_inf$compute_rand_bootstrap_confidence_interval(B = 51, type = "smoothed", show_progress = FALSE)
+	slow_ci = slow_inf$compute_ci(procedure = edi_rand_bootstrap(B = 51, type = "smoothed"), control = edi_control(show_progress = FALSE))
 
 	expect_equal(as.numeric(fast_ci), as.numeric(slow_ci), tolerance = 1e-6)
 })
@@ -64,11 +64,15 @@ test_that("smoothed CI: fast kernel is dramatically faster than the forced-slow 
 			system.time(fn())[["elapsed"]]
 		}, numeric(1)))
 	}
+	# v1.1.0-TODO-299: the verbs memoize results per object; cache_limit = 0 keeps every timed call a real
+	# computation (a memo hit would time the cache, not the kernel). Explicit seed: same draws on both paths.
+	ctl = edi_control(show_progress = FALSE, cache_limit = 0L)
+	brt = edi_rand_bootstrap(B = 51, type = "smoothed", seed = 99L)
 	t_fast = time_best_of_3(function()
-		fast_ci <<- fast_inf$compute_rand_bootstrap_confidence_interval(B = 51, type = "smoothed", show_progress = FALSE)
+		fast_ci <<- fast_inf$compute_ci(procedure = brt, control = ctl)
 	)
 	t_slow = time_best_of_3(function()
-		slow_ci <<- slow_inf$compute_rand_bootstrap_confidence_interval(B = 51, type = "smoothed", show_progress = FALSE)
+		slow_ci <<- slow_inf$compute_ci(procedure = brt, control = ctl)
 	)
 
 	expect_equal(as.numeric(fast_ci), as.numeric(slow_ci), tolerance = 1e-6)

@@ -327,6 +327,36 @@ Ticked in owning plans; this list is the index.
   hybrid start for ZINB/ZIP, TODO-6/ZOIB deferred until TODO-2/3 validate
   the pattern; composes with TODO-20's multistart as one more
   deterministic start).
+  - EM candidate classes (2026-11-26, owner request: list every class EM can help). EM pays off where the likelihood
+    is a mixture or integrates over a latent variable, so each iteration is a closed-form E-step plus a weighted fit of
+    a model EDI already has; it ascends monotonically and stays inside the parameter space, which makes it a robust
+    start (never the final optimizer: Newton / L-BFGS still polishes, as in the plan). Each class's EM start must be
+    computed the same way for the observed fit and every randomization redraw, so it keeps the test exact. All of
+    these are `likelihood_concave = FALSE` in the registry.
+    - Zero / one inflation (mixture weights are the latent indicator; Lambert 1992): `InferenceCountZeroInflatedPoisson`,
+      `InferenceCountZeroInflatedNegBin`, `InferencePropZeroOneInflatedBetaRegr` (already the plan's scope; ZOIB is its
+      TODO-6). The ZINB randomization redraws stop at local maxima at n = 50 `~.` (v1.0.7-TODO-105, v1.0.6-TODO-163).
+    - Random effects integrated by Gauss-Hermite quadrature (EM over the quadrature nodes: posterior node weights in the
+      E-step, a weighted GLM fit in the M-step; Hinde 1982, Anderson & Aitkin 1985): `InferenceCountKKGLMM`
+      (`fast_poisson_glmm.cpp`), `InferenceOrdinalKKGLMM` (`fast_ordinal_glmm.cpp`), `InferenceOrdinalKKCLMM`,
+      `InferenceOrdinalKKCLMMCauchit`, `InferenceOrdinalKKCLMMCloglog`, `InferenceOrdinalKKCLMMProbit`
+      (`fast_ordinal_clmm.cpp`; the sigma-collapse false convergence of `bug_fix_plans/v1_0_5/clmm_sigma_collapse_false_convergence.md`
+      and the slow n = 1000 refits of v1.1.0-TODO-265..268 are the cases to test), `InferenceCountKKHurdlePoissonOneLik`
+      and `InferenceCountKKHurdlePoissonIVWC` (`fast_hurdle_poisson_glmm.cpp`), `InferencePropKKGLMM`
+      (`fast_clogit_plus_glmm.cpp`), `InferenceSurvivalGLMMWeibullFrailtyNormalOneLik` and its IVWC
+      (`fast_weibull_frailty.cpp`).
+    - Gaussian random intercept: `InferenceContinKKGLMM` (`fast_gaussian_lmm.cpp`). The E-step is closed form (groups
+      of size 1 or 2), the classic variance-component EM (Dempster, Rubin & Tsutakawa 1981; Laird & Ware 1982).
+    - Gamma frailty: `InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik` and its IVWC (`fast_clayton_weibull_aft_optim_cpp`).
+      The frailty posterior is gamma, so the E-step is closed form (Klein 1992; Nielsen et al. 1992).
+    - Considered and left out: `InferenceCountHurdlePoisson` (concave, the two parts separate);
+      `InferenceCountHurdleNegBin` and `InferenceCountNegBin` (no mixture weight to estimate; EM over the gamma latent
+      would not help the dispersion-boundary failure, which `bug_fix_plans/v1_1_0/negbin_dispersion_convergence.md`
+      handles); `InferenceIncidKKCondLogitGLMMOneLik` / `IVWC` (they now fit a stacked logit with no random effect);
+      the GEE classes (estimating equations, no likelihood); and the Turnbull-based interval-censored statistics, which
+      already use an EM (`interval::icfit()`; the 2026-11-19 research triage suggests icenReg's EMICM, see v1.1.0).
+    - The plan file covers the zero-inflation families only; its "Other EM candidates" section lists these, each to be
+      scoped as its own TODO after TODO-5's A/B report shows the ZIP / ZINB pattern pays off.
   - See also (research triage, 2026-11-19): Keep conservative CRN bisection (Glazer-Stark); narrow or downgrade Robbins-Monro plan (`monte-carlo-test-inversion-ci#43925959437.3`).
   - Benchmark case (2026-11-23, coordinator, owner request): `InferenceOrdinalKKCLMM`'s randomization test refits a CLMM on every redraw, about 870 s per p-value at n = 1000 (13.5 s at n = 50, 55 s at n = 200) in calibration campaign 2026-11-15-e36c7710, so its randomization CI (a bisection with a full redraw set per step) multiplies that cost by every step. That is the refit-heavy, non-affine statistic the 2026-11-19 research triage proposes keeping in this plan's scope: add it (and `InferenceOrdinalKKCLMMCauchit`, about 500 s per p-value at n = 1000) to the A/B corpus, comparing Robbins-Monro against the conservative common-random-number bisection. The p-value cost itself is tracked in v1.1.0-TODO-265..268.
 
@@ -808,6 +838,29 @@ Ticked in owning plans; this list is the index.
     real campaign.
   - **Done when:** one full campaign has completed and published from `main`'s workflow, the README links are in,
     and `calibration_gates.md` describes the study.
+  - **Status 2026-12-01 (agent): two of the three Done-when parts are met; the first complete campaign is still
+    running.**
+    - Met: the README badge and Highlights link (`README.md` lines 6 and 79) point to the workflow and the
+      `calibration-results` branch.
+    - Met: `new_feature_plans/v1_0_5/calibration_gates.md` describes the study ("Published monthly study").
+    - Met: the debug campaign `2026-11-09-f56e6e97` is gone from the branch.
+    - Not met: the first full campaign. `2026-11-15-e36c7710` (wave 61, 2026-11-30) is at 97% of replicates, 20,864
+      of 21,226 cells complete, `status.txt` = `running`. The three earlier campaigns are marked abandoned. The monthly
+      schedule (18th, 23:07 UTC) first fires 2026-12-18.
+    - This batch added, for campaigns pinned after it is committed:
+      - the per-replicate RMST truth (v1.0.7-TODO-215);
+      - the measured-values export for shipping (v1.0.7-TODO-16; it refuses a campaign that is not complete);
+      - evidence for the early-stopping decision (v1.0.7-TODO-14);
+      - a step-1 real-data null measurement (v1.1.0-TODO-271).
+    - Tick once `e36c7710` publishes as `complete`. No workflow was dispatched or touched.
+  - **Status 2026-12-01 (agent): the first complete campaign finished.** `2026-11-15-e36c7710` published as
+    `complete` at 2026-12-01 05:39 UTC (analyze job of run 46571658297, wave 63): 19,800,436 of 19,802,000 replicates,
+    21,219 of 21,226 cells complete, 7 abandoned (the null units of `InferenceOrdinalKKCLMMCloglog` / `...Probit`
+    that hit the slow-unit cap). Gate: 3,874 tests flagged, 3,479 confirmed failing, 395 cleared; **2,748 failing
+    cells** with the acceptance list pinned to `e36c7710` (empty there), 2,059 with the current list. Triage of every
+    failing cell (2026-12-01/02, agent): covered by an open TODO, fixed since the pin, CMH-contaminated
+    (v1.0.6-TODO-8), or new v1.0.7-TODO-218 / -219 and v1.1.0-TODO-295. Not ticked: whether "published from
+    `main`'s workflow" is met is for the owner to confirm.
 
 ## Standing constraints
 
@@ -1484,3 +1537,361 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
     complete-randomization support; `enumeration = FALSE` disables). Size after the change: seeded designs with no inference seed, InferenceAllSimpleAverageDiff, n = 20, r = 201, 5,000 datasets each, rejection rate at alpha = 0.01 / 0.05: iBCRD 0.0098 / 0.0500, Bernoulli 0.0092 / 0.0524 (before: iBCRD 0.0000 / 0.0417 on 3,000). Full enumeration (iBCRD n = 10, N = 252, 5,000 datasets): one copy dropped 0.0048 / 0.0448 (exact b/N; min p 2/252 = 0.0079), not dropped (enumeration = FALSE) 0.0000 / 0.0350 (min p 0.0158).
     Test: `test-rand-realized-allocation-not-a-reference-draw.R`; `test-rand-pval-tie-tolerance.R` is back to the exact
     enumeration values.
+
+- [ ] TODO-264 (added 2026-11-30, agent, owner request; row 1 of the 2026-11-30 C++ speedup ranking in
+  `../new_feature_plans/v4_0_0/migrate_EDI_into_shared_cpp_backend.md` § "Measured speedup ranking"): **Route
+  studentized / bootstrap-t replicates through the reusable bootstrap worker (R only)**
+  - Problem: `approximate_bootstrap_statistics_beta_hat_T(require_se = TRUE)`
+    (`R/EDI/R/inference_all_abstract_non_param_boot.R` ~L2453) clones a Design and an Inference for every replicate
+    (`duplicate()` / `copy_slice`), which is about 94% of its time: 13–14 ms per replicate vs 0.7–1.9 ms on the
+    percentile path that uses `compute_reusable_bootstrap_worker_distribution()` (~L1983). Logistic: 2.6 s at n = 200,
+    2.9 s at n = 1000.
+  - Fix: add an SE hook to the reusable-worker contract (`compute_bootstrap_worker_estimate()` gains a sibling that
+    returns the estimate and its SE) and use the worker for `require_se = TRUE` wherever
+    `supports_reusable_bootstrap_worker()` is TRUE; keep the clone path as the fallback for classes without it.
+  - Expected: 8–19× in R alone. The native per-family SE (the rest of the 50–330×) is
+    `migrate_EDI_into_shared_cpp_backend.md → CPPABI-405` / `CPPABI-703` (v4.0.0).
+  - v4.0.0 compatibility: follow rule 2 of `migrate_EDI_into_shared_cpp_backend.md` § "Measured speedup ranking"
+    (forward-compatibility rules) so the hook is the per-replicate contract `CPPABI-401`/`405` reuse, not throwaway glue.
+  - Done when: studentized CIs and p-values are identical (same seed) before and after for every class with a reusable
+    worker, a test pins that the worker path is taken, and the timing is recorded here.
+
+- [ ] TODO-265 (added 2026-11-30, agent, owner request; row 17 of the 2026-11-30 C++ speedup ranking): **Cut the
+  base-R linear algebra out of the randomization p-value for the 24 classes that already have a native distribution
+  kernel**
+  - Problem: once the statistic is native, most leftover time is `qr.resid()` in `compute_additive_delta_shift_slopes()`
+    (`R/EDI/R/inference_all_abstract_rand.R` ~L783, ~L816–817). Mean diff 8 → 29 ms and OLS 18 → 69 ms at r = 1000
+    (n = 200 → 1000).
+  - Fix: residualize the permutation matrix against Z in one C++ call (reuse the QR / Householder kernels already in
+    `src/`), or cache `qr_Z` and its residual projector across calls with the same Z.
+  - Expected: mean diff 5–7× (n = 200) / 3–5× (n = 1000); OLS 2–3× / 1.5–3×. Effort S–M; no dependencies.
+  - v4.0.0 compatibility: follow rule 1 of `migrate_EDI_into_shared_cpp_backend.md` § "Measured speedup ranking"
+    (forward-compatibility rules) so the residualizer moves into `libedi_core` unchanged.
+  - Done when: p-values match to 1e-12 on the existing randomization tests and the timing is recorded here.
+
+- [ ] TODO-266 (added 2026-11-30, agent, owner request; row 18 of the 2026-11-30 C++ speedup ranking; low priority):
+  **Exact (Zhang) CI inversion in C++**
+  - `InferenceIncidExactZhang`'s exact CI search (`compute_exact_confidence_interval`,
+    `R/EDI/R/inference_incidence_exact_zhang.R` ~L32; helpers in `inference_helpers_zhang.R`) loops in R over the C++
+    p-value kernel (`src/zhang_exact_speedups.cpp`). Moving the inversion loop into C++ measured 6× at n = 200 and 2× at
+    n = 1000, but absolute times are small (2.7 → 4.7 ms). Coordinate with v1.2.0-TODO-29 (precomputed hypergeometric
+    log-densities in the same kernel).
+  - v4.0.0 compatibility: follow rule 1 of `migrate_EDI_into_shared_cpp_backend.md` § "Measured speedup ranking"
+    (forward-compatibility rules) (R-free core, root search over a C++ callable); `zhang_exact_speedups.cpp` is Rcpp-typed
+    today, so do not add more Rcpp-typed core to it.
+  - Done when: CIs are identical to the R loop on the Zhang tests, or the item is closed as not worth it.
+
+- [ ] TODO-267 (added 2026-11-30, agent, owner request; row 20 of the 2026-11-30 C++ speedup ranking): **Expose the
+  existing R-free design-draw cores to Python**
+  - Eight designs' assignment draws and the bootstrap index generators already have R-free C++ cores that take an
+    explicit seed and use RRng. Binding them in `python/` is a new Python capability (no R speedup), effort of days.
+    This is the partial, early piece of `migrate_EDI_into_shared_cpp_backend.md → Phase D1`; do not invent a new RNG
+    here (`CPPABI-D003` decides RRng vs Philox).
+  - v4.0.0 compatibility: follow rule 3 of `migrate_EDI_into_shared_cpp_backend.md` § "Measured speedup ranking"
+    (forward-compatibility rules) (report the RNG used, so a later `CPPABI-D003` RNG is a versioned option).
+  - Done when: Python draws match R draws under the same seed for each exposed design, with tests in `python/tests/`.
+
+- [ ] TODO-268 (added 2026-12-01, agent, owner request; rank 22 of the C++ speedup ranking in
+  `../new_feature_plans/v4_0_0/migrate_EDI_into_shared_cpp_backend.md` § "Measured speedup ranking"): **Route the
+  smoothed bootstrap CI through the reusable bootstrap worker (R only)**
+  - Problem: `approximate_bootstrap_statistics_beta_hat_T(smooth = TRUE)`
+    (`R/EDI/R/inference_all_abstract_non_param_boot.R` ~L2453; the `!require_se && !smooth` gate ~L2462) skips the
+    reusable worker and calls `bootstrap_subset_inference(boot_draw, smooth = TRUE)` (~L2431), cloning a Design and an
+    Inference per replicate. Same root cause as v1.2.0-TODO-264. Logistic: 2.3 s at n = 200, 2.4 s at n = 1000;
+    the native path measured 55–75× / 45–55×.
+  - Fix: let the worker apply the smoothing (continuous y is perturbed, `bootstrap_subset_inference()` ~L2336) in
+    `load_bootstrap_sample_into_worker()`, sharing
+    v1.2.0-TODO-264's hook; keep the clone path as the fallback.
+  - v4.0.0 compatibility: follow rule 2 of the plan's forward-compatibility rules; the native version is `CPPABI-703`.
+  - Done when: smoothed CIs are identical (same seed) before and after for every class with a reusable worker, a test
+    pins that the worker path is taken, and the timing is recorded here.
+
+- [ ] TODO-269 (added 2026-12-02, agent, owner request; rank 61 of the C++ speedup ranking in
+  `../new_feature_plans/v4_0_0/migrate_EDI_into_shared_cpp_backend.md` § "Measured speedup ranking"): **Cut the per-fit
+  cost of the native KK GLMM / CLMM fits**
+  - Classes: `InferenceCountKKGLMM`, `InferenceOrdinalKKGLMM`, `InferencePropKKGLMM`, `InferenceContinKKGLMM`, and the
+    four `InferenceOrdinalKKCLMM*` classes (same quadrature engine).
+  - Problem: in calibration campaign 2026-11-15-e36c7710 the KK GLMM classes took ~10% of all CPU time and the CLMM
+    classes' randomization p-values another 18%. `InferenceCountKKGLMM` costs 123 s per replicate for Wald alone at
+    n = 1000 (0.6 s at n = 50) and 222 s for the randomization p-value; KK CLMM costs ~1.4 s per randomization draw at
+    n = 1000. The fits are already native (`fast_poisson_glmm_cpp`, `fast_ordinal_glmm_cpp`, `fast_ordinal_clmm_cpp`,
+    `fast_gaussian_lmm_cpp`, `fast_clogit_plus_glmm_cpp`), so the cost is the fits themselves and how many are run:
+    fixed 60-node non-adaptive Gauss-Hermite rules (`KK_CLMM_N_GH = 60L`, `inference_ordinal_KK_clmm_abstract.R` L7;
+    `n_gh = 60L` in `inference_count_KK_combined.R` ~L443; DECISION-v1.0.6-TODO-48), a variance multistart per fit,
+    and a `glmmTMB` fallback when the native fit does not converge (`inference_count_KK_combined.R` ~L299).
+  - Steps, in order:
+    1. Profile one replicate per class at n = 200 and 1000: count fits per replicate (multistart starts, retries,
+       `glmmTMB` / `ordinal::clmm` fallbacks, refits for each CI endpoint and testing type) and split time between
+       native fit, fallback and R orchestration. Record it here; it decides which of steps 2–5 matter.
+       - **Done 2026-12-02 (agent, installed EDI 1.0.5, `DesignSeqOneByOneKK21`, calibration helpers, r = 501; scripts in
+         the session scratch dir, not kept).** Per replicate at n = 200: Count KK GLMM 327 s, Ordinal KK GLMM 166 s,
+         KK CLMM 169 s (94–96% inside the native kernel); Prop KK GLMM 12 s, Contin KK GLMM 5 s (mostly R; not worth
+         optimizing).
+       - **Largest cost, not in steps 2–5: the Count class's jackknife SE inflation**
+         (`.inflate_kk_onelik_standard_error_with_jackknife`, `inference_count_KK_combined.R` ~L317). Every
+         `compute_estimate()` runs 1 full fit plus a leave-one-unit-out refit per unit (107 at n = 200, 505 at
+         n = 1000), each with log sigma free, so each runs the 5-start multistart. The harness builds a new object per
+         task, so it repeats in all 10 tasks: 52% of the n = 200 replicate, 98–99% of the n = 1000 Wald task (125 s
+         `~1`, 235 s `~.`, matching the campaign's 123 s). Measured on the jackknife: log sigma fixed at the full fit
+         (1 start) 10x at n = 200, 4.3x at n = 1000 (Wald CI moved ~6e-5); 10 nodes 4x.
+       - **Randomization draws:** Count 1 fit/draw, warm, log sigma fixed, no multistart (0.07–0.13 s). Ordinal GLMM
+         and CLMM 1 fit/draw, warm but the multistart runs every draw (Ordinal GLMM has no switch), costing as much as
+         the cold observed fit; that is 81% (Ordinal GLMM) and 98% (CLMM) of their replicates. Measured on real CLMM
+         draws: no multistart 2.0–2.6x, 10 nodes 2.4–3.1x, 20 nodes + no multistart 3.6x (n = 1000) to 4.8x (n = 200);
+         draw estimates moved <= 3e-6 and the p-value did not change. Ordinal GLMM with log sigma fixed: 3.1x but the
+         estimates move up to 0.034, so that changes the statistic (rejected); 10 nodes 2.1x at 1e-7. KK CLMM's
+         existing `rand_score` costs 0.3–0.4 s against 60–105 s for `rand`.
+       - **Node counts (cold observed fit, n = 200, 60 → 10 nodes):** Count 0.25 → 0.06 s, Ordinal GLMM 0.48 → 0.08 s,
+         CLMM 0.26 → 0.10 s. Fitted sigma was small in these replicates (log sigma -5 to -1.4); DECISION-v1.0.6-TODO-48
+         found fixed 20 nodes inaccurate at sigma 2–2.6, so fewer nodes are safe only with step 2's adaptive rule.
+       - **Fallbacks:** none in 20 replicates per class (12 for Count, including 2,578 jackknife fits); one Count
+         `glmmTMB` fallback across all profiled draws. Ordinal GLMM failed to converge 2 of 40 (no fallback, NA estimate):
+         an accuracy issue, not a speed one.
+       - **Reuse:** one object reuses its full fit across its CI and p-value. Memoization is keyed by testing type, so
+         score, LR and gradient each refit the delta = 0 restricted fit, and the score and gradient CI searches share no
+         restricted fits (~7–14% of a replicate).
+       - **Verdict, by time saved:** (new step 1a) the Count jackknife, then step 3, step 2, step 5, step 4 (nothing to
+         gain).
+    1a. (added 2026-12-02 from step 1) **Replace the jackknife SE floor with a pair-clustered sandwich** in
+       `InferenceCountKKGLMM`, `InferenceCountKKHurdlePoissonOneLik` and `InferenceCountKKCondPoissonOneLik`
+       (corrected 2026-12-03: not the hurdle IVWC class, which never calls the floor): Wald SE = max(model SE,
+       cluster-robust SE), the robust SE from per-pair score vectors and Hessian blocks of the marginal log-likelihood
+       at the MLE, computed in C++ (no refits; the jackknife's 107 / 505 multistart refits per object go away).
+       - Decided 2026-12-02 (owner): replace the jackknife with a pair-clustered sandwich; see
+         [DECISION-v1.2.0-TODO-269a](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-269a).
+       - Decided 2026-12-03 (owner): (b) CR3-type one-step delete-one-pair jackknife with the sigma-fixed fallback;
+         see [DECISION-v1.2.0-TODO-269b](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-269b).
+       - Steps: (i) C++ kernel returning per-pair score vectors and Hessian blocks for each of the two likelihoods
+         (Poisson random-intercept GLMM by Gauss-Hermite quadrature; the KK hurdle Poisson combined likelihood), an
+         `EDI_CORE_ONLY` core with a thin Rcpp wrapper; check the summed scores / Hessian against the existing
+         `get_poisson_glmm_score_cpp` / `_hessian_cpp`; (ii) compare the three variants with today's jackknife SE on
+         calibration-DGP replicates (n = 50 / 200 / 1000, KK14 and KK21) to inform 269b; (iii) after the ruling, wire
+         the chosen variant in place of `compute_jackknife_summary()` inside the floor, NEWS entry, tests (SE matches a
+         reference implementation; floor still >= model SE; no refits during `compute_estimate()`).
+       - The owner also asked (2026-12-02) for the jackknife to be computed lazily. Found on inspection: the Wald SE
+         is read directly in 181 places across 87 files, so laziness needs every reader that can reach these classes
+         to trigger it first, and a missed reader would silently get the smaller model SE. With the sandwich the floor
+         costs one score/Hessian pass, so laziness adds nothing; held pending the owner's confirmation to drop it.
+       - Not adopted: the profile's interim ideas (warm single-start jackknife refits, a design-level jackknife cache),
+         superseded by the sandwich.
+       - Steps (i)-(ii) done 2026-12-03 (agent; prototype `kk_cluster_sandwich.cpp` in the session scratch dir, compiled
+         with `sourceCpp` only, nothing in `R/EDI` edited): per-unit score and Hessian sums match each class's totals
+         to 3e-14 across 983 fits; CR3-type / jackknife SE median 0.99-1.00 in every cell (all fits: median 0.996,
+         1st-99th pct 0.945-1.036), CR1 10-20% below the jackknife at n = 50; null Wald coverage at n = 50 identical to
+         the jackknife for CR3; kernel 0.5-17 ms vs 0.2-217 s for the jackknife. Evidence and caveats in
+         DECISION-v1.2.0-TODO-269b. Wiring needs: a sigma-fixed fallback when the full or a leave-one-out information
+         is not positive definite (sigma at the barrier), unit ids stored in the cond-Poisson likelihood context,
+         per-unit versions of the cond-Poisson pairs-only / reservoir-only fallback fits, and a decision for the
+         `glmmTMB` fallback path (evaluate the kernel at its estimates, or keep the jackknife there).
+       - Step (iii) wired 2026-12-05 (agent, uncommitted; needs the owner's build: compileAttributes / roxygen and a
+         full install were not run). `R/EDI/src/kk_cluster_sandwich.cpp` (`EDI_CORE_ONLY` core + Rcpp shims
+         `kk_glmm_cluster_cr3_se_cpp`, `kk_glm_cluster_cr3_se_cpp`, diagnostic `kk_glmm_cluster_scores_cpp`; entries
+         added by hand to `RcppExports.cpp` / `RcppExports.R`). In `inference_count_KK_cond_poisson.R` the floor
+         `.inflate_kk_onelik_standard_error_with_jackknife()` (name kept) now takes the robust SE from the new
+         `.kk_count_cluster_cr3_standard_error()` (source `"cluster_cr3"`, kernel result in
+         `cached_values$cluster_cr3`); it calls `compute_jackknife_summary()` only when that returns NULL. Sigma-fixed
+         fallback in C++ (full or any leave-one-unit-out information not positive definite: log_sigma held fixed);
+         fewer than `EDI_JACKKNIFE_MIN_DELETION_UNITS` units, or still not positive definite: NA, no floor.
+         Cond-Poisson: each context row is its own unit and n_units = `KKstats$m + nRT + nRC` (n_k = 0 pairs count as
+         empty units), so no unit ids were needed in the context; the pairs-only / reservoir-only fallback contexts now
+         carry `beta` and use the GLM kernel. `glmmTMB` fallback of `InferenceCountKKGLMM`: kept the jackknife there
+         (no native context, and the kernel at glmmTMB's Laplace estimates would not sit at a stationary point of the
+         60-node likelihood). The jackknife function itself is unchanged (owner: hold removal / laziness until
+         `hc_sandwich_standard_errors_all_classes.md`). Verified under `load_all(compile = FALSE)` with the new file
+         `sourceCpp`'d into the namespace: wired SEs equal the prototype's CR3 exactly (KK21 n = 50 reps 1-2, n = 200
+         rep 1, all three classes; e.g. GLMM n = 50 rep 1: model 0.1873, CR3 0.2122, old jackknife 0.2141); the SE
+         call including the fit takes 0.05-0.17 s (was 1-33 s). Tests:
+         `testthat_bulk/test-kk-count-cluster-cr3-standard-error-floor.R` (per-unit scores / Hessians vs numerical
+         derivatives of a reference quadrature likelihood; CR3 vs a reference R implementation for all three classes;
+         floor >= model SE; one native fit and no jackknife call per object; sigma-fixed fallback on a constructed
+         barrier case; jackknife kept for the glmmTMB path). NEWS entry under "Changes that alter results".
+    2. Adaptive Gauss-Hermite quadrature (`performance_profiling_and_upgrades.md` TODO-153, already the scheduled
+       accuracy fix): per-group mode-centred nodes should reach the 60-node accuracy with far fewer nodes. Keep its
+       `glmer(nAGQ = 25)` / `ordinal::clmm` before/after gate.
+    3. Warm-start every randomization refit and restricted fit from the observed fit, and skip the variance multistart
+       there when the warm start converges (the multistart exists for the cold observed fit). Step 1: the largest listed
+       lever, 2.0–2.6x per KK CLMM draw (measured, estimates unchanged); Ordinal GLMM needs a no-multistart switch in
+       `fast_ordinal_glmm_cpp` first.
+    4. Bring the fallback rate down so `glmmTMB` is the exception: report it, and fix the non-convergence causes in
+       the native fit rather than widening the fallback.
+    5. Reuse one full and one restricted fit across Wald, score, gradient, LR and the CI-endpoint p-values within a
+       replicate (check the existing likelihood-test memoization covers these classes).
+  - v4.0.0 compatibility: rule 1 of the plan's forward-compatibility rules (any new or changed kernel is an
+    `EDI_CORE_ONLY` R-free core with a thin Rcpp wrapper); the cores are reused by `CPPABI-315` / `CPPABI-306`.
+  - Estimates move at tolerance level (adaptive quadrature changes numerics): ship inside the numerical-equivalence
+    tiers or as a documented default change, as TODO-153's gate says.
+  - Done when: step 1's profile is recorded, the steps it justifies land with before/after timings and the accuracy
+    gate, and the calibration cost table (`R/package_tests/calibration/calibration_study_costs.csv`) is re-measured for
+    these classes.
+
+- [ ] TODO-270 (added 2026-12-02, agent, owner request; rank 4 of the C++ speedup ranking in
+  `../new_feature_plans/v4_0_0/migrate_EDI_into_shared_cpp_backend.md` § "Measured speedup ranking"): **Native
+  randomization refit loop for the classes without a native distribution kernel**
+  - Owning plan: `../new_feature_plans/v1_2_0/native_randomization_refit_loop.md → TODO-1..17`, in that order: copy the R
+    worker's warm-start rule (every redraw from the full-data fit), baseline and tolerance, the shared C++ redraw loop,
+    the R hybrid helper (unsettled redraws rerun through the R worker), then families: Poisson (reference, checked
+    against rank 4's measured 8–11× / 5–6×), logistic, NB, hurdle, zero-inflated, ordinal, stereotype, proportion,
+    survival, KK per-redraw pairs, `delta != 0` / transforms, GLMM / CLMM (after v1.2.0-TODO-269), re-measure.
+  - Why: the randomization p-value is 77% of calibration campaign CPU; hurdle + zero-inflated (~25%) are per-redraw R
+    overhead. Estimated campaign speedup ~1.3–1.4× through the plan's TODO-9, ~1.6–1.8× through TODO-13.
+  - v4.0.0 compatibility: rule 1 (R-free cores, thin Rcpp wrappers); the loop is the prototype of `CPPABI-404`.
+  - Done when: the plan's TODO-1..17 are each landed or closed with a measured reason.
+
+- [x] TODO-271 (added 2026-12-02, agent, owner request): **`type = "score"` randomization p-values for every inference
+  class.** Moved 2026-12-03 (owner) to [v1.1.0-TODO-300](release_v1_1_0.md); plan now
+  `../new_feature_plans/v1_1_0/randomization_score_statistic_all_classes.md`.
+
+- [ ] TODO-272 (added 2026-12-04, Claude, owner request; slated for v1.2.0 by the owner): **Robust gradient test,
+  `edi_asymp(test = "gradient", variance = "robust")`.**
+  - Owning plan: `../new_feature_plans/v1_2_0/robust_gradient_test.md → TODO-1..8`.
+  - Why: [DECISION-v1.1.0-TODO-294d](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294d) makes the likelihood tests
+    robust by default wherever computable; v1.1.0 (`hc_sandwich_standard_errors_all_classes.md` TODO-25) does the
+    score and LR, and the gradient test stays model-based by default until this lands. A robust gradient statistic
+    exists (Lemonte 2013, doi:10.1016/j.spl.2012.10.008); open here are its small-sample behaviour, matched-pair /
+    cluster versions, one-sided roots, CI inversion and validity under randomization.
+  - Depends on: v1.1.0-TODO-299 (unified API), v1.1.0-TODO-294 (per-unit C++ scores), v1.1.0-TODO-174 (robust
+    likelihood-test machinery).
+  - Done when: the plan's TODO-1..8 are landed or closed with a measured reason, and every class's gradient test has a
+    recorded `variance = "auto"` resolution.
+
+- [ ] TODO-273 (added 2026-12-04, Claude, owner request; robust counterparts of the model-free class tests, see
+  [DECISION-v1.1.0-TODO-294d](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294d)): **Brunner–Munzel test for the
+  Wilcoxon-type classes.**
+  - What: the classical rank-sum variance is valid only when the two arms have the same distribution; the
+    Brunner–Munzel statistic (Brunner & Munzel 2000; small-sample studentized permutation version, Neubert & Brunner
+    2007) tests the relative effect P(Y₁ > Y₀) + ½P(Y₁ = Y₀) = ½ with a variance that does not assume equal
+    distributions. Offer it as an `edi_asymp(test = "native", variance = "robust")` value (or a named test value,
+    settled with the registry schema) on `InferenceAllSimpleWilcox`, `InferenceOrdinalRidit` and
+    `InferenceOrdinalJonckheereTerpstraTest` (two arms), with a CI for the relative effect.
+  - Shares the statistic with the studentized randomization plan (`../new_feature_plans/v1_1_0/studentized_randomization_test_weak_null.md`
+    §2 group C), which already names Brunner–Munzel as these classes' studentized statistic; build it once (C++).
+  - Note: the Hodges–Lehmann shift estimate and its CI are a different estimand; Brunner–Munzel's CI is for the
+    relative effect.
+  - Default: the tested null changes (distributional → relative effect), so flipping `variance = "auto"` to it needs
+    an owner decision after the calibration check (n = 50, unequal allocation, unequal arm spreads).
+  - Done when: parity with `brunnermunzel::brunnermunzel.test` / `lawstat::brunner.munzel.test` to 1e-8, size check
+    recorded, default decided.
+
+- [ ] TODO-274 (added 2026-12-04, Claude, owner request; see DECISION-v1.1.0-TODO-294d): **Robust log-rank test (Lin–Wei
+  robust score test of the treatment-only Cox model).**
+  - What: the log-rank statistic is the score test of a Cox model with treatment only; its hypergeometric variance
+    is valid under equal survival distributions. The Lin & Wei (1989) robust variance of that score (sum of squared
+    score residuals) keeps it valid when proportional hazards fails or prognostic covariates are omitted, a known
+    issue for tests "of no randomized treatment effect" (DiRienzo & Lagakos 2001). Offer it on
+    `InferenceSurvivalLogRank` (right-censored; interval-censored dispatches to `interval::ictest`, out of scope
+    unless a robust variance exists there) and consider the weighted (Gehan–Wilcoxon) analogue for
+    `InferenceSurvivalGehanWilcox`.
+  - Per-unit score residuals in C++ (shares the HC plan's Cox scores, `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md`
+    TODO-20). Parity: `survival::coxph(Surv ~ w, robust = TRUE)` robust score test.
+  - Default: switch `variance = "auto"` per DECISION-v1.1.0-TODO-294d only after the n = 50 calibration check
+    (unequal allocation, crossing hazards, omitted covariates).
+  - Done when: parity, size check and the default rule are recorded.
+
+- [ ] TODO-275 (added 2026-12-04, Claude, owner request; see DECISION-v1.1.0-TODO-294d): **Robust (dually consistent)
+  variance for the stratified incidence classes: Robins–Breslow–Greenland and its risk-difference analogue.**
+  - What: `InferenceIncidCMH` (legacy class) estimates a risk difference with a randomization variance built from the
+    block margins, which assumes no effect (sharp null). The Robins–Breslow–Greenland (1986) variance is the robust,
+    dually consistent (sparse and large strata) variance of the Mantel–Haenszel **odds ratio**; for the **risk
+    difference** the analogous estimators are Greenland & Robins (1985) and Sato (1989). So: add the Sato /
+    Greenland–Robins variance for the class's stratified risk difference, and the RBG variance wherever EDI estimates
+    a Mantel–Haenszel common odds ratio (none today; add with such an estimand). Check first whether any other
+    blocked incidence class uses a margin-only variance.
+  - Parity: `epitools` / `exact2x2` / hand-coded references from the papers, to 1e-8.
+  - Default: per DECISION-v1.1.0-TODO-294d after a calibration check on blocked designs with heterogeneous strata.
+  - Done when: parity, size check and default rule recorded; the class roxygen states which variance it uses.
+
+- [ ] TODO-276 (added 2026-12-06, Claude, owner request; robust counterpart of the parametric-bootstrap LR, see
+  [DECISION-v1.1.0-TODO-294d](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294d)): **Nonparametric bootstrap of the
+  likelihood-ratio statistic.**
+  - Why: `edi_param_bootstrap(statistic = "lik_ratio")` simulates from the fitted model, so it inherits any
+    misspecification (omitted covariates make LR's limit λχ²₁, not χ²₁). Resampling units instead estimates LR's actual
+    null distribution, λ included, without a sandwich, so it is robust by construction. EDI's nonparametric bootstrap
+    (`edi_bootstrap()`) today resamples only the estimate (percentile / BCa) or the Wald pivot (studentized); no
+    family bootstraps the LR statistic, because that needs the null imposed in the resampling world, and no
+    null-imposing scheme exists in EDI.
+  - Null-imposing schemes to compare (pick one default, keep the others only if they earn it):
+    1. **Recentring** (Hall & Wilson 1991): resample units from the observed data and compute LR* for H0*: β = β̂
+       (the bootstrap world's true value), compare the observed LR for H0: β = δ with the LR* distribution. Two fits
+       per replicate (unrestricted, and restricted at β̂). No model assumption; the standard choice.
+    2. **Tilting** (Hall & Presnell 1999, intentionally biased bootstrap; empirical-likelihood weights): reweight the
+       units so the null holds exactly in the resampling distribution, then resample with those weights.
+    3. **Restricted residual / wild resampling from the null fit** (Davidson & MacKinnon 1999): for models with
+       residuals; ties into the wild (cluster) bootstrap if that is added.
+  - Design: resampling respects the design through the existing `resample` argument (within blocks, KK pairs as
+    units, clusters), so the matched-pair and cluster cases are covered the same way as `edi_bootstrap()`.
+  - API (unified, v1.1.0-TODO-299): a `statistic = "estimate" | "lik_ratio"` argument on `edi_bootstrap()` (default
+    `"estimate"`, today's behaviour), with the signed root sign(β̂ − δ)√LR for one-sided p-values (DECISION-v1.1.0-TODO-299a);
+    CIs by inverting over δ with the draws memoized on (spec minus δ, seed) (unified plan §8). Fits through the
+    existing C++ likelihood kernels; any new resampling or tilting numerics in C++ (owner rule).
+  - Tests: under a correct model it agrees with `edi_param_bootstrap(statistic = "lik_ratio")` within Monte Carlo
+    error; on the `~1` cells that are oversized model-based (ZIP, HurdlePoisson, Weibull; DECISION-v1.1.0-TODO-216,
+    DECISION-v1.0.7-TODO-159) its size is near nominal at n = 200 and 1000, and is reported at n = 50; KK and blocked
+    designs; one-sided duality checks.
+  - Default: opt-in. Whether it should replace the parametric-bootstrap LR anywhere by default is an owner decision
+    after the size study.
+  - References: Hall, P. and Wilson, S. R. (1991), Two guidelines for bootstrap hypothesis testing, *Biometrics* 47,
+    757–762; Hall, P. and Presnell, B. (1999), Intentionally biased bootstrap methods, *JRSS-B* 61(1), 143–158,
+    doi:10.1111/1467-9868.00168; Davidson, R. and MacKinnon, J. G. (1999), The size distortion of bootstrap tests,
+    *Econometric Theory* 15(3), 361–376 (all three checked against bibliographic records 2026-12-06); Efron, B. and Tibshirani, R. (1993), *An Introduction to the Bootstrap*, ch. 16.
+  - Done when: the schemes are compared and one is shipped behind `edi_bootstrap(statistic = "lik_ratio")` for every
+    class with a likelihood, with parity to a hand-coded R reference on fixed seeds and the size study recorded.
+
+- [ ] TODO-277 (added 2026-12-06, Claude, owner request): **Wild bootstrap and wild cluster bootstrap,
+  `edi_bootstrap(weights = "wild")`.**
+  - Why: EDI has no wild bootstrap (grep, 2026-12-04). Its main use is few clusters: with a small number of clusters
+    (G below about 30) the cluster-robust CR2 + Bell–McCaffrey df of v1.1.0-TODO-294 can itself be unreliable, and the
+    wild cluster bootstrap is the standard fix (Cameron, Gelbach & Miller 2008; MacKinnon & Webb 2017). It also keeps
+    the design fixed (same assignment and covariates in every replicate), which suits randomized experiments.
+  - API (unified, v1.1.0-TODO-299): a third value of `edi_bootstrap()`'s `weights` argument next to `"multinomial"`
+    and `"bayesian"`, with `wild_weights = "rademacher" | "mammen" | "webb"` (Webb's six-point weights for very small
+    G); cluster-level flips through the existing `resample` argument (all residuals of a cluster or KK pair share one
+    weight). The existing types (percentile, studentized, bootstrap-t) apply on top. p-values use the **restricted**
+    version (residuals from the fit under H0, the null-imposing scheme shared with v1.2.0-TODO-276); CIs by inverting
+    the restricted test over δ (Roodman, MacKinnon, Nielsen & Webb 2019, `boottest`), with draws memoized on
+    (spec minus δ, seed) (unified plan §8).
+  - Scope, in order: (1) linear classes (`InferenceContinOLS`, `InferenceContinLin`, LPM / `InferenceIncidRiskDiff`,
+    the KK OLS classes): residual wild bootstrap, no refit per replicate; (2) GLM and other likelihood classes through
+    the **score** wild bootstrap (Kline & Santos 2012), which perturbs the per-unit scores from the HC plan's C++
+    machinery (v1.1.0-TODO-294 plan TODO-13 to TODO-22) instead of refitting; censored survival and ordinal fits only
+    this way. All numerics in C++ (owner rule).
+  - Registry: per class, whether `weights = "wild"` is supported (residual or score form) and which `wild_weights`;
+    refusals with reasons from the registry (unified plan §4c).
+  - Tests: parity with `fwildclusterboot` (Fischer & Roodman) on fixed seeds for OLS, restricted and unrestricted,
+    Rademacher and Webb; a size study on cluster-randomized designs with G = 6, 10, 20, 50 against CR2 + Bell–McCaffrey
+    and CR1 + t(G − 1); KK pair designs; one-sided duality checks (DECISION-v1.1.0-TODO-299a).
+  - Default: opt-in. Whether it becomes `"auto"` for few-cluster designs is an owner decision after the size study.
+  - References: Wu, C. F. J. (1986), *Annals of Statistics* 14, 1261–1295; Liu, R. Y. (1988), *Annals of Statistics*
+    16, 1696–1708; Mammen, E. (1993), *Annals of Statistics* 21, 255–285; Cameron, A. C., Gelbach, J. B. and Miller,
+    D. L. (2008), Bootstrap-based improvements for inference with clustered errors, *Review of Economics and
+    Statistics* 90(3), 414–427, doi:10.1162/rest.90.3.414; Davidson, R. and Flachaire, E. (2008), The wild bootstrap,
+    tamed at last, *Journal of Econometrics* 146(1), 162–169, doi:10.1016/j.jeconom.2008.08.003; Kline, P. and
+    Santos, A. (2012), A score based approach to wild bootstrap inference, *Journal of Econometric Methods* 1(1),
+    23–41, doi:10.1515/2156-6674.1006; Webb, M. D. (2023), Reworking wild bootstrap-based inference for clustered
+    errors, *Canadian Journal of Economics* 56(3), 839–858; MacKinnon, J. G. and Webb, M. D. (2017), Wild bootstrap
+    inference for wildly different cluster sizes, *Journal of Applied Econometrics* 32(2), 233–254,
+    doi:10.1002/jae.2508; MacKinnon, J. G. and Webb, M. D. (2018), The wild bootstrap for few (treated) clusters,
+    *Econometrics Journal* 21(2), 114–135; Roodman, D., MacKinnon, J. G., Nielsen, M. Ø. and Webb, M. D. (2019), Fast
+    and wild: bootstrap inference in Stata using boottest, *Stata Journal* 19(1), 4–60, doi:10.1177/1536867X19830877.
+    (Checked against bibliographic records 2026-12-06, except Wu 1986, Liu 1988 and Mammen 1993, whose volumes and
+    pages are the standard citations but were not matched to a journal record.)
+  - Done when: the linear and score forms ship behind `edi_bootstrap(weights = "wild")` with parity and the size
+    study recorded, and the default question is ruled.
+- [ ] TODO-278 (added 2026-12-06, Claude, owner request; see DECISION-v1.1.0-TODO-299u): **One-sided p-values for
+  `InferenceCountPoisson`'s combined (model vs design) test.**
+  - What: the class reports the larger of its model-based and design-based (jackknife-Wald) two-sided p-values, as a
+    guard against misspecification. v1.1.0 refuses `compute_pval(alternative = "less" / "greater")` on it
+    (`one_sided_not_supported`), because the two estimates have no single signed statistic. Add the one-sided
+    version as the larger of the two one-sided p-values, each computed with its own estimate's sign (option (c) of
+    the decision), in the class's private implementation, and register `one_sided` for it in the registry.
+  - Check: direction consistency and the §4b duality rules of `new_feature_plans/v1_1_0/unified_procedure_api.md`;
+    a size check at n = 50 and 200 under the null, including data where the two estimates disagree in sign.
+  - Done when: the one-sided combined p-value ships with the checks recorded and the refusal is removed.
+- [ ] TODO-279 (added 2026-12-06, Claude, owner request; see DECISION-v1.1.0-TODO-299v): **Block resampling for
+  `InferencePropGCompMeanDiff`'s screened bootstrap.**
+  - What: every bootstrap class supports `edi_bootstrap(resample = ...)` (within- or across-block resampling on
+    block designs) except this one: its screened sampler resamples subjects only, so v1.1.0 refuses `resample` here
+    with a classed error. Add the block schemes to the screened sampler, keeping its screening rule per resample.
+  - Check: parity with the generic bootstrap's block resampling on a design where screening never fires; coverage at
+    n = 50 and 200 on blocked designs with heterogeneous blocks.
+  - Done when: the class declares the `resample` values its sampler supports in the registry, the refusal is removed,
+    and the coverage check is recorded.

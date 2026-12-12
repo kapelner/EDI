@@ -1,14 +1,15 @@
+# Implements the "Class Factory Implementation" TODO section of
+# `fix_design_hierarchy.md`: \code{define_design_class()} and its assembly/
+# validation helpers, mirroring \code{define_inference_class()}
+# (\code{contracts_mixins.R}) but scoped down the same way \code{DesignComponent()}
+# was scoped down from \code{InferenceComponent()} -- no lazy loading, no
+# likelihood tiers, no \code{super$} category, and no \code{capability_requires}
+# table (\code{Design}'s capability model has no per-capability required-method
+# table the way \code{Inference}'s does; add one later if a real need for it
+# emerges, don't build it speculatively now).
+#
 #' Design Class Factory
 #'
-#' Implements the "Class Factory Implementation" TODO section of
-#' `fix_design_hierarchy.md`: \code{define_design_class()} and its assembly/
-#' validation helpers, mirroring \code{define_inference_class()}
-#' (\code{contracts_mixins.R}) but scoped down the same way \code{DesignComponent()}
-#' was scoped down from \code{InferenceComponent()} -- no lazy loading, no
-#' likelihood tiers, no \code{super$} category, and no \code{capability_requires}
-#' table (\code{Design}'s capability model has no per-capability required-method
-#' table the way \code{Inference}'s does; add one later if a real need for it
-#' emerges, don't build it speculatively now).
 #'
 #' Registration in \code{EDI_DESIGN_CLASS_REGISTRY} is NOT done by this factory --
 #' exactly like \code{define_inference_class()}, which also never calls

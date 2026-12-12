@@ -30,19 +30,27 @@ EDI_MIXIN_CONTRACTS = list(
 	InferenceMixinKKGEEShared = list(
 		file = "inference_mixin_kk_gee_shared.R",
 		private_methods = c(
+			"assert_design_supports_randomization_draw", "assert_no_incidence_only_randomization_args",
+			"build_randomization_distribution_cache_key",
 			"cache_nonestimable_estimate", "cache_nonestimable_se", "clear_nonestimable_state",
+			"compute_exact_two_sided_pval_rand", "compute_two_sided_pval_with_sequential_mc",
+			"compute_two_sided_randomization_pval_from_t0s",
 			"compute_z_or_t_ci_from_s_and_df", "compute_z_or_t_two_sided_pval_from_s_and_df",
-			"create_design_matrix", "expand_subject_or_block_weights_to_row_weights",
+			"create_design_matrix", "ensure_resampling_distribution_cache",
+			"expand_subject_or_block_weights_to_row_weights",
 			"fit_with_hardened_qr_column_dropping", "gee_family", "gee_response_type",
-			"get_fit_warm_start_fisher", "get_fit_warm_start_for_length",
-			"get_fit_warm_start_weights", "set_fit_warm_start", "shared_gee_dispatch"
+			"generate_permutations", "get_fit_warm_start_fisher", "get_fit_warm_start_for_length",
+			"get_fit_warm_start_weights", "get_randomization_distribution_prefix",
+			"normalize_exact_inference_args", "sequential_mc_control_enabled",
+			"set_fit_warm_start", "shared_gee_dispatch",
+			"should_use_design_randomization_for_incidence", "should_use_zhang_incidence_randomization"
 		),
 		private_state = c("any_censoring", "cached_values", "harden", "n", "w", "y")
 	),
 	InferenceMixinKKGLMMShared = list(
 		file = "inference_mixin_kk_glmm_shared.R",
 		private_methods = c(
-			"cache_nonestimable_estimate", "compute_standard_error_from_information_matrix",
+			"cache_nonestimable_estimate", "clear_nonestimable_state",
 			"compute_z_or_t_ci_from_s_and_df", "compute_z_or_t_two_sided_pval_from_s_and_df",
 			"create_design_matrix", "expand_subject_or_block_weights_to_row_weights",
 			"fit_with_hardened_qr_column_dropping", "glmm_family", "glmm_response_type",
@@ -56,7 +64,7 @@ EDI_MIXIN_CONTRACTS = list(
 			"assert_valid_bootstrap_type", "cache_nonestimable_estimate",
 			"effective_parallel_cores",
 			"expand_subject_or_block_weights_to_row_weights", "get_X", "has_private_method",
-			"object_has_private_method", "par_lapply"
+			"par_lapply", "supports_likelihood_tests"
 		),
 		private_state = c("cached_values", "des_obj_priv_int", "has_match_structure", "n")
 	),
@@ -77,36 +85,9 @@ EDI_MIXIN_CONTRACTS = list(
 	)
 )
 
-EDI_MIXIN_COMPOSITIONS = list(
-	InferenceKKPassThroughCompound = c(
-		"InferenceMixinKKPassThrough", "InferenceMixinKKPassThroughCompound"
-	),
-	InferenceKKPassThroughCompoundNoParamBootstrap = c(
-		"InferenceMixinKKPassThrough", "InferenceMixinKKPassThroughCompound"
-	)
-)
-
-EDI_MIXIN_ALLOWED_COLLISIONS = list(
-	InferenceKKPassThroughCompound = list(
-		private = "compute_basic_match_data",
-		public = character()
-	),
-	InferenceKKPassThroughCompoundNoParamBootstrap = list(
-		private = "compute_basic_match_data",
-		public = character()
-	)
-)
-
-EDI_MIXIN_ALLOWED_OVERRIDES = list(
-	InferenceKKPassThroughCompound = list(
-		private = character(),
-		public = c("approximate_bootstrap_distribution_beta_hat_T", "compute_estimate_with_bootstrap_weights")
-	),
-	InferenceKKPassThroughCompoundNoParamBootstrap = list(
-		private = character(),
-		public = c("approximate_bootstrap_distribution_beta_hat_T", "compute_estimate_with_bootstrap_weights")
-	)
-)
+EDI_MIXIN_COMPOSITIONS = list()
+EDI_MIXIN_ALLOWED_COLLISIONS = list()
+EDI_MIXIN_ALLOWED_OVERRIDES = list()
 
 EDI_MIXIN_DEPENDENCIES = list(
 	InferenceMixinKKPassThroughCompound = "InferenceMixinKKPassThrough"
@@ -144,7 +125,11 @@ capability_requires = list(
 		capabilities = "randomization_bootstrap"
 	),
 	jackknife = list(),
+	# DECISION-v1.1.0-TODO-299am: `wald` means the class has a Wald standard error; `asymptotic_inference`
+	# means edi_asymp() (the class's own asymptotic test, log-rank) is offered. Every class with a Wald SE has
+	# both; InferenceIncidNewcombeRiskDiff has only `asymptotic_inference` (Newcombe's interval, no SE).
 	wald = list(),
+	asymptotic_inference = list(),
 	likelihood_tests = list(
 		likelihood_tier = c("quasi", "partial", "full"),
 		private_methods = "get_likelihood_test_spec"
@@ -187,55 +172,57 @@ capability_requires = list(
 	)
 )
 
+# v1.1.0-TODO-299 Phase 4: the procedure methods are private since the old public methods were removed
+# (the four verbs call them); entries ending in `_private` are private-method names.
 public_methods_for_capability = list(
 	exact_test = c(
-		"compute_exact_confidence_interval",
-		"compute_exact_two_sided_pval_for_treatment_effect"
+		"compute_exact_confidence_interval_private",
+		"compute_exact_two_sided_pval_for_treatment_effect_private"
 	),
 	randomization_test = c(
-		"approximate_randomization_distribution_beta_hat_T",
-		"compute_rand_two_sided_pval"
+		"approximate_randomization_distribution_beta_hat_T_private",
+		"compute_rand_two_sided_pval_private"
 	),
 	randomization_ci = c(
-		"compute_rand_confidence_interval"
+		"compute_rand_confidence_interval_private"
 	),
 	randomization_bootstrap = c(
-		"approximate_rand_bootstrap_distribution_beta_hat_T",
-		"compute_rand_bootstrap_two_sided_pval",
-		"get_supported_rand_bootstrap_pval_types"
+		"approximate_rand_bootstrap_distribution_beta_hat_T_private",
+		"compute_rand_bootstrap_two_sided_pval_private",
+		"get_supported_rand_bootstrap_pval_types_private"
 	),
 	randomization_bootstrap_ci = c(
-		"compute_rand_bootstrap_confidence_interval",
-		"get_supported_rand_bootstrap_ci_types"
+		"compute_rand_bootstrap_confidence_interval_private",
+		"get_supported_rand_bootstrap_ci_types_private"
 	),
 	jackknife = c(
-		"approximate_jackknife_distribution_beta_hat_T",
-		"compute_jackknife_estimate",
-		"compute_jackknife_bias_estimate",
-		"compute_jackknife_std_error",
-		"compute_jackknife_wald_two_sided_pval",
-		"compute_jackknife_wald_confidence_interval"
+		"jackknife_replicates_private",
+		"estimate_type_jackknife_bc",
+		"estimate_type_jackknife_bias",
+		"compute_jackknife_std_error_private",
+		"compute_jackknife_wald_two_sided_pval_private",
+		"compute_jackknife_wald_confidence_interval_private"
 	),
+	# DECISION-v1.1.0-TODO-299am: the Wald methods (a Wald standard error) and the class's own asymptotic
+	# methods are separate capabilities.
 	wald = c(
-		"compute_asymp_confidence_interval",
-		"compute_asymp_two_sided_pval",
-		"compute_wald_two_sided_pval",
-		"compute_wald_confidence_interval"
+		"compute_wald_two_sided_pval_private",
+		"compute_wald_confidence_interval_private"
+	),
+	asymptotic_inference = c(
+		"compute_asymp_confidence_interval_private",
+		"compute_asymp_two_sided_pval_private"
 	),
 	likelihood_tests = c(
-		"set_testing_type",
-		"set_information_preference",
-		"get_testing_type",
-		"get_information_preference",
+		# v1.1.0-TODO-299 Phase 4: the testing-type / information setters and getters were removed from the public
+		# API; their private successors are internal state of the per-call dispatch, not capability methods.
 		"get_information_source_used",
-		"get_supported_testing_types",
-		"get_supported_information_preferences",
-		"compute_score_two_sided_pval",
-		"compute_score_confidence_interval",
-		"compute_lik_ratio_two_sided_pval",
-		"compute_lik_ratio_confidence_interval",
-		"compute_gradient_two_sided_pval",
-		"compute_gradient_confidence_interval",
+		"compute_score_two_sided_pval_private",
+		"compute_score_confidence_interval_private",
+		"compute_lik_ratio_two_sided_pval_private",
+		"compute_lik_ratio_confidence_interval_private",
+		"compute_gradient_two_sided_pval_private",
+		"compute_gradient_confidence_interval_private",
 		# 2026-08-19 (inference_suite_inspect.md audit,
 		# public_methods_for_capability completeness audit): Bartlett-
 		# corrected likelihood-ratio variants, unconditionally defined on
@@ -245,16 +232,16 @@ public_methods_for_capability = list(
 		# private supports_bartlett_likelihood_ratio_approx()/_exact() guard
 		# methods, not a capability flag; see the Bartlett-capability TODO's
 		# own "no new capability" decision).
-		"compute_lik_ratio_bartlett_two_sided_pval",
-		"compute_lik_ratio_bartlett_confidence_interval",
-		"compute_lik_ratio_bartlett_approx_two_sided_pval",
-		"compute_lik_ratio_bartlett_approx_confidence_interval",
-		"compute_lik_ratio_bartlett_exact_two_sided_pval",
-		"compute_lik_ratio_bartlett_exact_confidence_interval"
+		"compute_lik_ratio_bartlett_two_sided_pval_private",
+		"compute_lik_ratio_bartlett_confidence_interval_private",
+		"compute_lik_ratio_bartlett_approx_two_sided_pval_private",
+		"compute_lik_ratio_bartlett_approx_confidence_interval_private",
+		"compute_lik_ratio_bartlett_exact_two_sided_pval_private",
+		"compute_lik_ratio_bartlett_exact_confidence_interval_private"
 	),
 	parametric_likelihood_bootstrap = c(
-		"compute_lik_ratio_bootstrap_two_sided_pval",
-		"compute_lik_ratio_bootstrap_confidence_interval",
+		"compute_lik_ratio_bootstrap_two_sided_pval_private",
+		"compute_lik_ratio_bootstrap_confidence_interval_private",
 		"get_last_param_bootstrap_diagnostics",
 		# 2026-08-19 (inference_suite_inspect.md audit,
 		# public_methods_for_capability completeness audit): genuine public
@@ -263,22 +250,22 @@ public_methods_for_capability = list(
 		# LR test) -- these are a direct parametric-bootstrap estimate/CI/
 		# pval for the treatment coefficient itself, previously never
 		# registered under any capability at all.
-		"compute_param_bootstrap_confidence_interval",
-		"compute_param_bootstrap_pval"
+		"compute_param_bootstrap_confidence_interval_private",
+		"compute_param_bootstrap_pval_private"
 	),
 	bayesian_bootstrap = c(
-		"approximate_bayesian_bootstrap_distribution_beta_hat_T",
-		"compute_bayesian_bootstrap_two_sided_pval",
-		"compute_bayesian_bootstrap_confidence_interval",
-		"get_supported_bayesian_bootstrap_pval_types",
-		"get_supported_bayesian_bootstrap_ci_types"
+		"approximate_bayesian_bootstrap_distribution_beta_hat_T_private",
+		"compute_bayesian_bootstrap_two_sided_pval_private",
+		"compute_bayesian_bootstrap_confidence_interval_private",
+		"get_supported_bayesian_bootstrap_pval_types_private",
+		"get_supported_bayesian_bootstrap_ci_types_private"
 	),
 	nonparametric_bootstrap = c(
-		"approximate_bootstrap_distribution_beta_hat_T",
-		"compute_bootstrap_two_sided_pval",
-		"compute_bootstrap_confidence_interval",
-		"get_supported_bootstrap_pval_types",
-		"get_supported_bootstrap_ci_types",
+		"approximate_bootstrap_distribution_beta_hat_T_private",
+		"compute_bootstrap_two_sided_pval_private",
+		"compute_bootstrap_confidence_interval_private",
+		"get_supported_bootstrap_pval_types_private",
+		"get_supported_bootstrap_ci_types_private",
 		# 2026-08-19 (inference_suite_inspect.md audit,
 		# public_methods_for_capability completeness audit): m-out-of-n
 		# bootstrap and subsampling are distinct resampling schemes (not
@@ -287,10 +274,10 @@ public_methods_for_capability = list(
 		# component alongside the canonical bootstrap methods above, so
 		# they're folded into the same capability rather than given their
 		# own -- no class composes one without the other.
-		"compute_m_out_of_n_bootstrap_two_sided_pval",
-		"compute_m_out_of_n_bootstrap_confidence_interval",
-		"compute_subsampling_two_sided_pval",
-		"compute_subsampling_confidence_interval"
+		"compute_m_out_of_n_bootstrap_two_sided_pval_private",
+		"compute_m_out_of_n_bootstrap_confidence_interval_private",
+		"compute_subsampling_two_sided_pval_private",
+		"compute_subsampling_confidence_interval_private"
 	)
 )
 
@@ -343,22 +330,22 @@ EDI_COMPONENT_SPECS = list(
 			"bootstrap_pval_types", "bootstrap_ci_types"
 		),
 		provides_public_methods = c(
-			"approximate_m_out_of_n_bootstrap_distribution_beta_hat_T",
-			"compute_m_out_of_n_bootstrap_two_sided_pval",
-			"compute_m_out_of_n_bootstrap_confidence_interval",
 			"select_optimal_m_out_of_n_bootstrap",
-			"approximate_subsampling_distribution_beta_hat_T",
-			"compute_subsampling_two_sided_pval",
-			"compute_subsampling_confidence_interval",
-			"select_optimal_b_subsampling",
-			"compute_subsampling_sensitivity",
-			"approximate_bootstrap_distribution_beta_hat_T",
-			"compute_bootstrap_two_sided_pval",
-			"compute_bootstrap_confidence_interval",
-			"get_supported_bootstrap_pval_types",
-			"get_supported_bootstrap_ci_types"
+			"select_optimal_b_subsampling"
 		),
 		provides_private_methods = c(
+			"approximate_m_out_of_n_bootstrap_distribution_beta_hat_T_private",
+			"compute_m_out_of_n_bootstrap_two_sided_pval_private",
+			"compute_m_out_of_n_bootstrap_confidence_interval_private",
+			"approximate_subsampling_distribution_beta_hat_T_private",
+			"compute_subsampling_two_sided_pval_private",
+			"compute_subsampling_confidence_interval_private",
+			"compute_subsampling_sensitivity_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
+			"compute_bootstrap_two_sided_pval_private",
+			"compute_bootstrap_confidence_interval_private",
+			"get_supported_bootstrap_pval_types_private",
+			"get_supported_bootstrap_ci_types_private",
 			"bca_midrank_cdf", "bca_ci_core", "bca_pval_core", "resolve_resampling_unit",
 			"get_exchangeable_units", "get_resampling_cluster_ids",
 			"get_resampling_strata_ids", "get_resampling_block_ids",
@@ -434,14 +421,13 @@ EDI_COMPONENT_SPECS = list(
 		# and randomization-worker paths), so that edge is now declared.
 		dependencies = c("NonparametricBootstrap", "RandomizationTest"),
 		owns_state = c("rand_boot_draws_counter", "brt_mc_control", "rand_bootstrap_pval_types"),
-		provides_public_methods = c(
-			"approximate_rand_bootstrap_distribution_beta_hat_T",
-			"compute_rand_bootstrap_two_sided_pval",
-			"get_supported_rand_bootstrap_pval_types"
-		),
+		provides_public_methods = character(),
 		provides_private_methods = c(
+			"approximate_rand_bootstrap_distribution_beta_hat_T_private",
+			"compute_rand_bootstrap_two_sided_pval_private",
+			"get_supported_rand_bootstrap_pval_types_private",
 			"rand_bootstrap_transform_code", "rand_bootstrap_draw_matrices",
-			"add_rand_bootstrap_smooth_noise",
+			"add_rand_bootstrap_smooth_noise", "rand_bootstrap_smooth_bandwidth",
 			"generate_rand_bootstrap_draws", "load_rand_bootstrap_draw_into_worker",
 			"load_rand_bootstrap_assignment_into_worker",
 			"compute_rand_bootstrap_distribution_with_reused_workers",
@@ -463,8 +449,10 @@ EDI_COMPONENT_SPECS = list(
 		file = "inference_all_abstract_rand_bootstrap_ci.R",
 		dependencies = "RandomizationBootstrap",
 		owns_state = c("rand_bootstrap_ci_conservative_count", "rand_bootstrap_ci_types"),
-		provides_public_methods = c("compute_rand_bootstrap_confidence_interval", "get_supported_rand_bootstrap_ci_types"),
+		provides_public_methods = character(),
 		provides_private_methods = c(
+			"get_supported_rand_bootstrap_ci_types_private",
+			"compute_rand_bootstrap_confidence_interval_private",
 			"rand_bootstrap_ci_conservative_count",
 			"rand_bootstrap_ci_timeout_deadline",
 			"check_rand_bootstrap_ci_deadline",
@@ -503,14 +491,14 @@ EDI_COMPONENT_SPECS = list(
 			"bayesian_bootstrap_pval_types", "bayesian_bootstrap_ci_types"
 		),
 		provides_public_methods = c(
-			"compute_estimate_with_bootstrap_weights",
-			"approximate_bayesian_bootstrap_distribution_beta_hat_T",
-			"compute_bayesian_bootstrap_two_sided_pval",
-			"compute_bayesian_bootstrap_confidence_interval",
-			"get_supported_bayesian_bootstrap_pval_types",
-			"get_supported_bayesian_bootstrap_ci_types"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		provides_private_methods = c(
+			"approximate_bayesian_bootstrap_distribution_beta_hat_T_private",
+			"compute_bayesian_bootstrap_two_sided_pval_private",
+			"compute_bayesian_bootstrap_confidence_interval_private",
+			"get_supported_bayesian_bootstrap_pval_types_private",
+			"get_supported_bayesian_bootstrap_ci_types_private",
 			"supports_bayesian_bootstrap", "bayesian_bootstrap_cache_key",
 			"build_bayesian_bootstrap_context", "bayesian_bootstrap_sample_weights",
 			"bayesian_bootstrap_sample_weight_draws",
@@ -549,7 +537,7 @@ EDI_COMPONENT_SPECS = list(
 		# calls the design-backed bootstrap-worker helpers.
 		dependencies = "NonparametricBootstrap",
 		owns_state = "cached_mod",
-		provides_capabilities = "wald",
+		provides_capabilities = c("wald", "asymptotic_inference"),
 		allowed_likelihood_tiers = EDI_COMPONENT_ALLOWED_LIKELIHOOD_TIERS,
 		declare_body_references_optional = TRUE
 	),
@@ -609,10 +597,12 @@ EDI_COMPONENT_SPECS = list(
 			"use_rcpp", "rlm_force_M"
 		),
 		provides_public_methods = c(
-			"initialize", "compute_estimate", "compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval", "duplicate"
+			"initialize", "compute_estimate", 
+			"duplicate"
 		),
 		provides_private_methods = c(
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
 			"compute_fast_randomization_distr", "reused_worker_preserved_cache_keys",
 			"resolve_rlm_control",
 			"is_rlm_nonconvergence_warning", "shared",			"fit_rlm_with_treatment", "robust_for_matched_pairs", "robust_for_reservoir",
@@ -632,25 +622,39 @@ EDI_COMPONENT_SPECS = list(
 		owns_state = c("best_X_colnames", "gcomp_boot_beta", "max_abs_reasonable_coef"),
 		provides_public_methods = c(
 			"initialize",
-			"compute_estimate", "get_standard_error", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_wald_two_sided_pval", "compute_wald_confidence_interval",
-			"approximate_bootstrap_distribution_beta_hat_T",
-			"approximate_bootstrap_distribution_beta_hat_T_generic",
-			"compute_rand_two_sided_pval",
-			"get_supported_testing_types",
-			"compute_bootstrap_confidence_interval", "compute_bootstrap_confidence_interval_generic",
-			"compute_bootstrap_two_sided_pval", "compute_bootstrap_two_sided_pval_generic",
-			"compute_bayesian_bootstrap_two_sided_pval", "compute_bayesian_bootstrap_two_sided_pval_generic",
-			"compute_bayesian_bootstrap_confidence_interval", "compute_bayesian_bootstrap_confidence_interval_generic",
-			"compute_jackknife_wald_two_sided_pval", "compute_jackknife_wald_two_sided_pval_generic",
-			"compute_jackknife_wald_confidence_interval", "compute_jackknife_wald_confidence_interval_generic",
-			"compute_subsampling_two_sided_pval", "compute_subsampling_two_sided_pval_generic",
-			"compute_subsampling_confidence_interval", "compute_subsampling_confidence_interval_generic",
-			"compute_m_out_of_n_bootstrap_two_sided_pval", "compute_m_out_of_n_bootstrap_two_sided_pval_generic",
-			"compute_m_out_of_n_bootstrap_confidence_interval", "compute_m_out_of_n_bootstrap_confidence_interval_generic"
+			"compute_estimate", "get_standard_error", "compute_estimate_with_bootstrap_weights"
+			# set_testing_type: v1.0.7-TODO-138
 		),
 		provides_private_methods = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_wald_confidence_interval_private",
+			"check_testing_type_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_wald_two_sided_pval_private",
+			"approximate_bootstrap_distribution_beta_hat_T_private",
+			"compute_rand_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"compute_bootstrap_confidence_interval_private",
+			"compute_bootstrap_two_sided_pval_private",
+			"compute_bayesian_bootstrap_two_sided_pval_private",
+			"compute_bayesian_bootstrap_confidence_interval_private",
+			"compute_jackknife_wald_two_sided_pval_private",
+			"compute_jackknife_wald_confidence_interval_private",
+			"compute_subsampling_two_sided_pval_private",
+			"compute_subsampling_confidence_interval_private",
+			"compute_m_out_of_n_bootstrap_two_sided_pval_private",
+			"compute_m_out_of_n_bootstrap_confidence_interval_private",
+			"compute_m_out_of_n_bootstrap_confidence_interval_generic",
+			"compute_m_out_of_n_bootstrap_two_sided_pval_generic",
+			"compute_subsampling_confidence_interval_generic",
+			"compute_subsampling_two_sided_pval_generic",
+			"compute_jackknife_wald_confidence_interval_generic",
+			"compute_jackknife_wald_two_sided_pval_generic",
+			"compute_bayesian_bootstrap_confidence_interval_generic",
+			"compute_bayesian_bootstrap_two_sided_pval_generic",
+			"compute_bootstrap_two_sided_pval_generic",
+			"compute_bootstrap_confidence_interval_generic",
+			"approximate_bootstrap_distribution_beta_hat_T_generic",
 			"is_a_incid_kk_gcomp", "is_a_kk_marginal_incid", "supports_likelihood_tests",
 			"compute_basic_match_data", "compute_treatment_estimate_during_randomization_inference",
 			"max_abs_reasonable_coef", "default_null_value",
@@ -679,7 +683,7 @@ EDI_COMPONENT_SPECS = list(
 		# capability `run_all_inference()`'s method fan-out (gated on
 		# `"wald" %in% inf_obj$capabilities()`) never offered it, silently
 		# hiding a fully working method behind a missing tag.
-		provides_capabilities = "wald",
+		provides_capabilities = c("wald", "asymptotic_inference"),
 		allowed_likelihood_tiers = "none",
 		declare_body_references_optional = TRUE
 	),
@@ -697,10 +701,11 @@ EDI_COMPONENT_SPECS = list(
 		owns_state = c("tau", "transform_y_fn_list"),
 		requires_state = "m",
 		provides_public_methods = c(
-			"initialize", "compute_estimate", "compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval"
+			"initialize", "compute_estimate" 
 		),
 		provides_private_methods = c(
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
 			"tau", "transform_y_fn_list",
 			"compute_basic_match_data", "matrix_with_n_rows",
 			"reduce_full_rank_matrix", "reduce_preserve_cols_matrix",
@@ -708,7 +713,7 @@ EDI_COMPONENT_SPECS = list(
 			"quantile_for_reservoir", "iqr_se", "extract_se_from_rq",
 			"compute_rand_pval_matched_pairs", "compute_rand_pval_reservoir",
 			"qr_intercept_pairs", "qr_trt_coef_reservoir",
-			# v1.0.6-TODO-235 (2): weighted rq refit for the Bayesian bootstrap.
+			# v1.0.6-TODO-169 (2): weighted rq refit for the Bayesian bootstrap.
 			"compute_weighted_estimate_ivwc"
 		),
 		# 2026-08-19 (fix_inference_hierarchy.md "Static Cleanup", "Ban semantic
@@ -740,10 +745,11 @@ EDI_COMPONENT_SPECS = list(
 		owns_state = c("tau", "transform_y_fn_list"),
 		requires_state = "m",
 		provides_public_methods = c(
-			"initialize", "compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval"
+			"initialize", "compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		provides_private_methods = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
 			"tau", "transform_y_fn_list",
 			"compute_treatment_estimate_during_randomization_inference",
 			"compute_fast_randomization_distr", "compute_basic_match_data",
@@ -762,10 +768,11 @@ EDI_COMPONENT_SPECS = list(
 		dependencies = "KKCompound",
 		owns_state = character(),
 		provides_public_methods = c(
-			"initialize", "compute_estimate", "compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval"
+			"initialize", "compute_estimate" 
 		),
 		provides_private_methods = c(
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
 			"compute_basic_match_data", "get_standard_error", "shared",
 			"clogit_for_matched_pairs", "logistic_for_reservoir",
 			"compute_weighted_estimate_ivwc"
@@ -782,10 +789,11 @@ EDI_COMPONENT_SPECS = list(
 		dependencies = "KKCompound",
 		owns_state = "max_abs_reasonable_coef",
 		provides_public_methods = c(
-			"initialize", "compute_estimate", "compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval"
+			"initialize", "compute_estimate" 
 		),
 		provides_private_methods = c(
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
 			"get_standard_error", "compute_basic_match_data",
 			"cox_design_candidates", "rcpp_cox_fit_is_usable", "shared",
  "max_abs_reasonable_coef", "compute_weighted_estimate_ivwc"
@@ -802,10 +810,11 @@ EDI_COMPONENT_SPECS = list(
 		dependencies = "KKCompound",
 		owns_state = "convex_flag",
 		provides_public_methods = c(
-			"initialize", "compute_estimate", "compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval"
+			"initialize", "compute_estimate" 
 		),
 		provides_private_methods = c(
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
 			"is_a_bai_adjusted_t", "get_standard_error",
 			"compute_fast_randomization_distr", "shared",
 			"compute_bai_variance_for_pairs", "compute_halves",
@@ -823,10 +832,11 @@ EDI_COMPONENT_SPECS = list(
 		dependencies = "KKCompound",
 		owns_state = character(),
 		provides_public_methods = c(
-			"initialize", "compute_estimate", "compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval"
+			"initialize", "compute_estimate" 
 		),
 		provides_private_methods = c(
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
 			"compute_fast_randomization_distr", "reused_worker_preserved_cache_keys",
 			"shared",			"satterthwaite_df", "fit_ols_with_treatment", "ols_for_matched_pairs",
 			"ols_for_reservoir", "compute_weighted_estimate_ivwc"
@@ -843,10 +853,12 @@ EDI_COMPONENT_SPECS = list(
 		dependencies = "KKPassThrough",
 		owns_state = c("use_rcpp", "max_abs_reasonable_coef"),
 		provides_public_methods = c(
-			"initialize", "compute_estimate", "compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval", "compute_estimate_with_bootstrap_weights"
+			"initialize", "compute_estimate", 
+			"compute_estimate_with_bootstrap_weights"
 		),
 		provides_private_methods = c(
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"compute_basic_match_data", "compute_fast_randomization_distr",
 			"build_model_matrix", "shared", "build_glmm_formula",
@@ -914,8 +926,9 @@ EDI_COMPONENT_SPECS = list(
 		file = "inference_all_abstract_asymp_lik.R",
 		dependencies = "Wald",
 		owns_state = c(
-			"likelihood_ci_max_abs", "testing_type",
-			"information_preference", "information_source_used"
+			"likelihood_ci_max_abs", "call_testing_type",
+			"call_information_preference", "information_source_used",
+			"call_likelihood_test_variance", "likelihood_test_variance_default"
 		),
 		provides_capabilities = "likelihood_tests",
 		allowed_likelihood_tiers = c("quasi", "partial", "full"),
@@ -945,18 +958,19 @@ EDI_COMPONENT_SPECS = list(
 		),
 		provides_public_methods = c(
 			"get_last_param_bootstrap_diagnostics",
-			"compute_lik_ratio_bootstrap_two_sided_pval",
-			"compute_lik_ratio_bootstrap_confidence_interval",
-			"get_last_param_bootstrap_estimate_diagnostics",
-			"compute_param_bootstrap_estimate",
-			"compute_param_bootstrap_confidence_interval",
-			"compute_param_bootstrap_pval"
+			"get_last_param_bootstrap_estimate_diagnostics"
 		),
 		provides_private_methods = c(
+			"compute_lik_ratio_bootstrap_two_sided_pval_private",
+			"compute_lik_ratio_bootstrap_confidence_interval_private",
+			"estimate_type_param_bootstrap",
+			"compute_param_bootstrap_confidence_interval_private",
+			"compute_param_bootstrap_pval_private",
 			"supports_bartlett_likelihood_ratio_approx",
 			"get_bartlett_factor_approx",
 			"extract_param_bootstrap_estimate_coef",
 			"param_bootstrap_estimate_threshold",
+			"param_bootstrap_estimate_refit_separated",
 			"param_bootstrap_estimate_extreme",
 			"param_bootstrap_confidence_interval_extreme",
 			"run_param_bootstrap_estimate_batch",
@@ -1090,10 +1104,11 @@ EDI_COMPONENT_SPECS = list(
 		dependencies = "KKCompound",
 		owns_state = "max_abs_reasonable_coef",
 		provides_public_methods = c(
-			"initialize", "compute_estimate", "compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval"
+			"initialize", "compute_estimate" 
 		),
 		provides_private_methods = c(
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
 			"is_a_kk_lwa_cox_ivwc", "get_standard_error",
 			"compute_basic_match_data", "shared",			"cox_design_candidates", "fit_cox_model",
 			"lwa_cox_for_matched_pairs", "cox_for_reservoir",
@@ -1123,10 +1138,11 @@ EDI_COMPONENT_SPECS = list(
 		owns_state = "max_abs_reasonable_coef",
 		requires_state = "optimization_alg",
 		provides_public_methods = c(
-			"initialize", "compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval"
+			"initialize", "compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		provides_private_methods = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
 			"is_a_kk_lwa_cox_one_lik", "compute_basic_match_data",
 			"get_standard_error", "get_degrees_of_freedom",			"supports_likelihood_tests", "supports_lik_ratio_param_bootstrap",
 			"simulate_under_lik_null", "get_likelihood_test_spec",
@@ -1165,20 +1181,25 @@ EDI_COMPONENT_SPECS = list(
 		requires_state = "m",
 		provides_public_methods = c(
 			"initialize",
-			"compute_score_confidence_interval_generic",
-			"compute_lik_ratio_confidence_interval_generic",
-			"compute_gradient_confidence_interval_generic",
-			"compute_score_two_sided_pval_generic",
-			"compute_lik_ratio_two_sided_pval_generic",
-			"compute_gradient_two_sided_pval_generic",
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_score_confidence_interval",
-			"compute_lik_ratio_confidence_interval", "compute_gradient_confidence_interval",
-			"compute_asymp_two_sided_pval", "compute_score_two_sided_pval",
-			"compute_lik_ratio_two_sided_pval", "compute_gradient_two_sided_pval",
-			"compute_wald_confidence_interval", "compute_wald_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		provides_private_methods = c(
+			"compute_score_confidence_interval_private",
+			"compute_gradient_confidence_interval_private",
+			"compute_score_two_sided_pval_private",
+			"compute_gradient_two_sided_pval_private",
+			"compute_wald_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_lik_ratio_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"compute_lik_ratio_two_sided_pval_private",
+			"compute_wald_confidence_interval_private",
+			"compute_gradient_two_sided_pval_generic",
+			"compute_lik_ratio_two_sided_pval_generic",
+			"compute_score_two_sided_pval_generic",
+			"compute_gradient_confidence_interval_generic",
+			"compute_lik_ratio_confidence_interval_generic",
+			"compute_score_confidence_interval_generic",
 			"cached_mod", "use_rcpp", "max_abs_reasonable_coef",
 			"get_standard_error", "supports_likelihood_tests",
 			"supports_lik_ratio_param_bootstrap", "get_supported_testing_types_impl",
@@ -1207,20 +1228,25 @@ EDI_COMPONENT_SPECS = list(
 		owns_state = c("cached_mod", "max_abs_reasonable_coef"),
 		provides_public_methods = c(
 			"initialize",
-			"compute_score_confidence_interval_generic",
-			"compute_lik_ratio_confidence_interval_generic",
-			"compute_gradient_confidence_interval_generic",
-			"compute_score_two_sided_pval_generic",
-			"compute_lik_ratio_two_sided_pval_generic",
-			"compute_gradient_two_sided_pval_generic",
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_wald_confidence_interval", "compute_wald_two_sided_pval",
-			"compute_score_confidence_interval", "compute_lik_ratio_confidence_interval",
-			"compute_gradient_confidence_interval", "compute_score_two_sided_pval",
-			"compute_lik_ratio_two_sided_pval", "compute_gradient_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		provides_private_methods = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_wald_two_sided_pval_private",
+			"compute_lik_ratio_confidence_interval_private",
+			"compute_score_two_sided_pval_private",
+			"compute_gradient_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_wald_confidence_interval_private",
+			"compute_score_confidence_interval_private",
+			"compute_gradient_confidence_interval_private",
+			"compute_lik_ratio_two_sided_pval_private",
+			"compute_gradient_two_sided_pval_generic",
+			"compute_lik_ratio_two_sided_pval_generic",
+			"compute_score_two_sided_pval_generic",
+			"compute_gradient_confidence_interval_generic",
+			"compute_lik_ratio_confidence_interval_generic",
+			"compute_score_confidence_interval_generic",
 			"cached_mod", "max_abs_reasonable_coef", "get_standard_error",
 			"supports_lik_ratio_param_bootstrap", "get_supported_testing_types_impl",
 			"compute_basic_match_data", "build_model_matrix",
@@ -1247,13 +1273,13 @@ EDI_COMPONENT_SPECS = list(
 		# InferenceParamBootstrap. Fits one joint combined logistic likelihood
 		# directly (no KKCompound-style variance-weighted combination).
 		dependencies = c("KKPassThrough", "ParametricLikelihoodBootstrap"),
-		owns_state = c("cached_mod", "max_abs_reasonable_coef"),
+		# The treatment-coefficient cap (max_abs_reasonable_treatment_coef,
+		# DECISION-v1.0.7-TODO-145) is a class-level private field, not Source
+		# state: component private members are locked bindings.
+		owns_state = "cached_mod",
 		provides_public_methods = c(
 			"initialize",
-			"compute_asymp_confidence_interval_generic",
-			"compute_asymp_two_sided_pval_generic",
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		# approximate_bootstrap_distribution_beta_hat_T is deliberately NOT in
 		# provides_public_methods (this Source no longer defines it -- see the
@@ -1261,7 +1287,11 @@ EDI_COMPONENT_SPECS = list(
 		# `overrides$public` so the composed KKPassThrough/BayesianBootstrap
 		# chain-vs-chain collision resolves via component order.
 		provides_private_methods = c(
-			"cached_mod", "max_abs_reasonable_coef", "assess_combined_fit",
+			"compute_asymp_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_generic",
+			"compute_asymp_confidence_interval_generic",
+			"cached_mod", "assess_combined_fit",
 			"shared_combined_likelihood",
 			"get_standard_error", "supports_likelihood_tests",
 			"compute_likelihood_test_two_sided_pval", "get_likelihood_test_spec",
@@ -1296,10 +1326,11 @@ EDI_COMPONENT_SPECS = list(
 		owns_state = c("max_abs_reasonable_coef", "best_X_colnames"),
 		requires_state = "optimization_alg",
 		provides_public_methods = c(
-			"initialize", "compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval"
+			"initialize", "compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		provides_private_methods = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
 			"compute_basic_match_data",
 			"max_abs_reasonable_coef", "best_X_colnames",
 			"design_matrix_candidates", "shared_combined_likelihood",
@@ -1326,10 +1357,11 @@ EDI_COMPONENT_SPECS = list(
 		owns_state = character(),
 		provides_public_methods = c(
 			"initialize", "compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
 			"get_likelihood_components"
 		),
 		provides_private_methods = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
 			"compute_fast_randomization_distr", "reused_worker_preserved_cache_keys",
 			"get_standard_error",
 			"get_degrees_of_freedom", "supports_likelihood_tests",
@@ -1360,11 +1392,13 @@ EDI_COMPONENT_SPECS = list(
 		owns_state = c("rlm_method", "rlm_maxit", "rlm_acc", "rlm_start_with_ols", "use_rcpp", "rlm_force_M"),
 		provides_public_methods = c(
 			"initialize", "compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_wald_confidence_interval", "compute_wald_two_sided_pval",
 			"duplicate"
 		),
 		provides_private_methods = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_wald_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_wald_confidence_interval_private",
 			"rlm_method", "rlm_maxit", "rlm_acc", "rlm_start_with_ols", "use_rcpp",
 			"compute_fast_randomization_distr", "reused_worker_preserved_cache_keys",
 			"rlm_force_M",
@@ -1383,10 +1417,11 @@ EDI_COMPONENT_SPECS = list(
 		dependencies = "KKCompound",
 		owns_state = c("best_X_colnames_matched", "best_X_colnames_reservoir", "max_abs_reasonable_coef"),
 		provides_public_methods = c(
-			"initialize", "compute_estimate", "compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval"
+			"initialize", "compute_estimate" 
 		),
 		provides_private_methods = c(
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
 			"is_a_kk_survival_rank_regr_ivwc", "build_design_matrix",
 			"compute_basic_match_data", "aft_design_candidates",
 			"extract_term_estimate", "extract_term_se", "shared",
@@ -1425,16 +1460,21 @@ EDI_COMPONENT_SPECS = list(
 			file = "inference_all_abstract_count_likelihood.R",
 		dependencies = "LikelihoodTests",
 		provides_public_methods = c(
-			"compute_estimate", "compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval", "compute_wald_two_sided_pval",
-			"compute_wald_confidence_interval", "compute_score_two_sided_pval",
-			"compute_score_confidence_interval", "compute_lik_ratio_two_sided_pval",
-			"compute_lik_ratio_confidence_interval", "compute_gradient_two_sided_pval",
-			"compute_gradient_confidence_interval",
-			"compute_lik_ratio_bootstrap_two_sided_pval",
-			"compute_lik_ratio_bootstrap_confidence_interval"
+			"compute_estimate" 
 		),
 		provides_private_methods = c(
+			"compute_wald_two_sided_pval_private",
+			"compute_score_two_sided_pval_private",
+			"compute_lik_ratio_two_sided_pval_private",
+			"compute_gradient_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"compute_wald_confidence_interval_private",
+			"compute_score_confidence_interval_private",
+			"compute_lik_ratio_confidence_interval_private",
+			"compute_gradient_confidence_interval_private",
+			"compute_lik_ratio_bootstrap_two_sided_pval_private",
+			"compute_lik_ratio_bootstrap_confidence_interval_private",
 			"shared", "get_standard_error", "get_degrees_of_freedom",
 			"get_backend_warm_start_args", "supports_lik_ratio_param_bootstrap",
 			"supports_likelihood_tests", "get_likelihood_test_spec",
@@ -1500,20 +1540,20 @@ EDI_COMPONENT_SPECS = list(
 				requires_state = "cached_vc_params",
 				provides_public_methods = c(
 					"initialize",
-					"compute_asymp_confidence_interval",
-					"compute_asymp_two_sided_pval",
-					"compute_estimate_with_bootstrap_weights",
-					"compute_jackknife_estimate",
-					"compute_jackknife_bias_estimate",
-					"compute_jackknife_std_error",
-					"compute_jackknife_wald_two_sided_pval",
-					"compute_jackknife_wald_confidence_interval",
-					"compute_bootstrap_two_sided_pval",
-					"compute_bootstrap_confidence_interval",
-					"compute_bayesian_bootstrap_two_sided_pval",
-					"compute_bayesian_bootstrap_confidence_interval"
+					"compute_estimate_with_bootstrap_weights"
 				),
 				provides_private_methods = c(
+					"compute_asymp_confidence_interval_private",
+					"compute_asymp_two_sided_pval_private",
+					"estimate_type_jackknife_bc",
+					"estimate_type_jackknife_bias",
+					"compute_jackknife_std_error_private",
+					"compute_jackknife_wald_two_sided_pval_private",
+					"compute_jackknife_wald_confidence_interval_private",
+					"compute_bootstrap_two_sided_pval_private",
+					"compute_bootstrap_confidence_interval_private",
+					"compute_bayesian_bootstrap_two_sided_pval_private",
+					"compute_bayesian_bootstrap_confidence_interval_private",
 					"is_a_count_zero_augmented_poisson",
 					"supports_reusable_bootstrap_worker",
 					"create_bootstrap_worker_state",
@@ -1542,6 +1582,7 @@ EDI_COMPONENT_SPECS = list(
 					"zero_inflation_fixed_args",
 					"za_description",
 					"supports_likelihood_tests",
+					"supports_robust_likelihood_tests",
 					"get_likelihood_test_spec",
 					"predictors_df",
 					"fit_zero_augmented_model",
@@ -1574,6 +1615,7 @@ EDI_COMPONENT_SPECS = list(
 				owns_state = "best_X_colnames",
 				provides_public_methods = c("initialize", "compute_estimate_with_bootstrap_weights"),
 				provides_private_methods = c(
+					"rand_score_residuals",
 					"get_complexity_tier",
 					"compute_treatment_estimate_during_randomization_inference",
 					"supports_reusable_bootstrap_worker",
@@ -1609,6 +1651,7 @@ EDI_COMPONENT_SPECS = list(
 				owns_state = c("best_Xmm_colnames", "cached_mod", "max_abs_reasonable_coef"),
 				provides_public_methods = c("initialize", "compute_estimate_with_bootstrap_weights"),
 				provides_private_methods = c(
+					"rand_score_residuals",
 					"supports_likelihood_tests",
 					"supports_bayesian_bootstrap",
 					"compute_treatment_estimate_during_randomization_inference",
@@ -1636,12 +1679,14 @@ EDI_COMPONENT_SPECS = list(
 				owns_state = "best_X_colnames",
 				provides_public_methods = c("initialize", "compute_estimate_with_bootstrap_weights"),
 				provides_private_methods = c(
+					"rand_score_residuals",
 					"compute_treatment_estimate_during_randomization_inference",
 					"supports_reusable_bootstrap_worker",
 					"supports_lik_ratio_param_bootstrap",
 					"supports_likelihood_tests",
 					"supports_fisher_information",
 					"simulate_under_lik_null",
+					"extract_param_bootstrap_estimate_coef",
 					"get_likelihood_test_spec",
 					"generate_mod",
 					"build_design_matrix",
@@ -1660,6 +1705,8 @@ EDI_COMPONENT_SPECS = list(
 				owns_state = "best_X_colnames",
 				provides_public_methods = c("initialize", "compute_estimate_with_bootstrap_weights"),
 				provides_private_methods = c(
+					"rand_score_residuals",
+					"get_complexity_tier",
 					"compute_treatment_estimate_during_randomization_inference",
 					"supports_reusable_bootstrap_worker",
 					"supports_lik_ratio_param_bootstrap",
@@ -1684,6 +1731,7 @@ EDI_COMPONENT_SPECS = list(
 				owns_state = "best_Xmm_colnames",
 				provides_public_methods = c("initialize", "compute_estimate_with_bootstrap_weights"),
 				provides_private_methods = c(
+					"rand_score_residuals",
 					"supports_likelihood_tests",
 					"supports_bayesian_bootstrap",
 					"get_complexity_tier",
@@ -1712,6 +1760,7 @@ EDI_COMPONENT_SPECS = list(
 				owns_state = "best_Xmm_colnames",
 				provides_public_methods = c("initialize", "compute_estimate_with_bootstrap_weights"),
 				provides_private_methods = c(
+					"rand_score_residuals",
 					"supports_likelihood_tests",
 					"get_complexity_tier",
 					"compute_treatment_estimate_during_randomization_inference",
@@ -1735,6 +1784,7 @@ EDI_COMPONENT_SPECS = list(
 				owns_state = "best_X_colnames",
 				provides_public_methods = c("initialize", "compute_estimate_with_bootstrap_weights"),
 				provides_private_methods = c(
+					"rand_score_residuals",
 					"get_complexity_tier",
 					"compute_treatment_estimate_during_randomization_inference",
 					"supports_reusable_bootstrap_worker",
@@ -1774,6 +1824,7 @@ EDI_COMPONENT_SPECS = list(
 						"supports_lik_ratio_param_bootstrap",
 						"supports_likelihood_tests",
 						"supports_fisher_information",
+						"param_bootstrap_estimate_refit_separated",
 						"simulate_under_lik_null",
 						"get_likelihood_test_spec",
 						"generate_mod",
@@ -1784,7 +1835,8 @@ EDI_COMPONENT_SPECS = list(
 						"logit_w_cache",
 						"logit_X_cov_cache",
 						"max_abs_reasonable_coef",
-						"cached_mod"
+						"cached_mod",
+						"wald_glm_parts"
 					),
 					provides_capabilities = character(),
 					allowed_likelihood_tiers = "full",
@@ -1812,7 +1864,9 @@ EDI_COMPONENT_SPECS = list(
 						"build_design_matrix",
 						"best_X_colnames",
 						"max_abs_reasonable_coef",
-						"cached_mod"
+						"cached_mod",
+						"wald_glm_parts",
+						"rand_score_residuals"
 					),
 					provides_capabilities = character(),
 					allowed_likelihood_tiers = "full",
@@ -1830,15 +1884,15 @@ EDI_COMPONENT_SPECS = list(
 					),
 					provides_public_methods = c(
 						"initialize",
-						"compute_estimate_with_bootstrap_weights",
-						"compute_score_confidence_interval",
-						"compute_gradient_confidence_interval",
-						"compute_asymp_confidence_interval",
-						"compute_asymp_two_sided_pval",
-						"compute_wald_confidence_interval",
-						"compute_wald_two_sided_pval"
+						"compute_estimate_with_bootstrap_weights"
 					),
 					provides_private_methods = c(
+						"compute_score_confidence_interval_private",
+						"compute_gradient_confidence_interval_private",
+						"compute_asymp_confidence_interval_private",
+						"compute_asymp_two_sided_pval_private",
+						"compute_wald_confidence_interval_private",
+						"compute_wald_two_sided_pval_private",
 						"is_log_binomial_fit_reasonable",
 						"get_standard_error",
 						"get_complexity_tier",
@@ -1858,7 +1912,9 @@ EDI_COMPONENT_SPECS = list(
 						"logbin_w_cache",
 						"logbin_X_cov_cache",
 						"max_abs_reasonable_coef",
-						"cached_mod"
+						"cached_mod",
+						"wald_glm_parts",
+						"rand_score_residuals"
 					),
 					provides_capabilities = character(),
 					allowed_likelihood_tiers = "full",
@@ -1877,11 +1933,11 @@ EDI_COMPONENT_SPECS = list(
 					provides_public_methods = c(
 						"initialize",
 						"compute_estimate",
-						"compute_asymp_confidence_interval",
-						"compute_asymp_two_sided_pval",
 						"compute_estimate_with_bootstrap_weights"
 					),
 					provides_private_methods = c(
+						"compute_asymp_confidence_interval_private",
+						"compute_asymp_two_sided_pval_private",
 						"build_design_matrix",
 						"compute_treatment_estimate_during_randomization_inference",
 						"supports_reusable_bootstrap_worker",
@@ -1896,7 +1952,9 @@ EDI_COMPONENT_SPECS = list(
 						"best_X_colnames",
 						"cached_mod",
 						"max_abs_reasonable_coef",
-						"max_abs_reasonable_linear_predictor"
+						"max_abs_reasonable_linear_predictor",
+						"wald_glm_parts",
+						"rand_score_residuals"
 					),
 					provides_capabilities = character(),
 					allowed_likelihood_tiers = "full",
@@ -1911,10 +1969,10 @@ EDI_COMPONENT_SPECS = list(
 					owns_state = c("best_X_colnames", "cached_mod"),
 					provides_public_methods = c(
 						"initialize",
-						"compute_estimate_with_bootstrap_weights",
-						"compute_lik_ratio_confidence_interval"
+						"compute_estimate_with_bootstrap_weights"
 					),
 					provides_private_methods = c(
+						"compute_lik_ratio_confidence_interval_private",
 						"build_design_matrix",
 						"is_identity_binomial_fit_reasonable",
 						"fit_identity_binomial_warm_then_cold",
@@ -1927,7 +1985,8 @@ EDI_COMPONENT_SPECS = list(
 						"get_likelihood_test_spec",
 						"generate_mod",
 						"best_X_colnames",
-						"cached_mod"
+						"cached_mod",
+						"wald_glm_parts"
 					),
 					provides_capabilities = character(),
 					allowed_likelihood_tiers = "full",
@@ -1945,22 +2004,22 @@ EDI_COMPONENT_SPECS = list(
 					),
 					provides_public_methods = c(
 						"initialize",
-						"approximate_bootstrap_distribution_beta_hat_T",
 						"compute_estimate",
 						"get_standard_error",
-						"compute_estimate_with_bootstrap_weights",
-						"compute_asymp_confidence_interval",
-						"compute_asymp_two_sided_pval",
-						"compute_wald_two_sided_pval",
-						"compute_wald_confidence_interval",
-						"compute_bootstrap_confidence_interval",
-						"compute_bootstrap_two_sided_pval",
-						"compute_bayesian_bootstrap_two_sided_pval",
-						"compute_bayesian_bootstrap_confidence_interval",
-						"compute_jackknife_wald_two_sided_pval",
-						"compute_jackknife_wald_confidence_interval"
+						"compute_estimate_with_bootstrap_weights"
 					),
 					provides_private_methods = c(
+						"approximate_bootstrap_distribution_beta_hat_T_private",
+						"compute_asymp_confidence_interval_private",
+						"compute_asymp_two_sided_pval_private",
+						"compute_wald_two_sided_pval_private",
+						"compute_wald_confidence_interval_private",
+						"compute_bootstrap_confidence_interval_private",
+						"compute_bootstrap_two_sided_pval_private",
+						"compute_bayesian_bootstrap_two_sided_pval_private",
+						"compute_bayesian_bootstrap_confidence_interval_private",
+						"compute_jackknife_wald_two_sided_pval_private",
+						"compute_jackknife_wald_confidence_interval_private",
 						"is_a_incid_gcomp",
 						"compute_treatment_estimate_during_randomization_inference",
 						"build_design_matrix",
@@ -2001,7 +2060,7 @@ EDI_COMPONENT_SPECS = list(
 					# `compute_asymp_confidence_interval`/`compute_asymp_
 					# two_sided_pval` work correctly but had no declared
 					# capability, hiding them from `run_all_inference()`.
-					provides_capabilities = "wald",
+					provides_capabilities = c("wald", "asymptotic_inference"),
 					allowed_likelihood_tiers = "none",
 					declare_body_references_optional = TRUE
 				),
@@ -2013,13 +2072,14 @@ EDI_COMPONENT_SPECS = list(
 					dependencies = "StandardModelCache",
 					owns_state = c("best_X_colnames", "cached_mod"),
 					provides_public_methods = c(
-						"initialize", "compute_estimate", "compute_estimate_with_bootstrap_weights",
-						"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-						"compute_bayesian_bootstrap_two_sided_pval",
-						"compute_lik_ratio_bartlett_approx_two_sided_pval",
-						"compute_rand_two_sided_pval"
+						"initialize", "compute_estimate", "compute_estimate_with_bootstrap_weights"
 					),
 					provides_private_methods = c(
+						"compute_asymp_two_sided_pval_private",
+						"compute_asymp_confidence_interval_private",
+						"compute_bayesian_bootstrap_two_sided_pval_private",
+						"compute_lik_ratio_bartlett_approx_two_sided_pval_private",
+						"compute_rand_two_sided_pval_private",
 						"bayesian_boot_compute_bayesian_bootstrap_two_sided_pval",
 						"rand_compute_rand_two_sided_pval",
 						"get_complexity_tier",
@@ -2051,21 +2111,29 @@ EDI_COMPONENT_SPECS = list(
 					owns_state = c("best_X_colnames", "cached_mod", "max_abs_reasonable_coef"),
 					requires_state = "cached_vc_params",
 					provides_public_methods = c(
-						"initialize", "compute_estimate", "compute_estimate_with_bootstrap_weights",
-						"compute_bayesian_bootstrap_two_sided_pval", "compute_bayesian_bootstrap_confidence_interval",
-						"compute_jackknife_estimate", "compute_jackknife_bias_estimate",
-						"compute_jackknife_std_error", "compute_jackknife_wald_two_sided_pval",
-						"compute_jackknife_wald_confidence_interval", "compute_rand_two_sided_pval",
-						"compute_rand_confidence_interval", "compute_bootstrap_confidence_interval",
-						"compute_bootstrap_confidence_interval_basic", "compute_bootstrap_confidence_interval_bca",
-						"compute_bootstrap_confidence_interval_studentized",
-						"approximate_randomization_distribution_beta_hat_T",
-						"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-						"compute_score_two_sided_pval", "compute_lik_ratio_confidence_interval"
+						"initialize", "compute_estimate", "compute_estimate_with_bootstrap_weights"
 					),
 					provides_private_methods = c(
+						"compute_bayesian_bootstrap_confidence_interval_private",
+						"estimate_type_jackknife_bias",
+						"compute_rand_two_sided_pval_private",
+						"compute_bootstrap_confidence_interval_private",
+						"compute_bootstrap_confidence_interval_bca_private",
+						"compute_asymp_two_sided_pval_private",
+						"compute_lik_ratio_confidence_interval_private",
+						"compute_bayesian_bootstrap_two_sided_pval_private",
+						"estimate_type_jackknife_bc",
+						"compute_jackknife_std_error_private",
+						"compute_jackknife_wald_two_sided_pval_private",
+						"compute_jackknife_wald_confidence_interval_private",
+						"compute_rand_confidence_interval_private",
+						"compute_bootstrap_confidence_interval_basic_private",
+						"compute_bootstrap_confidence_interval_studentized_private",
+						"approximate_randomization_distribution_beta_hat_T_private",
+						"compute_asymp_confidence_interval_private",
+						"compute_score_two_sided_pval_private",
 						"nonparam_boot_compute_bootstrap_confidence_interval",
-						"dep_cens_percentile_bootstrap_ci", "dep_cens_validate_bootstrap_ci", "dep_cens_fit_retry",
+						"dep_cens_percentile_bootstrap_ci", "dep_cens_validate_bootstrap_ci", "dep_cens_fit_retry", "dep_cens_unbounded_likelihood_reason",
 						"compute_treatment_estimate_during_randomization_inference",
 						"supports_reusable_bootstrap_worker", "supports_likelihood_tests",
 						"get_likelihood_test_spec", "generate_mod", "supports_lik_ratio_param_bootstrap",
@@ -2097,9 +2165,11 @@ EDI_COMPONENT_SPECS = list(
 					requires_state = "cached_vc_params",
 					provides_public_methods = c(
 						"initialize", "compute_estimate", "compute_estimate_with_bootstrap_weights",
-						"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval", "duplicate"
+						"duplicate"
 					),
 					provides_private_methods = c(
+						"compute_asymp_two_sided_pval_private",
+						"compute_asymp_confidence_interval_private",
 						"compute_basic_match_data", "treatment_arms_have_events",
 						"supports_likelihood_tests", "get_cluster_ids",
 						"fit_weibull_marginal_cpp", "fit_weibull_marginal_survreg", "shared",
@@ -2128,10 +2198,11 @@ EDI_COMPONENT_SPECS = list(
 					),
 					requires_state = "optimization_alg",
 					provides_public_methods = c(
-						"initialize", "compute_estimate",
-						"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval"
+						"initialize", "compute_estimate"
 					),
 					provides_private_methods = c(
+						"compute_asymp_two_sided_pval_private",
+						"compute_asymp_confidence_interval_private",
 						"compute_basic_match_data", "compute_treatment_estimate_during_randomization_inference",
  "filtered_covariate_candidates", "design_matrix_candidates",
 						"shared", "clayton_copula_for_matched_pairs", "weibull_for_reservoir",
@@ -2159,10 +2230,12 @@ EDI_COMPONENT_SPECS = list(
 						"m", "y_temp", "dead", "w", "X", "any_censoring", "optimization_alg"
 					),
 					provides_public_methods = c(
-						"initialize", "compute_estimate", "compute_asymp_confidence_interval",
-						"compute_asymp_two_sided_pval", "duplicate"
+						"initialize", "compute_estimate", 
+						"duplicate"
 					),
 					provides_private_methods = c(
+						"compute_asymp_confidence_interval_private",
+						"compute_asymp_two_sided_pval_private",
 						"compute_treatment_estimate_during_randomization_inference", "get_standard_error",
 						"get_degrees_of_freedom", "supports_likelihood_tests",
 						"get_likelihood_test_spec", "filtered_covariate_candidates", "shared",
@@ -2191,10 +2264,11 @@ EDI_COMPONENT_SPECS = list(
 					),
 					requires_state = c("optimization_alg", "any_censoring", "m"),
 					provides_public_methods = c(
-						"initialize", "compute_estimate", "compute_asymp_confidence_interval",
-						"compute_asymp_two_sided_pval"
+						"initialize", "compute_estimate" 
 					),
 					provides_private_methods = c(
+						"compute_asymp_confidence_interval_private",
+						"compute_asymp_two_sided_pval_private",
 						"is_a_kk_weibull_frailty_ivwc", "get_standard_error",
 						"compute_basic_match_data",
 						"supports_lik_ratio_param_bootstrap",
@@ -2226,13 +2300,14 @@ EDI_COMPONENT_SPECS = list(
 					),
 					provides_public_methods = c(
 						"compute_estimate_with_bootstrap_weights",
-						"initialize", "compute_estimate", "compute_asymp_confidence_interval",
-						"compute_asymp_two_sided_pval",
-						# Added 2026-08-19 migration: generic-`self$`-aliased overrides
-						# (see the source file's header comment).
-						"compute_asymp_confidence_interval_generic", "compute_asymp_two_sided_pval_generic"
+						"initialize", "compute_estimate" 
 					),
 					provides_private_methods = c(
+						"compute_asymp_confidence_interval_private",
+						"compute_asymp_two_sided_pval_private",
+						# Added 2026-08-19 migration: generic aliased overrides, private since
+						# 2026-11-29 (see the source file's header comment).
+						"compute_asymp_confidence_interval_generic", "compute_asymp_two_sided_pval_generic",
 						"is_a_kk_weibull_frailty_one_lik", "shared_combined_likelihood",
 						"supports_likelihood_tests", "get_likelihood_test_spec", "get_standard_error",
 						"get_degrees_of_freedom", "supports_lik_ratio_param_bootstrap",
@@ -2320,12 +2395,9 @@ EDI_COMPONENT_SPECS = list(
 			"should_use_design_randomization_for_incidence",
 			"should_use_zhang_incidence_randomization"
 		),
-		optional_public_methods = c(
-			"compute_jackknife_wald_confidence_interval",
-			"compute_jackknife_wald_two_sided_pval"
-		),
+		optional_public_methods = character(),
 		optional_private_methods = character(),
-		provides_capabilities = c("kk_gee", "wald"),
+		provides_capabilities = c("kk_gee", "wald", "asymptotic_inference"),
 		allowed_likelihood_tiers = c("quasi"),
 		conflicts = character(),
 		declare_body_references_optional = TRUE
@@ -2360,10 +2432,11 @@ EDI_COMPONENT_SPECS = list(
 			"max_abs_reasonable_coef", "kk_glmm_engine"
 		),
 		provides_public_methods = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		provides_private_methods = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
 			"skip_glmm_pkg_check",
 			"max_abs_reasonable_coef", "kk_glmm_engine",
 			"is_a_glmm_family", "init_kk_glmm_shared", "glmm_predictors_df",
@@ -2372,8 +2445,9 @@ EDI_COMPONENT_SPECS = list(
 			"compute_weighted_glmm_bootstrap_estimate", ".is_usable_glmm_fit"
 		),
 		requires_state = c("any_censoring", "cached_values", "harden", "n", "y", "m", "optimization_alg"),
-		requires_public_methods = c("get_testing_type", "num_cores"),
+		requires_public_methods = c("num_cores"),
 		requires_private_methods = c(
+			"get_supported_testing_types_with_bartlett",
 			"cache_nonestimable_estimate", "clear_nonestimable_state",
 			"compute_standard_error_from_information_matrix",
 			"compute_z_or_t_ci_from_s_and_df", "compute_z_or_t_two_sided_pval_from_s_and_df",
@@ -2383,8 +2457,8 @@ EDI_COMPONENT_SPECS = list(
 		),
 		optional_public_methods = character(),
 		optional_private_methods = character(),
-		requires_super_methods = c("compute_asymp_confidence_interval", "compute_asymp_two_sided_pval"),
-		provides_capabilities = c("kk_glmm", "wald"),
+		requires_super_methods = c("compute_asymp_confidence_interval_private", "compute_asymp_two_sided_pval_private"),
+		provides_capabilities = c("kk_glmm", "wald", "asymptotic_inference"),
 		allowed_likelihood_tiers = c("partial", "full"),
 		conflicts = character()
 	),
@@ -2411,11 +2485,11 @@ EDI_COMPONENT_SPECS = list(
 			"assert_valid_bootstrap_type", "cache_nonestimable_estimate",
 			"effective_parallel_cores",
 			"expand_subject_or_block_weights_to_row_weights", "get_X", "has_private_method",
-			"object_has_private_method", "par_lapply", "supports_likelihood_tests"
+			"par_lapply", "supports_likelihood_tests"
 		),
 		optional_public_methods = character(),
 		optional_private_methods = c("compute_fast_bootstrap_distr", "compute_weighted_estimate_ivwc"),
-		requires_super_methods = "approximate_bootstrap_distribution_beta_hat_T",
+		requires_super_methods = "approximate_bootstrap_distribution_beta_hat_T_private",
 		provides_capabilities = c("kk_passthrough", "nonparametric_bootstrap"),
 		allowed_likelihood_tiers = EDI_COMPONENT_ALLOWED_LIKELIHOOD_TIERS,
 		conflicts = character(),
@@ -2471,7 +2545,7 @@ EDI_COMPONENT_SPECS = list(
 		# randomization chain or by concrete estimator descendants.
 		requires_state = character(),
 		requires_public_methods = c(
-			"compute_estimate", "compute_asymp_confidence_interval"
+			"compute_estimate" 
 		),
 		requires_private_methods = character(),
 		optional_public_methods = character(),
@@ -2761,11 +2835,62 @@ get_lazy_component_dispatch = function(component_name, class_name) {
 	}
 	component = load_inference_component(component_name, class_name = class_name)
 	dispatch = list(
-		public = component$public,
-		private = component$private
+		public = edi_guard_inference_test_arguments(component$public),
+		private = utils::modifyList(component$private,
+			edi_guard_inference_test_arguments(component$private[grepl("_private$", names(component$private))]))
 	)
 	assign(component_name, dispatch, envir = cache)
 	dispatch
+}
+
+# Prepend validation to the original method body so R6 still binds self,
+# private and super in the same environment and retains the original formals.
+edi_guard_inference_test_arguments = function(methods) {
+	# v1.1.0-TODO-299 Phase 4: the procedure implementations are private (`<name>_private`) since the public
+	# methods were removed; they keep the guard the public methods had.
+	# v1.1.0-TODO-299 Phase 4 review: not the verbs (compute_pval(), compute_ci()), whose validator refuses an NA
+	# alpha / delta with the classed edi_invalid_argument (the guard raised a plain error for delta = NA).
+	for (name in setdiff(grep("^compute_.*(confidence_interval|pval)", names(methods), value = TRUE), c("compute_pval", "compute_ci"))) {
+		method = methods[[name]]
+		if (!is.function(method) || isTRUE(attr(method, "edi_test_arguments_guarded", exact = TRUE))) next
+		args = intersect(c("alpha", "delta", "pval_epsilon"), names(formals(method)))
+		if (!length(args)) next
+		checks = lapply(args, function(arg) substitute(
+			if (!missing(value) && anyNA(value)) stop(message, call. = FALSE),
+			list(value = as.name(arg), message = paste0("Argument '", arg, "' contains missing values."))))
+		guard = substitute(if (should_run_asserts()) checks, list(checks = as.call(c(quote(`{`), checks))))
+		original = body(method)
+		statements = if (is.call(original) && identical(original[[1L]], quote(`{`))) {
+			as.list(original)[-1L]
+		} else list(original)
+		body(method) = as.call(c(list(quote(`{`), guard), statements))
+		attr(method, "edi_test_arguments_guarded") = TRUE
+		methods[[name]] = method
+	}
+	methods
+}
+
+# Install once at namespace load for both factory and legacy R6 generators.
+# Lazy dispatch applies the same guard to implementations behind `...` stubs.
+edi_install_inference_test_argument_guards = function(ns) {
+	for (name in ls(ns, pattern = "^Inference")) {
+		generator = get(name, envir = ns, inherits = FALSE)
+		if (!inherits(generator, "R6ClassGenerator")) next
+		guarded = edi_guard_inference_test_arguments(generator$public_methods)
+		for (method in names(guarded)) {
+			if (!identical(guarded[[method]], generator$public_methods[[method]])) {
+				generator$set("public", method, guarded[[method]], overwrite = TRUE)
+			}
+		}
+		private_methods = generator$private_methods[grepl("_private$", names(generator$private_methods))]
+		guarded = edi_guard_inference_test_arguments(private_methods)
+		for (method in names(guarded)) {
+			if (!identical(guarded[[method]], private_methods[[method]])) {
+				generator$set("private", method, guarded[[method]], overwrite = TRUE)
+			}
+		}
+	}
+	invisible(NULL)
 }
 
 load_inference_component = function(component_name, class_name = "<global>", ns = environment(populate_inference_component_registry)) {
@@ -2842,7 +2967,7 @@ load_inference_component = function(component_name, class_name = "<global>", ns 
 #' Re-bind already-installed lazy-component methods on a freshly cloned
 #' \code{Inference} object to that clone's own \code{self}/\code{private}
 #'
-#' Since 2026-10-22 (v1.0.5-TODO-125) this is a no-op for methods already
+#' Since 2026-10-22 this is a no-op for methods already
 #' bound to one of the clone's own enclosing environments (kept for one
 #' release), and only repoints the remaining ones as described below:
 #' \code{install_lazy_inference_component()} now closes each installed
@@ -2967,6 +3092,9 @@ edi_rebind_lazy_components_after_clone = function(i, source_private = NULL) {
 	# so clone() leaves them bound to the SOURCE object's environment on lazy-component classes.
 	rebind_fn_env(i, "compute_estimate_with_bootstrap_weights")
 	rebind_fn_env(i_priv, "weighted_refit_impl")
+	# v1.1.0-TODO-299 Phase 1: the unified compute_estimate() wrapper and the class method behind it.
+	rebind_fn_env(i, "compute_estimate")
+	rebind_fn_env(i_priv, "compute_estimate_impl")
 	# Re-record the marker on the clone itself (as a binding if its private
 	# env isn't locked, else as the same attribute fallback
 	# install_lazy_inference_component() uses) so a clone-of-this-clone
@@ -3050,6 +3178,9 @@ install_lazy_inference_component = function(self, private, class_name, component
 			is.function(private$install_weighted_refit_isolation)) {
 		private$install_weighted_refit_isolation()
 	}
+	# v1.1.0-TODO-299 Phase 1: wrap a lazily installed compute_estimate() in the unified verb, as
+	# edi_unified_install_estimate_verb() does at construction for eagerly defined ones.
+	if ("compute_estimate" %in% names(dispatch$public)) edi_unified_install_estimate_verb(self, private)
 	loaded = unique(c(loaded, component_name))
 	if (exists(loaded_marker_name, envir = private, inherits = FALSE)) {
 		# Direct write, bypassing assign_method()'s NULL-protection: that
@@ -3216,76 +3347,25 @@ ensure_inference_components_registered = function(component_names, ns = parent.f
 }
 
 component_body_references = function(component) {
-	refs = list(private = character(), self = character(), super = character())
-	collect_from_expr = function(expr) {
-		if (!is.call(expr) && !is.expression(expr)) return(invisible(NULL))
-		if (is.call(expr) &&
-				identical(as.character(expr[[1L]]), "$") &&
-				length(expr) >= 3L &&
-				is.symbol(expr[[2L]])) {
-			lhs = as.character(expr[[2L]])
-			if (lhs %in% names(refs)) {
-				refs[[lhs]] <<- c(refs[[lhs]], as.character(expr[[3L]])[1L])
-			}
-		}
-		for (i in seq_along(expr)) {
-			collect_from_expr(expr[[i]])
-		}
-		invisible(NULL)
-	}
-	for (slot in c("public", "private")) {
-		for (fn in component[[slot]]) {
-			if (is.function(fn)) collect_from_expr(body(fn))
-		}
-	}
-	lapply(refs, function(x) sort(unique(x)))
+	collect_component_body_references(component,
+		list(private = character(), self = character(), super = character()))
 }
 
 component_declared_reference_names = function(component) {
-	list(
-		private = sort(unique(c(
-			component$provides_private_methods,
-			component$owns_state,
-			component$requires_state,
-			component$requires_private_methods,
-			component$optional_private_methods,
-			component$forbidden_refs$private %||% character()
-		))),
-		self = sort(unique(c(
-			component$provides_public_methods,
-			component$requires_public_methods,
-			component$optional_public_methods,
-			component$forbidden_refs$self %||% character()
-		))),
-		super = sort(unique(c(
-			component$requires_super_methods,
-			component$forbidden_refs$super %||% character()
-		)))
-	)
+	declared = component_private_and_self_declarations(component, component$forbidden_refs)
+	declared$super = sort(unique(c(
+		component$requires_super_methods,
+		component$forbidden_refs$super %||% character()
+	)))
+	declared
 }
 
 validate_component_body_references = function(component) {
 	if (!isTRUE(is_lazy_inference_component(component))) {
 		component = complete_component_reference_contract(component)
 	}
-	refs = component_body_references(component)
-	declared = component_declared_reference_names(component)
-	offenders = character()
-	for (receiver in names(refs)) {
-		missing = setdiff(refs[[receiver]], declared[[receiver]])
-		if (length(missing) > 0L) {
-			offenders = c(offenders, sprintf(
-				"%s has undeclared %s reference(s): %s",
-				component$name,
-				receiver,
-				paste(missing, collapse = ", ")
-			))
-		}
-	}
-	if (length(offenders) > 0L) {
-		stop(paste(offenders, collapse = "\n"), call. = FALSE)
-	}
-	invisible(TRUE)
+	validate_component_references(component$name, component_body_references(component),
+		component_declared_reference_names(component))
 }
 
 validate_no_scaffold_effective_components = function(class_names = ls(EDI_INFERENCE_CLASS_REGISTRY)) {
@@ -3307,82 +3387,8 @@ validate_no_scaffold_effective_components = function(class_names = ls(EDI_INFERE
 }
 
 resolve_component_dependencies = function(component_names, satisfied_components = character()) {
-	duplicated_direct = sort(unique(component_names[duplicated(component_names)]))
-	if (length(duplicated_direct) > 0L) {
-		stop(sprintf(
-			"Duplicate direct component(s): %s",
-			paste(duplicated_direct, collapse = ", ")
-		), call. = FALSE)
-	}
-	component_registry_names = ls(EDI_INFERENCE_COMPONENTS)
-	unknown_components = setdiff(component_names, component_registry_names)
-	if (length(unknown_components) > 0L) {
-		stop(sprintf(
-			"Unknown component(s): %s",
-			paste(unknown_components, collapse = ", ")
-		), call. = FALSE)
-	}
-	scaffold_components = component_names[vapply(component_names, function(component_name) {
-		identical(get_inference_component(component_name)$status, "scaffold")
-	}, logical(1L))]
-	if (length(scaffold_components) > 0L) {
-		stop(sprintf(
-			"Scaffold component(s) cannot be resolved: %s",
-			paste(scaffold_components, collapse = ", ")
-		), call. = FALSE)
-	}
-
-	direct_dependency_hits = character()
-	for (component_name in component_names) {
-		deps = get_inference_component(component_name)$dependencies
-		direct_dependency_hits = c(direct_dependency_hits, intersect(component_names, deps))
-	}
-	if (length(direct_dependency_hits) > 0L) {
-		stop(sprintf(
-			"Direct component list duplicates transitive dependency component(s): %s",
-			paste(sort(unique(direct_dependency_hits)), collapse = ", ")
-		), call. = FALSE)
-	}
-
-	resolved = character()
-	visiting = character()
-	expanded_dependencies = character()
-
-	visit = function(component_name, path = character()) {
-		if (component_name %in% satisfied_components) return(invisible(NULL))
-		if (component_name %in% resolved) return(invisible(NULL))
-		if (component_name %in% visiting) {
-			cycle = c(path, component_name)
-			stop(sprintf(
-				"Component dependency cycle detected: %s",
-				paste(cycle, collapse = " -> ")
-			), call. = FALSE)
-		}
-		if (!(component_name %in% component_registry_names)) {
-			stop(sprintf("Unknown component(s): %s", component_name), call. = FALSE)
-		}
-		component = get_inference_component(component_name)
-		if (identical(component$status, "scaffold")) {
-			stop(sprintf(
-				"Scaffold component(s) cannot be resolved: %s",
-				component_name
-			), call. = FALSE)
-		}
-		visiting <<- c(visiting, component_name)
-		for (dep in component$dependencies) {
-			expanded_dependencies <<- c(expanded_dependencies, dep)
-			visit(dep, c(path, component_name))
-		}
-		visiting <<- setdiff(visiting, component_name)
-		resolved <<- c(resolved, component_name)
-		invisible(NULL)
-	}
-
-	for (component_name in component_names) {
-		visit(component_name)
-	}
-
-	resolved
+	resolve_registered_component_dependencies(component_names, satisfied_components,
+		EDI_INFERENCE_COMPONENTS, get_inference_component, "component")
 }
 
 normalise_inference_overrides = function(overrides = list()) {
@@ -3524,13 +3530,14 @@ r6_inherited_private_names = function(inherit) {
 	unique(collected)
 }
 
+# Walks `inherit` up through `get_inherit()` to the root generator and returns
+# the names of that root's non-function private entries (its state fields).
+# Used by \code{validate_inference_class_definition()} to enforce that no
+# component redeclares root-owned state (fix_inference_hierarchy.md, Source
+# Invariant 15). Returns \code{character()} when there is no parent.
+#
 #' Private state fields declared by the root of an R6 inheritance chain
 #'
-#' Walks `inherit` up through `get_inherit()` to the root generator and returns
-#' the names of that root's non-function private entries (its state fields).
-#' Used by \code{validate_inference_class_definition()} to enforce that no
-#' component redeclares root-owned state (fix_inference_hierarchy.md, Source
-#' Invariant 15). Returns \code{character()} when there is no parent.
 #' @noRd
 r6_root_private_state_names = function(inherit) {
 	if (is.null(inherit)) return(character())
@@ -3720,10 +3727,12 @@ validate_inference_class_definition = function(
 	}
 
 	for (capability in intersect(names(public_methods_for_capability), capabilities)) {
-		missing_methods = setdiff(public_methods_for_capability[[capability]], public_names)
+		# v1.1.0-TODO-299 Phase 4: the procedure methods behind a capability are private (the verbs call them);
+		# the table lists the public accessors that remain plus those private implementations.
+		missing_methods = setdiff(public_methods_for_capability[[capability]], c(public_names, private_names))
 		if (length(missing_methods) > 0L) {
 			stop(sprintf(
-				"%s advertises capability %s without public method(s): %s",
+				"%s advertises capability %s without method(s): %s",
 				classname,
 				capability,
 				paste(missing_methods, collapse = ", ")
@@ -3785,6 +3794,116 @@ define_inference_class = function(
 	# for classes not built with this factory.
 	generator$edi_declaration = list(metadata = metadata, components = as.character(components))
 	generator
+}
+
+define_incidence_likelihood_class = function(classname, likelihood_component, extra_private_overrides = character()) {
+	define_inference_class(
+		classname = classname,
+		inherit = Inference,
+		components = c(
+			"RandomizationCI",
+			"RandomizationBootstrapCI",
+			"BayesianBootstrap",
+			"Jackknife",
+			"ParametricLikelihoodBootstrap",
+			likelihood_component
+		),
+		metadata = list(likelihood_tier = "full"),
+		overrides = list(
+			public = c(
+				"compute_estimate", 
+				"compute_estimate_with_bootstrap_weights"
+			),
+			private = c(
+				"compute_asymp_two_sided_pval_private",
+				"check_testing_type_private",
+				"compute_rand_two_sided_pval_private",
+				"compute_asymp_confidence_interval_private",
+				"get_supported_testing_types_private",
+				"compute_treatment_estimate_during_randomization_inference",
+				"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
+				"generate_mod", "get_likelihood_test_spec",
+				"supports_lik_ratio_param_bootstrap", "simulate_under_lik_null",
+				"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
+				"mark_jackknife_nonestimable_if_block_unsupported",
+				"create_bootstrap_worker_state", "load_bootstrap_sample_into_worker",
+				"compute_bootstrap_worker_estimate", "get_supported_testing_types_impl",
+				"get_standard_error", "get_degrees_of_freedom", "make_warm_fit_null_wrapper",
+				"compute_likelihood_test_two_sided_pval", "compute_score_two_sided_pval_impl",
+				"compute_gradient_two_sided_pval_impl", "compute_lik_ratio_two_sided_pval_impl",
+				"supports_bartlett_likelihood_ratio_approx", "get_bartlett_factor_approx",
+				"get_complexity_tier", "supports_fisher_information",
+				extra_private_overrides
+			)
+		),
+		public = list(
+		),
+		private = list(
+			compute_rand_two_sided_pval_private = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private
+		)
+	)
+}
+
+define_ordinal_cumulative_likelihood_class = function(classname, likelihood_component, complexity_override = character()) {
+	define_inference_class(
+		classname = classname,
+		inherit = Inference,
+		components = c(
+			"RandomizationCI",
+			"RandomizationBootstrapCI",
+			"BayesianBootstrap",
+			"Jackknife",
+			"ParametricLikelihoodBootstrap",
+			likelihood_component
+		),
+		public = list(
+		),
+		private = list(
+			compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
+		),
+		metadata = list(
+			response_types = "ordinal",
+			likelihood_tier = "full"
+		),
+		overrides = list(
+			public = c(
+				"compute_estimate",
+				"compute_estimate_with_bootstrap_weights"
+			),
+			private = c(
+				"check_testing_type_private",
+				"compute_rand_two_sided_pval_private",
+				"compute_asymp_confidence_interval_private",
+				"compute_asymp_two_sided_pval_private",
+				"get_supported_testing_types_private",
+				"resolve_jackknife_unit",
+				"jackknife_block_size_gt_one_unsupported",
+				"mark_jackknife_nonestimable_if_block_unsupported",
+				"supports_reusable_bootstrap_worker",
+				"create_bootstrap_worker_state",
+				"load_bootstrap_sample_into_worker",
+				"compute_bootstrap_worker_estimate",
+				"get_supported_testing_types_impl",
+				"supports_bartlett_likelihood_ratio_approx",
+				"get_bartlett_factor_approx",
+				"compute_treatment_estimate_during_randomization_inference",
+				"get_standard_error",
+				"get_degrees_of_freedom",
+				"make_warm_fit_null_wrapper",
+				"compute_likelihood_test_two_sided_pval",
+				"compute_score_two_sided_pval_impl",
+				"compute_gradient_two_sided_pval_impl",
+				"compute_lik_ratio_two_sided_pval_impl",
+				"get_likelihood_test_spec",
+				"supports_likelihood_tests",
+				"supports_fisher_information",
+				complexity_override,
+				"supports_lik_ratio_param_bootstrap",
+				"simulate_under_lik_null",
+				"generate_mod"
+			)
+		)
+	)
 }
 
 assert_valid_mixin_composition = function(target_name, mixin_names, public_overrides = character(), private_overrides = character()) {

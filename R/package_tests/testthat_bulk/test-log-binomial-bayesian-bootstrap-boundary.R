@@ -32,7 +32,7 @@ test_that("InferenceIncidLogBinomial Bayesian bootstrap does not discard boundar
 		y <- rbinom(n, 1, exp(eta))
 		des$add_all_subject_responses(y)
 		inf <- InferenceIncidLogBinomial$new(des, model_formula = ~ x, verbose = FALSE)
-		p <- inf$compute_bayesian_bootstrap_two_sided_pval(B = 150, show_progress = FALSE)
+		p <- inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 150), control = edi_control(show_progress = FALSE))
 		if (is.na(p)) {
 			na_count <- na_count + 1L
 		} else if (p < 0.05) {

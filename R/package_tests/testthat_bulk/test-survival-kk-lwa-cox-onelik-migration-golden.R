@@ -137,15 +137,15 @@ test_that("InferenceSurvivalKKLWACoxPHOneLik: compute_rand_two_sided_pval() then
 	# Fixed by re-deriving `dead` the same way Design$get_effective_dead()
 	# does (`as.numeric(!is.na(private$y))`) instead of reading the defunct
 	# field.
-	expect_error(InferenceSurvivalKKLWACoxPHOneLik$new(survival_kk_lwa_cox_onelik_golden_design())$approximate_rand_bootstrap_distribution_beta_hat_T(B = 9L),
-		"not supported for DesignSeqOneByOne designs")
+	expect_error(resampled_draws(InferenceSurvivalKKLWACoxPHOneLik$new(survival_kk_lwa_cox_onelik_golden_design())$compute_pval(procedure = edi_rand_bootstrap(B = 9L))),
+		"cannot run on a DesignSeqOneByOneKK14 design", class = "edi_unsupported_procedure_error")
 	des = survival_kk_lwa_cox_onelik_binary_match_design()
 	inf = InferenceSurvivalKKLWACoxPHOneLik$new(des)
 	inf$set_seed(20260817L)
-	p1 = inference_migration_with_seed(20260817L, inf$compute_rand_two_sided_pval(delta = 0, r = 9L))
+	p1 = inference_migration_with_seed(20260817L, edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 9L))))
 	expect_true(is.numeric(p1))
 	# This second call on the SAME object is what used to segfault R.
-	boot_distr = inference_migration_with_seed(20260817L, inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 9L))
+	boot_distr = inference_migration_with_seed(20260817L, resampled_draws(inf$compute_pval(procedure = edi_rand_bootstrap(B = 9L))))
 	expect_true(is.numeric(boot_distr))
 	expect_length(boot_distr, 9L)
 })

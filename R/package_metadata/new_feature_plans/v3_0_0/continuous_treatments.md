@@ -211,9 +211,14 @@ and **(B)** estimating a dose-response effect from it.
   above. Report the fitted average dose-response function (ADRF, Hirano
   & Imbens 2004) over a grid of `w` values with pointwise Wald or
   bootstrap confidence bands.
-- Second wave: generalized propensity score (GPS) adjustment (Hirano &
-  Imbens 2004) — model `w | X` (Normal/Gamma GLM depending on `w`'s
-  support), include `\hat{GPS}(w_i)` as an outcome-model covariate.
+- Second wave (owner decision 2026-11-26, DECISION-v3.0.0-TODO-16): weighting by
+  the design's own known dose density, for covariate-adaptive continuous designs
+  (the randomization mechanism is known, so the assignment density is exact, not
+  estimated). In the MVP design the dose does not depend on X, so no adjustment
+  is needed there. The estimated generalized propensity score (GPS; Hirano &
+  Imbens 2004: model `w | X` with a Normal/Gamma GLM and include
+  `\hat{GPS}(w_i)` as an outcome-model covariate) is kept only for
+  observational designs, where the assignment mechanism is unknown.
 - Third wave, explicitly deferred (see below): doubly-robust
   nonparametric dose-response curves (Kennedy et al. 2017's
   kernel-smoothed pseudo-outcome regression).
@@ -252,8 +257,9 @@ and **(B)** estimating a dose-response effect from it.
 
 - Parity vs. `lm`/`glm` with `w` as an ordinary continuous regressor
   (closed form) for the parametric MVP estimator.
-- GPS-adjustment wave: parity vs. a hand-rolled two-stage GPS fit on a
-  simulated fixture with a known dose-response truth.
+- Second wave: on a covariate-adaptive continuous design, the design-known
+  dose-density weighting recovers a known dose-response truth; for an
+  observational design, parity vs. a hand-rolled two-stage GPS fit.
 - Simulation: a known ADRF recovered at nominal coverage across the
   pointwise CI grid (new `SimulationFramework` generator, TODO-7).
 - Golden no-op: every existing binary-`w` class is bit-identical once the
@@ -262,11 +268,10 @@ and **(B)** estimating a dose-response effect from it.
 
 ## TODOs
 
-- [ ] TODO-1: **Decision** — pursue at all (joins a future v3.0.0
-  Phase-0-style decision batch once one opens; today v3.0.0 has no Phase
-  0 of its own, per `../../future_release_plans/release_v3_0_0.md`). Also
-  decide first-landing scope: parametric-only, or parametric + GPS
-  together.
+- [x] TODO-1: **Decision** — decided 2026-11-26 (owner): pursue it; the first
+  landing is parametric-only; the second wave is design-known dose-density
+  weighting, with an estimated GPS only for observational designs
+  (`../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v3.0.0-TODO-16`).
 - [ ] TODO-2: `w` root-owned-state type relaxation — a `treatment_type`
   capability flag threaded through the `w %in% c(0L, 1L)` guards
   (`EDI/R/design_fixed_abstract.R:173`, `EDI/R/design_abstract.R:423`)
@@ -282,7 +287,8 @@ and **(B)** estimating a dose-response effect from it.
 - [ ] TODO-5: Bootstrap and randomization-inference paths for the
   dose-response estimand (redraw `w` from the Design's own randomization
   mechanism; verify this composes for free or fix where it doesn't).
-- [ ] TODO-6: GPS-adjustment second wave (Hirano & Imbens 2004).
+- [ ] TODO-6: Second wave: design-known dose-density weighting for covariate-adaptive continuous designs;
+  estimated GPS adjustment (Hirano & Imbens 2004) only for observational designs (DECISION-v3.0.0-TODO-16).
 - [ ] TODO-7: `SimulationFramework` generator with a known ADRF ground
   truth; coverage simulation.
 - [ ] TODO-8: Documentation, `path_audits.html` row, benchmark row, and

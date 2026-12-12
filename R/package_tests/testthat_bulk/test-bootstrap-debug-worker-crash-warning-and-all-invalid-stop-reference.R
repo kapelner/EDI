@@ -40,7 +40,7 @@ test_that("a mix of valid and crashed (NULL) chunk results issues the documented
 		)
 	}
 	expect_warning(
-		res <- inf$approximate_bootstrap_distribution_beta_hat_T(B = 4L, show_progress = FALSE, debug = TRUE),
+		res <- edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = 4L, show_progress = FALSE, debug = TRUE),
 		"Some bootstrap iterations (1) were lost due to worker crashes or invalid results.",
 		fixed = TRUE
 	)
@@ -55,7 +55,7 @@ test_that("every chunk result being crashed (NULL) raises the documented all-fai
 		list(list(NULL, NULL), list(NULL, NULL))
 	}
 	expect_error(
-		suppressWarnings(inf$approximate_bootstrap_distribution_beta_hat_T(B = 4L, show_progress = FALSE, debug = TRUE)),
+		suppressWarnings(edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = 4L, show_progress = FALSE, debug = TRUE)),
 		"All bootstrap iterations failed or returned invalid results. Check for worker crashes or out-of-memory issues.",
 		fixed = TRUE
 	)
@@ -70,6 +70,6 @@ test_that("no crashed chunk results triggers neither the warning nor the error",
 			list(list(val = 1.0, errors = character(0), warnings = character(0)), list(val = 2.0, errors = character(0), warnings = character(0)))
 		)
 	}
-	expect_no_warning(res <- inf$approximate_bootstrap_distribution_beta_hat_T(B = 2L, show_progress = FALSE, debug = TRUE))
+	expect_no_warning(res <- edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = 2L, show_progress = FALSE, debug = TRUE))
 	expect_length(res$values, 2L)
 })

@@ -40,8 +40,8 @@ test_that("InferenceIncidProbitRegr supports asymptotic and likelihood-based inf
 
 	inf <- InferenceIncidProbitRegr$new(des, verbose = FALSE, smart_cold_start_default = TRUE)
 	est <- inf$compute_estimate()
-	ci <- inf$compute_asymp_confidence_interval(alpha = 0.1)
-	p_asymp <- inf$compute_asymp_two_sided_pval()
+	ci <- inf$compute_ci(alpha = 0.1, procedure = edi_wald())
+	p_asymp <- inf$compute_pval(procedure = edi_wald())
 
 	expect_true(is.finite(est))
 	expect_equal(length(ci), 2L)
@@ -51,8 +51,7 @@ test_that("InferenceIncidProbitRegr supports asymptotic and likelihood-based inf
 	expect_lte(p_asymp, 1)
 
 	for (testing_type in c("score", "gradient", "lik_ratio")) {
-		inf$set_testing_type(testing_type)
-		pval <- tryCatch(inf$compute_asymp_two_sided_pval(0), error = function(e) NA_real_)
+		pval <- tryCatch(inf$compute_pval(delta = 0, procedure = testing_type), error = function(e) NA_real_)
 		expect_true(is.na(pval) || (is.finite(pval) && pval >= 0 && pval <= 1))
 	}
 })

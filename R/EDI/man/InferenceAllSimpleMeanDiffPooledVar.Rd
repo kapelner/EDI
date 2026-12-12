@@ -3,9 +3,6 @@
 \name{InferenceAllSimpleMeanDiffPooledVar}
 \alias{InferenceAllSimpleMeanDiffPooledVar}
 \title{Simple Mean-Difference Inference with Pooled Variance}
-\value{
-A new \code{InferenceAllSimpleMeanDiffPooledVar} object.
-}
 \description{
 Fits the same unadjusted mean-difference point estimate as
 \code{\link[EDI:InferenceAllSimpleAverageDiff]{InferenceAllSimpleAverageDiff}},
@@ -14,51 +11,31 @@ classical \strong{pooled equal-variance} Student's t-test instead of
 Welch's unequal-variance version: pooled variance \eqn{s_p^2 =
 \left((n_T-1)s_T^2 + (n_C-1)s_C^2\right)/(n_T+n_C-2)}, standard error
 \eqn{s_p\sqrt{1/n_T + 1/n_C}}, and exact degrees of freedom \eqn{n_T+n_C-2}
-— see \code{$compute_asymp_confidence_interval()} for the full formula.
+— see \code{$compute_ci(procedure = edi_wald())} for the full formula.
 This assumes the two arms have equal population variance; prefer
 \code{\link[EDI:InferenceAllSimpleAverageDiff]{InferenceAllSimpleAverageDiff}}
-when that assumption is doubtful, since the pooled estimator's nominal
-coverage degrades under heteroskedasticity with unequal arm sizes. This
+when that assumption is doubtful. With unequal arm sizes the pooled variance
+is weighted toward the larger arm, so when the smaller arm has the larger
+variance the pooled standard error is too small and the Wald interval
+undercovers (and the test is oversized), however large \eqn{n} is; when the
+smaller arm has the smaller variance it is conservative instead. Example:
+counts with \code{prob_T = 0.2} (about 40 of 200 treated) and a treatment
+that raises the mean, and so the variance, of the treated arm: the 95\%
+interval covered 0.925 of 5,000 simulated data sets, against 0.95. With equal
+arm sizes (\code{prob_T = 0.5}) the pooled and unpooled standard errors
+coincide to first order. The unpooled (Welch) standard error of
+\code{InferenceAllSimpleAverageDiff},
+\eqn{\sqrt{s_T^2/n_T + s_C^2/n_C}}, is exactly the HC2
+heteroskedasticity-consistent (sandwich) standard error of the regression
+of \eqn{y} on the treatment indicator, while this class's pooled standard
+error is that regression's classical one; that class is therefore the
+heteroskedasticity-robust counterpart of this one. This
 class does not support censored survival data (enforced at construction).
 This class has no likelihood tier (\code{likelihood_tier = "none"}) and
 provides asymptotic Wald, randomization, and bootstrap (including Bayesian
 bootstrap) confidence intervals and p-values. Warm starts are disabled for
 this class, since the simple mean difference is a closed-form estimator
 (no iterative fit to warm-start).
-
-Initialize simple pooled-variance mean-difference inference
-  for continuous responses and prepare the pooled standard-error
-  calculation used by
-  \code{\link[EDI:InferenceAllSimpleMeanDiffPooledVar]{InferenceAllSimpleMeanDiffPooledVar}}.
-  Disables warm starts (closed-form estimator) and asserts
-  \code{des_obj} has no censored observations (unsupported by this
-  class).
-
-Computes a \eqn{1-\alpha} level confidence interval for the
-  simple (unadjusted) mean-difference treatment effect
-  \eqn{\hat\beta_T = \bar y_T - \bar y_C}, using the classical
-  \strong{pooled equal-variance} Student's t-test formula (unlike
-  \code{\link[EDI:InferenceAllSimpleAverageDiff]{InferenceAllSimpleAverageDiff}}'s
-  Welch unequal-variance version): the pooled variance estimate
-  \eqn{s_p^2 = \left((n_T-1)s_T^2 + (n_C-1)s_C^2\right) / (n_T+n_C-2)}
-  gives standard error \eqn{\widehat{\mathrm{SE}}(\hat\beta_T) =
-  s_p\sqrt{1/n_T + 1/n_C}} with exact degrees of freedom \eqn{n_T + n_C -
-  2}; the interval is \eqn{\hat\beta_T \pm t_{\mathrm{df}, 1-\alpha/2}\,
-  \widehat{\mathrm{SE}}(\hat\beta_T)}. Assumes equal population
-  variances in the two arms — use
-  \code{\link[EDI:InferenceAllSimpleAverageDiff]{InferenceAllSimpleAverageDiff}}
-  instead when that assumption is doubtful. Requires at least 2
-  observations per arm; otherwise returns \code{c(NA, NA)}. See
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-  asymptotic confidence-interval contract this participates in.
-
-Computes a two-sided pooled-variance Student's t-test
-  p-value testing \eqn{H_0: \beta_T = \code{delta}}, from the same
-  pooled standard error and exact \eqn{n_T+n_C-2} degrees of freedom
-  used by \code{$compute_asymp_confidence_interval()} — see that
-  method's documentation for the full formula. See
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-  asymptotic two-sided p-value contract this participates in.
 }
 \section{Small-sample behaviour}{
 
@@ -78,11 +55,30 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+999 to 5,000 replicates per cell. Each entry is the median (and range) over the 330 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceAllSimpleMeanDiffPooledVar")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.050 (0.026 to 0.069) \tab 0.051 (0.036 to 0.072) \tab - \tab - \cr
+\code{wald} \tab 0.042 (0.000 to 0.082) \tab 0.040 (0.000 to 0.069) \tab 0.958 (0.918 to 1.000) \tab 0.960 (0.931 to 1.000)}
+
 The point estimate is unbiased under randomization (theory: [Neyman1923], [ImbensRubin2015]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
 regular parametric model, and the cited works establish it for that case only. EDI has not
 derived it for this class.
+
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
 
 Design-specific differences from the table:
 \itemize{
@@ -101,8 +97,8 @@ for (i in 1:20) {
 seq_des$add_all_subject_responses(rnorm(20))
 inf = InferenceAllSimpleMeanDiffPooledVar$new(seq_des)
 inf$compute_estimate()
-inf$compute_asymp_confidence_interval()
-inf$compute_asymp_two_sided_pval()
+inf$compute_ci()
+inf$compute_pval()
 }
 \references{
 Student [Gosset, W. S.] (1908). "The Probable Error of a Mean."
@@ -142,24 +138,24 @@ Student [Gosset, W. S.] (1908). "The Probable Error of a Mean."
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-InferenceAllSimpleMeanDiffPooledVar-initialize}{\code{InferenceAllSimpleMeanDiffPooledVar$new()}}
-    \item \href{#method-InferenceAllSimpleMeanDiffPooledVar-compute_asymp_confidence_interval}{\code{InferenceAllSimpleMeanDiffPooledVar$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceAllSimpleMeanDiffPooledVar-compute_asymp_two_sided_pval}{\code{InferenceAllSimpleMeanDiffPooledVar$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferenceAllSimpleMeanDiffPooledVar-compute_estimate_with_bootstrap_weights}{\code{InferenceAllSimpleMeanDiffPooledVar$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceAllSimpleMeanDiffPooledVar-clone}{\code{InferenceAllSimpleMeanDiffPooledVar$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -167,20 +163,45 @@ Student [Gosset, W. S.] (1908). "The Probable Error of a Mean."
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceAllSimpleMeanDiffPooledVar-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleMeanDiffPooledVar-initialize}{}}}
 \subsection{\code{InferenceAllSimpleMeanDiffPooledVar$new()}}{
+  Initialize simple pooled-variance mean-difference inference
+  for continuous responses and prepare the pooled standard-error
+  calculation used by
+  \code{\link[EDI:InferenceAllSimpleMeanDiffPooledVar]{InferenceAllSimpleMeanDiffPooledVar}}.
+  Disables warm starts (closed-form estimator) and asserts
+  \code{des_obj} has no censored observations (unsupported by this
+  class).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleMeanDiffPooledVar$new(
@@ -204,43 +225,8 @@ the responses and treatment assignments (no covariate adjustment). If \code{NULL
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleMeanDiffPooledVar-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleMeanDiffPooledVar-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceAllSimpleMeanDiffPooledVar$compute_asymp_confidence_interval()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleMeanDiffPooledVar$compute_asymp_confidence_interval(
-  alpha = 0.05
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level; the interval has confidence level 1 - alpha. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleMeanDiffPooledVar-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleMeanDiffPooledVar-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceAllSimpleMeanDiffPooledVar$compute_asymp_two_sided_pval()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleMeanDiffPooledVar$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect value.}
-    }
-    \if{html}{\out{</div>}}
+  \subsection{Returns}{
+    A new \code{InferenceAllSimpleMeanDiffPooledVar} object.
   }
 }
 
@@ -268,6 +254,12 @@ the responses and treatment assignments (no covariate adjustment). If \code{NULL
       \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The weighted difference in arm means (treated minus control), a numeric scalar, or
+  \code{NA_real_} when no row has a finite positive weight and a finite response or either
+  arm's total weight is not positive. The pooled-variance standard error and degrees of
+  freedom are cached for the studentized methods unless \code{estimate_only = TRUE}.
   }
 }
 

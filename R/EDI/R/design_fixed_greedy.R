@@ -28,11 +28,12 @@
 #' \strong{Search algorithm.} Starting from a random (Fisher-Yates) allocation with \eqn{n_T} treated,
 #' the search runs in one of two modes selected by \code{n_iter}: \code{Inf} (default)
 #' runs \strong{exhaustive best-improvement} search — each round scans every
-#' (treated, control) pair, applies the single globally best improving swap, and repeats
-#' until no swap improves \eqn{f(d)}, guaranteeing convergence to a strict local optimum;
+#' (treated, control) pair, applies the best improving swap and repeats until no
+#' improvement exceeds \eqn{\sqrt{\epsilon}}. Near-tied swaps use the lowest subject
+#' indices;
 #' a positive integer instead runs exactly that many \strong{stochastic} steps, each
 #' picking a uniformly random (treated, control) pair and accepting the swap only if it
-#' improves \eqn{f(d)}, with no early stopping. \code{r} independent design
+#' improves \eqn{f(d)} beyond the numerical tolerance, with no early stopping. \code{r} independent design
 #' searches (one per requested replicate) run in parallel via OpenMP, each with its own
 #' random-number stream. \strong{This search's
 #' randomization is reproducible via the constructor's \code{seed} argument}: one master
@@ -76,7 +77,7 @@
 #' balance on).
 #' \code{greedy_design_search_cpp()}'s output is trusted unvalidated -- it guarantees
 #' exactly \code{n x r} valid \eqn{\{0,1\}} columns with \eqn{n_T} treated subjects per
-#' column by construction (see fix_design_hierarchy.md, "AllocationMatrixValidation").
+#' column by construction.
 #'
 #' @references Krieger, A. M., Azriel, D., and Kapelner, A. (2019). "Nearly random
 #'   designs with greatly improved balance." \emph{Biometrika}, 106(3), 695-701,
@@ -107,7 +108,7 @@ DesignFixedGreedy = define_design_class(
 		#'   standardized mean differences); see class documentation for the exact
 		#'   criteria.
 		#' @param n_iter Number of swap iterations. \code{Inf} (default) uses exhaustive
-		#'   best-improvement search guaranteed to reach a strict local optimum. A positive
+		#'   best-improvement search to a local optimum within numerical tolerance. A positive
 		#'   integer runs exactly that many stochastic random-pair iterations (no early
 		#'   stopping), each accepting the swap only if it improves the objective.
 		#' @param include_is_missing_as_a_new_feature  Flag for missingness indicators.
@@ -167,24 +168,10 @@ DesignFixedGreedy = define_design_class(
 		objective = NULL,
 		n_iter    = NULL,
 		draw_ws_raw = function(r = 100){
-			private$maybe_set_seed()
-			if (should_run_asserts()) {
-				assertCount(r, positive = TRUE)
-			}
-			if (should_run_asserts()) {
-				self$assert_all_subjects_arrived()
-			}
-			n = self$get_n()
-			private$ensure_model_matrix_current()
-			# Always-on validation (fix_design_hierarchy.md, TODO-33): the kernel
-			# draws exactly n_T treated, the same count DesignFixedGreedyDOptimal uses.
-			n_T = as.integer(round(n * private$prob_T))
-			if (n_T < 1L || n_T > n - 1L) {
-				stop(sprintf("prob_T = %g with n = %d yields a treated count of %d; need at least one treated and one control subject.", private$prob_T, n, n_T))
-			}
-			if (is.null(private$X) || ncol(private$X) == 0){
-				return(replicate(r, sample(c(rep(1, n_T), rep(0, n - n_T)))))
-			}
+			draw_setup = edi_greedy_draw_setup(self, private, r)
+			if (!is.null(draw_setup$draws)) return(draw_setup$draws)
+			n = draw_setup$n
+			n_T = draw_setup$n_T
 			X          = private$X[1:n, , drop = FALSE]
 			cpp_n_iter = if (is.infinite(private$n_iter)) -1L else as.integer(private$n_iter)
 			# Trusted unvalidated (fix_design_hierarchy.md, "AllocationMatrixValidation"):

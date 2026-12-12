@@ -33,19 +33,3 @@ test_that("a duplicated covariate column is dropped and the fit equals glm(quasi
 	expect_equal(ncol(p$cached_mod$X), 4L)
 })
 
-test_that("under a marginal estimand the weighted refit still returns the weighted conditional coefficient", {
-	f <- qp_fixture()
-	q <- InferenceCountQuasiPoisson$new(f$des, verbose = FALSE)
-	q$set_estimand("marginal_mean_diff")
-	p <- q$.__enclos_env__$private
-	marg <- q$compute_estimate()
-	p$current_bayesian_bootstrap_context <- p$build_bayesian_bootstrap_context()
-	set.seed(2); wt <- rexp(nrow(f$dat))
-	est <- q$compute_estimate_with_bootstrap_weights(wt)
-	ref <- unname(coef(suppressWarnings(glm(y ~ w + x1 + x2, data = f$dat, family = poisson, weights = wt)))["w"])
-	expect_equal(est, ref, tolerance = 1e-6)
-	expect_gt(abs(est - marg), 0.01)
-	# the unweighted state is restored afterwards: still the marginal estimand and value
-	expect_identical(q$get_estimand(), "marginal_mean_diff")
-	expect_equal(q$compute_estimate(), marg, tolerance = 1e-10)
-})

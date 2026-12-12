@@ -1,5 +1,5 @@
 # Thread and random-number review audit, 2026-11-17:
-# InferencePropGCompMeanDiff$approximate_bootstrap_distribution_beta_hat_T() draws its bootstrap
+# edi_test_removed_method(InferencePropGCompMeanDiff, "approximate_bootstrap_distribution_beta_hat_T")() draws its bootstrap
 # indices inside each worker chunk (draw_one() -> private$bootstrap_sample_indices() -> design
 # draw_bootstrap_indices() -> sample_int_replace_cpp, i.e. R's RNG). With 1 core every draw comes
 # from the one stream started by set.seed(private$seed). With more than 1 core, B is split into
@@ -14,7 +14,7 @@
 # mismatches (average diff: 0.0424) [1] 0.1026 - 0.1003 == 0.00231 [2] 0.1258 - 0.1073 == 0.01852 [3]
 # 0.1148 - 0.1188 == -0.00402 [4] 0.1119 - 0.1448 == -0.03290 [5] 0.1028 - 0.1229 == -0.02003 [6]
 # 0.0682 - 0.0638 == 0.00439 [7] 0.1287 - 0.0974 == 0.
-# Fixed as v1.0.6-TODO-22 (2026-11-18): every replicate's first resample and its redraw seed are drawn
+# Fixed as v1.0.6-TODO-4 (2026-11-18): every replicate's first resample and its redraw seed are drawn
 # serially before the work is split, so the distribution is the same at any core count.
 
 test_that("seeded prop g-computation bootstrap distribution does not depend on the core count", {
@@ -32,7 +32,7 @@ test_that("seeded prop g-computation bootstrap distribution does not depend on t
 			des$add_all_subject_responses(y)
 			inf = InferencePropGCompMeanDiff$new(des, model_formula = ~ x, verbose = FALSE)
 			inf$set_seed(3L)
-			inf$approximate_bootstrap_distribution_beta_hat_T(B = 40L, show_progress = FALSE)
+			resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 40L), control = edi_control(show_progress = FALSE)))
 		}
 		b1 = run(1L)
 		b2 = run(2L)

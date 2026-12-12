@@ -40,21 +40,13 @@ SurvivalKKRankRegrIVWCSource = list(
 		#'   reused. If a formula is provided, a new design matrix is constructed from the
 		#'   design's imputed covariates.
 		#' @param verbose  		Whether to print progress messages.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
 			# The old abstract's initialize took a smart_cold_start_default
 			# parameter, but the concrete leaf's delegating initialize never
 			# exposed it, so it was always NULL; the merged signature keeps the
 			# leaf's (public API) shape and pins NULL explicitly below.
 			smart_cold_start_default = NULL
-			res_type = des_obj$get_response_type()
-			if (should_run_asserts()) {
-				if (res_type == "incidence"){
-					stop("Rank-based regression is not recommended for incidence data; clogit and compound mean diff is recommended.")
-				}
-			}
-			if (should_run_asserts()) {
-				assertResponseType(res_type, "survival")
-			}
 			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				if (!check_package_installed("aftgee")) {
@@ -67,41 +59,12 @@ SurvivalKKRankRegrIVWCSource = list(
 		#'   \code{\link[EDI:Inference]{Inference}}.
 		#' @param estimate_only If TRUE, reuse cached component variances when
 		#' available; calculate them only when necessary to form an IVWC estimate.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
-		},
-		#' @description Uses the shared asymptotic confidence-interval contract; see
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param alpha                                   The confidence level in the computed
-		#'   confidence interval is 1 - \code{alpha}. The default is 0.05.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
-		},
-		#' @description Compute the survival rank-regression asymptotic p-value for
-		#'   the treatment effect using the fitted rank-regression estimate and
-		#'   standard error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param delta                                   The null difference to test against.
-		#'   Only zero (the default, testing for any treatment effect at all) is currently
-		#'   supported; a non-zero value raises an error, or returns \code{NA} when
-		#'   assertions are disabled.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			if (delta == 0){
-				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-			} else {
-				if (should_run_asserts()) {
-					stop("Testing non-zero delta is not yet implemented for this class.")
-				}
-				NA_real_
-			}
 		}
 	),
 	private = list(
@@ -257,7 +220,7 @@ SurvivalKKRankRegrIVWCSource = list(
 			}
 			private$clear_nonestimable_state()
 		},
-		# v1.0.6-TODO-217: the Bayesian-bootstrap replicate. It used to fall through to
+		# v1.0.6-TODO-158: the Bayesian-bootstrap replicate. It used to fall through to
 		# the KK compound's generic fallback, a weighted raw mean difference of the
 		# survival times (replicates centred near 2.3 for an estimate of 0.94). Now it
 		# is the same estimator as shared(): both aftsrr fits rerun with the draw's
@@ -311,7 +274,7 @@ SurvivalKKRankRegrIVWCSource = list(
 			# Filter strata that have no events (aftsrr needs at least some events)
 			if (sum(dead_m) < 2) return(invisible(NULL))
 			dat = data.frame(y = y_m, dead = dead_m, w = w_m, id = strata_m)
-			# Case weights of a Bayesian-bootstrap replicate (v1.0.6-TODO-217).
+			# Case weights of a Bayesian-bootstrap replicate (v1.0.6-TODO-158).
 			if (!is.null(weights)) dat$wt__ = as.numeric(weights)
 			formula_str = "survival::Surv(y, dead) ~ w"
 			cached_ssq = private$cached_values$ssq_beta_T_matched
@@ -400,6 +363,32 @@ SurvivalKKRankRegrIVWCSource = list(
 			se   = if (need_variance) private$extract_term_se(mod, "w") else NA_real_
 			private$cached_values$beta_T_reservoir     = if (is.finite(beta) && abs(beta) <= private$max_abs_reasonable_coef) beta else NA_real_
 			if (need_variance) private$cached_values$ssq_beta_T_reservoir = if (is.finite(se) && se > 0 && se <= private$max_abs_reasonable_coef) se^2 else NA_real_
+		},
+		# @description Uses the shared asymptotic confidence-interval contract; see
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param alpha                                   The confidence level in the computed
+		#   confidence interval is 1 - \code{alpha}. The default is 0.05.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
+		},
+		# @description Compute the survival rank-regression asymptotic p-value for
+		#   the treatment effect using the fitted rank-regression estimate and
+		#   standard error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param delta                                   The null difference to test against.
+		#   Zero (the default) tests for any treatment effect at all; any finite value is tested.
+		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the
+		#   treatment effect equals \code{delta}, or \code{NA_real_} when it cannot be computed.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared()
+			# v1.1.0-TODO-291: the Wald statistic is (beta_hat_T - delta) / s_beta_hat_T for any delta; this used to
+			# refuse a nonzero delta (an error with assertions on, a bare NA with them off).
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	)
 )
@@ -444,7 +433,7 @@ KKSurvivalRankRegressionSource = list(
 
 .kk_rank_regr_aftsrr_seed = function(base_seed, component, formula_str, dat){
 	base = if (is.null(base_seed)) .kk_rank_regr_aftsrr_unseeded_base else as.integer(base_seed)
-	# v1.0.6-TODO-217: hash the data's values, not its row names. cbind() with a
+	# v1.0.6-TODO-158: hash the data's values, not its row names. cbind() with a
 	# covariate matrix carries that matrix's row names into `dat`; a bootstrap draw
 	# whose model matrix was rebuilt (e.g. a rare covariate dropped) has character
 	# row names in one path and automatic ones in the other, so the reusable worker
@@ -472,7 +461,7 @@ KKSurvivalRankRegressionSource = list(
 	}, add = TRUE)
 	set.seed(seed, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
 	formula_obj = stats::as.formula(formula_str)
-	# A `wt__` column carries Bayesian-bootstrap case weights (v1.0.6-TODO-217).
+	# A `wt__` column carries Bayesian-bootstrap case weights (v1.0.6-TODO-158).
 	if ("wt__" %in% names(dat)) {
 		if (clustered) {
 			suppressMessages(aftgee::aftsrr(formula_obj, id = id, data = dat, se = se, B = B, weights = wt__))

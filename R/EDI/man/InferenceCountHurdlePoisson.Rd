@@ -22,14 +22,14 @@ likelihood-ratio tests are available for the count submodel's treatment
 coefficient under that estimand, and so is a score test.
 \strong{Jackknife inference is not supported}: delete-one refits of this
 two-part model are numerically unstable, so
-\code{compute_jackknife_estimate()} and related methods report explicit
+\code{edi_jackknife()} procedures and the \code{"jackknife_bc"} estimate report explicit
 non-estimability rather than attempting delete-one refits. Unlike
 \code{\link[EDI:InferenceCountHurdleNegBin]{InferenceCountHurdleNegBin}},
 the count submodel here assumes Poisson (equidispersion) conditional on
 clearing the hurdle, with no separate dispersion parameter.
 
 \strong{Marginal (unconditional-mean) estimand.} Via
-\code{\link[EDI:InferenceMarginalEstimand]{set_estimand()}}, this class
+the verbs' \code{estimand} argument (\code{\link[EDI:InferenceMarginalEstimand]{InferenceMarginalEstimand}}), this class
 also supports \code{estimand = "marginal_mean_diff"} and
 \code{"marginal_ratio"}: the g-computation average, over the empirical
 covariate distribution, of the model-implied unconditional mean
@@ -47,12 +47,23 @@ available under a marginal estimand.
 
 \strong{Omitted covariates.} When covariates that drive the outcome are
 left out of the formula (for example \code{~ 1}), the zero-truncated
-Poisson count part is overdispersed, so the model-based score, gradient and
-likelihood-ratio tests can reject a true null up to about 8.5\% of the time
-at a nominal 5\% level, even at n = 1000. This is model misspecification,
-so it does not go away with more data. The Wald test, which uses a sandwich
-covariance, stays calibrated in this setting: prefer it, adjust for the
-prognostic covariates, or use
+Poisson count part is overdispersed, so the model-based information is too
+large and the model-based score, gradient and likelihood-ratio tests reject
+a true null too often: about 16-17\% of the time at a nominal 5\% level in
+the calibration study's design (sandwich variance about twice the model
+variance), at n = 50, 200 and 1000 alike, and less on designs that balance
+the covariates. This is model misspecification, so it does not go away with
+more data. \code{edi_asymp(variance = "robust")} recalibrates the
+three tests and their intervals by the sandwich variance at the
+null-restricted fit (Kent 1982; Boos 1992), which held them at about 4-7\%
+on that design with \code{~ 1} and with the covariates. These robust tests
+are this class's default (owner decision 2026-11-26); at
+n = 50 some robust likelihood-ratio and gradient intervals fall back to
+Wald, so prefer the score interval there.
+\code{edi_asymp(variance = "model")} gives the model-based
+tests. The Wald test, which uses a sandwich covariance, is also
+calibrated in this setting. Otherwise adjust for the prognostic covariates,
+or use
 \code{\link[EDI:InferenceCountHurdleNegBin]{InferenceCountHurdleNegBin}},
 which models the overdispersion.
 
@@ -87,7 +98,7 @@ of about \eqn{\pm 12} with a standard error in the hundreds). The estimate is
 then \code{NA} (reason \code{"hurdle_count_mle_not_finite"}) with one warning of class
 \code{edi_hurdle_count_mle_not_finite_warning} (a subclass of
 \code{edi_procedure_na_warning}); randomization and bootstrap refits whose data
-keep that pattern are \code{NA} too (v1.0.6-TODO-195).
+keep that pattern are \code{NA} too.
 
 \strong{Separated hurdle part.} When the logistic hurdle (zero vs. positive)
 part is separated (a fitted probability of a zero is numerically 0 or 1, or
@@ -98,8 +109,43 @@ so the count-part treatment estimate does not depend on the hurdle part and is
 kept. Unlike a zero-inflation part, a hurdle part has no benign "no
 inflation" case (its probabilities model the observed zeros), so this is
 always the warning. Randomization and bootstrap refits are never warm-started from a
-full-data hurdle part on such a ridge (v1.0.6-TODO-30, v1.0.6-TODO-152).
+full-data hurdle part on such a ridge.
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+every term containing \eqn{W} removed, from both submodels). The null fit does not depend on the
+assignment, so it serves every redraw and each redraw is a dot product; the
+test is exact under the sharp null of no effect. Opt-in (the default
+statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
+\mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
+This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
+multiplicative shift, so with many zeros it is a poor model of a rate change. The conditional (count-part)
+estimand only: under a marginal estimand \code{delta != 0} is refused. Transformed responses are refused.
+Under the conditional estimand \eqn{r_i} is the zero-truncated count
+part's score, \eqn{1\{y_i > 0\}(y_i - \hat\lambda_i / (1 -
+e^{-\hat\lambda_i}))} (the hurdle likelihood factorizes, so the hurdle part
+does not enter). Under \code{"marginal_mean_diff"} or \code{"marginal_ratio"}
+both parts are fitted and \eqn{r_i = (a_c / I_c) s^c_i + (a_z / I_z) s^z_i},
+where \eqn{s^c_i} and \eqn{s^z_i} are the count and hurdle parts' scores,
+\eqn{(a_c, a_z)} is the estimand's gradient in the two treatment
+coefficients at the null fit and \eqn{I_c}, \eqn{I_z} are the two parts'
+expected information at the null fit summed over all units (so the weights do
+not depend on the assignment). This orders the redraws like the class's own
+marginal estimate (to first order \eqn{a' I^{-1} S}); the hurdle likelihood
+factorizes, so there is no cross-part information. Both marginal estimands
+give the same statistic.
+
+\strong{Score CI: refused.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} raises
+\code{edi_unsupported_procedure_error} (reason \code{rand_score_ci_hurdle_not_supported}): under the rounded log
+shift the count-part score interval undercovered (0.917 at moderate means) and often ran to the search radius on
+zero-heavy data (DECISION-v1.1.0-TODO-300v). The score p-value is still offered; for an interval use the default
+randomization statistic or another procedure.
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the
@@ -113,7 +159,6 @@ under References.
 \tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
 \code{rand} \tab finite sample \tab exact \tab nonzero counts \tab regular \tab theory \tab [Fisher1935], [LehmannRomano2005] \cr
 \code{wald} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [Hall1992] \cr
-\code{jackknife} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [ShaoTu1995] \cr
 \code{score} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [BarndorffNielsenCox1994] \cr
 \code{lik_ratio} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [BarndorffNielsenCox1994] \cr
 \code{gradient} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [Terrell2002], [Lemonte2016] \cr
@@ -125,14 +170,36 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+975 to 5,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceCountHurdlePoisson")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.051 (0.039 to 0.064) \tab 0.053 (0.042 to 0.061) \tab - \tab - \cr
+\code{wald} \tab 0.084 (0.020 to 0.113) \tab 0.052 (0.005 to 0.059) \tab 0.916 (0.887 to 0.980) \tab 0.948 (0.941 to 0.995) \cr
+\code{score} \tab 0.069 (0.042 to 0.177) \tab 0.057 (0.042 to 0.178) \tab 0.931 (0.823 to 0.958) \tab 0.943 (0.822 to 0.958) \cr
+\code{lik_ratio} \tab 0.069 (0.043 to 0.179) \tab 0.057 (0.042 to 0.178) \tab 0.931 (0.821 to 0.957) \tab 0.944 (0.822 to 0.958) \cr
+\code{gradient} \tab 0.070 (0.044 to 0.181) \tab 0.057 (0.042 to 0.179) \tab 0.930 (0.819 to 0.956) \tab 0.944 (0.821 to 0.958)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
 regular parametric model, and the cited works establish it for that case only. EDI has not
 derived it for this class.
 
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
+
 The procedure list is by declared capability; an object can still report a procedure
-(for example a Bartlett correction) as unavailable through \code{get_supported_testing_types()}.
+(for example a Bartlett correction) as unavailable through \code{get_supported_values("asymp", "test")}.
 }
 
 \section{Blocking designs}{
@@ -162,11 +229,13 @@ block-marginal effect. See \code{DesignFixedBlocking}.
 }
 
 \examples{
-seq_des = DesignSeqOneByOneBernoulli$new(n = 30, response_type = 'count')
-for (i in 1:30) {
+n = 100
+seq_des = DesignSeqOneByOneBernoulli$new(n = n, response_type = 'count')
+for (i in seq_len(n)) {
   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 }
-seq_des$add_all_subject_responses(rpois(30, 1))
+y = ifelse(rbinom(n, 1, 0.35) == 1, 0L, 1L + rpois(n, 2))
+seq_des$add_all_subject_responses(y)
 \donttest{
 inf = InferenceCountHurdlePoisson$new(seq_des)
 inf$compute_estimate()
@@ -178,13 +247,17 @@ Mullahy, J. (1986). "Specification and Testing of Some
   341-365, \doi{10.1016/0304-4076(86)90002-3}, for the hurdle count-model
   framework.
 
+  Kent, J. T. (1982). "Robust properties of likelihood ratio tests."
+  \emph{Biometrika}, 69(1), 19-27, \doi{10.1093/biomet/69.1.19}, and Boos,
+  D. D. (1992). "On generalized score tests." \emph{The American
+  Statistician}, 46(4), 327-333, \doi{10.1080/00031305.1992.10475921}, for
+  the robust tests of \code{edi_asymp(variance = "robust")}.
+
 [Fisher1935] Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
 
 [LehmannRomano2005] Lehmann, E. L., and Romano, J. P. (2005). \emph{Testing Statistical Hypotheses} (3rd ed.). Springer.
 
 [Hall1992] Hall, P. (1992). \emph{The Bootstrap and Edgeworth Expansion}. Springer.
-
-[ShaoTu1995] Shao, J., and Tu, D. (1995). \emph{The Jackknife and Bootstrap}. Springer.
 
 [BarndorffNielsenCox1994] Barndorff-Nielsen, O. E., and Cox, D. R. (1994). \emph{Inference and Asymptotics}. Chapman and Hall.
 
@@ -224,90 +297,23 @@ Mullahy, J. (1986). "Specification and Testing of Some
   \itemize{
     \item \href{#method-InferenceCountHurdlePoisson-initialize}{\code{InferenceCountHurdlePoisson$new()}}
     \item \href{#method-InferenceCountHurdlePoisson-compute_estimate}{\code{InferenceCountHurdlePoisson$compute_estimate()}}
-    \item \href{#method-InferenceCountHurdlePoisson-compute_asymp_confidence_interval}{\code{InferenceCountHurdlePoisson$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceCountHurdlePoisson-compute_asymp_two_sided_pval}{\code{InferenceCountHurdlePoisson$compute_asymp_two_sided_pval()}}
+    \item \href{#method-InferenceCountHurdlePoisson-compute_estimate_with_bootstrap_weights}{\code{InferenceCountHurdlePoisson$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceCountHurdlePoisson-clone}{\code{InferenceCountHurdlePoisson$clone()}}
   }
 }
-\if{html}{\out{<details><summary>+ inherited public methods from InferenceCountZeroAugmentedPoissonAbstract</summary>
+\if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$approximate_bayesian_bootstrap_distribution_beta_hat_T()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$approximate_bootstrap_distribution_beta_hat_T()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$approximate_jackknife_distribution_beta_hat_T()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$approximate_rand_bootstrap_distribution_beta_hat_T()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$approximate_randomization_distribution_beta_hat_T()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$approximate_subsampling_distribution_beta_hat_T()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_bayesian_bootstrap_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_bayesian_bootstrap_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_bootstrap_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_bootstrap_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_estimate_with_bootstrap_weights()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_gradient_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_gradient_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_bias_estimate()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_estimate()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_std_error()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_wald_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_wald_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_lik_ratio_bartlett_approx_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_lik_ratio_bartlett_approx_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_lik_ratio_bartlett_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_lik_ratio_bartlett_exact_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_lik_ratio_bartlett_exact_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_lik_ratio_bartlett_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_lik_ratio_bootstrap_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_lik_ratio_bootstrap_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_lik_ratio_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_lik_ratio_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_m_out_of_n_bootstrap_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_m_out_of_n_bootstrap_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_param_bootstrap_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_param_bootstrap_estimate()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_param_bootstrap_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_rand_bootstrap_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_rand_bootstrap_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_rand_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_rand_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_score_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_score_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_subsampling_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_subsampling_sensitivity()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_subsampling_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_wald_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_wald_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_information_preference()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_information_source_used()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_last_param_bootstrap_diagnostics()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_last_param_bootstrap_estimate_diagnostics()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_mod()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_supported_bayesian_bootstrap_ci_types()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_supported_bayesian_bootstrap_pval_types()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_supported_bootstrap_ci_types()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_supported_bootstrap_pval_types()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_supported_information_preferences()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_supported_rand_bootstrap_ci_types()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_supported_rand_bootstrap_pval_types()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_supported_testing_types()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_testing_type()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$select_optimal_b_subsampling()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$select_optimal_m_out_of_n_bootstrap()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$set_information_preference()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$set_testing_type()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$supports_rand_pval_for_incidence()</code></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from Inference</summary>
-<ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -315,14 +321,47 @@ Mullahy, J. (1986). "Specification and Testing of Some
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsympLik</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_source_used'><code>InferenceAsympLik$get_information_source_used()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceMarginalEstimand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceMarginalEstimand.html#method-InferenceMarginalEstimand-get_supported_estimands'><code>InferenceMarginalEstimand$get_supported_estimands()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_diagnostics()</code></a></li>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_estimate_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_estimate_diagnostics()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
@@ -364,6 +403,9 @@ implementation. If \code{FALSE}, use \pkg{glmmTMB}.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -375,7 +417,7 @@ implementation. If \code{FALSE}, use \pkg{glmmTMB}.}
   treatment log-rate coefficient from the zero-truncated count
   submodel (conditional on clearing the hurdle). Under
   \code{estimand = "marginal_mean_diff"} or \code{"marginal_ratio"}
-  (set via \code{set_estimand()}), returns the g-computation
+  (given by the call's \code{estimand} argument), returns the g-computation
   marginal mean difference or log-scale marginal ratio of the
   unconditional mean instead — see the class description's
   "Marginal (unconditional-mean) estimand" paragraph for the formula. A pure post-fit transform of the same cached
@@ -394,58 +436,49 @@ resampling paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar on this class's estimand
+  scale (see Details), or \code{NA_real_} when it cannot be estimated. The value is
+  cached on the object for the other inference methods.
+  }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountHurdlePoisson-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountHurdlePoisson-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceCountHurdlePoisson$compute_asymp_confidence_interval()}}{
-  Asymptotic confidence interval. Under the conditional
-  estimand, the interval of the test chosen with \code{set_testing_type()}:
-  score, gradient, likelihood-ratio and Bartlett-corrected
-  likelihood-ratio give the same interval as the matching
-  \code{compute_<type>_confidence_interval()} (before 1.0.6 every type
-  returned Wald, v1.0.6-TODO-413); the default Wald interval is \code{NA},
-  with the reason recorded and an \code{edi_wald_unavailable_warning}, when
-  the model standard error is unavailable (no bootstrap is substituted,
-  v1.0.6-TODO-380). Under a marginal estimand (Wald only), the
-  delta-method interval computed by \code{compute_estimate()}. Calls
-  \code{self$compute_estimate()} first (not \code{private$shared()}
-  directly) so the estimand-aware cache is always current regardless
-  of call order.
+\if{html}{\out{<a id="method-InferenceCountHurdlePoisson-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountHurdlePoisson-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceCountHurdlePoisson$compute_estimate_with_bootstrap_weights()}}{
+  Refits the zero-augmented count model (zero-inflated Poisson,
+  zero-inflated negative binomial, or hurdle Poisson, according to the
+  class) with subject/block-level weights (Bayesian-bootstrap or
+  nonparametric-bootstrap draw weights, expanded to row level via
+  \code{private$expand_subject_or_block_weights_to_row_weights()}) via
+  \pkg{glmmTMB}, and returns the reweighted count-part treatment
+  coefficient (the log rate ratio). Requires the \pkg{glmmTMB} package;
+  errors if unavailable. Unless \code{estimate_only} is \code{TRUE}, the
+  model-based standard error of the weighted treatment coefficient is
+  cached for the studentized Bayesian-bootstrap variants. A weighted
+  design that is unusable, has an unidentified or non-finite count-part
+  treatment effect, or whose fit fails or lacks a treatment coefficient
+  is cached as nonestimable and returns \code{NA}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountHurdlePoisson$compute_asymp_confidence_interval(alpha = 0.05)}
+    \preformatted{InferenceCountHurdlePoisson$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{alpha}}{The significance level (default 0.05).}
+      \item{\code{subject_or_block_weights}}{Bootstrap weights at the subject or block level.}
+      \item{\code{estimate_only}}{If \code{TRUE}, skip the standard-error extraction and
+compute only the weighted point estimate.}
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceCountHurdlePoisson-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceCountHurdlePoisson-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceCountHurdlePoisson$compute_asymp_two_sided_pval()}}{
-  Asymptotic two-sided p-value, dispatched exactly as
-  \code{compute_asymp_confidence_interval()}; see that method's
-  description for the marginal-estimand path.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceCountHurdlePoisson$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{The null treatment effect under the current estimand
-(default 0).}
-    }
-    \if{html}{\out{</div>}}
+  \subsection{Returns}{
+    The reweighted count-part treatment coefficient, or \code{NA_real_}.
   }
 }
 

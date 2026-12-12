@@ -1,4 +1,4 @@
-# v1.0.6-TODO-150: InferencePropGCompMeanDiff's bootstrap randomization test
+# v1.0.6-TODO-101: InferencePropGCompMeanDiff's bootstrap randomization test
 # (BRT) reuses the bootstrap worker estimator, which fit the treatment column and
 # responses snapshotted by the row-resample loader instead of the fresh design
 # assignment and sharp-null responses the BRT loader installs afterwards. Every
@@ -22,10 +22,10 @@ make_prop_gcomp_brt_fixture = function(effect, seed = 1L, n = 80L){
 test_that("PropGCompMeanDiff BRT null distribution is centered at the null, not the estimate", {
 	inf = make_prop_gcomp_brt_fixture(effect = 0.6)
 	est = inf$compute_estimate()
-	t0 = inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 49, show_progress = FALSE)
+	t0 = resampled_draws(inf$compute_pval(procedure = edi_rand_bootstrap(B = 49), control = edi_control(show_progress = FALSE)))
 	expect_true(all(is.finite(t0)))
 	expect_lt(abs(mean(t0)), 0.25 * est)
-	expect_lt(inf$compute_rand_bootstrap_two_sided_pval(B = 49, show_progress = FALSE), 0.05)
+	expect_lt(inf$compute_pval(procedure = edi_rand_bootstrap(B = 49), control = edi_control(show_progress = FALSE)), 0.05)
 })
 
 test_that("PropGCompMeanDiff reused-worker BRT draws equal the slow path draw by draw", {
@@ -35,7 +35,7 @@ test_that("PropGCompMeanDiff reused-worker BRT draws equal the slow path draw by
 	set.seed(5)
 	draws = priv$generate_rand_bootstrap_draws(15, materialize_w = TRUE)
 	for (delta in c(0, 0.3)) {
-		fast = inf$approximate_rand_bootstrap_distribution_beta_hat_T(
+		fast = edi_test_removed_method(inf, "approximate_rand_bootstrap_distribution_beta_hat_T")(
 			B = 15, delta = delta, transform_responses = "logit",
 			rand_bootstrap_draws = draws, show_progress = FALSE)
 		y0 = if (delta != 0) priv$shift_randomization_responses(
@@ -49,7 +49,7 @@ test_that("PropGCompMeanDiff reused-worker BRT draws equal the slow path draw by
 test_that("PropGCompMeanDiff plain bootstrap worker still fits the resampled observed data", {
 	inf = make_prop_gcomp_brt_fixture(effect = 0.6)
 	est = inf$compute_estimate()
-	boot = inf$approximate_bootstrap_distribution_beta_hat_T(B = 29, show_progress = FALSE)
+	boot = resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 29), control = edi_control(show_progress = FALSE)))
 	expect_true(sum(is.finite(boot)) >= 25L)
 	expect_lt(abs(mean(boot, na.rm = TRUE) - est), 0.5 * est)
 })

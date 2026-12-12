@@ -40,6 +40,12 @@ complete, analysed calibration campaign (`calibration-study.yml`) is a release g
 its open results-freshness findings on the calibration summary may stay open at a patch tag, tracked by their TODOs.
 The comprehensive-results gates (regeneration, results audit, path audits) are separate and still apply.
 
+**Refresh the shipped measured table (every release; v1.0.7-TODO-16).** If a newer calibration campaign than the one
+named in `R/EDI/inst/extdata/calibration_measured.csv.dcf` has status `complete` on the `calibration-results`
+branch, regenerate `R/EDI/inst/extdata/calibration_measured.csv.gz` (and its `.dcf`) with
+`Rscript R/package_tests/calibration/export_calibration_measured.R --campaign-dir <extracted campaign folder>` (the
+extraction recipe is in the script header) and commit both files. Never ship an `--allow-incomplete` export.
+
 ## CI coverage already enforced on every push
 
 Audited 2026-08-15 against `.github/workflows/R-CMD-check.yaml`, extended

@@ -28,11 +28,11 @@ rand_ci_attempts <- function(...) {
 
 test_that("comprehensive rand-CI attempts match the supported response and method set", {
 	expected <- c(
-		"compute_rand_confidence_interval",
-		"compute_rand_bootstrap_confidence_interval",
-		"compute_rand_bootstrap_confidence_interval_studentized",
-		"compute_rand_bootstrap_confidence_interval_symmetric-percentile-t",
-		"compute_rand_bootstrap_confidence_interval_smoothed"
+		"compute_ci:randomization",
+		"compute_ci:rand_bootstrap",
+		"compute_ci:rand_bootstrap:type=studentized",
+		"compute_ci:rand_bootstrap:type=symmetric-percentile-t",
+		"compute_ci:rand_bootstrap:type=smoothed"
 	)
 	for (response_type in c("continuous", "proportion", "count", "survival")) {
 		expect_identical(rand_ci_attempts(response_type = response_type), expected)
@@ -49,15 +49,15 @@ test_that("plain and bootstrap randomization-CI capability gates are independent
 	expect_identical(
 		rand_ci_attempts(supports_randomization_ci = FALSE),
 		c(
-			"compute_rand_bootstrap_confidence_interval",
-			"compute_rand_bootstrap_confidence_interval_studentized",
-			"compute_rand_bootstrap_confidence_interval_symmetric-percentile-t",
-			"compute_rand_bootstrap_confidence_interval_smoothed"
+			"compute_ci:rand_bootstrap",
+			"compute_ci:rand_bootstrap:type=studentized",
+			"compute_ci:rand_bootstrap:type=symmetric-percentile-t",
+			"compute_ci:rand_bootstrap:type=smoothed"
 		)
 	)
 	expect_identical(
 		rand_ci_attempts(supports_randomization_bootstrap = FALSE),
-		"compute_rand_confidence_interval"
+		"compute_ci:randomization"
 	)
 })
 
@@ -84,11 +84,11 @@ test_that("the pure attempt enumerator emits exact seven-field result keys", {
 		stringsAsFactors = FALSE
 	)
 	functions <- c(
-		"compute_rand_confidence_interval",
-		"compute_rand_bootstrap_confidence_interval",
-		"compute_rand_bootstrap_confidence_interval_studentized",
-		"compute_rand_bootstrap_confidence_interval_symmetric-percentile-t",
-		"compute_rand_bootstrap_confidence_interval_smoothed"
+		"compute_ci:randomization",
+		"compute_ci:rand_bootstrap",
+		"compute_ci:rand_bootstrap:type=studentized",
+		"compute_ci:rand_bootstrap:type=symmetric-percentile-t",
+		"compute_ci:rand_bootstrap:type=smoothed"
 	)
 	manifest <- comprehensive_rand_ci_attempt_manifest(case)
 	expect_identical(names(manifest), c(
@@ -119,47 +119,47 @@ test_that("shared rand-CI filters suppress exactly the call families they guard"
 	)
 	expect_identical(
 		rand_ci_attempts(test_family_filter = "rand"),
-		"compute_rand_confidence_interval"
+		"compute_ci:randomization"
 	)
 	expect_identical(
 		rand_ci_attempts(test_family_filter = "rand_bootstrap"),
 		c(
-			"compute_rand_bootstrap_confidence_interval",
-			"compute_rand_bootstrap_confidence_interval_studentized",
-			"compute_rand_bootstrap_confidence_interval_symmetric-percentile-t",
-			"compute_rand_bootstrap_confidence_interval_smoothed"
+			"compute_ci:rand_bootstrap",
+			"compute_ci:rand_bootstrap:type=studentized",
+			"compute_ci:rand_bootstrap:type=symmetric-percentile-t",
+			"compute_ci:rand_bootstrap:type=smoothed"
 		)
 	)
 })
 
 test_that("plain-only and typed-bootstrap slow-path guards match the harness", {
 	brt_only <- c(
-		"compute_rand_bootstrap_confidence_interval",
-		"compute_rand_bootstrap_confidence_interval_studentized",
-		"compute_rand_bootstrap_confidence_interval_symmetric-percentile-t",
-		"compute_rand_bootstrap_confidence_interval_smoothed"
+		"compute_ci:rand_bootstrap",
+		"compute_ci:rand_bootstrap:type=studentized",
+		"compute_ci:rand_bootstrap:type=symmetric-percentile-t",
+		"compute_ci:rand_bootstrap:type=smoothed"
 	)
 	expect_identical(rand_ci_attempts(skip_rand_slow = TRUE), brt_only)
 	expect_identical(rand_ci_attempts(skip_rand_ci_slow = TRUE), brt_only)
 	expect_identical(
 		rand_ci_attempts(skip_brt_ci = TRUE),
-		"compute_rand_confidence_interval"
+		"compute_ci:randomization"
 	)
 	expect_identical(
 		rand_ci_attempts(skip_brt_ci_typed_slow = TRUE),
 		c(
-			"compute_rand_confidence_interval",
-			"compute_rand_bootstrap_confidence_interval",
-			"compute_rand_bootstrap_confidence_interval_smoothed"
+			"compute_ci:randomization",
+			"compute_ci:rand_bootstrap",
+			"compute_ci:rand_bootstrap:type=smoothed"
 		)
 	)
 	expect_identical(
 		rand_ci_attempts(skip_brt_ci_smoothed_slow = TRUE),
 		c(
-			"compute_rand_confidence_interval",
-			"compute_rand_bootstrap_confidence_interval",
-			"compute_rand_bootstrap_confidence_interval_studentized",
-			"compute_rand_bootstrap_confidence_interval_symmetric-percentile-t"
+			"compute_ci:randomization",
+			"compute_ci:rand_bootstrap",
+			"compute_ci:rand_bootstrap:type=studentized",
+			"compute_ci:rand_bootstrap:type=symmetric-percentile-t"
 		)
 	)
 })
@@ -255,7 +255,7 @@ test_that("class eligibility preserves inherited sequential-design bootstrap exc
 	base_args$design_class <- class(bernoulli)[[1L]]
 	expect_identical(
 		do.call(comprehensive_rand_ci_class_attempts, base_args),
-		"compute_rand_bootstrap_confidence_interval"
+		"compute_ci:rand_bootstrap"
 	)
 })
 
@@ -278,29 +278,15 @@ test_that("TODO-119 scale-mismatch classes never get a randomization-CI attempt"
 		additional_slow_paths = list(),
 		force_run_slow_paths = TRUE
 	)
-	expect_false("compute_rand_confidence_interval" %in% do.call(comprehensive_rand_ci_class_attempts, args))
+	expect_false("compute_ci:randomization" %in% do.call(comprehensive_rand_ci_class_attempts, args))
 	for (cls in setdiff(refused, "InferencePropGCompMeanDiff")) {
 		args$class_name <- cls
 		args$response_type <- "ordinal"
-		expect_false("compute_rand_confidence_interval" %in% do.call(comprehensive_rand_ci_class_attempts, args))
+		expect_false("compute_ci:randomization" %in% do.call(comprehensive_rand_ci_class_attempts, args))
 	}
 	# A class outside the list keeps the attempt (control).
 	args$class_name <- "InferenceContinOLS"
 	args$response_type <- "continuous"
-	expect_true("compute_rand_confidence_interval" %in% do.call(comprehensive_rand_ci_class_attempts, args))
+	expect_true("compute_ci:randomization" %in% do.call(comprehensive_rand_ci_class_attempts, args))
 })
 
-test_that("TODO-119 / G6 exact 0/1 proportion refusal is read from the package predicate", {
-	f <- comprehensive_rand_ci_refused_for_exact_zero_one
-	expect_true(f("proportion", TRUE, c(0, 0.4, 0.6)))
-	expect_true(f("proportion", TRUE, c(0.4, 1)))
-	expect_false(f("proportion", TRUE, c(0.05, 0.5, 0.95)))
-	expect_false(f("proportion", FALSE, c(0, 0.5, 1)))
-	expect_false(f("continuous", TRUE, c(0, 1)))
-	# classes overriding the generic rand CI (no refusal there) are not skipped
-	expect_false(f("proportion", TRUE, c(0, 0.5, 1), uses_generic_rand_ci = FALSE))
-	generic <- EDI:::InferenceRandCI$public_methods$compute_rand_confidence_interval
-	expect_true(comprehensive_rand_ci_uses_generic_implementation(list(compute_rand_confidence_interval = generic)))
-	expect_false(comprehensive_rand_ci_uses_generic_implementation(list(compute_rand_confidence_interval = function(...) NULL)))
-	expect_false(comprehensive_rand_ci_uses_generic_implementation(list()))
-})

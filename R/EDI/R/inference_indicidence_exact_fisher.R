@@ -9,7 +9,6 @@ ExactFisherIncidenceSource = list(
 		# Documented via @R6method below (see InferenceIncidExactFisher$initialize).
 		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "incidence")
 				stop_if_design_incompatible(private$design_compatibility_reason, des_obj, list(
 					exact_fisher_requires_ibcrd_blocking_or_matching_design = "Fisher exact inference requires iBCRD, blocking, or matching designs."
 				))
@@ -22,6 +21,8 @@ ExactFisherIncidenceSource = list(
 		# Computes the exact-Fisher estimate. Documented via @R6method
 		# below (see InferenceIncidExactFisher$compute_estimate).
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$get_exact_fisher_log_or_estimate()
 		}
 	),
@@ -30,29 +31,15 @@ ExactFisherIncidenceSource = list(
 		resolve_exact_type = function(type){
 			if (is.null(type)) type = private$default_exact_type
 			if (should_run_asserts()) {
-				assertChoice(type, c("Fisher"))
+				assertChoice(type, private$supported_exact_types())
 			}
 			type
 		},
 		normalize_exact_inference_args = function(type, args_for_type = NULL){
-			if (should_run_asserts()) {
-				assertChoice(type, c("Fisher"))
-				assertList(args_for_type, null.ok = TRUE)
-			}
-			utils::modifyList(setNames(list(list()), type), if (is.null(args_for_type)) list() else args_for_type)
+			edi_exact_incidence_args(type, args_for_type, private$supported_exact_types())
 		},
 		assert_exact_inference_params = function(type, args_for_type){
-			if (should_run_asserts()) {
-				assertChoice(type, c("Fisher"))
-				assertList(args_for_type)
-				if (!(type %in% names(args_for_type))) stop("args_for_type must contain a list for ", type)
-			}
-			args = args_for_type[[type]]
-			if (should_run_asserts()) {
-				assertList(args)
-				assertResponseType(private$des_obj$get_response_type(), "incidence")
-				assertNoCensoring(private$any_censoring)
-			}
+			args = edi_validate_exact_incidence_args(private, type, args_for_type, private$supported_exact_types())
 			if (should_run_asserts()) {
 				if (!private$design_supports_exact_fisher()) {
 					stop("Fisher exact inference requires iBCRD, blocking, or matching designs.")
@@ -62,20 +49,20 @@ ExactFisherIncidenceSource = list(
 		},
 		compute_exact_confidence_interval_by_type = function(type, alpha, args_for_type){
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				private$assert_exact_inference_params(type, args_for_type)
 			}
 			switch(type,
 				Fisher = private$ci_exact_fisher(alpha)
 			)
 		},
-		compute_exact_two_sided_pval_for_treatment_effect_by_type = function(type, delta, args_for_type){
+		compute_exact_two_sided_pval_for_treatment_effect_by_type = function(type, delta, args_for_type, alternative = "two.sided"){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 				private$assert_exact_inference_params(type, args_for_type)
 			}
 			switch(type,
-				Fisher = private$pval_exact_fisher(delta)
+				Fisher = private$pval_exact_fisher(delta, alternative = alternative)
 			)
 		},
 		# Mechanical family-membership translation of the same 5 classes previously
@@ -106,13 +93,20 @@ ExactFisherIncidenceSource = list(
 			if (!eligible) return("exact_fisher_requires_ibcrd_blocking_or_matching_design")
 			NA_character_
 		},
-		pval_exact_fisher = function(delta_0){
-			as.numeric(private$get_exact_fisher_htest(delta_0 = delta_0)$p.value)
+		# v1.1.0-TODO-299 (§4b): `alternative` goes to fisher.test() / mantelhaen.test() (the conditional
+		# hypergeometric tail; "greater" = odds ratio above exp(delta)). The value carries the statistic:
+		# the number of treated events (summed over strata), the sufficient statistic of the conditional test.
+		pval_exact_fisher = function(delta_0, alternative = "two.sided"){
+			test = private$get_exact_fisher_htest(delta_0 = delta_0, alternative = alternative)
+			tabs = private$get_exact_fisher_tables()
+			n11 = if (tabs$n_strata == 1L) tabs$table[1L, 1L] else sum(tabs$array[1L, 1L, ])
+			structure(as.numeric(test$p.value), statistic = list(statistic = as.numeric(n11), df = NA_real_,
+				name = "treated_events", reference = if (tabs$n_strata == 1L) "conditional hypergeometric" else "exact conditional Mantel-Haenszel"))
 		},
 		ci_exact_fisher = function(alpha){
 			test = private$get_exact_fisher_htest(alpha = alpha, delta_0 = 0)
 			ci = log(as.numeric(test$conf.int))
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		get_exact_fisher_log_or_estimate = function(){
@@ -123,36 +117,34 @@ ExactFisherIncidenceSource = list(
 			# exact p-value and CI do not use this estimate and stay available.
 			if (!is.finite(est)) {
 				private$cache_nonestimable_estimate("exact_fisher_conditional_mle_infinite")
-				# v1.0.6-TODO-306: say so (once per object) instead of a bare NA.
-				if (!isTRUE(private$cached_values$exact_fisher_inf_warned)) {
-					private$cached_values$exact_fisher_inf_warned = TRUE
-					y = private$y; w = private$w
-					why = if (sum(y[w == 0] == 1, na.rm = TRUE) == 0) {
-						"the control arm has no events"
-					} else if (sum(y[w == 1] == 1, na.rm = TRUE) == 0) {
-						"the treatment arm has no events"
-					} else if (sum(y[w == 0] == 0, na.rm = TRUE) == 0) {
-						"every control subject has an event"
-					} else if (sum(y[w == 1] == 0, na.rm = TRUE) == 0) {
-						"every treated subject has an event"
-					} else {
-						"the stratified table is separated"
-					}
-					edi_warn_procedure_na(self, private, procedure = "estimate",
-						reason = "exact_fisher_conditional_mle_infinite",
-						detail = paste0("The conditional MLE of the odds ratio is infinite because ", why,
-							". The exact confidence interval and p-value do not use it and remain valid."))
+				# v1.0.6-TODO-191: say so instead of a bare NA; on every call, once per call
+				# (DECISION-v1.0.7-TODO-234 (a); edi_warn_procedure_na() dedups within the call).
+				y = private$y; w = private$w
+				why = if (sum(y[w == 0] == 1, na.rm = TRUE) == 0) {
+					"the control arm has no events"
+				} else if (sum(y[w == 1] == 1, na.rm = TRUE) == 0) {
+					"the treatment arm has no events"
+				} else if (sum(y[w == 0] == 0, na.rm = TRUE) == 0) {
+					"every control subject has an event"
+				} else if (sum(y[w == 1] == 0, na.rm = TRUE) == 0) {
+					"every treated subject has an event"
+				} else {
+					"the stratified table is separated"
 				}
+				edi_warn_procedure_na(self, private, procedure = "estimate",
+					reason = "exact_fisher_conditional_mle_infinite",
+					detail = paste0("The conditional MLE of the odds ratio is infinite because ", why,
+						". The exact confidence interval and p-value do not use it and remain valid."))
 				return(NA_real_)
 			}
 			est
 		},
-		get_exact_fisher_htest = function(alpha = 0.05, delta_0 = 0){
+		get_exact_fisher_htest = function(alpha = 0.05, delta_0 = 0, alternative = "two.sided"){
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				assertNumeric(delta_0, len = 1, finite = TRUE, any.missing = FALSE)
 			}
-			is_default_call = (abs(alpha - 0.05) < .Machine$double.eps && abs(delta_0) < .Machine$double.eps)
+			is_default_call = (abs(alpha - 0.05) < .Machine$double.eps && abs(delta_0) < .Machine$double.eps) && identical(alternative, "two.sided")
 			if (is_default_call && !is.null(private$cached_values$incid_exact_fisher_htest)) {
 				return(private$cached_values$incid_exact_fisher_htest)
 			}
@@ -161,19 +153,22 @@ ExactFisherIncidenceSource = list(
 			result = if (fisher_tables$n_strata == 1L) {
 				stats::fisher.test(
 					fisher_tables$table,
-					alternative = "two.sided",
+					alternative = alternative,
 					or = exp(delta_0),
 					conf.level = conf_level
 				)
 			} else {
-				if (should_run_asserts()) {
-					if (abs(delta_0) > sqrt(.Machine$double.eps)) {
-						stop("Stratified Fisher exact inference only supports delta = 0.")
-					}
+				# Owner ruling 2026-12-03: a refusal, so it runs whether or not assertions are on (with them off, a
+				# nonzero delta used to be ignored silently).
+				if (abs(delta_0) > sqrt(.Machine$double.eps)) {
+					edi_raise_unsupported_procedure(self, "exact_test", "stratified_fisher_nonzero_delta_not_supported",
+						why = "the stratified (Mantel-Haenszel) exact test has no shifted-null version",
+						label = "stratified exact inference at a nonzero delta",
+						alternative = "Test delta = 0, or use an unstratified design.")
 				}
 				stats::mantelhaen.test(
 					fisher_tables$array,
-					alternative = "two.sided",
+					alternative = alternative,
 					exact = TRUE,
 					conf.level = conf_level
 				)
@@ -319,7 +314,7 @@ ExactFisherIncidenceSource = list(
 #' des$add_all_subject_responses(rbinom(20, 1, 0.5))
 #' inf = InferenceIncidExactFisher$new(des)
 #' inf$compute_estimate()
-#' inf$compute_exact_two_sided_pval_for_treatment_effect()
+#' inf$compute_pval(procedure = edi_exact())
 #' @name InferenceIncidExactFisher
 #' @eval rd_small_sample_section("InferenceIncidExactFisher")
 #' @export
@@ -346,31 +341,8 @@ NULL
 
 #' @R6method InferenceIncidExactFisher$compute_estimate
 #' @template exact-fisher-compute-estimate
-NULL
-
-#' @R6method InferenceIncidExactFisher$compute_exact_confidence_interval
-#' @description Exact confidence interval for the log odds ratio: the log of the
-#'   exact conditional interval from \code{\link[stats]{fisher.test}} (one table) or
-#'   \code{\link[stats]{mantelhaen.test}} with \code{exact = TRUE} (several strata).
-#' @param alpha Significance level; the interval has level \code{1 - alpha}.
-#' @param pval_epsilon Accepted for interface compatibility and ignored: the
-#'   interval is taken from \code{stats} directly, with no test inversion by
-#'   bisection, so any value gives the same interval.
-#' @param type Exact inference type; only \code{"Fisher"} (the default) is accepted.
-#' @param args_for_type Optional list keyed by type; \code{list(Fisher = list())} is
-#'   the only valid form and has no settings.
-#' @return A length-2 numeric vector of lower and upper bounds (one bound can be
-#'   infinite when the table is separated).
-NULL
-
-#' @R6method InferenceIncidExactFisher$compute_exact_two_sided_pval_for_treatment_effect
-#' @description Exact two-sided Fisher (one table) or exact conditional
-#'   Mantel-Haenszel (several strata) p-value for \eqn{H_0:} log odds ratio
-#'   \eqn{= \delta}.
-#' @param delta Null log odds ratio. Default \code{0}. A stratified design (blocks
-#'   or matched pairs) supports only \code{delta = 0}; another value is an error.
-#' @param type Exact inference type; only \code{"Fisher"} (the default) is accepted.
-#' @param args_for_type Optional list keyed by type; \code{list(Fisher = list())} is
-#'   the only valid form and has no settings.
-#' @return A two-sided p-value.
+#' @return The log of the conditional maximum-likelihood odds ratio (the Mantel-Haenszel common
+#'   odds ratio for stratified designs), a numeric scalar. It is \code{NA_real_}, with a
+#'   warning, when that estimate is infinite (a separated table); the exact p-value and
+#'   confidence interval remain available.
 NULL

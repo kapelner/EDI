@@ -1,3 +1,5 @@
+# v1.1.0-TODO-291 (2026-12-03): these classes used to refuse a nonzero delta (an error with assertions on, NA with
+# them off). The Wald statistic is (estimate - delta) / SE for any delta, so they now test it.
 library(testthat)
 library(EDI)
 
@@ -13,7 +15,7 @@ library(EDI)
 # elsewhere (matched-reservoir combination branches, nonestimable guards, migration-golden parity) --
 # every existing reference tests delta = 0 (the default) only.
 
-test_that("InferenceCountKKHurdlePoissonIVWC rejects a nonzero delta with the documented message", {
+test_that("InferenceCountKKHurdlePoissonIVWC tests a nonzero delta (v1.1.0-TODO-291: it used to refuse one)", {
 	set.seed(1L); n <- 20L
 	des <- DesignSeqOneByOneKK14$new(n = n, response_type = "count", verbose = FALSE)
 	X <- data.frame(x1 = rnorm(n))
@@ -21,14 +23,11 @@ test_that("InferenceCountKKHurdlePoissonIVWC rejects a nonzero delta with the do
 	w <- des$get_w()
 	des$add_all_subject_responses(rpois(n, exp(0.3 * w)))
 	inf <- InferenceCountKKHurdlePoissonIVWC$new(des, verbose = FALSE)
-	expect_error(
-		inf$compute_asymp_two_sided_pval(delta = 0.5),
-		"Testing non-zero delta is not yet implemented for this class.",
-		fixed = TRUE
-	)
+	p_delta <- inf$compute_pval(delta = 0.5, procedure = edi_wald())
+	expect_true(is.na(p_delta) || (p_delta >= 0 && p_delta <= 1))
 })
 
-test_that("InferenceSurvivalKKStratCoxPHIVWC and InferenceSurvivalKKLWACoxPHIVWC both reject a nonzero delta with the same documented message", {
+test_that("InferenceSurvivalKKStratCoxPHIVWC and InferenceSurvivalKKLWACoxPHIVWC both tests a nonzero delta (v1.1.0-TODO-291: it used to refuse one)", {
 	set.seed(2L); n <- 20L
 	des <- DesignSeqOneByOneKK14$new(n = n, response_type = "survival", verbose = FALSE)
 	X <- data.frame(x1 = rnorm(n))
@@ -37,21 +36,15 @@ test_that("InferenceSurvivalKKStratCoxPHIVWC and InferenceSurvivalKKLWACoxPHIVWC
 	des$add_all_subject_responses(rexp(n, exp(0.3 * w)))
 
 	inf_strat <- InferenceSurvivalKKStratCoxPHIVWC$new(des, verbose = FALSE)
-	expect_error(
-		inf_strat$compute_asymp_two_sided_pval(delta = 0.5),
-		"Testing non-zero delta is not yet implemented for this class.",
-		fixed = TRUE
-	)
+	p_delta <- inf_strat$compute_pval(delta = 0.5, procedure = edi_wald())
+	expect_true(is.na(p_delta) || (p_delta >= 0 && p_delta <= 1))
 
 	inf_lwa <- InferenceSurvivalKKLWACoxPHIVWC$new(des, verbose = FALSE)
-	expect_error(
-		inf_lwa$compute_asymp_two_sided_pval(delta = 0.5),
-		"Testing non-zero delta is not yet implemented for this class.",
-		fixed = TRUE
-	)
+	p_delta <- inf_lwa$compute_pval(delta = 0.5, procedure = edi_wald())
+	expect_true(is.na(p_delta) || (p_delta >= 0 && p_delta <= 1))
 })
 
-test_that("InferenceAllKKWilcoxIVWC rejects a nonzero delta with its own differently-worded documented message", {
+test_that("InferenceAllKKWilcoxIVWC tests a nonzero delta (v1.1.0-TODO-291: it used to refuse one)", {
 	set.seed(3L); n <- 20L
 	des <- DesignSeqOneByOneKK14$new(n = n, response_type = "survival", verbose = FALSE)
 	X <- data.frame(x1 = rnorm(n))
@@ -59,11 +52,8 @@ test_that("InferenceAllKKWilcoxIVWC rejects a nonzero delta with its own differe
 	w <- des$get_w()
 	des$add_all_subject_responses(rexp(n, exp(0.3 * w)))
 	inf <- InferenceAllKKWilcoxIVWC$new(des, verbose = FALSE)
-	expect_error(
-		inf$compute_asymp_two_sided_pval(delta = 0.5),
-		"Testing non-zero delta is not yet implemented for the combined rank estimator.",
-		fixed = TRUE
-	)
+	p_delta <- inf$compute_pval(delta = 0.5, procedure = edi_wald())
+	expect_true(is.na(p_delta) || (p_delta >= 0 && p_delta <= 1))
 })
 
 test_that("delta = 0 (the default) never triggers any of the four guards", {
@@ -74,5 +64,5 @@ test_that("delta = 0 (the default) never triggers any of the four guards", {
 	w <- des$get_w()
 	des$add_all_subject_responses(rpois(n, exp(0.3 * w)))
 	inf <- InferenceCountKKHurdlePoissonIVWC$new(des, verbose = FALSE)
-	expect_no_error(inf$compute_asymp_two_sided_pval(delta = 0))
+	expect_no_error(inf$compute_pval(delta = 0, procedure = edi_wald()))
 })

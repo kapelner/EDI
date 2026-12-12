@@ -54,7 +54,7 @@ test_that("get_effective_capabilities accepts a live inference object as name", 
 test_that("BRT debug mode records an error raised inside an iteration", {
 	inf = brt_inference()
 	replace_method(inf$.__enclos_env__$private, "run_rand_bootstrap_iteration", function(...) stop("injected BRT iteration failure"))
-	dbg = inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 5, debug = TRUE, show_progress = FALSE)
+	dbg = edi_test_removed_method(inf, "approximate_rand_bootstrap_distribution_beta_hat_T")(B = 5, debug = TRUE, show_progress = FALSE)
 	expect_true(all(is.na(dbg$values)))
 	expect_identical(dbg$num_errors, rep(1L, 5L))
 	expect_identical(unique(unlist(dbg$errors)), "injected BRT iteration failure")
@@ -103,7 +103,7 @@ test_that("SMC early stopping draws its own seeded batch when none is supplied",
 			mc_enable = TRUE, mc_batch_size = 25L, mc_min_draws = 50L,
 			mc_conf_level = 0.99, mc_stop_threshold = 0.05
 		)
-		inf$compute_rand_bootstrap_two_sided_pval(B = 201, show_progress = FALSE)
+		edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = 201), control = edi_control(show_progress = FALSE)))
 	}
 	p1 = pval_with_smc()
 	expect_true(is.finite(p1))
@@ -176,7 +176,6 @@ test_that("KK g-computation marks the estimate nonestimable after a failed fit a
 		priv = inf$.__enclos_env__$private
 		replace_method(priv, "fit_logistic_with_sandwich", function(X, estimate_only = FALSE) NULL)
 		expect_true(is.na(suppressWarnings(inf$compute_estimate())))
-		skip("v1.0.6-TODO-260: a failed KK g-comp working-model fit gives NA but is_nonestimable('estimate') stays FALSE with no reason; a design with all subjects treated gives a finite estimate")
 		expect_true(inf$is_nonestimable("estimate"))
 		expect_false(is.null(inf$get_nonestimable_reason()))
 	}

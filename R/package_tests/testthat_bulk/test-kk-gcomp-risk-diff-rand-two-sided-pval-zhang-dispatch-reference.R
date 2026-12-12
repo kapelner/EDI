@@ -19,12 +19,12 @@ fx <- function(seed = 1L, n = 20L) {
 
 check_draw_based_pval <- function(inf, info) {
 	expect_true(inf$.__enclos_env__$private$should_use_zhang_incidence_randomization(), info = info)
-	set.seed(11L); pv1 <- inf$compute_rand_two_sided_pval(delta = 0, show_progress = FALSE)
-	set.seed(11L); pv2 <- inf$compute_rand_two_sided_pval(delta = 0, show_progress = FALSE)
+	set.seed(11L); pv1 <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_randomization(), control = edi_control(show_progress = FALSE)))
+	set.seed(11L); pv2 <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_randomization(), control = edi_control(show_progress = FALSE)))
 	expect_true(is.finite(pv1) && pv1 > 0 && pv1 <= 1, info = info)
 	expect_identical(pv1, pv2, info = info)
-	expect_error(inf$compute_rand_two_sided_pval(delta = 0.3, show_progress = FALSE), "delta nonzero not supported for incidence", info = info)
-	pz <- inf$compute_rand_two_sided_pval(delta = 0, type = "Zhang")
+	expect_error(inf$compute_pval(delta = 0.3, procedure = edi_randomization(), control = edi_control(show_progress = FALSE)), class = "edi_unsupported_procedure_error", info = info)
+	pz <- inf$compute_pval(delta = 0, procedure = edi_randomization(type = "Zhang"))
 	expect_true(is.finite(pz) && pz > 0 && pz <= 1, info = info)
 }
 

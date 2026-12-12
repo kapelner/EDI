@@ -99,7 +99,7 @@ test_that("fencing: randomization test refused, model-based estimation available
 	des$assign_w_to_all_subjects()
 	des$add_all_subject_responses(rnorm(10))
 	inf = EDI:::InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
-	expect_error(inf$compute_rand_two_sided_pval(r = 50), "no randomization mechanism")
+	expect_error(inf$compute_pval(procedure = edi_randomization(r = 50)), "no randomization mechanism")
 	expect_true(is.finite(inf$compute_estimate()))
 })
 
@@ -111,7 +111,7 @@ test_that("objective mahal_dist reaches the certified optimum; abs_sum_diff is a
 	priv = des$.__enclos_env__$private
 	prep = EDI:::prepare_optimal_objective_matrices(priv$X[1:10, , drop = FALSE], "mahal_dist")
 	exact = EDI:::milp_solve_quadratic(prep$Q, n_T = 5L)
-	# the solver value is on the internal scale; objective_value is M(w) (v1.0.6-TODO-297)
+	# the solver value is on the internal scale; objective_value is M(w) (v1.0.6-TODO-184)
 	expect_equal(diag$objective_value_internal, exact$objective_value, tolerance = 1e-9)
 	expect_equal(diag$objective_value, exact$objective_value * 10^4 / (4 * 5^2 * 5^2), tolerance = 1e-9)
 
@@ -167,7 +167,7 @@ test_that("fencing: randomization CI is refused like the randomization test (tes
 	des$assign_w_to_all_subjects()
 	des$add_all_subject_responses(rnorm(10))
 	inf = EDI:::InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
-	expect_error(inf$compute_rand_confidence_interval(r = 50), "no randomization mechanism")
+	expect_error(inf$compute_ci(procedure = edi_randomization(r = 50)), "no randomization mechanism")
 })
 
 test_that("A/'all' labeling is objective-determined: the coin never fires (mirror not co-optimal)", {

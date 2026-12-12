@@ -24,7 +24,7 @@ InferenceExtMOutOfNBootstrap = list(
 		#' @param debug If \code{TRUE}, return distribution diagnostics in addition
 		#'   to the resampled estimates.
 		#' @param bootstrap_type Optional empirical-resampling scheme. See
-		#'   \code{approximate_bootstrap_distribution_beta_hat_T()}.
+		#'   \code{edi_bootstrap()}.
 		#' @param scaling Scaling sequence for centered m-out-of-n pivots. The
 		#'   default \code{"sqrt_n"} uses \code{sqrt(m)} for the m-sample
 		#'   distribution and converts back to the full-sample scale using
@@ -50,25 +50,16 @@ InferenceExtMOutOfNBootstrap = list(
 		#'   the m out of n bootstrap. \emph{The Annals of Statistics}.
 		approximate_m_out_of_n_bootstrap_distribution_beta_hat_T_impl = function(B = 501, m = NULL, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL, scaling = "sqrt_n", center = "full_estimate"){
 			private$check_bootstrap_replicate_deadline("m-out-of-n bootstrap setup")
+			private$assert_design_supports_resampling("m-out-of-n bootstrap inference")
 			if (should_run_asserts()) {
-				private$assert_design_supports_resampling("m-out-of-n bootstrap inference")
 				private$assert_valid_bootstrap_type(bootstrap_type)
 				assertCount(B, positive = TRUE)
 				assertFlag(show_progress)
 				assertFlag(debug)
 			}
 			unit_info = private$get_exchangeable_units(unit = "auto", resampling_type = bootstrap_type)
-			if (is.list(m)) {
-				selection = do.call(self$select_optimal_m_out_of_n_bootstrap, c(list(
-					B = as.integer(m$B %||% min(as.integer(B), 251L)),
-					alpha = as.numeric(m$alpha %||% 0.05),
-					bootstrap_type = bootstrap_type,
-					scaling = scaling,
-					show_progress = show_progress
-				), m[setdiff(names(m), c("method", "B", "alpha"))]))
-				m = selection$m_optimal
-				if (!is.finite(m)) stop("m-out-of-n bootstrap m selection failed.", call. = FALSE)
-			}
+			# DECISION-v1.1.0-TODO-299ad (c): the list-valued `m` selector form was dropped (v1.1.0-TODO-299 Phase 4);
+			# select_optimal_m_out_of_n_bootstrap() is the two-step replacement.
 			m = private$resolve_resampling_size(m, unit_info$n_units, "m")
 			cache_key = private$m_out_of_n_bootstrap_cache_key(B = B, m = m, bootstrap_type = bootstrap_type, scaling = scaling, center = center)
 			if (!isTRUE(debug)) {
@@ -76,50 +67,9 @@ InferenceExtMOutOfNBootstrap = list(
 				cached = private$get_cached_resampling_distribution("m_out_of_n_boot", cache_key)
 				if (!is.null(cached)) return(cached)
 			}
-			private$check_bootstrap_replicate_deadline("m-out-of-n bootstrap draw generation")
-			if (!is.null(private$seed)) {
-				had_seed = exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-				if (had_seed) old_seed = get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-				on.exit(
-					if (had_seed) assign(".Random.seed", old_seed, envir = .GlobalEnv) else rm(".Random.seed", envir = .GlobalEnv),
-					add = TRUE
-				)
-				set.seed(private$seed)
-			}
-			draws = private$generate_exchangeable_resampling_draws(
-				unit_info = unit_info,
-				B = B,
-				size = m,
-				replace = TRUE,
-				stratified = !identical(bootstrap_type, "resample_blocks"),
-				preserve_order = FALSE,
-				size_label = "m"
-			)
-			# Flag only the replicate loop (v1.0.6-TODO-207), restoring the caller's value
-			# (v1.0.6-TODO-185), so this method's own top-level code is not silenced.
-			prev_resampling_operation = private$active_resampling_operation
-			private$active_resampling_operation = "m_out_of_n_boot"
-			res = tryCatch(
-				private$compute_resampling_draw_distribution(
-					draws = draws,
-					operation = "m_out_of_n_boot",
-					show_progress = show_progress,
-					debug = debug,
-					cache_key = cache_key
-				),
-				finally = private$active_resampling_operation <- prev_resampling_operation
-			)
-			if (isTRUE(debug)) {
-				private$check_bootstrap_replicate_deadline("m-out-of-n bootstrap debug summary")
-				est = tryCatch(as.numeric(self$compute_estimate(estimate_only = TRUE))[1L], error = private$resampling_error_to_na)
-				res$centered_scaled_values = private$resampling_scaling_factor(m, scaling) * (res$values - est)
-				res$full_estimate = est
-				res$m = m
-				res$n_units = unit_info$n_units
-				res$scaling = scaling
-				res$unit_type = unit_info$unit_type
-			}
-			res
+			edi_exchangeable_resample_distribution(self, private, unit_info, B, m, bootstrap_type, scaling,
+				show_progress, debug, cache_key, operation = "m_out_of_n_boot", family = "m-out-of-n bootstrap",
+				size_label = "m", replace = TRUE)
 		},
 		#' @description Computes a centered m-out-of-n bootstrap two-sided p-value.
 		#'
@@ -128,7 +78,7 @@ InferenceExtMOutOfNBootstrap = list(
 		#' @param m Number of exchangeable units drawn with replacement. If
 		#'   \code{NULL} (default), use \code{floor(n_units^0.7)} subject to the
 		#'   validation bounds documented for
-		#'   \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()}.
+		#'   \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T_impl()}.
 		#' @param type P-value type. Currently only \code{"centered"} is supported.
 		#' @param show_progress A flag indicating whether a progress bar should be
 		#'   displayed.
@@ -146,20 +96,24 @@ InferenceExtMOutOfNBootstrap = list(
 		#' @return A numeric two-sided p-value, or \code{NA_real_} if the procedure
 		#'   fails (recorded as a failure of this procedure only; the Wald estimate
 		#'   and standard error are kept).
-		compute_m_out_of_n_bootstrap_two_sided_pval_impl = function(delta = 0, B = 501, m = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = ratio_resampling_min_fraction_usable){
+		compute_m_out_of_n_bootstrap_two_sided_pval_impl = function(delta = 0, B = 501, m = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = ratio_resampling_min_fraction_usable, alternative = "two.sided"){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 				assertCount(B, positive = TRUE)
 				assertCount(min_number_usable_samples, positive = TRUE)
-				assertChoice(type, c("centered"))
+				assertChoice(type, EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$m_out_of_n$pval)
+				assertChoice(alternative, EDI_UNIFIED_VERB_SCHEMA$alternative$values)
 			}
+			# v1.0.6-TODO-164: ratio estimands use the symmetric p-value, which has no one-sided version.
+			symmetric = !is.null(edi_ratio_resampling_degenerate_rule(self, private))
+			if (symmetric) edi_bootstrap_refuse_one_sided(self, alternative, "the m-out-of-n bootstrap p-value of a ratio estimand (symmetric, v1.0.6-TODO-164)")
 			setup = private$resampling_centered_pivot_for_inference("m_out_of_n", "pval", B = B, size = m, alpha = NULL, show_progress = show_progress,
 				min_number_usable_samples = min_number_usable_samples, resampling_type = bootstrap_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples)
 			if (is.null(setup$pivot)) return(setup$value)
 			pivot = setup$pivot
-			# v1.0.6-TODO-230: ratio estimands (classes with a degenerate-draw rule) use the symmetric p-value.
+			# v1.0.6-TODO-164: ratio estimands (classes with a degenerate-draw rule) use the symmetric p-value.
 			private$resampling_centered_pval(pivot$centered_scaled, est = pivot$est, delta = delta, n_units = pivot$n_units, scaling = scaling,
-				symmetric = !is.null(edi_ratio_resampling_degenerate_rule(self, private)))
+				symmetric = symmetric, alternative = alternative)
 		},
 		#' @description Computes a basic m-out-of-n bootstrap confidence interval.
 		#'
@@ -168,7 +122,7 @@ InferenceExtMOutOfNBootstrap = list(
 		#' @param m Number of exchangeable units drawn with replacement. If
 		#'   \code{NULL} (default), use \code{floor(n_units^0.7)} subject to the
 		#'   validation bounds documented for
-		#'   \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()}.
+		#'   \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T_impl()}.
 		#' @param type Confidence-interval type. Currently only \code{"basic"} is
 		#'   supported.
 		#' @param show_progress A flag indicating whether a progress bar should be
@@ -189,10 +143,10 @@ InferenceExtMOutOfNBootstrap = list(
 		#'   kept).
 		compute_m_out_of_n_bootstrap_confidence_interval_impl = function(alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = ratio_resampling_min_fraction_usable){
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				assertCount(B, positive = TRUE)
 				assertCount(min_number_usable_samples, positive = TRUE)
-				assertChoice(type, c("basic"))
+				assertChoice(type, EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$m_out_of_n$ci)
 			}
 			setup = private$resampling_centered_pivot_for_inference("m_out_of_n", "ci", B = B, size = m, alpha = alpha, show_progress = show_progress,
 				min_number_usable_samples = min_number_usable_samples, resampling_type = bootstrap_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples)
@@ -232,8 +186,8 @@ InferenceExtMOutOfNBootstrap = list(
 		select_optimal_m_out_of_n_bootstrap_impl = function(B = 251, alpha = 0.05, m_pow_of_n_grid = seq(0.5, 0.9, by = 0.05), m_grid = NULL, objective = "ci_width", target = "ci", volatility_window = 3L, bootstrap_type = NULL, scaling = "sqrt_n", show_progress = TRUE, min_finite_fraction = 0.8){
 			if (should_run_asserts()) {
 				assertCount(B, positive = TRUE)
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-				assertChoice(target, c("ci"))
+				assert_open_unit_interval(alpha)
+				assertChoice(target, EDI_BOOTSTRAP_FAMILY_VOCABULARY$size_targets)
 			}
 			unit_info = private$get_exchangeable_units(unit = "auto", resampling_type = bootstrap_type)
 			if (is.null(m_grid)) {
@@ -259,7 +213,10 @@ InferenceExtMOutOfNBootstrap = list(
 		}
 		,
 		m_out_of_n_bootstrap_cache_key = function(B, m, bootstrap_type = NULL, scaling = "sqrt_n", center = "full_estimate"){
-			paste(as.integer(B), as.integer(m), bootstrap_type %||% "NULL", private$resampling_scaling_key(scaling), center, sep = "|")
+			# v1.0.7-TODO-242: re-imputed resamples are cached apart from the default ones.
+			# Collapsed from a vector: paste(..., NULL, sep = "|") turned the absent "reimpute" part into a trailing "|".
+			paste(c(as.integer(B), as.integer(m), bootstrap_type %||% "NULL", private$resampling_scaling_key(scaling), center,
+				if (edi_bootstrap_reimputes(private)) "reimpute"), collapse = "|")
 		},
 		m_out_of_n_bootstrap_centered_pivot = function(B, m, unit_info, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = ratio_resampling_min_fraction_usable){
 			private$check_bootstrap_replicate_deadline("m-out-of-n bootstrap centered pivot")
@@ -272,13 +229,15 @@ InferenceExtMOutOfNBootstrap = list(
 					if (!is.finite(est)) {
 						return(list(ok = FALSE, reason = "m_out_of_n_original_estimate_unavailable"))
 					}
-					boot = self$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T(
+					boot = private$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T_private(
 						B = B,
 						m = m,
 						show_progress = show_progress,
 						bootstrap_type = bootstrap_type,
 						scaling = scaling
 					)
+					# v1.1.0-TODO-299: the draws behind this pivot, for the unified verbs' results.
+					edi_bootstrap_capture(private, draws = boot)
 					finite = boot[is.finite(boot)]
 					# Fraction-based failure gate (2026-09-06): min_number_usable_samples
 					# at the two call sites only checks the ABSOLUTE count of finite
@@ -295,7 +254,7 @@ InferenceExtMOutOfNBootstrap = list(
 					# honest non-estimable result.
 					# A class with a degenerate-draw rule (ratio estimands) uses
 					# min_fraction_usable_samples instead (m_out_of_n_bootstrap_centered_pivot();
-					# v1.0.6-TODO-269; default 0.8, stricter than this gate).
+					# v1.0.6-TODO-204; default 0.8, stricter than this gate).
 					has_ratio_rule = !is.null(edi_ratio_resampling_degenerate_rule(self, private))
 					if (!has_ratio_rule && length(boot) > 0L && length(finite) / length(boot) < 0.5) {
 						return(list(ok = FALSE, reason = "m_out_of_n_high_replicate_failure_rate"))
@@ -310,14 +269,17 @@ InferenceExtMOutOfNBootstrap = list(
 						n_units = unit_info$n_units,
 						scaling = scaling,
 						n_draws = length(boot),
-						n_degenerate = sum(is.nan(boot))
+						n_degenerate = sum(is.nan(boot)),
+						draws = boot
 					)
 					pivot
 				})()
 				if (!isTRUE(pivot$ok)) return(pivot)
 				private$set_cached_centered_resampling_pivot("m_out_of_n_boot", cache_key, pivot)
+			} else {
+				edi_bootstrap_capture(private, draws = pivot$draws)
 			}
-			# v1.0.6-TODO-230 / 269: a ratio estimand with degenerate (NaN) or failed (NA) draws needs
+			# v1.0.6-TODO-164 / 269: a ratio estimand with degenerate (NaN) or failed (NA) draws needs
 			# min_fraction_usable_samples of the B resamples to be usable. Checked after the cache so a
 			# pivot built under one cap is judged under the cap of each call.
 			too_few_usable = edi_ratio_resampling_usable_fraction_failure(self, private, "m_out_of_n",
@@ -354,7 +316,7 @@ InferenceExtMOutOfNBootstrap = list(
 			if (!is.finite(est)) {
 				return(list(status = "nonestimable", dominant_failure_reason = "m_out_of_n_original_estimate_unavailable", finite_fraction = 0, n_finite = 0L))
 			}
-			boot = self$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T(B = B, m = m, show_progress = show_progress, bootstrap_type = bootstrap_type, scaling = scaling)
+			boot = private$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T_private(B = B, m = m, show_progress = show_progress, bootstrap_type = bootstrap_type, scaling = scaling)
 			finite = boot[is.finite(boot)]
 			centered_scaled = private$resampling_scaling_factor(m, scaling) * (finite - est)
 			ci = private$resampling_ci_from_centered_distribution(centered_scaled, alpha = alpha, est = est, n_units = unit_info$n_units, scaling = scaling)

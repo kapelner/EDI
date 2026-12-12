@@ -43,7 +43,7 @@ smd_boot_fixture <- function(n = 20L, seed = 123L) {
 test_that("compute_jackknife_summary caches 'jackknife_extreme_summary' when se_j exceeds the separation threshold", {
 	f <- smd_boot_fixture()
 	unlockBinding("approximate_jackknife_distribution_beta_hat_T_private", f$priv)
-	# >= 5 replicates so the v1.0.6-TODO-135 minimum-deletion-units guard (EDI_JACKKNIFE_MIN_DELETION_UNITS) does not fire first.
+	# >= 5 replicates so the v1.0.6-TODO-89 minimum-deletion-units guard (EDI_JACKKNIFE_MIN_DELETION_UNITS) does not fire first.
 	f$priv$approximate_jackknife_distribution_beta_hat_T_private <- function(unit = "auto") c(9e5, -9e5, 9e5, -9e5, 9e5, -9e5)
 
 	s <- f$priv$compute_jackknife_summary("observation")
@@ -56,7 +56,7 @@ test_that("compute_jackknife_summary caches 'jackknife_extreme_summary' when se_
 test_that("compute_jackknife_summary rejects finite draws when jackknife bias exceeds twice its standard error", {
 	f <- smd_boot_fixture()
 	theta_hat <- as.numeric(f$inf$compute_estimate(estimate_only = TRUE))[1L]
-	# >= 5 replicates so the v1.0.6-TODO-135 minimum-deletion-units guard (EDI_JACKKNIFE_MIN_DELETION_UNITS) does not fire first.
+	# >= 5 replicates so the v1.0.6-TODO-89 minimum-deletion-units guard (EDI_JACKKNIFE_MIN_DELETION_UNITS) does not fire first.
 	jack <- theta_hat + c(0.099, 0.100, 0.101, 0.102, 0.103)
 	n_units <- length(jack)
 	jack_bar <- mean(jack)
@@ -94,7 +94,7 @@ test_that("compute_jackknife_wald_two_sided_pval/CI cache 'jackknife_estimate_un
 			observation = list(estimate = NA_real_, bias = NA_real_, std_error = NA_real_, distribution = c(1, 2, 3))
 		)
 
-		pval <- f$inf$compute_jackknife_wald_two_sided_pval(delta = 0, unit = "observation")
+		pval <- f$inf$compute_pval(delta = 0, procedure = edi_wald(se = edi_jackknife(unit = "observation")))
 		expect_true(is.na(pval))
 		if (harden) {
 			expect_identical(f$priv$cached_values$procedure_failure_reason$jackknife, "jackknife_estimate_unavailable")
@@ -112,7 +112,7 @@ test_that("compute_jackknife_wald_two_sided_pval/CI cache 'jackknife_standard_er
 			observation = list(estimate = 0.5, bias = 0, std_error = NA_real_, distribution = c(1, 2, 3))
 		)
 
-		ci <- f$inf$compute_jackknife_wald_confidence_interval(unit = "observation")
+		ci <- f$inf$compute_ci(procedure = edi_wald(se = edi_jackknife(unit = "observation")))
 		expect_true(all(is.na(ci)))
 		if (harden) {
 			expect_identical(f$priv$cached_values$procedure_failure_reason$jackknife, "jackknife_standard_error_unavailable")
@@ -129,12 +129,12 @@ test_that("jackknife Wald p-values and intervals center on the bias-corrected ja
 	)
 
 	expect_equal(
-		f$inf$compute_jackknife_wald_two_sided_pval(delta = 0, unit = "observation"),
+		edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald(se = edi_jackknife(unit = "observation")))),
 		2 * pnorm(-2.5),
 		tolerance = 1e-12
 	)
 	expect_equal(
-		unname(f$inf$compute_jackknife_wald_confidence_interval(alpha = 0.05, unit = "observation")),
+		unname(edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = edi_jackknife(unit = "observation"))))),
 		0.25 + c(-1, 1) * qnorm(0.975) * 0.1,
 		tolerance = 1e-12
 	)

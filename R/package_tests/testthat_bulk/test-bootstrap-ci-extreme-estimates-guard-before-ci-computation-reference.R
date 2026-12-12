@@ -34,10 +34,10 @@ test_that("harden = TRUE: an extreme raw bootstrap distribution caches 'bootstra
 	unlockBinding("bootstrap_estimates_extreme", priv)
 	priv$bootstrap_estimates_extreme <- function(...) TRUE
 
-	ci <- inf$compute_bootstrap_confidence_interval(type = "percentile", B = 50L, show_progress = FALSE)
+	ci <- inf$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 50L), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.na(ci)))
 	expect_false(inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
-	expect_identical(unname(unlist(inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "bootstrap_extreme_finite_estimates")
+	expect_identical(unname(unlist(attr(ci, "diagnostics")$procedure_failure_reason)), "bootstrap_extreme_finite_estimates")
 })
 
 test_that("harden = FALSE: the same extreme raw bootstrap distribution raises the raw error instead", {
@@ -49,7 +49,7 @@ test_that("harden = FALSE: the same extreme raw bootstrap distribution raises th
 	priv$harden <- FALSE
 
 	expect_error(
-		inf$compute_bootstrap_confidence_interval(type = "percentile", B = 50L, show_progress = FALSE),
+		inf$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 50L), control = edi_control(show_progress = FALSE)),
 		"Bootstrap estimates are numerically unstable.",
 		fixed = TRUE
 	)
@@ -57,7 +57,7 @@ test_that("harden = FALSE: the same extreme raw bootstrap distribution raises th
 
 test_that("a genuinely well-behaved bootstrap distribution does not trigger this guard", {
 	inf <- InferenceAllSimpleAverageDiff$new(fx(3L), verbose = FALSE)
-	ci <- inf$compute_bootstrap_confidence_interval(type = "percentile", B = 100L, show_progress = FALSE)
+	ci <- inf$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 100L), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.finite(ci)))
 	expect_false(isTRUE(identical(inf$get_nonestimable_reason(), "bootstrap_extreme_finite_estimates")))
 })

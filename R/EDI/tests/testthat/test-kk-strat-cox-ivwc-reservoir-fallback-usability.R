@@ -1,4 +1,4 @@
-# v1.0.6-TODO-133: InferenceSurvivalKKStratCoxPHIVWC's reservoir treatment-only fallback
+# v1.0.6-TODO-87: InferenceSurvivalKKStratCoxPHIVWC's reservoir treatment-only fallback
 # (run when no covariate-adjusted reservoir candidate fit is usable) was accepted without
 # rcpp_cox_fit_is_usable(), so a separated reservoir passed an infinite-coefficient Cox
 # fit (beta ~ -21.8, SE ~ 4.6e4) into the estimate. It also ran when a reservoir arm was
@@ -91,7 +91,7 @@ test_that("KK StratCox IVWC full-data fit with a usable reservoir is unchanged a
 	inf$num_cores = 1L
 	seen = character(0)
 	withCallingHandlers(
-		jack <- inf$approximate_jackknife_distribution_beta_hat_T(),
+		jack <- resampled_draws(inf$compute_se(procedure = edi_jackknife())),
 		warning = function(w) {
 			if (inherits(w, "edi_kk_strat_cox_ivwc_reservoir_dropped_warning")) seen <<- c(seen, conditionMessage(w))
 			invokeRestart("muffleWarning")

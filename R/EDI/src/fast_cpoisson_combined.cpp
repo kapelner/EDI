@@ -320,7 +320,7 @@ edi::ResultMap fast_cpoisson_combined_internal(
 		iterations_run = iter + 1;
 		edi_check_R_user_interrupt_every(iter);
 		// Pair + reservoir score and Fisher information come from the shared
-		// cpoisson_combined_score_info_cpp_impl() (v1.0.6-TODO-193); the
+		// cpoisson_combined_score_info_cpp_impl() (v1.0.7-TODO-54); the
 		// gradient of the negative log-likelihood is the negated score.
 		if (iter == 0 && warm_start_fisher_info.has_value()) {
 			H = *warm_start_fisher_info;
@@ -337,7 +337,8 @@ edi::ResultMap fast_cpoisson_combined_internal(
 		// Gradient-norm-based convergence check (optimizer_diagnostics_report.md
 		// TODO-4), added ahead of the existing step-size fallback below --
 		// this loop previously had no explicit gradient check at all.
-		last_grad_norm = grad.norm();
+		VectorXd grad_free = subset_vector(grad, fixed_spec.free_idx);
+		last_grad_norm = grad_free.norm();
 		if (last_grad_norm < tol) {
 			converged = true;
 			break;
@@ -347,8 +348,6 @@ edi::ResultMap fast_cpoisson_combined_internal(
 		VectorXd delta_full = VectorXd::Zero(np);
 		if (fixed_spec.free_idx.size() > 0) {
 			MatrixXd H_free = subset_matrix(H, fixed_spec.free_idx, fixed_spec.free_idx);
-			VectorXd grad_free(fixed_spec.free_idx.size());
-			for (int k = 0; k < (int)fixed_spec.free_idx.size(); ++k) grad_free[k] = grad[fixed_spec.free_idx[k]];
 			VectorXd delta_free = H_free.ldlt().solve(grad_free);
 			for (int k = 0; k < (int)fixed_spec.free_idx.size(); ++k) {
 				delta_full[fixed_spec.free_idx[k]] = delta_free[k];
@@ -360,17 +359,12 @@ edi::ResultMap fast_cpoisson_combined_internal(
 		}
 
 		if (delta_full.norm() < tol) {
-			// Step-size-only exit: last_grad_norm above (checked at the top
-			// of this same iteration) is already known >= tol, so leaving
-			// `converged` false here is correct under the uniform
-			// gradient-norm rule (optimizer_diagnostics_report.md TODO-4) --
-			// unlike other fitters in this codebase, the gradient isn't
-			// recomputed post-step here (this loop's per-iteration gradient
-			// computation is comparatively expensive, folded into the same
-			// pass as the Fisher-information block), so a fit that stalls on
-			// step size just short of a small-enough gradient is reported
-			// as a distinct "stalled, not converged, not out of iterations"
-			// case rather than optimistically marked converged.
+			// The stored parameters already include the Newton step. Check their
+			// score without rebuilding the Fisher information before classifying
+			// the small step as convergence or a stall.
+			const ScoreInfoResult si = cpoisson_combined_score_info_cpp_impl(yT_v, n_k_v, X_diff_v, y_r, w_r, X_r, params, false);
+			last_grad_norm = subset_vector(si.score, fixed_spec.free_idx).norm();
+			converged = last_grad_norm < tol;
 			break;
 		}
 	}
@@ -510,7 +504,8 @@ edi::ResultMap fast_cpoisson_combined_internal(
 //'   \code{c(beta_0, beta_T, beta_xs)} vector), \code{converged} (logical),
 //'   \code{num_iter} (Newton iterations run), \code{hit_iteration_cap} (logical;
 //'   \code{TRUE} when the fit stopped at \code{maxit} without converging),
-//'   \code{gradient_norm} (the gradient norm at the last iteration), and,
+//'   \code{gradient_norm} (the free-parameter gradient norm at the last
+//'   evaluation), and,
 //'   unless \code{estimate_only = TRUE}: \code{ssq_b_j} (the variance of
 //'   \eqn{\hat\beta_T}), \code{score} (the score vector at the fitted
 //'   parameters), \code{observed_information}/\code{fisher_information}/

@@ -45,9 +45,9 @@ compare_bootstrap_fast_slow_asymp <- function(fast_inf, slow_inf, B = 3L, seed =
 	fast_inf$num_cores = 1L
 	slow_inf$num_cores = 1L
 	set.seed(seed)
-	fast_boot = fast_inf$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE)
+	fast_boot = resampled_draws(fast_inf$compute_se(procedure = edi_bootstrap(B = B), control = edi_control(show_progress = FALSE)))
 	set.seed(seed)
-	slow_boot = slow_inf$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE)
+	slow_boot = resampled_draws(slow_inf$compute_se(procedure = edi_bootstrap(B = B), control = edi_control(show_progress = FALSE)))
 	expect_equal(unname(fast_boot), unname(slow_boot), tolerance = tolerance)
 }
 
@@ -324,11 +324,11 @@ test_that("continuous blocked-cluster bootstrap keeps multivariate workers finit
 	inf_robust = InferenceContinRobustRegr$new(des, method = "M", verbose = FALSE)
 
 	set.seed(215)
-	dbg_ols = inf_ols$approximate_bootstrap_distribution_beta_hat_T(B = 25L, show_progress = FALSE, debug = TRUE)
+	dbg_ols = edi_test_removed_method(inf_ols, "approximate_bootstrap_distribution_beta_hat_T")(B = 25L, show_progress = FALSE, debug = TRUE)
 	set.seed(216)
-	dbg_lin = inf_lin$approximate_bootstrap_distribution_beta_hat_T(B = 25L, show_progress = FALSE, debug = TRUE)
+	dbg_lin = edi_test_removed_method(inf_lin, "approximate_bootstrap_distribution_beta_hat_T")(B = 25L, show_progress = FALSE, debug = TRUE)
 	set.seed(217)
-	dbg_robust = inf_robust$approximate_bootstrap_distribution_beta_hat_T(B = 25L, show_progress = FALSE, debug = TRUE)
+	dbg_robust = edi_test_removed_method(inf_robust, "approximate_bootstrap_distribution_beta_hat_T")(B = 25L, show_progress = FALSE, debug = TRUE)
 
 	expect_equal(sum(is.finite(dbg_ols$values)), 25L)
 	expect_equal(sum(is.finite(dbg_lin$values)), 25L)
@@ -338,11 +338,11 @@ test_that("continuous blocked-cluster bootstrap keeps multivariate workers finit
 	expect_false(any(grepl("incompatible dimensions|number of rows of result", unlist(dbg_robust$errors))))
 
 	set.seed(218)
-	ci_ols = inf_ols$compute_bootstrap_confidence_interval(B = 51L, show_progress = FALSE)
+	ci_ols = inf_ols$compute_ci(procedure = edi_bootstrap(B = 51L), control = edi_control(show_progress = FALSE))
 	set.seed(219)
-	ci_lin = inf_lin$compute_bootstrap_confidence_interval(B = 51L, show_progress = FALSE)
+	ci_lin = inf_lin$compute_ci(procedure = edi_bootstrap(B = 51L), control = edi_control(show_progress = FALSE))
 	set.seed(220)
-	ci_robust = inf_robust$compute_bootstrap_confidence_interval(B = 51L, show_progress = FALSE)
+	ci_robust = inf_robust$compute_ci(procedure = edi_bootstrap(B = 51L), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.finite(ci_ols)))
 	expect_true(all(is.finite(ci_lin)))
 	expect_true(all(is.finite(ci_robust)))

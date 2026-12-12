@@ -40,7 +40,9 @@ rand_ci_static_pairs = function() {
 		lineage = ns$inference_registered_class_lineage(nm)
 		model_scale = ns$inference_model_scale_randomization_transform_for(lineage, caps)
 		for (rt in m$response_types) {
-			refused = identical(rt, "incidence") ||
+			# DECISION-v1.1.0-TODO-299ah (revised 2026-12-07): ordinal responses have no sharp-null shift, so their
+			# randomization intervals are refused (rand_shift_undefined_for_response_type; v1.1.0-TODO-299)
+			refused = identical(rt, "incidence") || rt %in% ns$EDI_ESTIMAND_SHIFT_REFUSED_RESPONSE_TYPES ||
 				!is.null(ns$inference_randomization_ci_scale_mismatch(lineage, rt, model_scale))
 			out[[length(out) + 1L]] = list(class = nm, response_type = rt, refused = refused)
 		}
@@ -66,8 +68,9 @@ test_that("pinned refused pairs (TODO-119 scale mismatch, survival raw scale, in
 		expect_true(f(cls, "continuous"), info = cls)
 	}
 	expect_false(f("InferenceAllSimpleAverageDiff", "incidence"))
-	# ordinal generic classes use a same-scale additive shift (TODO-119 audit)
-	expect_true(f("InferenceAllSimpleAverageDiff", "ordinal"))
+	# ordinal: no sharp-null shift on ordinal levels, randomization intervals refused (DECISION-v1.1.0-TODO-299ah,
+	# revised 2026-12-07; before it the generic classes used a same-scale additive shift, TODO-119 audit)
+	expect_false(f("InferenceAllSimpleAverageDiff", "ordinal"))
 	expect_false(f("InferenceCountQuasiPoisson", "count"))
 	expect_false(f("InferenceCountRobustPoisson", "count"))
 	expect_false(f("InferenceIncidLogRegr", "incidence"))
@@ -104,7 +107,10 @@ test_that("des_obj-aware and live capability lookups agree with the refusal the 
 		expect_identical(unname(inf$supports("randomization_ci")), !p$refused, info = paste("live", p$class, rt))
 		if (p$refused) {
 			# the dropped capability is a real refusal, not a lost working CI
-			out = tryCatch(suppressWarnings(inf$compute_rand_confidence_interval(r = 21, show_progress = FALSE)),
+			# the refit statistic's interval (randomization_ci); the default is the score interval wherever it runs
+			# (DECISION-v1.1.0-TODO-300w (c)), which randomization_test gates ("class_statistic" is only resolved)
+			stat = if (identical(EDI:::edi_unified_randomization_statistic(inf), "estimate")) "estimate" else "auto"
+			out = tryCatch(suppressWarnings(edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 21, statistic = stat), control = edi_control(show_progress = FALSE)))),
 				error = function(e) "refused")
 			expect_true(identical(out, "refused") || all(is.na(out)), info = paste("refusal", p$class, rt))
 		}
@@ -118,7 +124,7 @@ test_that("exact 0/1 proportions: data-dependent refusal leaves randomization_ci
 	y = pmin(0.95, pmax(0.05, runif(n))); y[1:2] = 0; y[3] = 1
 	inf = get("InferencePropFractionalLogit", envir = asNamespace("EDI"))$new(make_cap_design("proportion", y, n), verbose = FALSE)
 	expect_true(unname(inf$supports("randomization_ci")))
-	err = tryCatch(inf$compute_rand_confidence_interval(r = 21, show_progress = FALSE), error = function(e) e)
+	err = tryCatch(edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 21), control = edi_control(show_progress = FALSE))), error = function(e) e)
 	expect_s3_class(err, "edi_rand_ci_exact_zero_one_refused")
 })
 

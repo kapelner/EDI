@@ -60,6 +60,30 @@
 #' inf = InferencePropFractionalLogit$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' the treatment term removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged). At \code{delta != 0} it tests the logit-shift sharp null \eqn{\mathrm{logit}\, Y_i(1)
+#' = \mathrm{logit}\, Y_i(0) + \delta} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' the null fit is refit on the imputed control outcomes \eqn{\mathrm{expit}(\mathrm{logit}\, Y_i - \delta W_i)},
+#' which do not depend on the assignment either; refused when any response is exactly 0 or 1 (no logit).
+#' Transformed responses are refused.
+#' Here the null fit is the Bernoulli quasi-likelihood fit on the intercept and
+#' covariates (responses of exactly 0 or 1 enter as they are) and
+#' \eqn{r_i = Y_i - \hat\mu_i}; the quasi-binomial dispersion only rescales
+#' \eqn{T}, so it does not enter.
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' interval is for the logit shift \eqn{\delta} (the scale the default randomization CI reports; it is not mapped
+#' to the model coefficient); exact 0 or 1 responses refuse it.
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @eval rd_small_sample_section("InferencePropFractionalLogit")
 #' @export
@@ -94,11 +118,15 @@ InferencePropFractionalLogit = define_inference_class(
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_rand_two_sided_pval",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type", "compute_estimate_with_bootstrap_weights"
+			"compute_estimate", 
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"get_supported_testing_types_private",
+			"check_testing_type_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
 			"generate_mod",
@@ -113,14 +141,6 @@ InferencePropFractionalLogit = define_inference_class(
 		)
 	),
 	public = list(
-		# Uses the randomization-CI layer's two-sided p-value contract
-		# (InferenceRandCI's version, not InferenceRand's): same reasoning as
-		# InferenceAllSimpleAverageDiff's identical pin (inference_all_average_diff.R)
-		# -- RandCI's version is documented safe to splice in outside the old
-		# inheritance chain and is now the default choice across migrated
-		# classes composing this bootstrap chain, not an incidence-only special
-		# case.
-		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize inference for the fractional logit model
 		#'   \eqn{E[Y_i \mid w_i, x_i] = \mathrm{logit}^{-1}(\beta_0 + \beta_T w_i +
 		#'   x_i^\top \gamma)}; see
@@ -135,9 +155,9 @@ InferencePropFractionalLogit = define_inference_class(
 		#' @param verbose Whether to print progress messages.
 		#' @param harden  		Whether to apply robustness measures.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, harden = TRUE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "proportion")
 				assertFormula(model_formula, null.ok = TRUE)
 			}
 			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
@@ -155,7 +175,10 @@ InferencePropFractionalLogit = define_inference_class(
 		#' @param estimate_only If TRUE, skip variance component calculations; when
 		#'   combined with \code{harden = FALSE}, also switches to the
 		#'   \code{quasibinomial()} fast path.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			if (estimate_only) {
 				if (!is.null(private$cached_values$beta_hat_T)) return(private$cached_values$beta_hat_T)
 				if (isFALSE(private$harden)) {
@@ -181,6 +204,7 @@ InferencePropFractionalLogit = define_inference_class(
 		#'   path; a hardened-but-still-unreasonable fit is cached as nonestimable.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			row_weights = as.numeric(row_weights)
@@ -261,9 +285,16 @@ InferencePropFractionalLogit = define_inference_class(
 		supports_reusable_bootstrap_worker = function(){
 			TRUE
 		},
+		# v1.1.0-TODO-294 TODO-4: the fit behind edi_wald(se = <"classical", HC, CR>): its C++ sandwich_parts and the
+		# treatment column, for the C++ sandwich engine (edi_unified_wald_glm_sandwich_fit(), helper_robust_sandwich.R).
+		# "classical" is the class's own model-based SE.
+		wald_glm_parts = function(){
+			private$shared(estimate_only = FALSE)
+			edi_wald_glm_parts_from_mod(private, private$cached_mod, classical_variance = edi_wald_glm_class_variance(private))
+		},
 		generate_mod = function(estimate_only = FALSE){
 			X_full = private$build_design_matrix()
-			
+
 			attempt = if (private$harden) {
 				private$fit_with_hardened_qr_column_dropping(
 					X_full = X_full,
@@ -329,6 +360,13 @@ InferencePropFractionalLogit = define_inference_class(
 					}
 				)
 			}
+			# A bounded point estimate is usable even when the variance was rejected.
+			if (isFALSE(attempt$fit_accepted) && !is.null(attempt$fit) &&
+					(length(attempt$fit$b) < 2L || !is.finite(attempt$fit$b[2L]) ||
+						max(abs(attempt$fit$b), na.rm = TRUE) > 100)) {
+				private$cached_values$generate_mod_nonestimable_reason = "fractional_logit_coefficients_unusable"
+				attempt["fit"] = list(NULL)
+			}
 			if (!is.null(attempt$fit)){
 				private$best_X_colnames = setdiff(colnames(attempt$X), c("(Intercept)", "treatment"))
 				# Quasi-binomial dispersion correction (Papke & Wooldridge
@@ -361,6 +399,20 @@ InferencePropFractionalLogit = define_inference_class(
 		},
 		build_design_matrix = function(){
 			private$create_design_matrix()
-		}
+		},
+		# Uses the randomization-CI layer's two-sided p-value contract
+		# (InferenceRandCI's version, not InferenceRand's): same reasoning as
+		# InferenceAllSimpleAverageDiff's identical pin (inference_all_average_diff.R)
+		# -- RandCI's version is documented safe to splice in outside the old
+		# inheritance chain and is now the default choice across migrated
+		# classes composing this bootstrap chain, not an incidence-only special
+		# case.
+		compute_rand_two_sided_pval_private = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-7): the score randomization hook read by the
+		# shared compute_score_rand_pval(). The Bernoulli quasi-likelihood fit without the treatment column (0 and 1 fit
+		# as they are); r_i = y_i - mu_i at the null fit (prop_rand_score_fractional_logit(); the quasi-binomial
+		# dispersion only rescales T).
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, "prop_fractional_logit",
+			function() prop_rand_score_fractional_logit(private), delta)
 	)
 )

@@ -1480,6 +1480,30 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// get_log_binomial_regression_expected_information_cpp
+Eigen::MatrixXd get_log_binomial_regression_expected_information_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::VectorXd>& beta);
+RcppExport SEXP _EDI_get_log_binomial_regression_expected_information_cpp(SEXP XSEXP, SEXP betaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type beta(betaSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_log_binomial_regression_expected_information_cpp(X, beta));
+    return rcpp_result_gen;
+END_RCPP
+}
+// get_identity_binomial_regression_expected_information_cpp
+Eigen::MatrixXd get_identity_binomial_regression_expected_information_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::VectorXd>& beta);
+RcppExport SEXP _EDI_get_identity_binomial_regression_expected_information_cpp(SEXP XSEXP, SEXP betaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type beta(betaSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_identity_binomial_regression_expected_information_cpp(X, beta));
+    return rcpp_result_gen;
+END_RCPP
+}
 // get_identity_binomial_regression_weighted_score_cpp
 Eigen::VectorXd get_identity_binomial_regression_weighted_score_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y_r, SEXP weights_r, const Eigen::Map<Eigen::VectorXd>& beta);
 RcppExport SEXP _EDI_get_identity_binomial_regression_weighted_score_cpp(SEXP XSEXP, SEXP y_rSEXP, SEXP weights_rSEXP, SEXP betaSEXP) {
@@ -2089,6 +2113,18 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// ols_null_unit_scores_cpp
+List ols_null_unit_scores_cpp(const Rcpp::NumericMatrix& X_null, const Rcpp::NumericVector& y);
+RcppExport SEXP _EDI_ols_null_unit_scores_cpp(SEXP X_nullSEXP, SEXP ySEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X_null(X_nullSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    rcpp_result_gen = Rcpp::wrap(ols_null_unit_scores_cpp(X_null, y));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fast_atan_cauchit_cpp
 NumericVector fast_atan_cauchit_cpp(const NumericVector& x);
 RcppExport SEXP _EDI_fast_atan_cauchit_cpp(SEXP xSEXP) {
@@ -2152,8 +2188,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // fast_ordinal_cauchit_regression_with_var_cpp
-List fast_ordinal_cauchit_regression_with_var_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, Nullable<NumericVector> warm_start_params, bool smart_cold_start, std::string optimization_alg, Nullable<IntegerVector> fixed_idx, Nullable<NumericVector> fixed_values, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info);
-RcppExport SEXP _EDI_fast_ordinal_cauchit_regression_with_var_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_paramsSEXP, SEXP smart_cold_startSEXP, SEXP optimization_algSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP warm_start_fisher_infoSEXP) {
+List fast_ordinal_cauchit_regression_with_var_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, Nullable<NumericVector> warm_start_params, bool smart_cold_start, std::string optimization_alg, Nullable<IntegerVector> fixed_idx, Nullable<NumericVector> fixed_values, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, int maxit, double tol);
+RcppExport SEXP _EDI_fast_ordinal_cauchit_regression_with_var_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_paramsSEXP, SEXP smart_cold_startSEXP, SEXP optimization_algSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP warm_start_fisher_infoSEXP, SEXP maxitSEXP, SEXP tolSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -2165,7 +2201,28 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Nullable<IntegerVector> >::type fixed_idx(fixed_idxSEXP);
     Rcpp::traits::input_parameter< Nullable<NumericVector> >::type fixed_values(fixed_valuesSEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type warm_start_fisher_info(warm_start_fisher_infoSEXP);
-    rcpp_result_gen = Rcpp::wrap(fast_ordinal_cauchit_regression_with_var_cpp(X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info));
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(fast_ordinal_cauchit_regression_with_var_cpp(X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, maxit, tol));
+    return rcpp_result_gen;
+END_RCPP
+}
+// fast_ordinal_clmm_unit_scores_cpp
+List fast_ordinal_clmm_unit_scores_cpp(const Rcpp::NumericMatrix& X, const Rcpp::IntegerVector& y, const Rcpp::IntegerVector& group_id, int K, int j_T, const Rcpp::NumericVector& params, std::string link, int n_gh, double max_abs_log_sigma);
+RcppExport SEXP _EDI_fast_ordinal_clmm_unit_scores_cpp(SEXP XSEXP, SEXP ySEXP, SEXP group_idSEXP, SEXP KSEXP, SEXP j_TSEXP, SEXP paramsSEXP, SEXP linkSEXP, SEXP n_ghSEXP, SEXP max_abs_log_sigmaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type group_id(group_idSEXP);
+    Rcpp::traits::input_parameter< int >::type K(KSEXP);
+    Rcpp::traits::input_parameter< int >::type j_T(j_TSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type params(paramsSEXP);
+    Rcpp::traits::input_parameter< std::string >::type link(linkSEXP);
+    Rcpp::traits::input_parameter< int >::type n_gh(n_ghSEXP);
+    Rcpp::traits::input_parameter< double >::type max_abs_log_sigma(max_abs_log_sigmaSEXP);
+    rcpp_result_gen = Rcpp::wrap(fast_ordinal_clmm_unit_scores_cpp(X, y, group_id, K, j_T, params, link, n_gh, max_abs_log_sigma));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -2259,8 +2316,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // fast_ordinal_cloglog_regression_with_var_cpp
-List fast_ordinal_cloglog_regression_with_var_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, Nullable<NumericVector> warm_start_params, bool smart_cold_start, std::string optimization_alg, Nullable<IntegerVector> fixed_idx, Nullable<NumericVector> fixed_values, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info);
-RcppExport SEXP _EDI_fast_ordinal_cloglog_regression_with_var_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_paramsSEXP, SEXP smart_cold_startSEXP, SEXP optimization_algSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP warm_start_fisher_infoSEXP) {
+List fast_ordinal_cloglog_regression_with_var_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, Nullable<NumericVector> warm_start_params, bool smart_cold_start, std::string optimization_alg, Nullable<IntegerVector> fixed_idx, Nullable<NumericVector> fixed_values, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, int maxit, double tol);
+RcppExport SEXP _EDI_fast_ordinal_cloglog_regression_with_var_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_paramsSEXP, SEXP smart_cold_startSEXP, SEXP optimization_algSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP warm_start_fisher_infoSEXP, SEXP maxitSEXP, SEXP tolSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -2272,7 +2329,9 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Nullable<IntegerVector> >::type fixed_idx(fixed_idxSEXP);
     Rcpp::traits::input_parameter< Nullable<NumericVector> >::type fixed_values(fixed_valuesSEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type warm_start_fisher_info(warm_start_fisher_infoSEXP);
-    rcpp_result_gen = Rcpp::wrap(fast_ordinal_cloglog_regression_with_var_cpp(X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info));
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(fast_ordinal_cloglog_regression_with_var_cpp(X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, maxit, tol));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -2406,8 +2465,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // fast_ordinal_probit_regression_with_var_cpp
-List fast_ordinal_probit_regression_with_var_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, Nullable<NumericVector> warm_start_params, bool smart_cold_start, std::string optimization_alg, Nullable<IntegerVector> fixed_idx, Nullable<NumericVector> fixed_values, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info);
-RcppExport SEXP _EDI_fast_ordinal_probit_regression_with_var_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_paramsSEXP, SEXP smart_cold_startSEXP, SEXP optimization_algSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP warm_start_fisher_infoSEXP) {
+List fast_ordinal_probit_regression_with_var_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, Nullable<NumericVector> warm_start_params, bool smart_cold_start, std::string optimization_alg, Nullable<IntegerVector> fixed_idx, Nullable<NumericVector> fixed_values, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, int maxit, double tol);
+RcppExport SEXP _EDI_fast_ordinal_probit_regression_with_var_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_paramsSEXP, SEXP smart_cold_startSEXP, SEXP optimization_algSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP warm_start_fisher_infoSEXP, SEXP maxitSEXP, SEXP tolSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -2419,7 +2478,9 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Nullable<IntegerVector> >::type fixed_idx(fixed_idxSEXP);
     Rcpp::traits::input_parameter< Nullable<NumericVector> >::type fixed_values(fixed_valuesSEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type warm_start_fisher_info(warm_start_fisher_infoSEXP);
-    rcpp_result_gen = Rcpp::wrap(fast_ordinal_probit_regression_with_var_cpp(X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info));
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(fast_ordinal_probit_regression_with_var_cpp(X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, maxit, tol));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -2774,6 +2835,19 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// get_probit_regression_observed_information_cpp
+Eigen::MatrixXd get_probit_regression_observed_information_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, const Eigen::Map<Eigen::VectorXd>& beta);
+RcppExport SEXP _EDI_get_probit_regression_observed_information_cpp(SEXP XSEXP, SEXP ySEXP, SEXP betaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type beta(betaSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_probit_regression_observed_information_cpp(X, y, beta));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fast_probit_regression_cpp
 List fast_probit_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta, bool smart_cold_start, int maxit, double tol, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values, std::string optimization_alg, Rcpp::Nullable<Rcpp::NumericVector> warm_start_weights, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, bool estimate_only);
 RcppExport SEXP _EDI_fast_probit_regression_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_betaSEXP, SEXP smart_cold_startSEXP, SEXP maxitSEXP, SEXP tolSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP optimization_algSEXP, SEXP warm_start_weightsSEXP, SEXP warm_start_fisher_infoSEXP, SEXP estimate_onlySEXP) {
@@ -2902,6 +2976,21 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type noise_mat(noise_matSEXP);
     Rcpp::traits::input_parameter< int >::type num_cores(num_coresSEXP);
     rcpp_result_gen = Rcpp::wrap(compute_robust_rand_bootstrap_parallel_cpp(y0, Xc, i_mat, w_mat, delta, method, noise_mat, num_cores));
+    return rcpp_result_gen;
+END_RCPP
+}
+// robust_null_unit_scores_cpp
+List robust_null_unit_scores_cpp(const Rcpp::NumericMatrix& X_null, const Rcpp::NumericVector& y, std::string method, int maxit, double tol);
+RcppExport SEXP _EDI_robust_null_unit_scores_cpp(SEXP X_nullSEXP, SEXP ySEXP, SEXP methodSEXP, SEXP maxitSEXP, SEXP tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X_null(X_nullSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< std::string >::type method(methodSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(robust_null_unit_scores_cpp(X_null, y, method, maxit, tol));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -3895,6 +3984,32 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// kk21_replay_draws_cpp
+List kk21_replay_draws_cpp(const List& plan, const IntegerVector& draw_seeds, const NumericVector& y_state, const NumericVector& yL_state, const NumericVector& y_control, const NumericVector& y_treated, int n_completed, double prob_T, double lambda, int num_boot, bool stepwise, std::string response_type, bool count_use_speedup, bool proportion_use_speedup, bool survival_use_speedup_for_no_censoring, bool ordinal_use_speedup);
+RcppExport SEXP _EDI_kk21_replay_draws_cpp(SEXP planSEXP, SEXP draw_seedsSEXP, SEXP y_stateSEXP, SEXP yL_stateSEXP, SEXP y_controlSEXP, SEXP y_treatedSEXP, SEXP n_completedSEXP, SEXP prob_TSEXP, SEXP lambdaSEXP, SEXP num_bootSEXP, SEXP stepwiseSEXP, SEXP response_typeSEXP, SEXP count_use_speedupSEXP, SEXP proportion_use_speedupSEXP, SEXP survival_use_speedup_for_no_censoringSEXP, SEXP ordinal_use_speedupSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const List& >::type plan(planSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type draw_seeds(draw_seedsSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type y_state(y_stateSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type yL_state(yL_stateSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type y_control(y_controlSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type y_treated(y_treatedSEXP);
+    Rcpp::traits::input_parameter< int >::type n_completed(n_completedSEXP);
+    Rcpp::traits::input_parameter< double >::type prob_T(prob_TSEXP);
+    Rcpp::traits::input_parameter< double >::type lambda(lambdaSEXP);
+    Rcpp::traits::input_parameter< int >::type num_boot(num_bootSEXP);
+    Rcpp::traits::input_parameter< bool >::type stepwise(stepwiseSEXP);
+    Rcpp::traits::input_parameter< std::string >::type response_type(response_typeSEXP);
+    Rcpp::traits::input_parameter< bool >::type count_use_speedup(count_use_speedupSEXP);
+    Rcpp::traits::input_parameter< bool >::type proportion_use_speedup(proportion_use_speedupSEXP);
+    Rcpp::traits::input_parameter< bool >::type survival_use_speedup_for_no_censoring(survival_use_speedup_for_no_censoringSEXP);
+    Rcpp::traits::input_parameter< bool >::type ordinal_use_speedup(ordinal_use_speedupSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk21_replay_draws_cpp(plan, draw_seeds, y_state, yL_state, y_control, y_treated, n_completed, prob_T, lambda, num_boot, stepwise, response_type, count_use_speedup, proportion_use_speedup, survival_use_speedup_for_no_censoring, ordinal_use_speedup));
+    return rcpp_result_gen;
+END_RCPP
+}
 // kk21_stepwise_survival_weights_cpp
 NumericVector kk21_stepwise_survival_weights_cpp(const NumericMatrix& X, const NumericVector& y, const NumericVector& delta, const NumericVector& w);
 RcppExport SEXP _EDI_kk21_stepwise_survival_weights_cpp(SEXP XSEXP, SEXP ySEXP, SEXP deltaSEXP, SEXP wSEXP) {
@@ -4081,6 +4196,69 @@ BEGIN_RCPP
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const IntegerVector& >::type m_vec(m_vecSEXP);
     rcpp_result_gen = Rcpp::wrap(compute_cluster_ids_cpp(m_vec));
+    return rcpp_result_gen;
+END_RCPP
+}
+// kk_glmm_cluster_scores_cpp
+List kk_glmm_cluster_scores_cpp(const Eigen::Map<Eigen::MatrixXd> X, const Eigen::Map<Eigen::VectorXd> y, const IntegerVector re_group, const IntegerVector unit, const Eigen::Map<Eigen::VectorXd> par, int n_gh, int family, int n_units, const Eigen::Map<Eigen::MatrixXd> X_fe, const Eigen::Map<Eigen::VectorXd> y_fe, const IntegerVector unit_fe);
+RcppExport SEXP _EDI_kk_glmm_cluster_scores_cpp(SEXP XSEXP, SEXP ySEXP, SEXP re_groupSEXP, SEXP unitSEXP, SEXP parSEXP, SEXP n_ghSEXP, SEXP familySEXP, SEXP n_unitsSEXP, SEXP X_feSEXP, SEXP y_feSEXP, SEXP unit_feSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const IntegerVector >::type re_group(re_groupSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector >::type unit(unitSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type par(parSEXP);
+    Rcpp::traits::input_parameter< int >::type n_gh(n_ghSEXP);
+    Rcpp::traits::input_parameter< int >::type family(familySEXP);
+    Rcpp::traits::input_parameter< int >::type n_units(n_unitsSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type X_fe(X_feSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y_fe(y_feSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector >::type unit_fe(unit_feSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk_glmm_cluster_scores_cpp(X, y, re_group, unit, par, n_gh, family, n_units, X_fe, y_fe, unit_fe));
+    return rcpp_result_gen;
+END_RCPP
+}
+// kk_glmm_cluster_cr3_se_cpp
+List kk_glmm_cluster_cr3_se_cpp(const Eigen::Map<Eigen::MatrixXd> X, const Eigen::Map<Eigen::VectorXd> y, const IntegerVector re_group, const IntegerVector unit, const Eigen::Map<Eigen::VectorXd> par, int j, int n_gh, int family, int n_units, const Eigen::Map<Eigen::MatrixXd> X_fe, const Eigen::Map<Eigen::VectorXd> y_fe, const IntegerVector unit_fe, int min_units);
+RcppExport SEXP _EDI_kk_glmm_cluster_cr3_se_cpp(SEXP XSEXP, SEXP ySEXP, SEXP re_groupSEXP, SEXP unitSEXP, SEXP parSEXP, SEXP jSEXP, SEXP n_ghSEXP, SEXP familySEXP, SEXP n_unitsSEXP, SEXP X_feSEXP, SEXP y_feSEXP, SEXP unit_feSEXP, SEXP min_unitsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const IntegerVector >::type re_group(re_groupSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector >::type unit(unitSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type par(parSEXP);
+    Rcpp::traits::input_parameter< int >::type j(jSEXP);
+    Rcpp::traits::input_parameter< int >::type n_gh(n_ghSEXP);
+    Rcpp::traits::input_parameter< int >::type family(familySEXP);
+    Rcpp::traits::input_parameter< int >::type n_units(n_unitsSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type X_fe(X_feSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y_fe(y_feSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector >::type unit_fe(unit_feSEXP);
+    Rcpp::traits::input_parameter< int >::type min_units(min_unitsSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk_glmm_cluster_cr3_se_cpp(X, y, re_group, unit, par, j, n_gh, family, n_units, X_fe, y_fe, unit_fe, min_units));
+    return rcpp_result_gen;
+END_RCPP
+}
+// kk_glm_cluster_cr3_se_cpp
+List kk_glm_cluster_cr3_se_cpp(const Eigen::Map<Eigen::MatrixXd> Z, const Eigen::Map<Eigen::VectorXd> y, const Eigen::Map<Eigen::VectorXd> size, const LogicalVector binomial, const IntegerVector unit, const Eigen::Map<Eigen::VectorXd> beta, int j, int n_units, int min_units);
+RcppExport SEXP _EDI_kk_glm_cluster_cr3_se_cpp(SEXP ZSEXP, SEXP ySEXP, SEXP sizeSEXP, SEXP binomialSEXP, SEXP unitSEXP, SEXP betaSEXP, SEXP jSEXP, SEXP n_unitsSEXP, SEXP min_unitsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type Z(ZSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type size(sizeSEXP);
+    Rcpp::traits::input_parameter< const LogicalVector >::type binomial(binomialSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector >::type unit(unitSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< int >::type j(jSEXP);
+    Rcpp::traits::input_parameter< int >::type n_units(n_unitsSEXP);
+    Rcpp::traits::input_parameter< int >::type min_units(min_unitsSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk_glm_cluster_cr3_se_cpp(Z, y, size, binomial, unit, beta, j, n_units, min_units));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -4303,21 +4481,6 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type n2(n2SEXP);
     Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
     rcpp_result_gen = Rcpp::wrap(newcombe_independent_ci_cpp(x1, n1, x2, n2, alpha));
-    return rcpp_result_gen;
-END_RCPP
-}
-// newcombe_paired_ci_cpp
-NumericVector newcombe_paired_ci_cpp(double n11, double n10, double n01, double n00, double alpha);
-RcppExport SEXP _EDI_newcombe_paired_ci_cpp(SEXP n11SEXP, SEXP n10SEXP, SEXP n01SEXP, SEXP n00SEXP, SEXP alphaSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< double >::type n11(n11SEXP);
-    Rcpp::traits::input_parameter< double >::type n10(n10SEXP);
-    Rcpp::traits::input_parameter< double >::type n01(n01SEXP);
-    Rcpp::traits::input_parameter< double >::type n00(n00SEXP);
-    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
-    rcpp_result_gen = Rcpp::wrap(newcombe_paired_ci_cpp(n11, n10, n01, n00, alpha));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -4624,6 +4787,323 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// quantile_null_rank_scores_cpp
+List quantile_null_rank_scores_cpp(const Rcpp::NumericMatrix& X_null, const Rcpp::NumericVector& residuals, double tau, double tol);
+RcppExport SEXP _EDI_quantile_null_rank_scores_cpp(SEXP X_nullSEXP, SEXP residualsSEXP, SEXP tauSEXP, SEXP tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X_null(X_nullSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type residuals(residualsSEXP);
+    Rcpp::traits::input_parameter< double >::type tau(tauSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(quantile_null_rank_scores_cpp(X_null, residuals, tau, tol));
+    return rcpp_result_gen;
+END_RCPP
+}
+// kk_stacked_null_design_cpp
+List kk_stacked_null_design_cpp(const Rcpp::NumericVector& y, const Rcpp::NumericMatrix& X, const Rcpp::IntegerVector& pair_id);
+RcppExport SEXP _EDI_kk_stacked_null_design_cpp(SEXP ySEXP, SEXP XSEXP, SEXP pair_idSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type pair_id(pair_idSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk_stacked_null_design_cpp(y, X, pair_id));
+    return rcpp_result_gen;
+END_RCPP
+}
+// kk_stacked_row_scores_to_units_cpp
+Rcpp::NumericVector kk_stacked_row_scores_to_units_cpp(const Rcpp::NumericVector& row_scores, const Rcpp::IntegerVector& unit_a, const Rcpp::IntegerVector& unit_b, int n);
+RcppExport SEXP _EDI_kk_stacked_row_scores_to_units_cpp(SEXP row_scoresSEXP, SEXP unit_aSEXP, SEXP unit_bSEXP, SEXP nSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type row_scores(row_scoresSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type unit_a(unit_aSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type unit_b(unit_bSEXP);
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk_stacked_row_scores_to_units_cpp(row_scores, unit_a, unit_b, n));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rand_score_linear_ci_cpp
+List rand_score_linear_ci_cpp(const Rcpp::NumericVector& r0, const Rcpp::NumericVector& m, const Rcpp::NumericVector& w, const Rcpp::NumericMatrix& W, double alpha, double tie_rel_tol);
+RcppExport SEXP _EDI_rand_score_linear_ci_cpp(SEXP r0SEXP, SEXP mSEXP, SEXP wSEXP, SEXP WSEXP, SEXP alphaSEXP, SEXP tie_rel_tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type r0(r0SEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type m(mSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type w(wSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type W(WSEXP);
+    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
+    Rcpp::traits::input_parameter< double >::type tie_rel_tol(tie_rel_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(rand_score_linear_ci_cpp(r0, m, w, W, alpha, tie_rel_tol));
+    return rcpp_result_gen;
+END_RCPP
+}
+// count_null_unit_scores_cpp
+List count_null_unit_scores_cpp(std::string model, const Rcpp::NumericVector& y, const Rcpp::NumericMatrix& X_count, const Rcpp::NumericVector& beta_count, Rcpp::Nullable<Rcpp::NumericMatrix> X_zero, Rcpp::Nullable<Rcpp::NumericVector> beta_zero, double theta, std::string direction);
+RcppExport SEXP _EDI_count_null_unit_scores_cpp(SEXP modelSEXP, SEXP ySEXP, SEXP X_countSEXP, SEXP beta_countSEXP, SEXP X_zeroSEXP, SEXP beta_zeroSEXP, SEXP thetaSEXP, SEXP directionSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< std::string >::type model(modelSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X_count(X_countSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type beta_count(beta_countSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type X_zero(X_zeroSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type beta_zero(beta_zeroSEXP);
+    Rcpp::traits::input_parameter< double >::type theta(thetaSEXP);
+    Rcpp::traits::input_parameter< std::string >::type direction(directionSEXP);
+    rcpp_result_gen = Rcpp::wrap(count_null_unit_scores_cpp(model, y, X_count, beta_count, X_zero, beta_zero, theta, direction));
+    return rcpp_result_gen;
+END_RCPP
+}
+// kk_cpoisson_null_unit_scores_cpp
+List kk_cpoisson_null_unit_scores_cpp(const Rcpp::NumericMatrix& X_stack, const Rcpp::NumericVector& y, const Rcpp::IntegerVector& unit_a, const Rcpp::IntegerVector& unit_b, const Rcpp::NumericVector& beta);
+RcppExport SEXP _EDI_kk_cpoisson_null_unit_scores_cpp(SEXP X_stackSEXP, SEXP ySEXP, SEXP unit_aSEXP, SEXP unit_bSEXP, SEXP betaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X_stack(X_stackSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type unit_a(unit_aSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type unit_b(unit_bSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type beta(betaSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk_cpoisson_null_unit_scores_cpp(X_stack, y, unit_a, unit_b, beta));
+    return rcpp_result_gen;
+END_RCPP
+}
+// incidence_null_unit_scores_cpp
+List incidence_null_unit_scores_cpp(std::string link, const Rcpp::NumericVector& y, const Rcpp::NumericMatrix& X_null, const Rcpp::NumericVector& beta, double zero_tol);
+RcppExport SEXP _EDI_incidence_null_unit_scores_cpp(SEXP linkSEXP, SEXP ySEXP, SEXP X_nullSEXP, SEXP betaSEXP, SEXP zero_tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< std::string >::type link(linkSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X_null(X_nullSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< double >::type zero_tol(zero_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(incidence_null_unit_scores_cpp(link, y, X_null, beta, zero_tol));
+    return rcpp_result_gen;
+END_RCPP
+}
+// kk_clogit_null_unit_scores_cpp
+List kk_clogit_null_unit_scores_cpp(const Rcpp::NumericMatrix& X_stack, const Rcpp::NumericVector& y, const Rcpp::IntegerVector& unit_a, const Rcpp::IntegerVector& unit_b, const Rcpp::NumericVector& beta, double zero_tol);
+RcppExport SEXP _EDI_kk_clogit_null_unit_scores_cpp(SEXP X_stackSEXP, SEXP ySEXP, SEXP unit_aSEXP, SEXP unit_bSEXP, SEXP betaSEXP, SEXP zero_tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X_stack(X_stackSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type unit_a(unit_aSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type unit_b(unit_bSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< double >::type zero_tol(zero_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk_clogit_null_unit_scores_cpp(X_stack, y, unit_a, unit_b, beta, zero_tol));
+    return rcpp_result_gen;
+END_RCPP
+}
+// kk_gee_null_unit_scores_cpp
+List kk_gee_null_unit_scores_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, const Rcpp::IntegerVector& group_id, std::string family, Rcpp::Nullable<Rcpp::NumericVector> start, Rcpp::Nullable<Rcpp::NumericVector> alpha, int maxit, double zero_tol);
+RcppExport SEXP _EDI_kk_gee_null_unit_scores_cpp(SEXP XSEXP, SEXP ySEXP, SEXP group_idSEXP, SEXP familySEXP, SEXP startSEXP, SEXP alphaSEXP, SEXP maxitSEXP, SEXP zero_tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type group_id(group_idSEXP);
+    Rcpp::traits::input_parameter< std::string >::type family(familySEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type start(startSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type alpha(alphaSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type zero_tol(zero_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk_gee_null_unit_scores_cpp(X, y, group_id, family, start, alpha, maxit, zero_tol));
+    return rcpp_result_gen;
+END_RCPP
+}
+// kk_lmm_null_unit_scores_cpp
+List kk_lmm_null_unit_scores_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, const Rcpp::IntegerVector& group_id, Rcpp::Nullable<Rcpp::NumericVector> start, int maxit, double zero_tol);
+RcppExport SEXP _EDI_kk_lmm_null_unit_scores_cpp(SEXP XSEXP, SEXP ySEXP, SEXP group_idSEXP, SEXP startSEXP, SEXP maxitSEXP, SEXP zero_tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type group_id(group_idSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type start(startSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type zero_tol(zero_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk_lmm_null_unit_scores_cpp(X, y, group_id, start, maxit, zero_tol));
+    return rcpp_result_gen;
+END_RCPP
+}
+// kk_glmm_null_unit_scores_cpp
+List kk_glmm_null_unit_scores_cpp(std::string family, const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, const Rcpp::IntegerVector& group_id, int n_units, Rcpp::Nullable<Rcpp::IntegerVector> unit, Rcpp::Nullable<Rcpp::NumericVector> aux, int K, std::string fixed_family, Rcpp::Nullable<Rcpp::NumericMatrix> X_fixed, Rcpp::Nullable<Rcpp::NumericVector> y_fixed, Rcpp::Nullable<Rcpp::IntegerVector> unit_a, Rcpp::Nullable<Rcpp::IntegerVector> unit_b, Rcpp::Nullable<Rcpp::NumericVector> start, int n_gh, int maxit, double zero_tol);
+RcppExport SEXP _EDI_kk_glmm_null_unit_scores_cpp(SEXP familySEXP, SEXP XSEXP, SEXP ySEXP, SEXP group_idSEXP, SEXP n_unitsSEXP, SEXP unitSEXP, SEXP auxSEXP, SEXP KSEXP, SEXP fixed_familySEXP, SEXP X_fixedSEXP, SEXP y_fixedSEXP, SEXP unit_aSEXP, SEXP unit_bSEXP, SEXP startSEXP, SEXP n_ghSEXP, SEXP maxitSEXP, SEXP zero_tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< std::string >::type family(familySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type group_id(group_idSEXP);
+    Rcpp::traits::input_parameter< int >::type n_units(n_unitsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerVector> >::type unit(unitSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type aux(auxSEXP);
+    Rcpp::traits::input_parameter< int >::type K(KSEXP);
+    Rcpp::traits::input_parameter< std::string >::type fixed_family(fixed_familySEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type X_fixed(X_fixedSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type y_fixed(y_fixedSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerVector> >::type unit_a(unit_aSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerVector> >::type unit_b(unit_bSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type start(startSEXP);
+    Rcpp::traits::input_parameter< int >::type n_gh(n_ghSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type zero_tol(zero_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk_glmm_null_unit_scores_cpp(family, X, y, group_id, n_units, unit, aux, K, fixed_family, X_fixed, y_fixed, unit_a, unit_b, start, n_gh, maxit, zero_tol));
+    return rcpp_result_gen;
+END_RCPP
+}
+// kk_clayton_null_unit_scores_cpp
+List kk_clayton_null_unit_scores_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, const Rcpp::NumericVector& dead, const Rcpp::IntegerMatrix& pair_idx, Rcpp::Nullable<Rcpp::NumericVector> start, int maxit, double zero_tol);
+RcppExport SEXP _EDI_kk_clayton_null_unit_scores_cpp(SEXP XSEXP, SEXP ySEXP, SEXP deadSEXP, SEXP pair_idxSEXP, SEXP startSEXP, SEXP maxitSEXP, SEXP zero_tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type dead(deadSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerMatrix& >::type pair_idx(pair_idxSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type start(startSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type zero_tol(zero_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk_clayton_null_unit_scores_cpp(X, y, dead, pair_idx, start, maxit, zero_tol));
+    return rcpp_result_gen;
+END_RCPP
+}
+// ordinal_null_unit_scores_cpp
+List ordinal_null_unit_scores_cpp(std::string model, const Rcpp::NumericVector& y, const Rcpp::NumericMatrix& X, Rcpp::Nullable<Rcpp::NumericMatrix> starts, std::string link, Rcpp::Nullable<Rcpp::NumericMatrix> X_nonparallel, int maxit, double zero_tol);
+RcppExport SEXP _EDI_ordinal_null_unit_scores_cpp(SEXP modelSEXP, SEXP ySEXP, SEXP XSEXP, SEXP startsSEXP, SEXP linkSEXP, SEXP X_nonparallelSEXP, SEXP maxitSEXP, SEXP zero_tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< std::string >::type model(modelSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type starts(startsSEXP);
+    Rcpp::traits::input_parameter< std::string >::type link(linkSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type X_nonparallel(X_nonparallelSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type zero_tol(zero_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(ordinal_null_unit_scores_cpp(model, y, X, starts, link, X_nonparallel, maxit, zero_tol));
+    return rcpp_result_gen;
+END_RCPP
+}
+// stereotype_null_rand_scores_cpp
+List stereotype_null_rand_scores_cpp(const Rcpp::NumericVector& y, const Rcpp::NumericMatrix& X, Rcpp::Nullable<Rcpp::NumericMatrix> starts, double phi_se_bound, int maxit, double zero_tol);
+RcppExport SEXP _EDI_stereotype_null_rand_scores_cpp(SEXP ySEXP, SEXP XSEXP, SEXP startsSEXP, SEXP phi_se_boundSEXP, SEXP maxitSEXP, SEXP zero_tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type starts(startsSEXP);
+    Rcpp::traits::input_parameter< double >::type phi_se_bound(phi_se_boundSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type zero_tol(zero_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(stereotype_null_rand_scores_cpp(y, X, starts, phi_se_bound, maxit, zero_tol));
+    return rcpp_result_gen;
+END_RCPP
+}
+// kk_cond_adjcat_null_unit_scores_cpp
+List kk_cond_adjcat_null_unit_scores_cpp(const Rcpp::NumericVector& y, const Rcpp::IntegerVector& pair_ids, const Rcpp::NumericMatrix& X, int maxit, double zero_tol);
+RcppExport SEXP _EDI_kk_cond_adjcat_null_unit_scores_cpp(SEXP ySEXP, SEXP pair_idsSEXP, SEXP XSEXP, SEXP maxitSEXP, SEXP zero_tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type pair_ids(pair_idsSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type zero_tol(zero_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk_cond_adjcat_null_unit_scores_cpp(y, pair_ids, X, maxit, zero_tol));
+    return rcpp_result_gen;
+END_RCPP
+}
+// proportion_null_unit_scores_cpp
+List proportion_null_unit_scores_cpp(std::string model, const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, Rcpp::Nullable<Rcpp::NumericVector> start, int maxit, double zero_tol);
+RcppExport SEXP _EDI_proportion_null_unit_scores_cpp(SEXP modelSEXP, SEXP XSEXP, SEXP ySEXP, SEXP startSEXP, SEXP maxitSEXP, SEXP zero_tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< std::string >::type model(modelSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type start(startSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type zero_tol(zero_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(proportion_null_unit_scores_cpp(model, X, y, start, maxit, zero_tol));
+    return rcpp_result_gen;
+END_RCPP
+}
+// zoib_null_unit_scores_cpp
+List zoib_null_unit_scores_cpp(const Rcpp::NumericVector& y, const Rcpp::NumericMatrix& X_beta, const Rcpp::NumericMatrix& X_zero_one, std::string direction, Rcpp::Nullable<Rcpp::NumericVector> start_beta, int maxit, double zero_tol);
+RcppExport SEXP _EDI_zoib_null_unit_scores_cpp(SEXP ySEXP, SEXP X_betaSEXP, SEXP X_zero_oneSEXP, SEXP directionSEXP, SEXP start_betaSEXP, SEXP maxitSEXP, SEXP zero_tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X_beta(X_betaSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X_zero_one(X_zero_oneSEXP);
+    Rcpp::traits::input_parameter< std::string >::type direction(directionSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type start_beta(start_betaSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type zero_tol(zero_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(zoib_null_unit_scores_cpp(y, X_beta, X_zero_one, direction, start_beta, maxit, zero_tol));
+    return rcpp_result_gen;
+END_RCPP
+}
+// cox_null_unit_scores_cpp
+List cox_null_unit_scores_cpp(const Rcpp::NumericVector& y, const Rcpp::NumericVector& dead, const Rcpp::NumericMatrix& X, Rcpp::Nullable<Rcpp::IntegerVector> strata, Rcpp::Nullable<Rcpp::NumericVector> start, int maxit, double zero_tol);
+RcppExport SEXP _EDI_cox_null_unit_scores_cpp(SEXP ySEXP, SEXP deadSEXP, SEXP XSEXP, SEXP strataSEXP, SEXP startSEXP, SEXP maxitSEXP, SEXP zero_tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type dead(deadSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerVector> >::type strata(strataSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type start(startSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type zero_tol(zero_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(cox_null_unit_scores_cpp(y, dead, X, strata, start, maxit, zero_tol));
+    return rcpp_result_gen;
+END_RCPP
+}
+// weibull_null_unit_scores_cpp
+List weibull_null_unit_scores_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, Rcpp::Nullable<Rcpp::NumericVector> dead, Rcpp::Nullable<Rcpp::NumericVector> y_L, Rcpp::Nullable<Rcpp::NumericVector> y_R, bool general, Rcpp::Nullable<Rcpp::NumericVector> start, int maxit, double zero_tol);
+RcppExport SEXP _EDI_weibull_null_unit_scores_cpp(SEXP XSEXP, SEXP ySEXP, SEXP deadSEXP, SEXP y_LSEXP, SEXP y_RSEXP, SEXP generalSEXP, SEXP startSEXP, SEXP maxitSEXP, SEXP zero_tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type dead(deadSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type y_L(y_LSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type y_R(y_RSEXP);
+    Rcpp::traits::input_parameter< bool >::type general(generalSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type start(startSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type zero_tol(zero_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(weibull_null_unit_scores_cpp(X, y, dead, y_L, y_R, general, start, maxit, zero_tol));
+    return rcpp_result_gen;
+END_RCPP
+}
 // random_block_size_redraw_w_cpp
 NumericVector random_block_size_redraw_w_cpp(SEXP strata_keys_sexp, SEXP block_sizes_sexp, SEXP prob_T_sexp);
 RcppExport SEXP _EDI_random_block_size_redraw_w_cpp(SEXP strata_keys_sexpSEXP, SEXP block_sizes_sexpSEXP, SEXP prob_T_sexpSEXP) {
@@ -4893,6 +5373,70 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const IntegerVector& >::type cluster_id(cluster_idSEXP);
     Rcpp::traits::input_parameter< int >::type j_treat(j_treatSEXP);
     rcpp_result_gen = Rcpp::wrap(glm_cluster_sandwich_post_fit_cpp(X_fit, y, coef_hat, mu_hat, working_weights, cluster_id, j_treat));
+    return rcpp_result_gen;
+END_RCPP
+}
+// hc_meat_cpp
+List hc_meat_cpp(Rcpp::Nullable<Rcpp::NumericMatrix> scores, Rcpp::Nullable<Rcpp::NumericVector> resid, Rcpp::Nullable<Rcpp::NumericMatrix> Xw, const Eigen::Map<Eigen::MatrixXd> bread, std::string type, Rcpp::Nullable<Rcpp::RObject> cluster_ids, Rcpp::Nullable<Rcpp::NumericVector> contrast, Rcpp::Nullable<Rcpp::NumericVector> theta, std::string df_type, bool unweighted_ols, bool return_omega, bool return_adjustments, bool warn);
+RcppExport SEXP _EDI_hc_meat_cpp(SEXP scoresSEXP, SEXP residSEXP, SEXP XwSEXP, SEXP breadSEXP, SEXP typeSEXP, SEXP cluster_idsSEXP, SEXP contrastSEXP, SEXP thetaSEXP, SEXP df_typeSEXP, SEXP unweighted_olsSEXP, SEXP return_omegaSEXP, SEXP return_adjustmentsSEXP, SEXP warnSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type scores(scoresSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type resid(residSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type Xw(XwSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type bread(breadSEXP);
+    Rcpp::traits::input_parameter< std::string >::type type(typeSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::RObject> >::type cluster_ids(cluster_idsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type contrast(contrastSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type theta(thetaSEXP);
+    Rcpp::traits::input_parameter< std::string >::type df_type(df_typeSEXP);
+    Rcpp::traits::input_parameter< bool >::type unweighted_ols(unweighted_olsSEXP);
+    Rcpp::traits::input_parameter< bool >::type return_omega(return_omegaSEXP);
+    Rcpp::traits::input_parameter< bool >::type return_adjustments(return_adjustmentsSEXP);
+    Rcpp::traits::input_parameter< bool >::type warn(warnSEXP);
+    rcpp_result_gen = Rcpp::wrap(hc_meat_cpp(scores, resid, Xw, bread, type, cluster_ids, contrast, theta, df_type, unweighted_ols, return_omega, return_adjustments, warn));
+    return rcpp_result_gen;
+END_RCPP
+}
+// robust_sandwich_meat_cpp
+SEXP robust_sandwich_meat_cpp(const Eigen::Map<Eigen::MatrixXd> X, const Eigen::Map<Eigen::VectorXd> residuals);
+RcppExport SEXP _EDI_robust_sandwich_meat_cpp(SEXP XSEXP, SEXP residualsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type residuals(residualsSEXP);
+    rcpp_result_gen = Rcpp::wrap(robust_sandwich_meat_cpp(X, residuals));
+    return rcpp_result_gen;
+END_RCPP
+}
+// robust_sandwich_variance_from_xtwx_cpp
+double robust_sandwich_variance_from_xtwx_cpp(const Eigen::Map<Eigen::MatrixXd> X, const Eigen::Map<Eigen::VectorXd> residuals, const Eigen::Map<Eigen::MatrixXd> XtWX, int j);
+RcppExport SEXP _EDI_robust_sandwich_variance_from_xtwx_cpp(SEXP XSEXP, SEXP residualsSEXP, SEXP XtWXSEXP, SEXP jSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type residuals(residualsSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type XtWX(XtWXSEXP);
+    Rcpp::traits::input_parameter< int >::type j(jSEXP);
+    rcpp_result_gen = Rcpp::wrap(robust_sandwich_variance_from_xtwx_cpp(X, residuals, XtWX, j));
+    return rcpp_result_gen;
+END_RCPP
+}
+// cluster_robust_cr2_variance_cpp
+SEXP cluster_robust_cr2_variance_cpp(const Eigen::Map<Eigen::MatrixXd> X, const Eigen::Map<Eigen::VectorXd> y, const Eigen::Map<Eigen::VectorXd> coef_hat, SEXP cluster, int j);
+RcppExport SEXP _EDI_cluster_robust_cr2_variance_cpp(SEXP XSEXP, SEXP ySEXP, SEXP coef_hatSEXP, SEXP clusterSEXP, SEXP jSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type coef_hat(coef_hatSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type cluster(clusterSEXP);
+    Rcpp::traits::input_parameter< int >::type j(jSEXP);
+    rcpp_result_gen = Rcpp::wrap(cluster_robust_cr2_variance_cpp(X, y, coef_hat, cluster, j));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -5326,6 +5870,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_get_log_binomial_regression_weighted_hessian_cpp", (DL_FUNC) &_EDI_get_log_binomial_regression_weighted_hessian_cpp, 4},
     {"_EDI_get_identity_binomial_regression_score_cpp", (DL_FUNC) &_EDI_get_identity_binomial_regression_score_cpp, 3},
     {"_EDI_get_identity_binomial_regression_hessian_cpp", (DL_FUNC) &_EDI_get_identity_binomial_regression_hessian_cpp, 3},
+    {"_EDI_get_log_binomial_regression_expected_information_cpp", (DL_FUNC) &_EDI_get_log_binomial_regression_expected_information_cpp, 2},
+    {"_EDI_get_identity_binomial_regression_expected_information_cpp", (DL_FUNC) &_EDI_get_identity_binomial_regression_expected_information_cpp, 2},
     {"_EDI_get_identity_binomial_regression_weighted_score_cpp", (DL_FUNC) &_EDI_get_identity_binomial_regression_weighted_score_cpp, 4},
     {"_EDI_get_identity_binomial_regression_weighted_hessian_cpp", (DL_FUNC) &_EDI_get_identity_binomial_regression_weighted_hessian_cpp, 4},
     {"_EDI_fast_log_binomial_regression_cpp", (DL_FUNC) &_EDI_fast_log_binomial_regression_cpp, 11},
@@ -5364,17 +5910,19 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_fast_neg_bin_weighted_cpp", (DL_FUNC) &_EDI_fast_neg_bin_weighted_cpp, 13},
     {"_EDI_fast_ols_cpp", (DL_FUNC) &_EDI_fast_ols_cpp, 4},
     {"_EDI_fast_ols_with_var_cpp", (DL_FUNC) &_EDI_fast_ols_with_var_cpp, 5},
+    {"_EDI_ols_null_unit_scores_cpp", (DL_FUNC) &_EDI_ols_null_unit_scores_cpp, 2},
     {"_EDI_fast_atan_cauchit_cpp", (DL_FUNC) &_EDI_fast_atan_cauchit_cpp, 1},
     {"_EDI_get_ordinal_cauchit_regression_score_cpp", (DL_FUNC) &_EDI_get_ordinal_cauchit_regression_score_cpp, 5},
     {"_EDI_get_ordinal_cauchit_regression_hessian_cpp", (DL_FUNC) &_EDI_get_ordinal_cauchit_regression_hessian_cpp, 5},
     {"_EDI_fast_ordinal_cauchit_regression_cpp", (DL_FUNC) &_EDI_fast_ordinal_cauchit_regression_cpp, 11},
-    {"_EDI_fast_ordinal_cauchit_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_ordinal_cauchit_regression_with_var_cpp, 8},
+    {"_EDI_fast_ordinal_cauchit_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_ordinal_cauchit_regression_with_var_cpp, 10},
+    {"_EDI_fast_ordinal_clmm_unit_scores_cpp", (DL_FUNC) &_EDI_fast_ordinal_clmm_unit_scores_cpp, 9},
     {"_EDI_fast_ordinal_clmm_cpp", (DL_FUNC) &_EDI_fast_ordinal_clmm_cpp, 17},
     {"_EDI_fast_cloglog_link_eval_cpp", (DL_FUNC) &_EDI_fast_cloglog_link_eval_cpp, 1},
     {"_EDI_get_ordinal_cloglog_regression_score_cpp", (DL_FUNC) &_EDI_get_ordinal_cloglog_regression_score_cpp, 5},
     {"_EDI_get_ordinal_cloglog_regression_hessian_cpp", (DL_FUNC) &_EDI_get_ordinal_cloglog_regression_hessian_cpp, 5},
     {"_EDI_fast_ordinal_cloglog_regression_cpp", (DL_FUNC) &_EDI_fast_ordinal_cloglog_regression_cpp, 11},
-    {"_EDI_fast_ordinal_cloglog_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_ordinal_cloglog_regression_with_var_cpp, 8},
+    {"_EDI_fast_ordinal_cloglog_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_ordinal_cloglog_regression_with_var_cpp, 10},
     {"_EDI_get_ordinal_glmm_score_cpp", (DL_FUNC) &_EDI_get_ordinal_glmm_score_cpp, 7},
     {"_EDI_get_ordinal_glmm_hessian_cpp", (DL_FUNC) &_EDI_get_ordinal_glmm_hessian_cpp, 7},
     {"_EDI_get_ordinal_glmm_neg_loglik_cpp", (DL_FUNC) &_EDI_get_ordinal_glmm_neg_loglik_cpp, 7},
@@ -5382,7 +5930,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_get_ordinal_probit_regression_score_cpp", (DL_FUNC) &_EDI_get_ordinal_probit_regression_score_cpp, 5},
     {"_EDI_get_ordinal_probit_regression_hessian_cpp", (DL_FUNC) &_EDI_get_ordinal_probit_regression_hessian_cpp, 5},
     {"_EDI_fast_ordinal_probit_regression_cpp", (DL_FUNC) &_EDI_fast_ordinal_probit_regression_cpp, 11},
-    {"_EDI_fast_ordinal_probit_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_ordinal_probit_regression_with_var_cpp, 8},
+    {"_EDI_fast_ordinal_probit_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_ordinal_probit_regression_with_var_cpp, 10},
     {"_EDI_get_ordinal_regression_score_cpp", (DL_FUNC) &_EDI_get_ordinal_regression_score_cpp, 3},
     {"_EDI_get_ordinal_regression_hessian_cpp", (DL_FUNC) &_EDI_get_ordinal_regression_hessian_cpp, 3},
     {"_EDI_fast_ordinal_regression_cpp", (DL_FUNC) &_EDI_fast_ordinal_regression_cpp, 11},
@@ -5404,6 +5952,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_fast_quasipoisson_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_quasipoisson_regression_with_var_cpp, 12},
     {"_EDI_get_probit_regression_score_cpp", (DL_FUNC) &_EDI_get_probit_regression_score_cpp, 3},
     {"_EDI_get_probit_regression_hessian_cpp", (DL_FUNC) &_EDI_get_probit_regression_hessian_cpp, 2},
+    {"_EDI_get_probit_regression_observed_information_cpp", (DL_FUNC) &_EDI_get_probit_regression_observed_information_cpp, 3},
     {"_EDI_fast_probit_regression_cpp", (DL_FUNC) &_EDI_fast_probit_regression_cpp, 12},
     {"_EDI_fast_probit_regression_weighted_cpp", (DL_FUNC) &_EDI_fast_probit_regression_weighted_cpp, 12},
     {"_EDI_fast_probit_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_probit_regression_with_var_cpp, 10},
@@ -5411,6 +5960,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_fast_ridit_analysis_cpp", (DL_FUNC) &_EDI_fast_ridit_analysis_cpp, 3},
     {"_EDI_fast_robust_regression_cpp", (DL_FUNC) &_EDI_fast_robust_regression_cpp, 14},
     {"_EDI_compute_robust_rand_bootstrap_parallel_cpp", (DL_FUNC) &_EDI_compute_robust_rand_bootstrap_parallel_cpp, 8},
+    {"_EDI_robust_null_unit_scores_cpp", (DL_FUNC) &_EDI_robust_null_unit_scores_cpp, 5},
     {"_EDI_sample_int_replace_cpp", (DL_FUNC) &_EDI_sample_int_replace_cpp, 2},
     {"_EDI_resample_group_rows_cpp", (DL_FUNC) &_EDI_resample_group_rows_cpp, 2},
     {"_EDI_scale_columns_cpp", (DL_FUNC) &_EDI_scale_columns_cpp, 1},
@@ -5475,6 +6025,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_columns_have_missingness_cpp", (DL_FUNC) &_EDI_columns_have_missingness_cpp, 1},
     {"_EDI_create_missingness_indicators_cpp", (DL_FUNC) &_EDI_create_missingness_indicators_cpp, 2},
     {"_EDI_count_unique_values_cpp", (DL_FUNC) &_EDI_count_unique_values_cpp, 1},
+    {"_EDI_kk21_replay_draws_cpp", (DL_FUNC) &_EDI_kk21_replay_draws_cpp, 16},
     {"_EDI_kk21_stepwise_survival_weights_cpp", (DL_FUNC) &_EDI_kk21_stepwise_survival_weights_cpp, 4},
     {"_EDI_kk21_continuous_weights_cpp", (DL_FUNC) &_EDI_kk21_continuous_weights_cpp, 2},
     {"_EDI_kk21_logistic_weights_cpp", (DL_FUNC) &_EDI_kk21_logistic_weights_cpp, 4},
@@ -5490,6 +6041,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_compute_matching_reservoir_stats_cpp", (DL_FUNC) &_EDI_compute_matching_reservoir_stats_cpp, 3},
     {"_EDI_compute_matching_grouping_cpp", (DL_FUNC) &_EDI_compute_matching_grouping_cpp, 1},
     {"_EDI_compute_cluster_ids_cpp", (DL_FUNC) &_EDI_compute_cluster_ids_cpp, 1},
+    {"_EDI_kk_glmm_cluster_scores_cpp", (DL_FUNC) &_EDI_kk_glmm_cluster_scores_cpp, 11},
+    {"_EDI_kk_glmm_cluster_cr3_se_cpp", (DL_FUNC) &_EDI_kk_glmm_cluster_cr3_se_cpp, 13},
+    {"_EDI_kk_glm_cluster_cr3_se_cpp", (DL_FUNC) &_EDI_kk_glm_cluster_cr3_se_cpp, 9},
     {"_EDI_compute_matching_compound_distr_parallel_cpp", (DL_FUNC) &_EDI_compute_matching_compound_distr_parallel_cpp, 4},
     {"_EDI_compute_matching_compound_bootstrap_parallel_cpp", (DL_FUNC) &_EDI_compute_matching_compound_bootstrap_parallel_cpp, 4},
     {"_EDI_compute_matching_lin_match_data_cpp", (DL_FUNC) &_EDI_compute_matching_lin_match_data_cpp, 4},
@@ -5504,7 +6058,6 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_mn_ci_cpp", (DL_FUNC) &_EDI_mn_ci_cpp, 8},
     {"_EDI_wilson_score_interval_cpp", (DL_FUNC) &_EDI_wilson_score_interval_cpp, 3},
     {"_EDI_newcombe_independent_ci_cpp", (DL_FUNC) &_EDI_newcombe_independent_ci_cpp, 5},
-    {"_EDI_newcombe_paired_ci_cpp", (DL_FUNC) &_EDI_newcombe_paired_ci_cpp, 5},
     {"_EDI_compute_ols_distr_parallel_cpp", (DL_FUNC) &_EDI_compute_ols_distr_parallel_cpp, 5},
     {"_EDI_compute_ols_bootstrap_parallel_cpp", (DL_FUNC) &_EDI_compute_ols_bootstrap_parallel_cpp, 5},
     {"_EDI_set_omp_num_threads_cpp", (DL_FUNC) &_EDI_set_omp_num_threads_cpp, 1},
@@ -5528,6 +6081,25 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_compute_rand_bootstrap_mean_diff_parallel_cpp", (DL_FUNC) &_EDI_compute_rand_bootstrap_mean_diff_parallel_cpp, 8},
     {"_EDI_compute_rand_bootstrap_mean_diff_se_parallel_cpp", (DL_FUNC) &_EDI_compute_rand_bootstrap_mean_diff_se_parallel_cpp, 7},
     {"_EDI_compute_rand_bootstrap_ols_parallel_cpp", (DL_FUNC) &_EDI_compute_rand_bootstrap_ols_parallel_cpp, 7},
+    {"_EDI_quantile_null_rank_scores_cpp", (DL_FUNC) &_EDI_quantile_null_rank_scores_cpp, 4},
+    {"_EDI_kk_stacked_null_design_cpp", (DL_FUNC) &_EDI_kk_stacked_null_design_cpp, 3},
+    {"_EDI_kk_stacked_row_scores_to_units_cpp", (DL_FUNC) &_EDI_kk_stacked_row_scores_to_units_cpp, 4},
+    {"_EDI_rand_score_linear_ci_cpp", (DL_FUNC) &_EDI_rand_score_linear_ci_cpp, 6},
+    {"_EDI_count_null_unit_scores_cpp", (DL_FUNC) &_EDI_count_null_unit_scores_cpp, 8},
+    {"_EDI_kk_cpoisson_null_unit_scores_cpp", (DL_FUNC) &_EDI_kk_cpoisson_null_unit_scores_cpp, 5},
+    {"_EDI_incidence_null_unit_scores_cpp", (DL_FUNC) &_EDI_incidence_null_unit_scores_cpp, 5},
+    {"_EDI_kk_clogit_null_unit_scores_cpp", (DL_FUNC) &_EDI_kk_clogit_null_unit_scores_cpp, 6},
+    {"_EDI_kk_gee_null_unit_scores_cpp", (DL_FUNC) &_EDI_kk_gee_null_unit_scores_cpp, 8},
+    {"_EDI_kk_lmm_null_unit_scores_cpp", (DL_FUNC) &_EDI_kk_lmm_null_unit_scores_cpp, 6},
+    {"_EDI_kk_glmm_null_unit_scores_cpp", (DL_FUNC) &_EDI_kk_glmm_null_unit_scores_cpp, 17},
+    {"_EDI_kk_clayton_null_unit_scores_cpp", (DL_FUNC) &_EDI_kk_clayton_null_unit_scores_cpp, 7},
+    {"_EDI_ordinal_null_unit_scores_cpp", (DL_FUNC) &_EDI_ordinal_null_unit_scores_cpp, 8},
+    {"_EDI_stereotype_null_rand_scores_cpp", (DL_FUNC) &_EDI_stereotype_null_rand_scores_cpp, 6},
+    {"_EDI_kk_cond_adjcat_null_unit_scores_cpp", (DL_FUNC) &_EDI_kk_cond_adjcat_null_unit_scores_cpp, 5},
+    {"_EDI_proportion_null_unit_scores_cpp", (DL_FUNC) &_EDI_proportion_null_unit_scores_cpp, 6},
+    {"_EDI_zoib_null_unit_scores_cpp", (DL_FUNC) &_EDI_zoib_null_unit_scores_cpp, 7},
+    {"_EDI_cox_null_unit_scores_cpp", (DL_FUNC) &_EDI_cox_null_unit_scores_cpp, 7},
+    {"_EDI_weibull_null_unit_scores_cpp", (DL_FUNC) &_EDI_weibull_null_unit_scores_cpp, 9},
     {"_EDI_random_block_size_redraw_w_cpp", (DL_FUNC) &_EDI_random_block_size_redraw_w_cpp, 3},
     {"_EDI_randomization_loop_cpp", (DL_FUNC) &_EDI_randomization_loop_cpp, 5},
     {"_EDI_complete_randomization_forced_balanced_cpp", (DL_FUNC) &_EDI_complete_randomization_forced_balanced_cpp, 3},
@@ -5547,6 +6119,10 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_ols_hc2_post_fit_cpp", (DL_FUNC) &_EDI_ols_hc2_post_fit_cpp, 4},
     {"_EDI_glm_sandwich_post_fit_cpp", (DL_FUNC) &_EDI_glm_sandwich_post_fit_cpp, 6},
     {"_EDI_glm_cluster_sandwich_post_fit_cpp", (DL_FUNC) &_EDI_glm_cluster_sandwich_post_fit_cpp, 7},
+    {"_EDI_hc_meat_cpp", (DL_FUNC) &_EDI_hc_meat_cpp, 13},
+    {"_EDI_robust_sandwich_meat_cpp", (DL_FUNC) &_EDI_robust_sandwich_meat_cpp, 2},
+    {"_EDI_robust_sandwich_variance_from_xtwx_cpp", (DL_FUNC) &_EDI_robust_sandwich_variance_from_xtwx_cpp, 4},
+    {"_EDI_cluster_robust_cr2_variance_cpp", (DL_FUNC) &_EDI_cluster_robust_cr2_variance_cpp, 5},
     {"_EDI_compute_bootstrapped_weighted_sqd_distances_cpp", (DL_FUNC) &_EDI_compute_bootstrapped_weighted_sqd_distances_cpp, 4},
     {"_EDI_sample_mode_cpp", (DL_FUNC) &_EDI_sample_mode_cpp, 1},
     {"_EDI_compute_simple_mean_diff_parallel_cpp", (DL_FUNC) &_EDI_compute_simple_mean_diff_parallel_cpp, 4},

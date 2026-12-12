@@ -7,11 +7,20 @@
 # the class list is frozen for the campaign and is the one the shards simulate. Nothing is committed.
 #
 #   Rscript R/package_tests/calibration/build_calibration_study_roster.R --out FILE \
-#       [--response-types all] [--designs all] [--n 50] [--prev-stats-dir DIR]
+#       [--response-types all] [--designs all] [--n 50] [--prev-stats-dir DIR] [--real-null-units FILE|none]
+#
+# Real-data null wave (v1.1.0-TODO-271, calibration_real_null.R): the roster also gets one row per (real-data unit,
+# class), design = the unit's label "real:<id>:<RedrawDesign>", n_fixed = the unit's n (NA on simulated rows),
+# matched FALSE, design_rank 0, secs_n50 = the unit's own seconds per replicate at its n (previous campaign's real_null
+# rows, else the default). The units are --real-null-units (default calibration_real_null_units.csv next to this
+# script; `none` = no real-data rows); a unit whose data cannot be fetched or read, or with fewer than
+# CAL_REAL_NULL_MIN_N complete cases, is left out with a message, never failing the roster.
 #
 # Enumeration (no fitting): per (response type, design label incl. `@prob_T`) the classes are
-# cal_study_classes(), the runner's own function, and each class's rows are cal_task_list(), the task
-# enumeration cal_run_tasks() fits (formula x procedure, minus tasks without a method). Columns: response_type,
+# cal_study_classes(), the runner's own function, and each class's rows are cal_study_task_list(), the task
+# enumeration cal_study_run_rep() fits (formula x procedure, minus tasks without a method and, v1.0.7-TODO-219, minus
+# the tasks the class declares never estimable: a likelihood test its class registry entry does not list, or an entry
+# of CAL_STUDY_UNSUPPORTED_TASKS in calibration_study_common.R). Columns: response_type,
 # design, matched (the package's is_a_kk_matching_capable(): the matched-pair class set), design_rank (sort order of the design, cal_study_design_rank(); the planner has no design list of its own),
 # inf_class, n_size (rows with a p-value: formula x procedure), n_cov (rows with a CI: the same without
 # the p-value-only `rand` and `rand_score`), secs_n50. The designs are cal_study_designs(): discovered from the installed EDI, after a
@@ -35,9 +44,11 @@ CAL_ROSTER_DEFAULT_SECS_N50 <- 2
 # campaign's tests table (cal_stats_prepare()'d). One row per key: response_type, design, inf_class, secs_n50.
 cal_roster_costs <- function(tests) {
 	tests <- cal_stats_prepare(tests)
-	tests <- tests[tests$effect_label == "null" & tests$stage == "screen", ]
+	tests <- tests[tests$effect_label %in% c("null", "real_null") & tests$stage == "screen", ]
 	if (!nrow(tests)) return(NULL)
-	tests <- tests[tests$n_nominal == min(tests$n_nominal), ]
+	# Simulated rows at the smallest n; a real-data unit (v1.1.0-TODO-271) has one n, its own.
+	sim <- tests$effect_label == "null"
+	tests <- tests[(sim & tests$n_nominal == min(tests$n_nominal[sim], Inf)) | !sim, ]
 	tests$design_label <- ifelse(tests$prob_T != 0.5, paste0(tests$design, "@prob_T=", tests$prob_T), tests$design)
 	tests$spr <- ifelse(tests$reps > 0, tests$fit_secs / tests$reps, 0)
 	key <- paste(tests$response_type, tests$design_label, tests$inf_class, sep = "\r")
@@ -53,8 +64,9 @@ cal_roster_enumerate <- function(response_type, design_label, n_nominal = 50L, m
 		pval_only = CAL_STUDY_TIER1_PVAL_ONLY) {
 	des <- cal_study_throwaway_design(response_type, design_label, n_nominal)
 	classes <- sort(EDI:::applicable_inference_class_names_for_design(des))
+	classes <- classes[cal_study_class_design_allowed(classes, design_label)]   # same rule as cal_study_classes()
 	if (!length(classes)) return(NULL)
-	tasks <- cal_task_list(des, classes, methods)
+	tasks <- cal_study_task_list(des, classes, methods)   # v1.0.7-TODO-219: minus the tasks the class never estimates
 	cls <- vapply(tasks, function(t) t$cls_name, character(1L))
 	has_ci <- vapply(tasks, function(t) !(t$method %in% pval_only), logical(1L))
 	# Every class of the design gets a row, even one whose tasks all dropped out (n_size 0): the planner then has no test for it.
@@ -116,6 +128,15 @@ if (sys.nframe() == 0L) {
 		cat(sprintf("costs from %s: %d (response type, design, class) rows\n", prev, if (is.null(costs)) 0L else nrow(costs)))
 	} else cat(sprintf("no previous campaign statistics: every class gets the default %g s per replicate at n = 50\n", CAL_ROSTER_DEFAULT_SECS_N50))
 	roster <- cal_roster_build(rts, designs, as.integer(arg_value("--n", "50")), costs)
+	roster$n_fixed <- NA_integer_
+	real_units <- arg_value("--real-null-units", file.path(script_dir, "calibration_real_null_units.csv"))
+	if (!identical(real_units, "none")) {
+		source(file.path(script_dir, "calibration_real_null.R"))
+		rr <- cal_real_roster(cal_real_units_config(real_units), response_types = rts, costs = costs, default_secs = CAL_ROSTER_DEFAULT_SECS_N50)
+		if (!is.null(rr)) roster <- rbind(roster, rr[names(roster)])
+		cat(sprintf("real-data null: %d unit(s), %d (unit, class) rows\n", if (is.null(rr)) 0L else length(unique(rr$design)),
+			if (is.null(rr)) 0L else nrow(rr)))
+	}
 	dir.create(dirname(out), recursive = TRUE, showWarnings = FALSE)
 	utils::write.csv(roster, out, row.names = FALSE)
 	cat(sprintf("%d (response type, design, class) rows, %d classes, %d with a previous cost -> %s\n", nrow(roster),

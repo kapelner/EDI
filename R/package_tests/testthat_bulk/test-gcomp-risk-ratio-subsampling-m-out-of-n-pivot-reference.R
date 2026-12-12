@@ -8,7 +8,7 @@ library(EDI)
 # test-gcomp-risk-ratio-resampling-coverage.R covers bootstrap/jackknife only.
 # The reference recentres on log(estimate) exactly as documented and is built
 # from the same seeded resampling distribution.
-# v1.0.6-TODO-191: degenerate draws come back NaN and the methods return NA when more than 5%
+# v1.0.6-TODO-137: degenerate draws come back NaN and the methods return NA when more than 5%
 # of the B draws are unusable; at B = 40, m = b = 15 that cap trips, so the arithmetic checks
 # pass min_fraction_usable_samples = 0 (the reference already keeps only the finite draws).
 
@@ -39,68 +39,67 @@ ref_rr_pval <- function(draws, est, size, n_units, delta) {
 	fin <- draws[is.finite(draws) & draws > 0]
 	cs <- sqrt(size) * (log(fin) - log(est))
 	tobs <- sqrt(n_units) * (log(est) - log(delta))
-	# v1.0.6-TODO-230: symmetric centered p-value for the ratio pivot.
+	# v1.0.6-TODO-164: symmetric centered p-value for the ratio pivot.
 	min(1, max(1 / length(cs), mean(abs(cs) >= abs(tobs))))
 }
 
 test_that("m-out-of-n RR interval and p-value match the log-centered reference built from the same draws", {
 	f <- rr_fixture()
-	# v1.0.6-TODO-175: at B = 40, m = 15 the interval ([7.8e-5, 3.5]) is over the log(RR)
+	# v1.0.6-TODO-121: at B = 40, m = 15 the interval ([7.8e-5, 3.5]) is over the log(RR)
 	# stability cap; this test checks the pivot arithmetic, so it reads the unhardened interval.
 	f$priv$harden <- FALSE
 	est <- f$inf$compute_estimate()
 	expect_true(is.finite(est) && est > 0)
-	d <- f$inf$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T(B = 40, m = 15, show_progress = FALSE)
-	ci <- f$inf$compute_m_out_of_n_bootstrap_confidence_interval(B = 40, m = 15, show_progress = FALSE, min_fraction_usable_samples = 0)
+	ctl <- edi_control(show_progress = FALSE, min_fraction_usable_samples = 0)
+	d <- resampled_draws(f$inf$compute_pval(procedure = edi_bootstrap(m = 15, B = 40), control = edi_control(show_progress = FALSE)))
+	ci <- f$inf$compute_ci(procedure = edi_bootstrap(m = 15, B = 40), control = ctl)
 	expect_equal(as.numeric(ci), ref_rr_ci(d, est, 15, f$n, 0.05), tolerance = 1e-8)
 	expect_equal(names(ci), c("2.5%", "97.5%"))
-	for (delta in c(1, 2, 0.5)) {
-		pv <- f$inf$compute_m_out_of_n_bootstrap_two_sided_pval(delta = delta, B = 40, m = 15, show_progress = FALSE, min_fraction_usable_samples = 0)
-		expect_equal(pv, ref_rr_pval(d, est, 15, f$n, delta), tolerance = 1e-10, info = format(delta))
+	# v1.1.0-TODO-299 / DECISION-v1.1.0-TODO-299l: the RR null (old delta = 1, also the old default) is the
+	# verb's delta = 0; ratio-scale nulls such as 2 or 0.5 are not real-line shifts and are refused.
+	pv <- edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_bootstrap(m = 15, B = 40), control = ctl))
+	expect_equal(pv, ref_rr_pval(d, est, 15, f$n, 1), tolerance = 1e-10)
+	expect_equal(edi_result_strip(f$inf$compute_pval(procedure = edi_bootstrap(m = 15, B = 40), control = ctl)),
+		ref_rr_pval(d, est, 15, f$n, 1), tolerance = 1e-10)
+	for (delta in c(2, 0.5)) {
+		err <- expect_error(f$inf$compute_pval(delta = delta, procedure = edi_bootstrap(m = 15, B = 40), control = ctl),
+			class = "edi_unsupported_procedure_error")
+		expect_identical(err$reason, "delta_not_a_real_line_shift", info = format(delta))
 	}
-	# The default null for a ratio estimand is 1.
-	expect_equal(
-		f$inf$compute_m_out_of_n_bootstrap_two_sided_pval(B = 40, m = 15, show_progress = FALSE, min_fraction_usable_samples = 0),
-		ref_rr_pval(d, est, 15, f$n, 1), tolerance = 1e-10
-	)
 })
 
 test_that("subsampling RR interval and p-value match the same log-centered reference", {
 	f <- rr_fixture()
-	f$priv$harden <- FALSE  # v1.0.6-TODO-175: [0.002, 2.7] is over the log(RR) cap; arithmetic check
+	f$priv$harden <- FALSE  # v1.0.6-TODO-121: [0.002, 2.7] is over the log(RR) cap; arithmetic check
 	est <- f$inf$compute_estimate()
-	d <- f$inf$approximate_subsampling_distribution_beta_hat_T(B = 40, b = 15, show_progress = FALSE)
-	ci <- f$inf$compute_subsampling_confidence_interval(B = 40, b = 15, show_progress = FALSE, min_fraction_usable_samples = 0)
+	d <- resampled_draws(f$inf$compute_pval(procedure = edi_subsampling(B = 40, b = 15), control = edi_control(show_progress = FALSE)))
+	ci <- f$inf$compute_ci(procedure = edi_subsampling(B = 40, b = 15), control = edi_control(show_progress = FALSE, min_fraction_usable_samples = 0))
 	expect_equal(as.numeric(ci), ref_rr_ci(d, est, 15, f$n, 0.05), tolerance = 1e-8)
-	ci90 <- f$inf$compute_subsampling_confidence_interval(alpha = 0.1, B = 40, b = 15, show_progress = FALSE, min_fraction_usable_samples = 0)
+	ci90 <- f$inf$compute_ci(alpha = 0.1, procedure = edi_subsampling(B = 40, b = 15), control = edi_control(show_progress = FALSE, min_fraction_usable_samples = 0))
 	expect_equal(as.numeric(ci90), ref_rr_ci(d, est, 15, f$n, 0.1), tolerance = 1e-8)
 	# A 90% interval is nested inside the 95% interval.
 	expect_gte(ci90[1], ci[1] - 1e-12)
 	expect_lte(ci90[2], ci[2] + 1e-12)
-	pv <- f$inf$compute_subsampling_two_sided_pval(B = 40, b = 15, show_progress = FALSE, min_fraction_usable_samples = 0)
+	pv <- edi_result_strip(f$inf$compute_pval(procedure = edi_subsampling(B = 40, b = 15), control = edi_control(show_progress = FALSE, min_fraction_usable_samples = 0)))
 	expect_equal(pv, ref_rr_pval(d, est, 15, f$n, 1), tolerance = 1e-10)
 })
 
 test_that("nonpositive nulls, too few usable draws and an unusable original estimate give NA with a cached reason", {
-	# TODO-116: a nonpositive null is a failure of the resampling procedure, not of
-	# the primary fit, so the Wald state survives and the reason is filed under the
-	# owning procedure instead of flipping is_nonestimable().
+	# TODO-116 (1.0.x): a nonpositive ratio null gave NA with a procedure-owned reason. v1.1.0-TODO-299 /
+	# DECISION-v1.1.0-TODO-299l: under the verbs delta is a real-line shift, so a nonzero delta on the RR
+	# estimand is refused before any resampling (and delta = 0 is the no-effect null RR = 1); the fit is untouched.
 	f <- rr_fixture()
-	expect_true(is.na(f$inf$compute_m_out_of_n_bootstrap_two_sided_pval(delta = -1, B = 40, m = 15, show_progress = FALSE)))
+	err <- expect_error(f$inf$compute_pval(delta = -1, procedure = edi_bootstrap(m = 15, B = 40), control = edi_control(show_progress = FALSE)),
+		class = "edi_unsupported_procedure_error")
+	expect_identical(err$reason, "delta_not_a_real_line_shift")
 	expect_false(f$inf$is_nonestimable("estimate"))
-	expect_equal(f$priv$cached_values$procedure_failure_reason$m_out_of_n,
-		"m_out_of_n_log_risk_ratio_null_unavailable")
-	f0 <- rr_fixture()
-	expect_true(is.na(f0$inf$compute_subsampling_two_sided_pval(delta = 0, B = 40, b = 15, show_progress = FALSE)))
-	expect_false(f0$inf$is_nonestimable("estimate"))
-	expect_equal(f0$priv$cached_values$procedure_failure_reason$subsampling,
-		"subsampling_log_risk_ratio_null_unavailable")
 
 	f2 <- rr_fixture()
-	ci <- f2$inf$compute_m_out_of_n_bootstrap_confidence_interval(B = 40, m = 15, min_number_usable_samples = 1000L, show_progress = FALSE)
+	few <- edi_control(show_progress = FALSE, min_number_usable_samples = 1000L)
+	ci <- f2$inf$compute_ci(procedure = edi_bootstrap(m = 15, B = 40), control = few)
 	expect_true(all(is.na(ci)))
-	expect_true(is.na(f2$inf$compute_m_out_of_n_bootstrap_two_sided_pval(B = 40, m = 15, min_number_usable_samples = 1000L, show_progress = FALSE)))
-	ci_s <- f2$inf$compute_subsampling_confidence_interval(B = 40, b = 15, min_number_usable_samples = 1000L, show_progress = FALSE)
+	expect_true(is.na(f2$inf$compute_pval(procedure = edi_bootstrap(m = 15, B = 40), control = few)))
+	ci_s <- f2$inf$compute_ci(procedure = edi_subsampling(B = 40, b = 15), control = few)
 	expect_true(all(is.na(ci_s)))
 
 	# An unusable (nonpositive or non-finite) original estimate makes the log pivot unavailable.
@@ -108,10 +107,13 @@ test_that("nonpositive nulls, too few usable draws and an unusable original esti
 		f3 <- rr_fixture()
 		unlockBinding("compute_estimate", f3$inf)
 		f3$inf$compute_estimate <- function(estimate_only = FALSE) bad
-		ci3 <- f3$inf$compute_m_out_of_n_bootstrap_confidence_interval(B = 40, m = 15, show_progress = FALSE)
+		ci3 <- f3$inf$compute_ci(procedure = edi_bootstrap(m = 15, B = 40), control = edi_control(show_progress = FALSE))
 		expect_true(all(is.na(ci3)), info = format(bad))
-		expect_true(is.na(f3$inf$compute_subsampling_two_sided_pval(B = 40, b = 15, show_progress = FALSE)), info = format(bad))
-		expect_true(f3$inf$is_nonestimable("estimate"), info = format(bad))
+		pv3 <- f3$inf$compute_pval(procedure = edi_subsampling(B = 40, b = 15), control = edi_control(show_progress = FALSE))
+		expect_true(is.na(pv3), info = format(bad))
+		# the verbs run on a work object, so the reason travels on the result, not the caller's object
+		expect_identical(attr(ci3, "nonestimable_reason"), "resampling_original_estimate_unavailable", info = format(bad))
+		expect_identical(attr(pv3, "nonestimable_reason"), "resampling_original_estimate_unavailable", info = format(bad))
 	}
 })
 
@@ -119,18 +121,22 @@ test_that("nonpositive nulls, too few usable draws and an unusable original esti
 # defaults to 1 for the risk ratio in the bootstrap and Bayesian-bootstrap
 # p-value methods too.
 test_that("RR bootstrap and Bayesian-bootstrap p-values with delta omitted equal delta = 1 under the same seed", {
+	# v1.1.0-TODO-299 Phase 4: the removed compute_bootstrap_two_sided_pval() / compute_bayesian_bootstrap_two_sided_pval()
+	# are reached through compute_pval(procedure = edi_bootstrap(weights = ...))
 	run <- function(method, ...) {
 		f <- rr_fixture()
 		set.seed(99)
-		f$inf[[method]](B = 39, show_progress = FALSE, ...)
+		edi_result_strip(f$inf$compute_pval(..., procedure = edi_bootstrap(B = 39, weights = method),
+			control = edi_control(show_progress = FALSE)))
 	}
-	for (method in c("compute_bootstrap_two_sided_pval", "compute_bayesian_bootstrap_two_sided_pval")) {
+	for (method in c("multinomial", "bayesian")) {
+		# DECISION-v1.1.0-TODO-299l: the RR null (old delta = 1) is the verb's delta = 0, and the default
 		p_default <- run(method)
-		p_one <- run(method, delta = 1)
+		p_one <- run(method, delta = 0)
 		expect_true(is.finite(p_default), info = method)
 		expect_identical(p_default, p_one, info = method)
-		# and it is not the risk-difference null of 0 in disguise
-		p_other <- run(method, delta = 3)
-		expect_false(identical(p_default, p_other), info = method)
+		# a ratio-scale null other than RR = 1 is not a real-line shift and is refused
+		err <- expect_error(run(method, delta = 3), class = "edi_unsupported_procedure_error")
+		expect_identical(err$reason, "delta_not_a_real_line_shift", info = method)
 	}
 })

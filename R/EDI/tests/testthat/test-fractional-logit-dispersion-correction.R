@@ -36,7 +36,7 @@ test_that("InferencePropFractionalLogit applies a quasi-binomial dispersion corr
 	# uncorrected value of exactly 1.
 	expect_lt(fit$dispersion, 0.5)
 
-	p <- inf$compute_asymp_two_sided_pval()
+	p <- inf$compute_pval(procedure = edi_wald())
 	expect_true(is.finite(p) && p >= 0 && p <= 1)
 })
 
@@ -58,7 +58,7 @@ test_that("InferencePropFractionalLogit asymptotic test is approximately correct
 		des$overwrite_all_subject_assignments(w)
 		des$add_all_subject_responses(y)
 		inf <- InferencePropFractionalLogit$new(des, model_formula = ~ x, verbose = FALSE)
-		p <- inf$compute_asymp_two_sided_pval()
+		p <- inf$compute_pval(procedure = edi_wald())
 		reject[r] <- is.finite(p) && p < 0.05
 	}
 	# Nominal is 5%; before the fix this was ~0%. Allow a generous band

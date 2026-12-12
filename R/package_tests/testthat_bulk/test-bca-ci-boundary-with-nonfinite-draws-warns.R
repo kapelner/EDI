@@ -1,4 +1,4 @@
-# v1.0.6-TODO-162: a plain-bootstrap BCa interval that is NA because the adjusted tail is on
+# v1.0.6-TODO-111: a plain-bootstrap BCa interval that is NA because the adjusted tail is on
 # the boundary must warn even when some bootstrap draws were not finite. Cause: ci_bca()'s
 # failure handler warned only when every draw was finite (ctx$all_finite), and
 # missing_bootstrap_ci() then saw the already-recorded reason (keep-first) and skipped its own
@@ -35,7 +35,7 @@ test_that("BCa CI on the boundary with some non-finite bootstrap draws is NA wit
 	inf$num_cores = 1L
 	inf$set_seed(3L)
 	# Precondition: this case really has non-finite draws (a resample missing an arm).
-	draws = inf$approximate_bootstrap_distribution_beta_hat_T(B = 201, show_progress = FALSE)
+	draws = resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 201), control = edi_control(show_progress = FALSE)))
 	expect_true(any(!is.finite(draws)))
 
 	inf = InferenceAllSimpleAverageDiff$new(des)
@@ -43,7 +43,7 @@ test_that("BCa CI on the boundary with some non-finite bootstrap draws is NA wit
 	inf$set_seed(3L)
 	warns = list()
 	ci = withCallingHandlers(
-		inf$compute_bootstrap_confidence_interval(B = 201, type = "bca", show_progress = FALSE),
+		inf$compute_ci(procedure = edi_bootstrap(B = 201, type = "bca"), control = edi_control(show_progress = FALSE)),
 		warning = function(w) { warns[[length(warns) + 1L]] <<- w; invokeRestart("muffleWarning") }
 	)
 	# On macOS this seed's BCa adjustment is not on the boundary (R-CMD-check macos-latest,
@@ -56,6 +56,6 @@ test_that("BCa CI on the boundary with some non-finite bootstrap draws is NA wit
 	expect_true(inherits(warns[[1L]], "edi_procedure_na_warning"))
 	expect_match(conditionMessage(warns[[1L]]), "bootstrap_bca_adjustment_on_boundary")
 	expect_match(conditionMessage(warns[[1L]]), "not finite")
-	expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason$bootstrap,
+	expect_identical(attr(ci, "diagnostics")$procedure_failure_reason$bootstrap,
 		"bootstrap_bca_adjustment_on_boundary")
 })

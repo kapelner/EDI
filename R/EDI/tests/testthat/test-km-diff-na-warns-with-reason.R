@@ -1,4 +1,4 @@
-# v1.0.6-TODO-112: InferenceSurvivalKMDiff returned NA with no warning when an arm's
+# v1.0.6-TODO-66: InferenceSurvivalKMDiff returned NA with no warning when an arm's
 # Kaplan-Meier curve never reaches 0.5 (median not reached), and its jackknife-Wald
 # interval was NA with no warning on plain uncensored data. A median that is not reached
 # is a legitimate NA, so these tests check that the NA now comes with a warning naming
@@ -33,8 +33,9 @@ test_that("KMDiff warns, naming the treated arm, when its median is not reached"
 	inf = InferenceSurvivalKMDiff$new(des)
 	expect_warning(est <- inf$compute_estimate(), class = "edi_km_median_not_reached_warning")
 	expect_true(is.na(est))
-	# once per object: the other methods on the same object do not repeat it
-	expect_no_warning(inf$compute_asymp_two_sided_pval(), class = "edi_km_median_not_reached_warning")
+	# v1.0.7-TODO-234: every later call that returns NA explains it again (was once per object,
+	# which left the second call's NA silent)
+	expect_warning(inf$compute_pval(procedure = edi_asymp(test = "native")), class = "edi_km_median_not_reached_warning")
 
 	w = tryCatch(InferenceSurvivalKMDiff$new(des)$compute_estimate(), warning = function(w) w)
 	expect_match(conditionMessage(w), "treated (w = 1)", fixed = TRUE)
@@ -49,15 +50,15 @@ test_that("KMDiff warns on a fresh object for every inference method when a medi
 		y_C = as.numeric(1:10), dead_C = c(1, rep(0, 9))
 	)
 	calls = list(
-		asymp_ci = function(inf) inf$compute_asymp_confidence_interval(),
-		asymp_p = function(inf) inf$compute_asymp_two_sided_pval(),
-		boot_ci = function(inf) inf$compute_bootstrap_confidence_interval(B = 51),
-		jack_ci = function(inf) inf$compute_jackknife_wald_confidence_interval()
+		asymp_ci = function(inf) edi_result_strip(inf$compute_ci(procedure = "auto")),
+		asymp_p = function(inf) edi_result_strip(inf$compute_pval(procedure = "auto")),
+		boot_ci = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 51))),
+		jack_ci = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_wald(se = edi_jackknife())))
 	)
 	for (nm in names(calls)) {
 		inf = InferenceSurvivalKMDiff$new(des)
 		w = NULL
-		# the shared per-procedure NA warnings (v1.0.6-TODO-113) may follow; muffle them too
+		# the shared per-procedure NA warnings (v1.0.6-TODO-67) may follow; muffle them too
 		out = withCallingHandlers(calls[[nm]](inf), edi_procedure_na_warning = function(cnd) {
 			if (inherits(cnd, "edi_km_median_not_reached_warning")) w <<- cnd
 			invokeRestart("muffleWarning")
@@ -79,12 +80,12 @@ test_that("KMDiff jackknife-Wald NA on uncensored data warns with the bias-guard
 	inf = InferenceSurvivalKMDiff$new(des)
 	expect_no_warning(est <- inf$compute_estimate())
 	expect_true(is.finite(est))
-	expect_warning(ci <- inf$compute_jackknife_wald_confidence_interval(), class = "edi_km_jackknife_na_warning")
+	expect_warning(ci <- inf$compute_ci(procedure = edi_wald(se = edi_jackknife())), class = "edi_km_jackknife_na_warning")
 	expect_true(all(is.na(ci)))
-	w = tryCatch(InferenceSurvivalKMDiff$new(des)$compute_jackknife_wald_two_sided_pval(), warning = function(w) w)
+	w = tryCatch(edi_result_strip(InferenceSurvivalKMDiff$new(des)$compute_pval(procedure = edi_wald(se = edi_jackknife()))), warning = function(w) w)
 	expect_s3_class(w, "edi_km_jackknife_na_warning")
 	expect_match(conditionMessage(w), "more than twice the jackknife standard error", fixed = TRUE)
-	expect_match(conditionMessage(w), "compute_bootstrap_confidence_interval", fixed = TRUE)
+	expect_match(conditionMessage(w), "compute_ci(procedure = edi_bootstrap())", fixed = TRUE)  # v1.1.0-TODO-299: messages name the verb call
 })
 
 test_that("KMDiff stays silent when both medians are reached and the jackknife is finite", {
@@ -96,6 +97,6 @@ test_that("KMDiff stays silent when both medians are reached and the jackknife i
 	inf = InferenceSurvivalKMDiff$new(des)
 	expect_no_warning(est <- inf$compute_estimate(), class = "edi_km_median_not_reached_warning")
 	expect_true(is.finite(est))
-	expect_no_warning(ci <- inf$compute_jackknife_wald_confidence_interval(), class = "edi_km_jackknife_na_warning")
+	expect_no_warning(ci <- inf$compute_ci(procedure = edi_wald(se = edi_jackknife())), class = "edi_km_jackknife_na_warning")
 	expect_true(all(is.finite(ci)))
 })

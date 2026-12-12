@@ -8,19 +8,7 @@
 SurvivalKKRankRegrIVWCSource
 }
 \description{
-Initialize KK survival rank-regression IVWC inference and
-  prepare matched/reservoir Gehan-Wilcoxon rank-regression components used
-  by \code{\link[EDI:InferenceSurvivalKKRankRegrIVWC]{InferenceSurvivalKKRankRegrIVWC}}.
-
-Returns the model-specific log-time-ratio treatment estimate; see
-  \code{\link[EDI:Inference]{Inference}}.
-
-Uses the shared asymptotic confidence-interval contract; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-
-Compute the survival rank-regression asymptotic p-value for
-  the treatment effect using the fitted rank-regression estimate and
-  standard error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+Abstract class for Survival Rank-based Regression (AFT) Compound Inference
 }
 \details{
 This class implements a robust compound estimator for KK matching-on-the-fly

@@ -51,3 +51,24 @@ test_that("estimate_only returns the short field set; maxit = 1 reports the iter
 	c1 <- f(X, y, dead, st, maxit = 1L)
 	expect_equal(c1$num_iter, 1L); expect_true(c1$hit_iteration_cap); expect_false(c1$converged)
 })
+
+test_that("all-censored stratified Cox fits are unavailable in both fit modes", {
+	censored <- rep(0, length(y))
+	start <- c(-1.64, -0.1)
+	cache <- EDI:::build_stratified_cox_data_cache_cpp(X, y, censored, st)
+	for (estimate_only in c(FALSE, TRUE)) {
+		for (alg in c("newton_raphson", "lbfgs")) {
+			results <- list(
+				f(X, y, censored, st, warm_start_beta = start,
+					estimate_only = estimate_only, optimization_alg = alg),
+				EDI:::fast_coxph_regression_prebuilt_cpp(cache, warm_start_beta = start,
+					estimate_only = estimate_only, optimization_alg = alg)
+			)
+			for (result in results) {
+				expect_false(result$converged)
+				expect_length(result$coefficients, ncol(X))
+				expect_true(all(is.na(result$coefficients)))
+			}
+		}
+	}
+})

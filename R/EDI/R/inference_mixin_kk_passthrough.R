@@ -12,54 +12,173 @@
 #' @noRd
 InferenceMixinKKPassThrough = list(
 	public = list(
-		#' @description Draws a KK-matching-design-aware nonparametric bootstrap
-		#'   distribution of the point estimate \eqn{\hat\beta_T}. If the design has
-		#'   \strong{no} match structure yet (\code{private$has_match_structure} is
-		#'   \code{FALSE} — e.g. a KK-capable design run in a mode where no subjects
-		#'   ended up matched), this delegates entirely to the composing class's own
-		#'   (non-KK) \code{super$approximate_bootstrap_distribution_beta_hat_T()}.
-		#'   Otherwise, it uses a resampling scheme that respects the design's
-		#'   matched-pair-plus-reservoir structure: in each of the \code{B}
-		#'   replicates, reservoir (unmatched) subjects are resampled with
-		#'   replacement individually, while matched pairs are resampled with
-		#'   replacement \strong{as intact pairs} (both members of a sampled pair are
-		#'   included together, never split) — this preserves the within-pair
-		#'   correlation induced by matching, which an ordinary row-wise bootstrap
-		#'   would destroy. The actual index-drawing is delegated to the design
-		#'   object's own \code{draw_bootstrap_indices()} (via
-		#'   \code{init_matching_bootstrap_structure()}), so the exact resampling
-		#'   contract is determined by the specific \code{DesignSeqOneByOne*}
-		#'   subclass in use. If the composing class provides a private
-		#'   \code{compute_fast_bootstrap_distr()} method (a C++/OpenMP dispatcher),
-		#'   that fast path is used instead of the generic R replicate loop whenever
-		#'   \code{debug = FALSE}.
-		#'
-		#' @param B  					Number of bootstrap samples. The default is 501.
-		#'
-		#' @return A vector of length \code{B} with the bootstrap values of the estimates of the
-		#'   treatment effect (or, if \code{debug = TRUE}, a list with those values plus
-		#'   per-iteration diagnostics — see \code{debug} below).
-		#'
-		#' @param show_progress Whether to show a progress bar.
-		#' @param debug         If \code{TRUE}, bypass the fast C++ dispatch path (even if
-		#'   available) and return a list with the distribution values and
-		#'   per-iteration diagnostics instead of a plain numeric vector. Default \code{FALSE}.
-		#' @param bootstrap_type Optional bootstrap-resampling scheme. Legal public values are:
-		#'   \describe{
-		#'     \item{\code{NULL}}{Use the design's default matched-pair-plus-reservoir
-		#'       resampling scheme described above.}
-		#'     \item{\code{"within_blocks"}}{Only legal for blocking-style designs.}
-		#'     \item{\code{"resample_blocks"}}{Only legal for the same blocking-style designs.}
-		#'   }
-		#'   Passing a blocking-only value for a non-blocking KK design triggers an
-		#'   assertion failure via \code{private$assert_valid_bootstrap_type()}.
-		approximate_bootstrap_distribution_beta_hat_T = function(B = 501, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL){
+		#' @description Recomputes the class-specific treatment estimate under bootstrap weights; see
+		#'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
+		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
+		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
+		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE) {
+			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
+			
+			# A class with a weighted refit of its own estimator supplies
+			# compute_weighted_estimate_ivwc(); the draw's row weights travel in w_info.
+			if (is.function(private$compute_weighted_estimate_ivwc)) {
+				w_info = kk_pair_and_reservoir_bootstrap_weights(private, row_weights)
+				w_info$row_weights = row_weights
+				return(private$compute_weighted_estimate_ivwc(w_info, estimate_only))
+			}
+			# v1.0.6-TODO-158: there is no generic fallback. The former one returned a
+			# weighted mean of KKstats$y_matched_diffs and of the reservoir responses,
+			# pooled with the observed-data w_star: a raw-scale mean difference, not
+			# this class's estimator (e.g. all zeros for the stratified Cox IVWC, whose
+			# KKstats has no y_matched_diffs, and raw survival-time differences for the
+			# other Cox / AFT classes). Classes without a weighted refit must opt out
+			# of the Bayesian bootstrap (supports_bayesian_bootstrap() = FALSE).
+			edi_raise_unsupported_procedure_message(self, "bayesian_bootstrap", "bayesian_bootstrap_no_weighted_refit",
+				paste0(class(self)[1L], " has no weighted refit of its estimator, so it cannot compute a ",
+					"Bayesian-bootstrap replicate."))
+		}
+	),
+	private = list(
+		kk_passthrough = TRUE,
+		is_a_kk_passthrough_design = function() TRUE,
+		best_par = NULL,
+		cached_mod = NULL,
+		best_X_colnames = NULL,
+		best_Xmm_colnames = NULL,
+		compute_basic_match_data = function() private$compute_basic_kk_match_data_impl(),
+		supports_information_preference = function(){
+			isTRUE(private$supports_likelihood_tests())
+		},
+		supports_observed_information = function(){
+			isTRUE(private$supports_likelihood_tests())
+		},
+		get_supported_testing_types_impl = function(){
+			if (isTRUE(private$supports_likelihood_tests())) {
+				c("wald", "score", "gradient", "lik_ratio")
+			} else {
+				"wald"
+			}
+		},
+		get_supported_information_preferences_impl = function(){
+			if (isTRUE(private$supports_likelihood_tests())) c("auto", "observed") else "auto"
+		},
+		init_kk_passthrough = function(des_obj){
+			# Root-owned state is never redeclared by this component (fix_inference_
+			# hierarchy.md, Source Invariant 15): the optimizer default the KK
+			# pass-through classes historically carried as a private-list
+			# redeclaration (`optimization_alg = "lbfgs"`) is established here,
+			# through the root's own setter, only when the host has not already
+			# chosen one (hosts that call `set_optimization_alg()` before this
+			# keep their choice).
+			if (is.null(private$optimization_alg)) {
+				self$set_optimization_alg(NULL, default = "lbfgs")
+			}
+			if (private$has_match_structure){
+				# Unconditional: ensure_matching_structure_computed() is a no-op by default
+				# (DesignMatching's base implementation) and only DesignFixedBinaryMatch
+				# overrides it with real (lazy) work, so calling it here for every
+				# kk-matching-capable design (already asserted above) is behavior-preserving
+				# and avoids a DesignFixedBinaryMatch class-identity check
+				# (fix_design_hierarchy.md, "Class-Identity Dispatch Replacement").
+				des_obj$.__enclos_env__$private$ensure_matching_structure_computed()
+				private$m = des_obj$.__enclos_env__$private$m
+				private$compute_basic_match_data()
+			}
+		},
+		create_kk_bootstrap_context = function(y, dead, w, X, m, n_reservoir){
+			X_mat = if (is.null(X)) {
+				matrix(numeric(0), nrow = length(y), ncol = 0L)
+			} else {
+				as.matrix(X)
+			}
+			list(
+				y = as.numeric(y),
+				dead = dead,
+				w = as.integer(w),
+				X = X_mat,
+				m = as.integer(m),
+				n_reservoir = as.integer(n_reservoir)
+			)
+		},
+		clear_kk_bootstrap_worker_design_caches = function(worker_priv){
+			reset_reused_worker_private_caches(worker_priv, changed = "sample")
+			invisible(NULL)
+		},
+		compute_basic_kk_match_data_impl = function(){
+			if (!isTRUE(private$has_match_structure)) {
+				private$cache_nonestimable_estimate("kk_design_required")
+				return(invisible(NULL))
+			}
+			private$cached_values$KKstats = .compute_kk_basic_match_data_cached(
+				private_env = private,
+				des_priv     = private$des_obj_priv_int,
+				X = private$get_X(),
+				n = private$n,
+				y = private$y,
+				w = private$w,
+				m_vec = private$m
+			)
+			private$cached_values$KKstats
+		},
+		# @description Draws a KK-matching-design-aware nonparametric bootstrap
+		#   distribution of the point estimate \eqn{\hat\beta_T}. If the design has
+		#   \strong{no} match structure yet (\code{private$has_match_structure} is
+		#   \code{FALSE} — e.g. a KK-capable design run in a mode where no subjects
+		#   ended up matched), this delegates entirely to the composing class's own
+		#   (non-KK) \code{super$approximate_bootstrap_distribution_beta_hat_T_private()}.
+		#   Otherwise, it uses a resampling scheme that respects the design's
+		#   matched-pair-plus-reservoir structure: in each of the \code{B}
+		#   replicates, reservoir (unmatched) subjects are resampled with
+		#   replacement individually, while matched pairs are resampled with
+		#   replacement \strong{as intact pairs} (both members of a sampled pair are
+		#   included together, never split) — this preserves the within-pair
+		#   correlation induced by matching, which an ordinary row-wise bootstrap
+		#   would destroy. The actual index-drawing is delegated to the design
+		#   object's own \code{draw_bootstrap_indices()} (via
+		#   \code{init_matching_bootstrap_structure()}), so the exact resampling
+		#   contract is determined by the specific \code{DesignSeqOneByOne*}
+		#   subclass in use. If the composing class provides a private
+		#   \code{compute_fast_bootstrap_distr()} method (a C++/OpenMP dispatcher),
+		#   that fast path is used instead of the generic R replicate loop whenever
+		#   \code{debug = FALSE}.
+		#
+		# @param B  					Number of bootstrap samples. The default is 501.
+		#
+		# @return A vector of length \code{B} with the bootstrap values of the estimates of the
+		#   treatment effect (or, if \code{debug = TRUE}, a list with those values plus
+		#   per-iteration diagnostics — see \code{debug} below).
+		#
+		# @param show_progress Whether to show a progress bar.
+		# @param debug         If \code{TRUE}, bypass the fast C++ dispatch path (even if
+		#   available) and return a list with the distribution values and
+		#   per-iteration diagnostics instead of a plain numeric vector. Default \code{FALSE}.
+		# @param bootstrap_type Optional bootstrap-resampling scheme. Legal public values are:
+		#   \describe{
+		#     \item{\code{NULL}}{Use the design's default matched-pair-plus-reservoir
+		#       resampling scheme described above.}
+		#     \item{\code{"within_blocks"}}{Only legal for blocking-style designs.}
+		#     \item{\code{"resample_blocks"}}{Only legal for the same blocking-style designs.}
+		#   }
+		#   Passing a blocking-only value for a non-blocking KK design triggers an
+		#   assertion failure via \code{private$assert_valid_bootstrap_type()}.
+		# @param reimpute_missing_vals_each_resample Missing covariate values in the resamples: \code{FALSE}
+		#   (default) keeps the design's original imputation in every resample. \code{TRUE} re-runs it per
+		#   resample on a design without matches (see
+		#   \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}); the matched-pair-plus-
+		#   reservoir resampler above cannot re-impute, so there \code{TRUE} is refused when covariates are
+		#   missing.
+		approximate_bootstrap_distribution_beta_hat_T_private = function(B = 501, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE){
+			edi_estimate_type_gate(self, private, "other", "approximate_bootstrap_distribution_beta_hat_T")
 				if (should_run_asserts()) {
 					private$assert_valid_bootstrap_type(bootstrap_type)
 				}
 				if (!private$has_match_structure){
-					super$approximate_bootstrap_distribution_beta_hat_T(B, show_progress, debug = debug, bootstrap_type = bootstrap_type)
+					super$approximate_bootstrap_distribution_beta_hat_T_private(B, show_progress, debug = debug, bootstrap_type = bootstrap_type,
+						reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)))
 				} else {
+					edi_assert_bootstrap_reimpute_not_requested(private, reimpute_missing_vals_each_resample,
+						missing(reimpute_missing_vals_each_resample), "KK matched-pair bootstrap")
 					if (should_run_asserts()) {
 						assertCount(B, positive = TRUE)
 					}
@@ -112,34 +231,35 @@ InferenceMixinKKPassThrough = list(
 						des_priv$draw_bootstrap_indices(),
 						simplify = FALSE
 					)
+					estimate_boot_draw = function(boot_sample, recompute_match_stats = FALSE) {
+						i_b = boot_sample$i_b
+						m_vec_b = boot_sample$m_vec_b
+						boot_inf_obj = self$duplicate()
+						worker = boot_inf_obj$.__enclos_env__$private
+						worker$y = y[i_b]
+						worker$y_temp = worker$y
+						worker$dead = dead[i_b]
+						worker$w = w[i_b]
+						worker$X = X[i_b, , drop = FALSE]
+						private$clear_kk_bootstrap_worker_design_caches(worker)
+						worker$m = m_vec_b
+						worker$cached_values = list(
+							KKstats = compute_bootstrap_matching_stats_cpp(
+								X = X, y = y, w = w, i_b = i_b, n_reservoir = n_reservoir
+							)
+						)
+						if (recompute_match_stats) worker$compute_reservoir_and_match_statistics()
+						as.numeric(boot_inf_obj$compute_estimate(estimate_only = TRUE))[1L]
+					}
 					if (isTRUE(debug)) {
 						debug_results = vector("list", B)
 						has_res_stat_debug = private$has_private_method("compute_reservoir_and_match_statistics")
 						for (b in seq_len(B)) {
 							boot_sample = kk_boot_draws[[b]]
-							i_b   = boot_sample$i_b
-							m_vec_b = boot_sample$m_vec_b
 							iter_warns = character(0)
 							iter_val = withCallingHandlers(
-								tryCatch({
-									boot_inf_obj = self$duplicate()
-									boot_inf_obj$.__enclos_env__$private$y = y[i_b]
-									boot_inf_obj$.__enclos_env__$private$y_temp = boot_inf_obj$.__enclos_env__$private$y
-									boot_inf_obj$.__enclos_env__$private$dead = dead[i_b]
-										boot_inf_obj$.__enclos_env__$private$w = w[i_b]
-										boot_inf_obj$.__enclos_env__$private$X = X[i_b, , drop = FALSE]
-										private$clear_kk_bootstrap_worker_design_caches(boot_inf_obj$.__enclos_env__$private)
-										boot_inf_obj$.__enclos_env__$private$m = m_vec_b
-										boot_inf_obj$.__enclos_env__$private$cached_values = list(
-										KKstats = compute_bootstrap_matching_stats_cpp(
-											X = X, y = y, w = w, i_b = i_b, n_reservoir = n_reservoir
-										)
-									)
-									if (has_res_stat_debug) {
-										boot_inf_obj$.__enclos_env__$private$compute_reservoir_and_match_statistics()
-									}
-									as.numeric(boot_inf_obj$compute_estimate(estimate_only = TRUE))[1L]
-								}, error = function(e) list(val = NA_real_, error = conditionMessage(e))),
+								tryCatch(estimate_boot_draw(boot_sample, recompute_match_stats = has_res_stat_debug),
+									error = function(e) list(val = NA_real_, error = conditionMessage(e))),
 								warning = function(w) {
 									iter_warns <<- c(iter_warns, conditionMessage(w))
 									invokeRestart("muffleWarning")
@@ -155,172 +275,18 @@ InferenceMixinKKPassThrough = list(
 						}
 						return(debug_results)
 					}
-					# Standard Loop
+					estimate_boot_draw_or_na = function(b) {
+						tryCatch(estimate_boot_draw(kk_boot_draws[[b]]), error = function(e) NA_real_)
+					}
 					cores_to_use = private$effective_parallel_cores("bootstrap", self$num_cores)
 					res = if (cores_to_use > 1L) {
-						unlist(private$par_lapply(
-							as.list(seq_len(B)),
-							function(b) {
-								tryCatch({
-									boot_sample = kk_boot_draws[[b]]
-									i_b = boot_sample$i_b
-									m_vec_b = boot_sample$m_vec_b
-									boot_inf_obj = self$duplicate()
-									boot_inf_obj$.__enclos_env__$private$y = y[i_b]
-									boot_inf_obj$.__enclos_env__$private$y_temp = boot_inf_obj$.__enclos_env__$private$y
-									boot_inf_obj$.__enclos_env__$private$dead = dead[i_b]
-										boot_inf_obj$.__enclos_env__$private$w = w[i_b]
-										boot_inf_obj$.__enclos_env__$private$X = X[i_b, , drop = FALSE]
-										private$clear_kk_bootstrap_worker_design_caches(boot_inf_obj$.__enclos_env__$private)
-										boot_inf_obj$.__enclos_env__$private$m = m_vec_b
-										boot_inf_obj$.__enclos_env__$private$cached_values = list(
-										KKstats = compute_bootstrap_matching_stats_cpp(
-											X = X, y = y, w = w, i_b = i_b, n_reservoir = n_reservoir
-										)
-									)
-									as.numeric(boot_inf_obj$compute_estimate(estimate_only = TRUE))[1L]
-								}, error = function(e) { NA_real_ })
-							},
-							n_cores = cores_to_use,
-							show_progress = show_progress
-						))
+						unlist(private$par_lapply(as.list(seq_len(B)), estimate_boot_draw_or_na,
+							n_cores = cores_to_use, show_progress = show_progress))
 					} else {
-						vapply(seq_len(B), function(b) {
-							tryCatch({
-								boot_sample = kk_boot_draws[[b]]
-								i_b = boot_sample$i_b
-								m_vec_b = boot_sample$m_vec_b
-								boot_inf_obj = self$duplicate()
-								boot_inf_obj$.__enclos_env__$private$y = y[i_b]
-								boot_inf_obj$.__enclos_env__$private$y_temp = boot_inf_obj$.__enclos_env__$private$y
-								boot_inf_obj$.__enclos_env__$private$dead = dead[i_b]
-									boot_inf_obj$.__enclos_env__$private$w = w[i_b]
-									boot_inf_obj$.__enclos_env__$private$X = X[i_b, , drop = FALSE]
-									private$clear_kk_bootstrap_worker_design_caches(boot_inf_obj$.__enclos_env__$private)
-									boot_inf_obj$.__enclos_env__$private$m = m_vec_b
-									boot_inf_obj$.__enclos_env__$private$cached_values = list(
-									KKstats = compute_bootstrap_matching_stats_cpp(
-										X = X, y = y, w = w, i_b = i_b, n_reservoir = n_reservoir
-									)
-								)
-								as.numeric(boot_inf_obj$compute_estimate(estimate_only = TRUE))[1L]
-							}, error = function(e) { NA_real_ })
-						}, numeric(1L))
+						vapply(seq_len(B), estimate_boot_draw_or_na, numeric(1L))
 					}
 					res
 				}
-		},
-		#' @description Recomputes the class-specific treatment estimate under bootstrap weights; see
-		#'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
-		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
-		#' @param estimate_only If TRUE, skip variance calculations.
-		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE) {
-			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
-			
-			# A class with a weighted refit of its own estimator supplies
-			# compute_weighted_estimate_ivwc(); the draw's row weights travel in w_info.
-			if (is.function(private$compute_weighted_estimate_ivwc)) {
-				w_info = kk_pair_and_reservoir_bootstrap_weights(private, row_weights)
-				w_info$row_weights = row_weights
-				return(private$compute_weighted_estimate_ivwc(w_info, estimate_only))
-			}
-			# v1.0.6-TODO-217: there is no generic fallback. The former one returned a
-			# weighted mean of KKstats$y_matched_diffs and of the reservoir responses,
-			# pooled with the observed-data w_star: a raw-scale mean difference, not
-			# this class's estimator (e.g. all zeros for the stratified Cox IVWC, whose
-			# KKstats has no y_matched_diffs, and raw survival-time differences for the
-			# other Cox / AFT classes). Classes without a weighted refit must opt out
-			# of the Bayesian bootstrap (supports_bayesian_bootstrap() = FALSE).
-			stop(class(self)[1L], " has no weighted refit of its estimator, so it cannot compute a ",
-				"Bayesian-bootstrap replicate.", call. = FALSE)
-		}
-	),
-	private = list(
-		kk_passthrough = TRUE,
-		is_a_kk_passthrough_design = function() TRUE,
-		best_par = NULL,
-		cached_mod = NULL,
-		best_X_colnames = NULL,
-		best_Xmm_colnames = NULL,
-		compute_basic_match_data = function() private$compute_basic_kk_match_data_impl(),
-		supports_information_preference = function(){
-			isTRUE(private$supports_likelihood_tests())
-		},
-		supports_observed_information = function(){
-			isTRUE(private$supports_likelihood_tests())
-		},
-		get_supported_testing_types_impl = function(){
-			if (isTRUE(private$supports_likelihood_tests())) {
-				c("wald", "score", "gradient", "lik_ratio")
-			} else {
-				"wald"
-			}
-		},
-		get_supported_information_preferences_impl = function(){
-			if (isTRUE(private$supports_likelihood_tests())) c("auto", "observed") else "auto"
-		},
-		init_kk_passthrough = function(des_obj){
-			# Root-owned state is never redeclared by this component (fix_inference_
-			# hierarchy.md, Source Invariant 15): the optimizer default the KK
-			# pass-through classes historically carried as a private-list
-			# redeclaration (`optimization_alg = "lbfgs"`) is established here,
-			# through the root's own setter, only when the host has not already
-			# chosen one (hosts that call `set_optimization_alg()` before this
-			# keep their choice).
-			if (is.null(private$optimization_alg)) {
-				self$set_optimization_alg(NULL, default = "lbfgs")
-			}
-			if (should_run_asserts()) {
-				if (!des_obj$is_a_kk_matching_capable()) {
-					stop(class(self)[1], " requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14) or DesignFixedBinaryMatch.")
-				}
-			}
-			if (private$has_match_structure){
-				# Unconditional: ensure_matching_structure_computed() is a no-op by default
-				# (DesignMatching's base implementation) and only DesignFixedBinaryMatch
-				# overrides it with real (lazy) work, so calling it here for every
-				# kk-matching-capable design (already asserted above) is behavior-preserving
-				# and avoids a DesignFixedBinaryMatch class-identity check
-				# (fix_design_hierarchy.md, "Class-Identity Dispatch Replacement").
-				des_obj$.__enclos_env__$private$ensure_matching_structure_computed()
-				private$m = des_obj$.__enclos_env__$private$m
-				private$compute_basic_match_data()
-			}
-		},
-		create_kk_bootstrap_context = function(y, dead, w, X, m, n_reservoir){
-			X_mat = if (is.null(X)) {
-				matrix(numeric(0), nrow = length(y), ncol = 0L)
-			} else {
-				as.matrix(X)
-			}
-			list(
-				y = as.numeric(y),
-				dead = dead,
-				w = as.integer(w),
-				X = X_mat,
-				m = as.integer(m),
-				n_reservoir = as.integer(n_reservoir)
-			)
-		},
-		clear_kk_bootstrap_worker_design_caches = function(worker_priv){
-			reset_reused_worker_private_caches(worker_priv, changed = "sample")
-			invisible(NULL)
-		},
-		compute_basic_kk_match_data_impl = function(){
-			if (!isTRUE(private$has_match_structure)) {
-				private$cache_nonestimable_estimate("kk_design_required")
-				return(invisible(NULL))
-			}
-			private$cached_values$KKstats = .compute_kk_basic_match_data_cached(
-				private_env = private,
-				des_priv     = private$des_obj_priv_int,
-				X = private$get_X(),
-				n = private$n,
-				y = private$y,
-				w = private$w,
-				m_vec = private$m
-			)
-			private$cached_values$KKstats
 		}
 	)
 )

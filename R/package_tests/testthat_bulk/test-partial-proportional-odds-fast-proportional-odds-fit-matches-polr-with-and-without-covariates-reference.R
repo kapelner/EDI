@@ -49,3 +49,18 @@ test_that("a design with a constant response yields no fit (NULL) rather than an
 	q <- InferenceOrdinalPartialProportionalOddsRegr$new(e, verbose = FALSE)$.__enclos_env__$private
 	expect_no_error(r <- q$fit_fast_proportional_odds(NULL)); expect_true(is.null(r) || is.list(r))
 })
+
+test_that("PPO with only parallel covariates uses the same Wald reference as PO", {
+	ppo <- InferenceOrdinalPartialProportionalOddsRegr$new(d, nonparallel = character(0))
+	po <- InferenceOrdinalPropOddsRegr$new(d)
+	pval <- edi_result_strip(ppo$compute_pval(procedure = edi_wald()))
+	ci <- edi_result_strip(ppo$compute_ci(procedure = edi_wald()))
+	expect_true(is.finite(pval))
+	expect_true(all(is.finite(ci)))
+	expect_equal(pval, edi_result_strip(po$compute_pval(procedure = edi_wald())), tolerance = 1e-8)
+	expect_equal(unname(ci), unname(edi_result_strip(po$compute_ci(procedure = edi_wald()))), tolerance = 1e-8)
+	invisible(capture.output(summary <- ppo$get_summary()))
+	expect_true("Pr(>|z|)" %in% colnames(summary))
+	expect_error(InferenceOrdinalPartialProportionalOddsRegr$new(d, nonparallel = "base_pian"), "base_pian")
+	expect_no_error(InferenceOrdinalPartialProportionalOddsRegr$new(d, nonparallel = "x1"))
+})

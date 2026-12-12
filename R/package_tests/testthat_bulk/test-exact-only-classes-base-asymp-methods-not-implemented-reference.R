@@ -15,10 +15,10 @@ test_that("InferenceIncidExactFisher: the base asymp methods are unimplemented a
 	des$add_all_subjects_to_experiment(data.frame(x = rnorm(n))); des$assign_w_to_all_subjects()
 	w <- des$get_w(); y <- rbinom(n, 1, plogis(-0.2 + 0.9 * w)); des$add_all_subject_responses(y)
 	inf <- InferenceIncidExactFisher$new(des, verbose = FALSE)
-	expect_error(inf$compute_asymp_two_sided_pval(0), "Asymptotic inference is not implemented for this inference class\\.")
-	expect_error(inf$compute_asymp_confidence_interval(0.05), "Asymptotic inference is not implemented for this inference class\\.")
+	expect_error(inf$compute_pval(delta = 0, procedure = edi_wald()), class = "edi_unsupported_procedure_error")
+	expect_error(inf$compute_ci(alpha = 0.05, procedure = edi_wald()), class = "edi_unsupported_procedure_error")
 	# the exact API on the same object works fine -- the class just has no asymptotic path
-	expect_true(is.finite(inf$compute_exact_two_sided_pval_for_treatment_effect(0)))
+	expect_true(is.finite(inf$compute_pval(delta = 0, procedure = edi_exact())))
 })
 
 test_that("InferenceIncidExactZhang: the base asymp methods are unimplemented and error with the documented message", {
@@ -29,8 +29,8 @@ test_that("InferenceIncidExactZhang: the base asymp methods are unimplemented an
 	prob <- plogis(-0.2 + 0.8 * treatment)
 	for (i in seq_len(n)) des$add_one_subject_response(i, rbinom(1, 1, prob[i]))
 	inf <- InferenceIncidExactZhang$new(des, verbose = FALSE)
-	expect_error(inf$compute_asymp_two_sided_pval(0), "Asymptotic inference is not implemented for this inference class\\.")
-	expect_error(inf$compute_asymp_confidence_interval(0.05), "Asymptotic inference is not implemented for this inference class\\.")
+	expect_error(inf$compute_pval(delta = 0, procedure = edi_wald()), class = "edi_unsupported_procedure_error")
+	expect_error(inf$compute_ci(alpha = 0.05, procedure = edi_wald()), class = "edi_unsupported_procedure_error")
 })
 
 test_that("an ordinary asymptotic-capable class does NOT trip this base default", {
@@ -39,6 +39,6 @@ test_that("an ordinary asymptotic-capable class does NOT trip this base default"
 	des$add_all_subjects_to_experiment(data.frame(x1 = rnorm(n))); des$assign_w_to_all_subjects()
 	w <- des$get_w(); des$add_all_subject_responses(rnorm(n) + 0.5 * w)
 	inf <- InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval(0)))
-	expect_true(all(is.finite(inf$compute_asymp_confidence_interval(0.05))))
+	expect_true(is.finite(inf$compute_pval(delta = 0, procedure = edi_wald())))
+	expect_true(all(is.finite(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))))
 })

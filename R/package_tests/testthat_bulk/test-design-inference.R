@@ -40,8 +40,8 @@ test_that("Simple incidence proportion difference uses pooled-variance t inferen
 
 	inf <- InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)
 	est <- inf$compute_estimate()
-	ci <- inf$compute_asymp_confidence_interval(alpha = 0.05)
-	pval <- inf$compute_asymp_two_sided_pval()
+	ci <- edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
+	pval <- edi_result_strip(inf$compute_pval(procedure = edi_wald()))
 
 	y_t <- c(1, 1, 0, 1, 0)
 	y_c <- c(0, 1, 0, 0, 0)
@@ -73,7 +73,7 @@ test_that("Simple incidence proportion difference uses pooled-variance t inferen
 	inf_cont <- InferenceAllSimpleMeanDiffPooledVar$new(des_cont, verbose = FALSE)
 	est_cont <- inf_cont$compute_estimate()
 	expect_true(is.numeric(est_cont))
-	expect_true(is.finite(inf_cont$compute_asymp_two_sided_pval()))
+	expect_true(is.finite(inf_cont$compute_pval(procedure = edi_wald())))
 })
 
 test_that("Simple mean difference pooled-variance inference matches pooled t.test", {
@@ -87,8 +87,8 @@ test_that("Simple mean difference pooled-variance inference matches pooled t.tes
 	inf <- InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)
 	tt <- stats::t.test(y[w == 1], y[w == 0], var.equal = TRUE)
 
-	expect_equal(inf$compute_asymp_two_sided_pval(), tt$p.value, tolerance = 1e-12)
-	expect_equal(as.numeric(inf$compute_asymp_confidence_interval()), as.numeric(tt$conf.int), tolerance = 1e-12)
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald())), tt$p.value, tolerance = 1e-12)
+	expect_equal(as.numeric(inf$compute_ci(procedure = edi_wald())), as.numeric(tt$conf.int), tolerance = 1e-12)
 })
 
 test_that("CMH inference is gated to blocked incidence designs", {
@@ -104,8 +104,8 @@ test_that("CMH inference is gated to blocked incidence designs", {
 
 	inf <- InferenceIncidCMH$new(des, verbose = FALSE)
 	est <- inf$compute_estimate()
-	ci <- inf$compute_asymp_confidence_interval()
-	pval <- inf$compute_asymp_two_sided_pval()
+	ci <- edi_result_strip(inf$compute_ci(procedure = edi_wald()))
+	pval <- inf$compute_pval(procedure = edi_wald())
 
 	y <- c(1, 0, 1, 0, 1, 1, 0, 0)
 	w <- c(1, 0, 1, 0, 1, 0, 1, 0)
@@ -167,7 +167,7 @@ test_that("CMH inference requires equal block sizes", {
 
 	expect_error(
 		InferenceIncidCMH$new(des, verbose = FALSE),
-		"requires equal block sizes"  # message reworded in v1.0.6-TODO-73
+		"requires equal block sizes"  # message reworded in v1.0.6-TODO-36
 	)
 })
 
@@ -327,7 +327,7 @@ test_that("CMH and Extended Robins confidence intervals use normal critical valu
 	)) {
 		est <- inf$compute_estimate()
 		se <- inf$.__enclos_env__$private$get_standard_error()
-		ci <- inf$compute_asymp_confidence_interval(alpha = 0.05)
+		ci <- edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = "auto"))
 		expect_equal(unname(ci), est + c(-1, 1) * qnorm(0.975) * se, tolerance = 1e-12)
 	}
 })
@@ -417,7 +417,7 @@ test_that("G-computation risk-ratio intervals error when log-scale bounds overfl
 	priv$cached_values$gcomp_standardized_effects_inference_ready <- TRUE
 
 	expect_error(
-		inf$compute_asymp_confidence_interval(),
+		inf$compute_ci(procedure = edi_wald()),
 		"could not compute a finite delta-method confidence interval"
 	)
 })
@@ -555,7 +555,7 @@ test_that("Inference works for ordinal partial proportional odds", {
 	inf_ppod <- InferenceOrdinalPartialProportionalOddsRegr$new(des, nonparallel = c("x"), verbose = FALSE)
 	est_ppod <- inf_ppod$compute_estimate()
 	expect_true(is.numeric(est_ppod))
-	pval_ppod <- inf_ppod$compute_asymp_two_sided_pval()
+	pval_ppod <- inf_ppod$compute_pval(procedure = edi_wald())
 	expect_true(is.numeric(pval_ppod))
 	expect_false(inherits(inf_ppod, "InferenceOrdinalPartialProportionalOddsAbstract"))
 })
@@ -576,11 +576,11 @@ test_that("Inference works for incidence KK Newcombe IVWC", {
 	est <- inf$compute_estimate()
 	expect_true(is.numeric(est))
 	
-	ci <- inf$compute_asymp_confidence_interval()
+	ci <- inf$compute_ci(procedure = edi_wald())
 	expect_true(is.numeric(ci))
 	expect_length(ci, 2)
 	
-	pval <- inf$compute_asymp_two_sided_pval()
+	pval <- inf$compute_pval(procedure = edi_wald())
 	expect_true(is.numeric(pval))
 })
 
@@ -618,14 +618,14 @@ test_that("ordinal hardening drops QR-ranked covariates only when enabled", {
 	adj_hardened <- InferenceOrdinalAdjCatLogitRegr$new(kk_des, verbose = FALSE, harden = TRUE)
 	adj_raw <- InferenceOrdinalAdjCatLogitRegr$new(kk_des, verbose = FALSE, harden = FALSE)
 	expect_true(is.finite(adj_hardened$compute_estimate()))
-	expect_true(is.finite(adj_hardened$compute_asymp_two_sided_pval()))
-	expect_true(all(is.finite(adj_hardened$compute_asymp_confidence_interval())))
+	expect_true(is.finite(adj_hardened$compute_pval(procedure = edi_wald())))
+	expect_true(all(is.finite(adj_hardened$compute_ci(procedure = edi_wald()))))
 	# The unhardened fit keeps the QR-rank-deficient columns, so its coefficients are
 	# not identified and whether its SE/p-value/CI come out finite is arbitrary. Only
 	# assert that it runs and returns well-formed scalars; hardening is what
 	# guarantees finiteness (asserted above).
-	expect_true(is.numeric(adj_raw$compute_asymp_two_sided_pval()) && length(adj_raw$compute_asymp_two_sided_pval()) == 1L)
-	expect_length(adj_raw$compute_asymp_confidence_interval(), 2L)
+	expect_true(is.numeric(adj_raw$compute_pval(procedure = edi_wald())) && length(adj_raw$compute_pval(procedure = edi_wald())) == 1L)
+	expect_length(adj_raw$compute_ci(procedure = edi_wald()), 2L)
 
 	# InferenceOrdinalKKCondAdjCatLogitRegr derives all of its information from
 	# within-stratum (matched-pair) discordance, so it needs a design that
@@ -666,11 +666,11 @@ test_that("ordinal hardening drops QR-ranked covariates only when enabled", {
 	kk_adj_hardened <- InferenceOrdinalKKCondAdjCatLogitRegr$new(bm_des, verbose = FALSE, harden = TRUE)
 	kk_adj_raw <- InferenceOrdinalKKCondAdjCatLogitRegr$new(bm_des, verbose = FALSE, harden = FALSE)
 	expect_true(is.finite(kk_adj_hardened$compute_estimate()))
-	expect_true(is.finite(kk_adj_hardened$compute_asymp_two_sided_pval()))
-	expect_true(all(is.finite(kk_adj_hardened$compute_asymp_confidence_interval())))
+	expect_true(is.finite(kk_adj_hardened$compute_pval(procedure = edi_wald())))
+	expect_true(all(is.finite(kk_adj_hardened$compute_ci(procedure = edi_wald()))))
 	expect_false(is.finite(kk_adj_raw$compute_estimate()))
-	expect_false(is.finite(kk_adj_raw$compute_asymp_two_sided_pval()))
-	expect_false(all(is.finite(kk_adj_raw$compute_asymp_confidence_interval())))
+	expect_false(is.finite(kk_adj_raw$compute_pval(procedure = edi_wald())))
+	expect_false(all(is.finite(kk_adj_raw$compute_ci(procedure = edi_wald()))))
 })
 
 test_that("bootstrap is rejected (not hung/miscomputed) for sequential count designs still on the exclusion list", {
@@ -707,7 +707,7 @@ test_that("bootstrap is rejected (not hung/miscomputed) for sequential count des
 	inf_spbr <- InferenceAllSimpleAverageDiff$new(des_spbr, verbose = FALSE)
 	expect_false(unname(inf_spbr$supports("nonparametric_bootstrap")))
 	expect_error(
-		inf_spbr$approximate_bootstrap_distribution_beta_hat_T(B = 12, show_progress = FALSE, debug = TRUE),
+		edi_test_removed_method(inf_spbr, "approximate_bootstrap_distribution_beta_hat_T")(B = 12, show_progress = FALSE, debug = TRUE),
 		"This method is not supported"
 	)
 
@@ -720,7 +720,7 @@ test_that("bootstrap is rejected (not hung/miscomputed) for sequential count des
 	inf_kk21 <- InferenceCountNegBin$new(des_kk21, verbose = FALSE)
 	expect_false(unname(inf_kk21$supports("nonparametric_bootstrap")))
 	expect_error(
-		inf_kk21$approximate_bootstrap_distribution_beta_hat_T(B = 8, show_progress = FALSE, debug = TRUE),
+		edi_test_removed_method(inf_kk21, "approximate_bootstrap_distribution_beta_hat_T")(B = 8, show_progress = FALSE, debug = TRUE),
 		"This method is not supported"
 	)
 })
@@ -755,11 +755,11 @@ test_that("bootstrap is rejected (not hung/miscomputed) for sequential proportio
 	inf_pocock <- InferencePropGCompMeanDiff$new(des_pocock, verbose = FALSE)
 	expect_false(unname(inf_pocock$supports("nonparametric_bootstrap")))
 	expect_error(
-		inf_pocock$approximate_bootstrap_distribution_beta_hat_T(B = 20, show_progress = FALSE, debug = TRUE),
+		edi_test_removed_method(inf_pocock, "approximate_bootstrap_distribution_beta_hat_T")(B = 20, show_progress = FALSE, debug = TRUE),
 		"This method is not supported"
 	)
 	expect_error(
-		inf_pocock$compute_bootstrap_confidence_interval(B = 20, show_progress = FALSE),
+		inf_pocock$compute_ci(procedure = edi_bootstrap(B = 20), control = edi_control(show_progress = FALSE)),
 		"This method is not supported"
 	)
 
@@ -775,11 +775,11 @@ test_that("bootstrap is rejected (not hung/miscomputed) for sequential proportio
 	inf_urn <- InferencePropGCompMeanDiff$new(des_urn, verbose = FALSE)
 	expect_false(unname(inf_urn$supports("nonparametric_bootstrap")))
 	expect_error(
-		inf_urn$approximate_bootstrap_distribution_beta_hat_T(B = 12, show_progress = FALSE, debug = TRUE),
+		edi_test_removed_method(inf_urn, "approximate_bootstrap_distribution_beta_hat_T")(B = 12, show_progress = FALSE, debug = TRUE),
 		"This method is not supported"
 	)
 	expect_error(
-		inf_urn$compute_bootstrap_confidence_interval(B = 12, show_progress = FALSE),
+		inf_urn$compute_ci(procedure = edi_bootstrap(B = 12), control = edi_control(show_progress = FALSE)),
 		"This method is not supported"
 	)
 })

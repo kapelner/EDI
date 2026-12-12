@@ -39,9 +39,12 @@ test_that("fractional-logit post-fit statistics match an independent R reference
 
   expect_named(
     actual,
-    c("vcov", "std_err", "z_vals", "mean1", "mean0", "md", "se_md"),
+    c("vcov", "std_err", "z_vals", "mean1", "mean0", "md", "se_md", "grad_md", "sandwich_parts"),
     ignore.order = FALSE
   )
+  # v1.1.0-TODO-294, hc_sandwich_standard_errors_all_classes.md TODO-16: the delta-method gradient and the working
+  # fit's sandwich_parts are appended after the original elements.
+  expect_equal(actual$grad_md, unname(grad_md), tolerance = 1e-12)
   expect_equal(unname(actual$vcov), unname(vcov), tolerance = 1e-12)
   expect_equal(unname(actual$std_err), unname(sqrt(diag(vcov))), tolerance = 1e-12)
   expect_equal(unname(actual$z_vals), unname(coef_hat / sqrt(diag(vcov))), tolerance = 1e-12)

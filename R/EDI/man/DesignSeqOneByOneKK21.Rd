@@ -87,6 +87,53 @@ weight-estimation regressions reliably (fewer than \code{2 * (ncol(X) + 2)}
 non-missing responses — two observations per regression parameter, at minimum
 \code{ncol(X) + 2}), \code{assign_wt()} falls back to the inherited (unweighted) KK14
 assignment rule entirely, via \code{super$assign_wt()}.
+
+\strong{Randomization draws.} The weights are fitted to the responses, so the pairs
+depend on them. Randomization tests and intervals use \code{condition_on_ws_for_rand_tests}:
+\itemize{
+  \item \code{TRUE} (default): each draw keeps the realized pairs, flipping each pair's
+    assignments with probability 1/2 and redrawing the reservoir, as in
+    \code{\link[EDI:DesignSeqOneByOneKK14]{DesignSeqOneByOneKK14}}. The test of no effect is
+    exact: with the responses fixed, the marginal weights and so the pairs do not depend on
+    the assignment. (The pairs also depend on the matching cutoff, a quantile of
+    \code{num_boot} bootstrapped distances drawn with the design's random numbers; those draws
+    do not depend on the assignment either.) A test of a nonzero shift \code{delta}, and so a confidence interval, is
+    approximate: the design matched on responses that include the treatment effect, so under
+    that null the pairs depend on the assignment. In simulation (continuous response,
+    \eqn{n = 40} and \eqn{100}, effects up to 4 SD of the response, \eqn{r = 199}, 400
+    trials per setting) the default randomization intervals covered at 0.955-0.978 for a
+    nominal 0.95.
+  \item \code{FALSE}: exact. Every draw replays the whole sequential design from subject 1,
+    showing each subject only the responses of earlier subjects, and those responses are the
+    ones implied by the null being tested and by the draw's own assignments (the observed
+    responses with \code{delta} removed, plus \code{delta} for treated subjects). Each draw
+    then uses the pairs its replay formed. Draws are regenerated for every \code{delta}
+    (draw \eqn{j} uses the same seed at every \code{delta}), so a confidence interval costs
+    one full design replay per draw for each \code{delta} the interval search evaluates, and
+    the closed-form interval shortcut of some inference classes is not used. Not available
+    for a nonzero \code{delta} under interval or left censoring. A replay assumes each
+    earlier subject's response was known when the next subject arrived. Each replay redraws
+    the bootstrapped matching cutoff, so even at \code{delta = 0} most replays form pairs
+    different from the observed ones; with the cutoff held fixed they reproduce the observed
+    pairs exactly whatever their assignments (v1.0.7-TODO-229).
+    So the score randomization statistic (\code{edi_randomization(statistic = "score")})
+    scores the observed pairs against the replayed assignments and is exact at
+    \code{delta = 0}; its \code{delta != 0} p-value and interval are refused under
+    \code{FALSE}.
+}
+Choosing between them:
+\itemize{
+  \item Coverage: both give valid intervals. In a pre-specified simulation (\eqn{n = 100},
+    effects 3 and 10, 4,000 trials each) the exact intervals covered at 0.952 and 0.950
+    (pooled 0.951, 95\% CI 0.946-0.956) and the conditional ones at 0.957 and 0.968. The
+    conditional intervals are slightly conservative and were never below nominal in any
+    setting studied.
+  \item Cost: one randomization interval (\eqn{r = 199}) took about 11-20 s exact against
+    about 0.5-1.3 s conditional.
+  \item So \code{FALSE} buys a guarantee of exactness at about 20 times the run time.
+    \code{TRUE} stays the default; use \code{FALSE} when exactness at every \code{delta}
+    matters more than speed.
+}
 }
 \examples{
 set.seed(1)
@@ -145,20 +192,8 @@ Kapelner, A., and Krieger, A. M. (2014). "Matching on-the-fly: Sequential
 }
 \if{html}{\out{<details><summary>+ inherited public methods from DesignSeqOneByOneKK14</summary>
 <ul>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-add_all_subject_matched_pair_ids'><code>DesignSeqOneByOneKK14$add_all_subject_matched_pair_ids()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-assert_blocking_design'><code>DesignSeqOneByOneKK14$assert_blocking_design()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-assert_equal_block_sizes'><code>DesignSeqOneByOneKK14$assert_equal_block_sizes()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-assert_matching_design'><code>DesignSeqOneByOneKK14$assert_matching_design()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-get_block_ids'><code>DesignSeqOneByOneKK14$get_block_ids()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-get_cmh_se_w_mat'><code>DesignSeqOneByOneKK14$get_cmh_se_w_mat()</code></a></li>
   <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-get_matching_cluster_ids'><code>DesignSeqOneByOneKK14$get_matching_cluster_ids()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-inject_cmh_se_w_mat'><code>DesignSeqOneByOneKK14$inject_cmh_se_w_mat()</code></a></li>
   <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-is_a_kk_matching_capable'><code>DesignSeqOneByOneKK14$is_a_kk_matching_capable()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-is_blocking_design'><code>DesignSeqOneByOneKK14$is_blocking_design()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-is_complete_blocking_design'><code>DesignSeqOneByOneKK14$is_complete_blocking_design()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-is_matching_design'><code>DesignSeqOneByOneKK14$is_matching_design()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-set_m'><code>DesignSeqOneByOneKK14$set_m()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-summarize_blocks'><code>DesignSeqOneByOneKK14$summarize_blocks()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from DesignSeqOneByOne</summary>
@@ -218,6 +253,25 @@ Kapelner, A., and Krieger, A. M. (2014). "Matching on-the-fly: Sequential
   <li><a href='../../EDI/html/Design.html#method-Design-unavailable_inference_classes_due_to_missing_packages'><code>Design$unavailable_inference_classes_due_to_missing_packages()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-warm_all_subject_data_cache'><code>Design$warm_all_subject_data_cache()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from DesignFixedBinaryMatch</summary>
+<ul>
+  <li><a href='../../EDI/html/DesignFixedBinaryMatch.html#method-DesignFixedBinaryMatch-is_matching_design'><code>DesignFixedBinaryMatch$is_matching_design()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from DesignFixedBlockedCluster</summary>
+<ul>
+  <li><a href='../../EDI/html/DesignFixedBlockedCluster.html#method-DesignFixedBlockedCluster-set_m'><code>DesignFixedBlockedCluster$set_m()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from DesignFixedBlocking</summary>
+<ul>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-add_all_subject_matched_pair_ids'><code>DesignFixedBlocking$add_all_subject_matched_pair_ids()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-get_block_ids'><code>DesignFixedBlocking$get_block_ids()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-is_blocking_design'><code>DesignFixedBlocking$is_blocking_design()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-is_complete_blocking_design'><code>DesignFixedBlocking$is_complete_blocking_design()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-summarize_blocks'><code>DesignFixedBlocking$summarize_blocks()</code></a></li>
+</ul>
 </details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-DesignSeqOneByOneKK21-initialize"></a>}}
@@ -246,6 +300,9 @@ Kapelner and Krieger (2021).
   missingness_method = "impute",
   design_formula = ~.,
   seed = NULL,
+  sequential_imputation = c("incremental", "full"),
+  imputation_refit_proportion = 0.25,
+  condition_on_ws_for_rand_tests = TRUE,
   ...
 )}
     \if{html}{\out{</div>}}
@@ -317,6 +374,25 @@ model each time? This is at the expense of the weights being less accurate. Defa
       \item{\code{missingness_method}}{How to handle missing values in covariates.}
       \item{\code{design_formula}}{A formula object.}
       \item{\code{seed}}{Integer seed for reproducibility.}
+      \item{\code{sequential_imputation}}{How missing covariate values are imputed as subjects arrive
+(with \code{missingness_method = "impute"}). \code{"incremental"} (default) imputes each new
+arrival with the forests of the last full imputation and refits them once \code{t} has grown
+by \code{imputation_refit_proportion}, using only subjects \code{1..t}: fast, but earlier
+subjects keep their imputed values between refits. \code{"full"} re-imputes all \code{t}
+rows at every arrival: exact but slow (about one random-forest imputation per arrival).}
+      \item{\code{imputation_refit_proportion}}{With \code{"incremental"}, refit the imputation forests once
+\code{t} has grown by this proportion since the last fit (default \code{0.25}). A number > 0.}
+      \item{\code{condition_on_ws_for_rand_tests}}{Should randomization draws (used by
+randomization tests and randomization confidence intervals) condition on the
+realized reservoir/matched-pair structure, as in KK14? If \code{TRUE} (default),
+each draw flips each matched pair and redraws the reservoir. That is exact for the
+test of no effect, but approximate when testing a nonzero effect \code{delta} (and
+so for confidence intervals): the weights, and so the pairs, were fitted to responses
+that include the treatment effect, so they depend on the assignment. If
+\code{FALSE}, each draw replays the entire sequential design on that draw's own
+responses under the null being tested, so every test and interval is exact, at the
+cost of one full design replay per draw and per \code{delta}. See the class
+documentation.}
       \item{\code{...}}{Extra arguments passed to the \code{DesignSeqOneByOneKK14} superclass.}
     }
     \if{html}{\out{</div>}}

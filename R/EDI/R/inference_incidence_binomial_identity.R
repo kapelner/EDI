@@ -18,10 +18,8 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 		#'   reused. If a formula is provided, a new design matrix is constructed from the
 		#'   design's imputed covariates.
 		#' @param verbose  		Whether to print progress messages.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "incidence")
-			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
@@ -38,6 +36,7 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 		#'   cached as nonestimable and returns \code{NA}.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			X_full = private$build_design_matrix()
@@ -46,7 +45,7 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 				required_cols = 2L,
 				fit_fun = function(X_fit, keep){
 					j_treat = match(2L, keep)
-					# v1.0.6-TODO-205: refit cold when the warm-started fit stalls.
+					# v1.0.6-TODO-146: refit cold when the warm-started fit stalls.
 					res = private$fit_identity_binomial_warm_then_cold(function(warm){
 						fast_identity_binomial_regression_weighted_cpp(
 							X = X_fit,
@@ -77,45 +76,19 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 					TRUE
 				}
 			)
-			private$cached_mod = attempt$fit
+			private$cached_mod = attempt[["fit"]]
 			j_treat = match(2L, attempt$keep)
-			if (!isTRUE(private$is_identity_binomial_fit_reasonable(attempt$fit, attempt$X, j_treat))){
+			if (!isTRUE(private$is_identity_binomial_fit_reasonable(attempt[["fit"]], attempt$X, j_treat))){
 				private$cached_mod = NULL
 				private$cache_nonestimable_estimate("binomial_identity_weighted_fit_unavailable")
 				return(NA_real_)
 			}
-			private$set_fit_warm_start(attempt$fit$b, "beta", fisher = attempt$fit$fisher_information, force_pd = TRUE)
-			private$cached_values$beta_hat_T = as.numeric(attempt$fit$b[j_treat])
-			ssq = attempt$fit$ssq_b_j %||% attempt$fit$ssq_b_2
+			private$set_fit_warm_start(attempt[["fit"]]$b, "beta", fisher = attempt[["fit"]]$fisher_information, force_pd = TRUE)
+			private$cached_values$beta_hat_T = as.numeric(attempt[["fit"]]$b[j_treat])
+			ssq = attempt[["fit"]]$ssq_b_j %||% attempt[["fit"]]$ssq_b_2
 			private$cached_values$s_beta_hat_T = if (!is.null(ssq) && is.finite(ssq) && ssq > 0) sqrt(ssq) else NA_real_
 			private$cached_values$df = NA_real_
 			private$cached_values$beta_hat_T
-		},
-		#' @description Likelihood-ratio confidence interval for \eqn{\beta_T} by test
-		#'   inversion (find the set of \code{delta} not rejected at level
-		#'   \code{alpha} by the likelihood-ratio test); see
-		#'   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}} for the shared
-		#'   inversion contract. If the underlying root-finding fails, returns
-		#'   \code{NA} bounds and records a likelihood-ratio procedure failure; the
-		#'   Wald estimate, standard error and \code{is_nonestimable()} are kept
-		#'   (unless the Wald fit itself is unusable).
-		#' @param alpha Two-sided miscoverage rate; the returned interval targets
-		#'   \code{1 - alpha} coverage.
-		compute_lik_ratio_confidence_interval = function(alpha = 0.05){
-			# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
-			# migration ladders): was `super$compute_lik_ratio_confidence_interval(...)`
-			# -- same super$-through-a-composed-class breakage as documented in
-			# inference_all_abstract_asymp_lik_std_mod_cache.R; replaced with the
-			# private impl InferenceAsympLik's own public method delegates to.
-			tryCatch(
-				private$compute_lik_ratio_confidence_interval_impl(alpha),
-				error = function(e){
-					edi_record_procedure_failure(self, private, "lik_ratio_confidence_interval_unavailable", stage = "se") # TODO-116 (2026-10-22)
-					ci = c(NA_real_, NA_real_)
-					names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
-					ci
-				}
-			)
 		}
 	),
 	private = list(
@@ -146,7 +119,7 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 			}
 			TRUE
 		},
-		# v1.0.6-TODO-205: the randomization statistic is the cached point estimate,
+		# v1.0.6-TODO-146: the randomization statistic is the cached point estimate,
 		# the same quantity the reusable worker computes per draw
 		# (compute_bootstrap_worker_estimate -> compute_estimate). This used to refit
 		# on every call with no convergence check, from the warm start the previous
@@ -158,14 +131,14 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
 			self$compute_estimate(estimate_only = estimate_only)
 		},
-		# v1.0.6-TODO-205: fit_call(TRUE) fits from the stored warm start, fit_call(FALSE)
+		# v1.0.6-TODO-146: fit_call(TRUE) fits from the stored warm start, fit_call(FALSE)
 		# from a cold start. The warm start (beta and Fisher information) comes from a
 		# fit on other data: on a randomization or bootstrap draw the treatment column or
 		# rows differ, so the warm Fisher information is the wrong curvature for the
 		# first Newton step. The constrained line search then rejects every step and
 		# the kernel returns the start unchanged with converged = FALSE (about 30% of
 		# draws on a 20-subject Bernoulli design). Refit cold when that happens.
-		# v1.0.6-TODO-209: the kernel now restarts cold itself in that case (same
+		# v1.0.6-TODO-150: the kernel now restarts cold itself in that case (same
 		# result as this retry, needs the owner's build); the retry stays for warm
 		# fits that fail later, e.g. at the iteration cap.
 		fit_identity_binomial_warm_then_cold = function(fit_call){
@@ -288,8 +261,11 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 				observed_information = function(fit){
 					edi_binomial_identity_lik_test_information(X_fit, y, as.numeric(fit$b), j_treat)
 				},
+				# DECISION-v1.1.0-TODO-311b: the expected (Fisher) information X'WX,
+				# W = 1 / (mu (1 - mu)), on an interior null fit; the Kuhn-Tucker information at a
+				# boundary fit. The score test and score CI use it by default; Wald SEs are unchanged.
 				fisher_information = function(fit){
-					edi_binomial_identity_lik_test_information(X_fit, y, as.numeric(fit$b), j_treat)
+					edi_binomial_identity_lik_test_fisher_information(X_fit, y, as.numeric(fit$b), j_treat)
 				},
 				information = function(fit){
 					edi_binomial_identity_lik_test_information(X_fit, y, as.numeric(fit$b), j_treat)
@@ -312,6 +288,22 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 				}
 			)
 		},
+		# v1.1.0-TODO-294 TODO-4: the fit behind edi_wald(se = <"classical", HC, CR>): its C++ sandwich_parts and the
+		# treatment column, for the C++ sandwich engine (edi_unified_wald_glm_sandwich_fit(), helper_robust_sandwich.R).
+		# "classical" is the class's own model-based SE. DECISION-v1.1.0-TODO-294l: at a boundary MLE (some fitted
+		# probability within 1e-6 of 0 or 1, the edi_binomial_mle_n_on_boundary() rule behind the class's boundary
+		# warning) every type is NA, as on InferenceIncidLogBinomial. DECISION-v1.1.0-TODO-294p (b): the same unadjusted
+		# exemption as the class's own Wald (edi_binomial_identity_wald_unavailable_at_boundary(), DECISION-v1.0.7-TODO-7b):
+		# an intercept + treatment fit, whose only boundary is a 0% / 100% arm, is not withheld, so every SE type follows
+		# one rule.
+		wald_glm_parts = function(){
+			private$shared(estimate_only = FALSE)
+			mod = private$cached_mod
+			unadjusted = !is.null(mod) && !is.null(mod$X) && ncol(as.matrix(mod$X)) <= 2L
+			n_on = if (is.null(mod) || unadjusted) NA_integer_ else edi_binomial_mle_n_on_boundary(mod$X, mod$b, "identity")
+			if (length(n_on) == 1L && !is.na(n_on) && n_on > 0L) return(list(na_reason = "wald_mle_on_parameter_space_boundary"))
+			edi_wald_glm_parts_from_mod(private, private$cached_mod, classical_variance = edi_wald_glm_class_variance(private))
+		},
 		generate_mod = function(estimate_only = FALSE){
 			X_full = private$build_design_matrix()
 			attempt = private$fit_with_hardened_qr_column_dropping(
@@ -321,7 +313,7 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 					j_treat = which(keep == 2L)
 					warm_start_beta = private$get_fit_warm_start_for_length("beta", ncol(X_fit))
 					warm_fisher = private$get_fit_warm_start_fisher(ncol(X_fit))
-					# v1.0.6-TODO-205: refit cold when the warm-started fit stalls (see
+					# v1.0.6-TODO-146: refit cold when the warm-started fit stalls (see
 					# fit_identity_binomial_warm_then_cold), and keep `converged` on the
 					# estimate-only fit so fit_ok rejects a stalled one: dropping it let
 					# a draw's unmoved warm start (the observed estimate) through.
@@ -356,18 +348,19 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 					is.finite(mod$ssq_b_j) && mod$ssq_b_j > 0
 				}
 			)
-			j_treat_attempt = if (!is.null(attempt$fit)) attempt$fit$j_treat else NA_integer_
-			attempt_ok = isTRUE(private$is_identity_binomial_fit_reasonable(attempt$fit, attempt$X, j_treat_attempt)) &&
-				(isTRUE(estimate_only) || (is.finite(attempt$fit$ssq_b_j) && attempt$fit$ssq_b_j > 0))
+			j_treat_attempt = if (!is.null(attempt[["fit"]])) attempt[["fit"]]$j_treat else NA_integer_
+			# Repeat both fit checks using the retained treatment index. The verdict is checked on every path.
+			attempt_ok = isTRUE(private$is_identity_binomial_fit_reasonable(attempt[["fit"]], attempt$X, j_treat_attempt)) &&
+				(isTRUE(estimate_only) || (is.finite(attempt[["fit"]]$ssq_b_j) && attempt[["fit"]]$ssq_b_j > 0))
 			if (!isTRUE(attempt_ok)){
-				attempt$fit = NULL
+				attempt["fit"] = list(NULL)
 			}
-			if (!is.null(attempt$fit)){
-				private$set_fit_warm_start(attempt$fit$b, "beta", fisher = attempt$fit$fisher_information)
+			if (!is.null(attempt[["fit"]])){
+				private$set_fit_warm_start(attempt[["fit"]]$b, "beta", fisher = attempt[["fit"]]$fisher_information)
 				private$best_X_colnames = setdiff(colnames(attempt$X), c("(Intercept)", "treatment"))
 				private$cached_values$likelihood_test_context = list(
 					X = attempt$X,
-					j_treat = attempt$fit$j_treat
+					j_treat = attempt[["fit"]]$j_treat
 				)
 				# 2026-08-24 (marginal_estimand_report.md TODO-9): stash the
 				# exact fitting design matrix and its coefficient covariance so
@@ -377,16 +370,46 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 				# mod$vcov. NOTE (see class-level @details): because this
 				# family uses the identity link with no treatment-by-covariate
 				# interaction, the g-computation marginal mean difference
-				# collapses algebraically to exactly attempt$fit$b[j_treat] --
+				# collapses algebraically to exactly attempt[["fit"]]$b[j_treat] --
 				# this stash exists for estimand-API consistency and a correct
 				# SE, not because the point estimate differs from conditional.
-				attempt$fit$X = attempt$X
-				attempt$fit$vcov = if (!is.null(attempt$fit$fisher_information)) tryCatch(solve(attempt$fit$fisher_information), error = function(e) NULL) else NULL
-				edi_warn_binomial_mle_boundary_once(self, private, attempt$X, attempt$fit$b, "identity") # TODO-128: warning only, no numeric change
+				attempt[["fit"]]$X = attempt$X
+				attempt[["fit"]]$vcov = if (!is.null(attempt[["fit"]]$fisher_information)) tryCatch(solve(attempt[["fit"]]$fisher_information), error = function(e) NULL) else NULL
+				edi_warn_binomial_mle_boundary_once(self, private, attempt$X, attempt[["fit"]]$b, "identity") # TODO-128: warning only, no numeric change
 			} else {
 				private$cached_values$likelihood_test_context = NULL
 			}
-			attempt$fit
+			attempt[["fit"]]
+		},
+		# @description Likelihood-ratio confidence interval for \eqn{\beta_T} by test
+		#   inversion (find the set of \code{delta} not rejected at level
+		#   \code{alpha} by the likelihood-ratio test); see
+		#   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}} for the shared
+		#   inversion contract. If the underlying root-finding fails, returns
+		#   \code{NA} bounds and records a likelihood-ratio procedure failure; the
+		#   Wald estimate, standard error and \code{is_nonestimable()} are kept
+		#   (unless the Wald fit itself is unusable).
+		# @param alpha Two-sided miscoverage rate; the returned interval targets
+		#   \code{1 - alpha} coverage.
+		# @return A named numeric vector of length 2, the lower and upper bounds of the
+		#   \eqn{1 - \alpha} likelihood-ratio confidence interval for the risk difference (names are the
+		#   percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}). Both bounds are \code{NA_real_} when the
+		#   root-finding fails; the failure is recorded as a likelihood-ratio procedure failure.
+		compute_lik_ratio_confidence_interval_private = function(alpha = 0.05){
+			# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
+			# migration ladders): was `super$compute_lik_ratio_confidence_interval_private(...)`
+			# -- same super$-through-a-composed-class breakage as documented in
+			# inference_all_abstract_asymp_lik_std_mod_cache.R; replaced with the
+			# private impl InferenceAsympLik's own public method delegates to.
+			tryCatch(
+				private$compute_lik_ratio_confidence_interval_impl(alpha),
+				error = function(e){
+					edi_record_procedure_failure(self, private, "lik_ratio_confidence_interval_unavailable", stage = "se") # TODO-116 (2026-10-22)
+					ci = c(NA_real_, NA_real_)
+					names(ci) = edi_ci_names(alpha)
+					ci
+				}
+			)
 		}
 	)
 )
@@ -412,16 +435,27 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 #' coefficients (see \code{private$is_identity_binomial_fit_reasonable()});
 #' this is a real practical limitation of the identity link relative to
 #' logit/probit, not a bug. When the full-data MLE is on the boundary (some
-#' fitted probability equal to 0 or 1), the object warns once
+#' fitted probability within \eqn{10^{-6}} of 0 or 1), the object warns once
 #' (\code{edi_binomial_mle_boundary_warning}) that Wald and score standard
-#' errors and intervals may be unreliable. The Wald standard error is the
+#' errors and intervals may be unreliable. With covariates in the model, the
+#' Wald p-value and confidence interval are then \code{NA}, as on
+#' \code{\link[EDI:InferenceIncidLogBinomial]{InferenceIncidLogBinomial}}, with
+#' the classed warning \code{edi_wald_mle_boundary_unavailable} pointing to the
+#' likelihood-ratio test and interval (\code{edi_asymp(test = "lik_ratio")}); the
+#' reason \code{"wald_mle_on_parameter_space_boundary"} is recorded, and the
+#' estimate and its standard error are still reported. In a five-covariate
+#' null study the adjusted Wald test rejected 13.7\% of boundary fits at n = 50
+#' (7.2\% at n = 200). Every \code{edi_wald(se = )} type is \code{NA} there too.
+#' The treatment-only model is exempt, for the class's own Wald and every
+#' \code{edi_wald(se = )} type alike: its boundary is an arm whose responses
+#' are all 0 or all 1. The Wald standard error is the
 #' inverse of the expected (Fisher) information \eqn{X^\top W X},
 #' \eqn{W = \mathrm{diag}\{1 / (\hat\mu_i (1 - \hat\mu_i))\}}, of the
 #' Fisher-scoring fit, as \code{glm()} reports for a non-canonical link; it is
 #' not the observed information, which the score test uses (a documented
 #' exception to the package's observed-information rule for Wald standard
 #' errors). The same standard error is used by every Wald interval and
-#' p-value (\code{compute_asymp_*()} and \code{compute_wald_*()}) and by
+#' p-value (\code{compute_ci()}/\code{compute_pval()} with \code{edi_wald()}) and by
 #' \code{InferenceSuite}'s \code{se} column. Validity requires the additive risk-difference
 #' model to be correctly specified over the covariate range actually observed
 #' (an identity-link fit can be well-behaved in-sample yet imply
@@ -429,7 +463,7 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 #'
 #' \strong{Estimand.} Composes
 #' \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}}
-#' (\code{set_estimand()}/\code{get_estimand()}/\code{get_supported_estimands()}).
+#' (the verbs' \code{estimand} argument, \code{attr(result, "estimand")} and \code{get_supported_estimands()}).
 #' \code{estimand = "marginal_mean_diff"} is supported for API consistency
 #' with the other GLM families, but \strong{it is algebraically identical to
 #' the default \code{estimand = "conditional"} for this class}: the
@@ -503,10 +537,25 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 #' seq_des$add_all_subject_responses(rbinom(100, 1, 0.3 + 0.2 * w + 0.1 * x1))
 #' inf = InferenceIncidBinomialIdentityRiskDiff$new(seq_des)
 #' inf$compute_estimate()   # true risk difference 0.2
-#' inf$compute_asymp_confidence_interval()
+#' inf$compute_ci()
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @eval rd_small_sample_section("InferenceIncidBinomialIdentityRiskDiff")
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged); p-values at \code{delta = 0} only, so
+#' \code{delta != 0} and transformed responses are refused.
+#' Here \eqn{r_i = (y_i - \hat\mu_i) / (\hat\mu_i (1 - \hat\mu_i))} at the
+#' constrained identity-link binomial fit of \eqn{Y} on the intercept and
+#' covariates (the class's kernel); the risk difference is \eqn{\beta_T} under
+#' both estimands. A unit whose null mean is on a bound (\eqn{y_i = 1} at 1,
+#' \eqn{y_i = 0} at 0) gets the one-sided derivative \eqn{\pm 1}; the test
+#' stays exact.
 #' @export
 InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 	classname = "InferenceIncidBinomialIdentityRiskDiff",
@@ -523,12 +572,17 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_rand_two_sided_pval",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type", "compute_estimate_with_bootstrap_weights",
-			"compute_lik_ratio_confidence_interval"
+			"compute_estimate", 
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"check_testing_type_private",
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_wald_confidence_interval_private", "compute_wald_two_sided_pval_private",
+			"get_supported_testing_types_private",
+			"compute_lik_ratio_confidence_interval_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
 			"generate_mod", "get_likelihood_test_spec",
@@ -545,12 +599,11 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		)
 	),
 	public = list(
-		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval,
 		#' @description Fits the identity-link binomial regression model by
 		#'   maximum likelihood. Under the default \code{estimand =
 		#'   "conditional"}, returns \eqn{\hat\beta_T}, the risk difference
-		#'   coefficient. Under \code{estimand = "marginal_mean_diff"} (set via
-		#'   \code{set_estimand()}), returns the g-computation marginal risk
+		#'   coefficient. Under \code{estimand = "marginal_mean_diff"} (given by
+		#'   the call's \code{estimand} argument), returns the g-computation marginal risk
 		#'   difference — see the class-level \code{@details} for why this is
 		#'   algebraically identical to the conditional estimate for this
 		#'   family. The underlying model fit is identical either way (a pure
@@ -558,85 +611,26 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		#' @param estimate_only If TRUE, skip standard-error computation and
 		#'   cache only the point estimate; used by randomization and
 		#'   bootstrap resampling paths.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
-			private$shared(estimate_only = estimate_only)
-			if (identical(self$get_estimand(), "marginal_mean_diff")) {
-				return(private$compute_marginal_estimand_estimate("marginal_mean_diff", estimate_only = estimate_only))
-			}
-			# 2026-08-24 (marginal_estimand_report.md TODO-9): re-derive the
-			# conditional beta_hat_T/s_beta_hat_T/df from the estimand-invariant
-			# private$cached_mod every call -- same fix TODO-4/5 needed for the
-			# same reason.
-			mod = private$cached_mod
-			if (!is.null(mod)) {
-				j_treat = mod$j_treat %||% 2L
-				private$cached_values$beta_hat_T = as.numeric(mod$beta_hat_T %||% mod$b[j_treat])[1L]
-				if (!estimate_only) {
-					ssq = mod$ssq_b_j
-					ssq = if (length(ssq) >= 1L) as.numeric(ssq)[1L] else NA_real_
-					private$cached_values$df = mod$df %||% Inf
-					if (is.finite(ssq) && ssq > 0) {
-						private$cached_values$s_beta_hat_T = sqrt(ssq)
-						private$clear_nonestimable_state()
-					} else {
-						private$cache_nonestimable_se("model_standard_error_unavailable")
-					}
-				}
-			}
-			private$cached_values$beta_hat_T
-		},
-		#' @description Wald confidence interval, dispatched by
-		#'   \code{testing_type} for the conditional estimand; under a
-		#'   marginal estimand \code{testing_type} is always \code{"wald"} (the
-		#'   only value \code{set_estimand()} permits there). Calls
-		#'   \code{self$compute_estimate()} first (not \code{private$shared()}
-		#'   directly) so the estimand-aware cache is always current
-		#'   regardless of call order.
-		#' @param alpha Two-sided miscoverage rate; the returned interval
-		#'   targets \code{1 - alpha} coverage.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			self$compute_estimate(estimate_only = FALSE)
-			if (private$testing_type == "wald") {
-				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
-					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
-				}
-			}
-			switch(
-				private$testing_type,
-				wald = private$compute_wald_confidence_interval_impl(alpha),
-				score = private$compute_score_confidence_interval_impl(alpha),
-				gradient = private$compute_gradient_confidence_interval_impl(alpha),
-				lik_ratio = self$compute_lik_ratio_confidence_interval(alpha),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha)
-			)
-		},
-		#' @description Wald two-sided p-value, dispatched by
-		#'   \code{testing_type} exactly as
-		#'   \code{compute_asymp_confidence_interval()}; see that method's
-		#'   description for the marginal-estimand always-Wald note.
-		#' @param delta Null treatment-effect value under the current estimand
-		#'   (both scales coincide for this family — see the class-level
-		#'   \code{@details}).
-		compute_asymp_two_sided_pval = function(delta = 0){
-			self$compute_estimate(estimate_only = FALSE)
-			if (private$testing_type == "wald") {
-				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
-					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
-				}
-			}
-			switch(
-				private$testing_type,
-				wald = private$compute_wald_two_sided_pval_impl(delta),
-				score = private$compute_score_two_sided_pval_impl(delta),
-				gradient = private$compute_gradient_two_sided_pval_impl(delta),
-				lik_ratio = private$compute_lik_ratio_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta)
-			)
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
+			compute_cached_mean_difference_estimate(self, private, estimate_only,
+				function(mod) mod$j_treat %||% 2L, function(mod) mod$ssq_b_j)
 		}
 	),
 	private = list(
+		# DECISION-v1.1.0-TODO-311b: the score test's "auto" information is the expected (Fisher)
+		# information (get_likelihood_test_spec()$fisher_information); Wald SEs are unchanged.
+		supports_fisher_information = function(){
+			TRUE
+		},
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-4): the score randomization hook read by
+		# the shared compute_score_rand_pval(). Null fit: the constrained identity-link binomial regression of y on
+		# [1 | X] (no treatment column, the class's kernel); r_i = (y_i - mu_i) / (mu_i (1 - mu_i)) (C++
+		# incidence_null_unit_scores_cpp()). A unit whose null mean sits on a bound (y = 1 at mu = 1, y = 0 at mu = 0)
+		# scores 1 / -1, the one-sided derivative. The risk difference is beta_T under both estimands.
+		rand_score_residuals = function() count_rand_score_cached(private, "incid_identity_binomial", function() incidence_rand_score_glm(private, "identity")),
 		# 2026-08-24 (marginal_estimand_report.md TODO-9): every class
 		# composing MarginalEstimand supports only "conditional" by default;
 		# overridden here for estimand-API consistency with the other GLM
@@ -649,7 +643,7 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		# Standard error of beta_hat_T under the current estimand. Calls
 		# self$compute_estimate() first so the estimand-aware cache is always
 		# current regardless of call order.
-		# v1.0.6-TODO-220 (2): this is the same SE as the Wald CI / p-value of
+		# v1.0.6-TODO-161 (2): this is the same SE as the Wald CI / p-value of
 		# compute_asymp_*() (one source of truth): the conditional SE is the
 		# inverse expected information X'WX of the IRLS fit (glm()'s convention,
 		# owner decision 2026-11-19), not the observed information of the
@@ -662,8 +656,7 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		# self$compute_estimate() first so the estimand-aware cache is always
 		# current regardless of call order.
 		get_degrees_of_freedom = function(){
-			self$compute_estimate(estimate_only = FALSE)
-			private$cached_values$df %||% Inf
+			edi_estimand_degrees_of_freedom(self, private)
 		},
 		# Model-implied mean E[Y | w, x] = X %*% beta (identity link).
 		identity_binomial_mean_from_coefs = function(beta, X){
@@ -676,10 +669,7 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		# is algebraically exact and equal to beta[2] for every subject, not
 		# just on average -- see the class-level @details.
 		identity_binomial_marginal_functional = function(beta, X){
-			X1 = X; X1[, 2L] = 1
-			X0 = X; X0[, 2L] = 0
-			mean(private$identity_binomial_mean_from_coefs(beta, X1)) -
-				mean(private$identity_binomial_mean_from_coefs(beta, X0))
+			edi_estimand_mean_difference(beta, X, private$identity_binomial_mean_from_coefs)
 		},
 		# Full-fit marginal path for compute_estimate(): reuses the single
 		# cached ML fit (private$cached_mod, populated by private$shared() via
@@ -688,36 +678,115 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		# now retains. Degrees of freedom: Inf, same convention as every other
 		# delta-method/sandwich Wald path in this package.
 		compute_marginal_estimand_estimate = function(estimand, estimate_only = FALSE){
-			mod = private$cached_mod
-			if (is.null(mod) || is.null(mod$b) || is.null(mod$X)) {
-				private$cache_nonestimable_estimate("identity_binomial_marginal_fit_unavailable")
-				return(NA_real_)
+			cache_delta_method_marginal_estimate(private, private$cached_mod,
+				private$identity_binomial_marginal_functional, estimate_only, reason_prefix = "identity_binomial")
+		},
+		compute_rand_two_sided_pval_private = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private,
+		# @description Wald confidence interval (NA, with the classed warning
+		#   \code{edi_wald_mle_boundary_unavailable}, at a covariate-adjusted boundary MLE;
+		#   DECISION-v1.0.7-TODO-7b), dispatched by
+		#   \code{testing_type} for the conditional estimand; under a
+		#   marginal estimand \code{testing_type} is always \code{"wald"} (the
+		#   only value \code{set_estimand()} permits there). Calls
+		#   \code{self$compute_estimate()} first (not \code{private$shared()}
+		#   directly) so the estimand-aware cache is always current
+		#   regardless of call order.
+		# @param alpha Two-sided miscoverage rate; the returned interval
+		#   targets \code{1 - alpha} coverage.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			# DECISION-v1.0.7-TODO-7b: NA at an adjusted boundary MLE (edi_binomial_identity_wald_unavailable_at_boundary())
+			if (identical(edi_call_testing_type(private), "wald") && edi_binomial_identity_wald_unavailable_at_boundary(self, private)) {
+				return(stats::setNames(c(NA_real_, NA_real_), edi_ci_names(alpha)))
 			}
-			functional = function(theta) private$identity_binomial_marginal_functional(theta, mod$X)
-			point = tryCatch(functional(mod$b), error = function(e) NA_real_)
-			if (!is.finite(point)) {
-				private$cache_nonestimable_estimate("identity_binomial_marginal_point_unavailable")
-				return(NA_real_)
+			compute_mean_difference_estimand_ci(self, private, alpha,
+				lik_ratio = private$compute_lik_ratio_confidence_interval_private(alpha))
+		},
+		# @description Wald confidence interval for \eqn{\beta_T} (the \code{edi_wald()} verb path); \code{NA}
+		#   bounds (with the \code{edi_wald_mle_boundary_unavailable} warning) at a covariate-adjusted boundary
+		#   MLE (DECISION-v1.0.7-TODO-7b). Use the likelihood-ratio interval there.
+		# @param alpha Two-sided miscoverage rate; the returned interval targets
+		#   \code{1 - alpha} coverage.
+		# @template return-asymp-confidence-interval
+		compute_wald_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
 			}
-			private$cached_values$beta_hat_T = point
-			if (estimate_only) return(point)
-			if (is.null(mod$vcov)) {
-				private$cache_nonestimable_se("identity_binomial_marginal_vcov_unavailable")
-				return(point)
-			}
-			dm = marginal_estimand_delta_se(mod$b, mod$vcov, functional)
-			private$cached_values$df = Inf
-			if (is.finite(dm$se) && dm$se >= 0) {
-				private$cached_values$s_beta_hat_T = dm$se
-				private$clear_nonestimable_state()
-			} else {
-				private$cache_nonestimable_se("identity_binomial_marginal_se_unavailable")
-			}
-			point
+			if (edi_binomial_identity_wald_unavailable_at_boundary(self, private)) return(stats::setNames(c(NA_real_, NA_real_), edi_ci_names(alpha)))
+			private$compute_wald_confidence_interval_impl(alpha)
+		},
+		# @description Wald two-sided p-value for \eqn{H_0: \beta_T = \delta}; \code{NA} (with the
+		#   \code{edi_wald_mle_boundary_unavailable} warning) at a covariate-adjusted boundary MLE.
+		# @param delta Null value of the risk difference. Default 0.
+		# @template return-asymp-two-sided-pval
+		compute_wald_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
+			if (edi_binomial_identity_wald_unavailable_at_boundary(self, private)) return(NA_real_)
+			private$compute_wald_two_sided_pval_impl(delta)
+		},
+		# @description Wald two-sided p-value, dispatched by
+		#   \code{testing_type} exactly as
+		#   \code{compute_asymp_confidence_interval()}; see that method's
+		#   description for the marginal-estimand always-Wald note.
+		# @param delta Null treatment-effect value under the current estimand
+		#   (both scales coincide for this family — see the class-level
+		#   \code{@details}).
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (identical(edi_call_testing_type(private), "wald") && edi_binomial_identity_wald_unavailable_at_boundary(self, private)) return(NA_real_)
+			compute_mean_difference_estimand_pval(self, private, delta)
 		}
 	)
 )
 
+
+# DECISION-v1.0.7-TODO-7b (covered by DECISION-v1.1.0-TODO-294l; hc_sandwich_standard_errors_all_classes.md TODO-26):
+# InferenceIncidBinomialIdentityRiskDiff's own Wald p-value and interval (se = "class_default", either estimand)
+# are NA when the covariate-adjusted full-data MLE is on the boundary of the parameter space: some fitted
+# probability within 1e-8 + 1e-6 of 0 or 1, edi_binomial_mle_n_on_boundary(), the rule of the class's boundary
+# warning, of its edi_wald(se = <"classical", HC, CR>) NA (wald_glm_parts()) and of InferenceIncidLogBinomial's
+# Wald NA (edi_log_binomial_wald_unavailable_at_boundary(), whose recording and warning this mirrors). Adjusted
+# Wald rejected 13.7% of boundary fits at n = 50 in a five-covariate null study (v1.0.7-TODO-7 part (c)). The
+# unadjusted (intercept + treatment) fit is exempt: its boundary is an exact-zero / exact-one arm, a rule set
+# separately. Returns TRUE when the Wald result must be NA, after recording procedure_failure_reason[["wald"]]
+# (the estimate, SE and is_nonestimable() are unchanged; score / LR / gradient and resampling are not affected)
+# and warning once per call (class edi_wald_mle_boundary_unavailable); silent inside a resampling worker.
+edi_binomial_identity_wald_unavailable_at_boundary = function(self, private) {
+	self$compute_estimate(estimate_only = FALSE)
+	mod = private$cached_mod
+	if (is.null(mod) || is.null(mod$X) || ncol(as.matrix(mod$X)) <= 2L) return(FALSE)
+	n_on = edi_binomial_mle_n_on_boundary(mod$X, mod$b, "identity")
+	if (length(n_on) != 1L || is.na(n_on) || n_on <= 0L) return(FALSE)
+	if (!is.finite(private$cached_values$beta_hat_T %||% NA_real_)) return(FALSE)
+	reason = paste0("the maximum-likelihood estimate is on the boundary of the parameter space (", n_on,
+		" subject(s) at fitted probability 0 or 1), where the Wald standard error assumes an interior maximum ",
+		"(adjusted Wald size 13.7% at n = 50 on boundary fits); ",
+		"use the likelihood-ratio test / interval (testing_type = \"lik_ratio\")")
+	private$cache_procedure_failure("wald", "wald_mle_on_parameter_space_boundary")
+	private$cached_values$wald_unavailable_reason = reason
+	if (!is.null(private$active_resampling_operation)) return(TRUE)
+	if (!edi_na_warning_first_in_call(self, "edi_wald_mle_boundary_unavailable")) return(TRUE)
+	warning(structure(
+		class = c("edi_wald_mle_boundary_unavailable", "warning", "condition"),
+		list(
+			message = paste0(
+				class(self)[1L], ": the Wald p-value and confidence interval are NA because ", reason, ". ",
+				"Use compute_ci() / compute_pval() with procedure = edi_asymp(test = \"lik_ratio\"), ",
+				"or a bootstrap interval (procedure = edi_bootstrap()). ",
+				"Suppress with suppressWarnings(expr, classes = \"edi_wald_mle_boundary_unavailable\")."
+			),
+			call = NULL,
+			testing_type = "wald",
+			substitute = "lik_ratio",
+			reason = reason,
+			n_on_boundary = as.integer(n_on)
+		)
+	))
+	TRUE
+}
 
 # TODO-181 (c) revised 2026-11-08 (owner): score and information for the
 # score / gradient tests of InferenceIncidBinomialIdentityRiskDiff at a
@@ -781,6 +850,19 @@ edi_binomial_identity_lik_test_information = function(X, y, b, j){
 	if (is.null(kkt) || (!isTRUE(kkt$boundary) && is.null(kkt$reason) && all(is.finite(info)))) return(info)
 	if (!is.null(kkt$reason)) return(matrix(NA_real_, length(b), length(b)))
 	kkt$info
+}
+
+# DECISION-v1.1.0-TODO-311b: the score test's expected (Fisher) information: the closed form
+# X' diag(1 / (mu (1 - mu))) X from C++ on an interior null fit, the Kuhn-Tucker information of
+# edi_binomial_identity_lik_test_information() at a boundary fit (or when the closed form is not
+# finite); see edi_log_binomial_lik_test_fisher_information().
+edi_binomial_identity_lik_test_fisher_information = function(X, y, b, j){
+	kkt = edi_binomial_identity_kkt_terms(X, y, b, j)
+	if (is.null(kkt) || (!isTRUE(kkt$boundary) && is.null(kkt$reason))) {
+		info = get_identity_binomial_regression_expected_information_cpp(X, b)
+		if (all(is.finite(info))) return(info)
+	}
+	edi_binomial_identity_lik_test_information(X, y, b, j)
 }
 
 # A start for the identity-link fit with beta_T = delta that keeps every fitted

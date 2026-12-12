@@ -77,9 +77,6 @@ InferenceIncidNewcombeRiskDiff = define_inference_class(
 		"Wald"
 	),
 	public = list(
-		#' @description Uses the shared randomization two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize a Newcombe risk-difference inference object for a
 		#'   completed design with an uncensored incidence response.
 		#' @param des_obj A completed \code{DesignSeqOneByOne} object with an incidence response.
@@ -88,10 +85,8 @@ InferenceIncidNewcombeRiskDiff = define_inference_class(
 		#'   unadjusted and its estimate, confidence interval and p-value use only the
 		#'   treatment assignments and responses.
 		#' @param verbose Whether to print progress messages.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "incidence")
-			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
@@ -101,7 +96,10 @@ InferenceIncidNewcombeRiskDiff = define_inference_class(
 		#'   \eqn{\hat p_T - \hat p_C} (see class documentation for the full
 		#'   Newcombe interval method).
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -117,6 +115,7 @@ InferenceIncidNewcombeRiskDiff = define_inference_class(
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only Present for interface parity; this method never
 		#'   computes variance components regardless of its value.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
 			i_t = private$w == 1
@@ -141,74 +140,6 @@ InferenceIncidNewcombeRiskDiff = define_inference_class(
 			private$cached_values$s_beta_hat_T = NA_real_
 			private$cached_values$df = NA_real_
 			private$cached_values$beta_hat_T
-		},
-		#' @description Computes a \eqn{1-\alpha} Newcombe hybrid Wilson-score
-		#'   confidence interval for the risk difference (see class documentation
-		#'   for the full formula), via \code{newcombe_independent_ci_cpp}.
-		#' @param alpha The significance level.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_warn_cluster_independence_once(self, private, "wald")
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared()
-			counts = private$cached_values$counts
-			if (is.null(counts)) return(c(NA_real_, NA_real_))
-			
-			ci = newcombe_independent_ci_cpp(counts$x_t, counts$n_t, counts$x_c, counts$n_c, alpha)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
-			ci
-		},
-		#' @description Computes a two-sided p-value testing \eqn{H_0: p_T - p_C =
-		#'   \code{delta}} by numerically finding (\code{stats::uniroot}) the
-		#'   significance level \eqn{\alpha} at which \code{delta} falls exactly on
-		#'   the boundary of the Newcombe confidence interval (see class
-		#'   documentation) — there is no closed-form p-value for this method.
-		#'   The search is carried out on \eqn{\log(\alpha)} so that very small
-		#'   p-values are resolved accurately. If the null is already outside the
-		#'   interval at the numerical \eqn{\alpha} floor, that floor is returned;
-		#'   if it remains inside as \eqn{\alpha} approaches one, the p-value is
-		#'   \eqn{1}.
-		#' @param delta The null risk difference.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_warn_cluster_independence_once(self, private, "wald")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			counts = private$cached_values$counts
-			if (is.null(counts) || counts$n_t == 0 || counts$n_c == 0) return(NA_real_)
-			
-			# Invert the Newcombe CI on the log-alpha scale.  A linear-alpha
-			# uniroot search both fails to bracket very strong effects and has an
-			# absolute tolerance that is much too coarse for small p-values.
-			p_fn = function(a) {
-				# The native Wilson helper forms 1 - alpha / 2, which rounds to one
-				# for the log-scale tail values needed here. This R implementation
-				# instead asks qnorm for its upper tail directly and remains finite.
-				ci = newcombe_independent_ci_stable_r(counts$x_t, counts$n_t, counts$x_c, counts$n_c, a)
-				if (delta < private$cached_values$beta_hat_T) ci[1] - delta else ci[2] - delta
-			}
-			alpha_floor = 1e-300
-			alpha_ceiling = 1 - .Machine$double.eps
-			at_floor = p_fn(alpha_floor)
-			at_ceiling = p_fn(alpha_ceiling)
-			is_lower_boundary = delta < private$cached_values$beta_hat_T
-			outside_at_floor = if (is_lower_boundary) at_floor >= 0 else at_floor <= 0
-			inside_at_ceiling = if (is_lower_boundary) at_ceiling <= 0 else at_ceiling >= 0
-			if (!is.finite(at_floor) || !is.finite(at_ceiling)) return(NA_real_)
-			if (outside_at_floor) return(alpha_floor)
-			if (inside_at_ceiling) return(1.0)
-
-			res = tryCatch(
-				stats::uniroot(
-					function(log_alpha) p_fn(exp(log_alpha)),
-					interval = log(c(alpha_floor, alpha_ceiling)), tol = 1e-12
-				)$root,
-				error = function(e) NA_real_
-			)
-			if (!is.finite(res)) return(NA_real_)
-			exp(res)
 		}
 	),
 	private = list(
@@ -246,15 +177,98 @@ InferenceIncidNewcombeRiskDiff = define_inference_class(
 		},
 		get_supported_testing_types_impl = function(){
 			character(0)
+		},
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# @description Computes a \eqn{1-\alpha} Newcombe hybrid Wilson-score
+		#   confidence interval for the risk difference (see class documentation
+		#   for the full formula), via \code{newcombe_independent_ci_cpp}.
+		# @param alpha The significance level.
+		# @return A named numeric vector of length 2, the lower and upper bounds of the
+		#   \eqn{1 - \alpha} Newcombe hybrid Wilson-score interval for the risk difference (names are
+		#   the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}); both bounds are
+		#   \code{NA_real_}, with the same names, when the event counts are unavailable.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_warn_cluster_independence_once(self, private, "wald")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			private$shared()
+			counts = private$cached_values$counts
+			if (is.null(counts)) return(edi_na_ci(alpha))
+
+			ci = newcombe_independent_ci_cpp(counts$x_t, counts$n_t, counts$x_c, counts$n_c, alpha)
+			names(ci) = edi_ci_names(alpha)
+			ci
+		},
+		# @description Computes a two-sided p-value testing \eqn{H_0: p_T - p_C =
+		#   \code{delta}} by numerically finding (\code{stats::uniroot}) the
+		#   significance level \eqn{\alpha} at which \code{delta} falls exactly on
+		#   the boundary of the Newcombe confidence interval (see class
+		#   documentation) — there is no closed-form p-value for this method.
+		#   The search is carried out on \eqn{\log(\alpha)} so that very small
+		#   p-values are resolved accurately. If the null is already outside the
+		#   interval at the numerical \eqn{\alpha} floor, that floor is returned;
+		#   if it remains inside as \eqn{\alpha} approaches one, the p-value is
+		#   \eqn{1}.
+		# @param delta The null risk difference.
+		# @return A numeric scalar two-sided p-value in \eqn{[10^{-300}, 1]} for the null that the
+		#   risk difference equals \code{delta}, found by inverting the Newcombe interval (a very
+		#   strong effect returns the floor \eqn{10^{-300}}), or \code{NA_real_} when an arm is
+		#   empty or the inversion fails.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			edi_warn_cluster_independence_once(self, private, "wald")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			private$shared()
+			counts = private$cached_values$counts
+			if (is.null(counts) || counts$n_t == 0 || counts$n_c == 0) return(NA_real_)
+
+			# Invert the Newcombe CI on the log-alpha scale.  A linear-alpha
+			# uniroot search both fails to bracket very strong effects and has an
+			# absolute tolerance that is much too coarse for small p-values.
+			p_fn = function(a) {
+				# The native Wilson helper forms 1 - alpha / 2, which rounds to one
+				# for the log-scale tail values needed here. This R implementation
+				# instead asks qnorm for its upper tail directly and remains finite.
+				ci = newcombe_independent_ci_stable_r(counts$x_t, counts$n_t, counts$x_c, counts$n_c, a)
+				if (delta < private$cached_values$beta_hat_T) ci[1] - delta else ci[2] - delta
+			}
+			alpha_floor = 1e-300
+			alpha_ceiling = 1 - .Machine$double.eps
+			at_floor = p_fn(alpha_floor)
+			at_ceiling = p_fn(alpha_ceiling)
+			is_lower_boundary = delta < private$cached_values$beta_hat_T
+			outside_at_floor = if (is_lower_boundary) at_floor > 0 else at_floor < 0
+			inside_at_ceiling = if (is_lower_boundary) at_ceiling <= 0 else at_ceiling >= 0
+			if (!is.finite(at_floor) || !is.finite(at_ceiling)) return(NA_real_)
+			if (outside_at_floor) return(alpha_floor)
+			if (inside_at_ceiling) return(1.0)
+
+			res = tryCatch(
+				stats::uniroot(
+					function(log_alpha) p_fn(exp(log_alpha)),
+					interval = log(c(alpha_floor, alpha_ceiling)), tol = 1e-12
+				)$root,
+				error = function(e) NA_real_
+			)
+			if (!is.finite(res)) return(NA_real_)
+			exp(res)
 		}
 	),
 	overrides = list(
 		public = c(
-			"compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"compute_rand_two_sided_pval"
+			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_rand_two_sided_pval_private",
 			"get_supported_testing_types_impl",
 			"compute_treatment_estimate_during_randomization_inference",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",

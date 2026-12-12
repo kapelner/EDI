@@ -29,32 +29,16 @@ test_that("resampling draw contracts and distribution caches are operation scope
 	expect_null(EDI:::resampling_distribution_cache_get(cache, "subsampling", "a"))
 })
 
-test_that("likelihood testing and information aliases normalize canonically", {
-	inf = InferenceContinOLS$new(make_abstract_contract_design())
-	p = inf$.__enclos_env__$private
-	expect_identical(p$normalize_testing_type("LR"), "lik_ratio")
-	expect_identical(p$normalize_testing_type("likelihood_ratio"), "lik_ratio")
-	expect_identical(p$normalize_testing_type("BARTLETT_APPROX"), "lik_ratio_bartlett_approx")
-	expect_identical(p$normalize_testing_type(c("score", "wald")), "score")
-	expect_error(p$normalize_testing_type("permutation"), "testing_type must be one of")
-	expect_identical(p$normalize_information_preference("obs"), "observed")
-	expect_identical(p$normalize_information_preference("FISHER"), "fisher")
-	expect_error(p$normalize_information_preference("sandwich"), "information_preference")
-
-	expect_identical(inf$set_testing_type("lr"), inf)
-	expect_identical(inf$get_testing_type(), "lik_ratio")
-	expect_identical(inf$set_information_preference("obs"), inf)
-	expect_identical(inf$get_information_preference(), "observed")
-})
-
 test_that("asymptotic, exact, and randomization abstract ladders expose stable APIs", {
-	expect_true(all(c("compute_asymp_confidence_interval", "compute_asymp_two_sided_pval") %in%
-		names(EDI:::InferenceAsymp$public_methods)))
-	expect_true(all(c("set_testing_type", "set_information_preference", "compute_score_two_sided_pval") %in%
-		names(EDI:::InferenceAsympLik$public_methods)))
-	expect_true("compute_exact_two_sided_pval_for_treatment_effect" %in% names(EDI:::exact_test_public))
-	expect_true("compute_rand_two_sided_pval" %in% names(EDI:::InferenceRand$public_methods))
-	expect_true("compute_rand_confidence_interval" %in% names(EDI:::InferenceRandCI$public_methods))
+	# v1.1.0-TODO-299 Phase 4: the procedure implementations are private (`<name>_private`); the public API is the verbs
+	expect_true(all(c("compute_asymp_confidence_interval_private", "compute_asymp_two_sided_pval_private") %in%
+		names(EDI:::InferenceAsymp$private_methods)))
+	expect_true(all(c("check_testing_type_private", "check_information_preference_private", "compute_score_two_sided_pval_private") %in%
+		names(EDI:::InferenceAsympLik$private_methods)))
+	expect_true("compute_exact_two_sided_pval_for_treatment_effect_private" %in% names(EDI:::exact_test_private))
+	expect_true("compute_rand_two_sided_pval_private" %in% names(EDI:::InferenceRand$private_methods))
+	expect_true("compute_rand_confidence_interval_private" %in% names(EDI:::InferenceRandCI$private_methods))
+	expect_true(all(c("compute_ci", "compute_pval", "compute_se", "get_supported_values") %in% names(EDI:::Inference$public_methods)))
 })
 
 test_that("component constructors validate names, dependencies, and overrides", {
@@ -85,8 +69,8 @@ test_that("custom inference extensions cache valid fits and reject malformed cal
 		}), private = list(cached_mod = NULL))
 	inf = ProbeCustomAsymp$new(des)
 	expect_equal(inf$compute_estimate(), 0.75)
-	expect_equal(as.numeric(inf$compute_asymp_confidence_interval()), 0.75 + qt(c(0.025, 0.975), 12) * 0.25)
-	pval = inf$compute_asymp_two_sided_pval(0)
+	expect_equal(as.numeric(inf$compute_ci(procedure = edi_wald())), 0.75 + qt(c(0.025, 0.975), 12) * 0.25)
+	pval = inf$compute_pval(delta = 0, procedure = edi_wald())
 	expect_true(is.finite(pval) && pval >= 0 && pval <= 1)
 
 	BadCustomAsymp = R6::R6Class("BadCustomAsymp", inherit = EDI:::InferenceCustomAsymp,

@@ -32,7 +32,7 @@ test_that("fallback = 'error' raises the raw bracket-search-failed error instead
 	}
 
 	expect_error(
-		f$inf$compute_rand_confidence_interval(r = 21L, show_progress = FALSE, ci_search_control = list(fallback = "error")),
+		f$inf$compute_ci(procedure = edi_randomization(r = 21L, on_search_failure = "error"), control = edi_control(show_progress = FALSE)),
 		"Randomization CI search failed to bracket the target p-value within the configured search radius.",
 		fixed = TRUE
 	)
@@ -45,6 +45,6 @@ test_that("the default fallback mode ('na') does not raise, for contrast against
 		list(l = NA_real_, u = NA_real_, est = 0.3, fallback_ci = NULL)
 	}
 
-	ci <- f$inf$compute_rand_confidence_interval(r = 21L, show_progress = FALSE, ci_search_control = list(fallback = "na"))
+	ci <- f$inf$compute_ci(procedure = edi_randomization(r = 21L, on_search_failure = "na"), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.na(ci)))
 })

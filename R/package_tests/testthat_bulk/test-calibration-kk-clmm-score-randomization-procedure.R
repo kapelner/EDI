@@ -45,11 +45,16 @@ task = function(cls, method, formula = ~ 1) {
 test_that("rand_score is declared for exactly the four KK CLMM classes, on rand, with type = \"score\"", {
 	e = ft$CAL_EXTRA_PVAL_PROCEDURES$rand_score
 	expect_identical(e$base, "rand")
-	expect_identical(e$method, "compute_rand_two_sided_pval")
-	expect_identical(e$args, list(type = "score"))
+	# v1.1.0-TODO-299: the removed compute_rand_two_sided_pval(type = "score") is the procedure
+	# edi_randomization(statistic = "score") passed to compute_pval()
+	spec = e$procedure()
+	expect_s3_class(spec, "edi_spec_randomization")
+	expect_identical(spec$family, "randomization")
+	expect_identical(spec$args$statistic, "score")
 	expect_setequal(e$classes, CLMM_CLASSES)
-	# No r and no permutations are passed: the method's default r (the same as `rand`'s) and the design's cached draws.
-	expect_false(any(c("r", "permutations") %in% names(e$args)))
+	# No r and no permutations are set: the default r (the same as `rand`'s) and the design's cached draws.
+	expect_identical(spec$args$r, "auto")
+	expect_null(spec$args$permutations)
 })
 
 test_that("an extra task is added right after its base task, only for its classes, only when requested and supported", {
@@ -91,15 +96,20 @@ test_that("the capability check walks the class's R6 ancestry for the private me
 })
 
 test_that("cal_extra_pval() calls the method with type = \"score\" and no progress bar, and reports errors like the suite", {
+	# v1.1.0-TODO-299: cal_extra_pval() calls the verb compute_pval(procedure = edi_randomization(statistic = "score"),
+	# control = edi_control(show_progress = FALSE)) where it called compute_rand_two_sided_pval(type = "score").
 	seen = NULL
-	ok = list(compute_rand_two_sided_pval = function(r = 501, type = NULL, show_progress = TRUE) { seen <<- list(r = r, type = type, sp = show_progress); 0.25 })
+	ok = list(compute_pval = function(procedure, control) { seen <<- list(statistic = procedure$args$statistic, r = procedure$args$r, sp = control$show_progress); 0.25 })
 	expect_identical(ft$cal_extra_pval(ok, "rand_score"), list(pval = 0.25, method = "rand_score"))
-	expect_identical(seen, list(r = 501, type = "score", sp = FALSE))
-	bad = list(compute_rand_two_sided_pval = function(type = NULL) stop("no null fit"))
+	expect_identical(seen, list(statistic = "score", r = "auto", sp = FALSE))
+	bad = list(compute_pval = function(procedure, control) stop("no null fit"))
 	expect_identical(ft$cal_extra_pval(bad, "rand_score"), list(pval = NA_real_, method = "rand_score", error = "no null fit"))
-	na = list(compute_rand_two_sided_pval = function(type = NULL) NA_real_)
+	na = list(compute_pval = function(procedure, control) NA_real_)
 	expect_identical(ft$cal_extra_pval(na, "rand_score")$error, "returned a non-finite p-value")
-	expect_identical(ft$cal_extra_pval(list(), "rand_score"), list(pval = NA_real_, method = NA_character_))
+	# an object without the verb: no p-value, the error recorded
+	none = ft$cal_extra_pval(list(), "rand_score")
+	expect_identical(none[c("pval", "method")], list(pval = NA_real_, method = "rand_score"))
+	expect_true(nzchar(none$error))
 })
 
 test_that("the registry resolves rand_score as a variant of rand in regime and convergence expectation", {
@@ -141,7 +151,7 @@ test_that("roster and runner: rand_score is a size test without a CI, for the KK
 	r = st$cal_roster_enumerate("ordinal", "DesignSeqOneByOneKK14", 50L)
 	des = st$cal_study_throwaway_design("ordinal", "DesignSeqOneByOneKK14", 50L)
 	for (k in seq_len(nrow(r))) {
-		tk = get("cal_task_list", envir = globalenv())(des, r$inf_class[[k]], st$CAL_STUDY_TIER1_METHODS)
+		tk = st$cal_study_task_list(des, r$inf_class[[k]], st$CAL_STUDY_TIER1_METHODS)   # the runner's (v1.0.7-TODO-219)
 		m = vapply(tk, `[[`, "", "method")
 		n_rs = sum(m == "rand_score")
 		if (r$inf_class[[k]] %in% CLMM_CLASSES && score_ok) expect_identical(n_rs, sum(m == "rand"), info = r$inf_class[[k]])
@@ -178,5 +188,5 @@ test_that("a real replicate runs rand_score with rand's draws and writes a p-val
 	cache = des$.__enclos_env__$private$permutations_cache
 	expect_identical(length(cache), 1L)
 	inf = EDI::InferenceOrdinalKKCLMM$new(des, model_formula = ~ 1)   # the row's formula (CAL_FORMULAS above)
-	expect_equal(inf$compute_rand_two_sided_pval(type = "score", show_progress = FALSE), rs$pval)
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_randomization(statistic = "score"), control = edi_control(show_progress = FALSE))), rs$pval)
 })

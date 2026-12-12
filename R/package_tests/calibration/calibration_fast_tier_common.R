@@ -100,9 +100,37 @@ cal_gen_y <- function(response_type, X, w, effect = 0, dgp = "default", base_eta
 # only treatment effect) mixed with the class's own count family (Poisson, or
 # NB with size 2). Hurdle classes are not listed: their zero part is a plain
 # binary model of P(y = 0), which Poisson data identify.
+#
+# InferenceOrdinalCauchitRegr gets latent-CAUCHY ordinal data ("ordinal_cauchit":
+# the default ordinal model with rcauchy() in place of rlogis(), same eta, effect
+# and cut points -1, 0, 1). On the default latent-logistic data the cauchit link
+# is misspecified, and with covariates (`~ .`) its model-based variance is then
+# too small even under the sharp null (Rosenblum and van der Laan 2009): all four
+# likelihood tests rejected 0.066-0.076 at n = 1000, 0.048-0.051 on Cauchy data
+# (owner ruling DECISION-v1.0.7-TODO-169, 2026-11-27, option (a)). The ruling
+# was extended to InferenceOrdinalKKCLMMCauchit the same day (owner): the KK
+# classes get the same response model as every other class (no pair or random
+# effect is generated; the pairs come from the matched design and the CLMM's
+# pair intercept is a model term), so the same dgp fits it.
+#
+# InferenceIncidLogBinomial gets LOG-LINK incidence data ("incidence_log":
+# P(y = 1) = exp(-1.2 + 0.2 eta), see CAL_INCID_LOG_*). On the default logistic
+# data the log-link `~ .` MLE sits on the exp(X b) <= 1 boundary in ~99% of
+# n = 1000 fits, a non-regular estimator: score / LR / gradient rejected
+# 0.318 / 0.215 / 0.192 at FixedBernoulli n = 1000 (owner ruling
+# DECISION-v1.0.7-TODO-23, 2026-11-27, same fix as v1.0.7-TODO-169). Not mapped:
+# InferenceIncidModifiedPoisson / KKModifiedPoisson (log-linear Poisson working
+# model with sandwich SEs: no exp(X b) <= 1 constraint, built for binary data
+# from another link, and no calibration flag), the G-computation risk-ratio
+# classes (their outcome model is logistic, i.e. the default data's own), and
+# InferenceIncidBinomialIdentityRiskDiff (identity link: would need its own
+# identity-link dgp, outside this ruling).
 CAL_DGP_BY_CLASS <- c(
 	InferenceCountZeroInflatedPoisson = "count_zip",
-	InferenceCountZeroInflatedNegBin = "count_zinb"
+	InferenceCountZeroInflatedNegBin = "count_zinb",
+	InferenceOrdinalCauchitRegr = "ordinal_cauchit",
+	InferenceOrdinalKKCLMMCauchit = "ordinal_cauchit",
+	InferenceIncidLogBinomial = "incidence_log"
 )
 
 # Large-effect (sign-check) multiplier per dgp. CAL_SIGN_EFFECT is sized for the
@@ -114,10 +142,41 @@ CAL_DGP_BY_CLASS <- c(
 # applies to prob_T via n. Without it the ZIP ~. replicate at prob_T = 0.2
 # missed (CI [-0.01, 0.38]) on a fixed seed although ZIP is unbiased there
 # (2026-11-06). Null replicates (effect = 0) are unaffected.
-CAL_DGP_SIGN_EFFECT_SCALE <- c(count_zip = 1.25, count_zinb = 1.25)
+# ordinal_cauchit needs no scale: the study's ordinal effects (sized for
+# InferenceOrdinalPropOddsRegr on latent-logistic data, SD x sqrt(n) = 3.783)
+# give the cauchit class a little more signal on Cauchy data (its own
+# SD x sqrt(n) = 3.53 at n = 1000, 300 null reps, 2026-11-27), so its power cells
+# sit near 22 / 55 / 85% instead of 20 / 50 / 80%.
+# incidence_log has two scales. The published study's power effects
+# (CAL_DGP_STUDY_EFFECT_SCALE, used when cal_dgp_effect(study = TRUE)) are
+# rescaled by 3.114 = 2.705 / (0.2 x 4.343): the study's
+# incidence effects are sized for InferenceIncidLogRegr (SD x sqrt(n) = 4.343 on
+# the logit scale, slope 1), while under incidence_log the log risk ratio moves
+# CAL_INCID_LOG_SLOPE = 0.2 per unit effect and InferenceIncidLogBinomial's `~ .`
+# null SD x sqrt(n) is 2.705 (n = 1000, 300 reps, 2026-11-27). With the scale its
+# power cells sit near 20 / 50 / 80% again (log risk ratio 0.21 / 0.38 / 0.54 at
+# n = 200). The sign check's large effect uses 2.3 instead (log risk ratio
+# 0.2 x 1.5 x 2.3 = 0.69, RR 2): with 3.114 (RR 2.5) the fast tier's treated
+# probabilities reach the cap, and the log-binomial gradient test inverted at the
+# upper CI endpoint (RR 4.3) sat on the boundary (pre-push endpoint check p 0.001
+# instead of 0.05, 2026-11-27).
+CAL_DGP_SIGN_EFFECT_SCALE <- c(count_zip = 1.25, count_zinb = 1.25, incidence_log = 2.3)
+CAL_DGP_STUDY_EFFECT_SCALE <- c(incidence_log = 3.114)
 
-cal_dgp_effect <- function(effect, dgp) {
-	s <- unname(CAL_DGP_SIGN_EFFECT_SCALE[dgp])
+# incidence_log: P(y = 1) = min(exp(CAL_INCID_LOG_INTERCEPT + CAL_INCID_LOG_SLOPE * eta), CAL_INCID_LOG_CAP).
+# Intercept and slope keep the null probabilities well inside (0, 1): mean 0.34, 99.9th percentile 0.62 and
+# maximum 0.71 over 200,000 study subjects (eta = the study's p = 5 predictor, SD 1), so the log-link MLE is
+# interior. The cap never binds under the null or at n >= 200 (at most 1.2% of treated subjects, n = 200 power80).
+# It binds at n = 50 power50 / power80 (12% / 66% of treated subjects): a log risk ratio of 0.75 / 1.07 cannot
+# keep every treated probability below 1 with prognostic covariates, so those two cells are not pure log-link
+# data (DECISION-v1.0.7-TODO-23b).
+CAL_INCID_LOG_INTERCEPT <- -1.2
+CAL_INCID_LOG_SLOPE <- 0.2
+CAL_INCID_LOG_CAP <- 0.9
+
+cal_dgp_effect <- function(effect, dgp, study = FALSE) {
+	s <- if (isTRUE(study) && dgp %in% names(CAL_DGP_STUDY_EFFECT_SCALE)) unname(CAL_DGP_STUDY_EFFECT_SCALE[dgp]) else
+		unname(CAL_DGP_SIGN_EFFECT_SCALE[dgp])
 	if (is.na(s)) effect else effect * s
 }
 
@@ -129,6 +188,14 @@ cal_class_dgp <- function(inference_class) {
 
 cal_gen_y_variant <- function(dgp, X, eta) {
 	n <- nrow(X)
+	if (identical(dgp, "incidence_log")) {
+		p <- pmin(exp(CAL_INCID_LOG_INTERCEPT + CAL_INCID_LOG_SLOPE * eta), CAL_INCID_LOG_CAP)
+		return(list(ys = stats::rbinom(n, 1L, p)))
+	}
+	if (identical(dgp, "ordinal_cauchit")) {
+		lat <- eta + stats::rcauchy(n)
+		return(list(ys = factor(cut(lat, c(-Inf, -1, 0, 1, Inf), labels = FALSE), levels = 1:4, ordered = TRUE)))
+	}
 	mu <- exp(0.5 + 0.6 * eta)
 	structural_zero <- stats::rbinom(n, 1L, stats::plogis(-1 + 0.5 * X$x1)) == 1L
 	counts <- switch(dgp,
@@ -146,6 +213,13 @@ cal_gen_y_variant <- function(dgp, X, eta) {
 # bare design name plus a prob_T column. Both the fast tier and the pre-push check
 # include the cell.
 CAL_UNEQUAL_PROB_T <- 0.2
+
+# Classes the scheduled fast tier leaves out of every cell (run_calibration_fast_tier.R).
+# InferenceIncidCMH (owner request 2026-12-02): its only fast-tier design is Bernoulli, where the SE is a Monte
+# Carlo over 5000 design draws; the monthly study calibrates it on the equal-size block design instead
+# (calibration_study_common.R, CAL_STUDY_CLASS_DESIGN_ONLY). The pre-push check has its own list
+# (PREPUSH_EXCLUDED_CLASSES in prepush_calibration_checks.R), which also holds it.
+CAL_FAST_TIER_EXCLUDED_CLASSES <- c("InferenceIncidCMH")
 
 # Canonical text form of prob_T for keys ("0.5", "0.2"); NA/missing means 0.5.
 cal_prob_T_label <- function(x) {
@@ -194,24 +268,27 @@ cal_null_value <- function(inf_obj) {
 	0
 }
 
-cal_pval_method_name <- function(method) {
-	entry <- Find(function(e) identical(e$label, method), EDI:::EDI_INFERENCE_SUITE_PVAL_METHOD_PRIORITY)
-	if (is.null(entry)) NA_character_ else entry$method
+# The procedure spec of sentinel `method` for this object (v1.1.0-TODO-299: run_all_inference()'s sentinels are
+# specs, EDI:::EDI_INFERENCE_SUITE_SENTINEL_SPECS), or NULL when the installed EDI has no such sentinel.
+cal_sentinel_spec <- function(inf_obj, method) {
+	specs <- tryCatch(get("EDI_INFERENCE_SUITE_SENTINEL_SPECS", envir = asNamespace("EDI")), error = function(e) NULL)
+	entry <- specs[[method]]
+	if (is.null(entry)) return(NULL)
+	support <- tryCatch(EDI:::edi_unified_class_support(inf_obj), error = function(e) NULL)
+	tryCatch(entry$build(NA_character_, NULL, support), error = function(e) NULL)
 }
 
 # p-value of the class's own test of H0: estimand = delta, or NA when the
-# method takes no `delta` or fails. A method whose formals are `...` (several
-# likelihood-test wrappers) is called with `delta` too: it is forwarded to the
-# test, and a wrapper that drops it shows up as an endpoint failure.
+# procedure refuses `delta` (e.g. a ratio-scale estimand, DECISION-v1.1.0-TODO-299l) or fails.
+# Calls compute_pval(delta = , procedure = <the sentinel's spec>) (v1.1.0-TODO-299).
 cal_pval_at <- function(inf_obj, method, delta) {
-	nm <- cal_pval_method_name(method)
-	if (is.na(nm) || !is.finite(delta)) return(NA_real_)
-	f <- inf_obj[[nm]]
-	if (!is.function(f) || !any(c("delta", "...") %in% names(formals(f)))) return(NA_real_)
-	args <- list(delta = delta)
-	if ("show_progress" %in% names(formals(f))) args$show_progress <- FALSE
-	p <- tryCatch(suppressWarnings(do.call(f, args)), error = function(e) NA_real_)
-	if (length(p) == 1L && is.finite(p)) as.numeric(p) else NA_real_
+	if (!is.finite(delta)) return(NA_real_)
+	spec <- cal_sentinel_spec(inf_obj, method)
+	if (is.null(spec)) return(NA_real_)
+	p <- tryCatch(suppressWarnings(inf_obj$compute_pval(delta = delta, procedure = spec,
+		control = edi_control(show_progress = FALSE))), error = function(e) NA_real_)
+	p <- as.numeric(p)
+	if (length(p) == 1L && is.finite(p)) p else NA_real_
 }
 
 # TRUE when the class's CI for `method` is not the inversion of its own test:
@@ -231,17 +308,19 @@ cal_clean_msg <- function(x) {
 
 # Calibration-only p-value procedures (v1.1.0-TODO-269): a typed call of one of EDI's run_all_inference() sentinels
 # that the suite itself does not enumerate, so it gets its own procedure label here. Each entry: `base` (the sentinel
-# whose task it rides on: it runs only where that task exists, for the same formula, right after it), `method` (the
-# public method called), `args` (its extra arguments), `classes` (the only classes it runs for) and `capability` (the
+# whose task it rides on: it runs only where that task exists, for the same formula, right after it), `procedure` (a
+# function returning the procedure spec compute_pval() runs), `classes` (the only classes it runs for) and `capability` (the
 # private method a class of the INSTALLED EDI must have; an EDI without it gets no task, so a build from before the
 # feature is skipped cleanly instead of erroring on every replicate). The label must also be in
 # EDI_INFERENCE_PROCEDURE_VARIANTS (inference_procedure_regime.R), which gives it its base sentinel's regime and
 # convergence entries in the gate.
 #   rand_score: the KK CLMM classes' opt-in score-at-the-null randomization statistic,
-#               compute_rand_two_sided_pval(type = "score") (DECISION-v1.1.0-TODO-267 (a)). Same r (the method's
-#               default, 501) and the same draws as `rand`: both take the design's cached permutations.
+#               compute_pval(procedure = edi_randomization(statistic = "score")) (DECISION-v1.1.0-TODO-267 (a);
+#               the 1.0.x randomization p-value with type = "score"). Same r (the spec's default, 501) and the same
+#               draws as `rand`: both take the design's cached permutations.
+# `procedure` builds the spec (v1.1.0-TODO-299: a spec, no longer a method name and its arguments).
 CAL_EXTRA_PVAL_PROCEDURES <- list(
-	rand_score = list(base = "rand", method = "compute_rand_two_sided_pval", args = list(type = "score"),
+	rand_score = list(base = "rand", procedure = function() edi_randomization(statistic = "score"),
 		classes = c("InferenceOrdinalKKCLMM", "InferenceOrdinalKKCLMMProbit", "InferenceOrdinalKKCLMMCauchit", "InferenceOrdinalKKCLMMCloglog"),
 		capability = "compute_clmm_score_rand_pval")
 )
@@ -284,14 +363,29 @@ cal_add_extra_tasks <- function(tasks, methods, extras = CAL_EXTRA_PVAL_PROCEDUR
 # p-value of an extra procedure, in run_all_inference_call_pval_for_method()'s shape (pval, method, error).
 cal_extra_pval <- function(inf_obj, label, extras = CAL_EXTRA_PVAL_PROCEDURES) {
 	e <- extras[[label]]
-	f <- inf_obj[[e$method]]
-	if (!is.function(f)) return(list(pval = NA_real_, method = NA_character_))
-	args <- e$args
-	if ("show_progress" %in% names(formals(f))) args$show_progress <- FALSE
-	pv <- tryCatch(do.call(f, args), error = function(err) err)
+	pv <- tryCatch(inf_obj$compute_pval(procedure = e$procedure(), control = edi_control(show_progress = FALSE)),
+		error = function(err) err)
 	if (inherits(pv, "error")) return(list(pval = NA_real_, method = label, error = conditionMessage(pv)))
-	if (length(pv) == 1L && is.finite(pv)) return(list(pval = as.numeric(pv), method = label))
+	pv <- as.numeric(pv)
+	if (length(pv) == 1L && is.finite(pv)) return(list(pval = pv, method = label))
 	list(pval = NA_real_, method = label, error = "returned a non-finite p-value")
+}
+
+# v1.0.7-TODO-219: the class's refusal of a procedure, or NA. `warnings`: the messages of edi_unsupported_procedure
+# warnings signalled during the procedure's calls (the class's own "not supported" signal, e.g.
+# InferenceSurvivalDepCensTransformRegr's rand); `errors`: the suite's error texts, matched against the package's
+# testing-type refusals (InferencePropFractionalLogit's score: "does not expose a likelihood-test specification").
+# "test is not supported by this class": EDI's own skip reason for a testing type the instance lacks (v1.0.7-TODO-221).
+# "unsupported procedure, reason": the marker of EDI's edi_unsupported_procedure_error (owner ruling 2026-12-03: a
+# procedure the registry declares unsupported is an error, no longer a warning and NA).
+CAL_REFUSAL_PATTERNS <- c("does not expose a likelihood-test specification", "does not support testing_type",
+	"this procedure is not supported by", "test is not supported by this class", "unsupported procedure, reason",
+	"this class does not offer")
+cal_procedure_refused <- function(warnings = NULL, errors = NULL) {
+	if (length(warnings)) return(warnings[[1L]])
+	errors <- as.character(errors[!is.na(errors)])
+	hit <- errors[vapply(errors, function(e) any(vapply(CAL_REFUSAL_PATTERNS, grepl, logical(1L), x = e, fixed = TRUE)), logical(1L))]
+	if (length(hit)) hit[[1L]] else NA_character_
 }
 
 # The (class, formula, method) tasks cal_run_tasks() runs for `classes` on one design, without fitting anything:
@@ -309,8 +403,12 @@ cal_task_list <- function(des, classes, methods = CAL_METHODS) {
 # `methods` defaults to the four fast analytic procedures; methods listed in
 # `pval_only` get a p-value but no CI (the published study runs the randomization
 # p-value in its monthly tier and the randomization CI in a slower one).
-cal_run_tasks <- function(des, classes, alpha = CAL_ALPHA, endpoints = FALSE, methods = CAL_METHODS, pval_only = character()) {
-	tasks <- cal_task_list(des, classes, methods)
+# `tasks` (optional): a task list already built for `classes` (the published study passes cal_study_task_list()).
+# status: "ok" (a finite p-value or CI), "nonestimable" (the procedure ran and returned NA), "unsupported" (the class
+# refused the procedure: an edi_unsupported_procedure warning, or a testing type it does not support; its p-value and CI
+# are recorded as NA even when the class handed back a substitute interval, v1.0.7-TODO-219), "error" (the fit errored).
+cal_run_tasks <- function(des, classes, alpha = CAL_ALPHA, endpoints = FALSE, methods = CAL_METHODS, pval_only = character(), tasks = NULL) {
+	if (is.null(tasks)) tasks <- cal_task_list(des, classes, methods)
 	if (!length(tasks)) return(NULL)
 	rows <- lapply(tasks, function(task) {
 		t0 <- proc.time()[["elapsed"]]
@@ -324,10 +422,13 @@ cal_run_tasks <- function(des, classes, alpha = CAL_ALPHA, endpoints = FALSE, me
 			inf_obj <- do.call(get(task$cls_name, envir = asNamespace("EDI"))$new, c(list(des_obj = des), params))
 			row$estimate <- as.numeric(inf_obj$compute_estimate())[1L]
 			row$null_value <- cal_null_value(inf_obj)
+			refusal <- NULL
+			on_refusal <- function(w) refusal <<- c(refusal, conditionMessage(w))
 			ci <- if (task$method %in% pval_only) list(lower = NA_real_, upper = NA_real_, error = NULL)
-				else EDI:::run_all_inference_call_ci_for_method(inf_obj, alpha, task$method)
-			pv <- if (task$method %in% names(CAL_EXTRA_PVAL_PROCEDURES)) cal_extra_pval(inf_obj, task$method)
-				else EDI:::run_all_inference_call_pval_for_method(inf_obj, task$method)
+				else withCallingHandlers(EDI:::run_all_inference_call_ci_for_method(inf_obj, alpha, task$method),
+					edi_unsupported_procedure = on_refusal)
+			pv <- withCallingHandlers(if (task$method %in% names(CAL_EXTRA_PVAL_PROCEDURES)) cal_extra_pval(inf_obj, task$method)
+				else EDI:::run_all_inference_call_pval_for_method(inf_obj, task$method), edi_unsupported_procedure = on_refusal)
 			row$ci_a <- ci$lower
 			row$ci_b <- ci$upper
 			row$pval <- pv$pval
@@ -338,6 +439,16 @@ cal_run_tasks <- function(des, classes, alpha = CAL_ALPHA, endpoints = FALSE, me
 			}
 			row$status <- if (is.finite(row$pval) || (is.finite(row$ci_a) && is.finite(row$ci_b))) "ok" else "nonestimable"
 			row$message <- cal_clean_msg(ci$error %||% pv$error)
+			refused <- cal_procedure_refused(refusal, c(ci$error, pv$error, ci$skipped, pv$skipped))
+			if (!is.na(refused)) {
+				row$status <- "unsupported"
+				row$ci_a <- NA_real_
+				row$ci_b <- NA_real_
+				row$pval <- NA_real_
+				row$p_at_ci_a <- NA_real_
+				row$p_at_ci_b <- NA_real_
+				row$message <- cal_clean_msg(refused)
+			}
 			row
 		}), error = function(e) {
 			row$message <- cal_clean_msg(conditionMessage(e))

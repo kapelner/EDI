@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# InferenceIncidMiettinenNurminenRiskDiff$compute_asymp_two_sided_pval(): after computing mn_pvalue_cpp()'s
+# edi_test_removed_method(InferenceIncidMiettinenNurminenRiskDiff, "compute_asymp_two_sided_pval")(): after computing mn_pvalue_cpp()'s
 # restricted-MLE score p-value for a candidate null delta, the result is asserted finite, erroring otherwise --
 # naturally reached (not just via corrupted internal state) by a delta outside the risk-difference's valid
 # [-1, 1] range, for which the C++ kernel's restricted-MLE optimization has no feasible solution and returns NA.
@@ -21,7 +21,7 @@ test_that("a delta outside the valid [-1, 1] risk-difference range errors with t
 	for (d in c(1.5, -1.5, 2, -2)) {
 		inf <- fx()
 		expect_error(
-			inf$compute_asymp_two_sided_pval(delta = d),
+			inf$compute_pval(delta = d, procedure = "auto"),
 			"Miettinen-Nurminen risk-difference: could not compute a finite score statistic\\.",
 			info = d
 		)
@@ -31,7 +31,7 @@ test_that("a delta outside the valid [-1, 1] risk-difference range errors with t
 test_that("deltas within the valid range do not trip the guard and return finite p-values", {
 	inf <- fx()
 	for (d in c(-0.5, 0, 0.3, 0.99, -0.99)) {
-		pv <- inf$compute_asymp_two_sided_pval(delta = d)
+		pv <- inf$compute_pval(delta = d, procedure = "auto")
 		expect_true(is.finite(pv) && pv >= 0 && pv <= 1, info = d)
 	}
 })
@@ -41,7 +41,7 @@ test_that("with assertions disabled, an out-of-range delta returns NA instead of
 	old <- getOption("edi.run_asserts")
 	on.exit(options(edi.run_asserts = old), add = TRUE)
 	options(edi.run_asserts = FALSE)
-	out <- tryCatch(inf$compute_asymp_two_sided_pval(delta = 1.5), error = function(e) e)
+	out <- tryCatch(edi_result_strip(inf$compute_pval(delta = 1.5, procedure = "auto")), error = function(e) e)
 	expect_false(inherits(out, "error"))
 	expect_true(is.na(out))
 })

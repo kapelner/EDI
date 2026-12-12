@@ -17,14 +17,12 @@ test_that("ordinal native-likelihood classes do not advertise Bayesian bootstrap
 		expect_false(inf$supports("bayesian_bootstrap")[["bayesian_bootstrap"]])
 		expect_false(inf$.__enclos_env__$private$supports_bayesian_bootstrap())
 		expect_error(
-			inf$compute_bayesian_bootstrap_confidence_interval(B = 5L, show_progress = FALSE),
-			"does not support Bayesian bootstrap",
-			fixed = TRUE
+			inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 5L), control = edi_control(show_progress = FALSE)),
+			class = "edi_unsupported_procedure_error"
 		)
 		expect_error(
-			inf$compute_bayesian_bootstrap_two_sided_pval(B = 5L, show_progress = FALSE),
-			"does not support Bayesian bootstrap",
-			fixed = TRUE
+			inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 5L), control = edi_control(show_progress = FALSE)),
+			class = "edi_unsupported_procedure_error"
 		)
 	}
 })

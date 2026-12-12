@@ -74,6 +74,15 @@ DesignSeqOneByOneiBCRD = define_design_class(
 		#' @param missingness_method How to handle missing values in covariates.
 		#' @param design_formula A formula object.
 		#' @param seed Integer seed for reproducibility.
+		#' @param sequential_imputation How missing covariate values are imputed as subjects arrive
+		#'   (with \code{missingness_method = "impute"}). \code{"incremental"} (default) imputes each new
+		#'   arrival with the forests of the last full imputation and refits them once \code{t} has grown
+		#'   by \code{imputation_refit_proportion}, using only subjects \code{1..t}: fast, but earlier
+		#'   subjects keep their imputed values between refits. \code{"full"} re-imputes all \code{t}
+		#'   rows at every arrival: exact but slow (about one random-forest imputation per arrival).
+		#'   This design's rule does not read the covariate model matrix, so it only stores the setting.
+		#' @param imputation_refit_proportion With \code{"incremental"}, refit the imputation forests once
+		#'   \code{t} has grown by this proportion since the last fit (default \code{0.25}). A number > 0.
 		#'
 		#' @return  A new `DesignSeqOneByOneiBCRD` object
 		initialize = function(
@@ -85,9 +94,11 @@ DesignSeqOneByOneiBCRD = define_design_class(
 						verbose = FALSE,
 				missingness_method = "impute",
 				design_formula = ~ .,
-				seed = NULL
+				seed = NULL,
+				sequential_imputation = c("incremental", "full"),
+				imputation_refit_proportion = 0.25
 			) {
-			# v1.0.6-TODO-187: n is required (owner decision 2026-11-19). Checked even with
+			# v1.0.6-TODO-133: n is required (owner decision 2026-11-19). Checked even with
 			# edi.run_asserts off: the assignment rule and the randomization redraw both
 			# balance toward n, so there is nothing correct to do without it.
 			if (is.null(n)) {
@@ -95,7 +106,7 @@ DesignSeqOneByOneiBCRD = define_design_class(
 					"sample size; use DesignSeqOneByOneBernoulli when n is unknown.", call. = FALSE)
 			}
 			checkmate::assertCount(n, positive = TRUE)
-			super$initialize(response_type, prob_T, include_is_missing_as_a_new_feature, n, verbose, missingness_method, design_formula, seed = seed)
+			super$initialize(response_type, prob_T, include_is_missing_as_a_new_feature, n, verbose, missingness_method, design_formula, seed = seed, sequential_imputation = sequential_imputation, imputation_refit_proportion = imputation_refit_proportion)
 			private$blocking_capable = TRUE
 		},
 		#' @description Add one subject to the experiment and assign treatment via
@@ -118,7 +129,7 @@ DesignSeqOneByOneiBCRD = define_design_class(
 		#'
 		#' @return 	The treatment assignment (0 or 1) for the next subject.
 		assign_wt = function(){
-			# n is always set (the constructor requires it, v1.0.6-TODO-187).
+			# n is always set (the constructor requires it, v1.0.6-TODO-133).
 			nT = sum(private$w == 1, na.rm = TRUE)
 			nC = sum(private$w == 0, na.rm = TRUE)
 			nT_rem = round(private$n * private$prob_T) - nT
@@ -132,11 +143,11 @@ DesignSeqOneByOneiBCRD = define_design_class(
 	),
 	private = list(
 		draw_ws_raw = function(r = 100){
-			# v1.0.6-TODO-183: one row per enrolled subject (t), like every other
+			# v1.0.6-TODO-129: one row per enrolled subject (t), like every other
 			# sequential design. The rule balances toward the planned n, so draw full
 			# n-subject sequences and keep their first t rows (the law of the subjects
 			# enrolled so far); a no-op once the trial is complete.
-			# v1.0.6-TODO-213: pass the realized treated count, not prob_T. assign_wt()
+			# v1.0.6-TODO-154: pass the realized treated count, not prob_T. assign_wt()
 			# targets R's round(n * prob_T) (half to even) but the kernel rounds with
 			# std::round (half away from zero), so at a .5 tie (n = 21, prob_T = 0.5)
 			# every redraw had one more treated subject than the trial. Handing the

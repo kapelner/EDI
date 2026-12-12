@@ -146,14 +146,29 @@ cal_study_block_unit <- function(prob_T) {
 	stop("no block size up to 1000 gives a whole number of treated subjects at prob_T = ", prob_T)
 }
 
+# Block count giving EQUAL-SIZE blocks at n (owner request 2026-12-02): the largest B <= floor(sqrt(n)) (the design's
+# own default cap) that divides n into blocks holding a whole number of treated subjects at prob_T. Study n: 50 -> 5
+# blocks of 10, 200 -> 10 of 20, 1000 -> 25 of 40, at both prob_T = 0.5 and 0.2. NULL when no such B > 1 exists.
+cal_study_equal_block_count <- function(n, prob_T = 0.5) {
+	u <- cal_study_block_unit(prob_T)
+	ok <- Filter(function(b) n %% b == 0L && (n %/% b) %% u == 0L, seq.int(2L, max(2L, floor(sqrt(n)))))
+	if (length(ok)) as.integer(max(ok)) else NULL
+}
+
 # Constructor extras of a design: strata and block settings. At prob_T != 0.5 the block designs need block sizes
 # that are whole multiples of the allocation (their defaults 4 / 4,6,8 are for 1:1), so they get multiples of the
 # smallest such block; every other design is built with its defaults. A discovered design with no case here is
 # built with defaults (cal_study_smoke_check_designs() fails the roster job if that does not work).
-cal_study_design_extras <- function(design_name, prob_T = 0.5) {
+# DesignFixedOptimalBlocks is the study's EQUAL-SIZE block design (owner request 2026-12-02): its balanced k-means
+# blocks are exactly equal when B divides n, so it gets cal_study_equal_block_count(n) (its default
+# B = floor(sqrt(n)) = 7 / 14 / 31 divides none of the study n). That makes it the one blocking design where the
+# classes needing equal blocks (InferenceIncidCMH, InferenceIncidExtendedRobins) run; DesignFixedBlocking keeps the
+# unequal x4 x x5 strata. `n` NULL (a caller that does not know it) leaves B at the design default.
+cal_study_design_extras <- function(design_name, prob_T = 0.5, n = NULL) {
 	unit <- if (isTRUE(prob_T == 0.5)) NULL else cal_study_block_unit(prob_T)
 	switch(design_name,
 		DesignFixedBlocking = list(strata_cols = CAL_STUDY_STRATA, equal_block_sizes = FALSE),
+		DesignFixedOptimalBlocks = if (!is.null(n)) list(B = cal_study_equal_block_count(n, prob_T)) else list(),
 		# Exactly one acceptance rule is required (owner, 2026-11-17); before, the campaign ran it with neither, i.e.
 		# as complete randomization. The best 10% of draws by Mahalanobis distance.
 		DesignFixedRerandomization = list(prop_acceptable = 0.1),
@@ -199,10 +214,47 @@ cal_study_truths_table <- function() {
 	read_csv_fast(f, stringsAsFactors = FALSE, colClasses = c(formula = "character"))
 }
 
+# v1.0.7-TODO-215: classes whose estimand depends on a horizon the estimator takes
+# from the data when the user gives none. InferenceSurvivalRestrictedMeanDiff's
+# default tau is the smaller arm's largest observed time, which grows with n, so a
+# truth fitted at --n-big (tau about 10-15) is not what an n = 50 sample (tau about
+# 3.6) estimates. For these classes the truth is looked up per replicate, at that
+# replicate's own horizon, in calibration_study_horizon_truths.csv (the n-big
+# estimate with the horizon fixed on CAL_STUDY_HORIZON_GRID, interpolated
+# linearly). The default horizon itself stays under test. Each entry maps a class
+# to a function of the constructed object's private env returning its horizon.
+CAL_STUDY_HORIZON_CLASSES <- list(
+	InferenceSurvivalRestrictedMeanDiff = list(
+		horizon = function(priv) priv$rmst_horizon(),
+		fixed_args = function(tau) list(tau = tau)
+	)
+)
+CAL_STUDY_HORIZON_GRID <- seq(0.25, 15, by = 0.25)
+
+cal_study_horizon_truths_table <- function() {
+	f <- file.path(script_dir_study, "calibration_study_horizon_truths.csv")
+	if (!file.exists(f)) return(NULL)
+	read_csv_fast(f, stringsAsFactors = FALSE, colClasses = c(formula = "character"))
+}
+
+# The horizon `inf_class` picks on this replicate's data (NA if it cannot be built).
+cal_study_replicate_horizon <- function(des, inf_class) {
+	spec <- CAL_STUDY_HORIZON_CLASSES[[inf_class]]
+	if (is.null(spec)) return(NA_real_)
+	inst <- tryCatch(suppressWarnings(get(inf_class, envir = asNamespace("EDI"))$new(des_obj = des)), error = function(e) NULL)
+	if (is.null(inst)) return(NA_real_)
+	h <- tryCatch(spec$horizon(inst$.__enclos_env__$private), error = function(e) NULL)
+	if (length(h) == 1L && is.finite(h)) as.numeric(h) else NA_real_
+}
+
 # estimand_true for rows of one replicate: the null value under the null (every
 # class's estimand is then known), else the truth table's value for (response
 # type, n_nominal, effect, prob_T, class, formula), NA where it has none.
-cal_study_estimand_true <- function(tab, response_type, n_nominal, effect_label, prob_T, truths) {
+# `horizons` (named by class) and `horizon_truths` give horizon-dependent classes
+# their truth at this replicate's horizon (NA outside the grid); without a horizon
+# table those classes keep the plain truth (campaigns pinned before 2026-12-01).
+cal_study_estimand_true <- function(tab, response_type, n_nominal, effect_label, prob_T, truths,
+		horizons = NULL, horizon_truths = NULL) {
 	if (identical(effect_label, "null")) return(tab$null_value)
 	if (is.null(truths)) return(rep(NA_real_, nrow(tab)))
 	# A truth counts only when at least 75% of its large-sample fits were finite: a
@@ -210,8 +262,20 @@ cal_study_estimand_true <- function(tab, response_type, n_nominal, effect_label,
 	t <- truths[truths$response_type == response_type & truths$n_nominal == n_nominal &
 		truths$effect_label == effect_label & abs(truths$prob_T - prob_T) < 1e-9 &
 		is.finite(truths$estimand_true) & truths$k_ok >= 0.75 * truths$k, ]
-	unname(setNames(t$estimand_true, paste(t$inf_class, t$formula, sep = "\r"))[
+	out <- unname(setNames(t$estimand_true, paste(t$inf_class, t$formula, sep = "\r"))[
 		paste(tab$inference_class, tab$formula, sep = "\r")])
+	if (is.null(horizon_truths) || !length(horizons)) return(out)
+	g <- horizon_truths[horizon_truths$response_type == response_type & horizon_truths$n_nominal == n_nominal &
+		horizon_truths$effect_label == effect_label & abs(horizon_truths$prob_T - prob_T) < 1e-9 &
+		is.finite(horizon_truths$estimand_true) & horizon_truths$k_ok >= 0.75 * horizon_truths$k, ]
+	for (i in which(tab$inference_class %in% names(horizons))) {
+		gi <- g[g$inf_class == tab$inference_class[[i]] & g$formula == tab$formula[[i]], ]
+		if (!nrow(gi)) next
+		h <- horizons[[tab$inference_class[[i]]]]
+		gi <- gi[order(gi$tau), ]
+		out[[i]] <- if (is.finite(h) && nrow(gi) >= 2L) stats::approx(gi$tau, gi$estimand_true, xout = h, rule = 1L)$y else NA_real_
+	}
+	out
 }
 
 cal_study_effect <- function(response_type, n, effect_label, effects = cal_study_effects_table()) {
@@ -251,7 +315,7 @@ cal_study_run_design <- function(design_label, response_type, X, po) {
 	entry <- cal_plan_entry(design_label)
 	n <- nrow(X)
 	gen <- get(entry$design, envir = asNamespace("EDI"))
-	args <- c(list(n = n, response_type = response_type), cal_study_design_extras(entry$design, entry$prob_T))
+	args <- c(list(n = n, response_type = response_type), cal_study_design_extras(entry$design, entry$prob_T, n))
 	if (!isTRUE(entry$prob_T == 0.5)) args$prob_T <- entry$prob_T
 	des <- do.call(gen$new, args)
 	fields <- names(po$y0)
@@ -298,21 +362,26 @@ cal_study_stage <- function(rep) if (rep > CAL_STUDY_CONFIRM_REP0) "confirm" els
 # own estimand, which coverage and bias are measured against).
 cal_study_run_rep <- function(response_type, design_label, n_nominal, effect_label, rep, classes,
 		methods = CAL_STUDY_TIER1_METHODS, pval_only = CAL_STUDY_TIER1_PVAL_ONLY, effects = cal_study_effects_table(),
-		truths = cal_study_truths_table(), balance = FALSE) {
+		truths = cal_study_truths_table(), balance = FALSE, horizon_truths = cal_study_horizon_truths_table()) {
 	n <- cal_study_effective_n(design_label, n_nominal)
 	effect <- cal_study_effect(response_type, n_nominal, effect_label, effects)
 	dgps <- cal_class_dgp(classes)
 	tab <- NULL
 	bal <- NULL
+	horizons <- list()
 	for (dgp in unique(dgps)) {
 		set.seed(cal_study_seed(response_type, n, rep))
 		X <- cal_study_gen_X(n)
-		po <- cal_study_potential_outcomes(response_type, X, cal_dgp_effect(effect, dgp), dgp = dgp)
+		po <- cal_study_potential_outcomes(response_type, X, cal_dgp_effect(effect, dgp, study = TRUE), dgp = dgp)
 		des <- cal_study_run_design(design_label, response_type, X, po)
 		# Covariate balance of this replicate's assignment (calibration_study_balance.R), from the first DGP's run:
 		# every DGP reuses X, and only a response-adaptive design (KK21) assigns differently under another DGP.
 		if (isTRUE(balance) && is.null(bal)) bal <- cal_balance_metrics(X, des$get_w())
-		tab <- rbind(tab, cal_run_tasks(des, classes[dgps == dgp], methods = methods, pval_only = pval_only))
+		# v1.0.7-TODO-219: the study's task list (cal_study_task_list()), the one the roster counts.
+		tab <- rbind(tab, cal_run_tasks(des, classes[dgps == dgp], methods = methods, pval_only = pval_only,
+			tasks = cal_study_task_list(des, classes[dgps == dgp], methods)))
+		if (!identical(effect_label, "null") && !is.null(horizon_truths))
+			for (cls in intersect(classes[dgps == dgp], names(CAL_STUDY_HORIZON_CLASSES))) horizons[[cls]] <- cal_study_replicate_horizon(des, cls)
 	}
 	entry <- cal_plan_entry(design_label)
 	if (!is.null(bal)) bal <- data.frame(response_type = response_type, design = entry$design, prob_T = entry$prob_T, n = n,
@@ -328,7 +397,8 @@ cal_study_run_rep <- function(response_type, design_label, n_nominal, effect_lab
 	tab$effect_label <- effect_label
 	tab$beta_T <- effect
 	tab$stage <- cal_study_stage(rep)
-	tab$estimand_true <- cal_study_estimand_true(tab, response_type, as.integer(n_nominal), effect_label, entry$prob_T, truths)
+	tab$estimand_true <- cal_study_estimand_true(tab, response_type, as.integer(n_nominal), effect_label, entry$prob_T, truths,
+		horizons = unlist(horizons), horizon_truths = horizon_truths)
 	# The study's column names (user decision 2026-11-09); the fast tier keeps
 	# cal_run_tasks()' own names.
 	names(tab)[names(tab) == "inference_class"] <- "inf_class"
@@ -349,8 +419,99 @@ cal_study_throwaway_design <- function(response_type, design_label, n_nominal) {
 	cal_study_run_design(design_label, response_type, X, cal_study_potential_outcomes(response_type, X, 0))
 }
 
+# Classes the study runs ONLY on the listed designs (any @prob_T variant of them), though the package would accept
+# them on more. Owner request 2026-12-02: InferenceIncidCMH only on the equal-size block design. Off a blocking
+# design its SE is a Monte Carlo average over se_est_num_vectors = 5000 fresh design draws per inference object, i.e.
+# per replicate, which on urn / greedy / Atkinson / greedy D-optimal cost ~2.6% of campaign 2026-11-15-e36c7710
+# (urn 99 s, greedy 189 s per replicate at n = 1000); on equal blocks it uses the closed-form block SE.
+CAL_STUDY_CLASS_DESIGN_ONLY <- list(
+	InferenceIncidCMH = "DesignFixedOptimalBlocks"
+)
+
+# Whether the study runs `inf_class` on `design_label` under CAL_STUDY_CLASS_DESIGN_ONLY (vectorised over classes).
+cal_study_class_design_allowed <- function(inf_class, design_label, only = CAL_STUDY_CLASS_DESIGN_ONLY) {
+	base <- sub("@.*$", "", design_label)
+	vapply(inf_class, function(k) is.null(only[[k]]) || base %in% only[[k]], logical(1L), USE.NAMES = FALSE)
+}
+
 # Classes applicable to a design for one response type, from the installed
-# package's registry, on a throwaway replicate of that design.
-cal_study_classes <- function(response_type, design_label, n_nominal) {
-	sort(EDI:::applicable_inference_class_names_for_design(cal_study_throwaway_design(response_type, design_label, n_nominal)))
+# package's registry, on a throwaway replicate of that design, minus CAL_STUDY_CLASS_DESIGN_ONLY's off-design
+# classes. `restrict = FALSE` keeps them: calibrate_study_truths.R reads the class set on DesignFixedBernoulli and
+# must still compute a truth for a class the study runs only on another design.
+cal_study_classes <- function(response_type, design_label, n_nominal, restrict = TRUE) {
+	cls <- sort(EDI:::applicable_inference_class_names_for_design(cal_study_throwaway_design(response_type, design_label, n_nominal)))
+	if (isTRUE(restrict)) cls[cal_study_class_design_allowed(cls, design_label)] else cls
+}
+
+# v1.0.7-TODO-219: class x procedure x formula tasks the study does not plan or run, because the class itself says the
+# result is always NA. Two sources, both read from the class rather than from the campaign's results:
+#   (a) testing types the instance refuses: a likelihood-test procedure (CAL_STUDY_TESTING_TYPE_PROCEDURES) the class's
+#       registry entry does not list (cal_study_supported_tests()) (e.g. InferencePropFractionalLogit is Wald-only, yet the suite's
+#       class-level capabilities still build its score / lik_ratio / gradient tasks, which then returned a p-value of NA
+#       and a Wald interval labelled with the refused procedure). The instance is built on the replicate's design with the
+#       task's formula, without fitting.
+#   (b) CAL_STUDY_UNSUPPORTED_TASKS: refusals the class documents but exposes through no query method. Each entry cites
+#       the class documentation it comes from; formula / procedures NULL = every formula / procedure.
+# Anything else that comes back NA is yield, measured and reported by the gate (analyze_calibration_study.R, low yield).
+CAL_STUDY_TESTING_TYPE_PROCEDURES <- c("score", "lik_ratio", "gradient", "lik_ratio_bartlett_approx", "lik_ratio_bartlett_exact")
+CAL_STUDY_UNSUPPORTED_TASKS <- list(
+	# ?InferenceOrdinalStereotypeLogitRegr (Details): "With 3 or more response categories, a treatment-only fit (formula
+	# ~ 1, or every covariate dropped) is always reported non-estimable (reason
+	# stereotype_treatment_only_fit_not_identified)" (owner ruling 2026-11-08). The study's ordinal response has 4 levels.
+	list(inf_class = "InferenceOrdinalStereotypeLogitRegr", formula = "~1", procedures = NULL,
+		reason = "stereotype_treatment_only_fit_not_identified"),
+	# ?InferenceSurvivalDepCensTransformRegr, randomization p-value (compute_pval(procedure = edi_randomization())): "randomization inference is not supported for
+	# this model", NA with an edi_unsupported_procedure warning (dep_cens_transform_randomization_not_supported).
+	list(inf_class = "InferenceSurvivalDepCensTransformRegr", formula = NULL, procedures = "rand",
+		reason = "dep_cens_transform_randomization_not_supported")
+)
+
+# The likelihood tests (edi_asymp(test = ) values) this instance supports, from the class registry (v1.1.0-TODO-299:
+# replaces the 1.0.x per-instance testing-type query). NULL when the installed EDI has no registry entry.
+cal_study_supported_tests <- function(inf) {
+	support <- EDI:::edi_unified_class_support(inf)
+	if (is.null(support)) return(NULL)
+	as.character(EDI:::edi_unified_supported_values(inf, support, edi_asymp(), "test", "pval"))
+}
+
+# Why `task` is never estimable for its class, or NA when it may be. `testing_types` caches the instance query per
+# (class, formula) within one call of cal_study_task_list(); `registry` is injectable for tests.
+cal_study_task_unsupported_reason <- function(task, des, testing_types = new.env(), registry = CAL_STUDY_UNSUPPORTED_TASKS) {
+	fml <- if (is.null(task$model_formula)) "" else deparse1(task$model_formula)
+	for (e in registry) {
+		if (!identical(e$inf_class, task$cls_name)) next
+		if (!is.null(e$formula) && !identical(e$formula, fml)) next
+		if (!is.null(e$procedures) && !(task$method %in% e$procedures)) next
+		return(e$reason)
+	}
+	if (!(task$method %in% CAL_STUDY_TESTING_TYPE_PROCEDURES)) return(NA_character_)
+	key <- paste(task$cls_name, fml, sep = "\r")
+	if (!exists(key, envir = testing_types, inherits = FALSE)) {
+		params <- if (is.null(task$model_formula)) list() else list(model_formula = task$model_formula)
+		types <- tryCatch(suppressWarnings(suppressMessages({
+			inf <- do.call(get(task$cls_name, envir = asNamespace("EDI"))$new, c(list(des_obj = des), params))
+			cal_study_supported_tests(inf)
+		})), error = function(e) NULL)
+		# NULL (no query, or the class cannot be built here): keep the task; the runner then records what happens.
+		assign(key, types, envir = testing_types)
+	}
+	types <- get(key, envir = testing_types, inherits = FALSE)
+	if (is.null(types) || task$method %in% types) NA_character_ else sprintf("testing_type_not_supported (%s)", paste(types, collapse = ", "))
+}
+
+# The study's tasks for `classes` on `des`: cal_task_list() minus the tasks the class says are never estimable (above).
+# Used by both the roster (build_calibration_study_roster.R) and the runner (cal_study_run_rep()), so the roster counts
+# exactly the rows a shard writes. The dropped tasks are attr(, "unsupported"): cls_name, formula, method, reason.
+cal_study_task_list <- function(des, classes, methods = CAL_STUDY_TIER1_METHODS, registry = CAL_STUDY_UNSUPPORTED_TASKS) {
+	tasks <- cal_task_list(des, classes, methods)
+	if (!length(tasks)) return(tasks)
+	cache <- new.env()
+	why <- vapply(tasks, cal_study_task_unsupported_reason, character(1L), des = des, testing_types = cache, registry = registry)
+	keep <- is.na(why)
+	out <- tasks[keep]
+	drop <- tasks[!keep]
+	attr(out, "unsupported") <- data.frame(cls_name = vapply(drop, `[[`, "", "cls_name"),
+		formula = vapply(drop, function(t) if (is.null(t$model_formula)) "" else deparse1(t$model_formula), ""),
+		method = vapply(drop, `[[`, "", "method"), reason = unname(why[!keep]), stringsAsFactors = FALSE)
+	out
 }

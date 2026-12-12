@@ -1,3 +1,47 @@
+# Shared by InferencePropBetaRegr (below) and
+# InferencePropZeroOneInflatedBetaRegr (inference_proportion_zero_one_inflated_beta.R,
+# collated after this file), which composed the same components and declared the
+# same overrides inline (v1.1.0-TODO-272 class-architecture audit). ZOIB adds
+# "get_bootstrap_worker_spec" to the private overrides. Override names are used
+# as sets by define_inference_class(), so their order does not matter. The
+# `components =` vectors stay literal in each define_inference_class() call:
+# test-registry-component-drift.R reads them statically from the source.
+prop_beta_family_overrides = list(
+	public = c(
+		"compute_estimate", 
+		"compute_estimate_with_bootstrap_weights"
+	),
+	private = c(
+		"compute_asymp_two_sided_pval_private",
+		"compute_rand_two_sided_pval_private",
+		"compute_asymp_confidence_interval_private",
+		"get_supported_testing_types_private",
+		"check_testing_type_private",
+		"compute_treatment_estimate_during_randomization_inference",
+		"supports_likelihood_tests", "supports_fisher_information", "supports_reusable_bootstrap_worker",
+		"generate_mod", "get_likelihood_test_spec",
+		"supports_lik_ratio_param_bootstrap", "simulate_under_lik_null",
+		"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
+		"mark_jackknife_nonestimable_if_block_unsupported",
+		"create_bootstrap_worker_state", "load_bootstrap_sample_into_worker",
+		"compute_bootstrap_worker_estimate", "get_supported_testing_types_impl",
+		"get_standard_error", "get_degrees_of_freedom", "make_warm_fit_null_wrapper",
+		"compute_likelihood_test_two_sided_pval", "compute_score_two_sided_pval_impl",
+		"compute_gradient_two_sided_pval_impl", "compute_lik_ratio_two_sided_pval_impl",
+		"supports_bartlett_likelihood_ratio_approx", "get_bartlett_factor_approx",
+		"get_complexity_tier", "get_supported_estimands_impl"
+	)
+)
+
+# Shared private get_supported_estimands_impl for both classes: every class
+# composing MarginalEstimand supports only "conditional" by default; these two
+# add the g-computation marginal mean difference on the response's natural
+# (proportion) scale. See each class's private list for why only
+# "marginal_mean_diff" is wired.
+prop_beta_family_get_supported_estimands_impl = function(){
+	c("conditional", "marginal_mean_diff")
+}
+
 #' Beta Regression Inference for Proportion Responses
 #'
 #' Fits Ferrari and Cribari-Neto's (2004) beta regression for proportion
@@ -49,7 +93,7 @@
 #'
 #' \strong{Estimand.} Composes
 #' \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}}
-#' (\code{set_estimand()}/\code{get_estimand()}/\code{get_supported_estimands()}).
+#' (the verbs' \code{estimand} argument, \code{attr(result, "estimand")} and \code{get_supported_estimands()}).
 #' Under the default \code{estimand = "conditional"}, \eqn{\hat\beta_T} is the
 #' log-odds-ratio above. Under \code{estimand = "marginal_mean_diff"}, the
 #' reported quantity is instead the g-computation marginal mean difference
@@ -99,6 +143,34 @@
 #' inf = InferencePropBetaRegr$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' the treatment term removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged). At \code{delta != 0} it tests the logit-shift sharp null \eqn{\mathrm{logit}\, Y_i(1)
+#' = \mathrm{logit}\, Y_i(0) + \delta} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' the null fit is refit on the imputed control outcomes \eqn{\mathrm{expit}(\mathrm{logit}\, Y_i - \delta W_i)},
+#' which do not depend on the assignment either; refused when any response is exactly 0 or 1 (no logit).
+#' Transformed responses are refused.
+#' Here the null fit is the beta regression on the intercept and covariates,
+#' with \eqn{\phi} estimated in it, on the same responses the class fits (the
+#' squeezed \eqn{Y'} when any \eqn{Y_i} is exactly 0 or 1), and
+#' \eqn{r_i = \phi (y^*_i - \mu^*_i) \mu_i (1 - \mu_i)}, with
+#' \eqn{y^*_i = \mathrm{logit}(y_i)} and \eqn{\mu^*_i = \psi(\mu_i \phi) -
+#' \psi((1 - \mu_i) \phi)}. Under \code{estimand = "marginal_mean_diff"} the
+#' same scores are used: at \eqn{\beta_T = 0} the mean difference's gradient
+#' points along \eqn{\beta_T}.
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' interval is for the logit shift \eqn{\delta} (the scale the default randomization CI reports; it is not mapped
+#' to the model coefficient); exact 0 or 1 responses refuse it.
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @eval rd_small_sample_section("InferencePropBetaRegr")
 #' @export
@@ -121,30 +193,8 @@ InferencePropBetaRegr = define_inference_class(
 		"MarginalEstimand"
 	),
 	metadata = list(likelihood_tier = "full"),
-	overrides = list(
-		public = c(
-			"compute_estimate", "compute_rand_two_sided_pval",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type", "compute_estimate_with_bootstrap_weights"
-		),
-		private = c(
-			"compute_treatment_estimate_during_randomization_inference",
-			"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
-			"generate_mod", "get_likelihood_test_spec",
-			"supports_lik_ratio_param_bootstrap", "simulate_under_lik_null",
-			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
-			"mark_jackknife_nonestimable_if_block_unsupported",
-			"create_bootstrap_worker_state", "load_bootstrap_sample_into_worker",
-			"compute_bootstrap_worker_estimate", "get_supported_testing_types_impl",
-			"get_standard_error", "get_degrees_of_freedom", "make_warm_fit_null_wrapper",
-			"compute_likelihood_test_two_sided_pval", "compute_score_two_sided_pval_impl",
-			"compute_gradient_two_sided_pval_impl", "compute_lik_ratio_two_sided_pval_impl",
-			"supports_bartlett_likelihood_ratio_approx", "get_bartlett_factor_approx",
-			"get_complexity_tier", "get_supported_estimands_impl"
-		)
-	),
+	overrides = prop_beta_family_overrides,
 	public = list(
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize inference for the beta regression model
 		#'   \eqn{\mathrm{logit}(E[Y_i \mid w_i, x_i]) = \beta_0 + \beta_T w_i +
 		#'   x_i^\top \gamma}, \eqn{Y_i \sim \mathrm{Beta}(\mu_i \phi, (1-\mu_i)
@@ -161,9 +211,9 @@ InferencePropBetaRegr = define_inference_class(
 		#' @param smart_cold_start_default Whether to use smart cold start values by default.
 		#' @param optimization_alg Character scalar specifying the optimization algorithm. 
 		#'   Default is dispatched via policy.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "proportion")
 				assertFormula(model_formula, null.ok = TRUE)
 			}
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
@@ -177,7 +227,7 @@ InferencePropBetaRegr = define_inference_class(
 		#'   \eqn{\phi}). Under the default \code{estimand = "conditional"},
 		#'   returns the log-odds-ratio estimate \eqn{\hat\beta_T} on the
 		#'   conditional-mean scale. Under \code{estimand = "marginal_mean_diff"}
-		#'   (set via \code{set_estimand()}), returns the g-computation
+		#'   (given by the call's \code{estimand} argument), returns the g-computation
 		#'   marginal mean difference instead — see the "Estimand" paragraph
 		#'   of the class description for the formula. The underlying model fit is
 		#'   identical either way (a pure post-fit transform of the same
@@ -185,84 +235,13 @@ InferencePropBetaRegr = define_inference_class(
 		#' @param estimate_only If TRUE, skip standard-error computation and cache
 		#'   only the point estimate; used by randomization and bootstrap resampling
 		#'   paths.
+		#' @return The treatment estimate, a numeric scalar: the log-odds ratio \eqn{\hat\beta_T} under the default conditional estimand, or the g-computation marginal mean difference
+		#'   under \code{estimand = "marginal_mean_diff"}; \code{NA_real_} when the fit fails. The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
-			private$shared(estimate_only = estimate_only)
-			if (identical(self$get_estimand(), "marginal_mean_diff")) {
-				return(private$compute_marginal_estimand_estimate("marginal_mean_diff", estimate_only = estimate_only))
-			}
-			# 2026-08-24 (marginal_estimand_report.md TODO-9): re-derive the
-			# conditional beta_hat_T/s_beta_hat_T/df from the estimand-invariant
-			# private$cached_mod every call, rather than trusting
-			# private$cached_values$beta_hat_T/s_beta_hat_T to already hold the
-			# conditional values -- same fix TODO-4/5 needed for the same reason.
-			mod = private$cached_mod
-			if (!is.null(mod)) {
-				private$cached_values$beta_hat_T = as.numeric(mod$beta_hat_T %||% mod$b[2L])[1L]
-				if (!estimate_only) {
-					ssq = mod$ssq_b_2 %||% mod$ssq_b_j
-					ssq = if (length(ssq) >= 1L) as.numeric(ssq)[1L] else NA_real_
-					private$cached_values$df = mod$df %||% Inf
-					if (is.finite(ssq) && ssq > 0) {
-						private$cached_values$s_beta_hat_T = sqrt(ssq)
-						private$clear_nonestimable_state()
-					} else {
-						private$cache_nonestimable_se("model_standard_error_unavailable")
-					}
-				}
-			}
-			private$cached_values$beta_hat_T
-		},
-		#' @description Wald confidence interval, dispatched by
-		#'   \code{testing_type} for the conditional estimand (score/gradient/
-		#'   likelihood-ratio/Bartlett available; see
-		#'   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}); under a
-		#'   marginal estimand \code{testing_type} is always \code{"wald"} (the
-		#'   only value \code{set_estimand()} permits there), so this always
-		#'   resolves to the delta-method interval. Calls
-		#'   \code{self$compute_estimate()} first (not \code{private$shared()}
-		#'   directly) so the estimand-aware cache is always current
-		#'   regardless of call order.
-		#' @param alpha Two-sided miscoverage rate; the returned interval
-		#'   targets \code{1 - alpha} coverage.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			self$compute_estimate(estimate_only = FALSE)
-			if (private$testing_type == "wald") {
-				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
-					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
-				}
-			}
-			switch(
-				private$testing_type,
-				wald = private$compute_wald_confidence_interval_impl(alpha),
-				score = private$compute_score_confidence_interval_impl(alpha),
-				gradient = private$compute_gradient_confidence_interval_impl(alpha),
-				lik_ratio = private$compute_lik_ratio_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha)
-			)
-		},
-		#' @description Wald two-sided p-value, dispatched by
-		#'   \code{testing_type} exactly as
-		#'   \code{compute_asymp_confidence_interval()}; see that method's
-		#'   description for the marginal-estimand always-Wald note.
-		#' @param delta Null treatment-effect value under the current estimand
-		#'   (conditional log-odds-ratio, or marginal mean difference).
-		compute_asymp_two_sided_pval = function(delta = 0){
-			self$compute_estimate(estimate_only = FALSE)
-			if (private$testing_type == "wald") {
-				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
-					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
-				}
-			}
-			switch(
-				private$testing_type,
-				wald = private$compute_wald_two_sided_pval_impl(delta),
-				score = private$compute_score_two_sided_pval_impl(delta),
-				gradient = private$compute_gradient_two_sided_pval_impl(delta),
-				lik_ratio = private$compute_lik_ratio_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta)
-			)
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
+			compute_cached_mean_difference_estimate(self, private, estimate_only,
+				function(mod) 2L, function(mod) mod$ssq_b_2 %||% mod$ssq_b_j)
 		},
 		#' @description Refits the beta model with subject/block-level weights
 		#'   applied to the fitting log-likelihood (Bayesian-bootstrap or
@@ -274,6 +253,7 @@ InferencePropBetaRegr = define_inference_class(
 		#'   hardened-but-still-unreasonable fit is cached as nonestimable.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
 			X_full = private$build_design_matrix()
@@ -286,13 +266,7 @@ InferencePropBetaRegr = define_inference_class(
 						n_params = ncol(X_fit) + 1L
 						ws_args = private$get_backend_warm_start_args(n_params)
 						start_params = ws_args$start_params
-						start_beta = if (!is.null(start_params) && length(start_params) >= ncol(X_fit)) {
-							start_params[seq_len(ncol(X_fit))]
-						} else {
-							ws_args$start_beta
-						}
-						# See generate_mod(): a start sized for another column set is no warm start.
-						if (length(start_beta) != ncol(X_fit)) start_beta = NULL
+						start_beta = private$beta_regr_warm_start_beta(ws_args, ncol(X_fit))
 						start_phi = if (!is.null(start_params) && length(start_params) >= n_params) {
 							exp(start_params[n_params])
 						} else {
@@ -386,9 +360,7 @@ InferencePropBetaRegr = define_inference_class(
 		# enter the mean), unlike the ZOIB mixture family (TODO-4) where the
 		# marginal mean also has to fold in separate zero/one-inflation
 		# submodels.
-		get_supported_estimands_impl = function(){
-			c("conditional", "marginal_mean_diff")
-		},
+		get_supported_estimands_impl = prop_beta_family_get_supported_estimands_impl,
 		# Standard error of beta_hat_T under the current estimand. Under
 		# "conditional", prefers the information-matrix-based SE when
 		# available; under a marginal estimand, always the delta-method SE
@@ -396,7 +368,7 @@ InferencePropBetaRegr = define_inference_class(
 		# the estimand-aware cache is always current regardless of call order.
 		get_standard_error = function(){
 			self$compute_estimate(estimate_only = FALSE)
-			if (!identical(self$get_estimand(), "conditional")) {
+			if (!identical(edi_effective_estimand(private), "conditional")) {
 				return(private$cached_values$s_beta_hat_T)
 			}
 			private$shared(estimate_only = FALSE)
@@ -410,8 +382,7 @@ InferencePropBetaRegr = define_inference_class(
 		# delta-method marginal SE). Calls self$compute_estimate() first so
 		# the estimand-aware cache is always current regardless of call order.
 		get_degrees_of_freedom = function(){
-			self$compute_estimate(estimate_only = FALSE)
-			private$cached_values$df %||% Inf
+			edi_estimand_degrees_of_freedom(self, private)
 		},
 		# Model-implied mean E[Y | w, x] = plogis(X %*% beta) (the beta
 		# regression mean submodel; phi does not enter the mean).
@@ -422,9 +393,7 @@ InferencePropBetaRegr = define_inference_class(
 		# with every subject plugged in at treatment column (column 2, per
 		# build_design_matrix()'s fixed convention) = 1 and = 0.
 		beta_regr_marginal_functional = function(beta, X){
-			X1 = X; X1[, 2L] = 1
-			X0 = X; X0[, 2L] = 0
-			mean(private$beta_regr_mean_from_coefs(beta, X1)) - mean(private$beta_regr_mean_from_coefs(beta, X0))
+			edi_estimand_mean_difference(beta, X, private$beta_regr_mean_from_coefs)
 		},
 		# Full-fit marginal path for compute_estimate(): reuses the single
 		# cached ML fit (private$cached_mod, populated by private$shared() via
@@ -434,32 +403,8 @@ InferencePropBetaRegr = define_inference_class(
 		# convention as every other delta-method/sandwich Wald path in this
 		# package.
 		compute_marginal_estimand_estimate = function(estimand, estimate_only = FALSE){
-			mod = private$cached_mod
-			if (is.null(mod) || is.null(mod$b) || is.null(mod$X)) {
-				private$cache_nonestimable_estimate("beta_regr_marginal_fit_unavailable")
-				return(NA_real_)
-			}
-			functional = function(theta) private$beta_regr_marginal_functional(theta, mod$X)
-			point = tryCatch(functional(mod$b), error = function(e) NA_real_)
-			if (!is.finite(point)) {
-				private$cache_nonestimable_estimate("beta_regr_marginal_point_unavailable")
-				return(NA_real_)
-			}
-			private$cached_values$beta_hat_T = point
-			if (estimate_only) return(point)
-			if (is.null(mod$vcov)) {
-				private$cache_nonestimable_se("beta_regr_marginal_vcov_unavailable")
-				return(point)
-			}
-			dm = marginal_estimand_delta_se(mod$b, mod$vcov, functional)
-			private$cached_values$df = Inf
-			if (is.finite(dm$se) && dm$se >= 0) {
-				private$cached_values$s_beta_hat_T = dm$se
-				private$clear_nonestimable_state()
-			} else {
-				private$cache_nonestimable_se("beta_regr_marginal_se_unavailable")
-			}
-			point
+			cache_delta_method_marginal_estimate(private, private$cached_mod,
+				private$beta_regr_marginal_functional, estimate_only, reason_prefix = "beta_regr")
 		},
 		best_X_colnames = NULL,
 		get_complexity_tier = function() "heavy",
@@ -480,26 +425,13 @@ InferencePropBetaRegr = define_inference_class(
 			}
 			n_params = ncol(X) + 1L
 			ws_args = private$get_backend_warm_start_args(n_params)
-			# ws_args$start_beta is drawn from either the "beta"-type cache
-			# (length ncol(X)) or, via %||% fallback, the "params"-type cache
-			# (length ncol(X)+1, coefficients with log(phi) appended) -- the
-			# cross-call warm start this function itself writes below via
-			# set_fit_warm_start(..., "params", ...). fast_beta_regression_cpp's
-			# warm_start_beta argument requires exactly ncol(X) (no phi), so the
-			# "params" case must be sliced down to its coefficient prefix; same
-			# fix as compute_estimate_with_bootstrap_weights() above.
-			start_params = ws_args$start_params
-			start_beta = if (!is.null(start_params) && length(start_params) >= ncol(X)) {
-				start_params[seq_len(ncol(X))]
-			} else {
-				ws_args$start_beta
-			}
-			# v1.0.6-TODO-189: under estimand = "marginal_mean_diff" the statistic is
+			start_beta = private$beta_regr_warm_start_beta(ws_args, ncol(X))
+			# v1.0.6-TODO-135: under estimand = "marginal_mean_diff" the statistic is
 			# the g-computation mean difference (below), and the reused worker computes
 			# it through compute_estimate(), which refits phi; refit phi here too so the
 			# randomization and BRT slow paths match the worker. The conditional path
 			# keeps its fixed log(phi), unchanged.
-			is_marginal = identical(self$get_estimand(), "marginal_mean_diff")
+			is_marginal = identical(edi_effective_estimand(private), "marginal_mean_diff")
 			has_vc = !is_marginal && isTRUE(is.finite(private$cached_vc_params))
 			res = fast_beta_regression_cpp(
 				X = X, y = sanitize_beta_response(as.numeric(private$y)),
@@ -517,7 +449,7 @@ InferencePropBetaRegr = define_inference_class(
 			}
 			private$set_fit_warm_start(c(as.numeric(res$coefficients), log(as.numeric(res$phi))), "params", fisher = res$fisher_information)
 			if (!is_marginal) return(as.numeric(res$coefficients[2]))
-			# v1.0.6-TODO-189: return the statistic on the estimand's own scale; the
+			# v1.0.6-TODO-135: return the statistic on the estimand's own scale; the
 			# randomization test, the BRT and their reused worker all compare it with
 			# compute_estimate(), the marginal mean difference here.
 			point = tryCatch(private$beta_regr_marginal_functional(as.numeric(res$coefficients), X), error = function(e) NA_real_)
@@ -532,6 +464,11 @@ InferencePropBetaRegr = define_inference_class(
 		supports_likelihood_tests = function(){
 			TRUE
 		},
+		# DECISION-v1.1.0-TODO-306: the score test's "auto" information is the expected (Fisher)
+		# information (get_likelihood_test_spec()$fisher_information); Wald SEs stay observed.
+		supports_fisher_information = function(){
+			TRUE
+		},
 		simulate_under_lik_null = function(spec, delta, null_fit){
 			b_null = as.numeric(null_fit$b)
 			phi    = as.numeric(null_fit$phi)
@@ -541,19 +478,10 @@ InferencePropBetaRegr = define_inference_class(
 			y_sim  = pmin(pmax(y_sim, 1e-8), 1 - 1e-8)
 			X_fit  = spec$X
 			j      = spec$j
-			
+
 			# Parametric bootstrap: use observed fit as anchor for the full fit.
-			# ws_args$start_beta can fall back to the "params"-type cache
-			# (coefficients + log(phi), length ncol(X_fit)+1); slice it down to
-			# the coefficient prefix before using it as warm_start_beta, same
-			# fix as compute_treatment_estimate_during_randomization_inference().
 			ws_args = private$get_backend_warm_start_args(ncol(X_fit) + 1L)
-			start_beta_full = ws_args$start_params
-			start_beta_full = if (!is.null(start_beta_full) && length(start_beta_full) >= ncol(X_fit)) {
-				start_beta_full[seq_len(ncol(X_fit))]
-			} else {
-				ws_args$start_beta
-			}
+			start_beta_full = private$beta_regr_warm_start_beta(ws_args, ncol(X_fit))
 			full_res = tryCatch(
 				fast_beta_regression_cpp(
 					X = X_fit, y = y_sim,
@@ -603,15 +531,7 @@ InferencePropBetaRegr = define_inference_class(
 				full_fit = private$cached_mod,
 				fit_null = function(delta, start = NULL){
 					ws_args = private$get_backend_warm_start_args(ncol(X_fit) + 1L)
-					# Same ws_args$start_beta length hazard as the other call sites
-					# above: fall back to the "params" cache's coefficient prefix,
-					# not the raw (possibly phi-appended) vector.
-					ws_start_beta = ws_args$start_params
-					ws_start_beta = if (!is.null(ws_start_beta) && length(ws_start_beta) >= ncol(X_fit)) {
-						ws_start_beta[seq_len(ncol(X_fit))]
-					} else {
-						ws_args$start_beta
-					}
+					ws_start_beta = private$beta_regr_warm_start_beta(ws_args, ncol(X_fit))
 					res = fast_beta_regression_cpp(
 						X_fit, y,
 						fixed_idx = j_treat, fixed_values = delta,
@@ -621,32 +541,39 @@ InferencePropBetaRegr = define_inference_class(
 						optimization_alg = private$optimization_alg
 					)
 					if (is.null(res)) return(NULL)
-					list(b = as.numeric(res$coefficients), phi = res$phi, neg_loglik = res$neg_loglik, fisher_information = res$fisher_information)
+					list(b = as.numeric(res$coefficients), phi = res$phi, neg_loglik = res$neg_loglik, fisher_information = res$fisher_information,
+						expected_information = res$expected_information)
 				},
+				# Fit fields are read by exact name (`[[`), never `$`: `$` partially
+				# matches list names, and generate_mod()'s full-fit wrapper carries
+				# `information_invertible` but no `information`, so `fit$information`
+				# returned that flag instead of falling through to the Fisher information.
 				extract_start = function(fit){
-					c(as.numeric(fit$b), log(as.numeric(fit$phi)))
+					c(as.numeric(fit[["b"]]), log(as.numeric(fit[["phi"]])))
 				},
 				score = function(fit){
-					params = c(as.numeric(fit$b), log(as.numeric(fit$phi)))
+					params = c(as.numeric(fit[["b"]]), log(as.numeric(fit[["phi"]])))
 					get_beta_regression_score_cpp(X_fit, y, params)
 				},
 				observed_information = function(fit){
-					params = c(as.numeric(fit$b), log(as.numeric(fit$phi)))
+					params = c(as.numeric(fit[["b"]]), log(as.numeric(fit[["phi"]])))
 					-get_beta_regression_hessian_cpp(X_fit, y, params)
 				},
+				# DECISION-v1.1.0-TODO-306: the expected (Fisher) information of the C++ fit
+				# (Ferrari and Cribari-Neto 2004), which the score test and score CI use by default
+				# ("auto" -> "fisher", supports_fisher_information()). The fit's `fisher_information`
+				# field is the observed information (v1.0.7-TODO-59; it feeds vcov and the Wald SE);
+				# NULL when the kernel predates the `expected_information` field.
 				fisher_information = function(fit){
-					fit$fisher_information %||% {
-						params = c(as.numeric(fit$b), log(as.numeric(fit$phi)))
-						-get_beta_regression_hessian_cpp(X_fit, y, params)
-					}
+					fit[["expected_information"]]
 				},
 				information = function(fit){
-					fit$information %||% fit$fisher_information %||% {
-						params = c(as.numeric(fit$b), log(as.numeric(fit$phi)))
+					fit[["information"]] %||% fit[["fisher_information"]] %||% {
+						params = c(as.numeric(fit[["b"]]), log(as.numeric(fit[["phi"]])))
 						-get_beta_regression_hessian_cpp(X_fit, y, params)
 					}
 				},
-				neg_loglik = function(fit){ as.numeric(fit$neg_loglik) }
+				neg_loglik = function(fit){ as.numeric(fit[["neg_loglik"]]) }
 			)
 		},
 		generate_mod = function(estimate_only = FALSE){
@@ -658,16 +585,9 @@ InferencePropBetaRegr = define_inference_class(
 				fit_fun = function(X_fit){
 					n_params = ncol(X_fit) + 1L
 					ws_args = private$get_backend_warm_start_args(n_params)
-					# The lookup is keyed on n_params = ncol(X_fit) + 1, so a cached
-					# coefficient vector from a fit with ONE MORE column (the parent's
-					# full design, when QR dropped a column on a resampled draw) comes
-					# back as start_beta with the wrong length. The kernel rejects it,
-					# the fit returns NULL, and the hardened QR loop then drops a real
-					# covariate (2026-11-18: a leave-one-block-out jackknife draw fitted
-					# x only, not x + s, so the worker estimate was off by 1e-3).
-					# Only a start of exactly ncol(X_fit) is a warm start here.
-					start_beta = ws_args$start_beta
-					if (length(start_beta) != ncol(X_fit)) start_beta = NULL
+					# No "params" prefix here (unchanged behavior): only an exact-length
+					# start_beta is used; see beta_regr_warm_start_beta().
+					start_beta = private$beta_regr_warm_start_beta(ws_args, ncol(X_fit), use_params_prefix = FALSE)
 					if (estimate_only) {
 						res = fast_beta_regression_cpp(
 							X_fit, y_san,
@@ -678,7 +598,8 @@ InferencePropBetaRegr = define_inference_class(
 							optimization_alg = private$optimization_alg
 						)
 						if (is.null(res)) return(NULL)
-						list(b = res$coefficients, ssq_b_2 = NA_real_, phi = res$phi, neg_loglik = res$neg_loglik, fisher_information = res$fisher_information)
+						list(b = res$coefficients, ssq_b_2 = NA_real_, phi = res$phi, neg_loglik = res$neg_loglik, fisher_information = res$fisher_information,
+						     expected_information = res$expected_information)
 					} else {
 						res = fast_beta_regression_with_var_cpp(
 							X_fit, y_san,
@@ -691,6 +612,7 @@ InferencePropBetaRegr = define_inference_class(
 						list(b = res$coefficients,
 						     ssq_b_2 = if (!is.null(res$vcov) && nrow(res$vcov) >= 2L) res$vcov[2L, 2L] else NA_real_,
 						     phi = res$phi, neg_loglik = res$neg_loglik, fisher_information = res$fisher_information,
+						     expected_information = res$expected_information,
 						     information_invertible = res$information_invertible %||% NA)
 					}
 				},
@@ -699,6 +621,10 @@ InferencePropBetaRegr = define_inference_class(
 					!is.null(mod) && length(mod$b) >= 2L && is.finite(mod$b[2L]) && max(abs(mod$b), na.rm = TRUE) <= 100
 				}
 			)
+			if (isFALSE(attempt$fit_accepted)) {
+				private$cached_values$generate_mod_nonestimable_reason = "beta_regression_coefficients_unusable"
+				attempt["fit"] = list(NULL)
+			}
 			if (!is.null(attempt$fit)){
 				private$best_X_colnames = setdiff(colnames(attempt$X), c("(Intercept)", "treatment"))
 				log_phi = log(as.numeric(attempt$fit$phi))
@@ -708,41 +634,25 @@ InferencePropBetaRegr = define_inference_class(
 					X = attempt$X,
 					j_treat = which(attempt$keep == 2L)
 				)
-				# 2026-08-24 (marginal_estimand_report.md TODO-9): stash the
-				# exact fitting design matrix and the mean-submodel coefficient
-				# covariance (attempt$fit$fisher_information is sized to the
-				# mean coefficients only -- see the ssq_b_2 = vcov[2,2] use
-				# above, not the joint [b, log_phi] vector) so the
-				# marginal-estimand g-computation path (private$compute_
-				# marginal_estimand_estimate()) is a pure post-fit transform,
-				# no refit -- same convention as InferenceIncidLogRegr/
-				# InferenceCountPoisson's mod$X/mod$vcov.
+				# Keep the fitting design and mean-coefficient covariance for
+				# marginal g-computation without refitting the model.
 				attempt$fit$X = attempt$X
 				attempt$fit$vcov = if (!is.null(attempt$fit$fisher_information)) {
 					tryCatch({
-						# fisher_information is sized to the JOINT [b, log_phi]
-						# parameter vector (verified: ncol/nrow == length(b) + 1),
-						# but mod$b is the mean-submodel coefficients alone --
-						# invert the full joint information matrix (correct;
-						# inverting the mean-only submatrix directly would ignore
-						# b/log_phi correlation) and then take only the
-						# length(b) x length(b) leading block, matching mod$b's
-						# order/length exactly.
 						fi = attempt$fit$fisher_information
-						# rcond() is a portable, BLAS/LAPACK-build-independent proxy
-						# for "too close to singular to trust the inverse" --
-						# relying on solve() alone to throw is not: whether a
-						# near-singular matrix throws or silently returns a
-						# finite-but-meaningless inverse depends on the LAPACK
-						# backend (observed 2026-09-22: this class's own degenerate
-						# fixture -- constant response, constant covariate --
-						# solves cleanly on one R build and throws on another).
-						p_b = length(attempt$fit$b)
-						if (!is.finite(rcond(fi)) || rcond(fi) < sqrt(.Machine$double.eps)) {
-							NULL
-						} else {
-							v = solve(fi)[seq_len(p_b), seq_len(p_b), drop = FALSE]
-							if (all(is.finite(v))) v else NULL
+						diagonal = diag(fi)
+						# Check conditioning after removing parameter units. Invert the
+						# joint [b, log_phi] information before taking the mean block
+						# so the covariance accounts for the fitted precision.
+						if (all(is.finite(diagonal) & diagonal > 0)) {
+							scaled_information = stats::cov2cor(fi)
+							reciprocal_condition = rcond(scaled_information)
+							if (is.finite(reciprocal_condition) && reciprocal_condition >= sqrt(.Machine$double.eps)) {
+								mean_indices = seq_along(attempt$fit$b)
+								v = solve(scaled_information)[mean_indices, mean_indices, drop = FALSE] /
+									tcrossprod(sqrt(diagonal[mean_indices]))
+								if (all(is.finite(v))) v else NULL
+							}
 						}
 					}, error = function(e) NULL)
 				} else NULL
@@ -751,14 +661,148 @@ InferencePropBetaRegr = define_inference_class(
 			}
 			attempt$fit
 		},
-		build_design_matrix = function(){
-			X_cov = private$get_X()
-			if (is.null(X_cov) || ncol(X_cov) == 0) {
-				X = cbind(`(Intercept)` = 1, treatment = private$w)
+		# The mean-coefficient warm start for a fit on n_coef columns, from
+		# ws_args = get_backend_warm_start_args(n_coef + 1). That lookup can return
+		# the "params" cache (coefficients with log(phi) appended, length n_coef + 1),
+		# which is sliced to its coefficient prefix (use_params_prefix = TRUE), or a
+		# "beta" cache of length n_coef + 1: the coefficients of a fit with ONE MORE
+		# column (the parent's full design when QR dropped a column on a resampled
+		# draw, whose warm-start writes are blocked). fast_beta_regression_cpp()
+		# stops on a warm_start_beta that is not exactly ncol(X) long, so any other
+		# length is no warm start (NULL). Without that guard a leave-one-block-out
+		# jackknife draw fitted x only, not x + s (2026-11-18, generate_mod()), and a
+		# bootstrap-randomization draw that made a rare covariate constant errored
+		# in the randomization refit, the likelihood-test null fit and the
+		# parametric null simulation (v1.1.0-TODO-272).
+		beta_regr_warm_start_beta = function(ws_args, n_coef, use_params_prefix = TRUE){
+			start_params = ws_args$start_params
+			start_beta = if (isTRUE(use_params_prefix) && !is.null(start_params) && length(start_params) >= n_coef) {
+				start_params[seq_len(n_coef)]
 			} else {
-				X = cbind(`(Intercept)` = 1, treatment = private$w, X_cov)
+				ws_args$start_beta
 			}
-			X
+			if (length(start_beta) != n_coef) return(NULL)
+			start_beta
+		},
+		build_design_matrix = function(){
+			intercept_treatment_covariate_design_matrix(private$get_X(), private$w)
+		},
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-7): the score randomization hook read by the
+		# shared compute_score_rand_pval(). Beta regression without the treatment column (phi estimated in the null fit)
+		# on the class's (squeezed) response; r_i = d log f(y_i) / d eta_i at the null fit (prop_rand_score_beta()).
+		# Single-index model: the marginal mean difference's gradient at beta_T = 0 points along beta_T, so both
+		# estimands share these scores.
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, "prop_beta", function() prop_rand_score_beta(private), delta),
+		# @description Wald confidence interval, dispatched by
+		#   \code{testing_type} for the conditional estimand (score/gradient/
+		#   likelihood-ratio/Bartlett available; see
+		#   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}); under a
+		#   marginal estimand \code{testing_type} is always \code{"wald"} (the
+		#   only value \code{set_estimand()} permits there), so this always
+		#   resolves to the delta-method interval. Calls
+		#   \code{self$compute_estimate()} first (not \code{private$shared()}
+		#   directly) so the estimand-aware cache is always current
+		#   regardless of call order.
+		# @param alpha Two-sided miscoverage rate; the returned interval
+		#   targets \code{1 - alpha} coverage.
+		# @template return-asymp-confidence-interval
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			compute_mean_difference_estimand_ci(self, private, alpha)
+		},
+		# @description Wald two-sided p-value, dispatched by
+		#   \code{testing_type} exactly as
+		#   \code{compute_asymp_confidence_interval()}; see that method's
+		#   description for the marginal-estimand always-Wald note.
+		# @param delta Null treatment-effect value under the current estimand
+		#   (conditional log-odds-ratio, or marginal mean difference).
+		# @template return-asymp-two-sided-pval
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			compute_mean_difference_estimand_pval(self, private, delta)
 		}
 	)
 )
+
+# ---- v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-7): the proportion classes' score ----
+# randomization statistic. Each class's private rand_score_residuals() hook (read by the shared
+# InferenceRand$compute_score_rand_pval()) returns the per-unit scores r_i of its treatment coefficient at the null
+# fit, so T(w) = sum_i w_i r_i. The null fit drops every term that contains w (for the zero/one-inflated beta: from
+# all three parts) and runs on w-free null designs, [1 | X] reduced to full column rank without looking at w
+# (count_rand_score_null_design(), shared with the count family). The class's kernel gives the start; the C++ cores
+# (proportion_null_unit_scores_cpp(), zoib_null_unit_scores_cpp(), src/rand_score_proportion.cpp) polish the null fit
+# by damped Newton and return the per-unit scores (DECISION-v1.1.0-TODO-300q rules). These helpers only build the
+# designs, call the kernels and the cores, and cache (count_rand_score_cached()). Any failure, including an export the
+# loaded EDI.so does not have yet, returns NULL, which the shared method reports as the null fit unavailable (NA with
+# a warning); no R fallback (DECISION-v1.1.0-TODO-300b). The two quantile classes reuse the continuous family's
+# rank-score helpers on logit(y) (their hooks are in their own class sources).
+#
+# Responses of exactly 0 or 1 are handled as each class's own model handles them: the beta class squeezes every
+# response first (sanitize_beta_response(), w-free), the fractional logit (and the g-computation working model) fits
+# 0 and 1 as they are, the zero/one-inflated beta puts them in its multinomial part, and the quantile classes use their
+# clamped logit(y).
+
+# The covariate columns of one of the class's own design matrices (intercept and treatment columns removed); the
+# candidate set before any fit-based column selection, which would read w.
+prop_rand_score_covariates = function(X_full) {
+	X_full = as.matrix(X_full)
+	nms = colnames(X_full)
+	drop = if (is.null(nms)) 1:2 else which(nms %in% c("(Intercept)", "treatment"))
+	X = X_full[, -drop, drop = FALSE]
+	if (ncol(X) == 0L) NULL else X
+}
+
+# InferencePropBetaRegr: beta regression (mean expit(x' beta), precision phi estimated in the null fit) of the
+# class's response (squeezed when any y is exactly 0 or 1) on [1 | X]; r_i = phi (y*_i - mu*_i) mu_i (1 - mu_i).
+prop_rand_score_beta = function(private, detail = FALSE) {
+	y = sanitize_beta_response(as.numeric(private$y))
+	X0 = count_rand_score_null_design(private, count_rand_score_covariates(private))
+	fit = tryCatch(suppressWarnings(fast_beta_regression_cpp(X0, y, smart_cold_start = TRUE, estimate_only = TRUE)),
+		error = function(e) NULL)
+	start = if (is.null(fit)) NULL else c(as.numeric(fit$coefficients), log(as.numeric(fit$phi)))
+	if (length(start) != ncol(X0) + 1L || !all(is.finite(start))) start = NULL
+	out = proportion_null_unit_scores_cpp("beta", X0, y, start = start)
+	if (!detail) return(if (isTRUE(out$accepted)) as.numeric(out$unit_scores) else NULL)
+	c(out, list(X_null = X0, y = y, start = start))
+}
+
+# InferencePropFractionalLogit and InferencePropGCompMeanDiff (its fractional-logit working model): the Bernoulli
+# quasi-likelihood fit of y on [1 | X]; r_i = y_i - mu_i. For the g-computation mean difference, at beta_T = 0 the
+# estimand's gradient in the coefficients is (mean mu_i (1 - mu_i)) e_T (the other coordinates cancel), so it scores
+# beta_T too.
+prop_rand_score_fractional_logit = function(private, detail = FALSE) {
+	y = as.numeric(private$y)
+	X0 = count_rand_score_null_design(private, count_rand_score_covariates(private))
+	fit = tryCatch(suppressWarnings(fast_logistic_regression_cpp(X = X0, y = y, smart_cold_start = TRUE, estimate_only = TRUE)),
+		error = function(e) NULL)
+	start = if (is.null(fit)) NULL else as.numeric(fit$b)
+	if (length(start) != ncol(X0) || !all(is.finite(start))) start = NULL
+	out = proportion_null_unit_scores_cpp("fractional_logit", X0, y, start = start)
+	if (!detail) return(if (isTRUE(out$accepted)) as.numeric(out$unit_scores) else NULL)
+	c(out, list(X_null = X0, y = y, start = start))
+}
+
+# InferencePropZeroOneInflatedBetaRegr: the beta part (model_formula) on the interior rows and the zero/one
+# multinomial part (model_formula_zero_one), neither with w. Plan rule 4: the conditional estimand scores the beta
+# part's beta_T (interior units' beta scores, boundary units 0; the likelihood factorizes, so the multinomial part is
+# not needed); "marginal_mean_diff" scores the information-weighted direction of the g-computation mean difference
+# (DECISION-v1.1.0-TODO-300n (b) carried over; see zoib_null_unit_scores_internal()).
+prop_rand_score_zoib = function(private, detail = FALSE) {
+	y = as.numeric(private$y)
+	interior = which(y > 0 & y < 1)
+	if (!length(interior)) return(NULL)
+	direction = if (identical(edi_effective_estimand(private), "conditional")) "conditional" else "marginal"
+	Xb = count_rand_score_null_design(private, prop_rand_score_covariates(private$build_component_matrix(private$model_formula)),
+		rows = interior)
+	Xz = if (identical(direction, "marginal")) {
+		count_rand_score_null_design(private, prop_rand_score_covariates(private$build_component_matrix(private$model_formula_zero_one)))
+	} else matrix(1, nrow = length(y), ncol = 1L)
+	fit = tryCatch(suppressWarnings(fast_beta_regression_cpp(Xb[interior, , drop = FALSE], y[interior], smart_cold_start = TRUE,
+		estimate_only = TRUE)), error = function(e) NULL)
+	start = if (is.null(fit)) NULL else c(as.numeric(fit$coefficients), log(as.numeric(fit$phi)))
+	if (length(start) != ncol(Xb) + 1L || !all(is.finite(start))) start = NULL
+	out = zoib_null_unit_scores_cpp(y, Xb, Xz, direction = direction, start_beta = start)
+	if (!detail) return(if (isTRUE(out$accepted)) as.numeric(out$unit_scores) else NULL)
+	c(out, list(X_beta = Xb, X_zero_one = Xz, direction = direction, start = start))
+}

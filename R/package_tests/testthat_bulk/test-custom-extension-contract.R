@@ -49,8 +49,8 @@ test_that("custom asymptotic inference works from an external-package-like envir
 
 	des = DesignFixedBernoulli$new(n = 20, response_type = "continuous", verbose = FALSE)
 	# x must be an ordinary covariate: with x = 1:20 the response c(1:10, 12:21) is
-	# exactly x + w, so the v1.0.6-TODO-158 perfect-predictor check drops x as
-	# leakage and the get_analysis_data() expectation below fails (v1.0.6-TODO-208).
+	# exactly x + w, so the v1.0.6-TODO-108 perfect-predictor check drops x as
+	# leakage and the get_analysis_data() expectation below fails (v1.0.6-TODO-149).
 	des$add_all_subjects_to_experiment(data.frame(x = rep(c(4, 1, 7, 2, 9, 3, 8, 5, 10, 6), 2)))
 	des$overwrite_all_subject_assignments(rep(c(0, 1), each = 10))
 	des$add_all_subject_responses(c(1:10, 12:21))
@@ -65,16 +65,12 @@ test_that("custom asymptotic inference works from an external-package-like envir
 	expect_true("x" %in% names(inf$get_analysis_data()))
 
 	expect_equal(inf$compute_estimate(), 11)
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
-	expect_length(inf$compute_asymp_confidence_interval(), 2)
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
+	expect_length(inf$compute_ci(procedure = edi_wald()), 2)
 	expect_equal(inf$get_mod()$n_t, 10)
 
 	set.seed(20260420)
-	boot_p = inf$compute_bootstrap_two_sided_pval(
-		B = 21,
-		na.rm = TRUE,
-		min_number_usable_samples = 5L
-	)
+	boot_p = inf$compute_pval(procedure = edi_bootstrap(B = 21), control = edi_control(na.rm = TRUE, min_number_usable_samples = 5L))
 	expect_true(is.finite(boot_p))
 	expect_true(boot_p >= 0 && boot_p <= 1)
 })
@@ -119,9 +115,9 @@ test_that("custom randomization inference works from an external-package-like en
 	# RandomizationTest transitively), not just the bare randomization test --
 	# see fix_custom_randomization_statistic.md TODO-1.
 	set.seed(20260913)
-	pval = inf$compute_rand_two_sided_pval(r = 51, show_progress = FALSE)
+	pval = inf$compute_pval(procedure = edi_randomization(r = 51), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pval) && pval >= 0 && pval <= 1)
-	ci = inf$compute_rand_confidence_interval(r = 51, show_progress = FALSE)
+	ci = inf$compute_ci(procedure = edi_randomization(r = 51), control = edi_control(show_progress = FALSE))
 	expect_length(ci, 2)
 	expect_true(all(is.finite(ci)))
 })
@@ -254,7 +250,7 @@ test_that("external inference subclasses resolve capabilities through the neares
 	Locked = R6::R6Class("ExternalLockedAsymp", inherit = shells$asymp,
 		public = list(fit = function(estimate_only = FALSE) list(estimate = 0, se = 1, df = NA_real_)))
 	locked = Locked$new(des)
-	expect_error(locked$compute_bootstrap_two_sided_pval(B = 11), "locked")
+	expect_error(locked$compute_pval(procedure = edi_bootstrap(B = 11)), "locked")
 })
 
 test_that("external design subclasses get instance capabilities and the documented registry fallbacks", {

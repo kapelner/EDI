@@ -51,8 +51,8 @@ test_that("asymptotic CI and p-value use a z reference: estimate +/- qnorm(1 - a
 	f <- prop_kk_qr_fixture()
 	inf <- InferencePropKKQuantileRegrIVWC$new(f$des)
 	est <- inf$compute_estimate()
-	ci <- inf$compute_asymp_confidence_interval(alpha = 0.1)
-	pval <- inf$compute_asymp_two_sided_pval()
+	ci <- edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald()))
+	pval <- edi_result_strip(inf$compute_pval(procedure = edi_wald()))
 	se <- inf$.__enclos_env__$private$cached_values$s_beta_hat_T
 	expect_true(is.finite(se) && se > 0)
 	expect_equal(unname(ci), est + c(-1, 1) * qnorm(0.95) * se, tolerance = 1e-10)
@@ -85,7 +85,7 @@ test_that("estimate is the inverse-variance combination of rq on logit pair diff
 
 	inf <- InferencePropKKQuantileRegrIVWC$new(f$des)
 	expect_equal(inf$compute_estimate(), ref_est, tolerance = 1e-8)
-	inf$compute_asymp_confidence_interval()
+	inf$compute_ci(procedure = edi_wald())
 	expect_equal(inf$.__enclos_env__$private$cached_values$s_beta_hat_T, ref_se, tolerance = 1e-8)
 	# both pieces matter (neither weight is 0 or 1)
 	expect_true(w_star > 0.05 && w_star < 0.95)

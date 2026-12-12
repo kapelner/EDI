@@ -32,7 +32,7 @@ test_that("legacy hook arities bind custom estimands to each grid effect", {
   sim <- SimulationFramework$new(response_type = "continuous",
     design_classes_and_params = list(DesignFixedBernoulli),
     inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-    inference_types_and_params = list(asymp_pval = list(), asymp_ci = list()),
+    inference_procedures = "wald", quantities = c("estimate", "pval", "ci"),
     n = c(16L, 20L), p = 1L, betaT = c(-.5, 0, .75),
     Nrep_W = 1L, Nrep_Y_w = 1L, num_cores = 1L, seed = 13257L,
     dgp_params = list(shift = .5, scale = 1.25),
@@ -47,31 +47,33 @@ test_that("legacy hook arities bind custom estimands to each grid effect", {
   expect_length(report$get_errors(), 0L)
   expect_length(responses, 6L)
   expect_length(estimands, 6L)
-  expect_equal(nrow(raw), 12L)
-  expect_equal(nrow(summary), 12L)
+  # DECISION-v1.1.0-TODO-299y: one row per call (estimate, p-value, CI) and one summary row per request.
+  expect_equal(nrow(raw), 18L)
+  expect_equal(nrow(summary), 6L)
   expect_equal(data.table::uniqueN(raw[, c("n", "betaT"), with = FALSE]), 6L)
-  expect_identical(raw$simulation_mode, rep("crdg+catn+cte", 12L))
+  expect_identical(raw$simulation_mode, rep("crdg+catn+cte", 18L))
   for (record in responses) {
     target_n <- record$n
     target_beta <- record$betaT
     effect <- (target_beta + .5) * 1.25
     rows <- raw[raw$n == target_n & raw$betaT == target_beta]
     cell <- summary[summary$n == target_n & summary$betaT == target_beta]
-    expect_equal(nrow(rows), 2L)
-    expect_equal(rows$true_estimand, rep(effect, 2L), tolerance = 1e-12)
+    expect_equal(nrow(rows), 3L)
+    expect_equal(rows$truth, rep(effect, 3L), tolerance = 1e-12)
     estimate <- mean(record$y[record$w == 1]) - mean(record$y[record$w == 0])
     reference <- stats::t.test(record$y[record$w == 1], record$y[record$w == 0])
-    pval <- rows$pval[rows$inference_type == "asymp_pval"]
-    ci_row <- rows[rows$inference_type == "asymp_ci"]
-    expect_equal(rows$estimate, rep(estimate, 2L), tolerance = 1e-12)
+    pval <- rows$value[rows$quantity == "pval"]
+    ci_row <- rows[rows$quantity == "ci"]
+    expect_equal(rows$value[rows$quantity == "estimate"], estimate, tolerance = 1e-12)
     expect_equal(pval, reference$p.value, tolerance = 1e-12)
-    expect_equal(c(ci_row$ci_lo, ci_row$ci_hi), as.numeric(reference$conf.int),
+    expect_equal(c(ci_row$lower, ci_row$upper), as.numeric(reference$conf.int),
       tolerance = 1e-12)
-    expect_equal(cell$MSE, rep((estimate - effect)^2, 2L), tolerance = 1e-12)
-    expect_equal(cell$n_est, c(1L, 1L))
-    pv_cell <- cell[cell$inference_type == "asymp_pval"]
-    ci_cell <- cell[cell$inference_type == "asymp_ci"]
-    covered <- ci_row$ci_lo <= effect && effect <= ci_row$ci_hi
+    expect_equal(cell$MSE, (estimate - effect)^2, tolerance = 1e-12)
+    expect_equal(cell$n_est, 1L)
+    pv_cell <- cell
+    ci_cell <- cell
+    covered <- ci_row$lower <= effect && effect <= ci_row$upper
+    expect_identical(ci_row$covered, covered)
     expect_equal(ci_cell$coverage, as.numeric(covered))
     expect_equal(ci_cell$coverage_pval, stats::binom.test(as.integer(covered), 1L, p = .95)$p.value)
     if (effect == 0) {

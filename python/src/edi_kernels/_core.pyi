@@ -611,7 +611,7 @@ def fast_log_dnorm(x: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m,
     """
 def fast_log_pnorm(x: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
     """
-    Vectorized log standard normal CDF (elementwise). Matches scipy.stats.norm.logcdf only for |x| < 8 (clamped to -35.0496 for x <= -8 and -6.661e-16 for x >= 8).
+    Vectorized log standard normal CDF with stable lower and upper tails.
     """
 def fast_logistic_glmm(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], group_id: typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], j_T: typing.SupportsInt | typing.SupportsIndex, warm_start_params: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"] | None = None, smart_cold_start: bool = True, estimate_only: bool = False, n_gh: typing.SupportsInt | typing.SupportsIndex = 20, maxit: typing.SupportsInt | typing.SupportsIndex = 300, eps_g: typing.SupportsFloat | typing.SupportsIndex = 1e-06, optimization_alg: str = 'lbfgs', fixed_idx: typing.Annotated[numpy.typing.ArrayLike, numpy.int32, "[m, 1]"] | None = None, fixed_values: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"] | None = None, warm_start_fisher_info: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"] | None = None) -> dict:
     """
@@ -667,6 +667,7 @@ def fast_logistic_regression(X: typing.Annotated[numpy.typing.NDArray[numpy.floa
     warm_start_beta : ndarray, optional
         Optional starting values for coefficients.
     smart_cold_start : bool, default False
+        Matches the default of the corresponding R kernel.
         If True, use an OLS-based initial guess when no warm start is provided.
     maxit : int, default 100
         Maximum number of iterations.
@@ -1112,6 +1113,7 @@ def fast_probit_regression(X: typing.Annotated[numpy.typing.NDArray[numpy.float6
     warm_start_beta : ndarray, optional
         Optional starting values for coefficients.
     smart_cold_start : bool, default True
+        Matches the default of the corresponding R kernel.
         If True, use an OLS-based initial guess when no warm start is provided.
     maxit : int, default 100
         Maximum number of iterations.
@@ -1650,7 +1652,7 @@ def mn_pvalue(x_t: typing.SupportsFloat | typing.SupportsIndex, n_t: typing.Supp
     """
 def newcombe_independent_ci(x1: typing.SupportsFloat | typing.SupportsIndex, n1: typing.SupportsFloat | typing.SupportsIndex, x2: typing.SupportsFloat | typing.SupportsIndex, n2: typing.SupportsFloat | typing.SupportsIndex, alpha: typing.SupportsFloat | typing.SupportsIndex = 0.05) -> tuple:
     """
-    Newcombe hybrid score confidence interval for independent proportions (Method 10). Returns (lower, upper). R/EDI/src/newcombe_speedups.cpp's roxygen for this exact function has only an (untagged) title, no @param entries; argument meanings below follow directly from the two-independent-proportions parameterization the title names, and match the sibling newcombe_paired_ci_cpp's x/n naming in the same file.
+    Newcombe hybrid score confidence interval for independent proportions (Method 10). Returns (lower, upper). The counts and sample sizes describe two independent groups.
     
     Parameters
     ----------

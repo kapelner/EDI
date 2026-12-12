@@ -116,7 +116,7 @@ test_that("public Bayesian bootstrap is disabled for the surrogate weighted refi
 	inf <- InferenceOrdinalKKCondAdjCatLogitRegr$new(fx$des, verbose = FALSE)
 	expect_false(inf$.__enclos_env__$private$supports_bayesian_bootstrap())
 	expect_error(
-		inf$compute_bayesian_bootstrap_two_sided_pval(B = 10L),
+		inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 10L)),
 		"not available|does not support|unsupported",
 		ignore.case = TRUE
 	)

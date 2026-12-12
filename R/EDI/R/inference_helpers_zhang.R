@@ -14,12 +14,12 @@
 #'   (\eqn{1 - (1 - \min(p_M, p_R))^2}).
 #' @return A single p-value. A component is usable when its sample is non-empty
 #'   (\code{m > 0}, or \code{nRT > 0} and \code{nRC > 0}) and its p-value is finite
-#'   and positive. If both are usable they are combined by \code{method}; if only
+#'   and nonnegative. If both are usable they are combined by \code{method}; if only
 #'   one is, its p-value is returned unchanged; if neither is, \code{NA_real_}.
 #' @keywords internal
 zhang_combine_exact_pvals = function(p_M, p_R, m, nRT, nRC, method){
-	has_M = m > 0              && is.finite(p_M) && p_M > 0
-	has_R = nRT > 0 && nRC > 0 && is.finite(p_R) && p_R > 0
+	has_M = m > 0              && is.finite(p_M) && p_M >= 0
+	has_R = nRT > 0 && nRC > 0 && is.finite(p_R) && p_R >= 0
 
 	if (has_M && has_R){
 		switch(method,
@@ -46,10 +46,10 @@ zhang_combine_exact_pvals = function(p_M, p_R, m, nRT, nRC, method){
 }
 
 # zhang_combine_exact_pvals() elementwise over vectors p_M, p_R (same values, one
-# call instead of one per delta; v1.0.6-TODO-285).
+# call instead of one per delta; v1.0.6-TODO-206).
 zhang_combine_exact_pvals_vec = function(p_M, p_R, m, nRT, nRC, method){
-	has_M = m > 0              & is.finite(p_M) & p_M > 0
-	has_R = nRT > 0 & nRC > 0  & is.finite(p_R) & p_R > 0
+	has_M = m > 0              & is.finite(p_M) & p_M >= 0
+	has_R = nRT > 0 & nRC > 0  & is.finite(p_R) & p_R >= 0
 	out = rep(NA_real_, length(p_M))
 	only_M = has_M & !has_R
 	only_R = has_R & !has_M
@@ -127,7 +127,7 @@ zhang_bisect_bracket = function(p_at, inside, outside, pval_th, width_tol){
 	(inside + outside) / 2
 }
 
-# Breakpoints of the combined exact p-value in delta (v1.0.6-TODO-233). Both
+# Breakpoints of the combined exact p-value in delta (v1.0.6-TODO-167). Both
 # components are two-sided "minimum likelihood" p-values: the probability, under
 # log odds ratio delta, of every outcome j no more likely than the observed x. For
 # the matched-pair binomial and the reservoir's noncentral hypergeometric alike,
@@ -152,7 +152,7 @@ zhang_exact_pval_breakpoints = function(exact_stats, comps = zhang_exact_pval_co
 	sort.int(unique(out[is.finite(out)]), method = "quick")
 }
 
-# One endpoint of the convex hull of the exact confidence set (v1.0.6-TODO-233).
+# One endpoint of the convex hull of the exact confidence set (v1.0.6-TODO-167).
 # The combined exact p-value is not monotone in delta: each component jumps at its
 # breakpoints, so the set of accepted log odds ratios can have gaps. Following the
 # usual convention for inverting such tests (Blaker 2000; Fay 2010), the interval
@@ -182,7 +182,7 @@ zhang_ci_hull_endpoint = function(p_fn, inside, outside, pval_th, tol, breakpoin
 		# p-value only falls further out.
 		t_far = beyond[which.max(direction * beyond)] + direction * 1e-6
 		# p_bound is an upper bound on the p-value, so where it is below pval_th
-		# t_far is rejected without the scalar evaluation (v1.0.6-TODO-285).
+		# t_far is rejected without the scalar evaluation (v1.0.6-TODO-206).
 		b_far = if (is.null(p_bound)) NULL else p_bound(t_far, direction)
 		if ((is.null(b_far) || b_far >= pval_th) && p_at(t_far) >= pval_th) {
 			return(zhang_snap_endpoint(p_at,
@@ -205,7 +205,7 @@ zhang_ci_hull_endpoint = function(p_fn, inside, outside, pval_th, tol, breakpoin
 		acc = p_scan >= pval_th
 		if (any(acc)) {
 			# The farthest accepted scan point and the next scan point out from it (the
-			# scan in outward order, without sorting it: v1.0.6-TODO-285). The last scan
+			# scan in outward order, without sorting it: v1.0.6-TODO-206). The last scan
 			# point (t_far, or t_cut whose bound rejects) is rejected, so normally there is
 			# a next point; if rounding says otherwise, bracket with t_far.
 			out_pos = direction * scan
@@ -232,7 +232,7 @@ zhang_seq_length_out = function(from, to, n){
 # zhang_ci_hull_endpoint(): the same minimum-likelihood sums as
 # zhang_exact_binom_pval_cpp() / zhang_exact_fisher_pval_cpp() (including their
 # 1e-7 relative tie tolerance), per component from zhang_minlike_pval_vec_cpp()
-# (O(K) per delta; it replaced an outcomes x deltas matrix in R, v1.0.6-TODO-285,
+# (O(K) per delta; it replaced an outcomes x deltas matrix in R, v1.0.6-TODO-206,
 # with bit-identical values). It only decides which scan points are accepted;
 # every endpoint is still refined with the scalar kernels. A non-finite value
 # counts as 0 (rejected), as in p_at().
@@ -308,7 +308,7 @@ zhang_exact_pval_components = function(exact_stats){
 # so the bound is nonincreasing. The combination methods are increasing in each
 # component; the max with the single components covers the fallback of
 # zhang_combine_exact_pvals() to the other component when one underflows to 0.
-# In C++ (zhang_pval_exact_tail_bound_cpp(), v1.0.6-TODO-285), with the same
+# In C++ (zhang_pval_exact_tail_bound_cpp(), v1.0.6-TODO-206), with the same
 # arithmetic as the R version it replaced (zhang_combine_exact_pvals() of the two
 # component bounds, then the max with each).
 zhang_pval_exact_tail_bound = function(comps, delta, direction, exact_stats, combination_method){
@@ -323,7 +323,8 @@ zhang_tail_bound_cpp_args = function(comps){
 }
 
 zhang_combination_method_code = function(combination_method){
-	code = match(combination_method, c("Fisher", "Stouffer", "min_p")) - 1L
+	# The C++ kernels' integer code is the position in EDI_EXACT_ZHANG_COMBINATIONS (0-based): keep that order.
+	code = match(combination_method, EDI_EXACT_ZHANG_COMBINATIONS) - 1L
 	if (is.na(code)) stop("unknown combination method: ", combination_method)
 	code
 }
@@ -333,7 +334,7 @@ zhang_combination_method_code = function(combination_method){
 # t_far itself when the bound there still reaches pval_th. `b_far`, if given, is
 # p_bound(t_far, direction), already computed by the caller. A p_bound from
 # zhang_pval_exact_tail_bound_fn() carries a "scan_cut" attribute that does the
-# same bisection in one C++ call (v1.0.6-TODO-285).
+# same bisection in one C++ call (v1.0.6-TODO-206).
 zhang_hull_scan_cut = function(p_bound, r, t_far, direction, pval_th, n_iter = 12L, b_far = NULL){
 	scan_cut = attr(p_bound, "scan_cut")
 	if (!is.null(scan_cut)) return(scan_cut(r, t_far, direction, pval_th, n_iter, b_far))
@@ -363,7 +364,7 @@ zhang_pval_exact_tail_bound_fn = function(exact_stats, combination_method, comps
 # An endpoint within 1e-6 of a breakpoint the test accepts, with the test rejecting
 # just past that breakpoint, lies on the jump there: return the breakpoint itself.
 # The decisions p_at(.) >= pval_th come from zhang_accepts_certified(), which only
-# calls p_at() where the vectorised p-value cannot settle them (v1.0.6-TODO-285).
+# calls p_at() where the vectorised p-value cannot settle them (v1.0.6-TODO-206).
 zhang_snap_endpoint = function(p_at, r, direction, pval_th, breakpoints, eps = 1e-6, p_vec = NULL){
 	if (!is.finite(r) || length(breakpoints) == 0L) return(r)
 	near = breakpoints[abs(breakpoints - r) <= eps]
@@ -409,7 +410,7 @@ zhang_incid_treatment_estimate = function(stats){
 
 # The pooled 2x2 table over all subjects (matched and reservoir together): each
 # subject counted once by its own treatment and outcome. This is the table the
-# point estimate uses (v1.0.6-TODO-147). The exact test and its CI search instead
+# point estimate uses (v1.0.6-TODO-99). The exact test and its CI search instead
 # use zhang_get_exact_stats(), whose n11..n00 are the reservoir only when there is a
 # match structure: the matched pairs enter the exact test through the discordant
 # pairs, so a pooled table there would count them twice. Not cached: it is O(n) and
@@ -442,10 +443,10 @@ zhang_incid_mle_ci = function(stats, alpha){
 
 zhang_normalize_exact_inference_args = function(type, args_for_type = NULL, pval_epsilon = NULL){
 	if (should_run_asserts()) {
-		assertChoice(type, c("Zhang"))
+		assertChoice(type, EDI_EXACT_ZHANG_TYPE)
 		assertList(args_for_type, null.ok = TRUE)
 	}
-	default_args = list(combination_method = "Fisher")
+	default_args = list(combination_method = EDI_EXACT_ZHANG_DEFAULT_COMBINATION)
 	if (!is.null(pval_epsilon)) default_args$pval_epsilon = pval_epsilon
 	utils::modifyList(setNames(list(default_args), type), if (is.null(args_for_type)) list() else args_for_type)
 }
@@ -453,7 +454,7 @@ zhang_normalize_exact_inference_args = function(type, args_for_type = NULL, pval
 zhang_assert_exact_inference_params = function(inf_obj, type, args_for_type){
 	private = inf_obj$.__enclos_env__$private
 	if (should_run_asserts()) {
-		assertChoice(type, c("Zhang"))
+		assertChoice(type, EDI_EXACT_ZHANG_TYPE)
 		assertList(args_for_type)
 		if (!(type %in% names(args_for_type))) stop("args_for_type must contain a list for ", type)
 	}
@@ -466,7 +467,7 @@ zhang_assert_exact_inference_params = function(inf_obj, type, args_for_type){
 		if (!is_bernoulli && !private$has_match_structure) stop("Zhang incidence inference requires Bernoulli or matching designs.")
 		assertResponseType(private$des_obj$get_response_type(), "incidence")
 		assertNoCensoring(private$any_censoring)
-		assertChoice(args$combination_method, c("Fisher", "Stouffer", "min_p"))
+		assertChoice(args$combination_method, EDI_EXACT_ZHANG_COMBINATIONS)
 		if (!is.null(args$pval_epsilon)) assertNumeric(args$pval_epsilon, len = 1, lower = .Machine$double.xmin, upper = 1, any.missing = FALSE)
 	}
 	invisible(args)
@@ -530,11 +531,71 @@ zhang_compute_exact_pval_reservoir = function(inf_obj, delta_0){
 	zhang_exact_fisher_pval_cpp(exact_stats$n11, exact_stats$n10, exact_stats$n01, exact_stats$n00, delta_0)
 }
 
-zhang_pval_exact_combined = function(inf_obj, delta_0, combination_method = "Fisher"){
+zhang_pval_exact_combined = function(inf_obj, delta_0, combination_method = EDI_EXACT_ZHANG_DEFAULT_COMBINATION, alternative = "two.sided", with_statistic = FALSE){
 	exact_stats = zhang_get_exact_stats(inf_obj)
-	p_M = if (exact_stats$m > 0) zhang_compute_exact_pval_matched_pairs(inf_obj, delta_0) else NA_real_
-	p_R = if (exact_stats$nRT > 0 && exact_stats$nRC > 0) zhang_compute_exact_pval_reservoir(inf_obj, delta_0) else NA_real_
-	zhang_combine_exact_pvals(p_M, p_R, exact_stats$m, exact_stats$nRT, exact_stats$nRC, combination_method)
+	one_sided = !identical(alternative, "two.sided")
+	p_M = if (exact_stats$m > 0) {
+		if (one_sided) zhang_compute_exact_one_sided_pval_matched_pairs(inf_obj, delta_0, alternative) else zhang_compute_exact_pval_matched_pairs(inf_obj, delta_0)
+	} else NA_real_
+	p_R = if (exact_stats$nRT > 0 && exact_stats$nRC > 0) {
+		if (one_sided) zhang_compute_exact_one_sided_pval_reservoir(inf_obj, delta_0, alternative) else zhang_compute_exact_pval_reservoir(inf_obj, delta_0)
+	} else NA_real_
+	p = if (one_sided) zhang_combine_exact_one_sided_pvals(p_M, p_R, exact_stats$m, exact_stats$nRT, exact_stats$nRC, combination_method)
+		else zhang_combine_exact_pvals(p_M, p_R, exact_stats$m, exact_stats$nRT, exact_stats$nRC, combination_method)
+	if (!isTRUE(with_statistic)) return(p)
+	structure(p, statistic = zhang_combined_statistic(p_M, p_R, exact_stats, combination_method, one_sided))
+}
+
+# v1.1.0-TODO-299 (unified_procedure_api.md §4b, DECISION-v1.1.0-TODO-299a): the one-sided Zhang test.
+# Each component is replaced by its one-sided exact p-value in the requested direction ("greater" = log
+# odds ratio above delta_0): the matched-pairs binomial tail of d_plus under plogis(delta_0), and the
+# reservoir's conditional (noncentral hypergeometric, odds ratio exp(delta_0)) tail of the treated-event
+# count. Independent one-sided p-values are then combined in the usual one-sided way: Fisher
+# (-2 sum log p ~ chi^2_4) and min_p (1 - (1 - min p)^2) use the same formulas as the two-sided test;
+# Stouffer adds the signed z-scores qnorm(1 - p) and takes the upper tail of their scaled sum. Each
+# component p-value is super-uniform (discrete), so the combined test keeps its level (conservatively).
+zhang_compute_exact_one_sided_pval_matched_pairs = function(inf_obj, delta_0, alternative){
+	private = inf_obj$.__enclos_env__$private
+	if (!private$has_match_structure) return(NA_real_)
+	exact_stats = zhang_get_exact_stats(inf_obj)
+	d_total = exact_stats$d_plus + exact_stats$d_minus
+	if (exact_stats$m == 0L || d_total == 0L) return(NA_real_)
+	p_0 = stats::plogis(delta_0)
+	if (identical(alternative, "greater")) stats::pbinom(exact_stats$d_plus - 1L, d_total, p_0, lower.tail = FALSE)
+	else stats::pbinom(exact_stats$d_plus, d_total, p_0)
+}
+
+zhang_compute_exact_one_sided_pval_reservoir = function(inf_obj, delta_0, alternative){
+	exact_stats = zhang_get_exact_stats(inf_obj)
+	if (exact_stats$nRT == 0L || exact_stats$nRC == 0L) return(NA_real_)
+	if (exact_stats$n11 + exact_stats$n01 == 0L || exact_stats$n10 + exact_stats$n00 == 0L) return(NA_real_)
+	tab = matrix(c(exact_stats$n11, exact_stats$n01, exact_stats$n10, exact_stats$n00), nrow = 2L)
+	as.numeric(stats::fisher.test(tab, or = exp(delta_0), alternative = alternative)$p.value)
+}
+
+zhang_combine_exact_one_sided_pvals = function(p_M, p_R, m, nRT, nRC, method){
+	if (!identical(method, "Stouffer")) return(zhang_combine_exact_pvals(p_M, p_R, m, nRT, nRC, method))
+	has_M = m > 0              && is.finite(p_M) && p_M >= 0
+	has_R = nRT > 0 && nRC > 0 && is.finite(p_R) && p_R >= 0
+	if (has_M && has_R) return(stats::pnorm((stats::qnorm(1 - p_M) + stats::qnorm(1 - p_R)) / base::sqrt(2), lower.tail = FALSE))
+	zhang_combine_exact_pvals(p_M, p_R, m, nRT, nRC, method)
+}
+
+# The combined test statistic behind a Zhang p-value (test_statistic() of the unified verbs): Fisher's
+# -2 sum log p (chi^2, 4 df), Stouffer's z, or the smaller component p-value (min_p); a single usable
+# component reports its own p-value. The component p-values ride along.
+zhang_combined_statistic = function(p_M, p_R, exact_stats, method, one_sided){
+	has_M = exact_stats$m > 0 && is.finite(p_M) && p_M >= 0
+	has_R = exact_stats$nRT > 0 && exact_stats$nRC > 0 && is.finite(p_R) && p_R >= 0
+	comps = c(matched = if (has_M) p_M else NA_real_, reservoir = if (has_R) p_R else NA_real_)
+	if (!(has_M && has_R)) {
+		return(list(statistic = if (has_M) p_M else if (has_R) p_R else NA_real_, df = NA_real_, name = "component_pval", components = comps))
+	}
+	switch(method,
+		Fisher = list(statistic = -2 * (base::log(p_M) + base::log(p_R)), df = 4, name = "chisq", components = comps),
+		Stouffer = list(statistic = if (one_sided) (stats::qnorm(1 - p_M) + stats::qnorm(1 - p_R)) / base::sqrt(2)
+			else (stats::qnorm(1 - p_M / 2) + stats::qnorm(1 - p_R / 2)) / base::sqrt(2), df = Inf, name = "z", components = comps),
+		min_p = list(statistic = base::min(p_M, p_R), df = NA_real_, name = "min_pval", components = comps))
 }
 
 zhang_compute_ci_bounds_parallel = function(inf_obj, inside, lo_bound, hi_bound, alpha, pval_epsilon, combination_method){
@@ -578,7 +639,7 @@ zhang_compute_ci_bounds_parallel = function(inf_obj, inside, lo_bound, hi_bound,
 # p-value over the search range; if that is rejected too, a dense grid search with
 # local refinement (zhang_ci_inside_point_grid()). If no accepted point is found the
 # confidence set is empty and NA_real_ is returned, with the largest combined p-value
-# found as attribute "max_pval" (v1.0.6-TODO-216: before, the rejected maximiser was
+# found as attribute "max_pval" (v1.0.6-TODO-157: before, the rejected maximiser was
 # returned and both bisections collapsed onto it, giving a "CI" of width ~1e-6).
 zhang_ci_inside_point = function(p_fn, exact_stats, lo_bound, hi_bound, alpha){
 	p_at = function(delta){
@@ -628,10 +689,10 @@ zhang_ci_inside_point_grid = function(p_at, pts, alpha, p_best, n_grid = 2001L, 
 	structure(NA_real_, max_pval = p_best)
 }
 
-zhang_ci_exact_combined = function(inf_obj, alpha, pval_epsilon, combination_method = "Fisher"){
+zhang_ci_exact_combined = function(inf_obj, alpha, pval_epsilon, combination_method = EDI_EXACT_ZHANG_DEFAULT_COMBINATION){
 	exact_stats = zhang_get_exact_stats(inf_obj)
 	# The search works on the exact test's own tables, not the pooled table the point
-	# estimate uses (v1.0.6-TODO-147): `exact_stats` holds the reservoir table under
+	# estimate uses (v1.0.6-TODO-99): `exact_stats` holds the reservoir table under
 	# matching. zhang_ci_inside_point() combines the reservoir and matched-pair
 	# estimates by inverse variance, which needs the two to be disjoint (a pooled table
 	# would count the pairs twice), and the Wald bracket below is only a starting scale
@@ -653,7 +714,7 @@ zhang_ci_exact_combined = function(inf_obj, alpha, pval_epsilon, combination_met
 	inside = zhang_ci_inside_point(p_fn, exact_stats, lo_bound, hi_bound, alpha)
 	procedure = "compute_exact_confidence_interval"
 	if (is.na(inside)) {
-		# v1.0.6-TODO-216: the combined test rejects every log odds ratio, so the
+		# v1.0.6-TODO-157: the combined test rejects every log odds ratio, so the
 		# inverted confidence set is empty; there is no interval to report.
 		private = inf_obj$.__enclos_env__$private
 		reason = "exact_ci_empty_acceptance_set"
@@ -662,7 +723,7 @@ zhang_ci_exact_combined = function(inf_obj, alpha, pval_epsilon, combination_met
 			"The combined (", combination_method, ") exact test rejects every log odds ratio at alpha = ", format(alpha),
 			" (largest combined p-value found: ", format(signif(attr(inside, "max_pval"), 3)), "): the matched-pair and ",
 			"reservoir components point to incompatible effects, so the inverted confidence set is empty."))
-		return(c(NA_real_, NA_real_))
+		return(edi_na_ci(alpha))
 	}
 	edi_clear_procedure_failure(inf_obj$.__enclos_env__$private, procedure)
 	# The bounds are only starting scales for the bisection, but each must lie on its own side of `inside`.
@@ -680,4 +741,28 @@ zhang_ci_exact_combined = function(inf_obj, alpha, pval_epsilon, combination_met
 			zhang_ci_hull_endpoint(p_fn, inside = inside, outside = hi_bound, pval_th = alpha, tol = pval_epsilon, breakpoints = breakpoints, p_vec = p_vec, p_bound = p_bound)
 		)
 	}
+}
+
+# Shared dispatch after each entry point validates its own arguments.
+zhang_exact_ci_by_type = function(self, type, alpha, args_for_type) {
+	switch(type,
+		Zhang = zhang_ci_exact_combined(
+			self,
+			alpha = alpha,
+			pval_epsilon = args_for_type[[type]]$pval_epsilon,
+			combination_method = args_for_type[[type]]$combination_method
+		)
+	)
+}
+
+zhang_exact_pval_by_type = function(self, type, delta, args_for_type, alternative = "two.sided", with_statistic = FALSE) {
+	switch(type,
+		Zhang = zhang_pval_exact_combined(
+			self,
+			delta_0 = delta,
+			combination_method = args_for_type[[type]]$combination_method,
+			alternative = alternative,
+			with_statistic = with_statistic
+		)
+	)
 }

@@ -71,7 +71,7 @@ test_that("failed fits retry with columns dropped in reverse pivot order until a
 	expected_seq <- c(list(keep0), lapply(seq_along(removable), function(k) sort(setdiff(keep0, removable[seq_len(k)]))))
 
 	r <- recorder(ok_after = 3L)
-	# v1.0.6-TODO-138: an accepted fit that dropped columns beyond the QR rank set warns once.
+	# v1.0.6-TODO-92: an accepted fit that dropped columns beyond the QR rank set warns once.
 	expect_warning(
 		out <- priv$fit_with_hardened_qr_column_dropping(X, r$fit_fun, r$fit_ok, required_cols = 1:2),
 		class = "edi_covariate_dropped_warning"
@@ -166,7 +166,11 @@ checkout_hardened_fit_helper <- function(){
 	partial = character()
 	for (line in source_lines[seq.int(start_line[1L], length(source_lines))]) {
 		partial = c(partial, line)
-		parsed = tryCatch(parse(text = partial), error = function(e) NULL)
+		# the definition is an element of the private list: drop the separating comma after its closing brace
+		# (v1.1.0-TODO-299 Phase 4 appended private methods after it, so it is no longer the list's last element)
+		candidate = partial
+		candidate[length(candidate)] = sub(",\\s*$", "", candidate[length(candidate)])
+		parsed = tryCatch(parse(text = candidate), error = function(e) NULL)
 		if (length(parsed) == 1L) {
 			assignment = parsed[[1L]]
 			if (is.call(assignment) && identical(assignment[[1L]], as.name("=")) &&
@@ -181,6 +185,9 @@ checkout_hardened_fit_helper <- function(){
 	eval_env$private = new.env(parent = emptyenv())
 	eval_env$private$harden = TRUE
 	eval_env$qr_calls = 0L
+	# DECISION-v1.0.7-TODO-254: the helper's rank-deficient fallback calls the shared edi_reduce_preserve_cols()
+	# (and is_edi_control_condition() on a fit error), so those package helpers are supplied here.
+	for (nm in c("edi_reduce_preserve_cols", "is_edi_control_condition")) eval_env[[nm]] = get(nm, envir = asNamespace("EDI"))
 	eval_env$qr = function(...) {
 		eval_env$qr_calls = eval_env$qr_calls + 1L
 		base::qr(...)

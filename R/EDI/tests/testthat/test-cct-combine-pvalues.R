@@ -85,7 +85,7 @@ test_that("TODO-17 edge cases: NA-dropping, <2 usable, and 0/1 clipping", {
 	expect_identical(all_na$n_used, 0L)
 
 	# p-values of exactly 0 or 1 must not produce +-Inf/NaN via the
-	# tan()/atan() transform -- clipping to [pval_eps, 1 - pval_eps] avoids
+	# tan()/atan() transform -- clipping to [pval_floor, 1 - pval_eps] avoids
 	# the degenerate atan() input.
 	extreme = EDI:::run_all_inference_combine_pvalues(c(0, 1, 0.5))
 	expect_true(is.finite(extreme$pval))
@@ -96,9 +96,10 @@ test_that("TODO-17 edge cases: NA-dropping, <2 usable, and 0/1 clipping", {
 	identical_four = EDI:::cct_combine_pvalues(rep(0.15, 4))
 	expect_equal(identical_four, 0.15, tolerance = 1e-10)
 
-	# pval_eps genuinely changes clipping behavior for an extreme p-value.
-	tight = EDI:::run_all_inference_combine_pvalues(c(0, 0.5), pval_eps = 1e-8)
-	loose = EDI:::run_all_inference_combine_pvalues(c(0, 0.5), pval_eps = 1e-4)
+	# pval_eps genuinely changes clipping behavior for an extreme p-value. Since v1.0.7-TODO-133
+	# it caps only the upper end (a p of 1); pval_floor clips the lower end.
+	tight = EDI:::run_all_inference_combine_pvalues(c(1, 0.5), pval_eps = 1e-8)
+	loose = EDI:::run_all_inference_combine_pvalues(c(1, 0.5), pval_eps = 1e-4)
 	expect_false(isTRUE(all.equal(tight$pval, loose$pval)))
 })
 

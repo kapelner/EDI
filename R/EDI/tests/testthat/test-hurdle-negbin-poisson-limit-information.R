@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-425: on Poisson-like positive counts the zero-truncated negative-binomial count
+# v1.0.6-TODO-232: on Poisson-like positive counts the zero-truncated negative-binomial count
 # part of InferenceCountHurdleNegBin can stop at an enormous theta (1e7 to 1e15, depending on
 # the platform's floating point) with converged = TRUE but no Poisson-boundary flag. There the
 # C++ observed information is numerically meaningless (entries ~1e26, negative definite), the
@@ -87,7 +87,6 @@ test_that("InferenceCountHurdleNegBin keeps the covariate fit and the hurdle sep
 	fx = hurdle_negbin_limit_fixture()
 	ref = InferenceCountHurdlePoisson$new(fx$des, verbose = FALSE)
 	ref_est = suppressWarnings(ref$compute_estimate())
-	ref_ci = suppressWarnings(ref$compute_asymp_confidence_interval())
 	real_kernel = EDI:::fast_hurdle_negbin_with_var_cpp
 	testthat::local_mocked_bindings(
 		fast_hurdle_negbin_with_var_cpp = function(...) garbage_at_huge_theta(real_kernel(...)),
@@ -102,6 +101,16 @@ test_that("InferenceCountHurdleNegBin keeps the covariate fit and the hurdle sep
 	expect_identical(inf$.__enclos_env__$private$cached_values$zero_part_nonestimable_reason, "zero_part_separated")
 	# the covariate-adjusted count part, not the treatment-only fallback (-0.028)
 	expect_equal(est, ref_est, tolerance = 1e-3)
-	# at the Poisson limit the count part is the hurdle-Poisson count part: same Wald interval
-	expect_equal(suppressWarnings(inf$compute_asymp_confidence_interval()), ref_ci, tolerance = 1e-3)
+	# At the Poisson limit the repaired information is the zero-truncated Poisson count-part
+	# information, so the Wald interval uses its model-based SE. It is no longer compared with
+	# InferenceCountHurdlePoisson's: since 61a7affb that class uses the count-block sandwich SE
+	# when the hurdle part is separated (as here), not the model-based one.
+	pos = fx$y > 0
+	Xp = fx$X[pos, , drop = FALSE]
+	yp = fx$y[pos]
+	ztp_nll = function(b) { eta = drop(Xp %*% b); l = exp(eta); -sum(yp * eta - l - log1p(-exp(-l))) }
+	o = stats::optim(c(log(mean(yp)), 0, 0), ztp_nll, method = "BFGS", hessian = TRUE, control = list(reltol = 1e-14))
+	model_se = sqrt(solve(o$hessian)[2L, 2L])
+	expect_equal(unname(suppressWarnings(edi_result_strip(inf$compute_ci(procedure = edi_wald())))),
+		unname(est + c(-1, 1) * stats::qnorm(0.975) * model_se), tolerance = 1e-3)
 })

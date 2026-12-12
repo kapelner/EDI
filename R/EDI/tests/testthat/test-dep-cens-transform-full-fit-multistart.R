@@ -46,7 +46,7 @@ for (case in todo188_cases) {
 		expect_lt(mod$neg_loglik, case$old_nll - 5)
 		expect_equal(est, case$mle_beta, tolerance = 1e-3)
 		expect_lt(tanh(mod$b[n_params]), 0)
-		expect_true(is.finite(suppressWarnings(inf$compute_asymp_two_sided_pval())))
+		expect_true(is.finite(suppressWarnings(inf$compute_pval(procedure = edi_wald()))))
 
 		# The old default start alone still lands in the rho > 0 mode: the
 		# data really are bimodal, so the test pins the multistart.

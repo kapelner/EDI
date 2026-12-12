@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-327: InferenceContinKKOLSOneLik, InferenceCountPoisson,
+# v1.0.6-TODO-208: InferenceContinKKOLSOneLik, InferenceCountPoisson,
 # InferenceCountKKCondPoissonOneLik and InferenceCountKKHurdlePoissonOneLik
 # list the Bartlett likelihood-ratio types in get_supported_testing_types(),
 # but their compute_asymp_confidence_interval() / compute_asymp_two_sided_pval()
@@ -16,7 +16,7 @@ library(EDI)
 # Runtime: the parametric-bootstrap Bartlett factor (B = 99 refits per null
 # value, and the CI inversion visits many) costs minutes per class on the
 # GLMM / hurdle / stereotype classes, so for "lik_ratio_bartlett_approx" (and
-# v1.0.6-TODO-380's "lik_ratio_bartlett_approx_design_conservative") the
+# v1.0.6-TODO-225's "lik_ratio_bartlett_approx_design_conservative") the
 # instance's private get_bartlett_factor_approx() is replaced by a constant 1.
 # That keeps the dispatch and CI-inversion path under test (what TODO-327 is
 # about) without the bootstrap; the factor itself is covered by
@@ -117,18 +117,21 @@ test_that("compute_asymp_confidence_interval() and compute_asymp_two_sided_pval(
 		}
 		d = asymp_tt_fixtures()[[first$fixture]]
 		probe = suppressWarnings(suppressMessages(gen$new(d, verbose = FALSE)))
-		if (!is.function(probe$get_supported_testing_types) || !is.function(probe$set_testing_type)) next
-		for (tt in probe$get_supported_testing_types()) {
+		if (!is.function(edi_test_removed_method(probe, "get_supported_testing_types")) || !is.function(edi_test_removed_method(probe, "set_testing_type"))) next
+		for (tt in edi_test_removed_method(probe, "get_supported_testing_types")()) {
 			# fresh object per type, so no cached state carries over
 			inf = suppressWarnings(suppressMessages(gen$new(d, verbose = FALSE)))
-			inf$set_testing_type(tt)
+			edi_test_removed_method(inf, "set_testing_type")(tt)
 			if (tt %in% c("lik_ratio_bartlett_approx", "lik_ratio_bartlett_approx_design_conservative")) {
 				asymp_tt_stub_bartlett_factor(inf)
 				n_bartlett = n_bartlett + 1L
 			}
 			label = paste0(cn, " [", first$fixture, "] testing_type = ", tt)
-			ci = asymp_tt_eval(inf$compute_asymp_confidence_interval(alpha = 0.05))
-			pv = asymp_tt_eval(inf$compute_asymp_two_sided_pval(delta = 0))
+			# v1.1.0-TODO-299: an explicit spec, since not every testing type has a character shorthand
+			# ("lik_ratio_bartlett_approx_design_conservative" has none).
+			proc = if (identical(tt, "wald")) edi_wald() else edi_asymp(test = tt)
+			ci = asymp_tt_eval(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = proc)))
+			pv = asymp_tt_eval(edi_result_strip(inf$compute_pval(delta = 0, procedure = proc)))
 			n_checked = n_checked + 1L
 			expect_false(inherits(ci$val, "error"), info = paste(label, "CI:", if (inherits(ci$val, "error")) conditionMessage(ci$val)))
 			expect_false(inherits(pv$val, "error"), info = paste(label, "p-value:", if (inherits(pv$val, "error")) conditionMessage(pv$val)))

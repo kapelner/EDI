@@ -34,10 +34,10 @@ run_full_resampling_benchmark = function(name, des, inf_class) {
     
     # 1. Randomization (20 perms)
     inf_cold = inf_class$new(des, smart_cold_start_default = FALSE)
-    tm_rand_cold = system.time(inf_cold$approximate_randomization_distribution_beta_hat_T(r = 20, show_progress = FALSE))["elapsed"]
+    tm_rand_cold = system.time(resampled_draws(inf_cold$compute_pval(procedure = edi_randomization(r = 20), control = edi_control(show_progress = FALSE))))["elapsed"]
     
     inf_warm = inf_class$new(des, smart_cold_start_default = TRUE)
-    tm_rand_warm = system.time(inf_warm$approximate_randomization_distribution_beta_hat_T(r = 20, show_progress = FALSE))["elapsed"]
+    tm_rand_warm = system.time(resampled_draws(inf_warm$compute_pval(procedure = edi_randomization(r = 20), control = edi_control(show_progress = FALSE))))["elapsed"]
     
     # 2. Jackknife
     # For Jackknife, we use a smaller n subset to keep it fast
@@ -51,19 +51,17 @@ run_full_resampling_benchmark = function(name, des, inf_class) {
     tm_jk_warm = system.time(inf_jk_warm$compute_jackknife_standard_error())["elapsed"]
     
     # 3. Non-parametric Bootstrap (20 draws)
-    tm_boot_cold = system.time(inf_cold$approximate_bootstrap_distribution_beta_hat_T(B = 20, show_progress = FALSE))["elapsed"]
-    tm_boot_warm = system.time(inf_warm$approximate_bootstrap_distribution_beta_hat_T(B = 20, show_progress = FALSE))["elapsed"]
+    tm_boot_cold = system.time(resampled_draws(inf_cold$compute_se(procedure = edi_bootstrap(B = 20), control = edi_control(show_progress = FALSE))))["elapsed"]
+    tm_boot_warm = system.time(resampled_draws(inf_warm$compute_se(procedure = edi_bootstrap(B = 20), control = edi_control(show_progress = FALSE))))["elapsed"]
     
     # 4. CI Inversion (Likelihood Ratio)
-    inf_cold$set_testing_type("lik_ratio")
-    tm_ci_cold = system.time(inf_cold$compute_asymp_confidence_interval())["elapsed"]
+    tm_ci_cold = system.time(inf_cold$compute_ci(procedure = edi_asymp(test = "lik_ratio")))["elapsed"]
     
-    inf_warm$set_testing_type("lik_ratio")
-    tm_ci_warm = system.time(inf_warm$compute_asymp_confidence_interval())["elapsed"]
+    tm_ci_warm = system.time(inf_warm$compute_ci(procedure = edi_asymp(test = "lik_ratio")))["elapsed"]
     
     # 5. Parametric Bootstrap (LRT calibration, 5 draws)
-    tm_pboot_cold = system.time(inf_cold$compute_lik_ratio_bootstrap_two_sided_pval(B = 5, show_progress = FALSE))["elapsed"]
-    tm_pboot_warm = system.time(inf_warm$compute_lik_ratio_bootstrap_two_sided_pval(B = 5, show_progress = FALSE))["elapsed"]
+    tm_pboot_cold = system.time(inf_cold$compute_pval(procedure = edi_param_bootstrap(statistic = "lik_ratio", B = 5), control = edi_control(show_progress = FALSE)))["elapsed"]
+    tm_pboot_warm = system.time(inf_warm$compute_pval(procedure = edi_param_bootstrap(statistic = "lik_ratio", B = 5), control = edi_control(show_progress = FALSE)))["elapsed"]
     
     res = data.frame(
         Procedure = c("Randomization (20)", "Jackknife (40)", "NP-Bootstrap (20)", "CI Inversion (LR)", "Param-Bootstrap (5)"),

@@ -240,12 +240,9 @@ reference:
   - InferenceBayesianBootstrap
   - InferenceJackknife
   - InferenceCountLikelihood
-  - InferenceKKPassThroughCompound
   - InferenceMLEorKMSummaryTable
-  - InferenceAbstractQuantileRandCI
   - InferenceAbstractKKCondLogitGLMM
   - InferenceAbstractKKMarginalIncid
-  - InferenceAbstractKKModifiedPoisson
   - InferenceAbstractKKOrdinalCLMM
 
 - title: "Simulation Framework"

@@ -32,8 +32,7 @@ inference (Tsiatis 1990, \doi{10.1214/aos/1176347504}; Wei, Ying and Lin 1990,
 samples only when censoring times share the accelerated clock. Note that \eqn{\delta}
 is a log time-ratio while the returned \eqn{\hat\beta_T} is a log hazard ratio; the
 two coincide only under a parametric link the Cox model does not supply (see
-\code{InferenceSurvivalStratCoxPHRegr}'s refusal of the randomization CI and
-\code{package_metadata/new_feature_plans/v1_0_5/randomization_ci_construction_audit.md}).}
+\code{\link[EDI:InferenceSurvivalStratCoxPHRegr]{InferenceSurvivalStratCoxPHRegr}}).}
 
 \item{num_cores}{Number of OpenMP threads to use for parallelizing across draws
 (ignored, and draws run sequentially, when the package is built without OpenMP

@@ -481,7 +481,10 @@ get_beta_regression_hessian_cpp <- function(X, y, params) {
 #' and exactly what \code{\link{fast_beta_regression_with_var_cpp}} inverts to
 #' produce \code{vcov}. It is a zero matrix when \code{estimate_only = TRUE}. It is
 #' also suitable for warm-starting a subsequent fit via
-#' \code{warm_start_fisher_info}.
+#' \code{warm_start_fisher_info}. \code{expected_information} is the expected
+#' (Fisher) information of Ferrari and Cribari-Neto (2004) at the same parameters
+#' (a zero matrix when \code{estimate_only = TRUE}); the score test and score CI
+#' use it by default, while standard errors stay on the observed information.
 #'
 #' @param X A numeric matrix of predictors, \eqn{n \times p}; include an explicit
 #'   intercept column if desired (the model has no implicit intercept).
@@ -509,8 +512,9 @@ get_beta_regression_hessian_cpp <- function(X, y, params) {
 #' @return A list with components \code{coefficients} (\eqn{\hat\beta}, length
 #'   \code{p}), \code{phi} (\eqn{\hat\phi}, on its natural scale), \code{neg_loglik}
 #'   (the exact beta negative log-likelihood at the fitted parameters),
-#'   \code{converged} (logical), and \code{fisher_information} (an approximate
-#'   working curvature matrix; see Details).
+#'   \code{converged} (logical), \code{fisher_information} (the observed
+#'   information; see Details) and \code{expected_information} (the expected
+#'   information; see Details).
 #' @seealso \code{\link{fast_beta_regression_weighted_cpp}} for the row-weighted
 #'   variant; \code{\link{fast_beta_regression_with_var_cpp}} for the
 #'   variance-augmented variant; \code{\link{fast_beta_regression}} for the R-level
@@ -574,8 +578,8 @@ fast_beta_regression_cpp <- function(X, y, warm_start_beta = NULL, smart_cold_st
 #'   \code{(p + 1) x (p + 1)} matrix of zeros.
 #' @return A list with the same components as
 #'   \code{\link{fast_beta_regression_cpp}}: \code{coefficients}, \code{phi},
-#'   \code{neg_loglik} (the weighted negative log-likelihood), \code{converged}, and
-#'   \code{fisher_information}.
+#'   \code{neg_loglik} (the weighted negative log-likelihood), \code{converged},
+#'   \code{fisher_information} and \code{expected_information} (both weighted).
 #' @seealso \code{\link{fast_beta_regression_cpp}} for the unweighted model and full
 #'   parameterization documentation; \code{\link{fast_beta_regression_with_var_cpp}}
 #'   for the (unweighted) variance-augmented variant.
@@ -625,7 +629,8 @@ fast_beta_regression_weighted_cpp <- function(X, y, weights, warm_start_beta = N
 #'   \code{information_invertible} (whether the free information block passed
 #'   the invertibility check), and
 #'   \code{fisher_information} (the observed-information matrix \code{vcov} was
-#'   inverted from).
+#'   inverted from) and \code{expected_information} (the expected information,
+#'   used by the score test).
 #' @seealso \code{\link{fast_beta_regression_cpp}} for the estimate-only variant and
 #'   the full model/parameterization documentation;
 #'   \code{\link{fast_beta_regression_weighted_cpp}} for the row-weighted
@@ -946,8 +951,7 @@ get_stratified_coxph_hessian_cpp <- function(X, y, dead, strata, beta) {
 #'   samples only when censoring times share the accelerated clock. Note that \eqn{\delta}
 #'   is a log time-ratio while the returned \eqn{\hat\beta_T} is a log hazard ratio; the
 #'   two coincide only under a parametric link the Cox model does not supply (see
-#'   \code{InferenceSurvivalStratCoxPHRegr}'s refusal of the randomization CI and
-#'   \code{package_metadata/new_feature_plans/v1_0_5/randomization_ci_construction_audit.md}).
+#'   \code{\link[EDI:InferenceSurvivalStratCoxPHRegr]{InferenceSurvivalStratCoxPHRegr}}).
 #' @param num_cores Number of OpenMP threads to use for parallelizing across draws
 #'   (ignored, and draws run sequentially, when the package is built without OpenMP
 #'   support).
@@ -1123,7 +1127,8 @@ get_cpoisson_combined_hessian_cpp <- function(yT_v_r, n_k_v_r, X_diff_v_r, y_r_r
 #'   \code{c(beta_0, beta_T, beta_xs)} vector), \code{converged} (logical),
 #'   \code{num_iter} (Newton iterations run), \code{hit_iteration_cap} (logical;
 #'   \code{TRUE} when the fit stopped at \code{maxit} without converging),
-#'   \code{gradient_norm} (the gradient norm at the last iteration), and,
+#'   \code{gradient_norm} (the free-parameter gradient norm at the last
+#'   evaluation), and,
 #'   unless \code{estimate_only = TRUE}: \code{ssq_b_j} (the variance of
 #'   \eqn{\hat\beta_T}), \code{score} (the score vector at the fitted
 #'   parameters), \code{observed_information}/\code{fisher_information}/
@@ -1261,10 +1266,12 @@ fast_hurdle_negbin_cpp <- function(X_r, y_r, X_hurdle_r, warm_start_params = NUL
 #'   coefficients), \code{hurdle_converged}, \code{ssq_b_j}/\code{ssq_b_2}
 #'   (count-model coefficient variances), \code{hurdle_ssq_b_j}/
 #'   \code{hurdle_ssq_b_2} (hurdle-model coefficient variances),
-#'   \code{observed_information}/\code{fisher_information}/\code{information}
-#'   (three aliases for the count model's observed information, over
-#'   \code{c(beta, log(theta))}), \code{information_type = "observed"},
-#'   \code{hessian} (the negative of that information),
+#'   \code{observed_information}/\code{information} (the count model's observed
+#'   information, over \code{c(beta, log(theta))}), \code{fisher_information}/
+#'   \code{expected_information} (the count model's expected information, the
+#'   zero-truncated negative-binomial observed information averaged over \eqn{y};
+#'   used by the score test), \code{information_type = "observed"},
+#'   \code{hessian} (the negative of the observed information),
 #'   \code{hurdle_fisher_information} (the hurdle model's own information
 #'   matrix), and \code{failure_message} (empty on success, otherwise an
 #'   explanatory string for a degenerate count-part fit).
@@ -1491,6 +1498,14 @@ get_identity_binomial_regression_hessian_cpp <- function(X, y_r, beta) {
     .Call(`_EDI_get_identity_binomial_regression_hessian_cpp`, X, y_r, beta)
 }
 
+get_log_binomial_regression_expected_information_cpp <- function(X, beta) {
+    .Call(`_EDI_get_log_binomial_regression_expected_information_cpp`, X, beta)
+}
+
+get_identity_binomial_regression_expected_information_cpp <- function(X, beta) {
+    .Call(`_EDI_get_identity_binomial_regression_expected_information_cpp`, X, beta)
+}
+
 #' Weighted Identity-Link (Risk-Difference) Binomial Regression Score, Standalone (C++)
 #'
 #' Computes the observation-weighted score vector (gradient of the weighted
@@ -1583,7 +1598,8 @@ get_identity_binomial_regression_weighted_hessian_cpp <- function(X, y_r, weight
 #' @param warm_start_beta Optional starting values for coefficients. If provided, \code{smart_cold_start} is ignored.
 #' @param smart_cold_start Logical. If \code{TRUE} (default) and no
 #'   \code{warm_start_beta} is supplied, use an OLS-based initial guess.
-#' @param warm_start_weights Optional initial working weights for the first IRLS iteration.
+#' @param warm_start_weights Ignored by this unweighted fit (accepted for symmetry with the
+#'   weighted variant); a vector whose length is not \code{nrow(X)} is an error.
 #' @param warm_start_fisher_info Optional initial Fisher Information matrix for the first IRLS iteration.
 #' @param estimate_only Logical; if \code{TRUE}, return only the point estimate
 #'   and convergence fields (see Value), skipping \code{mu_hat},
@@ -1644,7 +1660,8 @@ fast_log_binomial_regression_cpp <- function(X, y_r, maxit = 100L, tol = 1e-6, f
 #' @param fixed_values Optional values to fix the parameters named by
 #'   \code{fixed_idx} at.
 #' @param warm_start_beta Optional starting values for coefficients. If provided, \code{smart_cold_start} is ignored.
-#' @param warm_start_weights Optional initial working weights for the first IRLS iteration.
+#' @param warm_start_weights Ignored by this unweighted fit (accepted for symmetry with the
+#'   weighted variant); a vector whose length is not \code{nrow(X)} is an error.
 #' @param smart_cold_start Logical. If \code{TRUE} (default) and no
 #'   \code{warm_start_beta} is supplied, use an OLS-based initial guess.
 #' @param warm_start_fisher_info Optional initial Fisher Information matrix for the first IRLS iteration.
@@ -1654,6 +1671,11 @@ fast_log_binomial_regression_cpp <- function(X, y_r, maxit = 100L, tol = 1e-6, f
 #'   \code{z_vals} placeholders; see
 #'   \code{\link{fast_identity_binomial_regression_with_var_cpp}} for the exact
 #'   field semantics (shared verbatim here).
+#'   On success the list ends with \code{sandwich_parts}, the pieces the robust
+#'   sandwich engine (\code{hc_meat_cpp}) takes at \eqn{\hat\beta}: \code{X} (as
+#'   fitted), \code{param_idx}, \code{mu}, \code{variance}, \code{working_weights},
+#'   \code{resid_working}, \code{resid_whitened}, \code{Xw}, \code{scores}
+#'   (per-unit \eqn{x_i (y_i - \mu_i) \mu'_i / V(\mu_i)}), \code{XtWX} and \code{bread}.
 #' @seealso \code{\link{fast_log_binomial_regression_cpp}} for the
 #'   estimate-only variant; \code{\link{fast_identity_binomial_regression_with_var_cpp}}
 #'   for the identity-link analog with the same targeted-variance mechanism.
@@ -1761,7 +1783,8 @@ fast_log_binomial_regression_weighted_cpp <- function(X, y_r, weights_r, maxit =
 #' @param warm_start_beta Optional starting values for coefficients. If provided, \code{smart_cold_start} is ignored.
 #' @param smart_cold_start Logical. If \code{TRUE} (default) and no
 #'   \code{warm_start_beta} is supplied, use an OLS-based initial guess.
-#' @param warm_start_weights Optional initial working weights for the first IRLS iteration.
+#' @param warm_start_weights Ignored by this unweighted fit (accepted for symmetry with the
+#'   weighted variant); a vector whose length is not \code{nrow(X)} is an error.
 #' @param warm_start_fisher_info Optional initial Fisher Information matrix for the first IRLS iteration.
 #' @return A list with components \code{b} (estimated coefficients
 #'   \eqn{\hat\beta}, on the risk-difference/identity scale), \code{mu_hat}
@@ -1828,7 +1851,8 @@ fast_identity_binomial_regression_cpp <- function(X, y_r, maxit = 100L, tol = 1e
 #' @param fixed_values Optional values to fix the parameters named by
 #'   \code{fixed_idx} at.
 #' @param warm_start_beta Optional starting values for coefficients. If provided, \code{smart_cold_start} is ignored.
-#' @param warm_start_weights Optional initial working weights for the first IRLS iteration.
+#' @param warm_start_weights Ignored by this unweighted fit (accepted for symmetry with the
+#'   weighted variant); a vector whose length is not \code{nrow(X)} is an error.
 #' @param smart_cold_start Logical. If \code{TRUE} (default) and no
 #'   \code{warm_start_beta} is supplied, use an OLS-based initial guess.
 #' @param warm_start_fisher_info Optional initial Fisher Information matrix for the first IRLS iteration.
@@ -1840,6 +1864,11 @@ fast_identity_binomial_regression_cpp <- function(X, y_r, maxit = 100L, tol = 1e
 #'   log-likelihood at \eqn{\hat\beta}, present only on the success path), and
 #'   the always-empty \code{vcov}/\code{std_err}/\code{z_vals} placeholders
 #'   described in Details.
+#'   On success the list ends with \code{sandwich_parts}, the pieces the robust
+#'   sandwich engine (\code{hc_meat_cpp}) takes at \eqn{\hat\beta}: \code{X} (as
+#'   fitted), \code{param_idx}, \code{mu}, \code{variance}, \code{working_weights},
+#'   \code{resid_working}, \code{resid_whitened}, \code{Xw}, \code{scores}
+#'   (per-unit \eqn{x_i (y_i - \mu_i) \mu'_i / V(\mu_i)}), \code{XtWX} and \code{bread}.
 #' @seealso \code{\link{fast_identity_binomial_regression_cpp}} for the
 #'   estimate-only variant and the full model documentation.
 #' @export
@@ -2172,23 +2201,10 @@ fast_qnorm_vec_cpp <- function(p) {
 #' Fast Log Standard Normal CDF, Vectorized (C++ Backend)
 #'
 #' Computes \eqn{\log \Phi(x)}, the log of the standard normal cumulative
-#' distribution function, elementwise over \code{x}, via the complementary
-#' error function kernel \code{fast_erfc} (\eqn{\Phi(x) = \tfrac{1}{2}
-#' \mathrm{erfc}(-x/\sqrt{2})}, with the log taken directly), avoiding R's own
-#' \code{\link[stats]{pnorm}} dispatch overhead. Faster than base R's
-#' \code{\link[stats]{pnorm}(x, log.p = TRUE)} — measured at 2.49x on a
-#' length-5000 vector (see the
-#' \href{https://github.com/kapelner/EDI/blob/main/R/benchmark/benchmark_model_fits_R.html}{"Utility
-#' / Math Kernel Performance" benchmark report}). Used internally inside the
-#' package's probit regression and other likelihood kernels that need a
-#' normal log-CDF, e.g. for censored/truncated Gaussian contributions.
-#'
-#' The tails are clamped rather than computed: for \code{x <= -8} the result is
-#' the constant \code{-35.0496} (about \eqn{\log(6 \times 10^{-16})}) and for
-#' \code{x >= 8} it is \code{-6.661e-16}. Below \code{-8} the output therefore
-#' does not track the true \eqn{\log \Phi(x)} (e.g. \eqn{\log \Phi(-10)
-#' \approx -53.2}); use \code{\link[stats]{pnorm}(x, log.p = TRUE)} when the far
-#' lower tail matters.
+#' distribution function, elementwise over \code{x}, using the complementary
+#' error function. An asymptotic Mills-ratio expansion keeps the far lower
+#' tail finite after the ordinary CDF underflows. The upper tail is evaluated
+#' with \code{log1p} to retain precision as the CDF approaches one.
 #'
 #' @param x Numeric vector of arguments.
 #' @return A numeric vector of \eqn{\log \Phi(x)} values, the same length as
@@ -2326,7 +2342,13 @@ get_negbin_regression_expected_hessian_cpp <- function(X, y, params) {
 #'   information block passed the invertibility check),
 #'   \code{hess_fisher_info_matrix} (the working-weights curvature matrix
 #'   \code{vcov} was inverted from), and \code{vcov} (the full
-#'   \code{(p + 1) x (p + 1)} parameter variance-covariance matrix).
+#'   \code{(p + 1) x (p + 1)} parameter variance-covariance matrix). Unless
+#'   \code{estimate_only}, the list ends with \code{sandwich_parts}: per-unit
+#'   \code{scores} in \eqn{(\beta, \log\theta)} and \code{bread} (= the free block of
+#'   \code{vcov}) over \code{param_idx}, for the full M-estimator sandwich, plus the
+#'   \eqn{\theta}-fixed \eqn{\beta}-block pieces \code{Xw}, \code{working_weights}
+#'   (\eqn{\mu/(1 + \mu/\theta)}), \code{resid_whitened}, \code{XtWX_beta} and
+#'   \code{bread_beta}.
 #' @seealso \code{\link{fast_neg_bin_cpp}} for the estimate-only variant and
 #'   full model documentation; \code{\link{fast_neg_bin_weighted_cpp}} for the
 #'   row-weighted estimate-only variant.
@@ -2430,6 +2452,10 @@ fast_ols_cpp <- function(X, y, fixed_idx = NULL, fixed_values = NULL) {
 
 fast_ols_with_var_cpp <- function(X, y, j = 2L, fixed_idx = NULL, fixed_values = NULL) {
     .Call(`_EDI_fast_ols_with_var_cpp`, X, y, j, fixed_idx, fixed_values)
+}
+
+ols_null_unit_scores_cpp <- function(X_null, y) {
+    .Call(`_EDI_ols_null_unit_scores_cpp`, X_null, y)
 }
 
 fast_atan_cauchit_cpp <- function(x) {
@@ -2549,6 +2575,8 @@ fast_ordinal_cauchit_regression_cpp <- function(X, y, warm_start_params = NULL, 
 #' @param fixed_idx Optional 1-indexed positions (into \eqn{[\alpha,\beta]}) of parameters to hold fixed.
 #' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 #' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
+#' @param maxit Maximum number of optimizer iterations (default 100).
+#' @param tol Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value, v1.0.7-TODO-148).
 #'
 #' @return The same list as \code{\link{fast_ordinal_cauchit_regression_cpp}} with
 #'   \code{estimate_only = FALSE}: \code{b}, \code{alpha}, \code{params}, \code{n_params},
@@ -2566,8 +2594,12 @@ fast_ordinal_cauchit_regression_cpp <- function(X, y, warm_start_params = NULL, 
 #'   variant and the full model documentation.
 #' @export
 #' @keywords internal
-fast_ordinal_cauchit_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL) {
-    .Call(`_EDI_fast_ordinal_cauchit_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info)
+fast_ordinal_cauchit_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, maxit = 100L, tol = 1e-6) {
+    .Call(`_EDI_fast_ordinal_cauchit_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, maxit, tol)
+}
+
+fast_ordinal_clmm_unit_scores_cpp <- function(X, y, group_id, K, j_T, params, link = "logit", n_gh = 20L, max_abs_log_sigma = 8.0) {
+    .Call(`_EDI_fast_ordinal_clmm_unit_scores_cpp`, X, y, group_id, K, j_T, params, link, n_gh, max_abs_log_sigma)
 }
 
 fast_ordinal_clmm_cpp <- function(X, y, group_id, K, j_T, link = "logit", estimate_only = FALSE, n_gh = 20L, max_abs_log_sigma = 8.0, maxit = 300L, eps_g = 1e-6, warm_start_params = NULL, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, variance_multistart = TRUE) {
@@ -2688,6 +2720,8 @@ fast_ordinal_cloglog_regression_cpp <- function(X, y, warm_start_params = NULL, 
 #' @param fixed_idx Optional 1-indexed positions (into \eqn{[\alpha,\beta]}) of parameters to hold fixed.
 #' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 #' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
+#' @param maxit Maximum number of optimizer iterations (default 100).
+#' @param tol Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value, v1.0.7-TODO-148).
 #'
 #' @return A list with components \code{b}, \code{alpha}, \code{params}, \code{n_params},
 #'   \code{neg_loglik}, \code{converged}, \code{num_iter}, \code{hit_iteration_cap},
@@ -2704,8 +2738,8 @@ fast_ordinal_cloglog_regression_cpp <- function(X, y, warm_start_params = NULL, 
 #'   variant and the full model documentation.
 #' @export
 #' @keywords internal
-fast_ordinal_cloglog_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL) {
-    .Call(`_EDI_fast_ordinal_cloglog_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info)
+fast_ordinal_cloglog_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, maxit = 100L, tol = 1e-6) {
+    .Call(`_EDI_fast_ordinal_cloglog_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, maxit, tol)
 }
 
 get_ordinal_glmm_score_cpp <- function(X, y, group_id, params, K, n_gh = 20L, max_abs_log_sigma = 8.0) {
@@ -2927,6 +2961,8 @@ fast_ordinal_probit_regression_cpp <- function(X, y, warm_start_params = NULL, s
 #' @param fixed_idx Optional 1-indexed positions (into \eqn{[\alpha,\beta]}) of parameters to hold fixed.
 #' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 #' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
+#' @param maxit Maximum number of optimizer iterations (default 100).
+#' @param tol Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value, v1.0.7-TODO-148).
 #'
 #' @return A list with components \code{b}, \code{alpha}, \code{params}, \code{n_params},
 #'   \code{neg_loglik}, \code{converged}, \code{num_iter}, \code{hit_iteration_cap},
@@ -2942,8 +2978,8 @@ fast_ordinal_probit_regression_cpp <- function(X, y, warm_start_params = NULL, s
 #'   variant and the full model documentation.
 #' @export
 #' @keywords internal
-fast_ordinal_probit_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL) {
-    .Call(`_EDI_fast_ordinal_probit_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info)
+fast_ordinal_probit_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, maxit = 100L, tol = 1e-6) {
+    .Call(`_EDI_fast_ordinal_probit_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, maxit, tol)
 }
 
 #' Proportional-Odds Ordinal Regression Score, Standalone (C++)
@@ -3428,6 +3464,10 @@ get_probit_regression_hessian_cpp <- function(X, beta) {
     .Call(`_EDI_get_probit_regression_hessian_cpp`, X, beta)
 }
 
+get_probit_regression_observed_information_cpp <- function(X, y, beta) {
+    .Call(`_EDI_get_probit_regression_observed_information_cpp`, X, y, beta)
+}
+
 #' Fast Probit Regression, Estimate-Capable (C++)
 #'
 #' Fits binary probit regression, \eqn{Y_i \sim \mathrm{Bernoulli}(\Phi(\eta_i))},
@@ -3535,6 +3575,11 @@ fast_probit_regression_weighted_cpp <- function(X, y, weights, warm_start_beta =
 #'   \code{hessian} (the negative of that same matrix), \code{neg_loglik}/\code{neg_ll}
 #'   (two aliases for the negative log-likelihood), \code{loglik} (\code{-neg_ll}, or
 #'   \code{NA} if non-finite), \code{converged}, and \code{num_iter}.
+#'   The list ends with \code{sandwich_parts}, the pieces the robust
+#'   sandwich engine (\code{hc_meat_cpp}) takes at \eqn{\hat\beta}: \code{X} (as
+#'   fitted), \code{param_idx}, \code{mu}, \code{variance}, \code{working_weights},
+#'   \code{resid_working}, \code{resid_whitened}, \code{Xw}, \code{scores}
+#'   (per-unit \eqn{x_i (y_i - \mu_i) \mu'_i / V(\mu_i)}), \code{XtWX} and \code{bread}.
 #' @seealso \code{\link{fast_probit_regression_cpp}} for the estimate-only-capable variant
 #'   and full model documentation.
 #' @export
@@ -3627,6 +3672,10 @@ fast_robust_regression_cpp <- function(X, y, warm_start_beta = NULL, smart_cold_
 
 compute_robust_rand_bootstrap_parallel_cpp <- function(y0, Xc, i_mat, w_mat, delta, method, noise_mat, num_cores) {
     .Call(`_EDI_compute_robust_rand_bootstrap_parallel_cpp`, y0, Xc, i_mat, w_mat, delta, method, noise_mat, num_cores)
+}
+
+robust_null_unit_scores_cpp <- function(X_null, y, method = "MM", maxit = 50L, tol = 1e-7) {
+    .Call(`_EDI_robust_null_unit_scores_cpp`, X_null, y, method, maxit, tol)
 }
 
 #' @note Seeded from one R::unif_rand() draw into edi_rng::RRng (RNG.h), a
@@ -3945,7 +3994,7 @@ get_restricted_mean_se_diff <- function(y, dead, w) {
 #' @param noise_mat Optional numeric matrix (n x nsim) added to the resampled times;
 #'   \code{NULL} or a zero-length matrix means no noise.
 #' @param num_cores Number of OpenMP threads.
-#' @param rmst_tau Optional user RMST horizon (v1.0.5-TODO-108). \code{NA} (default) keeps the
+#' @param rmst_tau Optional user RMST horizon. \code{NA} (default) keeps the
 #'   shared horizon \code{min(arm maxima)}; a finite value uses
 #'   \code{min(rmst_tau, arm maxima)} (equivalent to right-truncating at tau).
 #'   Ignored when \code{do_rmst} is FALSE.
@@ -4037,8 +4086,7 @@ fast_weibull_regression_cpp <- function(X, y, dead, warm_start_params = NULL, sm
 
 #' @title Compute Weibull Regression Score (General Censoring)
 #' @description Score vector for the Weibull AFT log-likelihood extended to
-#'   left-, right-, and interval-censored responses (see TODO-3 in
-#'   interval_censored_survival_response.md). Each subject is either exact
+#'   left-, right-, and interval-censored responses. Each subject is either exact
 #'   (\code{y[i]} finite, \code{y_L[i]} and \code{y_R[i]} \code{NA}) or censored
 #'   (\code{y[i]} \code{NA}, \code{y_L[i]} finite, \code{y_R[i]} finite or \code{Inf}).
 #' @param X A numeric matrix of predictors.
@@ -4076,8 +4124,7 @@ get_weibull_regression_general_hessian_cpp <- function(X, y, y_L, y_R, params) {
 
 #' @title Fast Weibull AFT Regression, General Censoring (C++)
 #' @description Weibull Accelerated Failure Time model fitting extended to
-#'   left-, right-, and interval-censored responses (TODO-3 in
-#'   interval_censored_survival_response.md). Zero-regression by
+#'   left-, right-, and interval-censored responses. Zero-regression by
 #'   construction: exact/right-censored-only input uses the same likelihood
 #'   contributions as the corresponding \code{survival::Surv()} response.
 #' @param X A numeric matrix of predictors.
@@ -4462,7 +4509,10 @@ gcomp_logistic_point_estimate_cpp <- function(X_fit, coef_hat, j_treat) {
 #'   \code{se_rd} (its delta-method standard error), and \code{log_rr}/\code{rr}/
 #'   \code{se_log_rr} (the log risk ratio, risk ratio, and the log risk ratio's
 #'   delta-method standard error — all \code{NA} if either standardized risk is
-#'   not strictly positive).
+#'   not strictly positive), \code{grad_rd}/\code{grad_log_rr} (the delta-method
+#'   gradients in \eqn{\beta}, so \code{se_rd^2 = t(grad_rd) \%*\% V \%*\% grad_rd}
+#'   for any coefficient covariance \code{V}) and \code{sandwich_parts} (the
+#'   working fit's pieces for the robust sandwich engine, with \code{X = X_fit}).
 #' @seealso \code{\link{gcomp_logistic_point_estimate_cpp}} for the point-estimate
 #'   computation this function's variances are built around;
 #'   \code{gcomp_fractional_logit_post_fit_cpp()} for the analogous
@@ -4692,6 +4742,10 @@ count_unique_values_cpp <- function(df) {
     .Call(`_EDI_count_unique_values_cpp`, df)
 }
 
+kk21_replay_draws_cpp <- function(plan, draw_seeds, y_state, yL_state, y_control, y_treated, n_completed, prob_T, lambda, num_boot, stepwise, response_type, count_use_speedup, proportion_use_speedup, survival_use_speedup_for_no_censoring, ordinal_use_speedup) {
+    .Call(`_EDI_kk21_replay_draws_cpp`, plan, draw_seeds, y_state, yL_state, y_control, y_treated, n_completed, prob_T, lambda, num_boot, stepwise, response_type, count_use_speedup, proportion_use_speedup, survival_use_speedup_for_no_censoring, ordinal_use_speedup)
+}
+
 kk21_stepwise_survival_weights_cpp <- function(X, y, delta, w) {
     .Call(`_EDI_kk21_stepwise_survival_weights_cpp`, X, y, delta, w)
 }
@@ -4750,6 +4804,62 @@ compute_matching_grouping_cpp <- function(m_vec) {
 
 compute_cluster_ids_cpp <- function(m_vec) {
     .Call(`_EDI_compute_cluster_ids_cpp`, m_vec)
+}
+
+#' Per-Unit Scores and Hessians of a KK Count GLMM Likelihood (C++)
+#'
+#' Score vectors and Hessian blocks of the log-likelihood, one per deletion unit, for a
+#' random-intercept count GLMM by Gauss-Hermite quadrature (\code{family} 0 Poisson,
+#' 1 zero-truncated Poisson), plus optional fixed-effect Poisson rows. Used to check
+#' \code{kk_glmm_cluster_cr3_se_cpp()}.
+#'
+#' @param X,y,re_group,unit GLMM rows: design, response, random-intercept group, deletion unit.
+#' @param par \code{c(beta, log_sigma)}.
+#' @param n_gh Gauss-Hermite nodes.
+#' @param family 0 Poisson, 1 zero-truncated Poisson.
+#' @param n_units Number of deletion units (at least the number of distinct ids).
+#' @param X_fe,y_fe,unit_fe Fixed-effect Poisson rows (zero rows to skip).
+#' @return A list: \code{S} (units x parameters), \code{H} (units x parameters^2, column-major
+#'   blocks) and \code{ll} (per-unit log-likelihood), units in first-seen order of the ids.
+#' @keywords internal
+#' @noRd
+kk_glmm_cluster_scores_cpp <- function(X, y, re_group, unit, par, n_gh, family, n_units, X_fe, y_fe, unit_fe) {
+    .Call(`_EDI_kk_glmm_cluster_scores_cpp`, X, y, re_group, unit, par, n_gh, family, n_units, X_fe, y_fe, unit_fe)
+}
+
+#' Pair-Clustered CR3 Standard Error of a KK Count GLMM Likelihood (C++)
+#'
+#' The CR3-type one-step delete-one-unit jackknife SE of parameter \code{j} (1-based) at the
+#' MLE \code{par}, with the sigma-fixed fallback (see the file header).
+#'
+#' @inheritParams kk_glmm_cluster_scores_cpp
+#' @param j 1-based index of the treatment coefficient in \code{par}.
+#' @param min_units Fewest deletion units for which an SE is returned.
+#' @return A list: \code{se} (NA when unavailable), \code{var_cr3}, \code{var_model},
+#'   \code{sigma_fixed}, \code{n_units}, \code{n_bad_leave_out}.
+#' @keywords internal
+#' @noRd
+kk_glmm_cluster_cr3_se_cpp <- function(X, y, re_group, unit, par, j, n_gh, family, n_units, X_fe, y_fe, unit_fe, min_units = 5L) {
+    .Call(`_EDI_kk_glmm_cluster_cr3_se_cpp`, X, y, re_group, unit, par, j, n_gh, family, n_units, X_fe, y_fe, unit_fe, min_units)
+}
+
+#' Pair-Clustered CR3 Standard Error of a KK Count GLM Likelihood (C++)
+#'
+#' The CR3-type one-step delete-one-unit jackknife SE of coefficient \code{j} (1-based) for a
+#' likelihood made of independent binomial-logit (\code{binomial = TRUE}, \code{size} trials)
+#' and Poisson rows with linear predictor \code{Z beta}: the KK conditional-Poisson combined
+#' likelihood and its pairs-only / reservoir-only fallbacks.
+#'
+#' @param Z,y,size,binomial,unit Rows: design, response, trials (binomial rows), family flag, deletion unit.
+#' @param beta Coefficients at the MLE.
+#' @param j 1-based index of the treatment coefficient.
+#' @param n_units Number of deletion units (at least the number of distinct ids).
+#' @param min_units Fewest deletion units for which an SE is returned.
+#' @return As \code{kk_glmm_cluster_cr3_se_cpp()} (\code{sigma_fixed} always FALSE).
+#' @keywords internal
+#' @noRd
+kk_glm_cluster_cr3_se_cpp <- function(Z, y, size, binomial, unit, beta, j, n_units, min_units = 5L) {
+    .Call(`_EDI_kk_glm_cluster_cr3_se_cpp`, Z, y, size, binomial, unit, beta, j, n_units, min_units)
 }
 
 compute_matching_compound_distr_parallel_cpp <- function(y, w_mat, m_mat, num_cores) {
@@ -4957,33 +5067,9 @@ wilson_score_interval_cpp <- function(x, n, alpha) {
 #'   Between Independent Proportions: Comparison of Eleven Methods."
 #'   \emph{Statistics in Medicine}, 17(8), 873-890,
 #'   \doi{10.1002/(SICI)1097-0258(19980430)17:8<873::AID-SIM779>3.0.CO;2-I}.
-#' @seealso \code{\link{newcombe_paired_ci_cpp}} for the matched-pair
-#'   generalization of this same hybrid-score method.
 #' @keywords internal
 newcombe_independent_ci_cpp <- function(x1, n1, x2, n2, alpha) {
     .Call(`_EDI_newcombe_independent_ci_cpp`, x1, n1, x2, n2, alpha)
-}
-
-#' Newcombe Hybrid Score Interval for Paired Proportions
-#'
-#' Computes Newcombe's (1998) hybrid score interval (his method 10) for the
-#' difference \eqn{p_1 - p_2} of two paired proportions, from the 2x2 table of
-#' matched pairs, with \eqn{p_1 = (n_{11} + n_{10})/n} and
-#' \eqn{p_2 = (n_{11} + n_{01})/n}. Wilson score intervals for \eqn{p_1} and
-#' \eqn{p_2} are combined with a correction for the phi correlation of the
-#' paired table (taken as 0 when a margin is empty).
-#'
-#' @param n11 Number of pairs where both members have the event.
-#' @param n10 Number of pairs where only the first member has the event.
-#' @param n01 Number of pairs where only the second member has the event.
-#' @param n00 Number of pairs where neither member has the event.
-#' @param alpha The confidence level is \eqn{1-\alpha}.
-#' @return A length-2 numeric vector: the lower and upper bounds for \eqn{p_1 - p_2},
-#'   clamped to \eqn{[-1, 1]}; \code{c(NA, NA)} if the total count is 0.
-#' @seealso \code{\link{newcombe_independent_ci_cpp}} for independent samples.
-#' @keywords internal
-newcombe_paired_ci_cpp <- function(n11, n10, n01, n00, alpha) {
-    .Call(`_EDI_newcombe_paired_ci_cpp`, n11, n10, n01, n00, alpha)
 }
 
 compute_ols_distr_parallel_cpp <- function(X, y, w_mat, delta, num_cores) {
@@ -5231,6 +5317,82 @@ compute_rand_bootstrap_ols_parallel_cpp <- function(y0, Xc, i_mat, w_mat, delta,
     .Call(`_EDI_compute_rand_bootstrap_ols_parallel_cpp`, y0, Xc, i_mat, w_mat, delta, noise_mat, num_cores)
 }
 
+quantile_null_rank_scores_cpp <- function(X_null, residuals, tau, tol = 1e-10) {
+    .Call(`_EDI_quantile_null_rank_scores_cpp`, X_null, residuals, tau, tol)
+}
+
+kk_stacked_null_design_cpp <- function(y, X, pair_id) {
+    .Call(`_EDI_kk_stacked_null_design_cpp`, y, X, pair_id)
+}
+
+kk_stacked_row_scores_to_units_cpp <- function(row_scores, unit_a, unit_b, n) {
+    .Call(`_EDI_kk_stacked_row_scores_to_units_cpp`, row_scores, unit_a, unit_b, n)
+}
+
+rand_score_linear_ci_cpp <- function(r0, m, w, W, alpha, tie_rel_tol = 1.4901161193847656e-08) {
+    .Call(`_EDI_rand_score_linear_ci_cpp`, r0, m, w, W, alpha, tie_rel_tol)
+}
+
+count_null_unit_scores_cpp <- function(model, y, X_count, beta_count, X_zero = NULL, beta_zero = NULL, theta = NA_real_, direction = "conditional") {
+    .Call(`_EDI_count_null_unit_scores_cpp`, model, y, X_count, beta_count, X_zero, beta_zero, theta, direction)
+}
+
+kk_cpoisson_null_unit_scores_cpp <- function(X_stack, y, unit_a, unit_b, beta) {
+    .Call(`_EDI_kk_cpoisson_null_unit_scores_cpp`, X_stack, y, unit_a, unit_b, beta)
+}
+
+incidence_null_unit_scores_cpp <- function(link, y, X_null, beta, zero_tol = 1e-6) {
+    .Call(`_EDI_incidence_null_unit_scores_cpp`, link, y, X_null, beta, zero_tol)
+}
+
+kk_clogit_null_unit_scores_cpp <- function(X_stack, y, unit_a, unit_b, beta, zero_tol = 1e-6) {
+    .Call(`_EDI_kk_clogit_null_unit_scores_cpp`, X_stack, y, unit_a, unit_b, beta, zero_tol)
+}
+
+kk_gee_null_unit_scores_cpp <- function(X, y, group_id, family, start = NULL, alpha = NULL, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_kk_gee_null_unit_scores_cpp`, X, y, group_id, family, start, alpha, maxit, zero_tol)
+}
+
+kk_lmm_null_unit_scores_cpp <- function(X, y, group_id, start = NULL, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_kk_lmm_null_unit_scores_cpp`, X, y, group_id, start, maxit, zero_tol)
+}
+
+kk_glmm_null_unit_scores_cpp <- function(family, X, y, group_id, n_units, unit = NULL, aux = NULL, K = 0L, fixed_family = "none", X_fixed = NULL, y_fixed = NULL, unit_a = NULL, unit_b = NULL, start = NULL, n_gh = 20L, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_kk_glmm_null_unit_scores_cpp`, family, X, y, group_id, n_units, unit, aux, K, fixed_family, X_fixed, y_fixed, unit_a, unit_b, start, n_gh, maxit, zero_tol)
+}
+
+kk_clayton_null_unit_scores_cpp <- function(X, y, dead, pair_idx, start = NULL, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_kk_clayton_null_unit_scores_cpp`, X, y, dead, pair_idx, start, maxit, zero_tol)
+}
+
+ordinal_null_unit_scores_cpp <- function(model, y, X, starts = NULL, link = "logit", X_nonparallel = NULL, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_ordinal_null_unit_scores_cpp`, model, y, X, starts, link, X_nonparallel, maxit, zero_tol)
+}
+
+stereotype_null_rand_scores_cpp <- function(y, X, starts = NULL, phi_se_bound = 0.5, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_stereotype_null_rand_scores_cpp`, y, X, starts, phi_se_bound, maxit, zero_tol)
+}
+
+kk_cond_adjcat_null_unit_scores_cpp <- function(y, pair_ids, X, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_kk_cond_adjcat_null_unit_scores_cpp`, y, pair_ids, X, maxit, zero_tol)
+}
+
+proportion_null_unit_scores_cpp <- function(model, X, y, start = NULL, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_proportion_null_unit_scores_cpp`, model, X, y, start, maxit, zero_tol)
+}
+
+zoib_null_unit_scores_cpp <- function(y, X_beta, X_zero_one, direction = "conditional", start_beta = NULL, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_zoib_null_unit_scores_cpp`, y, X_beta, X_zero_one, direction, start_beta, maxit, zero_tol)
+}
+
+cox_null_unit_scores_cpp <- function(y, dead, X, strata = NULL, start = NULL, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_cox_null_unit_scores_cpp`, y, dead, X, strata, start, maxit, zero_tol)
+}
+
+weibull_null_unit_scores_cpp <- function(X, y, dead = NULL, y_L = NULL, y_R = NULL, general = FALSE, start = NULL, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_weibull_null_unit_scores_cpp`, X, y, dead, y_L, y_R, general, start, maxit, zero_tol)
+}
+
 random_block_size_redraw_w_cpp <- function(strata_keys_sexp, block_sizes_sexp, prob_T_sexp) {
     .Call(`_EDI_random_block_size_redraw_w_cpp`, strata_keys_sexp, block_sizes_sexp, prob_T_sexp)
 }
@@ -5340,6 +5502,101 @@ glm_sandwich_post_fit_cpp <- function(X_fit, y, coef_hat, mu_hat, working_weight
 
 glm_cluster_sandwich_post_fit_cpp <- function(X_fit, y, coef_hat, mu_hat, working_weights, cluster_id, j_treat) {
     .Call(`_EDI_glm_cluster_sandwich_post_fit_cpp`, X_fit, y, coef_hat, mu_hat, working_weights, cluster_id, j_treat)
+}
+
+#' Heteroskedasticity- and cluster-robust sandwich covariance (shared engine)
+#'
+#' The one kernel behind every \code{se_type} (v1.1.0-TODO-294 TODO-13): from a
+#' fit's \code{sandwich_parts} it forms \eqn{V = B M B} for HC0, HC1, HC2, HC3,
+#' HC4, HC4m, HC5 (unit level) or CR0a, CR0b, CR1, CR2a, CR2b, CR3 (clustered).
+#' The leverage types form the hat diagonal (HC2-HC5, HC4m) or each cluster's
+#' full block \eqn{H_{gg} = X_{w,g} B X_{w,g}'} (CR2a, CR2b, CR3) from \code{Xw}
+#' and \code{bread}, with Moore-Penrose inverse (square) roots; a cluster whose
+#' block has no positive eigenvalue contributes zero and is counted in
+#' \code{zero_block_clusters}. HC weights follow \code{sandwich:::meatHC}
+#' (HC4m \eqn{\gamma = (1, 1.5)}, HC5 \eqn{k = 0.7}, \eqn{p = } round(trace(H))).
+#' CR0a (alias CR0) has no small-sample factor (clubSandwich \code{"CR0"}); CR0b
+#' is CR0a times \eqn{G/(G-1)} (\code{sandwich::vcovCL(type = "HC0")}); CR1 is
+#' CR0a times \eqn{G/(G-1) \cdot (n-1)/(n-k)} (\code{vcovCL(type = "HC1")},
+#' clubSandwich \code{"CR1S"}). CR2a is the whitened Bell-McCaffrey adjustment
+#' \eqn{(I - H_{gg})^{-1/2}}; CR2b (alias CR2) is clubSandwich's
+#' variance-weighted form \eqn{\Theta^{1/2}[\Theta(I - H_{gg})\Theta]^{-1/2}\Theta^{1/2}},
+#' \eqn{\Theta = V(\mu)}; they coincide when \eqn{\Theta} is constant within clusters.
+#'
+#' @param scores n x k per-unit score matrix, or \code{NULL} to use
+#'   \code{Xw * resid} (OLS / GLM working scores).
+#' @param resid Length-n whitened working residuals (\eqn{(y - \mu)/\sqrt{V(\mu)}}
+#'   for a GLM, \eqn{y - X\hat\beta} for OLS); needed for CR2a / CR2b / CR3 and
+#'   when \code{scores} is \code{NULL}.
+#' @param Xw n x k weighted design (X for OLS, \eqn{W^{1/2}X} for a GLM), or
+#'   \code{NULL} for a fit without a hat matrix (then only HC0, HC1, CR0a, CR0b, CR1).
+#' @param bread k x k bread.
+#' @param type One of \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"},
+#'   \code{"HC4"}, \code{"HC4m"}, \code{"HC5"}, \code{"CR0"} (= \code{"CR0a"}),
+#'   \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR2"} (= \code{"CR2b"}),
+#'   \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}.
+#' @param cluster_ids Length-n cluster ids (required for CR types; HC4, HC4m and
+#'   HC5 are refused when given).
+#' @param contrast Optional length-k contrast; for HC2, CR2a and CR2b the
+#'   Bell-McCaffrey df of \eqn{c'\hat\beta} are returned.
+#' @param theta Length-n \eqn{V(\mu_i)}/prior weight (all 1 for OLS); required by
+#'   CR2b / CR2.
+#' @param df_type Which df \code{df_bm} reports: \code{"bell_mccaffrey"} (working
+#'   independence, the default) or \code{"imbens_kolesar"} (Imbens-Kolesar, unweighted OLS only).
+#' @param unweighted_ols \code{TRUE} when the inputs come from an unweighted OLS
+#'   fit; \code{df_imbens_kolesar} is computed only then.
+#' @param return_omega Return the per-unit HC multipliers and hat diagonal.
+#' @param return_adjustments Return the per-cluster whitened-scale adjustment matrices.
+#' @param warn Warn (and return NA) on leverage one.
+#' @return A list: \code{vcov}, \code{meat}, \code{type} (resolved name),
+#'   \code{n}, \code{k}, \code{n_clusters}, \code{df_residual} (n - k),
+#'   \code{df_clusters} (G - 1, CR types), \code{df_bell_mccaffrey}, \code{df_imbens_kolesar},
+#'   \code{df_bm} (the one \code{df_type} selects), \code{ik_rho}, \code{ik_sigma2}
+#'   (df_imbens_kolesar's working-model estimates), \code{na_reason} (\code{NA} or
+#'   \code{"leverage_one"}), \code{leverage_one_units}, \code{zero_block_clusters}
+#'   (1-based), and on request \code{omega}, \code{hat}, \code{adjustments}.
+#' @keywords internal
+#' @noRd
+hc_meat_cpp <- function(scores, resid, Xw, bread, type, cluster_ids = NULL, contrast = NULL, theta = NULL, df_type = "bell_mccaffrey", unweighted_ols = FALSE, return_omega = FALSE, return_adjustments = FALSE, warn = TRUE) {
+    .Call(`_EDI_hc_meat_cpp`, scores, resid, Xw, bread, type, cluster_ids, contrast, theta, df_type, unweighted_ols, return_omega, return_adjustments, warn)
+}
+
+#' HC0 meat from residuals (C++ port of robust_sandwich_meat_from_residuals)
+#'
+#' \code{crossprod(X, X * residuals^2)}; \code{NULL} for an empty / mismatched /
+#' non-finite input.
+#' @keywords internal
+#' @noRd
+robust_sandwich_meat_cpp <- function(X, residuals) {
+    .Call(`_EDI_robust_sandwich_meat_cpp`, X, residuals)
+}
+
+#' HC0 sandwich variance of one coefficient (C++ port of
+#' robust_sandwich_variance_from_xtwx)
+#'
+#' Bread \eqn{(X'WX)^{-1}}, meat \code{crossprod(X, X * residuals^2)}; returns
+#' the j-th diagonal of the sandwich, or \code{NA} when the inputs are unusable,
+#' \code{XtWX} is singular, or the variance is negative / below
+#' \code{.Machine$double.eps} (not estimable).
+#' @keywords internal
+#' @noRd
+robust_sandwich_variance_from_xtwx_cpp <- function(X, residuals, XtWX, j) {
+    .Call(`_EDI_robust_sandwich_variance_from_xtwx_cpp`, X, residuals, XtWX, j)
+}
+
+#' CR2 (Bell-McCaffrey) cluster-robust variance of one OLS coefficient (C++
+#' port of cluster_robust_cr2_variance)
+#'
+#' Returns \code{list(ssq, df, vcov)}: the CR2 variance of coefficient j, the
+#' Bell-McCaffrey (Satterthwaite, working independence) df (G - 1 when that is
+#' not finite / positive), and the full CR2 covariance; \code{NULL} when not
+#' estimable (fewer than 3 clusters, non-finite input, singular X'X, or a
+#' variance at the noise floor of the fit, relative to the scale of y,
+#' v1.0.6-TODO-22).
+#' @keywords internal
+#' @noRd
+cluster_robust_cr2_variance_cpp <- function(X, y, coef_hat, cluster, j) {
+    .Call(`_EDI_cluster_robust_cr2_variance_cpp`, X, y, coef_hat, cluster, j)
 }
 
 #' @note Seeded from one R::unif_rand() draw into edi_rng::RRng (RNG.h), a

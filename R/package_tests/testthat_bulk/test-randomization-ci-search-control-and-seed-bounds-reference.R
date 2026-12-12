@@ -102,12 +102,14 @@ test_that("incidence-only randomization arguments are rejected for other respons
 test_that("the cached p-value evaluator memoizes by (resolution-rounded) delta and turns failures into NA", {
 	f <- ci_priv()
 	calls <- numeric(0)
-	fake <- list(compute_rand_two_sided_pval = function(r, delta, transform_responses, na.rm, show_progress, permutations) {
+	# the implementation reads the object's private method (`<name>_private`, v1.1.0-TODO-299 Phase 4)
+	fake_priv <- list(compute_rand_two_sided_pval_private = function(r, delta, transform_responses, na.rm, show_progress, permutations) {
 		calls <<- c(calls, delta)
 		if (delta > 100) stop("boom")
 		if (delta < -100) return(numeric(0))
 		c(0.25, 0.9)
 	})
+	fake <- list(.__enclos_env__ = list(private = fake_priv))
 	ctrl <- list(pval_cache_enable = TRUE, pval_cache_resolution = 0.01)
 	cache <- new.env()
 	ev <- function(delta, ctl = ctrl, cch = cache) f$priv$compute_randomization_ci_pval_cached(fake, 100, delta, "none", NULL, ctl, cch)
@@ -137,7 +139,7 @@ test_that("the cached p-value evaluator memoizes by (resolution-rounded) delta a
 test_that("seed candidates are the class's own Wald / asymptotic intervals at 2 * alpha, sorted and NA-safe", {
 	f <- ci_priv()
 	sc <- f$priv$get_randomization_ci_seed_candidates(f$inf, 0.05)
-	ref <- sort(as.numeric(f$inf$compute_asymp_confidence_interval(alpha = 0.1)))
+	ref <- sort(as.numeric(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald())))
 	expect_equal(sc$asym_ci, ref, tolerance = 1e-10)
 	expect_equal(sc$wald_ci, ref, tolerance = 1e-10)
 	# A wider alpha gives a narrower seed interval.
@@ -148,15 +150,15 @@ test_that("seed candidates are the class's own Wald / asymptotic intervals at 2 
 	broken <- list(compute_asymp_confidence_interval = function(alpha) stop("nope"), get_supported_testing_types = function() "wald")
 	expect_equal(f$priv$get_randomization_ci_seed_candidates(broken, 0.05), list(wald_ci = c(NA_real_, NA_real_), asym_ci = c(NA_real_, NA_real_)))
 	expect_equal(f$priv$get_randomization_ci_seed_candidates(list(), 0.05), list(wald_ci = c(NA_real_, NA_real_), asym_ci = c(NA_real_, NA_real_)))
-	inf_ci <- list(compute_asymp_confidence_interval = function(alpha) c(2, NA), get_supported_testing_types = function() character())
+	inf_ci <- list(.__enclos_env__ = list(private = list(compute_asymp_confidence_interval_private = function(alpha) c(2, NA), get_supported_testing_types_private = function() character())))
 	expect_equal(f$priv$get_randomization_ci_seed_candidates(inf_ci, 0.05)$asym_ci, c(NA_real_, NA_real_))
-	rev_ci <- list(compute_asymp_confidence_interval = function(alpha) c(5, 1), get_supported_testing_types = function() character())
+	rev_ci <- list(.__enclos_env__ = list(private = list(compute_asymp_confidence_interval_private = function(alpha) c(5, 1), get_supported_testing_types_private = function() character())))
 	expect_equal(f$priv$get_randomization_ci_seed_candidates(rev_ci, 0.05)$asym_ci, c(1, 5))
 })
 
 test_that("search bounds bracket the estimate and expose the Wald fallback interval", {
 	f <- ci_priv()
-	ref_ci <- sort(as.numeric(f$inf$compute_asymp_confidence_interval(alpha = 0.1)))   # populate the asymptotic cache first
+	ref_ci <- sort(as.numeric(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald())))   # populate the asymptotic cache first
 	ctrl <- f$priv$normalize_randomization_ci_search_control(NULL, r = 201, pval_epsilon = 0.005)
 	# 2026-10-22 (TODO-100): build_randomization_ci_search_bounds() now evaluates the randomization
 	# p-value at the centre (accepted-seed search) under this control, so the control must carry
@@ -167,7 +169,9 @@ test_that("search bounds bracket the estimate and expose the Wald fallback inter
 	set.seed(2)
 	b <- f$priv$build_randomization_ci_search_bounds(f$inf, r = 201L, alpha = 0.05, transform_arg = "none",
 		permutations = NULL, ci_search_control = ctrl, ci_pval_cache = new.env())
-	expect_named(b, c("est", "l", "u", "fallback_ci"))
+	# 4afef59c (v1.1.0-TODO-299): the bounds also name the fallback's source, so the fallback CI is rebuilt at alpha.
+	expect_named(b, c("est", "l", "u", "fallback_ci", "fallback_source"))
+	expect_identical(b$fallback_source, "wald")
 	expect_equal(b$est, as.numeric(f$inf$compute_estimate()), tolerance = 1e-12)
 	expect_lt(b$l, b$est)
 	expect_gt(b$u, b$est)
@@ -177,19 +181,19 @@ test_that("search bounds bracket the estimate and expose the Wald fallback inter
 test_that("a randomization p-value taken before any asymptotic call does not poison the cached SE", {
 	poisoned <- ci_priv()
 	set.seed(1)
-	poisoned$inf$compute_rand_two_sided_pval(r = 201, show_progress = FALSE)
+	edi_test_removed_method(poisoned$inf, "compute_rand_two_sided_pval")(r = 201, show_progress = FALSE)
 	expect_true(is.finite(poisoned$priv$cached_values$beta_hat_T))
-	ci_after <- poisoned$inf$compute_asymp_confidence_interval()
+	ci_after <- edi_test_removed_method(poisoned$inf, "compute_asymp_confidence_interval")()
 	expect_true(all(is.finite(ci_after)))
 	expect_true(is.finite(poisoned$priv$cached_values$s_beta_hat_T))
 	healthy0 <- ci_priv(); healthy0$inf$compute_estimate()
-	expect_equal(ci_after, healthy0$inf$compute_asymp_confidence_interval(), tolerance = 1e-10)
+	expect_equal(ci_after, edi_test_removed_method(healthy0$inf, "compute_asymp_confidence_interval")(), tolerance = 1e-10)
 
 	healthy <- ci_priv()
 	healthy$inf$compute_estimate()
 	set.seed(1)
-	healthy$inf$compute_rand_two_sided_pval(r = 201, show_progress = FALSE)
-	expect_true(all(is.finite(healthy$inf$compute_asymp_confidence_interval())))
+	edi_test_removed_method(healthy$inf, "compute_rand_two_sided_pval")(r = 201, show_progress = FALSE)
+	expect_true(all(is.finite(edi_test_removed_method(healthy$inf, "compute_asymp_confidence_interval")())))
 
 	fresh <- ci_priv()
 	ctrl <- fresh$priv$normalize_randomization_ci_search_control(NULL, r = 201, pval_epsilon = 0.005)
@@ -198,5 +202,5 @@ test_that("a randomization p-value taken before any asymptotic call does not poi
 		permutations = NULL, ci_search_control = ctrl, ci_pval_cache = new.env())
 	expect_true(all(is.finite(b$fallback_ci)))
 	ref_fresh <- ci_priv()
-	expect_equal(b$fallback_ci, sort(as.numeric(ref_fresh$inf$compute_asymp_confidence_interval(alpha = 0.1))), tolerance = 1e-10)
+	expect_equal(b$fallback_ci, sort(as.numeric(edi_test_removed_method(ref_fresh$inf, "compute_asymp_confidence_interval")(alpha = 0.1))), tolerance = 1e-10)
 })

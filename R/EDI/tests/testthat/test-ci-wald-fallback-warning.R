@@ -58,9 +58,9 @@ for (tt in c("score", "gradient", "lik_ratio")) {
 		inf = InferenceIncidLogRegr$new(make_t115c_logit(), verbose = FALSE)
 		est = inf$compute_estimate()
 		t115c_fail_off_estimate(inf, est)
-		inf$set_testing_type(tt)
-		wald = inf$compute_wald_confidence_interval()
-		r = t115c_collect(inf$compute_asymp_confidence_interval())
+		edi_test_removed_method(inf, "set_testing_type")(tt)
+		wald = edi_test_removed_method(inf, "compute_wald_confidence_interval")()
+		r = t115c_collect(edi_test_removed_method(inf, "compute_asymp_confidence_interval")())
 		expect_equal(as.numeric(r$value), as.numeric(wald), tolerance = 1e-12)
 		expect_length(r$conds, 1L)
 		expect_s3_class(r$conds[[1L]], "edi_lik_ci_wald_fallback")
@@ -71,7 +71,7 @@ for (tt in c("score", "gradient", "lik_ratio")) {
 		expect_true(tt %in% names(rec))
 		expect_match(rec[[tt]], "no finite bounds")
 		# second call: same testing type does not warn again, value still the Wald interval
-		r2 = t115c_collect(inf$compute_asymp_confidence_interval())
+		r2 = t115c_collect(edi_test_removed_method(inf, "compute_asymp_confidence_interval")())
 		expect_length(r2$conds, 0L)
 		expect_equal(as.numeric(r2$value), as.numeric(wald), tolerance = 1e-12)
 	})
@@ -104,8 +104,8 @@ test_that("NULL likelihood spec: Wald p-values inverted under a likelihood label
 test_that("healthy fit: no Wald-fallback warning and no recorded reason", {
 	inf = InferenceIncidLogRegr$new(make_t115c_logit(), verbose = FALSE)
 	for (tt in c("score", "gradient", "lik_ratio")) {
-		inf$set_testing_type(tt)
-		r = t115c_collect(inf$compute_asymp_confidence_interval())
+		edi_test_removed_method(inf, "set_testing_type")(tt)
+		r = t115c_collect(edi_test_removed_method(inf, "compute_asymp_confidence_interval")())
 		expect_true(all(is.finite(r$value)), info = tt)
 		expect_length(r$conds, 0L)
 	}
@@ -118,9 +118,9 @@ test_that("resampling worker context: substitution is recorded but never warns",
 	t115c_fail_off_estimate(inf, est)
 	priv = t115c_priv(inf)
 	priv$active_resampling_operation = "bootstrap"
-	inf$set_testing_type("lik_ratio")
-	wald = inf$compute_wald_confidence_interval()
-	r = t115c_collect(inf$compute_asymp_confidence_interval())
+	edi_test_removed_method(inf, "set_testing_type")("lik_ratio")
+	wald = edi_test_removed_method(inf, "compute_wald_confidence_interval")()
+	r = t115c_collect(edi_test_removed_method(inf, "compute_asymp_confidence_interval")())
 	expect_length(r$conds, 0L)
 	expect_equal(as.numeric(r$value), as.numeric(wald), tolerance = 1e-12)
 })
@@ -131,7 +131,7 @@ test_that("a p-value Wald fallback warning already issued for a type suppresses 
 	t115c_fail_off_estimate(inf, est)
 	priv = t115c_priv(inf)
 	priv$cached_values$lik_test_wald_fallback_warned = "lik_ratio"
-	inf$set_testing_type("lik_ratio")
-	r = t115c_collect(inf$compute_asymp_confidence_interval())
+	edi_test_removed_method(inf, "set_testing_type")("lik_ratio")
+	r = t115c_collect(edi_test_removed_method(inf, "compute_asymp_confidence_interval")())
 	expect_length(r$conds, 0L)
 })

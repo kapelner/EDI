@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-136 and v1.0.6-TODO-145: p-values that returned a silent NA now warn once
+# v1.0.6-TODO-90 and v1.0.6-TODO-97: p-values that returned a silent NA now warn once
 # (edi_procedure_na_warning, with the recorded reason), values unchanged:
 #  - randomization p-value with too few finite null draws (randomization_too_few_finite_estimates),
 #    also via the randomization-bootstrap p-value that shares the helper;
@@ -47,25 +47,25 @@ test_that("randomization p-value with too few finite draws warns once", {
 	inf = InferenceAllSimpleAverageDiff$new(des)
 	stub_method(inf, "approximate_randomization_distribution_beta_hat_T",
 		function(r = 501, ...) c(rnorm(5), rep(NA_real_, r - 5)))
-	res = collect_na_warnings(inf$compute_rand_two_sided_pval(r = 101, show_progress = FALSE))
+	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 101), control = edi_control(show_progress = FALSE))))
 	expect_one_na_warning(res, "randomization p-value", "randomization_too_few_finite_estimates")
 	# enough finite draws: finite and silent
 	inf2 = InferenceAllSimpleAverageDiff$new(des)
 	stub_method(inf2, "approximate_randomization_distribution_beta_hat_T",
 		function(r = 501, ...) c(rnorm(20), rep(NA_real_, r - 20)))
-	res2 = collect_na_warnings(inf2$compute_rand_two_sided_pval(r = 101, show_progress = FALSE))
+	res2 = collect_na_warnings(edi_result_strip(inf2$compute_pval(procedure = edi_randomization(r = 101), control = edi_control(show_progress = FALSE))))
 	expect_length(res2$na, 0L)
 	expect_true(is.finite(res2$value))
 })
 
 test_that("randomization p-value with r below the finite-draw floor blames r, not the estimator", {
-	# v1.0.6-TODO-202: r = 9 with every draw finite still returns NA (floor is 10), and the
+	# v1.0.6-TODO-143: r = 9 with every draw finite still returns NA (floor is 10), and the
 	# warning must say r is too small rather than that the estimator fails on re-randomizations.
 	des = make_cont_design()
 	inf = InferenceAllSimpleAverageDiff$new(des)
 	stub_method(inf, "approximate_randomization_distribution_beta_hat_T",
 		function(r = 501, ...) rnorm(r))
-	res = collect_na_warnings(inf$compute_rand_two_sided_pval(r = 9, show_progress = FALSE))
+	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 9), control = edi_control(show_progress = FALSE))))
 	expect_one_na_warning(res, "randomization p-value", "randomization_too_few_finite_estimates")
 	msg = conditionMessage(res$na[[1L]])
 	expect_match(msg, "Increase r", fixed = TRUE)
@@ -74,7 +74,7 @@ test_that("randomization p-value with r below the finite-draw floor blames r, no
 	inf2 = InferenceAllSimpleAverageDiff$new(des)
 	stub_method(inf2, "approximate_randomization_distribution_beta_hat_T",
 		function(r = 501, ...) c(rnorm(5), rep(NA_real_, r - 5)))
-	res2 = collect_na_warnings(inf2$compute_rand_two_sided_pval(r = 101, show_progress = FALSE))
+	res2 = collect_na_warnings(edi_result_strip(inf2$compute_pval(procedure = edi_randomization(r = 101), control = edi_control(show_progress = FALSE))))
 	expect_match(conditionMessage(res2$na[[1L]]), "estimator fails", fixed = TRUE)
 })
 
@@ -101,8 +101,7 @@ test_that("randomization CI search does not warn per p-value evaluation; an NA C
 		n_calls <<- n_calls + 1L
 		orig_helper(...)
 	})
-	res = collect_na_warnings(inf$compute_rand_confidence_interval(r = 101, show_progress = FALSE,
-		ci_search_control = list(fallback = "na", pval_cache_enable = FALSE)))
+	res = collect_na_warnings(edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 101, on_search_failure = "na"), control = edi_control(show_progress = FALSE, numerics = edi_numerics(pval_cache_enable = FALSE)))))
 	expect_gt(n_calls, 1L) # the search really evaluated the p-value several times
 	expect_length(res$na, 1L)
 	expect_identical(res$na[[1L]]$procedure, "randomization confidence interval")
@@ -115,7 +114,7 @@ test_that("randomization CI that succeeds is silent even when some deltas give N
 	stub_method(inf, "approximate_randomization_distribution_beta_hat_T", function(r = 501, delta = 0, ...){
 		if (abs(delta) > 0.3) c(rnorm(5), rep(NA_real_, r - 5)) else rnorm(r, delta)
 	})
-	res = collect_na_warnings(inf$compute_rand_confidence_interval(r = 101, show_progress = FALSE))
+	res = collect_na_warnings(edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 101), control = edi_control(show_progress = FALSE))))
 	expect_length(res$na, 0L)
 })
 
@@ -124,17 +123,21 @@ test_that("bootstrap p-value: too few finite (na.rm = TRUE) and extreme estimate
 	inf = InferenceAllSimpleAverageDiff$new(des)
 	stub_method(inf, "approximate_bootstrap_distribution_beta_hat_T",
 		function(B = 501, ...) c(rnorm(3), rep(NA_real_, B - 3)))
-	res = collect_na_warnings(inf$compute_bootstrap_two_sided_pval(B = 51, na.rm = TRUE, show_progress = FALSE))
+	# v1.1.0-TODO-299: the verbs with the memo off (cache_limit = 0): the stubbed draw methods are not part of the
+	# memo key, so a repeated spec would replay the earlier stub's result.
+	boot_p = function(type = "auto", ...) edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 51, type = type),
+		control = edi_control(show_progress = FALSE, cache_limit = 0L, ...)))
+	res = collect_na_warnings(boot_p(na.rm = TRUE))
 	expect_one_na_warning(res, "bootstrap p-value", "bootstrap_too_few_finite_estimates")
 	for (type in c("percentile", "symmetric")) {
 		stub_method(inf, "approximate_bootstrap_distribution_beta_hat_T",
 			function(B = 501, ...) c(1e12, rnorm(B - 1)))
-		res = collect_na_warnings(inf$compute_bootstrap_two_sided_pval(B = 51, type = type, show_progress = FALSE))
+		res = collect_na_warnings(boot_p(type))
 		expect_one_na_warning(res, "bootstrap p-value", "bootstrap_extreme_finite_estimates")
 	}
 	# ordinary draws: finite and silent
 	stub_method(inf, "approximate_bootstrap_distribution_beta_hat_T", function(B = 501, ...) rnorm(B, 1))
-	res = collect_na_warnings(inf$compute_bootstrap_two_sided_pval(B = 51, type = "percentile", show_progress = FALSE))
+	res = collect_na_warnings(boot_p("percentile"))
 	expect_length(res$na, 0L)
 	expect_true(is.finite(res$value))
 })
@@ -145,10 +148,10 @@ test_that("BCa bootstrap p-value that is unavailable warns once", {
 	priv = inf$.__enclos_env__$private
 	stub_method(inf, "approximate_bootstrap_distribution_beta_hat_T", function(B = 501, ...) rnorm(B, 1))
 	stub_method(priv, "pval_bca", function(boot_distr, est, delta) stop("stub failure"))
-	res = collect_na_warnings(inf$compute_bootstrap_two_sided_pval(B = 51, type = "bca", show_progress = FALSE))
+	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 51, type = "bca"), control = edi_control(show_progress = FALSE))))
 	expect_one_na_warning(res, "bootstrap p-value", "bootstrap_pvalue_unavailable")
 	stub_method(priv, "pval_bca", function(boot_distr, est, delta) NA_real_)
-	res = collect_na_warnings(inf$compute_bootstrap_two_sided_pval(B = 51, type = "bca", show_progress = FALSE))
+	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 51, type = "bca"), control = edi_control(show_progress = FALSE))))
 	expect_one_na_warning(res, "bootstrap p-value", "bootstrap_pvalue_unavailable")
 })
 
@@ -157,10 +160,10 @@ test_that("Bayesian-bootstrap p-value: too few finite and extreme estimates warn
 	inf = InferenceAllSimpleAverageDiff$new(des)
 	stub_method(inf, "approximate_bayesian_bootstrap_distribution_beta_hat_T",
 		function(B = 501, ...) c(rnorm(3), rep(NA_real_, B - 3)))
-	res = collect_na_warnings(inf$compute_bayesian_bootstrap_two_sided_pval(B = 51, na.rm = TRUE, show_progress = FALSE))
+	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 51), control = edi_control(na.rm = TRUE, show_progress = FALSE))))
 	expect_one_na_warning(res, "Bayesian bootstrap p-value", "bayesian_bootstrap_too_few_finite_estimates")
 	stub_method(inf, "approximate_bayesian_bootstrap_distribution_beta_hat_T",
 		function(B = 501, ...) c(1e12, rnorm(B - 1)))
-	res = collect_na_warnings(inf$compute_bayesian_bootstrap_two_sided_pval(B = 51, show_progress = FALSE))
+	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 51), control = edi_control(show_progress = FALSE))))
 	expect_one_na_warning(res, "Bayesian bootstrap p-value", "bayesian_bootstrap_extreme_finite_estimates")
 })

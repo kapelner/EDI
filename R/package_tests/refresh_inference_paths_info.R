@@ -19,8 +19,8 @@ inference_classes = inference_classes[is_r6]
 base_classes = c(
   "Inference", "InferenceAsymp", "InferenceBoot", "InferenceRand",
   "InferenceRandCI", "InferenceExact", "InferenceKKPassThrough",
-  "InferenceKKPassThroughCompound", "InferenceMLEorKMforGLMs",
-  "InferenceSuite", "InferenceAbstractQuantileRandCI"
+  "InferenceMLEorKMforGLMs",
+  "InferenceSuite"
 )
 # Also skip classes with "Abstract" in name
 concrete_classes = setdiff(inference_classes, base_classes)

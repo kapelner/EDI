@@ -1,5 +1,7 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include "_helper_functions.h"
+#include "result_map_rcpp.h"
+#include "glm_sandwich_parts.h"
 #include <unordered_map>
 #include <utility>
 
@@ -170,12 +172,17 @@ struct LogisticPostFitResult {
   double log_rr;
   double rr;
   double se_log_rr;
+  // Delta-method gradients of rd and log_rr in beta (v1.1.0-TODO-294, plan TODO-16): se_rd^2 =
+  // grad_rd' vcov grad_rd for any coefficient vcov, so a caller can propagate a
+  // selectable sandwich. grad_log_rr is NA when log_rr is.
+  Eigen::VectorXd grad_rd;
+  Eigen::VectorXd grad_log_rr;
 };
 
 // Shared logistic g-computation post-fit (sandwich vcov + delta-method RD /
 // log RR SEs). The HC0 and cluster-robust exports differ only in the meat, so
 // the caller passes it as meat_fn(score_resid) -> p x p matrix
-// (v1.0.6-TODO-193). caller_name goes into the dimension-mismatch error.
+// (v1.0.7-TODO-54). caller_name goes into the dimension-mismatch error.
 template <typename MeatFn>
 LogisticPostFitResult compute_gcomp_logistic_post_fit(const Eigen::Map<Eigen::MatrixXd>& X_fit,
                                                        const Eigen::Ref<const Eigen::VectorXd>& y,
@@ -260,10 +267,12 @@ LogisticPostFitResult compute_gcomp_logistic_post_fit(const Eigen::Map<Eigen::Ma
   double log_rr = NA_REAL;
   double rr = NA_REAL;
   double se_log_rr = NA_REAL;
+  Eigen::VectorXd grad_log_rr_out = Eigen::VectorXd::Constant(p, NA_REAL);
   if (risk1 > 0.0 && risk0 > 0.0) {
     log_rr = std::log(risk1) - std::log(risk0);
     rr = std::exp(log_rr);
     const Eigen::VectorXd grad_log_rr = grad1 / risk1 - grad0 / risk0;
+    grad_log_rr_out = grad_log_rr;
     const Eigen::VectorXd bread_grad_log_rr = ldlt.solve(grad_log_rr);
     const double var_log_rr = (bread_grad_log_rr.transpose() * meat * bread_grad_log_rr)(0, 0);
     if (R_finite(var_log_rr) && var_log_rr >= 0.0) {
@@ -289,7 +298,9 @@ LogisticPostFitResult compute_gcomp_logistic_post_fit(const Eigen::Map<Eigen::Ma
     se_rd,
     log_rr,
     rr,
-    se_log_rr
+    se_log_rr,
+    grad_rd,
+    std::move(grad_log_rr_out)
   };
 }
 
@@ -306,6 +317,24 @@ LogisticPostFitResult compute_gcomp_logistic_post_fit_hc0(const Eigen::Map<Eigen
       return Eigen::MatrixXd(weighted_crossprod(X_fit, resid_sq));
     },
     "gcomp_logistic_post_fit_cpp");
+}
+
+// v1.1.0-TODO-294, plan TODO-16: the logistic working fit's sandwich_parts (glm_sandwich_parts.h),
+// built from the caller's mu_hat exactly as the post-fit's bread and HC0 meat are
+// (W = mu_hat (1 - mu_hat), score x_i (y_i - mu_hat_i)), so the engine's HC0 on them
+// reproduces `vcov`. Its X is the design X_fit as fitted. Called after the post-fit,
+// which has already validated the dimensions and mu_hat.
+List gcomp_logistic_sandwich_parts(const Eigen::Map<Eigen::MatrixXd>& X_fit,
+                                   const Eigen::Ref<const Eigen::VectorXd>& y,
+                                   const Eigen::Map<Eigen::VectorXd>& mu_hat,
+                                   const std::string& family) {
+  edi_glm_sandwich::GlmUnitTerms t;
+  t.mu = mu_hat;
+  t.variance = (mu_hat.array() * (1.0 - mu_hat.array())).matrix();
+  t.working_weights = t.variance;
+  t.score_resid = y - mu_hat;
+  const Eigen::VectorXi all_cols = Eigen::VectorXi::LinSpaced(X_fit.cols(), 0, (int)X_fit.cols() - 1);
+  return edi::to_rcpp_list(edi_glm_sandwich::glm_sandwich_parts(X_fit, t, all_cols, family, "logit"));
 }
 
 }  // namespace
@@ -355,7 +384,10 @@ LogisticPostFitResult compute_gcomp_logistic_post_fit_hc0(const Eigen::Map<Eigen
 //'   \code{se_rd} (its delta-method standard error), and \code{log_rr}/\code{rr}/
 //'   \code{se_log_rr} (the log risk ratio, risk ratio, and the log risk ratio's
 //'   delta-method standard error — all \code{NA} if either standardized risk is
-//'   not strictly positive).
+//'   not strictly positive), \code{grad_rd}/\code{grad_log_rr} (the delta-method
+//'   gradients in \eqn{\beta}, so \code{se_rd^2 = t(grad_rd) \%*\% V \%*\% grad_rd}
+//'   for any coefficient covariance \code{V}) and \code{sandwich_parts} (the
+//'   working fit's pieces for the robust sandwich engine, with \code{X = X_fit}).
 //' @seealso \code{\link{gcomp_logistic_point_estimate_cpp}} for the point-estimate
 //'   computation this function's variances are built around;
 //'   \code{gcomp_fractional_logit_post_fit_cpp()} for the analogous
@@ -379,7 +411,10 @@ List gcomp_logistic_post_fit_cpp(const Eigen::Map<Eigen::MatrixXd>& X_fit, SEXP 
     _["se_rd"] = result.se_rd,
     _["log_rr"] = result.log_rr,
     _["rr"] = result.rr,
-    _["se_log_rr"] = result.se_log_rr
+    _["se_log_rr"] = result.se_log_rr,
+    _["grad_rd"] = result.grad_rd,
+    _["grad_log_rr"] = result.grad_log_rr,
+    _["sandwich_parts"] = gcomp_logistic_sandwich_parts(X_fit, y_vec_coerced, mu_hat, "binomial")
   );
 }
 
@@ -390,6 +425,17 @@ List gcomp_fractional_logit_post_fit_cpp(const Eigen::Map<Eigen::MatrixXd>& X_fi
   LogisticPostFitResult result = compute_gcomp_logistic_post_fit_hc0(
     X_fit, y_vec_coerced, coef_hat, mu_hat, j_treat
   );
+  // DECISION-v1.1.0-TODO-294k: the working fractional-logit fit's Pearson dispersion
+  // phi_hat = sum((y - mu)^2 / V(mu)) / (n - p), V(mu) = mu (1 - mu) floored at 1e-8 and n - p floored at 1,
+  // the convention of InferencePropFractionalLogit (and summary(glm(quasibinomial))). edi_wald(se = "classical")
+  // scales the dispersion-1 model covariance by it. Appended to sandwich_parts after its existing elements.
+  List sandwich_parts = gcomp_logistic_sandwich_parts(X_fit, y_vec_coerced, mu_hat, "quasibinomial");
+  {
+    const Eigen::ArrayXd v = (mu_hat.array() * (1.0 - mu_hat.array())).max(1e-8);
+    const double df_resid = std::max(static_cast<double>(X_fit.rows() - X_fit.cols()), 1.0);
+    const double phi_hat = ((y_vec_coerced.array() - mu_hat.array()).square() / v).sum() / df_resid;
+    sandwich_parts.push_back(phi_hat, "dispersion");
+  }
   return List::create(
     _["vcov"] = result.vcov,
     _["std_err"] = result.std_err,
@@ -397,7 +443,9 @@ List gcomp_fractional_logit_post_fit_cpp(const Eigen::Map<Eigen::MatrixXd>& X_fi
     _["mean1"] = result.risk1,
     _["mean0"] = result.risk0,
     _["md"] = result.rd,
-    _["se_md"] = result.se_rd
+    _["se_md"] = result.se_rd,
+    _["grad_md"] = result.grad_rd,
+    _["sandwich_parts"] = sandwich_parts
   );
 }
 
@@ -422,7 +470,10 @@ List gcomp_logistic_cluster_post_fit_cpp(const Eigen::Map<Eigen::MatrixXd>& X_fi
     _["se_rd"] = result.se_rd,
     _["log_rr"] = result.log_rr,
     _["rr"] = result.rr,
-    _["se_log_rr"] = result.se_log_rr
+    _["se_log_rr"] = result.se_log_rr,
+    _["grad_rd"] = result.grad_rd,
+    _["grad_log_rr"] = result.grad_log_rr,
+    _["sandwich_parts"] = gcomp_logistic_sandwich_parts(X_fit, y_vec_coerced, mu_hat, "binomial")
   );
 }
 

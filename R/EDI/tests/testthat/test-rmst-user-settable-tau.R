@@ -71,8 +71,8 @@ test_that("Greenwood SE honors tau and matches the native kernel on pre-truncate
 	inf0 = InferenceSurvivalRestrictedMeanDiff$new(des, verbose = FALSE)
 	inf0$compute_estimate()
 	expect_false(isTRUE(all.equal(se, inf0$.__enclos_env__$private$cached_values$s_beta_hat_T)))
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
-	ci = inf$compute_asymp_confidence_interval()
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
+	ci = inf$compute_ci(procedure = edi_wald())
 	expect_true(all(is.finite(ci)))
 })
 
@@ -88,7 +88,7 @@ test_that("Bayesian-bootstrap weighted path honors tau (unit weights reproduce t
 test_that("randomization p-value uses tau through the generic path", {
 	des = make_rmst_design(5L, n = 60L)
 	inf = InferenceSurvivalRestrictedMeanDiff$new(des, verbose = FALSE, tau = 3)
-	pv = suppressWarnings(inf$compute_rand_two_sided_pval(r = 49L, show_progress = FALSE))
+	pv = suppressWarnings(inf$compute_pval(procedure = edi_randomization(r = 49L), control = edi_control(show_progress = FALSE)))
 	expect_true(is.finite(pv) && pv > 0 && pv <= 1)
 	p = inf$.__enclos_env__$private
 	expect_null(p$compute_fast_rand_bootstrap_distr(p$y, list(), 0, "none"))

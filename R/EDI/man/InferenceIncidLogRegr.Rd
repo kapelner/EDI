@@ -24,7 +24,7 @@ conditional on covariates, and no perfect/quasi-complete separation.
 
 \strong{Estimand.} Composes
 \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}}
-(\code{set_estimand()}/\code{get_estimand()}/\code{get_supported_estimands()}).
+(the verbs' \code{estimand} argument, \code{attr(result, "estimand")} and \code{get_supported_estimands()}).
 Under the default \code{estimand = "conditional"}, \eqn{\hat\beta_T} is the
 log-odds-ratio above. Under \code{estimand = "marginal_mean_diff"}, the
 reported quantity is instead the g-computation marginal risk difference
@@ -46,8 +46,8 @@ zero/one-inflation mixture), the marginal mean function is exactly the
 model's own fitted mean; no separate standardization step beyond the
 g-computation average is needed. Standard errors under a marginal estimand
 use the delta method against the model's coefficient covariance (degrees
-of freedom \code{Inf}); \code{testing_type} is restricted to \code{"wald"}
-whenever the estimand is non-conditional (\code{set_testing_type()} errors
+of freedom \code{Inf}); only \code{edi_wald()} is available
+whenever the estimand is non-conditional (an \code{edi_asymp()} test errors
 otherwise). The underlying model fit is identical regardless of estimand —
 switching \code{estimand} is a pure post-fit transform, never a refit.
 
@@ -57,18 +57,17 @@ not exist: the reported estimate is where the fitter stopped and its Wald
 standard error, p-value and confidence interval are not meaningful. The class
 raises one warning of class \code{edi_logistic_separation_warning} per object
 (silent inside resampling), as \code{glm()} does; the returned values are
-unchanged. Prefer a likelihood-ratio test (\code{set_testing_type("lik_ratio")}),
+unchanged. Prefer a likelihood-ratio test (\code{procedure = edi_asymp(test = "lik_ratio")}),
 a randomization test, an exact incidence method, or fewer covariates.
 }
 \section{Subsampling and m-out-of-n}{
 
-(v1.0.6-TODO-230.) At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
+At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
 \emph{degenerate}: a treatment arm with no events or only events, or a (quasi-)separated fit (a fitted probability numerically 0 or 1). Its log odds ratio then sits where the fitter stopped (about \eqn{\pm 20}),
 not in the sampling law the pivot estimates, so the draw is \code{NaN} in
-\code{approximate_subsampling_distribution_beta_hat_T()} and
-\code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()} (also with \code{debug = TRUE})
-and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8, user-settable since
-v1.0.6-TODO-269) of the \code{B} draws are usable (degenerate and failed draws both count against
+the \code{resampled_draws()} of the \code{edi_subsampling()} and
+\code{edi_bootstrap(m = "auto")} procedures
+and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8) of the \code{B} draws are usable (degenerate and failed draws both count against
 it), the subsampling / m-out-of-n p-value or interval is \code{NA} with reason
 \code{"subsampling_too_few_usable_draws_fraction"} or \code{"m_out_of_n_too_few_usable_draws_fraction"}
 and one \code{edi_procedure_na_warning}. The p-value is symmetric: the share of usable pivot draws
@@ -105,14 +104,55 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+996 to 1,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceIncidLogRegr")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{wald} \tab 0.044 (0.015 to 0.071) \tab 0.048 (0.025 to 0.061) \tab 0.956 (0.929 to 0.985) \tab 0.952 (0.939 to 0.975) \cr
+\code{score} \tab 0.062 (0.021 to 0.088) \tab 0.049 (0.026 to 0.061) \tab 0.939 (0.914 to 0.979) \tab 0.951 (0.939 to 0.974) \cr
+\code{lik_ratio} \tab 0.065 (0.026 to 0.094) \tab 0.050 (0.026 to 0.062) \tab 0.937 (0.908 to 0.974) \tab 0.950 (0.938 to 0.974) \cr
+\code{gradient} \tab 0.068 (0.036 to 0.103) \tab 0.050 (0.026 to 0.062) \tab 0.933 (0.899 to 0.964) \tab 0.950 (0.938 to 0.974)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
 regular parametric model, and the cited works establish it for that case only. EDI has not
 derived it for this class.
 
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
+
 The procedure list is by declared capability; an object can still report a procedure
-(for example a Bartlett correction) as unavailable through \code{get_supported_testing_types()}.
+(for example a Bartlett correction) as unavailable through \code{get_supported_values("asymp", "test")}.
+}
+
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+every term containing \eqn{W} removed). The null fit does not depend on the
+assignment, so it serves every redraw and each redraw is a dot product; the
+test is exact under the sharp null of no effect. Opt-in (the default
+statistic is unchanged); p-values at \code{delta = 0} only, so
+\code{delta != 0} and transformed responses are refused.
+Here \eqn{r_i = y_i - \hat p_i}, the residuals of the logistic fit of
+\eqn{Y} on the intercept and covariates; the same for the marginal estimands
+(at \eqn{\beta_T = 0} their gradient points along \eqn{\beta_T}).
+Under separation (the treatment's maximum-likelihood estimate does not
+exist) the null fit still exists, so this p-value stays finite where the
+refit statistic is \code{NA}. Units the null fit separates (fitted mean
+numerically equal to \eqn{y}) score 0; if every unit is separated the
+p-value is 1.
 }
 
 \section{Blocking designs}{
@@ -153,7 +193,7 @@ inf$compute_estimate()
 }
 \donttest{
 inf$set_seed(1)
-inf$compute_lik_ratio_bootstrap_two_sided_pval(delta = 0, B = 9, show_progress = FALSE)
+inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = 9))
 }
 }
 \references{
@@ -203,23 +243,25 @@ Comparable Python API:
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
+    \item \href{#method-InferenceIncidLogRegr-compute_estimate_with_bootstrap_weights}{\code{InferenceIncidLogRegr$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceIncidLogRegr-compute_estimate}{\code{InferenceIncidLogRegr$compute_estimate()}}
-    \item \href{#method-InferenceIncidLogRegr-compute_asymp_confidence_interval}{\code{InferenceIncidLogRegr$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceIncidLogRegr-compute_asymp_two_sided_pval}{\code{InferenceIncidLogRegr$compute_asymp_two_sided_pval()}}
+    \item \href{#method-InferenceIncidLogRegr-initialize}{\code{InferenceIncidLogRegr$new()}}
     \item \href{#method-InferenceIncidLogRegr-clone}{\code{InferenceIncidLogRegr$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -227,17 +269,86 @@ Comparable Python API:
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-initialize'><code>Inference$initialize()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsympLik</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_source_used'><code>InferenceAsympLik$get_information_source_used()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceMarginalEstimand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceMarginalEstimand.html#method-InferenceMarginalEstimand-get_supported_estimands'><code>InferenceMarginalEstimand$get_supported_estimands()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_diagnostics()</code></a></li>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_estimate_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_estimate_diagnostics()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
+</ul>
 </details>}}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidLogRegr-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidLogRegr-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceIncidLogRegr$compute_estimate_with_bootstrap_weights()}}{
+  Refits the logistic model with subject/block-level weights
+  applied to the fitting log-likelihood (Bayesian-bootstrap or
+  nonparametric-bootstrap draw weights, expanded to row level via
+  \code{private$expand_subject_or_block_weights_to_row_weights()}) via
+  \code{\link{fast_logistic_regression_weighted_cpp}}, and returns the
+  reweighted log-odds-ratio estimate \eqn{\hat\beta_T^{(w)}}. Uses the
+  same QR column-dropping hardening and fit-reasonableness check as
+  \code{compute_estimate()}; a hardened-but-still-unreasonable fit
+  (e.g. near-perfect separation under the resampled weights) is cached
+  as nonestimable and returns \code{NA}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidLogRegr$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Row weights for the bootstrap sample.}
+      \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
+  }
+}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidLogRegr-compute_estimate"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidLogRegr-compute_estimate}{}}}
@@ -246,7 +357,7 @@ Comparable Python API:
   likelihood. Under the default \code{estimand = "conditional"},
   returns \eqn{\hat\beta_T}, the treatment log-odds-ratio. Under
   \code{estimand = "marginal_mean_diff"}/\code{"marginal_ratio"}
-  (set via \code{set_estimand()}), returns the g-computation
+  (given by the call's \code{estimand} argument), returns the g-computation
   marginal risk difference/log-risk-ratio instead — see the
   Estimand paragraph of the class description for the formula. The
   underlying model fit is identical either way (a pure post-fit
@@ -265,56 +376,54 @@ bootstrap resampling paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar on this class's estimand
+  scale (see Details), or \code{NA_real_} when it cannot be estimated. The value is
+  cached on the object for the other inference methods.
+  }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidLogRegr-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidLogRegr-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceIncidLogRegr$compute_asymp_confidence_interval()}}{
-  Wald confidence interval, dispatched by
-  \code{testing_type} for the conditional estimand (score/gradient/
-  likelihood-ratio/Bartlett available); under a marginal estimand
-  \code{testing_type} is always \code{"wald"} (the only value
-  \code{set_estimand()} permits there), so this always resolves to
-  the delta-method interval. Calls \code{self$compute_estimate()}
-  first (not \code{private$shared()} directly) so the
-  estimand-aware cache is always current regardless of call order.
+\if{html}{\out{<a id="method-InferenceIncidLogRegr-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidLogRegr-initialize}{}}}
+\subsection{\code{InferenceIncidLogRegr$new()}}{
+  Initialize inference for the logistic regression model
+  \eqn{\mathrm{logit}(P(Y_i = 1)) = \beta_0 + \beta_T W_i + X_i^\top
+  \gamma}; see
+  \code{\link[EDI:InferenceIncidLogRegr]{InferenceIncidLogRegr}} for the
+  model form. Does not fit the model; the fit is deferred to the first
+  call to \code{compute_estimate()} or a method that requires it.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidLogRegr$compute_asymp_confidence_interval(alpha = 0.05)}
+    \preformatted{InferenceIncidLogRegr$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  smart_cold_start_default = NULL,
+  harden = TRUE,
+  optimization_alg = NULL,
+  max_abs_reasonable_coef = 50
+)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{alpha}}{Two-sided miscoverage rate; the returned interval
-targets \code{1 - alpha} coverage.}
+      \item{\code{des_obj}}{A completed \code{Design} object with an incidence response.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
+the formula from the design object is used and its pre-computed design matrix is
+reused. If a formula is provided, a new design matrix is constructed from the
+design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by default.}
+      \item{\code{harden}}{Whether to apply robustness measures.}
+      \item{\code{optimization_alg}}{Optimization algorithm to use. Default is dispatched via policy.}
+      \item{\code{max_abs_reasonable_coef}}{Cap for reasonable logistic coefficients.}
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidLogRegr-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidLogRegr-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceIncidLogRegr$compute_asymp_two_sided_pval()}}{
-  Wald two-sided p-value, dispatched by
-  \code{testing_type} exactly as
-  \code{compute_asymp_confidence_interval()}; see that method's
-  description for the marginal-estimand always-Wald note.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidLogRegr$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment-effect value under the current estimand
-(conditional log-odds-ratio, or marginal risk difference/
-log-risk-ratio).}
-    }
-    \if{html}{\out{</div>}}
+  \subsection{Returns}{
+    A new object of this class.
   }
 }
 

@@ -20,9 +20,9 @@ p=1, q=0), which is distinct from the log-rank test (\code{rho = 0}) used in
 \code{InferenceSurvivalKMDiff}.
 
 The Bayesian bootstrap
-(\code{$compute_bayesian_bootstrap_confidence_interval()},
-\code{$compute_bayesian_bootstrap_two_sided_pval()} and
-\code{$approximate_bayesian_bootstrap_distribution_beta_hat_T()}) stops
+(\code{procedure = edi_bootstrap(weights = "bayesian")} in
+\code{$compute_ci()}, \code{$compute_pval()} and
+\code{$compute_se()}) stops
 with an error on left- or interval-censored data, because the weighted Peto-Prentice re-estimate assumes
 right-censoring (\code{coxph()}/\code{survfit()}) and the interval-censored
 fit takes no case weights; use the
@@ -47,11 +47,30 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceSurvivalGehanWilcox")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.051 (0.036 to 0.070) \tab 0.048 (0.037 to 0.067) \tab - \tab - \cr
+\code{wald} \tab 0.045 (0.018 to 0.067) \tab 0.037 (0.012 to 0.064) \tab 0.948 (0.913 to 0.980) \tab 0.961 (0.942 to 0.986)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
 regular parametric model, and the cited works establish it for that case only. EDI has not
 derived it for this class.
+
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
 
 Design-specific differences from the table:
 \itemize{
@@ -90,46 +109,6 @@ seq_des$add_all_subject_responses(
 
 seq_des_inf = InferenceSurvivalGehanWilcox$new(seq_des)
 seq_des_inf$compute_estimate()
-
-## ------------------------------------------------
-## Method `InferenceSurvivalGehanWilcox$compute_asymp_confidence_interval()`
-## ------------------------------------------------
-
-seq_des = DesignSeqOneByOneBernoulli$new(n = 6, response_type = "survival")
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[1, 2:10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[2, 2:10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[3, 2:10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[4, 2:10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[5, 2:10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[6, 2:10])
-seq_des$add_all_subject_responses(
-  ys = c(4.71, NA, 4.78, 6.11, NA, 8.43),
-  y_Ls = c(NA, 1.23, NA, NA, 5.95, NA),
-  y_Rs = c(NA, Inf, NA, NA, Inf, NA)
-)
-
-seq_des_inf = InferenceSurvivalGehanWilcox$new(seq_des)
-seq_des_inf$compute_asymp_confidence_interval()
-
-## ------------------------------------------------
-## Method `InferenceSurvivalGehanWilcox$compute_asymp_two_sided_pval()`
-## ------------------------------------------------
-
-seq_des = DesignSeqOneByOneBernoulli$new(n = 6, response_type = "survival")
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[1, 2:10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[2, 2:10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[3, 2:10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[4, 2:10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[5, 2:10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[6, 2:10])
-seq_des$add_all_subject_responses(
-  ys = c(4.71, NA, 4.78, 6.11, NA, 8.43),
-  y_Ls = c(NA, 1.23, NA, NA, 5.95, NA),
-  y_Rs = c(NA, Inf, NA, NA, Inf, NA)
-)
-
-seq_des_inf = InferenceSurvivalGehanWilcox$new(seq_des)
-seq_des_inf$compute_asymp_two_sided_pval()
 }
 \references{
 Gehan, E. A. (1965). "A generalized Wilcoxon test for
@@ -168,23 +147,22 @@ Gehan, E. A. (1965). "A generalized Wilcoxon test for
     \item \href{#method-InferenceSurvivalGehanWilcox-initialize}{\code{InferenceSurvivalGehanWilcox$new()}}
     \item \href{#method-InferenceSurvivalGehanWilcox-compute_estimate}{\code{InferenceSurvivalGehanWilcox$compute_estimate()}}
     \item \href{#method-InferenceSurvivalGehanWilcox-compute_estimate_with_bootstrap_weights}{\code{InferenceSurvivalGehanWilcox$compute_estimate_with_bootstrap_weights()}}
-    \item \href{#method-InferenceSurvivalGehanWilcox-compute_asymp_confidence_interval}{\code{InferenceSurvivalGehanWilcox$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceSurvivalGehanWilcox-compute_asymp_two_sided_pval}{\code{InferenceSurvivalGehanWilcox$compute_asymp_two_sided_pval()}}
-    \item \href{#method-InferenceSurvivalGehanWilcox-compute_rand_confidence_interval}{\code{InferenceSurvivalGehanWilcox$compute_rand_confidence_interval()}}
     \item \href{#method-InferenceSurvivalGehanWilcox-clone}{\code{InferenceSurvivalGehanWilcox$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -192,24 +170,38 @@ Gehan, E. A. (1965). "A generalized Wilcoxon test for
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceSurvivalGehanWilcox-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalGehanWilcox-initialize}{}}}
 \subsection{\code{InferenceSurvivalGehanWilcox$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
   Initialize Gehan-Wilcoxon survival inference and prepare the
   rank-based treatment statistic used by
   \code{\link[EDI:InferenceSurvivalGehanWilcox]{InferenceSurvivalGehanWilcox}}.
@@ -233,6 +225,9 @@ design's imputed covariates.}
       \item{\code{verbose}}{If TRUE, print additional information.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A new object of this class.
   }
 }
 
@@ -305,133 +300,11 @@ seq_des_inf$compute_estimate()
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalGehanWilcox-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalGehanWilcox-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceSurvivalGehanWilcox$compute_asymp_confidence_interval()}}{
-  Computes a (1 - alpha)-level confidence interval based on the asymptotic normality
-of the Peto-Prentice weighted martingale residual mean difference. When the SE
-is unavailable the interval is \code{NA}, with the reason recorded and an
-\code{edi_wald_unavailable_warning}; no bootstrap interval is substituted
-(v1.0.6-TODO-380; call \code{compute_bootstrap_confidence_interval()} for one).
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalGehanWilcox$compute_asymp_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default is 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
   \subsection{Returns}{
-    A numeric vector of length 2: (lower, upper) confidence bounds.
-  }
-  \subsection{Examples}{
-    \if{html}{\out{<div class="r example copy">}}
-    \preformatted{seq_des = DesignSeqOneByOneBernoulli$new(n = 6, response_type = "survival")
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[1, 2:10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[2, 2:10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[3, 2:10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[4, 2:10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[5, 2:10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[6, 2:10])
-seq_des$add_all_subject_responses(
-  ys = c(4.71, NA, 4.78, 6.11, NA, 8.43),
-  y_Ls = c(NA, 1.23, NA, NA, 5.95, NA),
-  y_Rs = c(NA, Inf, NA, NA, Inf, NA)
-)
-
-seq_des_inf = InferenceSurvivalGehanWilcox$new(seq_des)
-seq_des_inf$compute_asymp_confidence_interval()
-}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalGehanWilcox-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalGehanWilcox-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceSurvivalGehanWilcox$compute_asymp_two_sided_pval()}}{
-  Computes the Peto-Prentice (Gehan-Wilcoxon) two-sided p-value via
-\code{survival::survdiff(rho = 1)}, which puts greater weight on early events
-relative to the standard log-rank test (\code{rho = 0}).
-For delta != 0, not yet implemented. On left- or interval-censored data
-this is \code{interval::ictest()}'s p-value; when that is unavailable the
-p-value is \code{NA}, with the reason recorded under
-\code{procedure_failure_reason$rank_test} and an
-\code{edi_rank_test_unavailable_warning}; no bootstrap p-value is
-substituted (v1.0.6-TODO-417; call \code{compute_bootstrap_two_sided_pval()}
-for one).
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalGehanWilcox$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect to test against. Default is 0.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A p-value in [0, 1], or \code{NA} as above.
-  }
-  \subsection{Examples}{
-    \if{html}{\out{<div class="r example copy">}}
-    \preformatted{seq_des = DesignSeqOneByOneBernoulli$new(n = 6, response_type = "survival")
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[1, 2:10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[2, 2:10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[3, 2:10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[4, 2:10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[5, 2:10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[6, 2:10])
-seq_des$add_all_subject_responses(
-  ys = c(4.71, NA, 4.78, 6.11, NA, 8.43),
-  y_Ls = c(NA, 1.23, NA, NA, 5.95, NA),
-  y_Rs = c(NA, Inf, NA, NA, Inf, NA)
-)
-
-seq_des_inf = InferenceSurvivalGehanWilcox$new(seq_des)
-seq_des_inf$compute_asymp_two_sided_pval()
-}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalGehanWilcox-compute_rand_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalGehanWilcox-compute_rand_confidence_interval}{}}}
-\subsection{\code{InferenceSurvivalGehanWilcox$compute_rand_confidence_interval()}}{
-  Randomization confidence intervals are not supported for this class because
-the Peto-Prentice weighted score scale is not commensurate with the time-ratio
-null used by the randomization CI bisection algorithm.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalGehanWilcox$compute_rand_confidence_interval(
-  alpha = 0.05,
-  r = 501,
-  pval_epsilon = 0.005,
-  show_progress = TRUE,
-  ci_search_control = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Unused.}
-      \item{\code{r}}{Unused.}
-      \item{\code{pval_epsilon}}{Unused.}
-      \item{\code{show_progress}}{Unused.}
-      \item{\code{ci_search_control}}{Unused.}
-    }
-    \if{html}{\out{</div>}}
+    The Peto-Prentice weighted martingale-residual mean difference refit under
+  \code{subject_or_block_weights}, a numeric scalar on the same scale as
+  \code{compute_estimate()}. The cached standard error is reset to \code{NA}. Raises an error
+  for left- or interval-censored data, which the weighted fit does not support.
   }
 }
 

@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-45 (2026-11-17): KK14's match test now uses the published
+# v1.0.6-TODO-10 (2026-11-17): KK14's match test now uses the published
 # T^2 = 1/2 d'S^-1 d (it was twice as strict). At the default lambda = 0.1 this
 # seed formed more pairs, so the matched set {2, 17} (fold 14), whose deletion
 # removes the treated arm's only event, no longer existed. With two covariates
@@ -43,10 +43,10 @@ test_that("a matched-set deletion that removes one arm's only event is nonestima
 	expect_equal(sum(f$dead[keep][f$w[keep] == 1]), 0L)
 	expect_gt(sum(f$dead[keep][f$w[keep] == 0]), 0L)
 
-	jack <- f$inf$approximate_jackknife_distribution_beta_hat_T("matched_set")
+	jack <- resampled_draws(f$inf$compute_se(procedure = edi_jackknife(unit = "matched_set")))
 	expect_true(is.na(jack[bad_fold]))
 	expect_lt(max(abs(jack), na.rm = TRUE), 2)
-	expect_true(is.na(f$inf$compute_jackknife_estimate("matched_set")))
+	expect_true(is.na(f$inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife(unit = "matched_set"))))
 	expect_identical(f$priv$cached_values$procedure_failure_reason$jackknife, "jackknife_nonfinite_replicate_estimates")
 })
 
@@ -67,7 +67,7 @@ test_that("weighted refits reject effective samples with no event in one arm", {
 test_that("well-identified all-event jackknife estimates retain the standard formula", {
 	f <- make_kk_weibull_jackknife_fixture(censored = FALSE)
 	theta_hat <- as.numeric(f$inf$compute_estimate(estimate_only = TRUE))
-	jack <- f$inf$approximate_jackknife_distribution_beta_hat_T("matched_set")
+	jack <- edi_test_removed_method(f$inf, "approximate_jackknife_distribution_beta_hat_T")("matched_set")
 	n_units <- length(jack)
 	expect_true(all(is.finite(jack)))
 	expect_true(f$priv$treatment_arms_have_events())
@@ -76,7 +76,7 @@ test_that("well-identified all-event jackknife estimates retain the standard for
 	expected_bias <- (n_units - 1) * (jack_bar - theta_hat)
 	expected_estimate <- theta_hat - expected_bias
 	expected_se <- sqrt(((n_units - 1) / n_units) * sum((jack - jack_bar)^2))
-	expect_equal(f$inf$compute_jackknife_bias_estimate("matched_set"), expected_bias, tolerance = 1e-12)
-	expect_equal(f$inf$compute_jackknife_estimate("matched_set"), expected_estimate, tolerance = 1e-12)
-	expect_equal(f$inf$compute_jackknife_std_error("matched_set"), expected_se, tolerance = 1e-12)
+	expect_equal(edi_test_removed_method(f$inf, "compute_jackknife_bias_estimate")("matched_set"), expected_bias, tolerance = 1e-12)
+	expect_equal(edi_test_removed_method(f$inf, "compute_jackknife_estimate")("matched_set"), expected_estimate, tolerance = 1e-12)
+	expect_equal(edi_test_removed_method(f$inf, "compute_jackknife_std_error")("matched_set"), expected_se, tolerance = 1e-12)
 })

@@ -25,10 +25,10 @@ computed by exact integration of the step-function KM curve (a sum of rectangles
 standard error of the difference comes from the Greenwood-type variance of
 each arm's RMST, combined across the two (independent) arms via
 \code{get_restricted_mean_se_diff()}. When that standard error is
-unavailable or non-finite, \code{$compute_asymp_confidence_interval()} and
-\code{$compute_asymp_two_sided_pval()} return \code{NA}, with the reason
+unavailable or non-finite, \code{$compute_ci(procedure = edi_wald())} and
+\code{$compute_pval(procedure = edi_wald())} return \code{NA}, with the reason
 recorded and an \code{edi_wald_unavailable_warning}; before EDI 1.0.6 they
-fell back to a nonparametric bootstrap (v1.0.6-TODO-380). On left- or
+fell back to a nonparametric bootstrap. On left- or
 interval-censored data, which have no analytic standard error, they return
 the nonparametric bootstrap interval and p-value.
 Randomization confidence intervals are not supported (the RMST-difference
@@ -60,9 +60,9 @@ of the two arms' largest finite observed endpoints. Within a Turnbull
 interval the curve is not identified; it is taken to step down at the
 interval's left endpoint. An arm with no events before \eqn{\tau} has RMST
 equal to \eqn{\tau}. The Bayesian bootstrap
-(\code{$compute_bayesian_bootstrap_confidence_interval()},
-\code{$compute_bayesian_bootstrap_two_sided_pval()} and
-\code{$approximate_bayesian_bootstrap_distribution_beta_hat_T()}) stops
+(\code{procedure = edi_bootstrap(weights = "bayesian")} in
+\code{$compute_ci()}, \code{$compute_pval()} and
+\code{$compute_se()}) stops
 with an error on left- or interval-censored data, because \code{icfit()} has no weights argument; use the
 nonparametric bootstrap there instead. On right-censored data it is
 unaffected.
@@ -85,11 +85,30 @@ under References.
 \code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 to 5,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceSurvivalRestrictedMeanDiff")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.052 (0.039 to 0.063) \tab 0.051 (0.032 to 0.063) \tab - \tab - \cr
+\code{wald} \tab 0.042 (0.015 to 0.057) \tab 0.036 (0.013 to 0.054) \tab 0.958 (0.943 to 0.985) \tab 0.964 (0.946 to 0.987)}
+
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
 Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
 regular parametric model, and the cited works establish it for that case only. EDI has not
 derived it for this class.
+
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
 
 Design-specific differences from the table:
 \itemize{
@@ -147,23 +166,22 @@ Royston, P., and Parmar, M. K. B. (2013). "Restricted mean
     \item \href{#method-InferenceSurvivalRestrictedMeanDiff-initialize}{\code{InferenceSurvivalRestrictedMeanDiff$new()}}
     \item \href{#method-InferenceSurvivalRestrictedMeanDiff-compute_estimate}{\code{InferenceSurvivalRestrictedMeanDiff$compute_estimate()}}
     \item \href{#method-InferenceSurvivalRestrictedMeanDiff-compute_estimate_with_bootstrap_weights}{\code{InferenceSurvivalRestrictedMeanDiff$compute_estimate_with_bootstrap_weights()}}
-    \item \href{#method-InferenceSurvivalRestrictedMeanDiff-compute_asymp_confidence_interval}{\code{InferenceSurvivalRestrictedMeanDiff$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceSurvivalRestrictedMeanDiff-compute_asymp_two_sided_pval}{\code{InferenceSurvivalRestrictedMeanDiff$compute_asymp_two_sided_pval()}}
-    \item \href{#method-InferenceSurvivalRestrictedMeanDiff-compute_rand_confidence_interval}{\code{InferenceSurvivalRestrictedMeanDiff$compute_rand_confidence_interval()}}
     \item \href{#method-InferenceSurvivalRestrictedMeanDiff-clone}{\code{InferenceSurvivalRestrictedMeanDiff$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -171,24 +189,38 @@ Royston, P., and Parmar, M. K. B. (2013). "Restricted mean
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceSurvivalRestrictedMeanDiff-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalRestrictedMeanDiff-initialize}{}}}
 \subsection{\code{InferenceSurvivalRestrictedMeanDiff$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
   Initialize restricted-mean-survival-time difference
   inference and prepare treatment-group survival summaries used by
   \code{\link[EDI:InferenceSurvivalRestrictedMeanDiff]{InferenceSurvivalRestrictedMeanDiff}}.
@@ -228,6 +260,9 @@ left-/interval-censored data the Turnbull step function is integrated exactly up
 to \eqn{\tau}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A new object of this class.
   }
 }
 
@@ -276,101 +311,12 @@ to \eqn{\tau}.}
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalRestrictedMeanDiff-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalRestrictedMeanDiff-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceSurvivalRestrictedMeanDiff$compute_asymp_confidence_interval()}}{
-  Computes a \eqn{1-\alpha} level Wald confidence interval for
-  the RMST-difference treatment effect \eqn{\hat\mu_T(\tau) -
-  \hat\mu_C(\tau)}, using its Greenwood-based standard error (see class
-  documentation). \code{NA} (reason recorded, with an
-  \code{edi_wald_unavailable_warning}) if that standard error is
-  unavailable or non-finite; no bootstrap is substituted
-  (v1.0.6-TODO-380). On left- or interval-censored data, which have no
-  analytic standard error, the nonparametric bootstrap interval.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalRestrictedMeanDiff$compute_asymp_confidence_interval(
-  alpha = 0.05
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{The confidence level in the computed confidence
-interval is 1 - \code{alpha}. The default is 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
   \subsection{Returns}{
-    A (1 - alpha)-sized frequentist confidence interval for the treatment effect
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalRestrictedMeanDiff-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalRestrictedMeanDiff-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceSurvivalRestrictedMeanDiff$compute_asymp_two_sided_pval()}}{
-  Computes a two-sided Wald p-value testing \eqn{H_0:
-  \mu_T(\tau) - \mu_C(\tau) = 0} (only \code{delta = 0} is currently
-  supported; a non-zero null raises an error), using the RMST-difference
-  estimate and its Greenwood-based standard error — see class
-  documentation. \code{NA} (reason recorded, with an
-  \code{edi_wald_unavailable_warning}) if that standard error is
-  unavailable (v1.0.6-TODO-380); the nonparametric bootstrap p-value on
-  left- or interval-censored data.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalRestrictedMeanDiff$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{The null difference to test against. For any
-treatment effect at all this is set to zero (the default).}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The approximate frequentist p-value
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceSurvivalRestrictedMeanDiff-compute_rand_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceSurvivalRestrictedMeanDiff-compute_rand_confidence_interval}{}}}
-\subsection{\code{InferenceSurvivalRestrictedMeanDiff$compute_rand_confidence_interval()}}{
-  Uses the shared randomization confidence-interval contract; see
-  \code{InferenceRandCI}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceSurvivalRestrictedMeanDiff$compute_rand_confidence_interval(
-  alpha = 0.05,
-  r = 501,
-  pval_epsilon = 0.005,
-  show_progress = TRUE,
-  ci_search_control = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{The confidence level in the computed confidence
-interval is 1 - \code{alpha}. The default is 0.05.}
-      \item{\code{r}}{The number of randomization vectors. The default is 501.}
-      \item{\code{pval_epsilon}}{The bisection algorithm tolerance. The default is 0.005.}
-      \item{\code{show_progress}}{Show a text progress indicator.}
-      \item{\code{ci_search_control}}{Unused.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A 1 - alpha sized frequentist confidence interval
+    The restricted-mean-survival-time difference (treatment minus control) under the
+  supplied weights, a numeric scalar on the response-time scale; it is cached together with its
+  weighted Greenwood-type standard error (the standard error is skipped when
+  \code{estimate_only = TRUE}). Does not return for left- or interval-censored data: it raises an
+  error.
   }
 }
 

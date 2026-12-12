@@ -113,6 +113,6 @@ test_that("greedy blocks distribute multiple leftovers and support balanced rand
 	f$des$add_all_subject_responses(seq_len(8))
 	inf <- InferenceAllSimpleAverageDiff$new(f$des)
 	expect_true(is.finite(inf$compute_estimate()))
-	p <- inf$compute_rand_two_sided_pval(delta = 0, r = 19L, show_progress = FALSE)
+	p <- inf$compute_pval(delta = 0, procedure = edi_randomization(r = 19L), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p) && p >= 0 && p <= 1)
 })

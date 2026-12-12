@@ -1,30 +1,32 @@
+# Generic, reusable pieces shared by every per-axis tuner
+# (\code{local_machine_optimization.md}, TODO-4): registry-driven family
+# enumeration, synthetic-data generation per family (delegating to
+# \code{inference_migration_complete_design()} in
+# \code{local_machine_tuning_synthetic_fixtures.R} -- the same recipe the migration golden
+# tests use), interleaved A/B timing with median + IQR, the acceptance rule,
+# and the \code{effort} tiering presets. Nothing here fits a model or reads
+# the real dispatch-policy config tables -- that wiring is TODO-4/5. Nothing
+# here is exported; \code{tune_EDI_for_this_machine()} (TODO-4/5) is the only
+# planned public entry point.
+#
 #' Benchmark harness for \code{tune_EDI_for_this_machine()}
 #'
-#' Generic, reusable pieces shared by every per-axis tuner
-#' (\code{local_machine_optimization.md}, TODO-4): registry-driven family
-#' enumeration, synthetic-data generation per family (delegating to
-#' \code{inference_migration_complete_design()} in
-#' \code{local_machine_tuning_synthetic_fixtures.R} -- the same recipe the migration golden
-#' tests use), interleaved A/B timing with median + IQR, the acceptance rule,
-#' and the \code{effort} tiering presets. Nothing here fits a model or reads
-#' the real dispatch-policy config tables -- that wiring is TODO-4/5. Nothing
-#' here is exported; \code{tune_EDI_for_this_machine()} (TODO-4/5) is the only
-#' planned public entry point.
 #'
 #' @keywords internal
 #' @noRd
 NULL
 
+# A stable hash of the class name plus \code{n}, used so a class's A/B
+# timing pair -- and, for TODO-8's correctness gate, its verification
+# re-fit -- see identical synthetic data every time it is regenerated.
+# Every axis engine's default \code{seed_fn} and every axis's own inline
+# seed computation (the parallel tuner, which does not go through the
+# \code{seed_fn} parameter) call this one function, so there is exactly
+# one seed formula to keep in sync -- including with the correctness
+# gate, which must reproduce the same seed to compare apples to apples.
+#
 #' The default deterministic seed for one (class, n) benchmark cell
 #'
-#' A stable hash of the class name plus \code{n}, used so a class's A/B
-#' timing pair -- and, for TODO-8's correctness gate, its verification
-#' re-fit -- see identical synthetic data every time it is regenerated.
-#' Every axis engine's default \code{seed_fn} and every axis's own inline
-#' seed computation (the parallel tuner, which does not go through the
-#' \code{seed_fn} parameter) call this one function, so there is exactly
-#' one seed formula to keep in sync -- including with the correctness
-#' gate, which must reproduce the same seed to compare apples to apples.
 #'
 #' @keywords internal
 #' @noRd
@@ -112,15 +114,17 @@ edi_tuning_live_families = function() {
 #'   gets ~25\% structural zeros: the shared count recipe has none, and since
 #'   2026-11-04 a zero-inflated class's constructor stops on zero-free data
 #'   (aborting a whole \code{tune_EDI_for_this_machine(effort = "standard")}
-#'   run at cell 57 of 1065). \code{NULL} (default) and every other class
-#'   get the unchanged recipe.
+#'   run at cell 57 of 1065). The zero-one-inflated beta model gets exact
+#'   endpoints in addition to the noisy interior responses.
 #' @return A completed \code{DesignSeqOneByOneBernoulli}.
 #' @keywords internal
 #' @noRd
 edi_tuning_synthetic_experiment = function(response_type, n, seed = 20260821L, class = NULL) {
 	zero_prob = if (identical(response_type, "count") && edi_tuning_class_needs_zero_counts(class)) 0.25 else 0
+	endpoint_prob = if (identical(class, "InferencePropZeroOneInflatedBetaRegr")) 0.075 else 0
 	inference_migration_complete_design(response_type = response_type, n = n, seed = seed,
-	                                    structural_zero_prob = zero_prob)
+	                                    structural_zero_prob = zero_prob,
+	                                    structural_endpoint_prob = endpoint_prob)
 }
 
 #' Is \code{class} a zero-augmented count model (zero-inflated or hurdle)?
@@ -153,17 +157,18 @@ edi_tuning_class_needs_zero_counts = function(class) {
 	FALSE
 }
 
+# Interleaving decorrelates thermal/frequency drift across the run from the
+# A-vs-B comparison (a blocked A...A/B...B run confounds "B is slower" with
+# "the machine throttled partway through"). Uses wall-clock elapsed time
+# (\code{proc.time()[["elapsed"]]}), which is what a user waiting on a fit
+# actually experiences (unlike \code{[["user.self"]]}, it also reflects
+# contention from other processes -- deliberately, since the tuner's whole
+# premise is measuring the real machine, contention warts included; see
+# TODO-7's separate up-front contention guard for keeping a tuning *run*
+# itself uncontended).
+#
 #' Time two candidate settings interleaved (A/B/A/B/...), not blocked (A...A/B...B)
 #'
-#' Interleaving decorrelates thermal/frequency drift across the run from the
-#' A-vs-B comparison (a blocked A...A/B...B run confounds "B is slower" with
-#' "the machine throttled partway through"). Uses wall-clock elapsed time
-#' (\code{proc.time()[["elapsed"]]}), which is what a user waiting on a fit
-#' actually experiences (unlike \code{[["user.self"]]}, it also reflects
-#' contention from other processes -- deliberately, since the tuner's whole
-#' premise is measuring the real machine, contention warts included; see
-#' TODO-7's separate up-front contention guard for keeping a tuning *run*
-#' itself uncontended).
 #'
 #' @param fn_a,fn_b Zero-argument thunks for settings A and B. Each is called
 #'   \code{reps} times total, interleaved.
@@ -332,18 +337,19 @@ edi_tuning_accept_candidate = function(baseline_times, candidate_times,
 	)
 }
 
+# \code{"quick"} trades coverage for a faster (~1 hr) run: a coarse n-grid,
+# the fewest replicates, and (via \code{families = "top_effect_size"}, left
+# to the per-axis tuners in TODO-4 to interpret) only the axes/families with
+# the largest shipped effect sizes. \code{"standard"} is the default
+# (~3-4 hr): full family coverage, a moderate n-grid, enough replicates
+# for a stable median. \code{"thorough"} (many hours, untimed): the full family x
+# operation x n-grid factorial with more replicates for a tighter noise
+# bound. Concrete family/axis selection under \code{"quick"} is a TODO-4
+# concern (it needs each axis's own effect-size data); this preset only
+# fixes the n-grid and replicate count, which are axis-agnostic.
+#
 #' Effort-tier presets for \code{tune_EDI_for_this_machine(effort = ...)}
 #'
-#' \code{"quick"} trades coverage for a faster (~1 hr) run: a coarse n-grid,
-#' the fewest replicates, and (via \code{families = "top_effect_size"}, left
-#' to the per-axis tuners in TODO-4 to interpret) only the axes/families with
-#' the largest shipped effect sizes. \code{"standard"} is the default
-#' (~3-4 hr): full family coverage, a moderate n-grid, enough replicates
-#' for a stable median. \code{"thorough"} (many hours, untimed): the full family x
-#' operation x n-grid factorial with more replicates for a tighter noise
-#' bound. Concrete family/axis selection under \code{"quick"} is a TODO-4
-#' concern (it needs each axis's own effect-size data); this preset only
-#' fixes the n-grid and replicate count, which are axis-agnostic.
 #'
 #' @return A named list (\code{quick}, \code{standard}, \code{thorough}),
 #'   each element a list with \code{n_grid} (integer vector), \code{reps}

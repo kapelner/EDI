@@ -48,12 +48,11 @@
 #' the t distribution with \eqn{\sum_h (n_h - 1)} degrees of freedom, \eqn{n_h} the number
 #' of blocks in stratum \eqn{h}. Before EDI 1.0.6 a replicate deleted a
 #' whole stratum (2-4 replicates on typical data, so the jackknife was \code{NA}), and a
-#' design object saved before 1.0.6, which has no block record, still does
-#' (v1.0.6-TODO-231).
-#' When any stratum holds fewer than 10 permuted-block units, the automatic unit is one subject
+#' design object saved before 1.0.6, which has no block record, still does.
+#' When any stratum holds fewer than 5 permuted-block units, the automatic unit is one subject
 #' within its stratum instead (\code{unit = "observation_within_block"}, the same stratified
 #' jackknife with subjects as units): with few blocks in a stratum the permuted-block
-#' jackknife-Wald test was too liberal (v1.0.6-TODO-270). An explicit
+#' jackknife-Wald test was too liberal. An explicit
 #' \code{unit = "permuted_block"} still deletes permuted blocks.
 #'
 #' @references Efron, B. (1971). "Forcing a sequential experiment to be balanced."
@@ -98,6 +97,15 @@ DesignSeqOneByOneRandomBlockSize = define_design_class(
 		#' @param missingness_method How to handle missing values in covariates.
 		#' @param design_formula A formula object.
 		#' @param seed Integer seed for reproducibility.
+		#' @param sequential_imputation How missing covariate values are imputed as subjects arrive
+		#'   (with \code{missingness_method = "impute"}). \code{"incremental"} (default) imputes each new
+		#'   arrival with the forests of the last full imputation and refits them once \code{t} has grown
+		#'   by \code{imputation_refit_proportion}, using only subjects \code{1..t}: fast, but earlier
+		#'   subjects keep their imputed values between refits. \code{"full"} re-imputes all \code{t}
+		#'   rows at every arrival: exact but slow (about one random-forest imputation per arrival).
+		#'   This design's rule does not read the covariate model matrix, so it only stores the setting.
+		#' @param imputation_refit_proportion With \code{"incremental"}, refit the imputation forests once
+		#'   \code{t} has grown by this proportion since the last fit (default \code{0.25}). A number > 0.
 		#' @return  A new `DesignSeqOneByOneRandomBlockSize` object
 		#'
 		initialize = function(
@@ -111,19 +119,24 @@ DesignSeqOneByOneRandomBlockSize = define_design_class(
 						verbose = FALSE,
 				missingness_method = "impute",
 				design_formula = ~ .,
-				seed = NULL) {
+				seed = NULL,
+				sequential_imputation = c("incremental", "full"),
+				imputation_refit_proportion = 0.25) {
 			if (should_run_asserts()) {
 				assertIntegerish(block_sizes, lower = 1, any.missing = FALSE, min.len = 1)
 			}
 			
-			super$initialize(response_type, prob_T, include_is_missing_as_a_new_feature, n, verbose, missingness_method, design_formula, seed = seed)
+			super$initialize(response_type, prob_T, include_is_missing_as_a_new_feature, n, verbose, missingness_method, design_formula, seed = seed, sequential_imputation = sequential_imputation, imputation_refit_proportion = imputation_refit_proportion)
 			private$blocking_capable = TRUE
 			private$strata_cols = strata_cols
 			private$block_sizes = as.integer(block_sizes)
 			private$uses_covariates = !is.null(strata_cols)
+			# v1.0.7-TODO-237: the rule reads the raw strata (Xraw), never the imputed model matrix, so arrivals
+			# skip the per-arrival covariate imputation (as Pocock-Simon does); assignments are unchanged.
+			private$assignment_rule_reads_model_matrix = FALSE
 			private$sequential_bootstrap_whole_group = FALSE
-			# v1.0.6-TODO-350: a plain list, not an environment. R6's clone(deep = TRUE) and the
-			# v1.0.6-TODO-316 rollback snapshot copy fields by reference, so an environment was
+			# v1.0.6-TODO-218: a plain list, not an environment. R6's clone(deep = TRUE) and the
+			# v1.0.6-TODO-196 rollback snapshot copy fields by reference, so an environment was
 			# shared with every copy and a copy's assignments advanced the original's queues.
 			# A list is copied on modify. Keys get a "s:" prefix because a list element named ""
 			# cannot be looked up.
@@ -158,7 +171,7 @@ DesignSeqOneByOneRandomBlockSize = define_design_class(
 				n_C = current_block_size - n_T
 				new_block = sample(c(rep(1, n_T), rep(0, n_C)))
 				private$strata_states[[key]] = new_block
-				# v1.0.6-TODO-231: number the new block and remember its stratum and size, so the
+				# v1.0.6-TODO-165: number the new block and remember its stratum and size, so the
 				# jackknife can delete one permuted block at a time (block sizes are random, so the
 				# blocks cannot be rebuilt afterwards from the enrolment order the way SPBR's are).
 				private$permuted_block_keys = c(private$permuted_block_keys, key)
@@ -181,7 +194,7 @@ DesignSeqOneByOneRandomBlockSize = define_design_class(
 		strata_cols = NULL,
 		block_sizes = NULL,
 		strata_states = NULL, # hash map of stratum -> vector of remaining assignments
-		# v1.0.6-TODO-231: the permuted blocks as assign_wt() drew them. permuted_block_ids[t] is the
+		# v1.0.6-TODO-165: the permuted blocks as assign_wt() drew them. permuted_block_ids[t] is the
 		# block of subject t; permuted_block_keys[b] / permuted_block_sizes[b] are block b's stratum key
 		# and drawn size; current_permuted_block_by_key[[key]] is the stratum's block being filled.
 		# A plain list/vectors (not an environment) so duplicate()'s shallow clone copies them.

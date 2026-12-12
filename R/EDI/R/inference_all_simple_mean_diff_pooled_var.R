@@ -33,54 +33,6 @@ SimpleMeanDifferencePooledVarSource = list(
 			)
 			private$fit_warm_start_enabled = FALSE
 		},
-		# @description Computes a \eqn{1-\alpha} level confidence interval for the
-		#   simple (unadjusted) mean-difference treatment effect
-		#   \eqn{\hat\beta_T = \bar y_T - \bar y_C}, using the classical
-		#   \strong{pooled equal-variance} Student's t-test formula (unlike
-		#   \code{\link[EDI:InferenceAllSimpleAverageDiff]{InferenceAllSimpleAverageDiff}}'s
-		#   Welch unequal-variance version): the pooled variance estimate
-		#   \eqn{s_p^2 = \left((n_T-1)s_T^2 + (n_C-1)s_C^2\right) / (n_T+n_C-2)}
-		#   gives standard error \eqn{\widehat{\mathrm{SE}}(\hat\beta_T) =
-		#   s_p\sqrt{1/n_T + 1/n_C}} with exact degrees of freedom \eqn{n_T + n_C -
-		#   2}; the interval is \eqn{\hat\beta_T \pm t_{\mathrm{df}, 1-\alpha/2}\,
-		#   \widehat{\mathrm{SE}}(\hat\beta_T)}. Assumes equal population
-		#   variances in the two arms — use
-		#   \code{\link[EDI:InferenceAllSimpleAverageDiff]{InferenceAllSimpleAverageDiff}}
-		#   instead when that assumption is doubtful. Requires at least 2
-		#   observations per arm; otherwise returns \code{c(NA, NA)}. See
-		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#   asymptotic confidence-interval contract this participates in.
-		# @param alpha Confidence level.
-		compute_asymp_confidence_interval = function(alpha = 0.05){
-			edi_warn_cluster_independence_once(self, private, "wald")
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			pooled_stats = private$compute_direct_pooled_t_components()
-			if (!is.finite(pooled_stats$estimate) || !is.finite(pooled_stats$se) || pooled_stats$se <= 0) return(c(NA_real_, NA_real_))
-			critical_val = stats::qt(1 - alpha / 2, df = pooled_stats$df)
-			ci = c(pooled_stats$estimate - critical_val * pooled_stats$se, pooled_stats$estimate + critical_val * pooled_stats$se)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
-			ci
-		},
-		# @description Computes a two-sided pooled-variance Student's t-test
-		#   p-value testing \eqn{H_0: \beta_T = \code{delta}}, from the same
-		#   pooled standard error and exact \eqn{n_T+n_C-2} degrees of freedom
-		#   used by \code{$compute_asymp_confidence_interval()} — see that
-		#   method's documentation for the full formula. See
-		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-		#   asymptotic two-sided p-value contract this participates in.
-		# @param delta Null treatment effect value.
-		compute_asymp_two_sided_pval = function(delta = 0){
-			edi_warn_cluster_independence_once(self, private, "wald")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			pooled_stats = private$compute_direct_pooled_t_components()
-			if (!is.finite(pooled_stats$estimate) || !is.finite(pooled_stats$se) || pooled_stats$se <= 0) return(NA_real_)
-			t_stat = (pooled_stats$estimate - delta) / pooled_stats$se
-			2 * stats::pt(-abs(t_stat), df = pooled_stats$df)
-		},
 		# Frequency-weighted analogue of this class's pooled equal-variance
 		# estimator.  This must not inherit AverageDiff's Welch calculation:
 		# bootstrap/studentized methods consume the cached SE and promise the
@@ -150,6 +102,12 @@ SimpleMeanDifferencePooledVarSource = list(
 			}
 			private$cached_values$simple_mean_diff_pooled_df
 		},
+		# v1.1.0-TODO-294 TODO-2: compute_se(edi_wald(se = "class_default")) is the pooled SE the class's Wald
+		# CI and p-value use (DECISION-v1.1.0-TODO-295), not the unpooled s_beta_hat_T the shared
+		# mean-difference fit caches (it returned the unpooled SE before 2026-12-06).
+		wald_class_default_se = function(){
+			private$get_standard_error()
+		},
 		compute_simple_mean_diff_pooled_components = function(){
 			private$compute_direct_pooled_t_components()
 			invisible(NULL)
@@ -162,7 +120,7 @@ SimpleMeanDifferencePooledVarSource = list(
 				self$compute_estimate()
 			}
 			# The randomization path caches beta_hat_T without the per-arm responses
-			# (v1.0.6-TODO-293), so rebuild them from y and w when they are missing.
+			# (v1.0.6-TODO-180), so rebuild them from y and w when they are missing.
 			if (is.null(private$cached_values$yTs) || is.null(private$cached_values$yCs)) {
 				private$cached_values$yTs = private$y[private$w == 1]
 				private$cached_values$yCs = private$y[private$w == 0]
@@ -194,6 +152,61 @@ SimpleMeanDifferencePooledVarSource = list(
 			private$cached_values$simple_mean_diff_pooled_df = df
 			private$cached_values$simple_mean_diff_pooled_t_components = out
 			out
+		},
+		# @description Computes a \eqn{1-\alpha} level confidence interval for the
+		#   simple (unadjusted) mean-difference treatment effect
+		#   \eqn{\hat\beta_T = \bar y_T - \bar y_C}, using the classical
+		#   \strong{pooled equal-variance} Student's t-test formula (unlike
+		#   \code{\link[EDI:InferenceAllSimpleAverageDiff]{InferenceAllSimpleAverageDiff}}'s
+		#   Welch unequal-variance version): the pooled variance estimate
+		#   \eqn{s_p^2 = \left((n_T-1)s_T^2 + (n_C-1)s_C^2\right) / (n_T+n_C-2)}
+		#   gives standard error \eqn{\widehat{\mathrm{SE}}(\hat\beta_T) =
+		#   s_p\sqrt{1/n_T + 1/n_C}} with exact degrees of freedom \eqn{n_T + n_C -
+		#   2}; the interval is \eqn{\hat\beta_T \pm t_{\mathrm{df}, 1-\alpha/2}\,
+		#   \widehat{\mathrm{SE}}(\hat\beta_T)}. Assumes equal population
+		#   variances in the two arms — use
+		#   \code{\link[EDI:InferenceAllSimpleAverageDiff]{InferenceAllSimpleAverageDiff}}
+		#   instead when that assumption is doubtful. Requires at least 2
+		#   observations per arm; otherwise returns \code{c(NA, NA)}. See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   asymptotic confidence-interval contract this participates in.
+		# @param alpha Confidence level.
+		compute_asymp_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			edi_warn_cluster_independence_once(self, private, "wald")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			pooled_stats = private$compute_direct_pooled_t_components()
+			# v1.0.7-TODO-235: an NA interval says why, on every call.
+			if (!is.finite(pooled_stats$estimate) || !is.finite(pooled_stats$se) || pooled_stats$se <= 0) {
+				return(edi_wald_na_explained(self, private, pooled_stats$estimate, pooled_stats$se, alpha = alpha, df = pooled_stats$df))
+			}
+			critical_val = stats::qt(1 - alpha / 2, df = pooled_stats$df)
+			ci = c(pooled_stats$estimate - critical_val * pooled_stats$se, pooled_stats$estimate + critical_val * pooled_stats$se)
+			names(ci) = edi_ci_names(alpha)
+			ci
+		},
+		# @description Computes a two-sided pooled-variance Student's t-test
+		#   p-value testing \eqn{H_0: \beta_T = \code{delta}}, from the same
+		#   pooled standard error and exact \eqn{n_T+n_C-2} degrees of freedom
+		#   used by \code{$compute_asymp_confidence_interval()} — see that
+		#   method's documentation for the full formula. See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#   asymptotic two-sided p-value contract this participates in.
+		# @param delta Null treatment effect value.
+		compute_asymp_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			edi_warn_cluster_independence_once(self, private, "wald")
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			pooled_stats = private$compute_direct_pooled_t_components()
+			if (!is.finite(pooled_stats$estimate) || !is.finite(pooled_stats$se) || pooled_stats$se <= 0) {
+				return(edi_wald_na_explained(self, private, pooled_stats$estimate, pooled_stats$se, df = pooled_stats$df))
+			}
+			t_stat = (pooled_stats$estimate - delta) / pooled_stats$se
+			2 * stats::pt(-abs(t_stat), df = pooled_stats$df)
 		}
 	)
 )
@@ -207,11 +220,25 @@ SimpleMeanDifferencePooledVarSource = list(
 #' Welch's unequal-variance version: pooled variance \eqn{s_p^2 =
 #' \left((n_T-1)s_T^2 + (n_C-1)s_C^2\right)/(n_T+n_C-2)}, standard error
 #' \eqn{s_p\sqrt{1/n_T + 1/n_C}}, and exact degrees of freedom \eqn{n_T+n_C-2}
-#' — see \code{$compute_asymp_confidence_interval()} for the full formula.
+#' — see \code{$compute_ci(procedure = edi_wald())} for the full formula.
 #' This assumes the two arms have equal population variance; prefer
 #' \code{\link[EDI:InferenceAllSimpleAverageDiff]{InferenceAllSimpleAverageDiff}}
-#' when that assumption is doubtful, since the pooled estimator's nominal
-#' coverage degrades under heteroskedasticity with unequal arm sizes. This
+#' when that assumption is doubtful. With unequal arm sizes the pooled variance
+#' is weighted toward the larger arm, so when the smaller arm has the larger
+#' variance the pooled standard error is too small and the Wald interval
+#' undercovers (and the test is oversized), however large \eqn{n} is; when the
+#' smaller arm has the smaller variance it is conservative instead. Example:
+#' counts with \code{prob_T = 0.2} (about 40 of 200 treated) and a treatment
+#' that raises the mean, and so the variance, of the treated arm: the 95\%
+#' interval covered 0.925 of 5,000 simulated data sets, against 0.95. With equal
+#' arm sizes (\code{prob_T = 0.5}) the pooled and unpooled standard errors
+#' coincide to first order. The unpooled (Welch) standard error of
+#' \code{InferenceAllSimpleAverageDiff},
+#' \eqn{\sqrt{s_T^2/n_T + s_C^2/n_C}}, is exactly the HC2
+#' heteroskedasticity-consistent (sandwich) standard error of the regression
+#' of \eqn{y} on the treatment indicator, while this class's pooled standard
+#' error is that regression's classical one; that class is therefore the
+#' heteroskedasticity-robust counterpart of this one. This
 #' class does not support censored survival data (enforced at construction).
 #' This class has no likelihood tier (\code{likelihood_tier = "none"}) and
 #' provides asymptotic Wald, randomization, and bootstrap (including Bayesian
@@ -232,8 +259,8 @@ SimpleMeanDifferencePooledVarSource = list(
 #' seq_des$add_all_subject_responses(rnorm(20))
 #' inf = InferenceAllSimpleMeanDiffPooledVar$new(seq_des)
 #' inf$compute_estimate()
-#' inf$compute_asymp_confidence_interval()
-#' inf$compute_asymp_two_sided_pval()
+#' inf$compute_ci()
+#' inf$compute_pval()
 #' @name InferenceAllSimpleMeanDiffPooledVar
 #' @eval rd_small_sample_section("InferenceAllSimpleMeanDiffPooledVar")
 #' @export
@@ -249,19 +276,21 @@ InferenceAllSimpleMeanDiffPooledVar = define_inference_class(
 		"SimpleMeanDifferencePooledVar"
 	),
 	public = list(
-		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
+	),
+	private = list(
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(likelihood_tier = "none", supports_additive_delta_shift = TRUE),
 	overrides = list(
 		public = c(
-			"compute_rand_two_sided_pval",
 			"initialize",
 			"compute_estimate",
-			"compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval"
+			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
+			"compute_rand_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"get_standard_error",
 			"get_degrees_of_freedom",
@@ -282,14 +311,6 @@ InferenceAllSimpleMeanDiffPooledVar = define_inference_class(
 #' @template simple-mean-diff-pooled-var-initialize
 NULL
 
-#' @R6method InferenceAllSimpleMeanDiffPooledVar$compute_asymp_confidence_interval
-#' @template simple-mean-diff-pooled-var-asymp-confidence-interval
-NULL
-
-#' @R6method InferenceAllSimpleMeanDiffPooledVar$compute_asymp_two_sided_pval
-#' @template simple-mean-diff-pooled-var-asymp-two-sided-pval
-NULL
-
 #' @R6method InferenceAllSimpleMeanDiffPooledVar$compute_estimate_with_bootstrap_weights
 #' @description Recomputes the pooled-variance difference in means and its
 #'   pooled (equal-variance) standard error under bootstrap weights, so
@@ -298,4 +319,8 @@ NULL
 #'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
 #' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 #' @param estimate_only If TRUE, skip variance calculations.
+#' @return The weighted difference in arm means (treated minus control), a numeric scalar, or
+#'   \code{NA_real_} when no row has a finite positive weight and a finite response or either
+#'   arm's total weight is not positive. The pooled-variance standard error and degrees of
+#'   freedom are cached for the studentized methods unless \code{estimate_only = TRUE}.
 NULL

@@ -34,7 +34,7 @@ test_that("custom randomization statistics evaluate both callback arities withou
 	expect_error(InferenceRandCustom$new(des), "requires")
 	expect_error(InferenceRandCustom$new(des, stat, function(y, w) 1), "not both")
 	expect_error(p$install_stat_cpp(function(y) 1), "2 arguments")
-	expect_error(p$install_stat_cpp(1), "not a numeric")
+	expect_error(p$install_stat_cpp(1), "Received class numeric of length 1")
 	expect_error(p$install_stat_cpp(new("externalptr")), "recorded signature")
 })
 

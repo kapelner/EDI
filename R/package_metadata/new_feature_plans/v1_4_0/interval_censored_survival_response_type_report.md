@@ -588,4 +588,5 @@ censoring" effort.
 Added 2026-08-14, derived from this report's own recommendation sections
 (restated for the completed shallow-hierarchy/component architecture).
 
-- [ ] TODO-1: Make a decision about whether to pursue the second-wave items this report deferred — ask the user: the semiparametric NPMLE/Turnbull path, `InferenceSurvivalStratCoxPHRegr`'s icenReg strata delegation, and the remaining engines listed as blocked in `interval_censored_survival_response.md`'s Tier 2/3 sections (which is where any such work should be tracked; this report is the superseded feasibility analysis).
+- [x] TODO-1: Make a decision about whether to pursue the second-wave items this report deferred — ask the user: the semiparametric NPMLE/Turnbull path, `InferenceSurvivalStratCoxPHRegr`'s icenReg strata delegation, and the remaining engines listed as blocked in `interval_censored_survival_response.md`'s Tier 2/3 sections (which is where any such work should be tracked; this report is the superseded feasibility analysis).
+  - Decided 2026-11-27 (owner): go; see [DECISION-v1.4.0-TODO-1](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.4.0-TODO-1).

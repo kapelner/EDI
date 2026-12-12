@@ -99,14 +99,13 @@ test_that("public bootstrap screening arguments reach the screen and are restore
 	old_control <- priv$bootstrap_screening_control
 
 	# The distribution method itself honours min_group_n: every replicate is NA.
-	b <- inf$approximate_bootstrap_distribution_beta_hat_T(B = 7, show_progress = FALSE, min_group_n = n)
+	b <- edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = 7, show_progress = FALSE, min_group_n = n)
 	expect_true(all(is.na(b)))
 	expect_identical(priv$bootstrap_screening_control, old_control)
 
-	ci <- suppressWarnings(inf$compute_bootstrap_confidence_interval(B = 19, min_group_n = n, show_progress = FALSE))
-	pval <- suppressWarnings(inf$compute_bootstrap_two_sided_pval(B = 19, min_group_n = n, show_progress = FALSE))
+	ci <- suppressWarnings(edi_test_removed_method(inf, "compute_bootstrap_confidence_interval")(B = 19, min_group_n = n, show_progress = FALSE))
+	pval <- suppressWarnings(edi_test_removed_method(inf, "compute_bootstrap_two_sided_pval")(B = 19, min_group_n = n, show_progress = FALSE))
 	expect_identical(priv$bootstrap_screening_control, old_control)
-	skip("v1.0.6-TODO-266: the public CI/p-value screening args are overwritten by approximate_bootstrap_distribution_beta_hat_T()'s own defaults, so min_group_n = n still gives a finite CI and p-value")
 	expect_true(all(is.na(ci)))
 	expect_true(is.na(pval))
 })

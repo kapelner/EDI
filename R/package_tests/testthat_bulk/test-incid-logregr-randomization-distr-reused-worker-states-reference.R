@@ -40,7 +40,7 @@ test_that("has no fast randomization kernel but is a reusable-bootstrap-worker c
 test_that("each randomization-distribution value exactly matches an independent run_randomization_iteration() call (n = 40)", {
 	f <- incid_logregr_rand_fixture(1L, 40L)
 	perms <- f$priv$generate_permutations(5L)
-	distr <- f$inf$approximate_randomization_distribution_beta_hat_T(r = 5L, delta = 0, permutations = perms, show_progress = FALSE)
+	distr <- resampled_draws(f$inf$compute_pval(delta = 0, procedure = edi_randomization(r = 5L, permutations = perms, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 
 	setup <- f$priv$setup_randomization_template_and_shifts(0, "none")
 	ref <- vapply(seq_len(5L), function(i) {
@@ -52,7 +52,7 @@ test_that("each randomization-distribution value exactly matches an independent 
 test_that("each randomization-distribution value exactly matches an independent run_randomization_iteration() call (n = 60, a different seed/fixture)", {
 	f <- incid_logregr_rand_fixture(3L, 60L)
 	perms <- f$priv$generate_permutations(6L)
-	distr <- f$inf$approximate_randomization_distribution_beta_hat_T(r = 6L, delta = 0, permutations = perms, show_progress = FALSE)
+	distr <- resampled_draws(f$inf$compute_pval(delta = 0, procedure = edi_randomization(r = 6L, permutations = perms, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 
 	setup <- f$priv$setup_randomization_template_and_shifts(0, "none")
 	ref <- vapply(seq_len(6L), function(i) {

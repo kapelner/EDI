@@ -88,7 +88,7 @@ RESAMPLING_NONDEGENERATE_KNOWN_BROKEN = character(0)
 # Like the helper, the continuous, proportion and survival responses carry a
 # small seeded rnorm() term (drawn after the assignment, inside the caller's
 # seed scope); without it they were exact linear functions of w, x and z and
-# the v1.0.6-TODO-158 perfect-predictor check dropped x and z (v1.0.6-TODO-204).
+# the v1.0.6-TODO-108 perfect-predictor check dropped x and z (v1.0.6-TODO-145).
 resampling_nondegenerate_responses = function(response_type, w01, x){
 	n = length(w01)
 	linpred = -0.2 + 0.55 * w01 + 0.25 * x$x - 0.15 * x$z
@@ -237,10 +237,7 @@ resampling_nondegenerate_distinct_values = function(generator, classname, des_ob
 	obj$num_cores = 1L
 	set.seed(RESAMPLING_NONDEGENERATE_SEED)
 	values = tryCatch(
-		suppressWarnings(as.numeric(obj$approximate_randomization_distribution_beta_hat_T(
-			r = RESAMPLING_NONDEGENERATE_R,
-			show_progress = FALSE
-		))),
+		suppressWarnings(as.numeric(resampled_draws(obj$compute_pval(procedure = edi_randomization(r = RESAMPLING_NONDEGENERATE_R), control = edi_control(show_progress = FALSE))))),
 		error = function(e) NA_real_
 	)
 	length(unique(values[is.finite(values)]))
@@ -291,7 +288,7 @@ resampling_nondegenerate_cases = function(arm, response_type, des_obj,
 			FALSE
 		})
 		if (!uses_worker) next
-		if (!is.function(probe$approximate_randomization_distribution_beta_hat_T)) {
+		if (!is.function(edi_test_removed_method(probe, "approximate_randomization_distribution_beta_hat_T"))) {
 			if (isTRUE(strict)) stop("sweep class lacks randomization distribution method: ", classname, call. = FALSE)
 			next
 		}
@@ -371,10 +368,7 @@ test_that("reused-worker bootstrap distributions are not degenerate for custom-c
 		obj = generator$new(des_obj, verbose = FALSE)
 		obj$num_cores = 1L
 		set.seed(RESAMPLING_NONDEGENERATE_SEED)
-		values = suppressWarnings(as.numeric(obj$approximate_bootstrap_distribution_beta_hat_T(
-			B = RESAMPLING_NONDEGENERATE_R,
-			show_progress = FALSE
-		)))
+		values = suppressWarnings(as.numeric(resampled_draws(obj$compute_se(procedure = edi_bootstrap(B = RESAMPLING_NONDEGENERATE_R), control = edi_control(show_progress = FALSE)))))
 		finite_values = values[is.finite(values)]
 		expect_gt(length(finite_values), 1L)
 		expect_gt(length(unique(finite_values)), 1L)

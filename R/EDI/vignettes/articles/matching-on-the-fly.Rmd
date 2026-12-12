@@ -306,11 +306,11 @@ Wald.
 inf = InferenceContinKKOLSOneLik$new(des, verbose = FALSE)
 inf$num_cores = 1L
 inf$compute_estimate()
-inf$compute_asymp_confidence_interval(alpha = 0.05)
-inf$compute_asymp_two_sided_pval()
+inf$compute_ci(alpha = 0.05)
+inf$compute_pval()
 ```
 
-**The randomization test.** `compute_rand_two_sided_pval()` redraws the assignment
+**The randomization test.** `compute_pval(procedure = edi_randomization())` redraws the assignment
 from the design's own mechanism: each matched pair's treatments are swapped with
 probability 1/2, and each reservoir subject is redrawn by a fair coin. Under the sharp
 null hypothesis the responses do not change with the assignment, and neither KK14's
@@ -320,7 +320,7 @@ conditioning on the realized pairs is exact for these two designs.
 
 ```{r trial-rand}
 inf$set_seed(1)
-inf$compute_rand_two_sided_pval(r = 200, show_progress = FALSE)
+inf$compute_pval(procedure = edi_randomization(r = 200))
 ```
 
 **No nonparametric bootstrap.** EDI does not offer the nonparametric bootstrap on
@@ -328,7 +328,7 @@ sequential designs: resampling subjects would not reproduce how the pairs and th
 reservoir formed. The call stops with an error:
 
 ```{r trial-boot}
-tryCatch(inf$compute_bootstrap_confidence_interval(alpha = 0.05, B = 100, show_progress = FALSE),
+tryCatch(inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(B = 100)),
          error = function(e) conditionMessage(e))
 ```
 
@@ -399,7 +399,7 @@ one_rep = function(i) {
         out[[length(out) + 1]] = data.frame(
           scenario = sc, n = nn, design = dn, analysis = an,
           est = infs[[an]]$compute_estimate(),
-          pval = infs[[an]]$compute_asymp_two_sided_pval(),
+          pval = infs[[an]]$compute_pval(),
           pairs = if (dn == "CR") NA_integer_ else max(d$get_block_ids()))
       }
     }
@@ -567,7 +567,7 @@ for (t in seq_len(n_b)) {
 inf_b = InferenceIncidKKCondLogitOneLik$new(des_b, verbose = FALSE)
 inf_b$num_cores = 1L
 inf_b$compute_estimate()                            # log odds ratio
-inf_b$compute_asymp_confidence_interval(alpha = 0.05)
+inf_b$compute_ci(alpha = 0.05)
 ```
 
 `InferenceSuite` finds every class that applies to a given KK design and response

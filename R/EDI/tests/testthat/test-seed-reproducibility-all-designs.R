@@ -244,7 +244,7 @@ test_that("seeded randomization p-values for thread-sensitive designs are core-i
 		inf = InferenceContinOLS$new(des, verbose = FALSE)
 		inf$num_cores = cores
 		inf$set_seed(seed + 1L)
-		as.numeric(inf$compute_rand_two_sided_pval(r = 51L, show_progress = FALSE))
+		as.numeric(inf$compute_pval(procedure = edi_randomization(r = 51L), control = edi_control(show_progress = FALSE)))
 	}
 
 	for (name in design_names) {

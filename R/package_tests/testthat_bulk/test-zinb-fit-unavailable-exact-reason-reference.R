@@ -30,7 +30,7 @@ zinb_no_excess_zeros_fixture <- function(seed = 4L, n = 200L) {
 	y <- rnbinom(n, size = 3, mu = exp(0.6 + 0.4 * w + 0.3 * x))
 	des$add_all_subject_responses(y)
 	inf <- InferenceCountZeroInflatedNegBin$new(des, verbose = FALSE)
-	if (isTRUE(inf$supports("marginal_estimand"))) inf$set_estimand("conditional")
+	if (isTRUE(inf$supports("marginal_estimand"))) edi_test_set_estimand(inf, "conditional")
 	inf
 }
 
@@ -43,7 +43,7 @@ test_that("with no genuine excess zeros, the point estimate and the asymptotic C
 	e1 <- inf$compute_estimate()
 	expect_true(is.finite(e1))
 
-	ci <- suppressWarnings(inf$compute_asymp_confidence_interval())
+	ci <- suppressWarnings(edi_test_removed_method(inf, "compute_asymp_confidence_interval")())
 	expect_true(all(is.finite(ci)))
 	expect_true(ci[1L] < e1 && e1 < ci[2L])
 

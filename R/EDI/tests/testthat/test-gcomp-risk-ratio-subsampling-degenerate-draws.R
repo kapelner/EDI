@@ -1,10 +1,10 @@
 library(testthat)
 library(EDI)
 
-# v1.0.6-TODO-191 (owner decision 2026-11-19): the g-computation risk-ratio subsampling and
+# v1.0.6-TODO-137 (owner decision 2026-11-19): the g-computation risk-ratio subsampling and
 # m-out-of-n p-values and intervals treat a degenerate draw (an arm with no events or only
 # events, or a non-converged or separated logistic fit) as unusable. The replicate comes back
-# NaN; when fewer than min_fraction_usable_samples (default 0.8 since v1.0.6-TODO-230; it was 0.95) of
+# NaN; when fewer than min_fraction_usable_samples (default 0.8 since v1.0.6-TODO-164; it was 0.95) of
 # the B draws are usable the
 # method returns NA with a recorded reason and one edi_procedure_na_warning, otherwise the
 # pivot uses the usable draws only. The risk difference is unchanged.
@@ -30,7 +30,8 @@ collect_warnings = function(expr){
 		warns[[length(warns) + 1L]] <<- w
 		invokeRestart("muffleWarning")
 	})
-	list(value = val, na = Filter(function(w) inherits(w, "edi_procedure_na_warning"), warns))
+	# v1.1.0-TODO-299: a verb result carries its procedure diagnostics (the object's caches are left as they were).
+	list(value = edi_result_strip(val), na = Filter(function(w) inherits(w, "edi_procedure_na_warning"), warns), diagnostics = attr(val, "diagnostics", exact = TRUE))
 }
 
 failure_reason = function(inf, procedure){
@@ -62,7 +63,7 @@ test_that("RR subsampling drops degenerate draws and the p-value uses the usable
 	inf = InferenceIncidGCompRiskRatio$new(des, verbose = FALSE)
 	inf$num_cores = 1L
 	set.seed(2)
-	draws = inf$approximate_subsampling_distribution_beta_hat_T(B = 199, show_progress = FALSE)
+	draws = resampled_draws(inf$compute_pval(procedure = edi_subsampling(B = 199), control = edi_control(show_progress = FALSE)))
 	est = inf$compute_estimate()
 	expect_gt(sum(is.nan(draws)), 0L)
 	expect_lt(sum(is.nan(draws)), 0.05 * 199)
@@ -71,15 +72,15 @@ test_that("RR subsampling drops degenerate draws and the p-value uses the usable
 	expect_lt(max(abs(log(usable) - log(est))), 5)
 	# The p-value is built from the usable draws only (cached distribution reused).
 	set.seed(2)
-	res = collect_warnings(inf$compute_subsampling_two_sided_pval(B = 199, show_progress = FALSE))
+	res = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_subsampling(B = 199), control = edi_control(show_progress = FALSE))))
 	priv = inf$.__enclos_env__$private
 	n_units = priv$get_exchangeable_units(unit = "auto", resampling_type = NULL)$n_units
 	b = priv$resolve_resampling_size(NULL, n_units, "b")
 	expected = priv$resampling_centered_pval(sqrt(b) * (log(usable) - log(est)), est = log(est), delta = 0,
-		n_units = n_units, scaling = "sqrt_n", symmetric = TRUE)  # v1.0.6-TODO-230
+		n_units = n_units, scaling = "sqrt_n", symmetric = TRUE)  # v1.0.6-TODO-164
 	expect_identical(res$value, expected)
 	expect_length(res$na, 0L)
-	ci = inf$compute_subsampling_confidence_interval(B = 199, show_progress = FALSE)
+	ci = inf$compute_ci(procedure = edi_subsampling(B = 199), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.finite(ci)))
 })
 
@@ -88,25 +89,25 @@ test_that("more than 20% unusable draws: NA with a recorded reason and one warni
 	inf = InferenceIncidGCompRiskRatio$new(des, verbose = FALSE)
 	inf$num_cores = 1L
 	set.seed(1)
-	res = collect_warnings(inf$compute_subsampling_two_sided_pval(B = 100, show_progress = FALSE))
+	res = collect_warnings((inf$compute_pval(procedure = edi_subsampling(B = 100), control = edi_control(show_progress = FALSE))))
 	expect_true(is.na(res$value))
 	expect_length(res$na, 1L)
 	expect_identical(res$na[[1L]]$reason, "subsampling_too_few_usable_draws_fraction")
 	expect_match(conditionMessage(res$na[[1L]]), "degenerate")
-	expect_identical(failure_reason(inf, "subsampling"), "subsampling_too_few_usable_draws_fraction")
+	expect_identical(res$diagnostics$procedure_failure_reason[["subsampling"]], "subsampling_too_few_usable_draws_fraction")
 	# The Wald estimate survives a procedure failure.
 	expect_true(is.finite(inf$compute_estimate()))
-	res_ci = collect_warnings(inf$compute_subsampling_confidence_interval(B = 100, show_progress = FALSE))
+	res_ci = collect_warnings((inf$compute_ci(procedure = edi_subsampling(B = 100), control = edi_control(show_progress = FALSE))))
 	expect_true(all(is.na(res_ci$value)))
 	expect_length(res_ci$na, 1L)
 	# User-settable: min_fraction_usable_samples = 0 keeps the usable draws.
-	expect_true(is.finite(suppressWarnings(inf$compute_subsampling_two_sided_pval(B = 100, show_progress = FALSE, min_fraction_usable_samples = 0))))
+	expect_true(is.finite(suppressWarnings(inf$compute_pval(procedure = edi_subsampling(B = 100), control = edi_control(show_progress = FALSE, min_fraction_usable_samples = 0)))))
 	set.seed(1)
-	res_mn = collect_warnings(inf$compute_m_out_of_n_bootstrap_two_sided_pval(B = 100, show_progress = FALSE))
+	res_mn = collect_warnings((inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 100), control = edi_control(show_progress = FALSE))))
 	expect_true(is.na(res_mn$value))
 	expect_length(res_mn$na, 1L)
-	expect_identical(failure_reason(inf, "m_out_of_n"), "m_out_of_n_too_few_usable_draws_fraction")
-	res_mn_ci = collect_warnings(inf$compute_m_out_of_n_bootstrap_confidence_interval(B = 100, show_progress = FALSE))
+	expect_identical(res_mn$diagnostics$procedure_failure_reason[["m_out_of_n"]], "m_out_of_n_too_few_usable_draws_fraction")
+	res_mn_ci = collect_warnings((inf$compute_ci(procedure = edi_bootstrap(m = "auto", B = 100), control = edi_control(show_progress = FALSE))))
 	expect_true(all(is.na(res_mn_ci$value)))
 	expect_length(res_mn_ci$na, 1L)
 })
@@ -115,18 +116,22 @@ test_that("KK risk ratio applies the same rule", {
 	des = suppressWarnings(make_incid_design(1, 40, p = 0.2, kk = TRUE))
 	inf = InferenceIncidKKGCompRiskRatio$new(des, verbose = FALSE)
 	inf$num_cores = 1L
+	# v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299ac): through the verbs; the multinomial m-out-of-n bootstrap
+	# runs on this fixed matched design. seed = "auto" draws the object's seed once from set.seed(1), so
+	# every call below resamples the same draws.
 	set.seed(1)
-	draws = inf$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T(B = 100, show_progress = FALSE)
+	mn = edi_bootstrap(m = "auto", B = 100)
+	draws = resampled_draws(suppressWarnings(inf$compute_pval(procedure = mn, control = edi_control(show_progress = FALSE))))
 	expect_gt(sum(is.nan(draws)), 5L)
-	# Between 5% and 20% of the draws are degenerate here: the 0.8 default (v1.0.6-TODO-230)
+	# Between 5% and 20% of the draws are degenerate here: the 0.8 default (v1.0.6-TODO-164)
 	# uses the usable ones, a stricter user cap returns NA.
 	expect_lt(sum(!is.finite(draws)), 20L)
-	res_default = collect_warnings(inf$compute_m_out_of_n_bootstrap_two_sided_pval(B = 100, show_progress = FALSE))
+	res_default = collect_warnings(inf$compute_pval(procedure = mn, control = edi_control(show_progress = FALSE)))
 	expect_true(is.finite(res_default$value))
 	expect_length(res_default$na, 0L)
-	res = collect_warnings(inf$compute_m_out_of_n_bootstrap_two_sided_pval(B = 100, show_progress = FALSE, min_fraction_usable_samples = 0.95))
+	res = collect_warnings(inf$compute_pval(procedure = mn, control = edi_control(show_progress = FALSE, min_fraction_usable_samples = 0.95)))
 	expect_true(is.na(res$value))
-	expect_identical(failure_reason(inf, "m_out_of_n"), "m_out_of_n_too_few_usable_draws_fraction")
+	expect_identical(res$diagnostics$procedure_failure_reason[["m_out_of_n"]], "m_out_of_n_too_few_usable_draws_fraction")
 })
 
 test_that("risk difference and the ordinary bootstrap never mark draws degenerate", {
@@ -134,18 +139,18 @@ test_that("risk difference and the ordinary bootstrap never mark draws degenerat
 	inf_rd = InferenceIncidGCompRiskDiff$new(des, verbose = FALSE)
 	inf_rd$num_cores = 1L
 	set.seed(1)
-	d_rd = inf_rd$approximate_subsampling_distribution_beta_hat_T(B = 100, show_progress = FALSE)
+	d_rd = resampled_draws(inf_rd$compute_pval(procedure = edi_subsampling(B = 100), control = edi_control(show_progress = FALSE)))
 	expect_false(any(is.nan(d_rd)))
 	inf_rr = InferenceIncidGCompRiskRatio$new(des, verbose = FALSE)
 	inf_rr$num_cores = 1L
 	set.seed(1)
-	d_boot = inf_rr$approximate_bootstrap_distribution_beta_hat_T(B = 50, show_progress = FALSE)
+	d_boot = resampled_draws(inf_rr$compute_se(procedure = edi_bootstrap(B = 50), control = edi_control(show_progress = FALSE)))
 	expect_false(any(is.nan(d_boot)))
 })
 
 test_that("min_fraction_usable_samples is validated", {
 	des = make_incid_design(1005, 80)
 	inf = InferenceIncidGCompRiskRatio$new(des, verbose = FALSE)
-	expect_error(inf$compute_subsampling_two_sided_pval(B = 20, show_progress = FALSE, min_fraction_usable_samples = NA_real_))
-	expect_error(inf$compute_m_out_of_n_bootstrap_confidence_interval(B = 20, show_progress = FALSE, min_fraction_usable_samples = 1.5))
+	expect_error(inf$compute_pval(procedure = edi_subsampling(B = 20), control = edi_control(show_progress = FALSE, min_fraction_usable_samples = NA_real_)))
+	expect_error(inf$compute_ci(procedure = edi_bootstrap(m = "auto", B = 20), control = edi_control(show_progress = FALSE, min_fraction_usable_samples = 1.5)))
 })

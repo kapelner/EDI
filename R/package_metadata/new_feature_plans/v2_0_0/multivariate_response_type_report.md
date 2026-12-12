@@ -281,7 +281,8 @@ with a joint covariance (out of scope).
 
 ## Implementation TODOs
 
-- [ ] TODO-1: **Confirm go-ahead to implement.** The owner has flagged this as an important plan (2026-09-20) and chosen the one-`Design` architecture, but has not yet explicitly authorized implementation. Do not start the items below until recorded here.
+- [x] TODO-1: **Confirm go-ahead to implement.** The owner has flagged this as an important plan (2026-09-20) and chosen the one-`Design` architecture, but has not yet explicitly authorized implementation. Do not start the items below until recorded here.
+  - Decided 2026-11-27 (owner): go: implement the multivariate response type (one `Design`, several named responses), Stages 0-3, then multivariate Levels 1-2; see [DECISION-v2.0.0-TODO-1a](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v2.0.0-TODO-1a).
 - [ ] TODO-2: **Stage 0** — `Design` constructor + storage refactor with zero legacy behavior change (see "Implementation stages"). Run `graft callers` on the response accessors first; resolve the open questions above.
 - [ ] TODO-3: **Stage 0.5** — multi-response `Design`, `response_name` on accessors/`Inference`, `primary_response_name` for adaptive designs, mixed-type tests.
 - [ ] TODO-4: **Stage 1** — `InferenceMultiEndpointComposite` per-metric orchestration (`InferenceSuite` per response or a caller-pinned model's raw `pval`).

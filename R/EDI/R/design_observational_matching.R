@@ -53,7 +53,7 @@ ObservationalDesignMatching = define_design_class(
 		#'   documentation). As with every \code{ObservationalDesign}, \eqn{w} itself is
 		#'   supplied afterward via
 		#'   \code{assign_w_to_all_subjects(w_precomputed = ...)}, in the same paired
-		#'   subject order.
+		#'   subject order, with exactly one treated subject per pair.
 		#'
 		#' @param response_type   "continuous", "incidence", "proportion", "count", "survival", or
 		#'   "ordinal".
@@ -93,6 +93,13 @@ ObservationalDesignMatching = define_design_class(
 			private$blocking_capable = TRUE
 			private$matching_capable = TRUE
 			self$set_m(rep(seq_len(n %/% 2L), each = 2L))
+		}
+	),
+	private = list(
+		validate_w_precomputed = function(w){
+			w = super$validate_w_precomputed(w)
+			assert_precomputed_pair_assignments(w, private$m)
+			w
 		}
 	)
 )

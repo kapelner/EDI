@@ -111,6 +111,82 @@ rd_ss_design_text = function(d) {
 		paste0("\\code{", ifelse(grepl("(prob_T", d, fixed = TRUE), paste0(d, ")"), d), "}"))
 }
 
+#' Reads the shipped calibration table (v1.0.7-TODO-16) for Rd generation:
+#' the source checkout's copy first (roxygen runs from `R/` on sourced files),
+#' then the installed one. Returns the data.frame with attributes `campaign`
+#' and `edi_commit`, or `NULL` when no copy is found.
+#' @keywords internal
+#' @noRd
+rd_ss_measured_table = function() {
+	rel = file.path("inst", "extdata", "calibration_measured.csv.gz")
+	cands = c(file.path("EDI", rel), rel, file.path("R", "EDI", rel),
+		system.file("extdata", "calibration_measured.csv.gz", package = "EDI"))
+	path = Find(function(p) nzchar(p) && file.exists(p), cands)
+	if (is.null(path)) return(NULL)
+	tab = tryCatch(utils::read.csv(path, stringsAsFactors = FALSE, check.names = FALSE), error = function(e) NULL)
+	if (is.null(tab)) return(NULL)
+	meta_path = sub("\\.csv\\.gz$", ".csv.dcf", path)
+	meta = if (file.exists(meta_path)) tryCatch(read.dcf(meta_path), error = function(e) NULL) else NULL
+	get_meta = function(k) if (!is.null(meta) && k %in% colnames(meta)) unname(meta[1L, k]) else NA_character_
+	attr(tab, "campaign") = get_meta("campaign")
+	attr(tab, "edi_commit") = get_meta("edi_commit")
+	tab
+}
+
+#' Rd lines summarising the measured null size and coverage of one class's
+#' procedures from the shipped calibration table (v1.0.7-TODO-16 item 3): per
+#' procedure, the median and range over the campaign's designs, covariate
+#' formulas and response types at the smallest and largest campaign n. The
+#' per-design cells with exact intervals are left to
+#' `get_inference_procedure_validity()`, so the Rd stays small.
+#'
+#' @param class_name Inference class name.
+#' @param procs Procedure labels in display order.
+#' @param tab The table (`rd_ss_measured_table()`), or `NULL`.
+#' @return Character vector of Rd lines (empty when `tab` is `NULL`).
+#' @keywords internal
+#' @noRd
+rd_ss_measured_lines = function(class_name, procs, tab = rd_ss_measured_table()) {
+	if (is.null(tab)) return(character(0L))
+	campaign = attr(tab, "campaign"); commit = attr(tab, "edi_commit")
+	src = sprintf("calibration campaign \\code{%s}%s", campaign,
+		if (is.na(commit)) "" else sprintf(" (simulated at EDI commit \\code{%s})", substr(commit, 1L, 8L)))
+	rows = tab[tab$class == class_name & tab$effect == "null" & tab$procedure %in% procs & tab$reps > 0, , drop = FALSE]
+	if (!nrow(rows)) {
+		return(c(sprintf("Measured: the %s has no cells for this class, so no measured size is shown.", src), ""))
+	}
+	ns = sort(unique(rows$n)); n_show = unique(c(min(ns), max(ns)))
+	f3 = function(x) formatC(x, format = "f", digits = 3L)
+	summ = function(x) if (!length(x)) "-" else if (length(x) == 1L) f3(x) else
+		sprintf("%s (%s to %s)", f3(stats::median(x)), f3(min(x)), f3(max(x)))
+	cell = function(x) paste(x, collapse = " \\tab ")
+	lines = character(0L)
+	for (p in intersect(procs, unique(rows$procedure))) {
+		r = rows[rows$procedure == p, , drop = FALSE]
+		size = vapply(n_show, function(nn) { s = r[r$n == nn, , drop = FALSE]; summ(s$rej / s$reps) }, character(1L))
+		cov = vapply(n_show, function(nn) { s = r[r$n == nn & r$reps_ci > 0, , drop = FALSE]; summ(s$cov / s$reps_ci) }, character(1L))
+		lines = c(lines, cell(c(sprintf("\\code{%s}", p), size, cov)))
+	}
+	hdr = cell(sprintf("\\strong{%s}", c("Procedure", sprintf("Size, n = %d", n_show), sprintf("Coverage, n = %d", n_show))))
+	n_cells = nrow(unique(rows[, c("design", "formula", "response_type"), drop = FALSE]))
+	reps = range(rows$reps)
+	c(
+		sprintf("Measured null size and coverage, from %s:", src),
+		"Monte Carlo estimates under no treatment effect,",
+		sprintf("%s replicates per cell. Each entry is the median (and range) over the %d design, covariate-formula",
+			if (reps[1L] == reps[2L]) format(reps[1L], big.mark = ",") else
+				sprintf("%s to %s", format(reps[1L], big.mark = ","), format(reps[2L], big.mark = ",")), n_cells),
+		"(\\code{~1}, \\code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05",
+		"test (size) and of the coverage of the 95\\% interval (\\code{-}: no interval in the campaign). Values",
+		"measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:",
+		sprintf("\\code{get_inference_procedure_validity(design, \"%s\")$measured}.", class_name),
+		"",
+		sprintf("\\tabular{l%s}{%s \\cr", strrep("l", 2L * length(n_show)), hdr),
+		paste0(lines, c(rep(" \\cr", length(lines) - 1L), "}")),
+		""
+	)
+}
+
 #' Roxygen lines for the "Small-sample behaviour" section of one inference
 #' class, for use as `@eval rd_small_sample_section("InferenceXxx")`.
 #'
@@ -181,7 +257,9 @@ rd_small_sample_section = function(class_name) {
 		"",
 		sprintf("\\tabular{lllllll}{%s \\cr", header),
 		paste0(rows, c(rep(" \\cr", length(rows) - 1L), "}")),
-		""
+		"",
+		# v1.0.7-TODO-16 item 3: the measured counterpart of the table, from the shipped campaign table.
+		rd_ss_measured_lines(class_name, base$procedure)
 	)
 
 	# Bias of the point estimate: stated from the asymptotic rows only (an exact-only class has none to describe).
@@ -207,9 +285,19 @@ rd_small_sample_section = function(class_name) {
 	for (g in intersect(names(RD_SS_REGULARITY_NOTE), reg)) {
 		out = c(out, sprintf("Regularity \\emph{%s}: %s.", sub("_", " ", g), RD_SS_REGULARITY_NOTE[[g]]), "")
 	}
+	# v1.0.7-TODO-139: the table is design-free, so say where the resampling
+	# rows are refused (get_design_excluded_inference_capabilities()).
+	if (any(base$procedure %in% c("bootstrap", "rand_bootstrap"))) {
+		out = c(out, "The \\code{bootstrap} and \\code{rand_bootstrap} rows do not apply on sequential",
+			"designs whose assignments depend on earlier subjects (every \\code{DesignSeqOneByOne} subclass",
+			"except \\code{DesignSeqOneByOneBernoulli}, e.g. \\code{DesignSeqOneByOneKK14} and",
+			"\\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows",
+			"need a design with a randomization mechanism (not \\code{ObservationalDesign}).",
+			"\\code{$supports()} reports what a given object can run.", "")
+	}
 	if (any(base$procedure %in% c("lik_ratio_bartlett_approx", "lik_ratio_bartlett_exact"))) {
 		out = c(out, "The procedure list is by declared capability; an object can still report a procedure",
-			"(for example a Bartlett correction) as unavailable through \\code{get_supported_testing_types()}.", "")
+			"(for example a Bartlett correction) as unavailable through \\code{get_supported_values(\"asymp\", \"test\")}.", "")
 	}
 
 	if (!is.null(diffs)) {

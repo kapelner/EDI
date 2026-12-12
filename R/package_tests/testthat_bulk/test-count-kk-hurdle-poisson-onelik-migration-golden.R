@@ -38,8 +38,8 @@ make_count_kk_hurdle_onelik_legacy_generator = function() {
 		c(
 			src$public,
 			list(
-				approximate_bootstrap_distribution_beta_hat_T = function(B = 501, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL){
-					eval(body(EDI:::InferenceMixinKKPassThrough$public$approximate_bootstrap_distribution_beta_hat_T))
+				approximate_bootstrap_distribution_beta_hat_T = function(B = 501, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE){
+					eval(body(EDI:::InferenceMixinKKPassThrough$private[[edi_test_private_name("approximate_bootstrap_distribution_beta_hat_T")]]))
 				}
 			)
 		)

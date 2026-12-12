@@ -49,13 +49,13 @@ des$assign_w_to_all_subjects(w_precomputed = rbinom(10, 1, 0.3))
 }
 \if{html}{\out{<details><summary>+ inherited public methods from DesignFixed</summary>
 <ul>
-  <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-add_all_subject_responses'><code>DesignFixed$add_all_subject_responses()</code></a></li>
   <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-add_all_subjects_to_experiment'><code>DesignFixed$add_all_subjects_to_experiment()</code></a></li>
   <li><a href='../../EDI/html/DesignFixed.html#method-DesignFixed-assign_w_to_all_subjects'><code>DesignFixed$assign_w_to_all_subjects()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from Design</summary>
 <ul>
+  <li><a href='../../EDI/html/Design.html#method-Design-add_all_subject_responses'><code>Design$add_all_subject_responses()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-add_one_subject_response'><code>Design$add_one_subject_response()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-any_censoring'><code>Design$any_censoring()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-applicable_inference_class_names'><code>Design$applicable_inference_class_names()</code></a></li>
@@ -189,10 +189,6 @@ treatment assignment (e.g. imputation, bootstrap resampling).}
 \subsection{\code{ObservationalDesign$supports_randomization_draw()}}{
   Characterization: \code{FALSE} -- this design has no
   randomization mechanism to redraw \eqn{w} from (see class documentation).
-  Metadata-declared replacement for the old \code{draw_ws_raw()} throwing
-  stub (still present below as a fallback for any caller that reaches it
-  without checking this first -- see \code{fix_design_hierarchy.md},
-  "Observational Design Migration").
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ObservationalDesign$supports_randomization_draw()}

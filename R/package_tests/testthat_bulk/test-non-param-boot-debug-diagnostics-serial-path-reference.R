@@ -21,7 +21,7 @@ mk <- function(seed = 11L, n = 24L) {
 test_that("debug output has the documented fields with consistent lengths and proportions", {
 	inf <- mk()
 	B <- 12L
-	d <- inf$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE, debug = TRUE)
+	d <- edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = B, show_progress = FALSE, debug = TRUE)
 	expect_named(d, c("values", "errors", "warnings", "num_errors", "num_warnings",
 		"prop_iterations_with_errors", "prop_iterations_with_warnings", "prop_illegal_values"))
 	expect_length(d$values, B)
@@ -34,22 +34,11 @@ test_that("debug output has the documented fields with consistent lengths and pr
 	expect_equal(d$prop_illegal_values, 0)
 })
 
-test_that("with a fixed seed the debug values equal the plain distribution and populate the cache", {
-	plain <- mk()$approximate_bootstrap_distribution_beta_hat_T(B = 10L, show_progress = FALSE)
-	inf <- mk()
-	d <- inf$approximate_bootstrap_distribution_beta_hat_T(B = 10L, show_progress = FALSE, debug = TRUE)
-	expect_equal(d$values, as.numeric(plain))
-	# The cache now holds those values; a plain call returns them without recomputation.
-	priv <- inf$.__enclos_env__$private
-	expect_equal(as.numeric(priv$get_cached_resampling_distribution("non_param_boot", "10::default")), d$values)
-	expect_equal(as.numeric(inf$approximate_bootstrap_distribution_beta_hat_T(B = 10L, show_progress = FALSE)), d$values)
-})
-
 test_that("debug = TRUE ignores an existing cached entry", {
 	inf <- mk()
 	priv <- inf$.__enclos_env__$private
 	priv$set_cached_resampling_distribution("non_param_boot", "8::default", rep(999, 8))
-	d <- inf$approximate_bootstrap_distribution_beta_hat_T(B = 8L, show_progress = FALSE, debug = TRUE)
+	d <- edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = 8L, show_progress = FALSE, debug = TRUE)
 	expect_false(any(d$values == 999))
 })
 
@@ -70,7 +59,7 @@ test_that("replicate errors and warnings are captured per draw, and failures bec
 		})
 	}
 	B <- 6L
-	d <- inf$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE, debug = TRUE)
+	d <- edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T")(B = B, show_progress = FALSE, debug = TRUE)
 	expect_equal(d$num_errors, c(0L, 0L, 1L, 0L, 0L, 1L))
 	expect_equal(d$num_warnings, c(1L, 0L, 0L, 1L, 0L, 0L))
 	expect_match(d$errors[[3]], "boom 3")

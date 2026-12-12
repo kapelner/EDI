@@ -31,7 +31,7 @@ test_that("run_all_inference(html=TRUE, pdf=TRUE, plots=TRUE) writes well-formed
 	# headless test session; capture.output silences the screen path.
 	capture.output({
 		res <- suite$run_all_inference(
-			screen = TRUE, plots = TRUE, html = TRUE, pdf = TRUE, compute_conf_intervals = TRUE,
+			screen = TRUE, plots = TRUE, html = TRUE, pdf = TRUE,
 			classes = "InferenceAllSimpleAverageDiff", output_dir = out_dir
 		)
 	})
@@ -57,9 +57,9 @@ test_that("run_all_inference_build_plots returns one ggplot per estimand, or an 
 	des <- make_render_fixture()
 	suite <- InferenceSuite$new(des)
 	capture.output({
-		res <- suite$run_all_inference(screen = TRUE, plots = FALSE, compute_conf_intervals = TRUE, classes = "InferenceAllSimpleAverageDiff")
+		res <- suite$run_all_inference(screen = TRUE, plots = FALSE, classes = "InferenceAllSimpleAverageDiff")
 	})
-	plots <- EDI:::run_all_inference_build_plots(res$results_table, alpha = 0.05)
+	plots <- EDI:::run_all_inference_build_plots(EDI:::run_all_inference_wide(res$results), alpha = 0.05)
 	expect_true(is.list(plots))
 	expect_true("ci_forest" %in% names(plots))
 	expect_true(length(plots$ci_forest) >= 1L)

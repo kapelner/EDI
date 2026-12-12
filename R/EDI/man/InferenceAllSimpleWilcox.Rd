@@ -21,109 +21,6 @@ instead). This class has no likelihood tier (\code{likelihood_tier = "none"})
 and does not support the Bayesian bootstrap; its jackknife methods all report
 explicit non-estimability rather than computing a (statistically unreliable)
 delete-1 jackknife of the Hodges-Lehmann functional.
-
-Initialize simple Wilcoxon inference and prepare the
-  rank-based treatment statistic used by
-  \code{\link[EDI:InferenceAllSimpleWilcox]{InferenceAllSimpleWilcox}}.
-  Rejects \code{response_type = "incidence"} (Hodges-Lehmann degenerates
-  on binary data) and rejects censored survival data at construction; see
-  the class-level documentation for recommended alternatives in both
-  cases. Legal \code{response_type} values are \code{"continuous"},
-  \code{"count"}, \code{"proportion"}, \code{"survival"} (uncensored
-  only), and \code{"ordinal"}.
-
-Returns the \strong{Hodges-Lehmann} estimate of location
-  shift: the median of all pairwise treatment-minus-control differences
-  \eqn{y_{T,i} - y_{C,j}} (via \code{wilcox_hl_point_estimate_cpp()}), the
-  standard point estimate associated with the Wilcoxon rank-sum test.
-  Robust to outliers and does not assume normality or equal variances.
-
-Wilcoxon rank-sum test two-sided p-value testing
-  \eqn{H_0: \beta_T = \code{delta}} (via \code{stats::wilcox.test(yT, yC -
-  delta, exact = FALSE)$p.value}, the normal approximation with
-  continuity correction) — a genuine rank-based test, \strong{not} a
-  Wald test built from the Hodges-Lehmann estimate and its standard
-  error, despite living alongside \code{$compute_asymp_confidence_interval()}
-  in this class's "asymptotic" method family. For \code{delta != 0}, the
-  control arm's values are shifted by \code{delta} before testing, so the
-  test checks whether \eqn{y_T} and \eqn{y_C + \code{delta}} come from
-  the same distribution.
-
-Returns the Hodges-Lehmann confidence interval directly from
-  \code{stats::wilcox.test(yT, yC, conf.int = TRUE, exact = FALSE,
-  conf.level = 1 - alpha)} — the standard nonparametric interval
-  associated with the Wilcoxon rank-sum test, based on inverting the
-  rank-sum test statistic rather than a Wald normal-approximation
-  interval around \code{$compute_estimate()}'s point estimate (though the
-  two coincide asymptotically).
-
-Delegates to the genuine rank-based
-  \code{$compute_asymp_two_sided_pval()} rather than the generic
-  Wald-component z/t formula.
-
-  Fixed 2026-09-06: this class did not override
-  \code{compute_wald_two_sided_pval}, so it fell through to the
-  composed \code{Wald} component's generic
-  \code{(estimate - delta) / se} formula built from
-  \code{compute_estimate()} (the Hodges-Lehmann median-of-pairwise-
-  differences) and \code{get_standard_error()}. On heavily tied,
-  small-integer count/ordinal data the Hodges-Lehmann estimate lands
-  on exactly 0 far more often than a continuous estimator would, so
-  the Wald statistic came out exactly \code{0/se = 0} regardless of
-  \code{se}, forcing \code{p = 1} deterministically (observed:
-  pinned at 1 in ~75-98% of runs). The rank-based
-  \code{compute_asymp_two_sided_pval()} does not have this failure
-  mode.
-
-Delegates to the genuine rank-based
-  \code{$compute_asymp_confidence_interval()} rather than the
-  generic Wald normal-approximation interval, for the same reason
-  as \code{compute_wald_two_sided_pval} above.
-
-  Fixed 2026-09-06: the generic Wald component's normal-approximation
-  interval is built from \code{get_standard_error()}, which this
-  class derives by back-solving \code{se = (ci[2]-ci[1]) /
-  (2*1.96)} from \code{stats::wilcox.test()}'s own asymptotic CI
-  width. Under heavy ties, that root search can converge to a
-  numerically near-zero-width interval as a search artifact, not a
-  real sampling-uncertainty statement; that spurious near-zero SE
-  then produced a near-\code{[0,0]} Wald interval (observed in
-  over 1,200 rows of comprehensive-results data). The rank-based
-  \code{compute_asymp_confidence_interval()} inverts the rank-sum
-  test directly and does not go through this derived SE at all.
-
-Reports the jackknife point-estimate as explicitly
-  non-estimable for this Hodges-Lehmann estimator, rather than computing
-  a leave-one-out jackknife: the median-of-pairwise-differences
-  functional is not smooth enough for the delete-1 jackknife's
-  linear-approximation machinery to be reliable. This method exists
-  purely to record that unavailability (via
-  \code{private$cache_nonestimable_estimate()}) rather than silently
-  returning a misleading number; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-  jackknife contract this method participates in.
-
-Reports the jackknife bias-correction estimate as
-  non-estimable for this simple Wilcoxon estimator, for the same reason
-  as \code{$compute_jackknife_estimate()} (the Hodges-Lehmann functional
-  is not smooth enough for the delete-1 jackknife); see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-  jackknife contract.
-
-Reports the jackknife standard error as non-estimable for
-  this simple Wilcoxon estimator, for the same reason as
-  \code{$compute_jackknife_estimate()}; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-  jackknife contract.
-
-Reports the jackknife-Wald p-value as non-estimable here,
-  for the same reason as \code{$compute_jackknife_estimate()}; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-
-Reports the jackknife-Wald confidence interval as
-  non-estimable here, for the same reason as
-  \code{$compute_jackknife_estimate()}; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
 }
 \section{Heavily tied count and ordinal data}{
 
@@ -161,9 +58,20 @@ under References.
 \tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
 \code{rand} \tab finite sample \tab exact \tab subjects \tab regular \tab theory \tab [Fisher1935], [LehmannRomano2005] \cr
 \code{wald} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992] \cr
-\code{jackknife} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [ShaoTu1995] \cr
 \code{bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
+
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 replicates per cell. Each entry is the median (and range) over the 264 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceAllSimpleWilcox")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.028 (0.000 to 0.069) \tab 0.021 (0.000 to 0.067) \tab - \tab - \cr
+\code{wald} \tab 0.038 (0.000 to 0.070) \tab 0.037 (0.000 to 0.070) \tab 0.964 (0.936 to 1.000) \tab 0.966 (0.930 to 1.000)}
 
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
 
@@ -171,10 +79,17 @@ Rows with basis \emph{assumed default}: the order shown is the procedure's rate 
 regular parametric model, and the cited works establish it for that case only. EDI has not
 derived it for this class.
 
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
+
 Design-specific differences from the table:
 \itemize{
-\item On any design with unequal allocation (\code{prob_T} not 0.5), for \code{wald}, \code{jackknife}, \code{bootstrap}, \code{rand_bootstrap}: the effective n is the size of the smaller arm.
-\item On \code{DesignFixedBlockedCluster}, \code{DesignFixedCluster}, for \code{wald}, \code{jackknife}, \code{bootstrap}, \code{rand_bootstrap}: the effective n is the number of clusters.
+\item On any design with unequal allocation (\code{prob_T} not 0.5), for \code{wald}, \code{bootstrap}, \code{rand_bootstrap}: the effective n is the size of the smaller arm.
+\item On \code{DesignFixedBlockedCluster}, \code{DesignFixedCluster}, for \code{wald}, \code{bootstrap}, \code{rand_bootstrap}: the effective n is the number of clusters.
 }
 }
 
@@ -205,8 +120,6 @@ Hodges, J. L., and Lehmann, E. L. (1963). "Estimates of Location
 
 [Hall1992] Hall, P. (1992). \emph{The Bootstrap and Edgeworth Expansion}. Springer.
 
-[ShaoTu1995] Shao, J., and Tu, D. (1995). \emph{The Jackknife and Bootstrap}. Springer.
-
 [Kallus2018] Kallus, N. (2018). "Optimal a priori balance in the design of controlled experiments." \emph{Journal of the Royal Statistical Society: Series B}, 80(1), 85-112. Section 5 ("Algorithms for inference"), Algorithm 4.
 
 [CoxSnell1968] Cox, D. R., and Snell, E. J. (1968). "A General Definition of Residuals." \emph{Journal of the Royal Statistical Society: Series B}, 30(2), 248-265 (discussion 265-275).
@@ -219,29 +132,22 @@ Hodges, J. L., and Lehmann, E. L. (1963). "Estimates of Location
   \itemize{
     \item \href{#method-InferenceAllSimpleWilcox-initialize}{\code{InferenceAllSimpleWilcox$new()}}
     \item \href{#method-InferenceAllSimpleWilcox-compute_estimate}{\code{InferenceAllSimpleWilcox$compute_estimate()}}
-    \item \href{#method-InferenceAllSimpleWilcox-compute_asymp_two_sided_pval}{\code{InferenceAllSimpleWilcox$compute_asymp_two_sided_pval()}}
-    \item \href{#method-InferenceAllSimpleWilcox-compute_asymp_confidence_interval}{\code{InferenceAllSimpleWilcox$compute_asymp_confidence_interval()}}
-    \item \href{#method-InferenceAllSimpleWilcox-compute_wald_two_sided_pval}{\code{InferenceAllSimpleWilcox$compute_wald_two_sided_pval()}}
-    \item \href{#method-InferenceAllSimpleWilcox-compute_wald_confidence_interval}{\code{InferenceAllSimpleWilcox$compute_wald_confidence_interval()}}
-    \item \href{#method-InferenceAllSimpleWilcox-compute_jackknife_estimate}{\code{InferenceAllSimpleWilcox$compute_jackknife_estimate()}}
-    \item \href{#method-InferenceAllSimpleWilcox-compute_jackknife_bias_estimate}{\code{InferenceAllSimpleWilcox$compute_jackknife_bias_estimate()}}
-    \item \href{#method-InferenceAllSimpleWilcox-compute_jackknife_std_error}{\code{InferenceAllSimpleWilcox$compute_jackknife_std_error()}}
-    \item \href{#method-InferenceAllSimpleWilcox-compute_jackknife_wald_two_sided_pval}{\code{InferenceAllSimpleWilcox$compute_jackknife_wald_two_sided_pval()}}
-    \item \href{#method-InferenceAllSimpleWilcox-compute_jackknife_wald_confidence_interval}{\code{InferenceAllSimpleWilcox$compute_jackknife_wald_confidence_interval()}}
     \item \href{#method-InferenceAllSimpleWilcox-clone}{\code{InferenceAllSimpleWilcox$clone()}}
   }
 }
 \if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -249,20 +155,47 @@ Hodges, J. L., and Lehmann, E. L. (1963). "Estimates of Location
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceAllSimpleWilcox-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-initialize}{}}}
 \subsection{\code{InferenceAllSimpleWilcox$new()}}{
+  Initialize simple Wilcoxon inference and prepare the
+  rank-based treatment statistic used by
+  \code{\link[EDI:InferenceAllSimpleWilcox]{InferenceAllSimpleWilcox}}.
+  Rejects \code{response_type = "incidence"} (Hodges-Lehmann degenerates
+  on binary data) and rejects censored survival data at construction; see
+  the class-level documentation for recommended alternatives in both
+  cases. Legal \code{response_type} values are \code{"continuous"},
+  \code{"count"}, \code{"proportion"}, \code{"survival"} (uncensored
+  only), and \code{"ordinal"}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleWilcox$new(
@@ -291,12 +224,20 @@ Must be a positive integer. Default \code{50L}.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_estimate"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_estimate}{}}}
 \subsection{\code{InferenceAllSimpleWilcox$compute_estimate()}}{
+  Returns the \strong{Hodges-Lehmann} estimate of location
+  shift: the median of all pairwise treatment-minus-control differences
+  \eqn{y_{T,i} - y_{C,j}} (via \code{wilcox_hl_point_estimate_cpp()}), the
+  standard point estimate associated with the Wilcoxon rank-sum test.
+  Robust to outliers and does not assume normality or equal variances.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleWilcox$compute_estimate(estimate_only = FALSE)}
@@ -309,207 +250,11 @@ Must be a positive integer. Default \code{50L}.}
     }
     \if{html}{\out{</div>}}
   }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_asymp_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_asymp_two_sided_pval}{}}}
-\subsection{\code{InferenceAllSimpleWilcox$compute_asymp_two_sided_pval()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleWilcox$compute_asymp_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-      \item{\code{delta}}{Null treatment-effect value. Default 0.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_asymp_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_asymp_confidence_interval}{}}}
-\subsection{\code{InferenceAllSimpleWilcox$compute_asymp_confidence_interval()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleWilcox$compute_asymp_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_wald_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_wald_two_sided_pval}{}}}
-\subsection{\code{InferenceAllSimpleWilcox$compute_wald_two_sided_pval()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleWilcox$compute_wald_two_sided_pval(delta = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-      \item{\code{delta}}{Null treatment-effect value. Default 0.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_wald_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_wald_confidence_interval}{}}}
-\subsection{\code{InferenceAllSimpleWilcox$compute_wald_confidence_interval()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleWilcox$compute_wald_confidence_interval(alpha = 0.05)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_jackknife_estimate"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_jackknife_estimate}{}}}
-\subsection{\code{InferenceAllSimpleWilcox$compute_jackknife_estimate()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleWilcox$compute_jackknife_estimate(unit = "auto")}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_jackknife_bias_estimate"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_jackknife_bias_estimate}{}}}
-\subsection{\code{InferenceAllSimpleWilcox$compute_jackknife_bias_estimate()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleWilcox$compute_jackknife_bias_estimate(unit = "auto")}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_jackknife_std_error"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_jackknife_std_error}{}}}
-\subsection{\code{InferenceAllSimpleWilcox$compute_jackknife_std_error()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleWilcox$compute_jackknife_std_error(unit = "auto")}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_jackknife_wald_two_sided_pval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_jackknife_wald_two_sided_pval}{}}}
-\subsection{\code{InferenceAllSimpleWilcox$compute_jackknife_wald_two_sided_pval()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleWilcox$compute_jackknife_wald_two_sided_pval(
-  delta = 0,
-  unit = "auto"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-      \item{\code{delta}}{Null treatment-effect value. Default 0.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_jackknife_wald_confidence_interval"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_jackknife_wald_confidence_interval}{}}}
-\subsection{\code{InferenceAllSimpleWilcox$compute_jackknife_wald_confidence_interval()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAllSimpleWilcox$compute_jackknife_wald_confidence_interval(
-  alpha = 0.05,
-  unit = "auto"
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-    }
-    \if{html}{\out{</div>}}
+  \subsection{Returns}{
+    The Hodges-Lehmann estimate of the location shift, the median of all
+  treatment-minus-control pairwise differences, as a numeric scalar on the response scale.
+  \code{NA_real_} when an arm is empty or the estimate is not finite. The value is cached on the
+  object for the other inference methods.
   }
 }
 

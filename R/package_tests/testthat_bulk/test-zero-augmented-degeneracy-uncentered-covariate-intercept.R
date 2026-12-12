@@ -8,10 +8,9 @@
 # Where: R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1564 (kind: na_where_defined).
 # On commit 48765322fe90 this test failed with: Expected `all(is.finite(ci_raw))` to be TRUE.
 # Differences: `actual`: FALSE `expected`: TRUE
-# Tracked as v1.0.6-TODO-399; remove the skip() when it is fixed.
+# Tracked as v1.0.7-TODO-96; remove the skip() when it is fixed.
 
 test_that("ZIP marginal CI is finite and invariant to shifting an uncentered covariate", {
-	skip("v1.0.6-TODO-399: the degeneracy rule params[1] < -15 depends on covariate location")
 		set.seed(11)
 		n = 300L
 		des = DesignSeqOneByOneBernoulli$new(n = n, response_type = "count", verbose = FALSE)
@@ -24,12 +23,10 @@ test_that("ZIP marginal CI is finite and invariant to shifting an uncentered cov
 		des$add_all_subject_responses(y)
 
 		inf_ctr = InferenceCountZeroInflatedPoisson$new(des, model_formula = ~ I(x1 - 80))
-		inf_ctr$set_estimand("marginal_mean_diff")
-		ci_ctr = inf_ctr$compute_asymp_confidence_interval()
+		ci_ctr = inf_ctr$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald())
 
 		inf_raw = InferenceCountZeroInflatedPoisson$new(des, model_formula = ~ x1)
-		inf_raw$set_estimand("marginal_mean_diff")
-		ci_raw = inf_raw$compute_asymp_confidence_interval()
+		ci_raw = inf_raw$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald())
 
 		expect_true(all(is.finite(ci_ctr)))
 		expect_true(all(is.finite(ci_raw)))

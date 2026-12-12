@@ -21,7 +21,8 @@ test_that("a matrix interest is rejected with the documented 'contrast-matrix in
 	expect_error(
 		f("mahal_dist", interest = matrix(1, 2, 2), prior_precision = NULL, standardize_covariates = TRUE,
 			allowed_objectives = c("mahal_dist", "D", "A")),
-		"Contrast-matrix interest \\(general D_A\\) arrives with Stage 2 of the DesignFixedGreedyDOptimal plan"
+		# e8054fe8: the user-facing message no longer names the internal plan.
+		"Contrast-matrix interest \\(general D_A\\) is unavailable"
 	)
 })
 
