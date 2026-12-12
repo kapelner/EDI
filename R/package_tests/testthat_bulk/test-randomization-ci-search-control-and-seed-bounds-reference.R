@@ -169,7 +169,9 @@ test_that("search bounds bracket the estimate and expose the Wald fallback inter
 	set.seed(2)
 	b <- f$priv$build_randomization_ci_search_bounds(f$inf, r = 201L, alpha = 0.05, transform_arg = "none",
 		permutations = NULL, ci_search_control = ctrl, ci_pval_cache = new.env())
-	expect_named(b, c("est", "l", "u", "fallback_ci"))
+	# 4afef59c (v1.1.0-TODO-299): the bounds also name the fallback's source, so the fallback CI is rebuilt at alpha.
+	expect_named(b, c("est", "l", "u", "fallback_ci", "fallback_source"))
+	expect_identical(b$fallback_source, "wald")
 	expect_equal(b$est, as.numeric(f$inf$compute_estimate()), tolerance = 1e-12)
 	expect_lt(b$l, b$est)
 	expect_gt(b$u, b$est)

@@ -125,7 +125,11 @@ capability_requires = list(
 		capabilities = "randomization_bootstrap"
 	),
 	jackknife = list(),
+	# DECISION-v1.1.0-TODO-299am: `wald` means the class has a Wald standard error; `asymptotic_inference`
+	# means edi_asymp() (the class's own asymptotic test, log-rank) is offered. Every class with a Wald SE has
+	# both; InferenceIncidNewcombeRiskDiff has only `asymptotic_inference` (Newcombe's interval, no SE).
 	wald = list(),
+	asymptotic_inference = list(),
 	likelihood_tests = list(
 		likelihood_tier = c("quasi", "partial", "full"),
 		private_methods = "get_likelihood_test_spec"
@@ -199,11 +203,15 @@ public_methods_for_capability = list(
 		"compute_jackknife_wald_two_sided_pval_private",
 		"compute_jackknife_wald_confidence_interval_private"
 	),
+	# DECISION-v1.1.0-TODO-299am: the Wald methods (a Wald standard error) and the class's own asymptotic
+	# methods are separate capabilities.
 	wald = c(
-		"compute_asymp_confidence_interval_private",
-		"compute_asymp_two_sided_pval_private",
 		"compute_wald_two_sided_pval_private",
 		"compute_wald_confidence_interval_private"
+	),
+	asymptotic_inference = c(
+		"compute_asymp_confidence_interval_private",
+		"compute_asymp_two_sided_pval_private"
 	),
 	likelihood_tests = c(
 		# v1.1.0-TODO-299 Phase 4: the testing-type / information setters and getters were removed from the public
@@ -529,7 +537,7 @@ EDI_COMPONENT_SPECS = list(
 		# calls the design-backed bootstrap-worker helpers.
 		dependencies = "NonparametricBootstrap",
 		owns_state = "cached_mod",
-		provides_capabilities = "wald",
+		provides_capabilities = c("wald", "asymptotic_inference"),
 		allowed_likelihood_tiers = EDI_COMPONENT_ALLOWED_LIKELIHOOD_TIERS,
 		declare_body_references_optional = TRUE
 	),
@@ -675,7 +683,7 @@ EDI_COMPONENT_SPECS = list(
 		# capability `run_all_inference()`'s method fan-out (gated on
 		# `"wald" %in% inf_obj$capabilities()`) never offered it, silently
 		# hiding a fully working method behind a missing tag.
-		provides_capabilities = "wald",
+		provides_capabilities = c("wald", "asymptotic_inference"),
 		allowed_likelihood_tiers = "none",
 		declare_body_references_optional = TRUE
 	),
@@ -2052,7 +2060,7 @@ EDI_COMPONENT_SPECS = list(
 					# `compute_asymp_confidence_interval`/`compute_asymp_
 					# two_sided_pval` work correctly but had no declared
 					# capability, hiding them from `run_all_inference()`.
-					provides_capabilities = "wald",
+					provides_capabilities = c("wald", "asymptotic_inference"),
 					allowed_likelihood_tiers = "none",
 					declare_body_references_optional = TRUE
 				),
@@ -2389,7 +2397,7 @@ EDI_COMPONENT_SPECS = list(
 		),
 		optional_public_methods = character(),
 		optional_private_methods = character(),
-		provides_capabilities = c("kk_gee", "wald"),
+		provides_capabilities = c("kk_gee", "wald", "asymptotic_inference"),
 		allowed_likelihood_tiers = c("quasi"),
 		conflicts = character(),
 		declare_body_references_optional = TRUE
@@ -2450,7 +2458,7 @@ EDI_COMPONENT_SPECS = list(
 		optional_public_methods = character(),
 		optional_private_methods = character(),
 		requires_super_methods = c("compute_asymp_confidence_interval_private", "compute_asymp_two_sided_pval_private"),
-		provides_capabilities = c("kk_glmm", "wald"),
+		provides_capabilities = c("kk_glmm", "wald", "asymptotic_inference"),
 		allowed_likelihood_tiers = c("partial", "full"),
 		conflicts = character()
 	),

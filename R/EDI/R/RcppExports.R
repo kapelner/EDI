@@ -481,7 +481,10 @@ get_beta_regression_hessian_cpp <- function(X, y, params) {
 #' and exactly what \code{\link{fast_beta_regression_with_var_cpp}} inverts to
 #' produce \code{vcov}. It is a zero matrix when \code{estimate_only = TRUE}. It is
 #' also suitable for warm-starting a subsequent fit via
-#' \code{warm_start_fisher_info}.
+#' \code{warm_start_fisher_info}. \code{expected_information} is the expected
+#' (Fisher) information of Ferrari and Cribari-Neto (2004) at the same parameters
+#' (a zero matrix when \code{estimate_only = TRUE}); the score test and score CI
+#' use it by default, while standard errors stay on the observed information.
 #'
 #' @param X A numeric matrix of predictors, \eqn{n \times p}; include an explicit
 #'   intercept column if desired (the model has no implicit intercept).
@@ -509,8 +512,9 @@ get_beta_regression_hessian_cpp <- function(X, y, params) {
 #' @return A list with components \code{coefficients} (\eqn{\hat\beta}, length
 #'   \code{p}), \code{phi} (\eqn{\hat\phi}, on its natural scale), \code{neg_loglik}
 #'   (the exact beta negative log-likelihood at the fitted parameters),
-#'   \code{converged} (logical), and \code{fisher_information} (an approximate
-#'   working curvature matrix; see Details).
+#'   \code{converged} (logical), \code{fisher_information} (the observed
+#'   information; see Details) and \code{expected_information} (the expected
+#'   information; see Details).
 #' @seealso \code{\link{fast_beta_regression_weighted_cpp}} for the row-weighted
 #'   variant; \code{\link{fast_beta_regression_with_var_cpp}} for the
 #'   variance-augmented variant; \code{\link{fast_beta_regression}} for the R-level
@@ -574,8 +578,8 @@ fast_beta_regression_cpp <- function(X, y, warm_start_beta = NULL, smart_cold_st
 #'   \code{(p + 1) x (p + 1)} matrix of zeros.
 #' @return A list with the same components as
 #'   \code{\link{fast_beta_regression_cpp}}: \code{coefficients}, \code{phi},
-#'   \code{neg_loglik} (the weighted negative log-likelihood), \code{converged}, and
-#'   \code{fisher_information}.
+#'   \code{neg_loglik} (the weighted negative log-likelihood), \code{converged},
+#'   \code{fisher_information} and \code{expected_information} (both weighted).
 #' @seealso \code{\link{fast_beta_regression_cpp}} for the unweighted model and full
 #'   parameterization documentation; \code{\link{fast_beta_regression_with_var_cpp}}
 #'   for the (unweighted) variance-augmented variant.
@@ -625,7 +629,8 @@ fast_beta_regression_weighted_cpp <- function(X, y, weights, warm_start_beta = N
 #'   \code{information_invertible} (whether the free information block passed
 #'   the invertibility check), and
 #'   \code{fisher_information} (the observed-information matrix \code{vcov} was
-#'   inverted from).
+#'   inverted from) and \code{expected_information} (the expected information,
+#'   used by the score test).
 #' @seealso \code{\link{fast_beta_regression_cpp}} for the estimate-only variant and
 #'   the full model/parameterization documentation;
 #'   \code{\link{fast_beta_regression_weighted_cpp}} for the row-weighted
@@ -1261,10 +1266,12 @@ fast_hurdle_negbin_cpp <- function(X_r, y_r, X_hurdle_r, warm_start_params = NUL
 #'   coefficients), \code{hurdle_converged}, \code{ssq_b_j}/\code{ssq_b_2}
 #'   (count-model coefficient variances), \code{hurdle_ssq_b_j}/
 #'   \code{hurdle_ssq_b_2} (hurdle-model coefficient variances),
-#'   \code{observed_information}/\code{fisher_information}/\code{information}
-#'   (three aliases for the count model's observed information, over
-#'   \code{c(beta, log(theta))}), \code{information_type = "observed"},
-#'   \code{hessian} (the negative of that information),
+#'   \code{observed_information}/\code{information} (the count model's observed
+#'   information, over \code{c(beta, log(theta))}), \code{fisher_information}/
+#'   \code{expected_information} (the count model's expected information, the
+#'   zero-truncated negative-binomial observed information averaged over \eqn{y};
+#'   used by the score test), \code{information_type = "observed"},
+#'   \code{hessian} (the negative of the observed information),
 #'   \code{hurdle_fisher_information} (the hurdle model's own information
 #'   matrix), and \code{failure_message} (empty on success, otherwise an
 #'   explanatory string for a degenerate count-part fit).
@@ -1489,6 +1496,14 @@ get_identity_binomial_regression_score_cpp <- function(X, y_r, beta) {
 #' @keywords internal
 get_identity_binomial_regression_hessian_cpp <- function(X, y_r, beta) {
     .Call(`_EDI_get_identity_binomial_regression_hessian_cpp`, X, y_r, beta)
+}
+
+get_log_binomial_regression_expected_information_cpp <- function(X, beta) {
+    .Call(`_EDI_get_log_binomial_regression_expected_information_cpp`, X, beta)
+}
+
+get_identity_binomial_regression_expected_information_cpp <- function(X, beta) {
+    .Call(`_EDI_get_identity_binomial_regression_expected_information_cpp`, X, beta)
 }
 
 #' Weighted Identity-Link (Risk-Difference) Binomial Regression Score, Standalone (C++)
@@ -3447,6 +3462,10 @@ get_probit_regression_score_cpp <- function(X, y, beta) {
 
 get_probit_regression_hessian_cpp <- function(X, beta) {
     .Call(`_EDI_get_probit_regression_hessian_cpp`, X, beta)
+}
+
+get_probit_regression_observed_information_cpp <- function(X, y, beta) {
+    .Call(`_EDI_get_probit_regression_observed_information_cpp`, X, y, beta)
 }
 
 #' Fast Probit Regression, Estimate-Capable (C++)

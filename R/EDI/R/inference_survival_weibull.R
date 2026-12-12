@@ -591,6 +591,23 @@ SurvivalWeibullLikelihoodSource = list(
 #' grows and is close to nominal by n = 200. With samples this small, use a
 #' larger sample or a randomization or bootstrap test.
 #'
+#' \strong{Score test on the observed information.} The score test uses the
+#' observed information, and in small samples it rejects a true null more often
+#' than the likelihood-ratio test: in a null study at n = 50 with about 20\%
+#' censoring (300 draws), 12.7\% against 8.0\% at a nominal 5\% level. Prefer the
+#' likelihood-ratio test (\code{edi_asymp(test = "lik_ratio")}) or its
+#' approximate Bartlett correction
+#' (\code{edi_asymp(test = "lik_ratio_bartlett_approx")}). A score test on the
+#' expected information is planned (v1.4.0-TODO-23;
+#' DECISION-v1.1.0-TODO-311c).
+#'
+#' \strong{Omitted prognostic covariates.} If survival depends on covariates,
+#' a treatment-only Weibull model can describe a mixture of survival
+#' distributions with a single shape parameter. Model-based tests may then
+#' reject too often and confidence intervals can undercover, even with
+#' randomized treatment and a large sample. Adjustment for the relevant
+#' covariates addresses the mechanism observed in the calibration study.
+#'
 #' @references Kalbfleisch, J. D., and Prentice, R. L. (2002). \emph{The
 #'   Statistical Analysis of Failure Time Data} (2nd ed.). Wiley, for the
 #'   Weibull AFT model and its equivalence to a proportional-hazards model.

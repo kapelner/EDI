@@ -124,7 +124,9 @@ test_that("migrated simple Wilcoxon exposes retained APIs only", {
 			# capability distinct from the pval side (see contracts_mixins.R).
 			"randomization_bootstrap_ci",
 			# 2026-12-03: "jackknife" is gone; the registry declares it unsupported for this class.
-			"wald"
+			"wald",
+			# DECISION-v1.1.0-TODO-299am (d): every component providing "wald" also provides "asymptotic_inference".
+			"asymptotic_inference"
 		)
 	)
 	expect_identical(
@@ -165,6 +167,7 @@ test_that("migrated KK Wilcoxon exposes retained APIs only", {
 			"randomization_bootstrap_ci",
 			# 2026-12-03: "jackknife" is gone; the registry declares it unsupported for this class.
 			"wald",
+			"asymptotic_inference",  # DECISION-v1.1.0-TODO-299am (d)
 			"kk_passthrough",
 			"kk_compound"
 		)

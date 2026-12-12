@@ -2893,12 +2893,18 @@ bootstrap_studentized_se_na_detail = function() {
 # (v1.0.6-TODO-62). Fewer than EDI_JACKKNIFE_MIN_DELETION_UNITS deletion units:
 # "<prefix>jackknife_too_few_deletion_units" (owner decision 2026-11-18, follow-up to
 # v1.0.6-TODO-89): the acceleration is a skewness estimated from G replicates (identically 0
-# at G = 2) and the bootstrap resamples only those G units, so BCa is as unreliable there as
-# the jackknife SE. The unit count is taken before dropping non-finite replicates, so results
-# with >= EDI_JACKKNIFE_MIN_DELETION_UNITS units are unchanged. block_check = FALSE skips the
-# plain-jackknife block-size check (the Bayesian path has its own weighting units).
+# at G = 2). The unit count is taken before dropping non-finite replicates.
+# block_check = FALSE skips the plain-jackknife block-size check because the Bayesian
+# path has its own weighting units.
 edi_bca_jackknife_gate_reason = function(private, jack_all, jack_finite, reason_prefix, block_check = TRUE){
-	if (length(jack_finite) >= 2L && length(jack_all) >= EDI_JACKKNIFE_MIN_DELETION_UNITS) return(NULL)
+	if (length(jack_finite) >= 2L && length(jack_all) >= EDI_JACKKNIFE_MIN_DELETION_UNITS) {
+		des_obj = private$des_obj
+		if (length(jack_all) > 2L && inherits(des_obj, "DesignFixedBlocking") &&
+			length(unique(des_obj$get_block_ids())) == 2L) {
+			return(paste0(reason_prefix, "two_block_acceleration_unvalidated"))
+		}
+		return(NULL)
+	}
 	if (isTRUE(block_check) && length(jack_finite) < 2L && private$jackknife_block_size_gt_one_unsupported(unit = "auto")) {
 		return("jackknife_block_size_gt_one_not_supported")
 	}
@@ -2920,9 +2926,13 @@ edi_warn_bca_jackknife_unavailable = function(self, private, reason, what, n_uni
 			as.integer(n_units), " deletion units",
 			if (length(unit_label) && nzchar(unit_label[1L])) paste0(" (unit = \"", unit_label[1L], "\")") else "",
 			"; at least ", EDI_JACKKNIFE_MIN_DELETION_UNITS, " are needed. With so few units the ",
-			"acceleration is unreliable (identically 0 with 2) and the bootstrap itself resamples only those units. ",
-			"Use a randomization test or interval (compute_pval(procedure = edi_randomization()), compute_ci(procedure = edi_randomization())); ",
-			"a non-BCa bootstrap type on so few units should also be read with care.")
+			"acceleration is unreliable. Request the percentile bootstrap separately ",
+			"(type = \"percentile\") where supported.")
+	} else if (endsWith(reason, "two_block_acceleration_unvalidated")) {
+		paste0("This design has only two blocks. Block deletion gives too few replicates ",
+			"for BCa acceleration, and within-block acceleration has not been validated for ",
+			"this case. Request the percentile bootstrap separately (type = \"percentile\") ",
+			"where supported.")
 	} else {
 		paste0("The BCa acceleration needs at least two finite jackknife replicate estimates and fewer were ",
 			"available (see resampled_draws(compute_se(procedure = edi_jackknife()))). Use type = \"percentile\" ",

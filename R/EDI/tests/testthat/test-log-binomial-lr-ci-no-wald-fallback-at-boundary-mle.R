@@ -109,3 +109,44 @@ test_that("interior MLE: a failed LR inversion still returns the warned Wald fal
 	expect_equal(as.numeric(got$value), wald, tolerance = 1e-6)
 	expect_true("lik_ratio" %in% names(priv$cached_values$ci_fallback_reason))
 })
+
+# DECISION-v1.1.0-TODO-294s: the rule covers every inverted likelihood interval, not only the LR one. A test whose
+# own p-value is unavailable at the estimate is NA by the earlier "test unavailable" rule; either way no Wald
+# interval comes back under the likelihood label at a boundary MLE.
+test_that("boundary MLE: score and gradient intervals never return the Wald fallback either", {
+	skip_on_cran()
+	for (tt in c("score", "gradient")) {
+		inf = InferenceIncidLogBinomial$new(lrb_boundary_design(), model_formula = ~ ., verbose = FALSE)
+		inf$num_cores = 1L
+		suppressWarnings(inf$compute_estimate())
+		priv = inf$.__enclos_env__$private
+		expect_gte(priv$cached_values$logbin_mle_n_on_boundary, 1L)
+		lrb_break_null_refit(inf)
+		got = lrb_collect(tryCatch(edi_result_strip(inf$compute_ci(procedure = edi_asymp(test = tt))),
+			error = function(e) e))
+		if (inherits(got$value, "error")) next # the test is not offered on this class: nothing to fall back from
+		expect_identical(unname(as.numeric(got$value)), c(NA_real_, NA_real_), info = tt)
+		expect_false("edi_lik_ci_wald_fallback" %in% got$classes, info = tt)
+		expect_false(tt %in% names(priv$cached_values$ci_fallback_reason), info = tt)
+	}
+})
+
+test_that("the withheld-fallback hook fires for every likelihood test label at a boundary MLE, not for Wald", {
+	skip_on_cran()
+	inf = InferenceIncidLogBinomial$new(lrb_boundary_design(), model_formula = ~ ., verbose = FALSE)
+	inf$num_cores = 1L
+	suppressWarnings(inf$compute_estimate())
+	priv = inf$.__enclos_env__$private
+	for (tt in c("score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx", "lik_ratio_bartlett_exact")) {
+		w = NULL
+		res = withCallingHandlers(priv$inverted_ci_wald_fallback_withheld(tt, "the root search returned no finite bounds"),
+			edi_lik_ci_wald_fallback_withheld = function(c) { w <<- c; invokeRestart("muffleWarning") })
+		expect_true(res, info = tt)
+		expect_identical(priv$cached_values$procedure_failure_reason[[tt]], paste0(tt, "_ci_inversion_failed_at_boundary_mle"), info = tt)
+		expect_true(!is.null(w) && identical(w$testing_type, tt), info = tt)
+	}
+	expect_false(priv$inverted_ci_wald_fallback_withheld("wald", "x"))
+	inf2 = InferenceIncidLogBinomial$new(lrb_interior_design(), model_formula = ~ ., verbose = FALSE)
+	suppressWarnings(inf2$compute_estimate())
+	expect_false(inf2$.__enclos_env__$private$inverted_ci_wald_fallback_withheld("score", "x"))
+})

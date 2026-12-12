@@ -23,9 +23,14 @@ mk_fixture <- function(seed = 1L, n = 30L) {
 
 test_that("a NULL/unusable reduced design (mocked) is nonestimable ('linear_model_design_unusable')", {
 	inf <- mk_fixture()
+	# DECISION-v1.0.7-TODO-254: the reduction goes through the shared edi_reduce_preserve_cols(), which returns a
+	# full-rank design unchanged before it reaches the C++ kernel qr_reduce_preserve_cols_cpp(), so mocking the
+	# kernel no longer reaches this guard; mock the shared helper to drop the treatment column instead.
 	local_mocked_bindings(
-		qr_reduce_preserve_cols_cpp = function(X, cols_to_preserve) {
-			list(X_reduced = matrix(numeric(0), nrow = nrow(X), ncol = 0L), keep = 1L)
+		edi_reduce_preserve_cols = function(X, ...) {
+			X = as.matrix(X)
+			list(X = X[, 1L, drop = FALSE], keep = 1L, rank_deficient = TRUE, treatment_not_identified = FALSE,
+				dropped = colnames(X)[-1L])
 		},
 		.package = "EDI"
 	)

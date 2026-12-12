@@ -212,7 +212,9 @@ rank_pivot_allowlist = c(
 	"helper_optimal_shared.R" = "optimal-design projection: undoes the pivot of R, drops nothing",
 	"inference_incidence_KK_cond_logit.R" = "locates the treatment coefficient in a glm's pivoted QR for its variance, drops nothing",
 	"inference_ext_prw_subsampling.R" = "a subsampling pivot statistic, not a QR",
-	"inference_ext_m_out_of_n_bootstrap.R" = "a bootstrap pivot statistic, not a QR"
+	"inference_ext_m_out_of_n_bootstrap.R" = "a bootstrap pivot statistic, not a QR",
+	# added with 4afef59c (rerand_mahal_columns()); flagged for owner review in the 2026-12-11 full-suite run
+	"design_fixed_rerandomization.R" = "rerandomization Mahalanobis columns: design-side covariates only (no treatment or intercept to keep), and the pseudo-inverse distance is the same whichever of a collinear set is kept"
 )
 
 test_that("no R source outside the allowlist picks columns from a QR pivot, and only the shared helper calls the kernels", {
@@ -288,7 +290,7 @@ test_that("duplicate, dummy-pair, constant and absent-level covariates do not wa
 	}
 })
 
-test_that("the warning fires once per object, not once per bootstrap or randomization draw", {
+test_that("the warning fires once per call, not once per bootstrap or randomization draw", {
 	skip_on_cran()
 	set.seed(12)
 	inf = InferenceContinOLS$new(rank_fixture_design("treatment_collinear"), verbose = FALSE)
@@ -297,7 +299,10 @@ test_that("the warning fires once per object, not once per bootstrap or randomiz
 		inf$compute_ci(procedure = edi_bootstrap(B = 25), control = edi_control(show_progress = FALSE))
 		edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 25), control = edi_control(show_progress = FALSE)))
 	})
-	expect_identical(res$n, 1L)
+	# DECISION-v1.1.0-TODO-299af (a) (the "covariate-dropped" warning is one of the once-per-object warnings it lists):
+	# a resampling verb call runs on an isolated work object and warns once per call, never once per draw; so the
+	# estimate, the bootstrap CI and the randomization p-value warn once each.
+	expect_identical(res$n, 3L)
 	set.seed(13)
 	inf2 = InferenceContinLin$new(rank_fixture_design("treatment_collinear"), verbose = FALSE)
 	res2 = count_not_identified_warnings(edi_result_strip(inf2$compute_ci(procedure = edi_bootstrap(B = 25), control = edi_control(show_progress = FALSE))))

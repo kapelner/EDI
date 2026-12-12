@@ -56,7 +56,8 @@ test_that("rep 5 `~.`: the score p-value at 0 is finite on a fresh object (was N
 	o <- InferenceIncidBinomialIdentityRiskDiff$new(todo181_incidence_calibration_rep(5L))
 	p <- edi_result_strip(o$compute_pval(delta = 0, procedure = edi_asymp(test = "score")))
 	expect_true(is.finite(p))
-	expect_equal(p, 0.5732743, tolerance = 1e-4)
+	# DECISION-v1.1.0-TODO-311b: the score test now uses the expected information (was 0.5732743 on the observed)
+	expect_equal(p, 0.5751398, tolerance = 1e-4)
 })
 
 test_that("the full-data fit converges within the first 20 iterations, before the cycle guard can engage", {

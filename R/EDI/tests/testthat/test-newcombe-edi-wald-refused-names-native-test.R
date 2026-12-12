@@ -5,6 +5,8 @@
 # compute_se(), instead of returning NA with "standard error is unavailable". get_supported_values() agrees, and
 # "auto" resolves to the class's own Newcombe interval / test (as the 1.0.x compute_asymp_*() returned) and to the
 # jackknife SE. The jackknife-Wald, which has a standard error, is unaffected.
+# DECISION-v1.1.0-TODO-299am (owner 2026-12-11): the class declares the `asymptotic_inference` capability but not
+# `wald` (a Wald standard error), so supports("wald") is FALSE and supports("asymptotic_inference") TRUE.
 
 newcombe_refusal_fixture = function() {
 	set.seed(20261207L)
@@ -37,7 +39,9 @@ expect_newcombe_wald_refused = function(expr, verb) {
 
 test_that("the class declares no Wald SE and the native test as its default procedure", {
 	sup = EDI:::EDI_UNIFIED_CLASS_SUPPORT[["InferenceIncidNewcombeRiskDiff"]]
-	expect_true(isTRUE(sup$wald_unavailable))
+	expect_false("wald" %in% sup$capabilities)
+	expect_true("asymptotic_inference" %in% sup$capabilities)
+	expect_null(sup$wald_unavailable)
 	expect_true(isTRUE(sup$asymp_native_test))
 	expect_identical(sup$default_procedure, "asymp:native")
 	expect_identical(sup$default_se_procedure, "jackknife")
@@ -59,6 +63,14 @@ test_that("edi_wald() with the class SE is refused for compute_ci(), compute_pva
 	# compute_se() names the jackknife SE as the alternative
 	err = expect_newcombe_wald_refused(inf$compute_se(procedure = edi_wald()), "se")
 	expect_match(conditionMessage(err), "compute_se(procedure = edi_jackknife())", fixed = TRUE)
+})
+
+test_that("supports(): asymptotic inference and the jackknife, no Wald SE (DECISION-v1.1.0-TODO-299am)", {
+	inf = newcombe_refusal_fixture()
+	expect_identical(inf$supports(c("wald", "asymptotic_inference", "jackknife")),
+		c(wald = FALSE, asymptotic_inference = TRUE, jackknife = TRUE))
+	expect_false("wald" %in% EDI:::get_effective_capabilities("InferenceIncidNewcombeRiskDiff"))
+	expect_true("asymptotic_inference" %in% EDI:::get_effective_capabilities("InferenceIncidNewcombeRiskDiff"))
 })
 
 test_that("get_supported_values() agrees with the refusal: the jackknife SE only", {
@@ -102,7 +114,8 @@ test_that("InferenceIncidKKNewcombeRiskDiff, which has a Wald SE, keeps edi_wald
 	skip_on_cran()
 	inf = unified_api_fixture_object("InferenceIncidKKNewcombeRiskDiff", "incidence")
 	skip_if(is.null(inf), "no KK Newcombe fixture")
-	expect_false(isTRUE(EDI:::EDI_UNIFIED_CLASS_SUPPORT[["InferenceIncidKKNewcombeRiskDiff"]]$wald_unavailable))
+	expect_true(all(c("wald", "asymptotic_inference") %in% EDI:::EDI_UNIFIED_CLASS_SUPPORT[["InferenceIncidKKNewcombeRiskDiff"]]$capabilities))
+	expect_true(all(inf$supports(c("wald", "asymptotic_inference"))))
 	se = inf$compute_se(procedure = edi_wald())
 	expect_true(is.finite(as.numeric(se)) && as.numeric(se) > 0)
 	expect_true(all(is.finite(as.numeric(inf$compute_ci(procedure = edi_wald())))))

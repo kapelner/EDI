@@ -33,11 +33,12 @@ test_that("seeded smoothed bootstrap-randomization p-value and lazily drawn assi
 			inf$set_seed(3L)
 			set.seed(1000L + cores)
 			invisible(runif(7L * cores))
-			p = edi_test_removed_method(inf, "compute_rand_bootstrap_two_sided_pval")(B = 199L, show_progress = FALSE, type = "smoothed")
+			# the callr child has no test helpers; call the private implementation directly (v1.1.0-TODO-299 Phase 4)
 			priv = inf$.__enclos_env__$private
+			p = priv$compute_rand_bootstrap_two_sided_pval_private(B = 199L, show_progress = FALSE, type = "smoothed")
 			set.seed(11L)
 			draws = priv$generate_rand_bootstrap_draws(120L, materialize_w = FALSE)
-			t0 = edi_test_removed_method(inf, "approximate_rand_bootstrap_distribution_beta_hat_T")(B = 120L, show_progress = FALSE, rand_bootstrap_draws = draws)
+			t0 = priv$approximate_rand_bootstrap_distribution_beta_hat_T_private(B = 120L, show_progress = FALSE, rand_bootstrap_draws = draws)
 			list(inf_cores = as.integer(inf$num_cores), p = p, t0 = as.numeric(t0))
 		}
 		run = function(cores) callr::r(

@@ -87,7 +87,10 @@ test_that("sequential restrictions survive aliases, lazy loading, and clones", {
 		expect_false(unname(copy$supports("randomization_bootstrap")))
 		expect_false(unname(copy$supports("randomization_bootstrap_ci")))
 		expect_sequential_design_restriction(resampled_draws(copy$compute_pval(procedure = edi_rand_bootstrap())))
-		expect_sequential_design_restriction(copy$compute_ci(procedure = edi_rand_bootstrap()))
+		# v1.1.0-TODO-299 Phase 4 review fix (2), 2026-12-07: incidence drops randomization_bootstrap_ci altogether, so
+		# this incidence class's rand-bootstrap CI is refused for its response type before the design restriction.
+		err = expect_error(copy$compute_ci(procedure = edi_rand_bootstrap()), class = "edi_unsupported_procedure_error")
+		expect_identical(err$reason, "randomization_bootstrap_ci_incidence_not_supported")
 		expect_sequential_design_restriction(resampled_draws(copy$compute_se(procedure = edi_bootstrap())))
 		expect_true(bindingIsLocked("compute_bootstrap_confidence_interval_private", copy$.__enclos_env__$private))  # private since v1.1.0-TODO-299 Phase 4
 	}

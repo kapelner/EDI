@@ -53,8 +53,14 @@
 #' \code{delta != 0} and transformed responses are refused.
 #' Here \eqn{r_i = y_i - \hat\mu_i} from the all-subject Poisson working model
 #' fit on the intercept and covariates (the pairs enter only the cluster-robust
-#' standard error). Refused on replay designs that form new pairs per redraw
-#' (KK21 / KK21stepwise with \code{condition_on_ws_for_rand_tests = FALSE}).
+#' standard error). On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
 #' @export
 InferenceIncidKKModifiedPoisson = R6::R6Class("InferenceIncidKKModifiedPoisson",
 	lock_objects = FALSE,
@@ -452,8 +458,14 @@ InferenceIncidKKModifiedPoisson = R6::R6Class("InferenceIncidKKModifiedPoisson",
 #' refit statistic is \code{NA}. Units the null fit separates (fitted mean
 #' numerically equal to \eqn{y}) score 0; if every unit is separated the
 #' p-value is 1.
-#' Refused on replay designs that form new pairs per redraw (KK21 /
-#' KK21stepwise with \code{condition_on_ws_for_rand_tests = FALSE}).
+#' On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
 #' @export
 InferenceIncidKKGCompRiskDiff = define_inference_class(
 	classname = "InferenceIncidKKGCompRiskDiff",
@@ -662,8 +674,14 @@ NULL
 #' refit statistic is \code{NA}. Units the null fit separates (fitted mean
 #' numerically equal to \eqn{y}) score 0; if every unit is separated the
 #' p-value is 1.
-#' Refused on replay designs that form new pairs per redraw (KK21 /
-#' KK21stepwise with \code{condition_on_ws_for_rand_tests = FALSE}).
+#' On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
 #' @export
 InferenceIncidKKGCompRiskRatio = define_inference_class(
 	classname = "InferenceIncidKKGCompRiskRatio",

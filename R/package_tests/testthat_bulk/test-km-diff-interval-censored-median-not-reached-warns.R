@@ -55,8 +55,12 @@ test_that("interval-censored KMDiff warns from the Turnbull NPMLE when a median 
 	expect_match(msg, "lowest survival 0.6", fixed = TRUE)
 	expect_no_match(msg, "control (w = 0)", fixed = TRUE)
 	expect_match(msg, "InferenceSurvivalRestrictedMeanDiff", fixed = TRUE)
-	# once per fit: later methods on the same object do not repeat it
-	expect_no_warning(inf$compute_pval(procedure = edi_asymp(test = "native")), class = "edi_km_median_not_reached_warning")
+	# DECISION-v1.1.0-TODO-299x: on left- / interval-censored data the native asymptotic test is refused (1.0.x's
+	# compute_asymp_two_sided_pval() silently returned the bootstrap p-value here), so the 1.0.x "later methods do
+	# not repeat the warning" check through it has no verb; a repeated public call that returns the cached NA now
+	# warns again anyway (DECISION-v1.0.7-TODO-234 (a)).
+	expect_error(inf$compute_pval(procedure = edi_asymp(test = "native")), "no left- or interval-censored rows",
+		class = "edi_unsupported_procedure")
 })
 
 test_that("interval-censored KMDiff not-reached warning is silent inside bootstrap replicates", {

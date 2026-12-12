@@ -20,7 +20,7 @@ test_that("explicit specs reproduce the old methods (Wald, likelihood tests, jac
 	ols = function() unified_api_fixture_object("InferenceContinOLS")$duplicate()
 	o = ols(); o$set_seed(5L); set.seed(5L)
 	old = edi_test_removed_method(o, "compute_rand_confidence_interval")(r = 99, show_progress = FALSE)
-	expect_equal(as.numeric(ols()$compute_ci(procedure = edi_randomization(r = 99, seed = 5L))), as.numeric(old))
+	expect_equal(as.numeric(ols()$compute_ci(procedure = edi_randomization(r = 99, seed = 5L, statistic = "estimate"))), as.numeric(old))
 	# a refusal of the old method is a refusal of the verb (randomization CI on incidence)
 	expect_error(fresh()$compute_ci(procedure = edi_randomization(r = 99, seed = 5L)))
 	# a non-default information preference runs the asymptotic method under that preference

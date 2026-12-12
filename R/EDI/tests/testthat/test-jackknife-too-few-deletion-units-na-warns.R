@@ -141,8 +141,8 @@ test_that("at or above the threshold every jackknife output is identical to the 
 })
 
 # Owner decision 2026-11-18 (follow-up to v1.0.6-TODO-89): BCa is gated too. Its acceleration
-# is a skewness estimated from the G jackknife replicates (identically 0 at G = 2) and the
-# bootstrap resamples only those G units, so below EDI_JACKKNIFE_MIN_DELETION_UNITS the BCa CI
+# is a skewness estimated from the G jackknife replicates (identically 0 at G = 2).
+# Below EDI_JACKKNIFE_MIN_DELETION_UNITS the BCa CI
 # and p-value (plain and Bayesian) are NA with exactly one edi_procedure_na_warning.
 bca_outputs = function(des, bayes = FALSE, seed = 11L, block_unit = FALSE){
 	run_one = function(f){
@@ -194,14 +194,29 @@ for (G in 2:4) local({
 				expect_s3_class(w, "edi_procedure_na_warning")
 				expect_identical(w$reason, reason, info = info)
 				expect_match(conditionMessage(w), paste0("only ", G, " deletion units"), info = info)
+				expect_match(conditionMessage(w), 'type = "percentile"', fixed = TRUE, info = info)
 				# A bootstrap-procedure failure: the model-based Wald state stays valid.
 				expect_false(out[[what]]$inf$is_nonestimable("any"), info = info)
 			}
 		}
 		# The plain-bootstrap message names the jackknife unit.
 		expect_match(conditionMessage(bca_outputs(des, block_unit = TRUE)$ci$warnings[[1L]]), "unit = \"block\"", fixed = TRUE)
-		# On the blocking design itself plain BCa now has n = 40 deletion units and is not gated.
-		expect_true(all(is.finite(bca_outputs(des)$ci$val)))
+		plain = bca_outputs(des)
+		if (G == 2L) {
+			for (entry in plain) {
+				expect_true(all(is.na(entry$val)))
+				expect_length(entry$warnings, 1L)
+				expect_s3_class(entry$warnings[[1L]], "edi_procedure_na_warning")
+				expect_identical(entry$warnings[[1L]]$reason, "bootstrap_bca_two_block_acceleration_unvalidated")
+				expect_match(conditionMessage(entry$warnings[[1L]]), 'type = "percentile"', fixed = TRUE)
+			}
+			inf = plain$ci$inf
+			percentile = edi_bootstrap(B = 201, type = "percentile")
+			expect_true(all(is.finite(edi_result_strip(inf$compute_ci(procedure = percentile)))))
+			expect_true(is.finite(edi_result_strip(inf$compute_pval(procedure = percentile))))
+		} else {
+			expect_true(all(is.finite(plain$ci$val)))
+		}
 	})
 })
 
@@ -217,7 +232,7 @@ test_that("BCa at or above the threshold is identical to the pre-guard rule (pla
 		}
 	}
 	# Under the pre-guard rule 2 blocks gave a finite BCa interval (acceleration exactly 0).
-	old2 = with_jk_min_units(2L, bca_outputs(fx_jk_few_units_blocking(2L)))
+	old2 = with_jk_min_units(2L, bca_outputs(fx_jk_few_units_blocking(2L), block_unit = TRUE))
 	expect_true(all(is.finite(old2$ci$val)))
 	expect_length(old2$ci$warnings, 0L)
 })

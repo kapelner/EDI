@@ -47,7 +47,9 @@ test_that("log-rank under interval censoring: estimate, Wald CI and p-value matc
 	expect_equal(pv, as.numeric(ref$p.value), tolerance = 1e-6)
 	lrpv <- suppressWarnings(edi_result_strip(f$inf$compute_pval(procedure = edi_asymp(test = "log_rank"))))
 	expect_equal(lrpv, as.numeric(ref$p.value), tolerance = 1e-6)
-	expect_error(f$inf$compute_pval(delta = 0.3, procedure = edi_asymp(test = "log_rank")), "not yet implemented")
+	# v1.1.0-TODO-299: the registry refuses it (EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED), classed and worded "at a nonzero delta".
+	expect_error(f$inf$compute_pval(delta = 0.3, procedure = edi_asymp(test = "log_rank")), "at a nonzero delta",
+		class = "edi_unsupported_procedure")
 })
 
 test_that("Gehan-Wilcox under interval censoring: estimate, Wald CI and p-value match interval::ictest(scores = 'wmw'), and differ from log-rank on the same data", {

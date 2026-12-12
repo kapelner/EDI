@@ -11,7 +11,7 @@ library(EDI)
 # cores incidence_null_unit_scores_cpp(), kk_clogit_null_unit_scores_cpp() and (linear probability model)
 # ols_null_unit_scores_cpp(). Checked here: the scores against test-only R formulas and glm() null fits, numeric
 # derivatives in beta_T, sum_i w_i r_i against the kernels' total treatment score on the design that carries w,
-# w-invariance, KK orientation invariance, the replay-design refusal, p-values against a hand computation on supplied
+# w-invariance, KK orientation invariance, the KK21 / KK21stepwise replay rules (DECISION-v1.0.7-TODO-229), p-values against a hand computation on supplied
 # permutations (verb and old method), the delta / transform refusals, the Zhang exact test unchanged, separated data
 # (finite score p-value where the refit statistic is NA), a null fit separated by a covariate, low prevalence, null
 # size by simulation and agreement with the refit statistic's p-value.
@@ -76,7 +76,7 @@ with_w <- function(X0, w) cbind(X0[, 1L, drop = FALSE], treatment = w, X0[, -1L,
 ins0 <- function(b) c(b[1L], 0, b[-1L])  # coefficients on with_w(): beta_T = 0 after the intercept
 pv_score <- function(inf, r = 199L, ...) edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = r, statistic = "score", ...),
 	control = edi_control(show_progress = FALSE)))
-pv_refit <- function(inf, r = 199L) edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = r),
+pv_refit <- function(inf, r = 199L) edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = r, statistic = "estimate"),
 	control = edi_control(show_progress = FALSE)))
 
 glm_classes <- c(logit = "InferenceIncidLogRegr", probit = "InferenceIncidProbitRegr", log = "InferenceIncidLogBinomial",
@@ -225,8 +225,9 @@ test_that("KK conditional logit: sum(w r) is the combined kernel's treatment sco
 	expect_equal(scores_of(b), r, tolerance = 1e-9)
 })
 
-test_that("replay designs refuse the score statistic for the KK incidence classes (DECISION-v1.1.0-TODO-300e)", {
-	for (ctor in list(DesignSeqOneByOneKK21, DesignSeqOneByOneKK21stepwise)) {
+test_that("KK21 replay runs the score statistic at delta = 0; KK21stepwise replay refuses (DECISION-v1.0.7-TODO-229)", {
+	skip_without_score_exports()
+	build <- function(ctor) {
 		set.seed(3); n <- 40L
 		des <- ctor$new(response_type = "incidence", n = n, verbose = FALSE, condition_on_ws_for_rand_tests = FALSE)
 		X <- data.frame(x = rnorm(n)); y <- rbinom(n, 1, stats::plogis(0.8 * X$x))
@@ -234,15 +235,10 @@ test_that("replay designs refuse the score statistic for the KK incidence classe
 			des$add_one_subject_to_experiment_and_assign(X[t, , drop = FALSE])
 			EDI:::add_bounded_response_to_design(des, t, list(y = y[t], y_L = NA, y_R = NA))
 		}
-		for (cl in c("InferenceIncidKKCondLogitOneLik", "InferenceIncidKKGCompRiskDiff")) {
-			inf <- get(cl)$new(des, verbose = FALSE)
-			cnd <- NULL
-			pv <- withCallingHandlers(pv_score(inf, r = 31L),
-				edi_unsupported_procedure = function(cond) { cnd <<- cond; invokeRestart("muffleWarning") })
-			expect_true(is.na(pv), info = cl)
-			expect_identical(cnd$reason, "rand_score_requires_fixed_pairs", info = cl)
-		}
+		des
 	}
+	expect_score_kk21_replay_pval_rules(build, c("InferenceIncidKKCondLogitOneLik", "InferenceIncidKKGCompRiskDiff", "InferenceIncidLogRegr"),
+		pval = function(inf, r) pv_score(inf, r = r))
 })
 
 test_that("the p-value equals a hand computation on supplied permutations, through the verb and the old method", {

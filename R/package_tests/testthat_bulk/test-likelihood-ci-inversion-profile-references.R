@@ -95,7 +95,7 @@ test_that("an unavailable test at the estimate caches a nonestimable SE and retu
 	unlockBinding("get_memoized_likelihood_test_pval", f$priv)
 	f$priv$get_memoized_likelihood_test_pval <- function(...) NA_real_
 	ci <- f$priv$invert_test_pval_confidence_interval(0.05, "score")
-	expect_equal(ci, c(NA_real_, NA_real_))
+	expect_equal(ci, EDI:::edi_na_ci(0.05))  # named NA pair (DECISION-v1.1.0-TODO-292)
 	# 2026-10-22 (TODO-116 lik-test stage): the failed score test keeps the Wald state; the reason
 	# is recorded under procedure_failure_reason$score.
 	expect_false(f$inf$is_nonestimable())
@@ -105,6 +105,6 @@ test_that("an unavailable test at the estimate caches a nonestimable SE and retu
 	g <- logit_ci_fixture()
 	unlockBinding("compute_estimate", g$inf)
 	g$inf$compute_estimate <- function(estimate_only = FALSE) NA_real_
-	expect_equal(g$priv$invert_test_pval_confidence_interval(0.05, "lik_ratio"), c(NA_real_, NA_real_))
+	expect_equal(g$priv$invert_test_pval_confidence_interval(0.05, "lik_ratio"), EDI:::edi_na_ci(0.05))
 	expect_false(g$inf$is_nonestimable("se"))
 })

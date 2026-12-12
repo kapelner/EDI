@@ -33,7 +33,8 @@ test_that("testing-type aliases normalize to canonical names and unknown names a
 		expect_equal(nt(a), "lik_ratio_bartlett_exact", info = a)
 	}
 	expect_equal(nt(c("score", "wald")), "score")                       # only the first element is used
-	expect_error(nt("bogus"), "testing_type must be one of")
+	# v1.0.7-TODO-138: the error names only the types this object accepts.
+	expect_error(nt("bogus"), "testing_type = \"bogus\" is not recognized. Supported values are: wald, score", fixed = TRUE)
 })
 
 test_that("information-preference aliases normalize and unknown names are rejected", {

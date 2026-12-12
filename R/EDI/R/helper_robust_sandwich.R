@@ -639,7 +639,19 @@ edi_ordinal_cumulative_data_separated = function(X, y) {
 	upper = which(level < K)
 	lower = which(level > 1L)
 	cut = c(level[upper], level[lower] - 1L)
-	stack = cbind(diag(K - 1L)[cut, , drop = FALSE], as.matrix(X)[c(upper, lower), , drop = FALSE])
+	# Center and scale the covariate columns first. Every stacked row has exactly one cutpoint indicator, so the
+	# constant is in their span: centering leaves the column space, and so the verdict, unchanged, as does a
+	# positive rescaling of a column. Without it the row normalization in edi_binary_data_separated() let a
+	# covariate with a large mean (x + 100) swamp the indicators and report separation on data that are not
+	# separated (the ordinal classes' uncentred-covariate fixture, v1.0.6-TODO-107 follow-up).
+	X = as.matrix(X)
+	if (ncol(X)) {
+		X = sweep(X, 2L, colMeans(X))
+		sds = sqrt(colSums(X^2) / max(1L, nrow(X) - 1L))
+		ok = is.finite(sds) & sds > 0
+		if (any(ok)) X[, ok] = sweep(X[, ok, drop = FALSE], 2L, sds[ok], "/")
+	}
+	stack = cbind(diag(K - 1L)[cut, , drop = FALSE], X[c(upper, lower), , drop = FALSE])
 	edi_binary_data_separated(stack, c(rep(1L, length(upper)), rep(0L, length(lower))))
 }
 

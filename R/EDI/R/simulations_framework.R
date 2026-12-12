@@ -454,7 +454,7 @@ sim_request_supported = function(req, spec, inf_obj, response_type) {
 	has = function(cap) isTRUE(tryCatch(inf_obj$supports(cap)[[cap]], error = function(e) FALSE))
 	cap = tryCatch(edi_unified_family_capability(spec$family, req$quantity, edi_unified_spec_mode(spec), spec), error = function(e) NA_character_)
 	ok = !is.na(cap) && has(cap)
-	if (!ok && identical(cap, "wald")) ok = methods::is(inf_obj, "InferenceAsymp")
+	if (!ok && cap %in% c("wald", "asymptotic_inference")) ok = methods::is(inf_obj, "InferenceAsymp")
 	if (!ok && identical(cap, "exact_test")) ok = methods::is(inf_obj, "InferenceExact")
 	if (ok && identical(spec$family, "randomization") && identical(req$quantity, "ci")) {
 		ok = has("randomization_test") && response_type %in% c("continuous", "proportion", "count")
@@ -2995,7 +2995,7 @@ SimulationFramework = R6::R6Class("SimulationFramework",
       private$.supports_inference_capability(inf_obj, "exact_test", "InferenceExact")
     },
     .supports_asymp_inference = function(inf_obj) {
-      private$.supports_inference_capability(inf_obj, "wald", "InferenceAsymp")
+      private$.supports_inference_capability(inf_obj, "asymptotic_inference", "InferenceAsymp")
     },
     .supports_nonparam_bootstrap_inference = function(inf_obj) {
       private$.supports_inference_capability(inf_obj, "nonparametric_bootstrap")

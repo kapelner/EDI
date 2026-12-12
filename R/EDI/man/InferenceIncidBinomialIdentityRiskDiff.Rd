@@ -34,7 +34,8 @@ reason \code{"wald_mle_on_parameter_space_boundary"} is recorded, and the
 estimate and its standard error are still reported. In a five-covariate
 null study the adjusted Wald test rejected 13.7\% of boundary fits at n = 50
 (7.2\% at n = 200). Every \code{edi_wald(se = )} type is \code{NA} there too.
-The treatment-only model is exempt: its boundary is an arm whose responses
+The treatment-only model is exempt, for the class's own Wald and every
+\code{edi_wald(se = )} type alike: its boundary is an arm whose responses
 are all 0 or all 1. The Wald standard error is the
 inverse of the expected (Fisher) information \eqn{X^\top W X},
 \eqn{W = \mathrm{diag}\{1 / (\hat\mu_i (1 - \hat\mu_i))\}}, of the

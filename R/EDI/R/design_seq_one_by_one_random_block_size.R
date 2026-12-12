@@ -49,7 +49,7 @@
 #' of blocks in stratum \eqn{h}. Before EDI 1.0.6 a replicate deleted a
 #' whole stratum (2-4 replicates on typical data, so the jackknife was \code{NA}), and a
 #' design object saved before 1.0.6, which has no block record, still does.
-#' When any stratum holds fewer than 10 permuted-block units, the automatic unit is one subject
+#' When any stratum holds fewer than 5 permuted-block units, the automatic unit is one subject
 #' within its stratum instead (\code{unit = "observation_within_block"}, the same stratified
 #' jackknife with subjects as units): with few blocks in a stratum the permuted-block
 #' jackknife-Wald test was too liberal. An explicit

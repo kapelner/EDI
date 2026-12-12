@@ -315,6 +315,9 @@ EDI_INFERENCE_SUITE_SENTINEL_SPECS = local({
 	)
 })
 
+# The "wald" sentinel is the class's asymptotic default (edi_asymp(test = "native") where the class has its own
+# test, else edi_wald()), so it is gated on `asymptotic_inference`, not on `wald` (a Wald standard error),
+# DECISION-v1.1.0-TODO-299am.
 # `harness_operation`: the procedure label the comprehensive-test harness and
 # `EDI_COMPREHENSIVE_SLOW_PATHS$exact_operations` use for this sentinel's
 # CI / p-value side (`<verb>[:<family>[:<arg>=<value>,...]]`, v1.1.0-TODO-299;
@@ -324,7 +327,7 @@ EDI_INFERENCE_SUITE_SENTINEL_SPECS = local({
 #' @keywords internal
 #' @noRd
 EDI_INFERENCE_SUITE_CI_METHOD_PRIORITY = run_all_inference_derive_method_priority(list(
-	list(capability = "wald", harness_operation = "compute_ci:asymp_default", label = "wald"),
+	list(capability = "asymptotic_inference", harness_operation = "compute_ci:asymp_default", label = "wald"),
 	list(capability = "exact_test", harness_operation = "compute_ci:exact", label = "exact"),
 	list(capability = "randomization_ci", harness_operation = "compute_ci:randomization", label = "rand"),
 	list(capability = "randomization_bootstrap_ci", harness_operation = "compute_ci:rand_bootstrap", label = "rand_bootstrap"),
@@ -352,7 +355,7 @@ EDI_INFERENCE_SUITE_CI_METHOD_PRIORITY = run_all_inference_derive_method_priorit
 #' @keywords internal
 #' @noRd
 EDI_INFERENCE_SUITE_PVAL_METHOD_PRIORITY = run_all_inference_derive_method_priority(list(
-	list(capability = "wald", harness_operation = "compute_pval:asymp_default", label = "wald"),
+	list(capability = "asymptotic_inference", harness_operation = "compute_pval:asymp_default", label = "wald"),
 	list(capability = "exact_test", harness_operation = "compute_pval:exact", label = "exact"),
 	list(capability = "randomization_test", harness_operation = "compute_pval:randomization", label = "rand"),
 	list(capability = "randomization_bootstrap", harness_operation = "compute_pval:rand_bootstrap", label = "rand_bootstrap"),
@@ -2061,7 +2064,7 @@ run_all_inference_task_rows = function(base, quantities, status = NA_character_,
 		upper = rep(NA_real_, n), status = rep(status, n), reason = rep(reason, n), message = rep(message, n),
 		warnings = rep(NA_character_, n), secs = rep(NA_real_, n), result = vector("list", n),
 		regime = rep(NA_character_, n), n_eff = rep(NA_character_, n),
-		measured_n = rep(NA_real_, n), measured_size = rep(NA_real_, n), measured_size_lower = rep(NA_real_, n),
+		measured_n = rep(NA_real_, n), measured_formula = rep(NA_character_, n), measured_size = rep(NA_real_, n), measured_size_lower = rep(NA_real_, n),
 		measured_size_upper = rep(NA_real_, n), measured_coverage = rep(NA_real_, n),
 		measured_coverage_lower = rep(NA_real_, n), measured_coverage_upper = rep(NA_real_, n),
 		measured_campaign = rep(NA_character_, n), weight = rep(NA_real_, n)
@@ -2078,7 +2081,7 @@ run_all_inference_bind_rows = function(chunks) {
 		if (identical(col, "result")) return(unlist(lapply(chunks, `[[`, "result"), recursive = FALSE) %||% list())
 		v = unlist(lapply(chunks, function(ch) ch[[col]]), use.names = FALSE)
 		if (is.null(v)) v = if (col %in% c("tau", "delta", "alpha", "value", "lower", "upper", "secs", "weight",
-			setdiff(EDI_INFERENCE_SUITE_MEASURED_COLUMNS, "measured_campaign"))) numeric() else character()
+			setdiff(EDI_INFERENCE_SUITE_MEASURED_COLUMNS, c("measured_formula", "measured_campaign")))) numeric() else character()
 		v
 	})
 	n = length(cols$quantity)
@@ -4751,7 +4754,7 @@ run_all_inference_long_task_ids = function(long) {
 run_all_inference_wide = function(long) {
 	cols = EDI_INFERENCE_SUITE_WIDE_COLUMNS
 	num_cols = c("tau", "estimate", "se", "pval", "ci_lower", "ci_upper", "secs", "weight",
-		setdiff(EDI_INFERENCE_SUITE_MEASURED_COLUMNS, "measured_campaign"))
+		setdiff(EDI_INFERENCE_SUITE_MEASURED_COLUMNS, c("measured_formula", "measured_campaign")))
 	ci_attr = attr(long, "compute_conf_intervals", exact = TRUE)
 	n = if (is.data.frame(long)) nrow(long) else 0L
 	if (!n) {
@@ -4764,7 +4767,7 @@ run_all_inference_wide = function(long) {
 	idx = split(seq_len(n), factor(gid, levels = unique(gid)))
 	pick = function(rows, quantity, col, na) {
 		j = rows[long$quantity[rows] == quantity]
-		if (length(j)) long[[col]][[j[[1L]]]] else na
+		if (length(j) && !is.null(long[[col]])) long[[col]][[j[[1L]]]] else na
 	}
 	one_wide = function(rows) {
 		first = rows[[1L]]
@@ -4796,6 +4799,7 @@ run_all_inference_wide = function(long) {
 			secs = if (all(is.na(long$secs[rows]))) NA_real_ else sum(long$secs[rows], na.rm = TRUE),
 			regime = pick(rows, "estimate", "regime", NA_character_), n_eff = pick(rows, "estimate", "n_eff", NA_character_),
 			measured_n = as.numeric(pick(rows, "estimate", "measured_n", NA_real_)),
+			measured_formula = pick(rows, "estimate", "measured_formula", NA_character_),
 			measured_size = as.numeric(pick(rows, "estimate", "measured_size", NA_real_)),
 			measured_size_lower = as.numeric(pick(rows, "estimate", "measured_size_lower", NA_real_)),
 			measured_size_upper = as.numeric(pick(rows, "estimate", "measured_size_upper", NA_real_)),
@@ -5657,8 +5661,12 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 		#'   \code{"n_pairs = 25"}), the measured null calibration of the same
 		#'   procedure from the calibration campaign shipped with EDI
 		#'   (\code{measured_n}, the campaign sample size used, the largest not above
-		#'   the number of subjects; \code{measured_size}, the null rejection rate
-		#'   at level 0.05, and \code{measured_coverage}, the coverage of the 95\%
+		#'   the number of subjects with a recorded response, or the smallest
+		#'   available campaign \code{n} when there are fewer; \code{measured_formula},
+		#'   the campaign category \code{~1} for unadjusted or \code{~.} for adjusted,
+		#'   including covariate subsets. These summaries describe the campaign cell.
+		#'   \code{measured_size} is the null rejection rate
+		#'   at level 0.05, and \code{measured_coverage} is the coverage of the 95\%
 		#'   interval, each with exact 95\% bounds \code{_lower} / \code{_upper};
 		#'   \code{measured_campaign}, the campaign id and EDI commit; Monte Carlo
 		#'   estimates for the same design, response type, class and covariate

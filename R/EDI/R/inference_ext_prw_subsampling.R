@@ -251,8 +251,9 @@ InferenceExtPRWSubsampling = list(
 		,
 		subsampling_cache_key = function(B, b, subsampling_type = NULL, scaling = "sqrt_n", center = "full_estimate"){
 			# v1.0.7-TODO-242: re-imputed subsamples are cached apart from the default ones.
-			paste(as.integer(B), as.integer(b), subsampling_type %||% "NULL", private$resampling_scaling_key(scaling), center,
-				if (edi_bootstrap_reimputes(private)) "reimpute" else NULL, sep = "|")
+			# Collapsed from a vector: paste(..., NULL, sep = "|") turned the absent "reimpute" part into a trailing "|".
+			paste(c(as.integer(B), as.integer(b), subsampling_type %||% "NULL", private$resampling_scaling_key(scaling), center,
+				if (edi_bootstrap_reimputes(private)) "reimpute"), collapse = "|")
 		},
 		subsampling_centered_pivot = function(B, b, unit_info, show_progress = TRUE, subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = ratio_resampling_min_fraction_usable){
 			private$check_bootstrap_replicate_deadline("subsampling centered pivot")

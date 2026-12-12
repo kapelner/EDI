@@ -55,7 +55,7 @@ test_that("randomization CI is refused where the shift scale differs from the es
 	)
 	for (cs in cases) {
 		inf = make_scale_mismatch_inference(cs[[1]], cs[[2]], cs[[3]])
-		expect_rand_ci_refused(inf$compute_ci(procedure = edi_randomization(r = 51), control = rand_ctl), info = paste(cs[[1]], cs[[2]]))
+		expect_rand_ci_refused(inf$compute_ci(procedure = edi_randomization(r = 51, statistic = "estimate"), control = rand_ctl), info = paste(cs[[1]], cs[[2]]))
 		# the randomization p-value stays available
 		expect_true(is.finite(inf$compute_pval(procedure = edi_randomization(r = 51), control = rand_ctl)), info = cs[[1]])
 	}

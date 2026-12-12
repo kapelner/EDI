@@ -1,3 +1,5 @@
+# The R helper cluster_robust_cr2_variance() was ported to C++ as cluster_robust_cr2_variance_cpp() (same
+# arguments and NULL-when-not-estimable contract; hc_sandwich_standard_errors_all_classes.md TODO-13, fc14c6d9).
 # Numerical-robustness review audit, 2026-11-17: cluster_robust_cr2_variance() returns NULL whenever
 # the CR2 variance is below the absolute floor .Machine$double.eps, so a continuous response measured
 # in small units (e.g. y * 1e-8) is declared not estimable. The CR2 variance is well defined and
@@ -17,10 +19,10 @@ test_that("CR2 cluster-robust variance is scale-equivariant for responses in sma
 		X = cbind(1, w, x)
 		y = 1 + 0.5 * w + 0.3 * x + rnorm(6)[cluster] + rnorm(n)
 		coef_hat = as.numeric(qr.coef(qr(X), y))
-		cr = EDI:::cluster_robust_cr2_variance(X, y, coef_hat, cluster, 2L)
+		cr = EDI:::cluster_robust_cr2_variance_cpp(X, y, coef_hat, cluster, 2L)
 		expect_false(is.null(cr))
 		s = 1e-8
-		cr_small = EDI:::cluster_robust_cr2_variance(X, y * s, coef_hat * s, cluster, 2L)
+		cr_small = EDI:::cluster_robust_cr2_variance_cpp(X, y * s, coef_hat * s, cluster, 2L)
 		expect_false(is.null(cr_small))
 		if (!is.null(cr_small)) {
 			expect_equal(cr_small$ssq, cr$ssq * s^2, tolerance = 1e-6)

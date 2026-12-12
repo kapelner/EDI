@@ -427,7 +427,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 			"estimate_type_jackknife_bc",
 			"compute_jackknife_std_error_private",
 			"compute_jackknife_wald_confidence_interval_private",
-			"cached_mod", "cached_vc_params", "supports_likelihood_tests", "supports_lik_ratio_param_bootstrap",
+			"cached_mod", "cached_vc_params", "supports_likelihood_tests", "supports_fisher_information", "supports_lik_ratio_param_bootstrap",
 			"simulate_under_lik_null", "get_likelihood_test_spec",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -696,6 +696,12 @@ InferenceCountHurdleNegBin = define_inference_class(
 		supports_likelihood_tests = function(){
 			TRUE
 		},
+		# DECISION-v1.1.0-TODO-311a: the score test's "auto" information is the expected information
+		# of the truncated NB count part (get_likelihood_test_spec()$fisher_information); Wald SEs stay
+		# on the observed information.
+		supports_fisher_information = function(){
+			TRUE
+		},
 		supports_lik_ratio_param_bootstrap_confidence_interval = function(){
 			TRUE
 		},
@@ -805,8 +811,13 @@ InferenceCountHurdleNegBin = define_inference_class(
 				observed_information = function(fit){
 					boundary_information(fit, fit$observed_information %||% -get_hurdle_negbin_count_hessian_cpp(X_fit, y, as.numeric(fit$params %||% c(as.numeric(fit$b), log(as.numeric(fit$theta_hat))))))
 				},
+				# DECISION-v1.1.0-TODO-311a: the expected information of the zero-truncated NB count
+				# part at the fit's parameters (the C++ fit's `expected_information`), which the score
+				# test and score CI use by default ("auto" -> "fisher", supports_fisher_information()).
+				# Wald SEs stay on the observed information. NULL when the kernel predates the field.
 				fisher_information = function(fit){
-					boundary_information(fit, fit$fisher_information %||% fit$information %||% fit$observed_information %||% -get_hurdle_negbin_count_hessian_cpp(X_fit, y, as.numeric(fit$params %||% c(as.numeric(fit$b), log(as.numeric(fit$theta_hat))))))
+					info = fit[["expected_information"]]
+					if (is.null(info)) NULL else boundary_information(fit, info)
 				},
 				information = function(fit){
 					boundary_information(fit, fit$information %||% fit$fisher_information %||% fit$observed_information %||% -get_hurdle_negbin_count_hessian_cpp(X_fit, y, as.numeric(fit$params %||% c(as.numeric(fit$b), log(as.numeric(fit$theta_hat))))))

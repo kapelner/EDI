@@ -16,7 +16,7 @@ library(EDI)
 # kk_lmm_null_unit_scores_cpp, kk_glmm_null_unit_scores_cpp, kk_clayton_null_unit_scores_cpp). Checked here: null fits
 # against geepack (fixed working correlation), lme4, ordinal::clmm and test-only R likelihoods; per-unit scores against
 # numeric derivatives of the null marginal log-likelihoods / the R estimating function; sum_i w_i r_i against the
-# kernels' total treatment score at the null; w-invariance (flips within pairs, a redrawn reservoir); replay refusal;
+# kernels' total treatment score at the null; w-invariance (flips within pairs, a redrawn reservoir); KK21 / KK21stepwise replay rules (DECISION-v1.0.7-TODO-229);
 # hand p-values on supplied draws; delta / transform refusals; all-pairs and pairs-plus-reservoir layouts; a random-
 # intercept variance at the boundary; null size by simulation; agreement and timing against the refit statistic.
 
@@ -388,22 +388,19 @@ test_that("the scores do not depend on w: flips within pairs and a redrawn reser
 	}
 })
 
-test_that("replay designs refuse the score statistic (DECISION-v1.1.0-TODO-300e)", {
-	for (ctor in list(DesignSeqOneByOneKK21, DesignSeqOneByOneKK21stepwise)) {
-		for (cl in c("InferenceCountPoissonKKGEE", "InferenceCountKKGLMM", "InferenceContinKKGLMM")) {
+test_that("KK21 replay runs the score statistic at delta = 0 and refuses delta != 0; KK21stepwise replay refuses (DECISION-v1.0.7-TODO-229)", {
+	skip_without_score_exports()
+	for (cl in c("InferenceCountPoissonKKGEE", "InferenceCountKKGLMM", "InferenceContinKKGLMM")) {
+		rt <- classes[[cl]]
+		build <- function(ctor) {
 			set.seed(3); n <- 40L
-			rt <- classes[[cl]]
 			des <- ctor$new(response_type = rt, n = n, verbose = FALSE, condition_on_ws_for_rand_tests = FALSE)
 			X <- data.frame(x = stats::rnorm(n))
 			for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
 			des$add_all_subject_responses(if (rt == "count") stats::rpois(n, 2) else stats::rnorm(n))
-			inf <- new_inf(cl, des)
-			cnd <- NULL
-			pv <- withCallingHandlers(verb_score(inf, r = 31L),
-				edi_unsupported_procedure = function(cond) { cnd <<- cond; invokeRestart("muffleWarning") })
-			expect_true(is.na(pv), info = cl)
-			expect_identical(cnd$reason, "rand_score_requires_fixed_pairs", info = cl)
+			des
 		}
+		expect_score_kk21_replay_pval_rules(build, cl, new_inf = new_inf, pval = function(inf, r) verb_score(inf, r = r))
 	}
 })
 
@@ -524,7 +521,7 @@ test_that("the score p-value agrees with the refit statistic's p-value on the sa
 			t0 <- proc.time()[["elapsed"]]
 			ps <- verb_score(a, r = 199L)
 			t1 <- proc.time()[["elapsed"]]
-			pr <- suppressWarnings(edi_result_strip(b$compute_pval(procedure = edi_randomization(r = 199L),
+			pr <- suppressWarnings(edi_result_strip(b$compute_pval(procedure = edi_randomization(r = 199L, statistic = "estimate"),
 				control = edi_control(show_progress = FALSE))))
 			t2 <- proc.time()[["elapsed"]]
 			c(ps, pr, t1 - t0, t2 - t1)

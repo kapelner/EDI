@@ -52,7 +52,20 @@ KK_CLMM_N_GH = 60L
 #' a different statistic, so its p-values and power differ (simulated, KK14,
 #' \eqn{n = 50}, a 50\%-power effect: rejection rate 0.43 against 0.37 for the
 #' default). It tests only \eqn{\delta = 0}. These classes do not offer a
-#' randomization confidence interval.
+#' randomization confidence interval. On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
+#'
+#' In Bayesian-bootstrap CLMM refits, the two observations in a matched pair
+#' share a draw weight. The current weighted backend applies that weight to
+#' each observation likelihood inside the random-effect integral. The
+#' resulting objective can give different estimates from weighting the
+#' pair's integrated log-likelihood.
 #'
 #' The \pkg{ordinal} package's \code{clmm()} (used by the weighted
 #' Bayesian-bootstrap refits and by \code{use_rcpp = FALSE}) fits the log-log
@@ -612,7 +625,8 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		#   v1.1.0-TODO-300). Here its scores are the CLMM's: the posterior mean, over the unit's pair
 		#   random intercept, of \eqn{\partial \log p(y_i \mid \eta_i) / \partial \eta_i} at the fit with
 		#   the treatment coefficient fixed at 0. Its refusal and failure reasons are
-		#   \code{kk_clmm_score_rand_requires_fixed_pairs} and \code{kk_clmm_score_null_fit_unavailable}.
+		#   \code{kk_clmm_score_rand_requires_fixed_pairs} (KK21stepwise replay designs and supplied pairings) and
+		#   \code{kk_clmm_score_null_fit_unavailable}; on a KK21 replay design it runs with the observed pairs.
 		#   The randomization confidence interval does not use it (and is not offered by these classes).
 		# @param args_for_type Must be \code{NULL}.
 		# @param zero_one_logit_clamp Passed to the default statistic; unused with

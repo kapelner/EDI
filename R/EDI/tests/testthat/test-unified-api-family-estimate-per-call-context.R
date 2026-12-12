@@ -175,7 +175,7 @@ test_that("with estimate_type = \"raw\" the verbs give the old methods' bootstra
 	old2 <- pc_new(InferenceContinOLS, des)
 	set.seed(98); old2$set_seed(98)
 	o_p <- edi_test_removed_method(old2, "compute_rand_two_sided_pval")(r = 49, show_progress = FALSE)
-	n_p <- new$compute_pval(estimate_type = "raw", procedure = edi_randomization(r = 49, seed = 98))
+	n_p <- new$compute_pval(estimate_type = "raw", procedure = edi_randomization(r = 49, seed = 98, statistic = "estimate"))
 	expect_equal(as.numeric(n_p), o_p)
 })
 
@@ -193,8 +193,8 @@ test_that("a per-call mocked type flows into the bootstrap and randomization wor
 	expect_equal(resampled_draws(ci_mock), resampled_draws(ci_raw) + 0.25, tolerance = 1e-8)
 	expect_equal(as.numeric(inf$compute_estimate(estimate_type = "mock_shift")), inf$compute_estimate() + 0.25)
 	# Randomization: the observed statistic and the draws are typed; a shift leaves the p-value.
-	p_raw <- inf$compute_pval(procedure = edi_randomization(r = 49, seed = 5))
-	expect_gt(pc_counted(p_mock <- inf$compute_pval(procedure = edi_randomization(r = 49, seed = 5),
+	p_raw <- inf$compute_pval(procedure = edi_randomization(r = 49, seed = 5, statistic = "estimate"))
+	expect_gt(pc_counted(p_mock <- inf$compute_pval(procedure = edi_randomization(r = 49, seed = 5, statistic = "estimate"),
 		estimate_type = "mock_shift")), 0L)
 	expect_equal(as.numeric(p_mock), as.numeric(p_raw))
 	# Back to raw: the raw results, not the typed ones, and nothing typed was computed for them.

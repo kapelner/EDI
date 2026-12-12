@@ -878,6 +878,16 @@ SurvivalGLMMWeibullFrailtyNormalOneLikLeafSource = list(
 #' approximation. The excess shrinks as n grows and is close to nominal by n =
 #' 200. With samples this small, use a larger sample or a randomization or
 #' bootstrap test.
+#'
+#' \strong{Score test on the observed information.} The score test uses the
+#' observed information, and in small samples it rejects a true null more often
+#' than the likelihood-ratio test: in a null study at n = 50 with about 20\%
+#' censoring (300 draws), 8.3\% against 5.3\% at a nominal 5\% level. Prefer the
+#' likelihood-ratio test (\code{edi_asymp(test = "lik_ratio")}) or its
+#' approximate Bartlett correction
+#' (\code{edi_asymp(test = "lik_ratio_bartlett_approx")}). A score test on the
+#' expected information is planned (v1.4.0-TODO-23;
+#' DECISION-v1.1.0-TODO-311c).
 #' @examples
 #' \donttest{
 #' des = DesignSeqOneByOneKK14$new(n = 20, response_type = 'survival')
@@ -910,8 +920,14 @@ SurvivalGLMMWeibullFrailtyNormalOneLikLeafSource = list(
 #' available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
 #' Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
 #' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
-#' approximate for KK21stepwise exactly as the default statistic is); refused on
-#' replay designs that form new pairs per redraw.
+#' approximate for KK21stepwise exactly as the default statistic is). On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
 #'
 #' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
 #' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every

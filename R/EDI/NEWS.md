@@ -8,6 +8,11 @@
 
 ## Breaking changes
 
+- Design response entry rejects exact survival event times of zero for both
+  single-subject and bulk entry. When an event is known to have occurred by
+  the first assessment, enter it as left-censored with lower bound zero and
+  the first assessment time as the upper bound.
+
 * **The per-procedure methods are removed; the four verbs replace them**
   (v1.1.0-TODO-299, no deprecation period: DECISION-v1.1.0-TODO-299b). Every
   inference class now offers `compute_estimate()`, `compute_se()`,
@@ -402,6 +407,92 @@
 
 ## Changes that alter results
 
+* **The score statistic is now the default randomization statistic**
+  (v1.1.0-TODO-300, DECISION-v1.1.0-TODO-300w). `compute_pval()` and
+  `compute_ci()` with `edi_randomization()` (`statistic = "auto"`) use the
+  score for the treatment effect at the null fit wherever the class offers it:
+  the model is fit once under the null and each redraw is one inner product
+  instead of a refit. Both statistics give exact tests under the sharp null;
+  the p-values and intervals change, and they are much faster (e.g. about
+  600-3,000x for the KK CLMM classes). The refit statistic is still used where
+  the score is not offered for the call: `type = "Zhang"`, a non-raw
+  `estimate_type`, a nonzero `delta` or the interval for classes whose score
+  has no shifted null (Cox), the hurdle classes' interval, marginal estimands
+  at a nonzero `delta`, a one-sided stereotype-logit p-value, replay designs
+  other than KK21 at `delta = 0`, and supplied draws with their own pairings.
+  `edi_randomization(statistic = "estimate")` gives the previous default. The
+  result's procedure names the statistic used.
+
+* `InferenceCountKKCondPoissonOneLik` rebuilds treated-minus-control
+  covariates for each estimate-based randomization draw. Its joint fit
+  retries failed warm starts cold and requires convergence before accepting
+  the treatment estimate (v1.0.7-TODO-258).
+
+* `InferencePropBetaRegr` and `InferencePropZeroOneInflatedBetaRegr`: the
+  asymptotic score test (`edi_asymp(test = "score")`) and the score CI now use
+  the expected (Fisher) information at the null fit (Ferrari and Cribari-Neto
+  2004) by default. Before, they used the observed information, which inflated
+  the statistic and over-rejected: on an n = 48 example the score statistic
+  falls from 69.97 to 18.39 (likelihood ratio 23.45), and on 2,000 null draws
+  (n = 48, beta responses, two covariates) the rejection rate at 0.05 falls
+  from 0.083 to 0.062 (likelihood ratio 0.068; zero/one-inflated beta with 8%
+  exact 0s and 1s: 0.083 to 0.060, 1,000 draws). The C++
+  fits return the expected information as a new `expected_information` field;
+  `fisher_information`, `vcov`, the Wald standard error and the Wald and
+  likelihood-ratio tests are unchanged (still observed information).
+  `information = "fisher"` is now accepted for both classes and is what
+  `"auto"` resolves to; `information = "observed"` gives the old score test
+  (DECISION-v1.1.0-TODO-306; v1.1.0-TODO-306).
+
+* `InferenceCountHurdleNegBin`: the asymptotic score test and score CI now use
+  the expected information of the zero-truncated negative-binomial count part
+  at the null fit (the observed information averaged over y, computed in C++)
+  by default. Before, they used the observed information and over-rejected: on
+  300 null draws (n = 50, NB(size 2) counts) the rejection rate at 0.05 falls
+  from 0.135 to 0.054 (likelihood ratio 0.071, Wald 0.083). The C++ fits return
+  it as a new `expected_information` field, and their `fisher_information`
+  field, which held the observed matrix, now holds it too; `observed_information`,
+  the Wald standard error and the Wald and likelihood-ratio tests are unchanged.
+  `information = "fisher"` is now accepted and is what `"auto"` resolves to;
+  `information = "observed"` gives the old score test
+  (DECISION-v1.1.0-TODO-311a; v1.1.0-TODO-311).
+
+* `InferenceIncidLogBinomial` and `InferenceIncidBinomialIdentityRiskDiff`: the
+  asymptotic score test and score CI now use the expected (Fisher) information
+  X'WX, W = (dmu/deta)^2 / (mu (1 - mu)) (mu / (1 - mu) for the log link,
+  1 / (mu (1 - mu)) for the identity link), at an interior null fit by default.
+  At a null fit on the boundary of the parameter space (a fitted probability at
+  0 or 1 that binds) the Kuhn-Tucker information is kept, as before. On 300 null
+  draws (n = 50) the rejection rate at 0.05 falls from 0.084 to 0.040 for the log
+  link (likelihood ratio 0.043) and from 0.060 to 0.044 for the identity link
+  (likelihood ratio 0.054). The Wald standard error and the Wald and
+  likelihood-ratio tests are unchanged. `information = "fisher"` is now accepted
+  and is what `"auto"` resolves to; `information = "observed"` gives the old
+  score test (DECISION-v1.1.0-TODO-311b; v1.1.0-TODO-311).
+
+* `InferenceIncidProbitRegr`: the observed information is now the observed
+  information of the probit log-likelihood (minus its Hessian, which depends on
+  y); before, it was the expected information. The Wald standard error (always
+  on the observed information) and `edi_asymp(test = "score", information =
+  "observed")` move slightly (on an n = 48 example the observed-information score
+  statistic is 0.4133, the expected-information one 0.4165). The default score
+  test, on the expected information, does not change
+  (DECISION-v1.1.0-TODO-311d; v1.1.0-TODO-311).
+
+* Documentation: `InferenceSurvivalWeibullRegr`,
+  `InferenceSurvivalGLMMWeibullFrailtyNormalOneLik` and
+  `InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik` now say that their score
+  test, on the observed information, over-rejects in small samples (300 null
+  draws, n = 50, about 20% censoring: 0.127, 0.083 and 0.087 at 0.05, against
+  0.080, 0.053 and 0.073 for the likelihood-ratio test) and recommend the
+  likelihood-ratio test or `lik_ratio_bartlett_approx`. No result changes; an
+  expected-information score test is planned (v1.4.0-TODO-23;
+  DECISION-v1.1.0-TODO-311c).
+
+* Explicit BCa inference on two-block fixed blocking designs returns an
+  unavailable result with a classed warning. Request the percentile bootstrap
+  separately where supported.
+
 * `edi_wald()` with the class's own standard error (`se = "auto"` or
   `"class_default"`) on `InferenceIncidNewcombeRiskDiff` is now refused by
   `compute_ci()`, `compute_pval()` and `compute_se()` with an
@@ -415,6 +506,26 @@
   the jackknife-Wald (`edi_wald(se = edi_jackknife())`) is unchanged. The 1.0.x
   `compute_wald_*()` stopped with an unclassed "must implement
   get_standard_error()" error (DECISION-v1.1.0-TODO-299al; v1.1.0-TODO-299).
+
+* New inference capability `asymptotic_inference`: the class offers
+  asymptotic inference through `edi_asymp()` (its own asymptotic test,
+  `test = "native"`, or the log-rank test). `edi_asymp(test = "native")` and
+  `edi_asymp(test = "log_rank")` now check it, and `inf$supports()`,
+  `inf$capabilities()` and `run_all_inference()`'s asymptotic default use it.
+  Before, the `wald` capability meant both "the class has a Wald standard
+  error" and "asymptotic inference is offered"; now `wald` means only the
+  first. Every class that had `wald` also has `asymptotic_inference`, except
+  `InferenceIncidNewcombeRiskDiff`. Newcombe's interval has no standard
+  error, so for that class `supports("wald")` is now `FALSE` and
+  `supports("asymptotic_inference")` is `TRUE`. Its default procedure is
+  still its own Newcombe interval (`edi_asymp(test = "native")`).
+  `edi_wald(se = edi_jackknife())` still works, and `edi_wald()` with the
+  class's own SE is still refused (reason `wald_no_standard_error_use_native`).
+  A class without asymptotic inference now refuses `edi_asymp(test = "native")`
+  with registry reason `asymptotic_inference_not_supported` (was
+  `wald_not_supported`). The internal class-support field `wald_unavailable`
+  is removed: a class with `asymptotic_inference` and without `wald` has no
+  Wald SE (DECISION-v1.1.0-TODO-299am; v1.1.0-TODO-299).
 
 * Randomization and bootstrap-randomization tests on an ordinal response now
   refuse a nonzero `delta`, and their intervals are refused, with an
@@ -495,16 +606,17 @@
   are still reported. The treatment-only model is unchanged: its boundary is an
   arm whose responses are all 0 or all 1 (DECISION-v1.0.7-TODO-7b, v1.0.7-TODO-7).
 
-* `InferenceIncidLogBinomial`'s likelihood-ratio confidence interval is now `NA`
-  when its test inversion fails on a boundary-MLE fit (a fitted probability
+* `InferenceIncidLogBinomial`'s likelihood confidence intervals (score,
+  gradient, likelihood-ratio and Bartlett-corrected likelihood-ratio) are now
+  `NA` when their test inversion fails on a boundary-MLE fit (a fitted probability
   within 1e-6 of 1). It used to return the Wald interval with a fallback warning,
   although the class's Wald interval is itself `NA` there. The reason
-  `lik_ratio_ci_inversion_failed_at_boundary_mle` is recorded and a warning
+  `<test>_ci_inversion_failed_at_boundary_mle` (e.g. `lik_ratio_ci_inversion_failed_at_boundary_mle`) is recorded and a warning
   (class `edi_lik_ci_wald_fallback_withheld`) points to the parametric-bootstrap
   interval, `compute_ci(procedure = edi_param_bootstrap())`. The root search
   still starts from the Wald bounds, and interior fits keep the Wald fallback.
   In a null study the fallback was returned in 64 of 321 boundary fits at n = 50
-  (DECISION-v1.0.7-TODO-7a, v1.0.7-TODO-7).
+  (DECISION-v1.0.7-TODO-7a and DECISION-v1.1.0-TODO-294s, v1.0.7-TODO-7).
 
 * Under the unified verbs, `seed = "auto"` (the default of every resampling
   spec: `edi_bootstrap()`, `edi_subsampling()`, `edi_randomization()`,
@@ -1173,12 +1285,13 @@
   * `DesignSeqOneByOneSPBR` and `DesignSeqOneByOneRandomBlockSize` delete one
     permuted block at a time (blocks are recorded at assignment; a trailing
     partial block is merged into the previous one). When any stratum holds
-    fewer than 10 permuted blocks, the automatic unit is instead one subject
-    within its stratum (`"observation_within_block"`): with 2-9 blocks in the
-    smallest stratum the permuted-block jackknife-Wald test was too liberal
-    (`InferenceCountPoisson`, prob_T 0.2, n = 200, `~ 1`: size about 0.06 on
-    both designs at a nominal 0.05, against 0.050-0.055 deleting single
-    subjects). `unit = "permuted_block"` still deletes permuted blocks.
+    fewer than five permuted blocks, the automatic unit is one subject
+    within its stratum (`"observation_within_block"`). This brought size to
+    0.051 at nominal 0.05 for treatment-only Poisson jackknife-Wald on
+    RandomBlockSize at prob_T 0.2 and n = 200. The corresponding SPBR cell
+    retains permuted-block deletion and has a documented v1.0.7 calibration
+    exception (measured rejection rate about 0.062).
+    `unit = "permuted_block"` still deletes permuted blocks.
   * `DesignFixedBlocking` deletes one subject at a time within its stratum.
   * `ObservationalDesignBlocks` with fewer than 5 blocks jackknifes one subject
     at a time within blocks (treated as strata) instead of leaving out whole
@@ -2714,6 +2827,9 @@
   medians; use the bootstrap) (v1.0.6-TODO-66, v1.0.6-TODO-96).
 
 ## Documentation
+
+* Documented small-sample ZIP and ZINB inference at zero-inflation and
+  dispersion boundaries.
 
 * Corrected docs from the 2026-11-21 docs-scenario audit: `?InferenceSuite` no longer points to unexported
   internals and says `methods = NULL` means every sentinel it lists; `?Design` and the reproducibility vignette

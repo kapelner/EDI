@@ -374,7 +374,13 @@ EDI_INFERENCE_EXCLUDED_CAPABILITIES = local({
 		# likelihood with a sandwich SE); the verbs offer them no score, likelihood-ratio or gradient test
 		# (declared testing types: Wald only), so they do not advertise likelihood_tests.
 		InferenceIncidModifiedPoisson = "likelihood_tests",
-		InferencePropFractionalLogit = "likelihood_tests"
+		InferencePropFractionalLogit = "likelihood_tests",
+		# DECISION-v1.1.0-TODO-299am (owner 2026-12-11): its interval is Newcombe's hybrid score interval, not
+		# estimate +/- q * SE, so it has no Wald standard error (`wald`); it keeps `asymptotic_inference` (its own
+		# interval, edi_asymp(test = "native"), from the Wald component) and the jackknife-Wald (`jackknife`).
+		# No EDI_INFERENCE_UNSUPPORTED_PROCEDURE_REASONS entry: edi_wald() with the class SE is refused by the wald
+		# family's pre_validate (reason wald_no_standard_error_use_native) before the capability gate.
+		InferenceIncidNewcombeRiskDiff = "wald"
 	)
 	for (class_name in EDI_ORDINAL_MODEL_COEFFICIENT_INFERENCE_CLASSES) {
 		exclusions[[class_name]] = unique(c(
@@ -453,7 +459,8 @@ EDI_UNSUPPORTED_PROCEDURE_ALTERNATIVES = c(
 	bayesian_bootstrap = "Use the nonparametric bootstrap (compute_ci(procedure = edi_bootstrap())) instead.",
 	bca_bootstrap = "Use type = \"percentile\", \"basic\" or \"studentized\" instead.",
 	exact_test = "Use an exact-inference class (e.g. InferenceIncidExactZhang) or asymptotic inference instead.",
-	wald = "Use the class's resampling methods instead."
+	wald = "Use the class's resampling methods instead.",
+	asymptotic_inference = "Use the class's resampling methods instead."
 )
 
 EDI_UNSUPPORTED_PROCEDURE_LABELS = c(
@@ -461,7 +468,8 @@ EDI_UNSUPPORTED_PROCEDURE_LABELS = c(
 	randomization_ci = "the randomization confidence interval", randomization_bootstrap = "the randomization bootstrap",
 	randomization_bootstrap_ci = "the randomization-bootstrap confidence interval",
 	bayesian_bootstrap = "the Bayesian bootstrap", bca_bootstrap = "the BCa bootstrap",
-	exact_test = "exact inference", wald = "asymptotic (Wald) inference", log_rank = "the log-rank test"
+	exact_test = "exact inference", wald = "asymptotic (Wald) inference", log_rank = "the log-rank test",
+	asymptotic_inference = "asymptotic inference"
 )
 
 # v1.1.0 (owner ruling 2026-12-03): the one place that says which procedures cannot test a nonzero null `delta`.
@@ -476,10 +484,11 @@ EDI_UNSUPPORTED_PROCEDURE_LABELS = c(
 # DECISION-v1.1.0-TODO-299ac (2): InferencePropGCompMeanDiff offers Wald inference with its own HC0
 # delta-method sandwich (compute_asymp_confidence_interval() / compute_asymp_two_sided_pval(), the same
 # values as its compute_wald_*()); it does not take the Wald component, whose private get_standard_error
-# would clash in R6 with the class's public get_standard_error().
+# would clash in R6 with the class's public get_standard_error(). DECISION-v1.1.0-TODO-299am: it has a Wald SE
+# (`wald`) and its asymptotic inference is that Wald test (`asymptotic_inference`).
 EDI_INFERENCE_CLASS_CAPABILITIES = list(
 	InferenceOrdinalJonckheereTerpstraTest = "exact_test",
-	InferencePropGCompMeanDiff = "wald"
+	InferencePropGCompMeanDiff = c("wald", "asymptotic_inference")
 )
 
 EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED = list(
@@ -718,7 +727,7 @@ EDI_SIMPLE_ESTIMATOR_TARGETS = list(
 		intentional_capabilities = c(
 			"randomization_test", "randomization_ci", "nonparametric_bootstrap",
 			"randomization_bootstrap", "randomization_bootstrap_ci",
-			"bayesian_bootstrap", "jackknife", "wald"
+			"bayesian_bootstrap", "jackknife", "wald", "asymptotic_inference"
 		),
 		notes = "Closed-form mean-difference estimator keeps randomization, randomization-CI, nonparametric bootstrap, randomization-bootstrap (p-value and CI), Bayesian-bootstrap, jackknife, and Wald APIs; likelihood-test and parametric-likelihood-bootstrap APIs are legacy surface."
 	),
@@ -732,7 +741,7 @@ EDI_SIMPLE_ESTIMATOR_TARGETS = list(
 		intentional_capabilities = c(
 			"randomization_test", "randomization_ci", "nonparametric_bootstrap",
 			"randomization_bootstrap", "randomization_bootstrap_ci",
-			"bayesian_bootstrap", "jackknife", "wald"
+			"bayesian_bootstrap", "jackknife", "wald", "asymptotic_inference"
 		),
 		notes = "Pooled-variance mean-difference estimator keeps the same no-likelihood resampling/Wald APIs as the base simple mean-difference estimator; likelihood-test and parametric-likelihood-bootstrap APIs are legacy surface."
 	),
@@ -747,7 +756,7 @@ EDI_SIMPLE_ESTIMATOR_TARGETS = list(
 		intentional_capabilities = c(
 			"randomization_test", "randomization_ci", "nonparametric_bootstrap",
 			"randomization_bootstrap", "randomization_bootstrap_ci",
-			"bayesian_bootstrap", "jackknife", "wald",
+			"bayesian_bootstrap", "jackknife", "wald", "asymptotic_inference",
 			"kk_passthrough", "kk_compound"
 		),
 		notes = "KK IVWC mean-difference estimator keeps no-likelihood resampling/Wald APIs plus KK pass-through and compound behavior; likelihood-test APIs are legacy surface."
@@ -760,7 +769,7 @@ EDI_SIMPLE_ESTIMATOR_TARGETS = list(
 		),
 		intentional_capabilities = c(
 			"randomization_test", "randomization_ci", "nonparametric_bootstrap",
-			"randomization_bootstrap", "randomization_bootstrap_ci", "jackknife", "wald"
+			"randomization_bootstrap", "randomization_bootstrap_ci", "jackknife", "wald", "asymptotic_inference"
 		),
 		notes = "Simple Wilcoxon/Hodges-Lehmann estimator keeps randomization, randomization-CI, nonparametric bootstrap, randomization-bootstrap (p-value and CI), jackknife stubs, and Wald/asymptotic rank APIs; Bayesian-bootstrap, likelihood-test, and parametric-likelihood-bootstrap APIs are legacy surface."
 	),
@@ -774,7 +783,7 @@ EDI_SIMPLE_ESTIMATOR_TARGETS = list(
 		intentional_capabilities = c(
 			"randomization_test", "randomization_ci", "nonparametric_bootstrap",
 			"randomization_bootstrap", "randomization_bootstrap_ci",
-			"jackknife", "wald", "kk_passthrough", "kk_compound"
+			"jackknife", "wald", "asymptotic_inference", "kk_passthrough", "kk_compound"
 		),
 		notes = "KK Wilcoxon IVWC estimator keeps rank randomization/resampling APIs (p-value and CI) plus KK pass-through and compound behavior; Bayesian-bootstrap and likelihood-test APIs are legacy surface."
 	)
@@ -4090,7 +4099,7 @@ inference_no_likelihood_group = function(record) {
 	if ("randomization_test" %in% capabilities || "InferenceRand" %in% ancestors) {
 		return("randomization")
 	}
-	if (any(c("jackknife", "wald") %in% capabilities) ||
+	if (any(c("jackknife", "wald", "asymptotic_inference") %in% capabilities) ||
 			any(c("InferenceJackknife", "InferenceAsymp") %in% ancestors)) {
 		return("jackknife_asymptotic")
 	}
@@ -4197,6 +4206,7 @@ build_simple_estimator_behavior_record = function(name) {
 			"bayesian_bootstrap",
 			"jackknife",
 			"wald",
+			"asymptotic_inference",
 			"likelihood_tests",
 			"parametric_likelihood_bootstrap"
 		))

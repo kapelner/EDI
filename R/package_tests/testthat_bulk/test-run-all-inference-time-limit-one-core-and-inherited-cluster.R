@@ -18,10 +18,12 @@ test_that("max_secs_per_class at 1 core returns a timeout row instead of running
 	des$assign_w_to_all_subjects()
 	des$add_all_subject_responses(stats::rnbinom(n, mu = 2, size = 1) * stats::rbinom(n, 1, 0.7))
 	suite <- InferenceSuite$new(des)
+	# the refit statistic (a ZINB refit per draw) is what makes this task slow; the default score statistic
+	# (DECISION-v1.1.0-TODO-300w (c)) finishes inside the limit
 	t0 <- proc.time()[["elapsed"]]
 	invisible(utils::capture.output(res <- suppressWarnings(suppressMessages(suite$run_all_inference(
-		classes = "InferenceCountZeroInflatedNegBin", procedures = "rand", quantities = c("estimate", "se", "pval"), r = 1999,
-		max_secs_per_class = 2, num_cores = 1L, screen = TRUE)))))
+		classes = "InferenceCountZeroInflatedNegBin", procedures = list(rand = edi_randomization(r = 1999L, statistic = "estimate")),
+		quantities = c("estimate", "se", "pval"), max_secs_per_class = 2, num_cores = 1L, screen = TRUE)))))
 	expect_lt(proc.time()[["elapsed"]] - t0, 30)
 	expect_identical(suite$get_results(wide = TRUE)$status, "timeout")
 })

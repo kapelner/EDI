@@ -178,5 +178,7 @@ test_that("StandardModelCache likelihood tests refuse, with a classed error, whe
 	inf = make_likelihood_tests_unsupported_logit_inference(make_public_contract_logit_design(seed = 15L))
 
 	expect_error(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score")), class = "edi_unsupported_procedure_error")
-	expect_identical(inf$.__enclos_env__$private$cached_values$unsupported_procedure_reason, "score_test_not_supported")
+	# v1.1.0-TODO-299: the verb's validator refuses a test value the class does not list before the class's own
+	# refusal runs; its reason is "<family>_<argument>_not_supported" (edi_validate_call()).
+	expect_identical(inf$.__enclos_env__$private$cached_values$unsupported_procedure_reason, "asymp_test_not_supported")
 })

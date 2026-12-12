@@ -107,7 +107,10 @@ test_that("des_obj-aware and live capability lookups agree with the refusal the 
 		expect_identical(unname(inf$supports("randomization_ci")), !p$refused, info = paste("live", p$class, rt))
 		if (p$refused) {
 			# the dropped capability is a real refusal, not a lost working CI
-			out = tryCatch(suppressWarnings(edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 21), control = edi_control(show_progress = FALSE)))),
+			# the refit statistic's interval (randomization_ci); the default is the score interval wherever it runs
+			# (DECISION-v1.1.0-TODO-300w (c)), which randomization_test gates ("class_statistic" is only resolved)
+			stat = if (identical(EDI:::edi_unified_randomization_statistic(inf), "estimate")) "estimate" else "auto"
+			out = tryCatch(suppressWarnings(edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 21, statistic = stat), control = edi_control(show_progress = FALSE)))),
 				error = function(e) "refused")
 			expect_true(identical(out, "refused") || all(is.na(out)), info = paste("refusal", p$class, rt))
 		}

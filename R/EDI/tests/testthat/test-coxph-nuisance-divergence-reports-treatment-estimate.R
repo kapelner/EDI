@@ -80,7 +80,7 @@ test_that("resampling calls warn once per call, not once per draw, and keep the 
 	expect_true(all(is.finite(boot$value)))
 	draws = resampled_draws(boot$value)
 	expect_true(sum(is.finite(draws)) >= 95L)
-	rand = count_nuisance_warnings(inf$compute_pval(procedure = edi_randomization(r = 39, seed = 2L)))
+	rand = count_nuisance_warnings(inf$compute_pval(procedure = edi_randomization(r = 39, seed = 2L, statistic = "estimate")))
 	expect_length(rand$warnings, 1L)
 	expect_true(is.finite(rand$value))
 })

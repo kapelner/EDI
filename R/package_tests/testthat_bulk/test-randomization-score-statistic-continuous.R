@@ -10,8 +10,8 @@ library(EDI)
 # ols_null_unit_scores_cpp(), robust_null_unit_scores_cpp(), quantile_null_rank_scores_cpp() and (KK)
 # kk_stacked_null_design_cpp() / kk_stacked_row_scores_to_units_cpp(). Checked here: the scores against test-only R
 # references and the classes' own stacked fits (sum_i w_i r_i equals the stacked model's treatment score), numeric
-# derivatives, the Lin null without the w x Xc interactions, KK orientation invariance, the replay-design refusal
-# (KK21 and KK21stepwise), p-values against a hand
+# derivatives, the Lin null without the w x Xc interactions, KK orientation invariance, KK21 replay (delta = 0 runs,
+# delta != 0 refused) and the KK21stepwise replay refusal (DECISION-v1.0.7-TODO-229), p-values against a hand
 # computation on supplied permutations (verb and old method), the transform refusal (delta != 0 is the additive shift,
 # plan TODO-13), the KK quantile tau
 # refusal, null size by simulation and agreement with the refit statistic's p-value.
@@ -265,8 +265,9 @@ test_that("KK quantile regression refuses the score statistic with pairs at tau 
 	expect_identical(err$reason, "rand_score_kk_quantile_requires_median")
 })
 
-test_that("replay designs refuse the score statistic for the KK classes, KK21stepwise included (DECISION-v1.1.0-TODO-300e)", {
-	for (ctor in list(DesignSeqOneByOneKK21, DesignSeqOneByOneKK21stepwise)) {
+test_that("KK21 replay runs the score statistic at delta = 0 and refuses delta != 0; KK21stepwise replay refuses (DECISION-v1.0.7-TODO-229)", {
+	skip_without_score_exports()
+	build <- function(ctor) {
 		set.seed(3); n <- 40L
 		des <- ctor$new(response_type = "continuous", n = n, verbose = FALSE, condition_on_ws_for_rand_tests = FALSE)
 		X <- data.frame(x = rnorm(n)); y <- 0.5 * X$x + rnorm(n)
@@ -274,16 +275,9 @@ test_that("replay designs refuse the score statistic for the KK classes, KK21ste
 			des$add_one_subject_to_experiment_and_assign(X[t, , drop = FALSE])
 			EDI:::add_bounded_response_to_design(des, t, list(y = y[t], y_L = NA, y_R = NA))
 		}
-		for (cl in kk_classes) {
-			inf <- get(cl)$new(des, verbose = FALSE)
-			w <- NULL
-			pv <- withCallingHandlers(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 31L, statistic = "score"),
-				control = edi_control(show_progress = FALSE))),
-				edi_unsupported_procedure = function(cond) { w <<- cond; invokeRestart("muffleWarning") })
-			expect_true(is.na(pv), info = cl)
-			expect_identical(w$reason, "rand_score_requires_fixed_pairs", info = cl)
-		}
+		des
 	}
+	expect_score_kk21_replay_pval_rules(build, c(kk_classes, model_classes))
 })
 
 test_that("the p-value equals a hand computation on supplied permutations, through the verb and the old method", {
@@ -301,8 +295,9 @@ test_that("the p-value equals a hand computation on supplied permutations, throu
 		expect_identical(pv, ref, info = cl)
 		if ("type" %in% names(formals(edi_test_removed_method(inf, "compute_rand_two_sided_pval"))))
 			expect_identical(edi_test_removed_method(inf, "compute_rand_two_sided_pval")(r = 199L, type = "score", permutations = list(w_mat = W)), ref, info = cl)
-		# The default statistic is unchanged (opt-in): a different, refit-based value on the same draws.
-		pv_default <- edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 199L, permutations = list(w_mat = W)),
+		# The refit statistic still runs on the same draws (statistic = "estimate"; the default is the score
+		# statistic since DECISION-v1.1.0-TODO-300w (c)).
+		pv_default <- edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 199L, permutations = list(w_mat = W), statistic = "estimate"),
 			control = edi_control(show_progress = FALSE)))
 		expect_true(is.finite(pv_default), info = cl)
 	}
@@ -359,7 +354,7 @@ test_that("the score p-value agrees with the refit statistic's p-value on the sa
 			b <- get(cl)$new(des, verbose = FALSE); b$set_seed(s)
 			c(score = edi_result_strip(a$compute_pval(procedure = edi_randomization(r = 199L, statistic = "score"),
 					control = edi_control(show_progress = FALSE))),
-				refit = edi_result_strip(b$compute_pval(procedure = edi_randomization(r = 199L),
+				refit = edi_result_strip(b$compute_pval(procedure = edi_randomization(r = 199L, statistic = "estimate"),
 					control = edi_control(show_progress = FALSE))))
 		}, numeric(2)))
 		stats::cor(ps[, "score"], ps[, "refit"])

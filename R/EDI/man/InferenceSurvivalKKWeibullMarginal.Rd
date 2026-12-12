@@ -48,10 +48,16 @@ The class's estimate is the pooled Weibull AFT fit over every unit (the
 pairs enter only its standard error), so the null fit and \eqn{r_i} are
 those of
 \code{\link[EDI:InferenceSurvivalWeibullRegr]{InferenceSurvivalWeibullRegr}}.
-Replay designs (KK21 and KK21stepwise with
-\code{condition_on_ws_for_rand_tests = FALSE}) are refused; on
-KK21stepwise with the default \code{condition_on_ws_for_rand_tests = TRUE}
-the test is approximate, as the default statistic is.
+On KK21stepwise with the default
+\code{condition_on_ws_for_rand_tests = TRUE} the test is approximate, as the default
+statistic is. On a KK21
+replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+\code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+matching cutoff's own random draws, never on the assignment, so scores built on
+the observed pairs serve every replayed assignment (the replays' own pairings are
+ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+replay designs are refused (their weights regress on \code{w}, so their pairs
+depend on the assignment).
 
 \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
 one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every

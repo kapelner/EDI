@@ -1,3 +1,5 @@
+# The R helper cluster_robust_cr2_variance() was ported to C++ as cluster_robust_cr2_variance_cpp() (same
+# arguments and NULL-when-not-estimable contract; hc_sandwich_standard_errors_all_classes.md TODO-13, fc14c6d9).
 # v1.0.6-TODO-22: cluster_robust_cr2_variance() used an absolute .Machine$double.eps floor, so a
 # continuous response in small units (y * 1e-8) was "not estimable" and InferenceContinOLS / Lin
 # silently fell back to the independent-subjects SE on a cluster design. The floor is now relative
@@ -16,10 +18,10 @@ cr2_small_scale_data = function(seed = 1L) {
 test_that("CR2 variance and df are scale-equivariant in y down to tiny and up to huge units", {
 	d = cr2_small_scale_data()
 	b = as.numeric(qr.coef(qr(d$X), d$y))
-	ref = EDI:::cluster_robust_cr2_variance(d$X, d$y, b, d$cluster, 2L)
+	ref = EDI:::cluster_robust_cr2_variance_cpp(d$X, d$y, b, d$cluster, 2L)
 	expect_false(is.null(ref))
 	for (s in c(1e-12, 1e-8, 1e-4, 1e8)) {
-		cr = EDI:::cluster_robust_cr2_variance(d$X, d$y * s, b * s, d$cluster, 2L)
+		cr = EDI:::cluster_robust_cr2_variance_cpp(d$X, d$y * s, b * s, d$cluster, 2L)
 		expect_false(is.null(cr))
 		expect_equal(cr$ssq, ref$ssq * s^2, tolerance = 1e-8)
 		expect_equal(cr$df, ref$df, tolerance = 1e-8)
@@ -32,7 +34,7 @@ test_that("CR2 variance for a small-unit response matches clubSandwich CR2", {
 	s = 1e-8
 	ys = d$y * s
 	b = as.numeric(qr.coef(qr(d$X), ys))
-	cr = EDI:::cluster_robust_cr2_variance(d$X, ys, b, d$cluster, 2L)
+	cr = EDI:::cluster_robust_cr2_variance_cpp(d$X, ys, b, d$cluster, 2L)
 	w = d$w; x = d$x
 	fit = stats::lm(ys ~ w + x)
 	V = suppressMessages(clubSandwich::vcovCR(fit, cluster = d$cluster, type = "CR2"))
@@ -46,10 +48,10 @@ test_that("CR2 variance is still NULL for a perfect fit at any scale or offset",
 	for (s in c(1e-8, 1, 1e6)) for (off in c(0, 1e4)) {
 		yp = s * (off + 0.5 * d$w + 0.3 * d$x)
 		b = as.numeric(qr.coef(qr(d$X), yp))
-		expect_null(EDI:::cluster_robust_cr2_variance(d$X, yp, b, d$cluster, 2L))
+		expect_null(EDI:::cluster_robust_cr2_variance_cpp(d$X, yp, b, d$cluster, 2L))
 	}
 	y0 = rep(0, nrow(d$X))
-	expect_null(EDI:::cluster_robust_cr2_variance(d$X, y0, c(0, 0, 0), d$cluster, 2L))
+	expect_null(EDI:::cluster_robust_cr2_variance_cpp(d$X, y0, c(0, 0, 0), d$cluster, 2L))
 })
 
 test_that("OLS on a cluster design keeps the CR2 SE when the response is in small units", {

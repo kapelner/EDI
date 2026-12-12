@@ -79,7 +79,7 @@ test_that("a usable SE leaves the result and its reason untouched", {
 
 test_that("a class with no Wald standard error at all is refused by the validator, not NA (DECISION-v1.1.0-TODO-299al)", {
 	# The NA-with-reason rule is for an SE that is missing on these data; a class that never has one
-	# (declared wald_unavailable, InferenceIncidNewcombeRiskDiff) refuses edi_wald() up front.
+	# (asymptotic_inference without wald, DECISION-v1.1.0-TODO-299am: InferenceIncidNewcombeRiskDiff) refuses edi_wald() up front.
 	# test-newcombe-edi-wald-refused-names-native-test.R has the full contract.
 	des = missing_se_design(seed = 3L, response_type = "incidence")
 	inf = InferenceIncidNewcombeRiskDiff$new(des, verbose = FALSE)

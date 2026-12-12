@@ -14,8 +14,9 @@ make_dep_cens_contract_design <- function() {
 test_that("dependent-censoring bootstrap-CI validation keeps finite intervals", {
 	inf <- InferenceSurvivalDepCensTransformRegr$new(make_dep_cens_contract_design(), verbose = FALSE)
 	priv <- inf$.__enclos_env__$private
-	expect_identical(priv$dep_cens_validate_bootstrap_ci(c(0.1, 1)), c(0.1, 1))
-	expect_identical(priv$dep_cens_validate_bootstrap_ci(c(-1e6, 1e6)), c(-1e6, 1e6))
+	# the validated interval is named by edi_ci_names(alpha), default alpha 0.05 (DECISION-v1.1.0-TODO-292)
+	expect_identical(priv$dep_cens_validate_bootstrap_ci(c(0.1, 1)), stats::setNames(c(0.1, 1), EDI:::edi_ci_names(0.05)))
+	expect_identical(priv$dep_cens_validate_bootstrap_ci(c(-1e6, 1e6)), stats::setNames(c(-1e6, 1e6), EDI:::edi_ci_names(0.05)))
 	expect_true(all(is.na(priv$dep_cens_validate_bootstrap_ci(c(NA, 1)))))
 })
 

@@ -220,8 +220,9 @@ incidence_gcomputation_expected_components = list(
 # component's own comment in contracts_mixins.R. A component missing from
 # this list is expected to declare no capabilities (the pre-2026-08-23
 # baseline every OTHER "none"-likelihood-tier component here still matches).
+# DECISION-v1.1.0-TODO-299am: with a Wald SE, the component also provides asymptotic inference.
 incidence_gcomputation_expected_capabilities = list(
-	IncidenceGComputation = "wald"
+	IncidenceGComputation = c("wald", "asymptotic_inference")
 )
 
 full_likelihood_expected_survival_components = list(

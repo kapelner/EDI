@@ -620,7 +620,7 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 			res$zero_one_b0 = params[p + 1L + seq_len(q)]
 			res$zero_one_b1 = params[p + 1L + q + seq_len(q)]
 			if (!is.null(res$vcov)) res$vcov = M %*% as.matrix(res$vcov) %*% t(M)
-			for (nm in c("observed_information", "fisher_information", "information", "hessian")) {
+			for (nm in c("observed_information", "fisher_information", "information", "hessian", "expected_information")) {
 				if (!is.null(res[[nm]])) res[[nm]] = t(M_inv) %*% as.matrix(res[[nm]]) %*% M_inv
 			}
 			# The likelihood factorizes into the beta part (b, log_phi) and the
@@ -819,6 +819,11 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		supports_likelihood_tests = function(){
 			TRUE
 		},
+		# DECISION-v1.1.0-TODO-306: the score test's "auto" information is the expected (Fisher)
+		# information (get_likelihood_test_spec()$fisher_information); Wald SEs stay observed.
+		supports_fisher_information = function(){
+			TRUE
+		},
 		get_likelihood_test_spec = function(){
 			private$shared(estimate_only = FALSE)
 			ctx = private$cached_values$likelihood_test_context
@@ -860,8 +865,13 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 				observed_information = function(fit){
 					as.matrix(fit$observed_information %||% -get_zero_one_inflated_beta_hessian_cpp(X_fit, X_zero_one, y, as.numeric(fit$params)))
 				},
+				# DECISION-v1.1.0-TODO-306: the expected (Fisher) information of the C++ fit, which the
+				# score test and score CI use by default ("auto" -> "fisher", supports_fisher_information()).
+				# The fit's `fisher_information` field is the observed information (vcov, Wald SE); NULL
+				# when the kernel predates the `expected_information` field.
 				fisher_information = function(fit){
-					as.matrix(fit$fisher_information %||% fit$information %||% fit$observed_information %||% -get_zero_one_inflated_beta_hessian_cpp(X_fit, X_zero_one, y, as.numeric(fit$params)))
+					info = fit[["expected_information"]]
+					if (is.null(info)) NULL else as.matrix(info)
 				},
 				information = function(fit){
 					as.matrix(fit$information %||% fit$fisher_information %||% fit$observed_information %||% -get_zero_one_inflated_beta_hessian_cpp(X_fit, X_zero_one, y, as.numeric(fit$params)))
@@ -925,6 +935,7 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 						# in compute_estimate() below. No change to the conditional
 						# path -- this is an additive field on the cached model_output.
 						vcov = res$vcov,
+						expected_information = res$expected_information,
 						X = X_fit
 					)
 				},

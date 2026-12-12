@@ -112,6 +112,10 @@
 #'     the bootstrapped matching cutoff, so even at \code{delta = 0} most replays form pairs
 #'     different from the observed ones; with the cutoff held fixed they reproduce the observed
 #'     pairs exactly whatever their assignments (v1.0.7-TODO-229).
+#'     So the score randomization statistic (\code{edi_randomization(statistic = "score")})
+#'     scores the observed pairs against the replayed assignments and is exact at
+#'     \code{delta = 0}; its \code{delta != 0} p-value and interval are refused under
+#'     \code{FALSE}.
 #' }
 #' Choosing between them:
 #' \itemize{

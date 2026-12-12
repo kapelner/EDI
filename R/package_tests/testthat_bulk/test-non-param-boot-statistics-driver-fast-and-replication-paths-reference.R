@@ -49,7 +49,7 @@ test_that("fast path with an empty distribution returns empty theta and se", {
 replication_stub <- function(f, rows) {
 	i <- 0L
 	seen <- list()
-	stub_priv(f$p, "bootstrap_sample_indices", function(n) list(i_b = seq_len(n)))
+	stub_priv(f$p, "bootstrap_sample_indices", function(n, bootstrap_type = NULL) list(i_b = seq_len(n)))  # caller passes bootstrap_type (5927ab99)
 	stub_priv(f$p, "bootstrap_replication_stats", function(idx, smooth = FALSE, require_se = FALSE) {
 		i <<- i + 1L
 		seen[[i]] <<- list(smooth = smooth, require_se = require_se)
@@ -91,7 +91,7 @@ test_that("B and require_se are validated; the operation flag is set during the 
 	expect_error(f$p$approximate_bootstrap_statistics_beta_hat_T(B = 0L, show_progress = FALSE))
 	expect_error(f$p$approximate_bootstrap_statistics_beta_hat_T(B = 3L, show_progress = FALSE, require_se = "yes"))
 	flag <- NULL
-	stub_priv(f$p, "bootstrap_sample_indices", function(n) list(i_b = seq_len(n)))
+	stub_priv(f$p, "bootstrap_sample_indices", function(n, bootstrap_type = NULL) list(i_b = seq_len(n)))  # caller passes bootstrap_type (5927ab99)
 	stub_priv(f$p, "bootstrap_replication_stats", function(idx, smooth = FALSE, require_se = FALSE) {
 		flag <<- f$p$active_resampling_operation; c(1, 0.1)
 	})

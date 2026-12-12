@@ -157,7 +157,8 @@ continuous_rand_score_quantile = function(X_null, y, tau) {
 }
 
 # The design's pair ids (1..m for matched units, 0 for the reservoir), from the observed matching structure, which
-# every randomization redraw on a fixed-pair design keeps (replay designs are refused before any draw).
+# every randomization redraw on a fixed-pair design keeps. On KK21 replay the observed pairs serve every replayed
+# assignment (they never depend on w, DECISION-v1.0.7-TODO-229); KK21stepwise replay is refused before any draw.
 kk_rand_score_pair_ids = function(private) {
 	n = private$n
 	m = private$m

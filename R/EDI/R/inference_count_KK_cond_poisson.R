@@ -1793,8 +1793,14 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 #' available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
 #' Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
 #' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
-#' approximate for KK21stepwise exactly as the default statistic is); refused on
-#' replay designs that form new pairs per redraw.
+#' approximate for KK21stepwise exactly as the default statistic is). On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
 #'
 #' \strong{Score CI: refused.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} raises
 #' \code{edi_unsupported_procedure_error} (reason \code{rand_score_ci_hurdle_not_supported}): under the rounded log
@@ -1984,14 +1990,10 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 			.kk_onelik_supported_testing_types(private)
 		},
 		compute_basic_match_data = function(){
-			private$cached_values$KKstats = .compute_kk_basic_match_data_cached(
-				private_env = private,
-				des_priv = private$des_obj_priv_int,
-				X = private$get_X(),
-				n = private$n,
-				y = private$y,
-				w = private$w,
-				m_vec = private$m
+			# The conditional likelihood uses treated-minus-control covariates.
+			# A draw can reverse that orientation even when it preserves pair IDs.
+			private$cached_values$KKstats = .compute_kk_basic_match_data(
+				as.matrix(private$get_X()), private$n, private$y, private$w, private$m
 			)
 		},
 		build_model_matrix = function(){
@@ -2108,7 +2110,9 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 		},
 		try_combined_fit = function(estimate_only, yT_v, n_k_v, X_diff_v, y_r_v, w_r_v, X_r_v){
 			n_params = ncol(X_diff_v) + 2L
-			mod = tryCatch(
+			warm_params = private$get_fit_warm_start_for_length("params", n_params)
+			warm_fisher = private$get_fit_warm_start_fisher(n_params)
+			fit = function(params, fisher) tryCatch(
 				fast_cpoisson_combined_with_var_cpp(
 					yT_v = as.numeric(yT_v),
 					n_k_v = as.numeric(n_k_v),
@@ -2116,16 +2120,26 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 					y_r = as.numeric(y_r_v),
 					w_r = as.numeric(w_r_v),
 					X_r = as.matrix(X_r_v),
-					warm_start_params = private$get_fit_warm_start_for_length("params", n_params),
-					warm_start_fisher_info = private$get_fit_warm_start_fisher(n_params)
+					warm_start_params = params,
+					warm_start_fisher_info = fisher
 				),
-				error = function(e) NULL
+				error = function(e) {
+					if (is_edi_control_condition(e)) stop(e)
+					NULL
+				}
 			)
-			if (is.null(mod) || length(mod$b) < 2L || !is.finite(mod$b[2L])) return(FALSE)
-			if (!estimate_only) {
-				ssq = mod$ssq_b_j
-				if (is.null(ssq) || !is.finite(ssq) || ssq < 0) return(FALSE)
+			usable = function(mod) {
+				isTRUE(mod$converged) && length(mod$b) == n_params && all(is.finite(mod$b)) &&
+					isTRUE(is.finite(mod$neg_loglik)) &&
+					(estimate_only || isTRUE(is.finite(mod$ssq_b_j) && mod$ssq_b_j >= 0))
 			}
+			mod = fit(warm_params, warm_fisher)
+			# A Newton step from the observed fit can diverge under a new assignment.
+			# Retry the same joint likelihood before considering the existing fallbacks.
+			if (!usable(mod) && (!is.null(warm_params) || !is.null(warm_fisher))) {
+				mod = fit(NULL, NULL)
+			}
+			if (!usable(mod)) return(FALSE)
 			private$cached_mod = mod
 			private$set_fit_warm_start(as.numeric(mod$params), "params", fisher = mod$fisher_information)
 			private$cached_values$likelihood_test_context = list(
@@ -2309,7 +2323,8 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 				if (length(valid) > 0L){
 					yT_v = yT[valid]
 					n_k_v = n_k[valid]
-					if (p > 0L) X_diff_v = as.matrix(KKstats$X_matched_diffs_full[valid, , drop = FALSE])
+					X_diff_v = if (p > 0L) as.matrix(KKstats$X_matched_diffs_full[valid, , drop = FALSE]) else
+						matrix(nrow = length(valid), ncol = 0L)
 				}
 			}
 			has_pairs = length(yT_v) > 0L
@@ -2319,7 +2334,7 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 			if (has_reservoir){
 				y_r_v = KKstats$y_reservoir
 				w_r_v = KKstats$w_reservoir
-				if (p > 0L) X_r_v = as.matrix(KKstats$X_reservoir)
+				X_r_v = if (p > 0L) as.matrix(KKstats$X_reservoir) else matrix(nrow = length(w_r_v), ncol = 0L)
 			}
 			if (!has_pairs && !has_reservoir){
 				private$set_failed_combined_cache()
@@ -2641,7 +2656,14 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 #' Poisson residual. Exact on designs whose redraws keep the observed pairs
 #' (KK14, and KK21 / KK21stepwise with \code{condition_on_ws_for_rand_tests =
 #' TRUE}, which is approximate for KK21stepwise exactly as the default statistic
-#' is); refused on replay designs that form new pairs per redraw.
+#' is). On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
 #'
 #' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
 #' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every

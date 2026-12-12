@@ -62,7 +62,7 @@ test_that("non-finite jackknife draws are dropped; fewer than two usable ones ma
 	f <- fx(c(jack, NA, Inf))
 	expect_equal(f$p$ci_bca(boot, 0.05, est), ref_ci(boot, jack, est, 0.05), tolerance = 1e-9)
 	g <- fx(0.5)
-	expect_equal(g$p$ci_bca(boot, 0.05, est), c(NA_real_, NA_real_))
+	expect_equal(g$p$ci_bca(boot, 0.05, est), EDI:::edi_na_ci(0.05))  # named NA pair (DECISION-v1.1.0-TODO-292)
 	# TODO-116: a BCa/jackknife failure is a bootstrap-procedure failure; the Wald state stays valid.
 	expect_false(isTRUE(g$p$cached_values$nonestimable))
 	expect_equal(g$p$cached_values$procedure_failure_reason$bootstrap, "bootstrap_bca_jackknife_unavailable")

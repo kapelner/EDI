@@ -54,18 +54,18 @@ edi_procedure_validity_measured_table = function() {
 # with every campaign n and both formulas. Size is rej / reps with an exact
 # (Clopper-Pearson) 95% interval; coverage likewise (NA where the procedure has
 # no interval in the campaign). `closest_n` marks, per (procedure, formula),
-# the largest campaign n at or below the realised `n_eff` (the smallest
-# campaign n when n_eff is below all of them); it is FALSE everywhere when
-# n_eff is NA. Campaign id and EDI commit are columns so a reader can tell
+# the largest campaign n at or below the realised subject count (the smallest
+# campaign n when the subject count is below all of them); it is FALSE everywhere when
+# the subject count is unknown. Campaign id and EDI commit are columns so a reader can tell
 # whether an estimator changed since.
 #
 #' @keywords internal
 #' @noRd
-edi_procedure_validity_measured = function(design, class, procedure, n_eff = NA_real_) {
+edi_procedure_validity_measured = function(design, class, procedure, n_subjects = NA_real_) {
 	tab = edi_procedure_validity_measured_table()
 	if (is.null(tab) || !length(procedure)) return(NULL)
-	n_eff = rep_len(as.numeric(n_eff), length(procedure))
-	keys = unique(data.frame(design = design, class = class, procedure = procedure, n_eff = n_eff, stringsAsFactors = FALSE))
+	n_subjects = rep_len(as.numeric(n_subjects), length(procedure))
+	keys = unique(data.frame(design = design, class = class, procedure = procedure, n_subjects = n_subjects, stringsAsFactors = FALSE))
 	cp = function(x, m, lower) ifelse(m > 0, if (lower) ifelse(x == 0, 0, stats::qbeta(0.025, x, m - x + 1)) else
 		ifelse(x == m, 1, stats::qbeta(0.975, x + 1, m - x)), NA_real_)
 	out = lapply(seq_len(nrow(keys)), function(i) {
@@ -74,10 +74,10 @@ edi_procedure_validity_measured = function(design, class, procedure, n_eff = NA_
 		if (!nrow(rows)) return(NULL)
 		rows = rows[order(rows$response_type, rows$formula, rows$n), , drop = FALSE]
 		rows$closest_n = FALSE
-		if (is.finite(k$n_eff)) {
+		if (is.finite(k$n_subjects)) {
 			for (g in split(seq_len(nrow(rows)), paste(rows$response_type, rows$formula))) {
 				ns = rows$n[g]
-				target = if (any(ns <= k$n_eff)) max(ns[ns <= k$n_eff]) else min(ns)
+				target = if (any(ns <= k$n_subjects)) max(ns[ns <= k$n_subjects]) else min(ns)
 				rows$closest_n[g] = ns == target
 			}
 		}
@@ -108,7 +108,7 @@ edi_procedure_validity_measured = function(design, class, procedure, n_eff = NA_
 #' @keywords internal
 #' @noRd
 EDI_INFERENCE_SUITE_MEASURED_COLUMNS = c(
-	"measured_n", "measured_size", "measured_size_lower", "measured_size_upper",
+	"measured_n", "measured_formula", "measured_size", "measured_size_lower", "measured_size_upper",
 	"measured_coverage", "measured_coverage_lower", "measured_coverage_upper", "measured_campaign"
 )
 
@@ -123,6 +123,15 @@ edi_procedure_validity_campaign_formula = function(cov_model) {
 	cm = gsub("\\s+", "", as.character(cov_model))
 	rhs = sub("^[^~]*~", "", cm)
 	ifelse(is.na(cm) | !nzchar(cm) | !grepl("~", cm, fixed = TRUE) | rhs %in% c("", "1", "+1"), "~1", "~.")
+}
+
+# Effective time includes recorded censoring bounds. For other response types
+# the response vector is sufficient. Keep this count separate from n_eff.
+edi_procedure_validity_subject_count = function(des_obj) {
+	if (is.null(des_obj)) return(NA_real_)
+	y = if (identical(des_obj$get_response_type(), "survival")) des_obj$get_effective_time() else des_obj$get_y()
+	if (is.null(y)) return(as.numeric(des_obj$get_n()))
+	as.numeric(sum(!is.na(y)))
 }
 
 # Measured columns for run_all_inference() tasks on one design (v1.0.7-TODO-16
@@ -140,7 +149,7 @@ edi_procedure_validity_campaign_formula = function(cov_model) {
 edi_inference_validity_measured_columns = function(des_obj, class, procedure, cov_model = NA_character_) {
 	n = if (length(class) == 0L || length(procedure) == 0L) 0L else max(length(class), length(procedure))
 	num = rep(NA_real_, n)
-	out = data.frame(measured_n = num, measured_size = num, measured_size_lower = num, measured_size_upper = num,
+	out = data.frame(measured_n = num, measured_formula = rep(NA_character_, n), measured_size = num, measured_size_lower = num, measured_size_upper = num,
 		measured_coverage = num, measured_coverage_lower = num, measured_coverage_upper = num,
 		measured_campaign = rep(NA_character_, n), stringsAsFactors = FALSE)
 	if (!n) return(out)
@@ -153,7 +162,7 @@ edi_inference_validity_measured_columns = function(des_obj, class, procedure, co
 	safe = function(expr) tryCatch(expr, error = function(e) NA)
 	design = safe(edi_inference_validity_design_label(des_obj))
 	rt = safe(des_obj$get_response_type())
-	n_subj = safe(unname(edi_inference_validity_counts(des_obj)[["n"]]))
+	n_subj = safe(edi_procedure_validity_subject_count(des_obj))
 	if (is.na(design) || is.na(rt)) return(out)
 	m = tryCatch(edi_procedure_validity_measured(design, cls[ok], proc[ok], n_subj), error = function(e) NULL)
 	if (is.null(m)) return(out)
@@ -164,6 +173,7 @@ edi_inference_validity_measured_columns = function(des_obj, class, procedure, co
 	if (!any(has)) return(out)
 	h = hit[has]
 	out$measured_n[has] = m$n[h]
+	out$measured_formula[has] = m$formula[h]
 	out$measured_size[has] = m$size[h]
 	out$measured_size_lower[has] = m$size_lower[h]
 	out$measured_size_upper[has] = m$size_upper[h]
@@ -207,10 +217,11 @@ edi_procedure_validity_supported = function(class_name, des_obj = NULL, live_obj
 #' @param procedures Sentinel labels to report.
 #' @param supported Sentinel labels the class supports (for the `supported` column).
 #' @param counts Named realised counts (`edi_inference_validity_counts()`), or `NULL`.
+#' @param n_subjects Number of subjects with a recorded response, or `NA` for a design name.
 #' @return A list: `expectation` (data.frame), `measured`, `measured_note`.
 #' @keywords internal
 #' @noRd
-edi_procedure_validity_build = function(design_label, class_name, procedures, supported, counts = NULL) {
+edi_procedure_validity_build = function(design_label, class_name, procedures, supported, counts = NULL, n_subjects = NA_real_) {
 	exp = inference_convergence_expectation(design_label, class_name, procedures)
 	n_eff = if (is.null(counts)) rep(NA_real_, NROW(exp)) else
 		as.numeric(unname(counts[as.character(exp$n_eff)]))
@@ -231,7 +242,7 @@ edi_procedure_validity_build = function(design_label, class_name, procedures, su
 		stringsAsFactors = FALSE
 	)
 	rownames(expectation) = NULL
-	measured = edi_procedure_validity_measured(exp$design, exp$class, exp$procedure, n_eff)
+	measured = edi_procedure_validity_measured(exp$design, exp$class, exp$procedure, n_subjects)
 	list(expectation = expectation, measured = measured,
 		measured_note = if (is.null(measured)) EDI_PROCEDURE_VALIDITY_MEASURED_NOTE else NULL)
 }
@@ -268,7 +279,7 @@ edi_procedure_validity_for_object = function(inf, procedure = NULL) {
 	if (is.null(procedure)) procedure = supported
 	edi_procedure_validity_build(
 		edi_inference_validity_design_label(des_obj), class(inf)[1L], procedure, supported,
-		counts = edi_inference_validity_counts(des_obj)
+		counts = edi_inference_validity_counts(des_obj), n_subjects = edi_procedure_validity_subject_count(des_obj)
 	)
 }
 
@@ -329,7 +340,8 @@ edi_procedure_validity_for_object = function(inf, procedure = NULL) {
 #'       replicates, \code{coverage} of the 95\% interval with its exact interval
 #'       over \code{reps_ci}, \code{bias} and \code{sd} of the estimate,
 #'       \code{closest_n} (the campaign \code{n} nearest at or below the
-#'       realised \code{n_eff}), and the \code{campaign} id and \code{edi_commit}
+#'       number of subjects with a recorded response, or the smallest available
+#'       campaign \code{n} when there are fewer), and the \code{campaign} id and \code{edi_commit}
 #'       it was measured at. Values measured at an older commit do not reflect
 #'       later estimator fixes.}
 #'     \item{\code{measured_note}}{A sentence saying why \code{measured} is
@@ -373,5 +385,6 @@ get_inference_procedure_validity = function(design, inference_class, procedure =
 	}
 	supported = edi_procedure_validity_supported(inference_class, des_obj)
 	if (is.null(procedure)) procedure = supported
-	edi_procedure_validity_build(design_label, inference_class, procedure, supported, counts = counts)
+	edi_procedure_validity_build(design_label, inference_class, procedure, supported, counts = counts,
+		n_subjects = edi_procedure_validity_subject_count(des_obj))
 }

@@ -70,18 +70,18 @@ test_that("the score p-value is the +1 randomization p-value of sum(w * r) on th
 		edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 199L, statistic = "score"))))
 })
 
-test_that("score p-values are seeded, cached under their own key, and leave the default statistic unchanged", {
+test_that("score p-values are seeded, cached under their own key, and leave the refit statistic unchanged", {
 	des <- gen(3)
 	a <- InferenceOrdinalKKCLMM$new(des, verbose = FALSE); a$set_seed(9)
 	b <- InferenceOrdinalKKCLMM$new(des, verbose = FALSE); b$set_seed(9)
-	p_default_before <- edi_result_strip(a$compute_pval(procedure = edi_randomization(r = 41L), control = edi_control(show_progress = FALSE)))
+	p_default_before <- edi_result_strip(a$compute_pval(procedure = edi_randomization(r = 41L, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 	p_score <- edi_result_strip(a$compute_pval(procedure = edi_randomization(r = 41L, statistic = "score")))
-	expect_identical(edi_result_strip(a$compute_pval(procedure = edi_randomization(r = 41L), control = edi_control(show_progress = FALSE))), p_default_before)
+	expect_identical(edi_result_strip(a$compute_pval(procedure = edi_randomization(r = 41L, statistic = "estimate"), control = edi_control(show_progress = FALSE))), p_default_before)
 	expect_identical(edi_result_strip(b$compute_pval(procedure = edi_randomization(r = 41L, statistic = "score"))), p_score)
 	keys <- names(a$.__enclos_env__$private$cached_values$resampling_distribution_cache$rand %||% list())
 	if (length(keys)) expect_true(any(startsWith(keys, "type=score|")) && any(!startsWith(keys, "type=score|")))
 	fresh <- InferenceOrdinalKKCLMM$new(des, verbose = FALSE); fresh$set_seed(9)
-	expect_identical(edi_result_strip(fresh$compute_pval(procedure = edi_randomization(r = 41L), control = edi_control(show_progress = FALSE))), p_default_before)
+	expect_identical(edi_result_strip(fresh$compute_pval(procedure = edi_randomization(r = 41L, statistic = "estimate"), control = edi_control(show_progress = FALSE))), p_default_before)
 })
 
 test_that("every KK CLMM link offers type = 'score'; other types, delta != 0 and other classes refuse it", {
@@ -94,9 +94,9 @@ test_that("every KK CLMM link offers type = 'score'; other types, delta != 0 and
 	}
 	inf <- InferenceOrdinalKKCLMM$new(des, verbose = FALSE)
 	expect_error(inf$compute_pval(delta = 0.5, procedure = edi_randomization(statistic = "score")), "delta = 0")
-	# DECISION-v1.1.0-TODO-267b (d): the default statistic also refuses delta != 0 (the level shift would
+	# DECISION-v1.1.0-TODO-267b (d): the refit statistic also refuses delta != 0 (the level shift would
 	# test a different hypothesis than "log-odds coefficient = delta").
-	expect_error(inf$compute_pval(delta = 0.5, procedure = edi_randomization(r = 99L)), "only delta = 0")
+	expect_error(inf$compute_pval(delta = 0.5, procedure = edi_randomization(r = 99L, statistic = "estimate")), "only delta = 0")
 	# v1.1.0-TODO-299 Phase 4 item R2 (DECISION-v1.1.0-TODO-299t (c)): no `shift` argument to combine with the score
 	# statistic any more (1.0.x refused transform_responses with type = "score"); the shift is the estimand's.
 	expect_error(edi_randomization(statistic = "score", shift = "multiplicative"))

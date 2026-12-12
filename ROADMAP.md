@@ -729,6 +729,12 @@ estimands and response-type work.
   shared cumulant machinery); Firth as `fit = edi_firth()`; then the L1/L2
   penalized path, median bias correction, modified profile likelihood, and
   bootstrap-calibrated LR (if approved).
+- **[Score-test information choices](R/package_metadata/future_release_plans/release_v1_4_0.md)** —
+  two more ways to scale the score test: the outer product of the per-unit
+  scores (`information = "opg"`) and the information evaluated at the full
+  MLE instead of the null fit; opt-in, defaults unchanged (v1.4.0-TODO-22).
+  Also an expected information for the Weibull AFT score test, which
+  over-rejects at small n on the observed information (v1.4.0-TODO-23).
 - **[KK one-stage Beta-regression estimator](R/package_metadata/new_feature_plans/v1_4_0/kk_beta_regression_one_lik_derivation.md)** —
   a joint-likelihood matched-pairs + reservoir estimator for proportion
   responses, prototyped against a glmmTMB-reuse path before the native

@@ -435,6 +435,33 @@ Eigen::MatrixXd get_probit_regression_hessian_cpp( const Eigen::Map<Eigen::Matri
     return -weighted_crossprod(X, w);
 }
 
+// DECISION-v1.1.0-TODO-311d: the observed information of the probit log-likelihood at beta (minus
+// its Hessian; get_probit_regression_hessian_cpp() above is the expected information, which takes
+// no y). With eta_i = x_i' beta and the generalized residual lambda_i = phi / Phi (y = 1) or
+// -phi / (1 - Phi) (y = 0), d^2 l_i / d eta_i^2 = -lambda_i (lambda_i + eta_i), so the information
+// is X' diag(lambda_i (lambda_i + eta_i)) X (each weight positive: the probit log-likelihood is
+// strictly concave). The Mills ratios are taken in log space, as in the fit's objective.
+// [[Rcpp::export]]
+Eigen::MatrixXd get_probit_regression_observed_information_cpp(const Eigen::Map<Eigen::MatrixXd>& X,
+		SEXP y, const Eigen::Map<Eigen::VectorXd>& beta) {
+    NumericVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXd> y_vec(y_r_coerced.begin(), y_r_coerced.size());
+    if (X.rows() != y_vec.size()) {
+        Rcpp::stop("Dimension mismatch: X has %d rows, y has %d elements", (int)X.rows(), (int)y_vec.size());
+    }
+    if (X.cols() != beta.size()) {
+        Rcpp::stop("beta must have length ncol(X) (got %d, expected %d)", (int)beta.size(), (int)X.cols());
+    }
+    const Eigen::VectorXd eta = X * beta;
+    const int n = X.rows();
+    Eigen::VectorXd w(n);
+    for (int i = 0; i < n; ++i) {
+        const double ei = eta[i];
+        const double lambda = probit_gen_residual_log_space(y_vec[i], ei, log_pnorm_lower(ei), log_pnorm_upper(ei));
+        w[i] = lambda * (lambda + ei);
+    }
+    return weighted_crossprod(X, w);
+}
+
 //' Fast Probit Regression, Estimate-Capable (C++)
 //'
 //' Fits binary probit regression, \eqn{Y_i \sim \mathrm{Bernoulli}(\Phi(\eta_i))},

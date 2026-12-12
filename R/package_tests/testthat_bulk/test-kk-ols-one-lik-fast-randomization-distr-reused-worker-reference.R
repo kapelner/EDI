@@ -47,7 +47,7 @@ test_that("each randomization-distribution value exactly matches an independentl
 	priv <- inf$.__enclos_env__$private
 	perms <- priv$generate_permutations(5L)
 
-	distr <- resampled_draws(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 5L, permutations = perms), control = edi_control(show_progress = FALSE)))
+	distr <- resampled_draws(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 5L, permutations = perms, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 	ref <- independent_permutation_refit(inf, perms$w_mat)
 	expect_equal(distr, ref, tolerance = 1e-10)
 })
@@ -57,7 +57,7 @@ test_that("each randomization-distribution value exactly matches an independentl
 	priv <- inf$.__enclos_env__$private
 	perms <- priv$generate_permutations(6L)
 
-	distr <- resampled_draws(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 6L, permutations = perms), control = edi_control(show_progress = FALSE)))
+	distr <- resampled_draws(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 6L, permutations = perms, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 	ref <- independent_permutation_refit(inf, perms$w_mat)
 	expect_equal(distr, ref, tolerance = 1e-10)
 })

@@ -25,8 +25,9 @@ stub_loader <- function(priv, fn) {
 	priv$load_param_bootstrap_draw_into_worker <- fn
 }
 worker <- function(eval_fn = function(...) list(invalid = FALSE, full_negloglik = 10, null_negloglik = 12.5),
+	# lr_fn takes j: the worker passes the coefficient index since 4afef59c (v1.1.0-TODO-299 verbs refactor).
 		spec_fn = function() list(ok = TRUE), sim_fn = function(spec, delta, null_fit) list(worker_data = list(y = 1)),
-		lr_fn = function(draw, delta) list(success = FALSE, lr = NA_real_, reason = "from_worker", attempts = 1L)) {
+		lr_fn = function(draw, delta, j = NULL) list(success = FALSE, lr = NA_real_, reason = "from_worker", attempts = 1L)) {
 	state_env <- new.env()
 	list(worker_priv = list(simulate_under_lik_null = sim_fn, get_likelihood_test_spec = spec_fn,
 			get_memoized_likelihood_test_eval = eval_fn, compute_param_bootstrap_lr_from_boot_spec = lr_fn),
@@ -77,7 +78,7 @@ test_that("when the draw cannot be loaded, the worker's own LR-from-draw result 
 	stub_loader(f$priv, function(worker_state, sim_data) { worker_state$state_env$current_param_bootstrap_draw <- sim_data; FALSE })
 	seen <- NULL
 	w <- worker(sim_fn = function(spec, delta, null_fit) list(marker = "draw"),
-		lr_fn = function(draw, delta) { seen <<- list(draw = draw, delta = delta); list(success = TRUE, lr = 3.25, reason = "success", attempts = 1L) })
+		lr_fn = function(draw, delta, j = NULL) { seen <<- list(draw = draw, delta = delta); list(success = TRUE, lr = 3.25, reason = "success", attempts = 1L) })
 	r <- f$priv$compute_param_bootstrap_worker_lrt(w, 0.5)
 	expect_equal(r$lr, 3.25)
 	expect_equal(seen, list(draw = list(marker = "draw"), delta = 0.5))

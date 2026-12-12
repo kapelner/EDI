@@ -112,9 +112,10 @@ test_that("the class's VGAM-path Wald SE is the observed information at VGAM's e
 	expect_gt(abs(se_class / sqrt(VGAM::vcov(m)["treatment", "treatment"]) - 1), 1e-5)
 	# the Wald CI and p-value use the same SE
 	ci = edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
-	df = nrow(d) - 1
-	expect_equal(unname(ci), inf$compute_estimate() + c(-1, 1) * qt(0.975, df) * se_class, tolerance = 1e-12)
-	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald())), 2 * pt(-abs(inf$compute_estimate() / se_class), df), tolerance = 1e-12)
+	# e8054fe8: the class's df is NA (a normal reference, as the other cumulative-link classes), no longer n - 1.
+	expect_true(is.na(inf$.__enclos_env__$private$get_degrees_of_freedom()))
+	expect_equal(unname(ci), inf$compute_estimate() + c(-1, 1) * qnorm(0.975) * se_class, tolerance = 1e-12)
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald())), 2 * pnorm(-abs(inf$compute_estimate() / se_class)), tolerance = 1e-12)
 	expect_equal(unname(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))), unname(ci))
 })
 

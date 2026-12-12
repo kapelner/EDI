@@ -99,8 +99,14 @@ glmmTMB / geepack) and polished to a stationary point; when it is not
 available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
 Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
 KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
-approximate for KK21stepwise exactly as the default statistic is); refused on
-replay designs that form new pairs per redraw.
+approximate for KK21stepwise exactly as the default statistic is). On a KK21
+replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+\code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+matching cutoff's own random draws, never on the assignment, so scores built on
+the observed pairs serve every replayed assignment (the replays' own pairings are
+ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+replay designs are refused (their weights regress on \code{w}, so their pairs
+depend on the assignment).
 
 \strong{Score CI: refused.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} raises
 \code{edi_unsupported_procedure_error} (reason \code{rand_score_ci_hurdle_not_supported}): under the rounded log

@@ -49,9 +49,9 @@ test_that("constant arms: CI is NA with a classed warning and a recorded procedu
 	expect_no_warning(inf$compute_estimate())
 	for (alpha in c(0.05, 0.1)) {
 		expect_warning(ci <- edi_result_strip(inf$compute_ci(alpha = alpha, procedure = edi_wald())), class = "edi_wilcox_ci_unavailable_warning")
-		expect_identical(ci, c(NA_real_, NA_real_))
+		expect_identical(ci, EDI:::edi_na_ci(alpha))  # named NA pair (DECISION-v1.1.0-TODO-292)
 		expect_warning(ci <- edi_result_strip(inf$compute_ci(alpha = alpha, procedure = edi_wald())), class = "edi_wilcox_ci_unavailable_warning")
-		expect_identical(ci, c(NA_real_, NA_real_))
+		expect_identical(ci, EDI:::edi_na_ci(alpha))  # named NA pair (DECISION-v1.1.0-TODO-292)
 	}
 	priv = inf$.__enclos_env__$private
 	expect_true(is.na(priv$get_standard_error()))
@@ -65,7 +65,7 @@ test_that("identical constant arms: estimate 0, p-value 1, CI NA", {
 	expect_false(inf$is_nonestimable())
 	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald())), 1)
 	expect_warning(ci <- edi_result_strip(inf$compute_ci(procedure = edi_wald())), class = "edi_wilcox_ci_unavailable_warning")
-	expect_identical(ci, c(NA_real_, NA_real_))
+	expect_identical(ci, EDI:::edi_na_ci(0.05))  # named NA pair (DECISION-v1.1.0-TODO-292)
 })
 
 test_that("one constant arm only is unaffected: CI still comes from stats::wilcox.test", {
@@ -82,7 +82,7 @@ test_that("one constant arm only is unaffected: CI still comes from stats::wilco
 	# function exactly; its bounds sit on the same jumps as stats' uniroot (tol 1e-4)
 	# roots, at pairwise differences, and bracket the HL estimate.
 	ci = expect_no_warning(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
-	expect_equal(ci, as.numeric(ref$conf.int), tolerance = 2e-4, scale = 1)
+	expect_equal(unname(ci), as.numeric(ref$conf.int), tolerance = 2e-4, scale = 1)  # CI is named (DECISION-v1.1.0-TODO-292)
 	expect_true(all(ci %in% as.numeric(outer(y[w == 1], y[w == 0], "-"))))
 	expect_true(ci[1] <= inf$compute_estimate() && inf$compute_estimate() <= ci[2])
 	expect_null(inf$.__enclos_env__$private$cached_values$procedure_failure_reason$wald)

@@ -69,8 +69,8 @@ test_that("an unavailable SE gives NA with a recorded reason and a classed warni
 	expect_identical(names(ci), c("5%", "95%"))
 	expect_identical(f$priv$cached_values$procedure_failure_reason$wald, "wald_standard_error_unavailable")
 
-	# one warning per fit: the p-value is NA silently, the reason stays recorded
-	expect_no_warning(p <- f$inf$compute_pval(delta = 0.2, procedure = edi_wald()))
+	# DECISION-v1.0.7-TODO-182: every call that returns the NA warns (once per call, not once per fit)
+	expect_warning(p <- f$inf$compute_pval(delta = 0.2, procedure = edi_wald()), class = "edi_wald_unavailable_warning")
 	expect_true(is.na(p))
 })
 

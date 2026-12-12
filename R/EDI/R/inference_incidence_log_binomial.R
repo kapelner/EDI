@@ -381,8 +381,12 @@ IncidenceLogBinomialLikelihoodSource = list(
 				observed_information = function(fit){
 					edi_log_binomial_lik_test_information(X_fit, y, as.numeric(fit$b), j_treat)
 				},
+				# DECISION-v1.1.0-TODO-311b: the expected (Fisher) information X'WX, W = mu / (1 - mu),
+				# on an interior null fit; the Kuhn-Tucker information at a boundary fit (as for the
+				# observed information). The score test and score CI use it by default ("auto" ->
+				# "fisher", supports_fisher_information()); Wald SEs are unchanged.
 				fisher_information = function(fit){
-					edi_log_binomial_lik_test_information(X_fit, y, as.numeric(fit$b), j_treat)
+					edi_log_binomial_lik_test_fisher_information(X_fit, y, as.numeric(fit$b), j_treat)
 				},
 				information = function(fit){
 					edi_log_binomial_lik_test_information(X_fit, y, as.numeric(fit$b), j_treat)
@@ -764,10 +768,12 @@ IncidenceLogBinomialLikelihoodSource = list(
 #' common with several covariates at small n (most \code{~ .} fits with five
 #' covariates at n = 50). With \code{~ 1} the only boundary MLE is an arm in
 #' which every subject has the event, which is already non-estimable.
-#' The likelihood-ratio interval's root search starts from the Wald bounds; if
-#' it fails at a boundary MLE, the interval is \code{NA} (reason
-#' \code{"lik_ratio_ci_inversion_failed_at_boundary_mle"}, recorded under
-#' \code{"lik_ratio"}) with a warning of class
+#' The likelihood intervals' root search (score, gradient, likelihood-ratio
+#' and Bartlett-corrected likelihood-ratio) starts from the Wald bounds; if it
+#' fails at a boundary MLE, the interval is \code{NA} (reason
+#' \code{"<test>_ci_inversion_failed_at_boundary_mle"}, e.g.
+#' \code{"lik_ratio_ci_inversion_failed_at_boundary_mle"}, recorded under the
+#' test's name) with a warning of class
 #' \code{edi_lik_ci_wald_fallback_withheld} pointing to the parametric-bootstrap
 #' interval (\code{compute_ci(procedure = edi_param_bootstrap())}), not the Wald
 #' interval it falls back to on an interior fit. In a null study that fallback
@@ -887,7 +893,7 @@ InferenceIncidLogBinomial = define_inference_class(
 			"compute_wald_confidence_interval_private",
 			"compute_wald_two_sided_pval_private",
 			"compute_treatment_estimate_during_randomization_inference",
-			"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
+			"supports_likelihood_tests", "supports_fisher_information", "supports_reusable_bootstrap_worker",
 			"generate_mod", "get_likelihood_test_spec",
 			"supports_lik_ratio_param_bootstrap", "simulate_under_lik_null",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
@@ -904,13 +910,19 @@ InferenceIncidLogBinomial = define_inference_class(
 	public = list(
 	),
 	private = list(
+		# DECISION-v1.1.0-TODO-311b: the score test's "auto" information is the expected (Fisher)
+		# information (get_likelihood_test_spec()$fisher_information); Wald SEs are unchanged.
+		supports_fisher_information = function(){
+			TRUE
+		},
 		# DECISION-v1.0.7-TODO-7a (b) (v1.0.7-TODO-7 part (b); hc_sandwich_standard_errors_all_classes.md TODO-26): read by
 		# finalize_inverted_ci() (inference_ext_ci_inversion.R) when a likelihood interval's root search fails. The LR
 		# search keeps its Wald seeds, but at a boundary MLE (cached_values$logbin_mle_n_on_boundary, the
 		# edi_binomial_mle_n_on_boundary() rule of the Wald NA and DECISION-v1.1.0-TODO-294l) the LR interval is NA
-		# instead of the warned Wald fallback: reason "lik_ratio_ci_inversion_failed_at_boundary_mle" in
-		# procedure_failure_reason[["lik_ratio"]] and a warning pointing to the parametric-bootstrap LR. Interior fits,
-		# and the other likelihood tests, keep the fallback.
+		# instead of the warned Wald fallback: reason "<test>_ci_inversion_failed_at_boundary_mle" in
+		# procedure_failure_reason[["<test>"]] and a warning pointing to the parametric-bootstrap LR. Since
+		# DECISION-v1.1.0-TODO-294s this covers every inverted likelihood interval (score, gradient, LR, Bartlett LR).
+		# Interior fits keep the fallback.
 		inverted_ci_wald_fallback_withheld = function(testing_type, bad_reason){
 			edi_log_binomial_lr_ci_wald_fallback_withheld(self, private, testing_type, bad_reason)
 		},
@@ -1107,25 +1119,28 @@ edi_log_binomial_na_ci = function(alpha) {
 # warning once per call (class edi_lik_ci_wald_fallback_withheld; fields testing_type, substitute =
 # "param_bootstrap", reason, n_on_boundary); silent inside a resampling worker.
 edi_log_binomial_lr_ci_wald_fallback_withheld = function(self, private, testing_type, bad_reason) {
-	if (!identical(as.character(testing_type)[1L], "lik_ratio")) return(FALSE)
+	# DECISION-v1.1.0-TODO-294s: every inverted likelihood interval (score, gradient, LR, Bartlett LR), not only the LR.
+	tt = edi_lik_test_procedure(testing_type)
+	if (is.null(tt)) return(FALSE)
 	n_on = private$cached_values$logbin_mle_n_on_boundary
 	if (is.null(n_on) || length(n_on) != 1L || is.na(n_on) || n_on <= 0L) return(FALSE)
-	edi_record_procedure_failure(self, private, "lik_ratio_ci_inversion_failed_at_boundary_mle", stage = "se", procedure = "lik_ratio")
+	edi_record_procedure_failure(self, private, paste0(tt, "_ci_inversion_failed_at_boundary_mle"), stage = "se", procedure = tt)
 	if (!is.null(private$active_resampling_operation)) return(TRUE)
-	if (!edi_na_warning_first_in_call(self, "edi_lik_ci_wald_fallback_withheld")) return(TRUE)
-	reason = paste0("the likelihood-ratio test inversion failed (", bad_reason, ") and the maximum-likelihood estimate is on ",
+	if (!edi_na_warning_first_in_call(self, paste0("edi_lik_ci_wald_fallback_withheld|", tt))) return(TRUE)
+	label = switch(tt, score = "score", gradient = "gradient", lik_ratio = "likelihood-ratio", "Bartlett-corrected likelihood-ratio")
+	reason = paste0("the ", label, " test inversion failed (", bad_reason, ") and the maximum-likelihood estimate is on ",
 		"the boundary of the parameter space (", n_on, " subject(s) at fitted probability exp(X b) = 1), where the Wald ",
 		"interval it would fall back to is not valid")
 	warning(structure(
 		class = c("edi_lik_ci_wald_fallback_withheld", "warning", "condition"),
 		list(
 			message = paste0(
-				class(self)[1L], ": the likelihood-ratio confidence interval is NA because ", reason, ". ",
+				class(self)[1L], ": the ", label, " confidence interval is NA because ", reason, ". ",
 				"Use the parametric-bootstrap likelihood-ratio interval, compute_ci(procedure = edi_param_bootstrap()). ",
 				"Suppress with suppressWarnings(expr, classes = \"edi_lik_ci_wald_fallback_withheld\")."
 			),
 			call = NULL,
-			testing_type = "lik_ratio",
+			testing_type = tt,
 			substitute = "param_bootstrap",
 			reason = reason,
 			n_on_boundary = as.integer(n_on)
@@ -1204,4 +1219,19 @@ edi_log_binomial_lik_test_information = function(X, y, b, j){
 	if (is.null(kkt) || (!isTRUE(kkt$boundary) && is.null(kkt$reason) && all(is.finite(info)))) return(info)
 	if (!is.null(kkt$reason)) return(matrix(NA_real_, length(b), length(b)))
 	kkt$info
+}
+
+# DECISION-v1.1.0-TODO-311b: the score test's expected (Fisher) information. On an interior null
+# fit (no binding row at exp(X b) = 1: edi_log_binomial_kkt_terms() NULL or not on the boundary)
+# it is the closed form X' diag(mu / (1 - mu)) X from C++; at a boundary (Kuhn-Tucker) fit it is
+# the same face-restricted information as the observed one (Claude's default in the ruling, owner
+# to override). A non-finite expected matrix (a row at the bound that does not bind) falls back to
+# the observed-information rule.
+edi_log_binomial_lik_test_fisher_information = function(X, y, b, j){
+	kkt = edi_log_binomial_kkt_terms(X, y, b, j)
+	if (is.null(kkt) || (!isTRUE(kkt$boundary) && is.null(kkt$reason))) {
+		info = get_log_binomial_regression_expected_information_cpp(X, b)
+		if (all(is.finite(info))) return(info)
+	}
+	edi_log_binomial_lik_test_information(X, y, b, j)
 }

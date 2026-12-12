@@ -127,8 +127,11 @@ test_that("compute_asymp_confidence_interval() and compute_asymp_two_sided_pval(
 				n_bartlett = n_bartlett + 1L
 			}
 			label = paste0(cn, " [", first$fixture, "] testing_type = ", tt)
-			ci = asymp_tt_eval(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = tt)))
-			pv = asymp_tt_eval(edi_result_strip(inf$compute_pval(delta = 0, procedure = tt)))
+			# v1.1.0-TODO-299: an explicit spec, since not every testing type has a character shorthand
+			# ("lik_ratio_bartlett_approx_design_conservative" has none).
+			proc = if (identical(tt, "wald")) edi_wald() else edi_asymp(test = tt)
+			ci = asymp_tt_eval(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = proc)))
+			pv = asymp_tt_eval(edi_result_strip(inf$compute_pval(delta = 0, procedure = proc)))
 			n_checked = n_checked + 1L
 			expect_false(inherits(ci$val, "error"), info = paste(label, "CI:", if (inherits(ci$val, "error")) conditionMessage(ci$val)))
 			expect_false(inherits(pv$val, "error"), info = paste(label, "p-value:", if (inherits(pv$val, "error")) conditionMessage(pv$val)))

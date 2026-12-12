@@ -155,7 +155,14 @@ for \code{InferenceCountHurdlePoisson}, \code{"model"} elsewhere). The Bartlett-
 native tests ignore it (it resolves to \code{"not_applicable"}) and refuse \code{"robust"}.}
 
 \item{statistic}{Parametric bootstrap statistic: \code{"lik_ratio"} or \code{"estimate"};
-randomization statistic: \code{"auto"}, \code{"estimate"}, \code{"score"}, \code{"studentized"}. The
+randomization statistic: \code{"auto"}, \code{"estimate"}, \code{"score"}, \code{"studentized"}.
+\code{"auto"} is the score statistic wherever the class offers it for this verb and call, else the class's
+refit statistic (\code{"estimate"}, or the class's own statistic): DECISION-v1.1.0-TODO-300w (c). The refit
+statistic is used where the score would be refused: \code{type = "Zhang"}, a non-raw \code{estimate_type}, a
+nonzero \code{delta} or the CI on a class whose score has no shifted null (e.g. Cox), the hurdle classes' CI, a
+marginal estimand at a nonzero \code{delta}, a one-sided stereotype-logit p-value, replay designs (KK21 replay
+only at \code{delta = 0}) and supplied draws that carry pairings. The result's \code{procedure} names the
+statistic used. The
 studentized weak-null statistic is planned (v1.1.0-TODO-289) and no class offers it yet, so it is refused
 (\code{edi_unsupported_procedure}, reason \code{randomization_studentized_statistic_not_yet_available}).}
 
@@ -164,7 +171,10 @@ studentized weak-null statistic is planned (v1.1.0-TODO-289) and no class offers
 \item{type}{The interval / p-value type of the family (\code{"auto"}: the class's 1.0.x default).
 One-sided p-values (\code{compute_pval(alternative = "greater" / "less")}) are offered for the
 signed types (percentile, studentized, bootstrap-t, bca, the Bayesian wald, and the m-out-of-n /
-subsampling centered type), not for \code{"symmetric"}.}
+subsampling centered type), not for \code{"symmetric"}.
+On a fixed blocking design with two blocks, an explicit \code{"bca"}
+request returns an unavailable result with a classed warning. Request
+\code{type = "percentile"} separately where supported.}
 
 \item{resample}{\code{"auto"}, \code{"design_default"}, \code{"within_blocks"} or \code{"resample_blocks"}
 (1.0.x \code{bootstrap_type}, \code{weighting_unit_type} for \code{weights = "bayesian"}, and
@@ -241,7 +251,12 @@ inference class supports a value is checked against the class registry when the 
   transform, continuous responses additively. The score statistic (\code{statistic = "score"}) tests the same
   shift at \code{delta != 0}, and its CI is offered, where the class's score model has that sharp null
   (continuous, Weibull AFT survival, proportion and count classes; see each class's "Score randomization test"
-  section); the proportion g-computation class reports it on its mean-difference scale. On an ordinal response no shift is defined, so a nonzero
+  section); the proportion g-computation class reports it on its mean-difference scale. On a
+  \code{DesignSeqOneByOneKK21} replay design (\code{condition_on_ws_for_rand_tests = FALSE}) the score statistic is
+  exact at \code{delta = 0} (KK21's pairs never depend on the assignment, so the observed pairs serve every replayed
+  assignment) and its \code{delta != 0} p-value and CI are refused (reason
+  \code{rand_score_replay_requires_delta_zero}); on a \code{DesignSeqOneByOneKK21stepwise} replay design it is
+  refused. On an ordinal response no shift is defined, so a nonzero
   \code{delta} and the randomization and bootstrap-randomization intervals are refused (class
   \code{edi_unsupported_procedure}, reason \code{rand_shift_undefined_for_response_type}); incidence keeps its
   1.0.x refusals; \code{delta = 0} p-values run everywhere. The verb's

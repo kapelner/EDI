@@ -41,7 +41,8 @@ A list with elements
       replicates, \code{coverage} of the 95\% interval with its exact interval
       over \code{reps_ci}, \code{bias} and \code{sd} of the estimate,
       \code{closest_n} (the campaign \code{n} nearest at or below the
-      realised \code{n_eff}), and the \code{campaign} id and \code{edi_commit}
+      number of subjects with a recorded response, or the smallest available
+      campaign \code{n} when there are fewer), and the \code{campaign} id and \code{edi_commit}
       it was measured at. Values measured at an older commit do not reflect
       later estimator fixes.}
     \item{\code{measured_note}}{A sentence saying why \code{measured} is

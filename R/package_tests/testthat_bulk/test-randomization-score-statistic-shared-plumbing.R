@@ -7,7 +7,9 @@ library(EDI)
 # private$rand_score_residuals() (its null fit's per-unit scores). Checked here: the KK CLMM classes give the same
 # p-value as the pre-v1.1.0-TODO-300 CLMM-only implementation (sum(w * r) against crossprod(w_mat, r), +1 rule) on
 # supplied and on seeded draws; a class without the hook refuses with edi_unsupported_procedure, through the old
-# method and the verb; any class with the hook gets the replayed-pairing refusal (v1.1.0-TODO-296; KK21 and KK21stepwise replay, DECISION-v1.1.0-TODO-300e), the delta / transform
+# method and the verb; any class with the hook gets the replayed-pairing refusal (v1.1.0-TODO-296; KK21stepwise replay and supplied pairings) and
+# runs on KK21 replay at delta = 0 with the observed pairs (DECISION-v1.0.7-TODO-229: hand p-value, null size, pairs
+# independent of w), the delta / transform
 # refusals, the null-fit failure and its own cache key; the sequential-MC early stop (DECISION-v1.1.0-TODO-268 (b))
 # engages when enabled at large r and not otherwise; the C++ per-unit scores sum to the kernel's total score.
 
@@ -157,12 +159,13 @@ test_that("the replayed-pairing guard (v1.1.0-TODO-296) applies through the shar
 	expect_true(is.na(out$p))
 	expect_identical(out$w$reason, "rand_score_requires_fixed_pairs")
 	expect_identical(draws_made, 0L)
-	# KK21 replay is refused too (DECISION-v1.1.0-TODO-300e).
+	# KK21 replay runs at delta = 0 (DECISION-v1.0.7-TODO-229, amending DECISION-v1.1.0-TODO-300e): its pairs never
+	# depend on w, so the observed pairs serve every replay draw.
 	inf <- with_toy_hook(InferenceContinOLS$new(continuous_kk21(1, condition_on_ws = FALSE), verbose = FALSE))
 	inf$set_seed(2)
 	out <- capture_refusal(edi_test_removed_method(inf, "compute_rand_two_sided_pval")(r = 31L, type = "score"))
-	expect_true(is.na(out$p))
-	expect_identical(out$w$reason, "rand_score_requires_fixed_pairs")
+	expect_null(out$w)
+	expect_true(is.finite(out$p) && out$p > 0 && out$p <= 1)
 	# Supplied draws that carry their own pairings.
 	inf <- with_toy_hook(InferenceContinOLS$new(continuous_bernoulli(3), verbose = FALSE))
 	inf$set_seed(4)
@@ -179,6 +182,171 @@ test_that("the replayed-pairing guard (v1.1.0-TODO-296) applies through the shar
 	out <- capture_refusal(edi_test_removed_method(clmm, "compute_rand_two_sided_pval")(r = 31L, type = "score",
 		permutations = list(w_mat = cperms$w_mat, m_mat = matrix(1L, nrow = 40L, ncol = 31L))))
 	expect_identical(out$w$reason, "kk_clmm_score_rand_requires_fixed_pairs")
+})
+
+# DECISION-v1.0.7-TODO-229 (owner 2026-12-10): on KK21 replay (condition_on_ws_for_rand_tests = FALSE) the score
+# statistic runs at delta = 0 for every class. The scores come from the observed structure (the observed pairs for a
+# pair-reading KK class) and the replays' own pairings are ignored; the reference draws are the replays' assignments.
+# The argument: KK21's pairs are a function of the responses, the covariates and the matching cutoff's own random
+# draws, never of the coin values, so the observed pairs (and the scores) are independent of the realized assignment.
+
+kk21_canonical_pairs_plumbing <- function(m) {
+	m <- as.integer(m)
+	m[is.na(m)] <- 0L
+	out <- integer(length(m))
+	ids <- unique(m[m > 0L])
+	for (k in seq_along(ids)) out[m == ids[k]] <- k
+	out
+}
+
+ordinal_kk21 <- function(seed, n = 60L, ctor = DesignSeqOneByOneKK21) {
+	set.seed(seed)
+	des <- ctor$new(response_type = "ordinal", n = n, verbose = FALSE, condition_on_ws_for_rand_tests = FALSE)
+	X <- data.frame(x = rnorm(n))
+	eta <- 0.8 * X$x
+	cp <- sapply(c(-1, 0, 1), function(t) plogis(t - eta))
+	y <- 1L + rowSums(runif(n) > cp)
+	for (t in seq_len(n)) {
+		des$add_one_subject_to_experiment_and_assign(X[t, , drop = FALSE])
+		EDI:::add_bounded_response_to_design(des, t, list(y = y[t], y_L = NA, y_R = NA))
+	}
+	des
+}
+
+# A KK21 trial on fixed (X, y) (no treatment effect), with the design's coin replaced by coin(priv) if given.
+kk21_trial_with_coin <- function(seed, n = 50L, coin = NULL) {
+	set.seed(seed)
+	X <- data.frame(x1 = rnorm(n), x2 = rnorm(n))
+	y <- 0.5 * X$x1 + rnorm(n)
+	des <- DesignSeqOneByOneKK21$new(n = n, response_type = "continuous", verbose = FALSE,
+		condition_on_ws_for_rand_tests = FALSE)
+	priv <- des$.__enclos_env__$private
+	if (!is.null(coin)) {
+		unlockBinding("assign_wt_Bernoulli", priv)
+		priv$assign_wt_Bernoulli <- coin(priv)
+	}
+	set.seed(seed + 1000L)
+	for (t in seq_len(n)) {
+		des$add_one_subject_to_experiment_and_assign(X[t, , drop = FALSE])
+		des$add_one_subject_response(t, y[t])
+	}
+	des
+}
+
+test_that("on KK21 replay a pair-reading KK class scores the observed pairs: p-value = hand sum(w* r) over the replays' w_mat", {
+	cases <- list(
+		list(cl = "InferenceContinKKOLSOneLik", des = continuous_kk21(11, condition_on_ws = FALSE)),
+		list(cl = "InferenceOrdinalKKCLMM", des = ordinal_kk21(12)))
+	for (cs in cases) {
+		inf <- get(cs$cl)$new(cs$des, verbose = FALSE)
+		inf$set_seed(5)
+		p <- inf$.__enclos_env__$private
+		perms <- p$generate_permutations(199L)
+		# the draws are replays: they carry their own pairings, and some differ from the observed pairs
+		expect_false(is.null(perms$m_mat), info = cs$cl)
+		observed <- kk21_canonical_pairs_plumbing(p$des_obj_priv_int$m)
+		same <- vapply(seq_len(ncol(perms$m_mat)), function(j)
+			identical(kk21_canonical_pairs_plumbing(perms$m_mat[, j]), observed), logical(1L))
+		expect_lt(sum(same), ncol(perms$m_mat))
+		# r from the observed structure (the class's null fit on the observed pairs)
+		r <- as.numeric(p$rand_score_residuals())
+		ref <- hand_pval(as.numeric(crossprod(perms$w_mat, r)), sum(p$w * r))
+		pv <- edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 199L, statistic = "score"),
+			control = edi_control(show_progress = FALSE)))
+		expect_identical(pv, ref, info = cs$cl)
+		expect_true(is.finite(pv), info = cs$cl)
+		# the replays' own pairings are ignored: supplying them, or only their assignments, gives the same p-value
+		for (supplied in list(list(w_mat = perms$w_mat, m_mat = perms$m_mat), list(w_mat = perms$w_mat))) {
+			fresh <- get(cs$cl)$new(cs$des, verbose = FALSE)
+			expect_identical(edi_result_strip(fresh$compute_pval(procedure = edi_randomization(r = 199L, statistic = "score",
+				permutations = supplied), control = edi_control(show_progress = FALSE))), ref, info = cs$cl)
+		}
+	}
+	# KK21stepwise replay still refuses, before drawing, with the class's own reason name.
+	clmm <- InferenceOrdinalKKCLMM$new(ordinal_kk21(12, ctor = DesignSeqOneByOneKK21stepwise), verbose = FALSE)
+	clmm$set_seed(5)
+	out <- capture_refusal(edi_test_removed_method(clmm, "compute_rand_two_sided_pval")(r = 31L, type = "score"))
+	expect_true(is.na(out$p))
+	expect_identical(out$w$reason, "kk_clmm_score_rand_requires_fixed_pairs")
+})
+
+test_that("on KK21 replay the score p-value at delta != 0 and the score CI refuse (rand_score_replay_requires_delta_zero)", {
+	inf <- InferenceContinKKOLSOneLik$new(continuous_kk21(13, condition_on_ws = FALSE), verbose = FALSE)
+	inf$set_seed(1)
+	err <- tryCatch(inf$compute_pval(delta = 0.5, procedure = edi_randomization(r = 31L, statistic = "score"),
+		control = edi_control(show_progress = FALSE)), error = function(e) e)
+	expect_s3_class(err, "edi_unsupported_procedure")
+	expect_identical(err$reason, "rand_score_replay_requires_delta_zero")
+	err <- tryCatch(inf$compute_ci(procedure = edi_randomization(r = 31L, statistic = "score"),
+		control = edi_control(show_progress = FALSE)), error = function(e) e)
+	expect_s3_class(err, "edi_unsupported_procedure")
+	expect_identical(err$reason, "rand_score_replay_requires_delta_zero")
+	# the same object still runs at delta = 0
+	expect_true(is.finite(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 31L, statistic = "score"),
+		control = edi_control(show_progress = FALSE)))))
+})
+
+test_that("KK21 pairs do not depend on the coin values: same cutoff draws, any coins, same pairs (trial and replays)", {
+	flip <- function(priv) function() 1 - rbinom(1, 1, priv$prob_T)
+	for (seed in 1:3) {
+		a <- kk21_trial_with_coin(seed)
+		pa <- a$.__enclos_env__$private
+		observed <- kk21_canonical_pairs_plumbing(pa$m)
+		expect_gt(max(observed), 5L)
+		# every coin flipped (each still consumes the one uniform rbinom() draws): the same pairs, the opposite w
+		pb <- kk21_trial_with_coin(seed, coin = flip)$.__enclos_env__$private
+		expect_identical(kk21_canonical_pairs_plumbing(pb$m), observed, info = paste("seed", seed))
+		expect_identical(as.numeric(pb$w), 1 - as.numeric(pa$w), info = paste("seed", seed))
+		# arbitrary coin values from another stream (one uniform consumed per coin): the same pairs, another w
+		alt <- rbinom(1000L, 1L, 0.5)
+		k <- 0L
+		arbitrary <- function(priv) function() { stats::runif(1L); k <<- k + 1L; alt[k] }
+		pc <- kk21_trial_with_coin(seed, coin = arbitrary)$.__enclos_env__$private
+		expect_identical(kk21_canonical_pairs_plumbing(pc$m), observed, info = paste("seed", seed))
+		expect_gt(sum(pc$w != pa$w), 0L)
+		# replays with the same seeds (so the same cutoff draws): flipping every coin leaves each replay's pairs
+		seeds <- 100L + seq_len(20L)
+		wa <- pa$replay_sequential_draws(draw_seeds = seeds, engine = "r")
+		unlockBinding("assign_wt_Bernoulli", pa)
+		pa$assign_wt_Bernoulli <- flip(pa)
+		wb <- pa$replay_sequential_draws(draw_seeds = seeds, engine = "r")
+		for (j in seq_along(seeds)) {
+			expect_identical(kk21_canonical_pairs_plumbing(attr(wb, "m_mat")[, j]),
+				kk21_canonical_pairs_plumbing(attr(wa, "m_mat")[, j]), info = paste("seed", seed, "replay", j))
+		}
+		expect_true(all(wb == 1 - wa))
+	}
+})
+
+test_that("null size on KK21 replay: the score test at delta = 0 rejects at about 0.05 (exactness check)", {
+	skip_on_cran()
+	reps <- 300L
+	rej <- c(InferenceContinKKOLSOneLik = 0L, InferenceContinOLS = 0L)
+	for (i in seq_len(reps)) {
+		set.seed(5000L + i); n <- 50L
+		des <- DesignSeqOneByOneKK21$new(response_type = "continuous", n = n, verbose = FALSE,
+			condition_on_ws_for_rand_tests = FALSE)
+		X <- data.frame(x1 = rnorm(n), x2 = rnorm(n))
+		y <- 0.7 * X$x1 + rnorm(n)
+		for (t in seq_len(n)) {
+			des$add_one_subject_to_experiment_and_assign(X[t, , drop = FALSE])
+			EDI:::add_bounded_response_to_design(des, t, list(y = y[t], y_L = NA, y_R = NA))
+		}
+		for (cl in names(rej)) {
+			inf <- get(cl)$new(des, verbose = FALSE)
+			inf$set_seed(i)
+			pv <- edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 199L, statistic = "score"),
+				control = edi_control(show_progress = FALSE)))
+			expect_true(is.finite(pv), info = paste(cl, i))
+			rej[[cl]] <- rej[[cl]] + as.integer(pv <= 0.05)
+		}
+	}
+	size <- rej / reps
+	# 0.05 +/- about 4 Monte Carlo SEs (SE = sqrt(0.05 * 0.95 / 300) = 0.0126)
+	for (cl in names(size)) {
+		expect_gt(size[[cl]], 0.01)
+		expect_lt(size[[cl]], 0.10)
+	}
 })
 
 test_that("a failed null fit is NA with a warning and the generic reason", {

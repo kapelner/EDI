@@ -185,6 +185,9 @@ checkout_hardened_fit_helper <- function(){
 	eval_env$private = new.env(parent = emptyenv())
 	eval_env$private$harden = TRUE
 	eval_env$qr_calls = 0L
+	# DECISION-v1.0.7-TODO-254: the helper's rank-deficient fallback calls the shared edi_reduce_preserve_cols()
+	# (and is_edi_control_condition() on a fit error), so those package helpers are supplied here.
+	for (nm in c("edi_reduce_preserve_cols", "is_edi_control_condition")) eval_env[[nm]] = get(nm, envir = asNamespace("EDI"))
 	eval_env$qr = function(...) {
 		eval_env$qr_calls = eval_env$qr_calls + 1L
 		base::qr(...)

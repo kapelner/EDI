@@ -93,7 +93,7 @@ test_that("compute_asymp_confidence_interval uses the Greenwood-based Wald inter
   }
 })
 
-test_that("compute_asymp_two_sided_pval at delta = 0 matches the two-sided z-test and rejects a nonzero null", {
+test_that("compute_asymp_two_sided_pval at delta = 0 matches the two-sided z-test, and a nonzero null is the shifted z-test", {
   f <- rmst_wald_fixture()
   f$inf$compute_estimate()
   pval <- edi_result_strip(f$inf$compute_pval(procedure = "auto"))
@@ -102,7 +102,11 @@ test_that("compute_asymp_two_sided_pval at delta = 0 matches the two-sided z-tes
 
   f2 <- rmst_wald_fixture()
   f2$inf$compute_estimate()
-  expect_error(f2$inf$compute_pval(delta = 0.5, procedure = "auto"), "TO-DO")
+  # v1.1.0-TODO-299: compute_pval(procedure = edi_wald()) is the 1.0.x Wald test (compute_wald_two_sided_pval()),
+  # which takes a shifted null; the 1.0.x compute_asymp_two_sided_pval() "TO-DO" refusal of a nonzero delta has no
+  # verb. A nonzero delta now gives the Wald p-value at that null.
+  z2 <- (f2$rmst_diff - 0.5) / f2$se_diff
+  expect_equal(edi_result_strip(f2$inf$compute_pval(delta = 0.5, procedure = "auto")), 2 * stats::pnorm(-abs(z2)), tolerance = 1e-9)
 })
 
 test_that("compute_asymp_two_sided_pval no longer returns a silent Inf when called before compute_estimate() (bug fixed)", {
@@ -124,9 +128,11 @@ test_that("compute_asymp_two_sided_pval no longer returns a silent Inf when call
 
 test_that("compute_rand_confidence_interval always errors with the units-mismatch message", {
   f <- rmst_wald_fixture()
+  # v1.1.0-TODO-299: the registry's classed refusal, reason rmst_randomization_ci_scale_mismatch.
   expect_error(
     f$inf$compute_ci(procedure = edi_randomization()),
-    "Randomization confidence intervals are not supported.*inconsistent estimator units"
+    "does not support the randomization confidence interval: the randomization CI shifts survival times on the log scale",
+    class = "edi_unsupported_procedure"
   )
 })
 

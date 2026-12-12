@@ -11,7 +11,7 @@ library(EDI)
 # null fits by damped Newton. Checked here: the null fits and residuals against survival::coxph(ties = "breslow") /
 # survival::survreg(dist = "weibull"), the no-covariate score against survival::survdiff's log-rank statistic, the
 # per-unit scores against numeric derivatives of test-only R log-likelihoods, sum_i w_i r_i against the kernels' total
-# treatment score on the design that carries w, w-invariance (KK: flips within pairs), the replay-design refusal,
+# treatment score on the design that carries w, w-invariance (KK: flips within pairs), the KK21 / KK21stepwise replay rules (DECISION-v1.0.7-TODO-229),
 # p-values against a hand computation on supplied permutations, the delta / transform refusals, the model-free classes'
 # refusal (DECISION-v1.1.0-TODO-300d), the interval-censored Cox refusal, heavy censoring, heavy ties, strata with one
 # event, null size by simulation and agreement / timing against the refit statistic.
@@ -299,8 +299,9 @@ test_that("the scores do not depend on w (another assignment, same y and X: iden
 	}
 })
 
-test_that("replay designs refuse the score statistic (DECISION-v1.1.0-TODO-300e)", {
-	for (ctor in list(DesignSeqOneByOneKK21, DesignSeqOneByOneKK21stepwise)) {
+test_that("KK21 replay runs the score statistic at delta = 0 and refuses delta != 0; KK21stepwise replay refuses (DECISION-v1.0.7-TODO-229)", {
+	skip_without_score_exports()
+	build <- function(ctor) {
 		set.seed(3); n <- 40L
 		des <- ctor$new(response_type = "survival", n = n, verbose = FALSE, condition_on_ws_for_rand_tests = FALSE)
 		X <- data.frame(x = rnorm(n)); t <- stats::rexp(n, exp(0.5 * X$x)); cz <- stats::rexp(n, 0.3)
@@ -309,15 +310,10 @@ test_that("replay designs refuse the score statistic (DECISION-v1.1.0-TODO-300e)
 			des$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
 			EDI:::add_bounded_response_to_design(des, i, if (d[i]) list(y = y[i], y_L = NA, y_R = NA) else list(y = NA, y_L = y[i], y_R = Inf))
 		}
-		for (cl in c(kk_classes, "InferenceSurvivalCoxPHRegr")) {
-			inf <- get(cl)$new(des, verbose = FALSE)
-			cnd <- NULL
-			pv <- withCallingHandlers(verb_score(inf, r = 31L),
-				edi_unsupported_procedure = function(cond) { cnd <<- cond; invokeRestart("muffleWarning") })
-			expect_true(is.na(pv), info = cl)
-			expect_identical(cnd$reason, "rand_score_requires_fixed_pairs", info = cl)
-		}
+		des
 	}
+	expect_score_kk21_replay_pval_rules(build, c(kk_classes, "InferenceSurvivalCoxPHRegr"),
+		pval = function(inf, r) verb_score(inf, r = r))
 })
 
 test_that("the p-value equals a hand computation on supplied permutations (verb)", {
@@ -436,7 +432,7 @@ test_that("the score p-value agrees with the refit statistic's p-value on the sa
 			t0 <- proc.time()[["elapsed"]]
 			ps <- verb_score(a, r = 199L)
 			t1 <- proc.time()[["elapsed"]]
-			pr <- edi_result_strip(b$compute_pval(procedure = edi_randomization(r = 199L), control = edi_control(show_progress = FALSE)))
+			pr <- edi_result_strip(b$compute_pval(procedure = edi_randomization(r = 199L, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 			t2 <- proc.time()[["elapsed"]]
 			c(score = ps, refit = pr, t_score = t1 - t0, t_refit = t2 - t1)
 		}, numeric(4)))

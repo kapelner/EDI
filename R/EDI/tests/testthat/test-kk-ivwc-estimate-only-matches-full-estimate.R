@@ -112,6 +112,20 @@ for (generator_name in c("InferenceSurvivalGLMMWeibullFrailtyNormalIVWC", "Infer
 
 test_that("KK CondLogit IVWC: a full call after estimate_only still has its standard error", {
 	expect_estimate_only_matches_full(InferenceIncidKKCondLogitIVWC, kk_ivwc_eo_design("incidence", seed = 1L))
-	expect_estimate_only_matches_full(InferenceIncidKKCondLogitIVWC, kk_ivwc_eo_design("incidence", seed = 2L))
+	# 4afef59c added the separation guard to this class's shared(): the seed-2 fixture's reservoir (8 subjects,
+	# 5 coefficients) is genuinely separated (glm fitted probabilities 0 / 1), so its SE is NA by design
+	# ("kk_clogit_ivwc_separation"). The order contract still holds there: estimate_only first, then a full call,
+	# gives the same estimate and the same NA SE as a full call alone.
+	sep_des = kk_ivwc_eo_design("incidence", seed = 2L)
+	full_first = InferenceIncidKKCondLogitIVWC$new(sep_des, verbose = FALSE)
+	est_sep = quiet_ivwc(full_first$compute_estimate())
+	expect_true(is.finite(est_sep))
+	expect_true(all(is.na(quiet_ivwc(edi_result_strip(full_first$compute_ci(procedure = edi_wald()))))))
+	expect_identical(full_first$get_nonestimable_reason(), "kk_clogit_ivwc_separation")
+	eo_first = InferenceIncidKKCondLogitIVWC$new(sep_des, verbose = FALSE)
+	expect_equal(quiet_ivwc(eo_first$compute_estimate(estimate_only = TRUE)), est_sep, tolerance = 1e-12)
+	expect_equal(quiet_ivwc(eo_first$compute_estimate()), est_sep, tolerance = 1e-12)
+	expect_true(all(is.na(quiet_ivwc(edi_result_strip(eo_first$compute_ci(procedure = edi_wald()))))))
+	expect_identical(eo_first$get_nonestimable_reason(), "kk_clogit_ivwc_separation")
 	expect_worker_matches_slow_path(InferenceIncidKKCondLogitIVWC, kk_ivwc_eo_design("incidence", seed = 1L))
 })

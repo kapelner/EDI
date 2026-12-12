@@ -416,7 +416,8 @@ EDI_RAND_SCORE_CI_METHODS = c("auto", "closed_form", "search")
 # v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-13): the score-based randomization CI of an
 # additive-shift class, {delta : p(delta) >= alpha} with p(delta) the score randomization p-value of H_delta
 # (compute_score_rand_pval(delta = delta)) on ONE set of reference allocations shared by every delta (drawn once,
-# or supplied; replay designs are refused, DECISION-v1.1.0-TODO-300e). Two-sided p-value convention as everywhere:
+# or supplied; replay designs are refused: KK21 replay because its draws change with delta, DECISION-v1.0.7-TODO-229,
+# and KK21stepwise replay, DECISION-v1.1.0-TODO-300e). Two-sided p-value convention as everywhere:
 # min(1, 2 (1 + min(b_ge, b_le)) / (1 + B)), ties in both tails. Every delta uses all r draws: a delta costs one null
 # fit plus a crossprod, so the sequential-MC early stop buys nothing here (DECISION-v1.1.0-TODO-300m).
 # - Least squares (a class with private rand_score_delta_slope(): OLS, Lin, KK OLS): r(delta) = r0 - delta m is
@@ -476,7 +477,7 @@ rand_score_confidence_interval = function(self, private, alpha = 0.05, r = 501, 
 			reason = reason, detail = detail)
 		edi_na_ci(alpha)
 	}
-	W = private$rand_score_draw_matrix(r, permutations, reasons)
+	W = private$rand_score_draw_matrix(r, permutations, reasons, fixed_delta_only = TRUE, refusal_procedure = "randomization_ci")
 	if (is.null(W)) return(edi_na_ci(alpha))
 	n = private$n
 	w = as.numeric(private$w)
@@ -647,7 +648,17 @@ rd_rand_score_statistic_section = function() {
 		"",
 		paste0("The score-based randomization CI (\\code{compute_ci(procedure = edi_randomization(statistic = \"score\"))}) ",
 			"is offered by the additive-shift ",
-			"classes among them: ", rd_rand_score_ci_class_items(), "."))
+			"classes among them: ", rd_rand_score_ci_class_items(), "."),
+		# DECISION-v1.0.7-TODO-229 (owner 2026-12-10, amending DECISION-v1.1.0-TODO-300e): replay designs.
+		"",
+		paste0("On a \\code{\\link[EDI:DesignSeqOneByOneKK21]{DesignSeqOneByOneKK21}} design that replays its draws ",
+			"(\\code{condition_on_ws_for_rand_tests = FALSE}) the score p-value is exact at \\code{delta = 0} for every ",
+			"class above: KK21's pairs depend on the responses, the covariates and the matching cutoff's own random draws, ",
+			"never on the assignment, so the scores (built on the observed pairs) serve every replayed assignment and the ",
+			"replays' own pairings are ignored. There the score p-value at \\code{delta != 0} and the score interval are ",
+			"refused (reason \\code{rand_score_replay_requires_delta_zero}), because the replayed draws change with the null ",
+			"delta. On \\code{\\link[EDI:DesignSeqOneByOneKK21stepwise]{DesignSeqOneByOneKK21stepwise}} replay designs the ",
+			"score statistic is refused (its weights regress on the assignment, so its pairs depend on it)."))
 }
 
 # The registered classes whose score hook takes delta (the score CI), as Rd links.
@@ -1772,7 +1783,8 @@ InferenceRand = R6::R6Class("InferenceRand",
 		# counts and `alternative`. Refusals: no hook (classed edi_unsupported_procedure error); delta != 0,
 		# transformed responses and args_for_type (errors: the scores are taken at the null fit, and for nonlinear
 		# coefficients there is no sharp null at delta != 0); and draws that carry their own pairings
-		# (v1.1.0-TODO-296: NA with a classed edi_unsupported_procedure warning, checked before drawing).
+		# (v1.1.0-TODO-296: NA with a classed edi_unsupported_procedure warning, checked before drawing; KK21stepwise replay
+		# too; on KK21 replay the replays' pairings are ignored and only delta = 0 runs, DECISION-v1.0.7-TODO-229).
 		# A class may rename the refusal / failure reasons through the private field rand_score_reasons (a list
 		# with any of requires_fixed_pairs, null_fit_unavailable, null_fit_detail).
 		compute_score_rand_pval = function(r = 501, delta = 0, transform_responses = "none", permutations = NULL, args_for_type = NULL, alternative = "two.sided"){
@@ -1799,7 +1811,7 @@ InferenceRand = R6::R6Class("InferenceRand",
 			# rounded log; rand_score_imputed_controls()); a proportion with exact 0 / 1 cannot be shifted.
 			if (!identical(delta, 0)) rand_score_check_shift_domain(self, private)
 			reasons = private$rand_score_reason_names()
-			w_mat = private$rand_score_draw_matrix(r, permutations, reasons)
+			w_mat = private$rand_score_draw_matrix(r, permutations, reasons, fixed_delta_only = !identical(delta, 0))
 			if (is.null(w_mat)) return(NA_real_)
 			permutations = list(w_mat = w_mat)
 			r = ncol(w_mat)
@@ -1852,35 +1864,53 @@ InferenceRand = R6::R6Class("InferenceRand",
 		# The score statistic's reference allocations as an n x B matrix (supplied or drawn; the score p-value and the
 		# score CI share them, plan TODO-13: one set of draws for every delta), or NULL after the replayed-pairing
 		# refusal has been signalled.
-		rand_score_draw_matrix = function(r, permutations, reasons){
+		rand_score_draw_matrix = function(r, permutations, reasons, fixed_delta_only = FALSE, refusal_procedure = "randomization_test"){
 			# An unnamed list of assignment vectors is accepted too (as the KK CLMM version did).
 			if (is.list(permutations) && length(permutations) && is.null(names(permutations)) &&
 					all(vapply(permutations, function(x) is.atomic(x) && is.null(dim(x)), logical(1L)))) {
 				permutations = lapply(permutations, function(w) list(w = w))
 			}
 			# v1.1.0-TODO-296 (moved here from the KK CLMM classes): the scores come from the observed design
-			# structure (e.g. its pairing), so the statistic is a fixed function of w only while every redraw keeps
-			# that structure. A design that replays its draws and forms new pairs (KK21 / KK21stepwise with
-			# condition_on_ws_for_rand_tests = FALSE), or supplied draws that carry their own pairings (m_mat, or
-			# draws with m_vec), would make it depend on the realized assignment; refuse before any draw.
-			# DECISION-v1.1.0-TODO-300e (owner 2026-12-06): both replay designs refuse (KK21 replays reproduced the
-			# observed pairs in only 15-55% of draws, too low to allow as approximate).
+			# structure (e.g. its pairing), so the statistic is a fixed function of w only while that structure does
+			# not depend on the realized assignment. Supplied draws that carry their own pairings (m_mat, or draws with
+			# m_vec) and designs that replay their draws (KK21 / KK21stepwise with condition_on_ws_for_rand_tests =
+			# FALSE) form other pairs per draw.
+			# DECISION-v1.0.7-TODO-229 (owner 2026-12-10, revising DECISION-v1.1.0-TODO-300e): KK21's pairs depend on
+			# the responses, the covariates and the matching cutoff's own random draws, never on w (v1.0.7-TODO-229:
+			# with the cutoff made deterministic every replay reproduces the observed pairs; the cutoff consumes one
+			# uniform per call and each reservoir coin one, so the coin values never move the cutoff draws). So the
+			# observed pairs, and every score built from them, are independent of the realized assignment, and the
+			# replayed draws are draws from the design's own assignment distribution: T(w) = sum w_i r_i with r from
+			# the observed structure is exact on KK21 replay for every class. The replays' own pairings are ignored.
+			# KK21stepwise still refuses: its weights regress on w, so its pairs depend on the assignment.
+			# Replay draws change with delta (the matching reads the null responses), so on KK21 replay the score is
+			# offered at delta = 0 only; its p-value at delta != 0 and its CI refuse (fixed_delta_only = TRUE asks).
 			refuse_replayed_pairs = function() {
 				private$signal_unsupported_procedure(reasons$requires_fixed_pairs)
 				NULL
 			}
+			pairs_w_free = inherits(private$des_obj, "DesignSeqOneByOneKK21") &&
+				!inherits(private$des_obj, "DesignSeqOneByOneKK21stepwise")
 			replays = private$rand_draws_depend_on_delta
-			if (is.function(replays) && isTRUE(replays())) return(refuse_replayed_pairs())
+			replay_design = is.function(replays) && isTRUE(replays())
+			if (replay_design && !pairs_w_free) return(refuse_replayed_pairs())
+			if (replay_design && isTRUE(fixed_delta_only)) {
+				edi_raise_unsupported_procedure(self, refusal_procedure, "rand_score_replay_requires_delta_zero",
+					why = paste0("its replayed draws change with the null delta (the matching reads the null responses), ",
+						"so one set of draws cannot serve every delta (DECISION-v1.0.7-TODO-229)"),
+					label = "the score randomization statistic at delta != 0 or its interval on a KK21 replay design",
+					alternative = "Use delta = 0, the default randomization statistic, or condition_on_ws_for_rand_tests = TRUE.")
+			}
 			permutations = normalize_randomization_permutations(permutations, private$n, r)
 			carries_pairs = function(p) !is.null(p) && (!is.null(p[["m_mat"]]) ||
 				(is.null(names(p)) && any(vapply(p, function(d) is.list(d) && !is.null(d[["m_vec"]]), logical(1L)))))
-			if (carries_pairs(permutations)) return(refuse_replayed_pairs())
+			if (carries_pairs(permutations) && !replay_design) return(refuse_replayed_pairs())
 			# v1.2.0-TODO-263: a supplied full enumeration holds the realized allocation; drop one copy (as the
 			# default statistic does).
 			enum = rand_drop_realized_from_enumeration(permutations, private$w, r)
 			permutations = enum$permutations; r = enum$r
 			if (is.null(permutations)) permutations = private$generate_permutations(r)
-			if (carries_pairs(permutations)) return(refuse_replayed_pairs())
+			if (carries_pairs(permutations) && !replay_design) return(refuse_replayed_pairs())
 			w_mat = if (!is.null(permutations$w_mat)) permutations$w_mat else
 				vapply(permutations, function(p) as.numeric(p$w), numeric(private$n))
 			if (!is.matrix(w_mat)) w_mat = matrix(as.numeric(w_mat), nrow = private$n)

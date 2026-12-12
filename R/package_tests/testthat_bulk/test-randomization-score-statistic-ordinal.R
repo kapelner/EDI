@@ -13,8 +13,8 @@ library(EDI)
 # damped Newton. Checked here: the null fits against MASS::polr / ordinal::clm / VGAM (where installed) and their
 # stationarity under test-only R log-likelihoods, the per-unit scores against numeric derivatives of those
 # log-likelihoods in each unit's linear predictor, sum_i w_i r_i against the kernels' total treatment score on the
-# design that carries w, the g-computation estimand's gradient, w-invariance (KK: flips within pairs), the replay-design
-# refusal, p-values against a hand computation on supplied permutations, the delta / transform refusals, the rank
+# design that carries w, the g-computation estimand's gradient, w-invariance (KK: flips within pairs), the KK21 /
+# KK21stepwise replay rules (DECISION-v1.0.7-TODO-229), p-values against a hand computation on supplied permutations, the delta / transform refusals, the rank
 # classes' refusal, sparse / few / many categories, the stereotype sup statistic against the Pearson chi-square, null
 # size by simulation and agreement with the refit statistic's p-value.
 
@@ -396,8 +396,9 @@ test_that("the scores do not depend on w (another assignment, same y and X: iden
 	expect_equal(scores_of(b), scores_of(a), tolerance = 1e-8)
 })
 
-test_that("replay designs refuse the score statistic (DECISION-v1.1.0-TODO-300e)", {
-	for (ctor in list(DesignSeqOneByOneKK21, DesignSeqOneByOneKK21stepwise)) {
+test_that("KK21 replay runs the score statistic at delta = 0; KK21stepwise replay refuses (DECISION-v1.0.7-TODO-229)", {
+	skip_without_score_exports()
+	build <- function(ctor) {
 		set.seed(3); n <- 40L
 		des <- ctor$new(response_type = "ordinal", n = n, verbose = FALSE, condition_on_ws_for_rand_tests = FALSE)
 		X <- data.frame(x = rnorm(n)); y <- ord_y(0.8 * X$x, 4L)
@@ -405,15 +406,10 @@ test_that("replay designs refuse the score statistic (DECISION-v1.1.0-TODO-300e)
 			des$add_one_subject_to_experiment_and_assign(X[t, , drop = FALSE])
 			EDI:::add_bounded_response_to_design(des, t, list(y = y[t], y_L = NA, y_R = NA))
 		}
-		for (cl in c("InferenceOrdinalKKCondAdjCatLogitRegr", "InferenceOrdinalPropOddsRegr")) {
-			inf <- get(cl)$new(des, verbose = FALSE)
-			cnd <- NULL
-			pv <- withCallingHandlers(verb_score(inf, r = 31L),
-				edi_unsupported_procedure = function(cond) { cnd <<- cond; invokeRestart("muffleWarning") })
-			expect_true(is.na(pv), info = cl)
-			expect_identical(cnd$reason, "rand_score_requires_fixed_pairs", info = cl)
-		}
+		des
 	}
+	expect_score_kk21_replay_pval_rules(build, c("InferenceOrdinalKKCondAdjCatLogitRegr", "InferenceOrdinalPropOddsRegr"),
+		pval = function(inf, r) verb_score(inf, r = r))
 })
 
 test_that("the p-value equals a hand computation on supplied permutations, through the verb and the old method", {
@@ -513,7 +509,7 @@ test_that("the score p-value agrees with the refit statistic's p-value on the sa
 			a <- get(cl)$new(des, verbose = FALSE); a$set_seed(s)
 			b <- get(cl)$new(des, verbose = FALSE); b$set_seed(s)
 			c(score = verb_score(a, r = 199L),
-				refit = edi_result_strip(b$compute_pval(procedure = edi_randomization(r = 199L),
+				refit = edi_result_strip(b$compute_pval(procedure = edi_randomization(r = 199L, statistic = "estimate"),
 					control = edi_control(show_progress = FALSE))))
 		}, numeric(2)))
 		stats::cor(ps[, "score"], ps[, "refit"], use = "complete.obs")

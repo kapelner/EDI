@@ -61,7 +61,7 @@ test_that("log-binomial warns once when the full-data MLE is on the boundary (TO
 		inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())
 		suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 21, seed = 1L), control = ctl),
 			classes = "edi_bootstrap_bca_boundary_warning")
-		inf$compute_pval(procedure = edi_randomization(r = 21), control = ctl)
+		inf$compute_pval(procedure = edi_randomization(r = 21, statistic = "estimate"), control = ctl)
 	})
 	expect_identical(n_more, 3L)
 

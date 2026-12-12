@@ -134,7 +134,7 @@ test_that("measured table: counts, exact intervals, campaign id and closest n", 
 	skip_if(is.null(tab), "calibration_measured.csv.gz not installed")
 	expect_true(nzchar(attr(tab, "campaign")))
 	expect_match(attr(tab, "edi_commit"), "^[0-9a-f]{40}$")
-	m = EDI:::edi_procedure_validity_measured("DesignFixedBernoulli@prob_T=0.2", "InferenceContinLin", "wald", n_eff = 120)
+	m = EDI:::edi_procedure_validity_measured("DesignFixedBernoulli@prob_T=0.2", "InferenceContinLin", "wald", n_subjects = 120)
 	expect_s3_class(m, "data.frame")
 	expect_setequal(unique(m$formula), c("~1", "~."))
 	expect_true(all(m$procedure == "wald"))
@@ -146,7 +146,7 @@ test_that("measured table: counts, exact intervals, campaign id and closest n", 
 	expect_equal(m1$size_upper, stats::qbeta(0.975, r1$rej + 1, r1$reps - r1$rej))
 	expect_true(all(m$size_lower <= m$size & m$size <= m$size_upper))
 	expect_true(all(m$coverage_lower <= m$coverage & m$coverage <= m$coverage_upper, na.rm = TRUE))
-	# largest campaign n at or below n_eff = 120 is 50, per formula
+	# largest campaign n at or below n_subjects = 120 is 50, per formula
 	expect_identical(sort(m$formula[m$closest_n]), c("~.", "~1"))
 	expect_true(all(m$n[m$closest_n] == 50))
 	expect_true(all(m$campaign == attr(tab, "campaign")))

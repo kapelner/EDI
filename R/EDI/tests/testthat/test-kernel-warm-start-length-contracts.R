@@ -202,12 +202,19 @@ test_that("working-weight and Fisher-information starts have the same boundary c
 			X, y_binary, j = 2L, warm_start_weights = w
 		)
 	)
+	# v1.0.7-TODO-127: the unweighted log/identity-binomial fits still ignore the vector, but a wrong-length one is an
+	# error on both paths; so the no-op is pinned with a correct-length vector, and the wrong length errors there.
 	for (name in names(unused_weight_calls)) {
 		expect_identical(
-			unused_weight_calls[[name]](numeric(n - 1L)),
+			unused_weight_calls[[name]](rep(0.5, n)),
 			unused_weight_calls[[name]](NULL),
 			info = name
 		)
+		if (grepl("^fast_(log|identity)_binomial", name)) {
+			expect_error(unused_weight_calls[[name]](numeric(n - 1L)), "warm_start_weights must have length", info = name)
+		} else {
+			expect_identical(unused_weight_calls[[name]](numeric(n - 1L)), unused_weight_calls[[name]](NULL), info = name)
+		}
 	}
 
 	for (fun in list(

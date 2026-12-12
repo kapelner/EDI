@@ -38,7 +38,8 @@ test_that("an arm with no events gives one classed warning naming it; exact CI a
 		withCallingHandlers(fe$compute_estimate(), edi_procedure_na_warning = function(w) {
 			n_warn <<- n_warn + 1L; invokeRestart("muffleWarning")
 		})
-		expect_identical(n_warn, 0L, info = design)
+		# DECISION-v1.0.7-TODO-234 (a): the infinite-MLE warning fires on every call, once per call (was once per object).
+		expect_identical(n_warn, 1L, info = design)
 		p = fe$compute_pval(procedure = edi_exact())
 		expect_true(is.finite(p) && p < 0.05, info = design)
 		ci = fe$compute_ci(procedure = edi_exact())

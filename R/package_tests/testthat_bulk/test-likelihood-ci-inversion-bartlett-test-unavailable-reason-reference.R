@@ -31,7 +31,7 @@ test_that("an unavailable Bartlett-approx test at the estimate caches 'lik_ratio
 	f$priv$get_memoized_likelihood_test_pval <- function(...) NA_real_
 
 	ci <- f$priv$invert_test_pval_confidence_interval(0.05, "lik_ratio_bartlett_approx")
-	expect_equal(ci, c(NA_real_, NA_real_))
+	expect_equal(ci, EDI:::edi_na_ci(0.05))  # named NA pair (DECISION-v1.1.0-TODO-292)
 	# 2026-10-22 (TODO-116 lik-test stage): a failed Bartlett test keeps the Wald state; the reason
 	# is recorded under procedure_failure_reason$lik_ratio_bartlett_approx.
 	expect_false(f$inf$is_nonestimable())
@@ -45,7 +45,7 @@ test_that("an unavailable Bartlett-exact test at the estimate caches 'lik_ratio_
 	f$priv$get_memoized_likelihood_test_pval <- function(...) NA_real_
 
 	ci <- f$priv$invert_test_pval_confidence_interval(0.05, "lik_ratio_bartlett_exact")
-	expect_equal(ci, c(NA_real_, NA_real_))
+	expect_equal(ci, EDI:::edi_na_ci(0.05))  # named NA pair (DECISION-v1.1.0-TODO-292)
 	# 2026-10-22 (TODO-116 lik-test stage): a failed Bartlett test keeps the Wald state; the reason
 	# is recorded under procedure_failure_reason$lik_ratio_bartlett_exact.
 	expect_false(f$inf$is_nonestimable())

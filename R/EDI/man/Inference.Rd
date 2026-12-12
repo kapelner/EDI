@@ -217,7 +217,7 @@ likelihood-based models. Explicit starts always override this object-level polic
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{capability}}{Capability name or names.}
+      \item{\code{capability}}{Capability name or names, as \code{capabilities()} lists them; e.g. \code{"wald"} (the class has a Wald standard error, \code{edi_wald()}), \code{"asymptotic_inference"} (asymptotic inference, \code{edi_asymp(test = "native")} or \code{"log_rank"}), \code{"likelihood_tests"}, \code{"jackknife"}.}
     }
     \if{html}{\out{</div>}}
   }

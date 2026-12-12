@@ -100,10 +100,10 @@ test_that("an aliased count-part covariate is dropped, giving the fit without it
 		# bootstraps (the verbs never read the global RNG).
 		ctl = edi_control(show_progress = FALSE)
 		rand = collect_covariate_dropped_warnings(resampled_draws(inf$compute_pval(
-			procedure = edi_randomization(r = 10, permutations = perms), control = ctl)))
+			procedure = edi_randomization(r = 10, permutations = perms, statistic = "estimate"), control = ctl)))
 		expect_length(rand$warnings, 0L)
 		rand_ref = suppressWarnings(resampled_draws(ref$compute_pval(
-			procedure = edi_randomization(r = 10, permutations = perms), control = ctl)))
+			procedure = edi_randomization(r = 10, permutations = perms, statistic = "estimate"), control = ctl)))
 		expect_gt(sum(is.finite(rand$value)), 7L)
 		expect_equal(rand$value, rand_ref, tolerance = 1e-8, info = cls)
 		boot = suppressWarnings(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 12, seed = 2L), control = ctl)))
@@ -164,7 +164,7 @@ test_that("full-rank data give bit-identical results to the fit without the alia
 		suppressWarnings(list(
 			est = inf$compute_estimate(),
 			ci = edi_result_strip(inf$compute_ci(procedure = edi_wald())),
-			rand = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 6, permutations = perms), control = edi_control(show_progress = FALSE))),
+			rand = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 6, permutations = perms, statistic = "estimate"), control = edi_control(show_progress = FALSE))),
 			boot = {set.seed(2); resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 6), control = edi_control(show_progress = FALSE)))},
 			bb = {set.seed(3); resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 4), control = edi_control(show_progress = FALSE)))}
 		))

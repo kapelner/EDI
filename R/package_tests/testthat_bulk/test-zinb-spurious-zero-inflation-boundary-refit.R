@@ -80,7 +80,7 @@ test_that("InferenceCountZeroInflatedNegBin randomization draws equal fresh fits
 	}
 	inf <- InferenceCountZeroInflatedNegBin$new(mk(fx$w), model_formula = ~ 1)
 	inf$compute_estimate()
-	t0s <- suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = ncol(fx$perms), permutations = list(w_mat = fx$perms)), control = edi_control(show_progress = FALSE))))
+	t0s <- suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = ncol(fx$perms), permutations = list(w_mat = fx$perms), statistic = "estimate"), control = edi_control(show_progress = FALSE))))
 	fresh <- vapply(seq_len(ncol(fx$perms)), function(b) {
 		as.numeric(InferenceCountZeroInflatedNegBin$new(mk(fx$perms[, b]), model_formula = ~ 1)$compute_estimate())
 	}, numeric(1L))

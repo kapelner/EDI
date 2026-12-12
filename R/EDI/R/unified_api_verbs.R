@@ -593,6 +593,9 @@ edi_unified_validate_cached = function(verb, self, private, args) {
 	# alpha and delta do not change the resolution: they are checked against the schema on every call
 	# and kept out of the key, so a warm call with a new alpha / delta is a cache hit.
 	keyed = args[setdiff(names(args), c("alpha", "delta"))]
+	# DECISION-v1.1.0-TODO-300w (c): the randomization statistic's "auto" reads whether delta is 0 (the score
+	# statistic's shifted null needs a hook that takes delta), so that one bit of delta is in the key.
+	keyed$.delta_is_zero = tryCatch(isTRUE(all.equal(as.numeric(args$delta %||% 0), 0)), error = function(e) NA)
 	# The data signature is in the per-object key (Phase 2, family (c)): a data-dependent predicate
 	# (the randomization shift domain) must not be served stale when the object's response changes.
 	key = digest::digest(list(verb, lapply(keyed, function(v) if (inherits(v, "edi_spec")) unclass(v) else v),

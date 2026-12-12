@@ -690,7 +690,8 @@ edi_unified_wald_refuse_unsupported = function(inf, spec, verb, support) {
 }
 
 #' DECISION-v1.1.0-TODO-299al (owner 2026-12-07): refuse edi_wald() with the class's own SE (se = "auto" /
-#' "class_default") on a class whose declaration says it has no Wald standard error (`wald_unavailable = TRUE`:
+#' "class_default") on a class that offers asymptotic inference but has no Wald standard error (declares the
+#' `asymptotic_inference` capability without `wald`, DECISION-v1.1.0-TODO-299am:
 #' InferenceIncidNewcombeRiskDiff, whose interval is Newcombe's hybrid score interval, not estimate +/- q * SE).
 #' The verbs used to return NA with "standard error is unavailable"; the call can never succeed on such a class,
 #' so the validator refuses it (edi_unsupported_procedure, reason "wald_no_standard_error_use_native"), naming
@@ -700,7 +701,8 @@ edi_unified_wald_refuse_unsupported = function(inf, spec, verb, support) {
 #' @keywords internal
 #' @noRd
 edi_unified_wald_refuse_no_class_se = function(inf, spec, verb, support) {
-	if (!isTRUE(support$wald_unavailable)) return(invisible(NULL))
+	caps = support$capabilities %||% character()
+	if ("wald" %in% caps || !("asymptotic_inference" %in% caps)) return(invisible(NULL))
 	se = spec$args$se
 	if (!(is.character(se) && length(se) == 1L && se %in% c("auto", "class_default"))) return(invisible(NULL))
 	native = isTRUE(support$asymp_native_test)
@@ -1033,7 +1035,7 @@ edi_register_unified_family("wald",
 		# registry's tier note (the generic refusal would list the values only).
 		pre_validate = function(inf, spec, verb, support) {
 			edi_unified_wald_refuse_unsupported(inf, spec, verb, support)
-			# DECISION-v1.1.0-TODO-299al: no class SE (declared wald_unavailable) -> refused, naming edi_asymp(test = "native")
+			# DECISION-v1.1.0-TODO-299al / 299am: no class SE (asymptotic_inference without wald) -> refused, naming edi_asymp(test = "native")
 			edi_unified_wald_refuse_no_class_se(inf, spec, verb, support)
 			# DECISION-v1.1.0-TODO-294f: nuisance = "estimated" only where the registry offers it
 			edi_unified_wald_refuse_nuisance_unsupported(inf, spec, verb)
@@ -1272,7 +1274,9 @@ edi_register_unified_family("asymp",
 	),
 	hooks = list(
 		mode = function(spec) if (spec$args$test %in% EDI_UNIFIED_LIKELIHOOD_TESTS) "likelihood" else "native",
-		capability = function(verb, mode, spec) if (identical(mode, "likelihood")) "likelihood_tests" else "wald",
+		# DECISION-v1.1.0-TODO-299am: the class's own asymptotic test (native, log-rank) needs asymptotic inference,
+		# not a Wald standard error (`wald`); InferenceIncidNewcombeRiskDiff has the first and not the second.
+		capability = function(verb, mode, spec) if (identical(mode, "likelihood")) "likelihood_tests" else "asymptotic_inference",
 		supported_values = function(arg, ctx) switch(arg,
 			information = ctx$info_vals,
 			test = {
@@ -1574,7 +1578,14 @@ edi_unified_param_bootstrap_dispatch = function(ctx, private, call, alt) {
 
 #' @rdname edi_wald
 #' @param statistic Parametric bootstrap statistic: \code{"lik_ratio"} or \code{"estimate"};
-#'   randomization statistic: \code{"auto"}, \code{"estimate"}, \code{"score"}, \code{"studentized"}. The
+#'   randomization statistic: \code{"auto"}, \code{"estimate"}, \code{"score"}, \code{"studentized"}.
+#'   \code{"auto"} is the score statistic wherever the class offers it for this verb and call, else the class's
+#'   refit statistic (\code{"estimate"}, or the class's own statistic): DECISION-v1.1.0-TODO-300w (c). The refit
+#'   statistic is used where the score would be refused: \code{type = "Zhang"}, a non-raw \code{estimate_type}, a
+#'   nonzero \code{delta} or the CI on a class whose score has no shifted null (e.g. Cox), the hurdle classes' CI, a
+#'   marginal estimand at a nonzero \code{delta}, a one-sided stereotype-logit p-value, replay designs (KK21 replay
+#'   only at \code{delta = 0}) and supplied draws that carry pairings. The result's \code{procedure} names the
+#'   statistic used. The
 #'   studentized weak-null statistic is planned (v1.1.0-TODO-289) and no class offers it yet, so it is refused
 #'   (\code{edi_unsupported_procedure}, reason \code{randomization_studentized_statistic_not_yet_available}).
 #' @param max_attempts_per_replicate Refit attempts per parametric-bootstrap replicate.

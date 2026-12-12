@@ -64,8 +64,10 @@ test_that("rep 11 `~.`, delta = 0.4 (a treated row binds): the score is the prof
 
 test_that("reps 2 / 4 `~.`: score, gradient and LR CIs invert at genuine roots (no Wald fallback)", {
 	cases <- list(
-		list(r = 2L, method = "score",     ci = c(-0.3807636809, 0.2363537329)),
-		list(r = 4L, method = "score",     ci = c(-0.2208010688, 0.2147510522)),
+		# DECISION-v1.1.0-TODO-311b: the score upper endpoints (interior null fits) use the expected information
+		# (were 0.2363537329 / 0.2147510522 on the observed); the lower endpoints are Kuhn-Tucker fits and do not move
+		list(r = 2L, method = "score",     ci = c(-0.3807636809, 0.2599447064)),
+		list(r = 4L, method = "score",     ci = c(-0.2208010688, 0.2538767916)),
 		list(r = 4L, method = "gradient",  ci = c(-0.2751986564, 0.2597012612)),  # upper was 6.997 (p 2e-67)
 		list(r = 4L, method = "lik_ratio", ci = c(-0.2519986180, 0.2349526915))   # was the Wald fallback
 	)
@@ -98,10 +100,12 @@ test_that("interior control (rep 1 `~.`, no row near the bound): values unchange
 	# 1e-7, not 1e-9: Linux CI's BLAS/compiler moves these by ~2e-9 (bulk run
 	# 42638595069); a real change to the interior path moves them far more.
 	expect_equal(o$compute_estimate(), -0.004658453139, tolerance = 1e-7)
-	expect_equal(edi_result_strip(o$compute_pval(delta = 0, procedure = edi_asymp(test = "score"))), 0.975450830601, tolerance = 1e-7)
+	# DECISION-v1.1.0-TODO-311b: the score test uses the expected information here (0.975450830601 on the observed)
+	expect_equal(edi_result_strip(o$compute_pval(delta = 0, procedure = edi_asymp(test = "score"))), 0.975793928755, tolerance = 1e-7)
 	# 1e-6: moved by 1.3e-7 with the v1.0.7-TODO-47 start change (2026-11-18).
 	expect_equal(edi_result_strip(o$compute_pval(delta = 0, procedure = edi_asymp(test = "gradient"))), 0.975452687456, tolerance = 1e-6)
 	# 1e-6: the lower end moved by 1.4e-7 (root-finding tolerance) when v1.0.6-TODO-161 (2) made the
 	# CI-inversion seed the Wald SE (expected information) instead of the observed-information SE (2026-11-20).
-	expect_equal(unname(edi_result_strip(o$compute_ci(procedure = edi_asymp(test = "score")))), c(-0.2957914445, 0.2845605486), tolerance = 1e-6)
+	# DECISION-v1.1.0-TODO-311b: expected information (c(-0.2957914445, 0.2845605486) on the observed)
+	expect_equal(unname(edi_result_strip(o$compute_ci(procedure = edi_asymp(test = "score")))), c(-0.3066287571, 0.2979193244), tolerance = 1e-6)
 })

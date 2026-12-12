@@ -111,3 +111,43 @@ test_that("both try_pairs_only() and try_reservoir_only() return FALSE (not an e
 	expect_false(f$priv$try_pairs_only(TRUE, numeric(0), numeric(0), matrix(nrow = 0, ncol = 0)))
 	expect_false(f$priv$try_reservoir_only(TRUE, numeric(0), numeric(0), matrix(nrow = 0, ncol = 0)))
 })
+
+test_that("KK21 strong-effect estimate randomization matches cold joint refits", {
+	fixtures <- new.env()
+	sys.source(testthat::test_path("..", "public_argument_combination_fixtures.R"), envir = fixtures)
+	fixture <- fixtures$build_data_shape_fixture("data_shape__seq_kk21__count__fixed__equal__none__yes__strong")
+	inf <- InferenceCountKKCondPoissonOneLik$new(fixture$design)
+	inf$num_cores <- 1L
+	inf$set_seed(20261118L)
+	p <- inf$.__enclos_env__$private
+	perms <- p$generate_permutations(101L)
+	result <- inf$compute_pval(procedure = edi_randomization(r = 101L, statistic = "estimate", permutations = perms))
+	draws <- resampled_draws(result)
+
+	# Refit the same assignment and pairing cold for each draw. The fixture has
+	# both informative pairs and reservoir subjects on every assignment.
+	worker <- InferenceCountKKCondPoissonOneLik$new(fixture$design)
+	wp <- worker$.__enclos_env__$private
+	reference <- vapply(seq_along(draws), function(i) {
+		wp$w <- as.integer(perms$w_mat[, i])
+		if (!is.null(perms$m_mat)) wp$m <- perms$m_mat[, i]
+		dat <- wp$build_combined_cpoisson_data(wp$create_design_matrix(), 2L)
+		keep <- dat$n_k_v > 0
+		fit <- EDI:::fast_cpoisson_combined_with_var_cpp(
+			dat$yT_v[keep], dat$n_k_v[keep], dat$X_diff_v[keep, , drop = FALSE],
+			dat$y_r, dat$w_r, dat$X_r, estimate_only = TRUE)
+		if (isTRUE(fit$converged)) fit$b[2L] else NA_real_
+	}, numeric(1L))
+	expect_length(draws, 101L)
+	expect_true(all(is.finite(draws)) && all(is.finite(reference)))
+	expect_equal(draws, reference, tolerance = 1e-7)
+	expect_lt(as.numeric(result), 0.05)
+
+	treatment_only <- InferenceCountKKCondPoissonOneLik$new(fixture$design, model_formula = ~1)
+	treatment_only$num_cores <- 1L
+	expect_no_warning(fit <- treatment_only$compute_estimate())
+	expect_true(is.finite(as.numeric(fit)))
+	context <- treatment_only$.__enclos_env__$private$cached_values$likelihood_test_context
+	expect_identical(dim(context$X_diff_v), c(length(context$yT_v), 0L))
+	expect_identical(dim(context$X_r), c(length(context$y_r), 0L))
+})

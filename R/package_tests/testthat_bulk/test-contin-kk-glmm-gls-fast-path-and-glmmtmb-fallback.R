@@ -113,14 +113,14 @@ test_that("KK GLMM draws and observed statistic use the same treatment-free GLS 
 	inf$compute_estimate()
 	expect_equal(priv$compute_treatment_estimate_during_randomization_inference(), ref(des$get_w()), tolerance = 1e-8)
 	perms <- priv$generate_permutations(29L)
-	got <- resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 29L, permutations = perms), control = edi_control(show_progress = FALSE)))
+	got <- resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 29L, permutations = perms, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 	expect_equal(got, apply(perms$w_mat, 2L, ref), tolerance = 1e-8)
 
 	pairs <- seq_len(length(y) / 2L)
 	redraws <- list(w_mat = cbind(rep(0:1, times = length(pairs)), rep(0:1, each = length(pairs))),
 		m_mat = cbind(rep(pairs, each = 2L), rep(pairs, times = 2L)))
 	expected <- vapply(1:2, function(i) ref(redraws$w_mat[, i], inverse_covariance(redraws$m_mat[, i])), numeric(1L))
-	got <- resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 2L, permutations = redraws), control = edi_control(show_progress = FALSE)))
+	got <- resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 2L, permutations = redraws, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 	expect_equal(got, expected, tolerance = 1e-8)
 })
 

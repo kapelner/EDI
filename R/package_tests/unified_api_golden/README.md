@@ -350,6 +350,14 @@ the registry's no-shifted-null refusal; `edi_wald()` follows it, as 1.0.x `compu
 the n = 48 KK14 fixture the CR3 SE (0.154, 0.205, 0.147) is below the model SE (0.193, 0.230, 0.214) for all three
 classes, so the floor never binds; all their Wald / asymptotic / estimate cases pass exactly (99 cases).
 
+**DECISION-v1.1.0-TODO-306 (beta-regression score test on the expected information, 2026-12-11):** the 273 verb cases
+of `InferencePropBetaRegr` and `InferencePropZeroOneInflatedBetaRegr` were recomputed against this snapshot with the
+new kernels swapped in (`sourceCpp` of the two edited files under `load_all(compile = FALSE)`; no rebuild). 12 change
+by design, the score p-values and score CIs (6 per class: CI at alpha 0.05 and 0.10, p at delta 0 and 0.25, and the
+`information = "adaptive"` CI and p); their 18 1.0.x case ids are in `accepted_golden_exceptions.csv`. 8 more differ
+from the snapshot on the unchanged tree too (2 cluster-jackknife SEs now refused on the iBCRD fixture, 6 ZOIB Bayesian
+bootstrap CIs / draws), so they are not from this change. The other 253 are bit-identical.
+
 ```bash
 cd R/package_tests/unified_api_golden
 rm -rf work_verbs plan_verbs.rds      # only for a fresh capture; keep them to resume

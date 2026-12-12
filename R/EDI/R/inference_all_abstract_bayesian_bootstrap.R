@@ -324,11 +324,11 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 			# v1.0.6-TODO-89 follow-up: also NA below EDI_JACKKNIFE_MIN_DELETION_UNITS units.
 			reason = edi_bca_jackknife_gate_reason(private, jack_all, jack, "bayesian_bootstrap_bca_", block_check = FALSE)
 			if (!is.null(reason)) {
-				too_few_units = grepl("jackknife_too_few_deletion_units$", reason)
-				# One warning per NA: the specific one for too few units, else missing_bootstrap_ci()'s.
-				if (too_few_units) edi_warn_bca_jackknife_unavailable(self, private, reason,
+				specific_warning = grepl("(jackknife_too_few_deletion_units|two_block_acceleration_unvalidated)$", reason)
+				# Use the specific warning when available. Otherwise missing_bootstrap_ci() warns.
+				if (specific_warning) edi_warn_bca_jackknife_unavailable(self, private, reason,
 					"Bayesian bootstrap confidence interval (type = \"bca\")", n_units = length(jack_all))
-				return(private$missing_bootstrap_ci(alpha, reason, stage = "se", warn = !too_few_units))
+				return(private$missing_bootstrap_ci(alpha, reason, stage = "se", warn = !specific_warning))
 			}
 			private$bca_ci_core(boot_distr, alpha, est, jack, reason_prefix = "bayesian_bootstrap_bca_", on_failure = function(reason){
 				# v1.0.6-TODO-70: when the specific BCa boundary/unstable warning covers this NA, it is

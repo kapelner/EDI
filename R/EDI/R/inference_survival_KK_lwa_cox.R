@@ -135,10 +135,16 @@ NULL
 #' enter only its standard error), so the null fit is the Breslow partial
 #' likelihood on the covariates and \eqn{r_i} its martingale residual, as for
 #' \code{\link[EDI:InferenceSurvivalCoxPHRegr]{InferenceSurvivalCoxPHRegr}}.
-#' Replay designs (KK21 and KK21stepwise with
-#' \code{condition_on_ws_for_rand_tests = FALSE}) are refused; on
-#' KK21stepwise with the default \code{condition_on_ws_for_rand_tests = TRUE}
-#' the test is approximate, as the default statistic is.
+#' On KK21stepwise with the default
+#' \code{condition_on_ws_for_rand_tests = TRUE} the test is approximate, as the default
+#' statistic is. On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
 #' @eval rd_small_sample_section("InferenceSurvivalKKLWACoxPHOneLik")
 #' @export
 # Migrated 2026-08-18 (fix_inference_hierarchy.md "Partial-Likelihood

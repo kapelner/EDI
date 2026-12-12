@@ -107,7 +107,7 @@ test_that("randomization distribution of a warm-started fit does not depend on t
 		rec = record_par_lapply_cores(inf)
 		set.seed(1000L + cores)
 		invisible(runif(7L * cores))
-		t0 = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 60L), control = edi_control(show_progress = FALSE)))
+		t0 = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 60L, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 		list(t0 = as.numeric(t0), used = rec$used)
 	}
 	# Poisson differed in the last bits; HurdlePoisson by up to 3e-6 before the fix.

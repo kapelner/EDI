@@ -66,6 +66,9 @@
 #'     \code{\link[EDI:DesignSeqOneByOneKK21]{DesignSeqOneByOneKK21}}. This costs on the order
 #'     of \eqn{r \times n} stepwise weight fits per set of \eqn{r} draws, per \code{delta},
 #'     and is dramatically slower.
+#'     The score randomization statistic (\code{edi_randomization(statistic = "score")})
+#'     is refused under \code{FALSE}: its scores use the observed pairs, which here depend on
+#'     the assignment (unlike \code{DesignSeqOneByOneKK21}, where it is exact at \code{delta = 0}).
 #' }
 #' For the coverage and run-time comparison of the two settings, and the reason
 #' \code{TRUE} stays the default, see "Choosing between them" in

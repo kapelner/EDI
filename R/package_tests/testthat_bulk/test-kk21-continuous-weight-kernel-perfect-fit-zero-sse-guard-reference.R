@@ -14,28 +14,32 @@ library(EDI)
 # hit this branch, since floating-point rounding in the running sums usually leaves a tiny positive
 # residual instead of an exact zero.
 
+# v1.0.7-TODO-50 (owner rule 2026-11-18, kk21_apply_perfect_predictor_rule() in kk21_weights.cpp): a covariate whose
+# fit leaves a relative SSE of at most 1e-10 (with >= 5 residual df) is a "perfect predictor"; perfect predictors
+# split the weight uniformly when they are the only ones carrying weight, else they share 90% and the other columns
+# get the remaining 10% in proportion to their usual weights. Both a floating-point-near-perfect and an exact
+# (sse == 0) fit are perfect under that rule, so neither gets the eps weight (or a huge t-statistic) any more.
+
 K <- function(x) get(x, envir = asNamespace("EDI"))
 eps <- .Machine$double.eps
 
-test_that("an inexact (non-integer) perfect linear relationship does not reliably zero out sse, and gets a large finite weight instead", {
+test_that("an inexact (non-integer) perfect linear relationship is a perfect predictor and carries all the weight", {
 	set.seed(1); n <- 20L
 	x1 <- rnorm(n)
 	y <- 3 + 2 * x1
 	w <- K("kk21_continuous_weights_cpp")(cbind(x1), y)
-	expect_true(is.finite(w))
-	expect_gt(w, 1e6)  # a near-perfect (but not exactly-zero-residual) fit gives a huge, not eps, weight
+	expect_equal(w, 1)
 })
 
-test_that("an exact integer-arithmetic perfect fit drives sse to exactly zero and returns the eps weight", {
+test_that("an exact integer-arithmetic perfect fit is a perfect predictor: all the weight alone, 90% beside another column", {
 	n <- 20L
 	x2 <- 1:n
 	y2 <- 3 + 2 * x2
 	w2 <- K("kk21_continuous_weights_cpp")(cbind(x2), y2)
-	expect_equal(w2, eps)
+	expect_equal(w2, 1)
 
-	# a second, unrelated column in the same call is unaffected
+	# a second, unrelated column in the same call gets the remaining 10%
 	set.seed(2); x3 <- rnorm(n)
 	W <- K("kk21_continuous_weights_cpp")(cbind(x2, x3), y2)
-	expect_equal(W[1], eps)
-	expect_true(is.finite(W[2]) && W[2] != eps)
+	expect_equal(W, c(0.9, 0.1))
 })

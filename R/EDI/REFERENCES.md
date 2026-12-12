@@ -327,7 +327,7 @@ The `(1 + b) / (1 + B)` rule that counts the observed allocation as one draw
   `"permuted_block"` (`DesignSeqOneByOneSPBR`; `DesignSeqOneByOneRandomBlockSize`
   from its recorded blocks, v1.0.6-TODO-165) and
   `"observation_within_block"` (`DesignFixedBlocking`; also SPBR and
-  RandomBlockSize when any stratum has fewer than 10 permuted blocks,
+  RandomBlockSize when any stratum has fewer than 5 permuted blocks,
   `EDI_JACKKNIFE_MIN_PERMUTED_BLOCKS_PER_STRATUM`, v1.0.7-TODO-122), centred at the
   stratum mean of the replicates, with bias sum_h (n_h - 1)(theta_bar_h -
   theta_hat). Wolter's replicates reweight the rest of the stratum by

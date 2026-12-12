@@ -392,7 +392,8 @@ covariates. Default is \code{~ .}.}
     \describe{
       \item{\code{t}}{The subject index.}
       \item{\code{y}}{The exact response value. Supply this XOR both \code{y_L}
-and \code{y_R} -- never together, never just one of the two.}
+and \code{y_R} -- never together, never just one of the two.
+An exact survival event time must be greater than zero.}
       \item{\code{y_L}}{For a censored survival response, the lower bound of the
 event-time interval. Right-censored: the last known event-free
 time (pair with \code{y_R = Inf}). Left-censored: \code{0},
@@ -429,7 +430,7 @@ interval-censored: the confirmed-by time / interval upper bound.}
     \describe{
       \item{\code{ys}}{The exact responses as a numeric vector, \code{NA} for any
 subject whose response is censored (supply \code{y_Ls}/\code{y_Rs}
-for those instead).}
+for those instead). Exact survival event times must be greater than zero.}
       \item{\code{y_Ls}}{The censored-response lower bounds, \code{NA} for any
 subject with an exact response in \code{ys}. Right-censored:
 the last known event-free time (pair with \code{y_Rs = Inf}).

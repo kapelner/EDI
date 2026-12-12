@@ -42,14 +42,14 @@ test_that("the identity permutation (the observed w itself) reproduces compute_e
 	expect_true(is.finite(main_est))
 
 	w_int <- as.integer(f$priv$w)
-	distr_identity <- resampled_draws(f$inf$compute_pval(delta = 0, procedure = edi_randomization(r = 1L, permutations = list(w_mat = cbind(w_int))), control = edi_control(show_progress = FALSE)))
+	distr_identity <- resampled_draws(f$inf$compute_pval(delta = 0, procedure = edi_randomization(r = 1L, permutations = list(w_mat = cbind(w_int)), statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 	expect_equal(as.numeric(distr_identity), main_est, tolerance = 1e-8)
 })
 
 test_that("a real randomization distribution over many permutations is entirely finite (the exact bug: every draw used to be NA_real_) and shows genuine per-permutation variation, not a frozen/stuck value", {
 	f <- prop_gcomp_rand_fixture(3L)
 	perms <- f$priv$generate_permutations(30L)
-	distr <- resampled_draws(f$inf$compute_pval(delta = 0, procedure = edi_randomization(r = 30L, permutations = perms), control = edi_control(show_progress = FALSE)))
+	distr <- resampled_draws(f$inf$compute_pval(delta = 0, procedure = edi_randomization(r = 30L, permutations = perms, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 
 	expect_length(distr, 30L)
 	expect_true(all(is.finite(distr)))

@@ -967,7 +967,7 @@ R/package_tests/testthat_bulk/test-ordinal-kk-clmm-newton-retry-single-start-unl
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-nonestimable-estimate-warns-on-every-call.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-probit-cloglog-reject-non-ordinal-designs.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-rcpp-shared-failure-reasons-caching-and-ri-estimate-reference.R,correctness,1.1,measured_with_30_percent_headroom
-R/package_tests/testthat_bulk/test-ordinal-kk-clmm-score-randomization-refuses-replayed-pairs.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-ordinal-kk-clmm-score-randomization-replayed-pairs.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-score-statistic-randomization-pval.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-stationary-fit-kkt.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-use-rcpp-false-and-nonzero-delta.R,correctness,1.2,measured_with_30_percent_headroom
@@ -1146,6 +1146,7 @@ R/package_tests/testthat_bulk/test-random-block-unbalanced-allocation.R,correctn
 R/package_tests/testthat_bulk/test-randomization-cache-key-distinguishes-integer-permutation-matrices-of-every-shape-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-randomization-ci-component-is-a-rand-ci-marker-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-randomization-ci-search-control-and-seed-bounds-reference.R,correctness,1.1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-randomization-default-statistic-score.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-randomization-fast-path-wiring-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-randomization-loop-kernel-callback-contract-order-and-error-propagation-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-randomization-mc-band-cache-key-and-prefix-helpers-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1504,6 +1505,7 @@ R/EDI/tests/testthat/test-bayesian-bootstrap.R,coverage,4.0,measured_with_30_per
 R/EDI/tests/testthat/test-bayesian-wald-pval-se-na-warns-and-nested-resampling-restores-operation.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-beta-regr-warm-start-wrong-length-on-reduced-design.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-beta-regression-preallocated-eta-mu.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-beta-regression-score-test-uses-expected-information.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-beta-regression-warm-start-fisher-info-reaches-backend.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-binomial-identity-irls-cycle-guard-reference.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-binomial-identity-null-mle-boundary-kkt-score-reference.R,coverage,30,bootstrap
@@ -1853,6 +1855,7 @@ R/EDI/tests/testthat/test-robust-se-tier2-class-default-unchanged.R,coverage,30,
 R/EDI/tests/testthat/test-robust-survreg-jitter-rng.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-runtime-argument-combination-assertions.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-same-binary-determinism-registry.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-score-test-expected-information-hurdle-negbin-binomial-probit.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-seed-reproducibility-all-designs.R,coverage,3.0,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-seed-reproducibility-single-thread-metadata.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-seq-ibcrd-requires-n.R,coverage,30,bootstrap
@@ -2933,7 +2936,7 @@ R/package_tests/testthat_bulk/test-ordinal-kk-clmm-newton-retry-single-start-unl
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-nonestimable-estimate-warns-on-every-call.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-probit-cloglog-reject-non-ordinal-designs.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-rcpp-shared-failure-reasons-caching-and-ri-estimate-reference.R,coverage,240,bootstrap
-R/package_tests/testthat_bulk/test-ordinal-kk-clmm-score-randomization-refuses-replayed-pairs.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-ordinal-kk-clmm-score-randomization-replayed-pairs.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-score-statistic-randomization-pval.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-stationary-fit-kkt.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-use-rcpp-false-and-nonzero-delta.R,coverage,240,bootstrap
@@ -3112,6 +3115,7 @@ R/package_tests/testthat_bulk/test-random-block-unbalanced-allocation.R,coverage
 R/package_tests/testthat_bulk/test-randomization-cache-key-distinguishes-integer-permutation-matrices-of-every-shape-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-randomization-ci-component-is-a-rand-ci-marker-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-randomization-ci-search-control-and-seed-bounds-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-randomization-default-statistic-score.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-randomization-fast-path-wiring-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-randomization-loop-kernel-callback-contract-order-and-error-propagation-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-randomization-mc-band-cache-key-and-prefix-helpers-reference.R,coverage,240,bootstrap

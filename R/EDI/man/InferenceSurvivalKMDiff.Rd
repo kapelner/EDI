@@ -32,7 +32,14 @@ jackknife-Wald methods are unreliable for a median and are often \code{NA},
 with an \code{edi_km_jackknife_na_warning} giving the reason; prefer the
 bootstrap. A convenience procedure,
 \code{$compute_pval(procedure = edi_asymp(test = "log_rank"))}, is also
-provided for the log-rank p-value on the same fitted survival curves. For
+provided for the log-rank p-value on the same fitted survival curves. The
+class's own test, \code{edi_asymp(test = "native")}, combines each arm's
+Brookmeyer-Crowley median interval by MOVER; its p-value uses the 95\% MOVER
+half-widths at every level, so it is the inverse of its interval only at
+\code{alpha = 0.05}. At other levels the two can disagree markedly with small
+arms (Brookmeyer-Crowley limits are step functions of the level); use
+\code{edi_wald()} for a p-value dual to its interval at every level
+(DECISION-v1.1.0-TODO-307). For
 \strong{left- or interval-censored} data, the point estimate instead comes
 from a Turnbull NPMLE median contrast (\code{interval::icfit()}, via
 \code{turnbull_npmle_stat_diff()}; exact events are folded in as degenerate

@@ -142,7 +142,7 @@ test_that("~1 Poisson on a 4-stratum SPBR design uses the permuted-block jackkni
 
 test_that("~1 Poisson on a 4-stratum RandomBlockSize design uses its recorded permuted blocks (v1.0.6-TODO-165)", {
 	# n = 480 gives at least 16 permuted blocks per stratum, above
-	# EDI_JACKKNIFE_MIN_PERMUTED_BLOCKS_PER_STRATUM (10).
+	# EDI_JACKKNIFE_MIN_PERMUTED_BLOCKS_PER_STRATUM (5).
 	f <- strat_fixture("rbs", n = 480L)
 	inf <- InferenceCountPoisson$new(f$des, model_formula = ~1, verbose = FALSE)
 	inf$num_cores <- 1L
@@ -150,9 +150,9 @@ test_that("~1 Poisson on a 4-stratum RandomBlockSize design uses its recorded pe
 	expect_identical(p$resolve_jackknife_unit("auto"), "permuted_block")
 	expect_false(p$use_within_block_jackknife_fallback())
 	expect_true(is.finite(inf$compute_pval(procedure = edi_wald(se = edi_jackknife()))))
-	# v1.0.7-TODO-122: at n = 240 the smallest stratum has 8 permuted blocks, so
-	# the jackknife deletes one subject within its stratum instead.
-	f_small <- strat_fixture("rbs")
+	# v1.0.7-TODO-122: the smaller fixture has fewer than five blocks in at least one
+	# stratum, so the jackknife deletes one subject within its stratum.
+	f_small <- strat_fixture("rbs", n = 112L)
 	p_small <- InferenceCountPoisson$new(f_small$des, model_formula = ~1, verbose = FALSE)$.__enclos_env__$private
 	expect_identical(p_small$resolve_jackknife_unit("auto"), "observation_within_block")
 })

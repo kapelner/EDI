@@ -15,13 +15,24 @@
 
 EDI_SUPPORTS_VERB_CALLS = list(
 	randomization_test = function(inf) inf$compute_pval(procedure = edi_randomization(r = 19L, seed = 1L)),
-	randomization_ci = function(inf) inf$compute_ci(procedure = edi_randomization(r = 19L, seed = 1L)),
+	# randomization_ci is the refit statistic's interval (the family's capability hook gates the score interval on
+	# randomization_test), so the statistic is pinned: the default is the score statistic wherever its interval runs
+	# (DECISION-v1.1.0-TODO-300w (c)), including classes without randomization_ci (e.g. InferencePropGCompMeanDiff)
+	# ("class_statistic" cannot be passed; it is only ever resolved from "auto")
+	randomization_ci = function(inf) inf$compute_ci(procedure = edi_randomization(r = 19L, seed = 1L,
+		statistic = if (identical(EDI:::edi_unified_randomization_statistic(inf), "estimate")) "estimate" else "auto")),
 	randomization_bootstrap = function(inf) inf$compute_pval(procedure = edi_rand_bootstrap(B = 19L, seed = 1L)),
 	randomization_bootstrap_ci = function(inf) inf$compute_ci(procedure = edi_rand_bootstrap(B = 19L, seed = 1L)),
 	nonparametric_bootstrap = function(inf) inf$compute_ci(procedure = edi_bootstrap(B = 19L, seed = 1L)),
 	bayesian_bootstrap = function(inf) inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 19L, seed = 1L)),
 	jackknife = function(inf) inf$compute_se(procedure = edi_jackknife()),
 	exact_test = function(inf) inf$compute_pval(procedure = edi_exact()),
+	# DECISION-v1.1.0-TODO-299am: `wald` is a Wald standard error (the class's own SE); `asymptotic_inference` is the
+	# class's asymptotic inference: its own test (native, log-rank), else the Wald test.
+	wald = function(inf) inf$compute_se(procedure = edi_wald()),
+	asymptotic_inference = list(function(inf) inf$compute_pval(procedure = edi_asymp(test = "native")),
+		function(inf) inf$compute_pval(procedure = edi_asymp(test = "log_rank")),
+		function(inf) inf$compute_pval(procedure = edi_wald())),
 	# the capability covers the score, likelihood-ratio and gradient tests; a quasi-likelihood class offers only some
 	likelihood_tests = list(function(inf) inf$compute_pval(procedure = edi_asymp(test = "score")),
 		function(inf) inf$compute_pval(procedure = edi_asymp(test = "lik_ratio")),

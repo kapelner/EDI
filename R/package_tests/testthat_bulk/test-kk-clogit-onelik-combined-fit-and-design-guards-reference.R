@@ -87,7 +87,7 @@ test_that("compute_weighted_combined_estimate caches 'kk_clogit_combined_weighte
 test_that("compute_rand_two_sided_pval returns NA when the observed combined-likelihood estimate is nonestimable", {
 	inf <- kk_clogit_onelik_fixture()
 	set.seed(1)
-	pval <- inf$compute_pval(procedure = edi_randomization(r = 19), control = edi_control(show_progress = FALSE))
+	pval <- inf$compute_pval(procedure = edi_randomization(r = 19, statistic = "estimate"), control = edi_control(show_progress = FALSE))
 	expect_true(is.na(pval))
 	# v1.1.0-TODO-299: the verb ran on a work object; the result carries the nonestimable reason
 	expect_false(is.null(attr(pval, "nonestimable_reason")))

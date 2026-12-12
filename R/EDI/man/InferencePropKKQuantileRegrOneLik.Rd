@@ -40,7 +40,14 @@ and the scores are its regression rank scores (a pair's two units get
 \eqn{\pm} its row's score), as in
 \code{\link[EDI:InferenceContinKKQuantileRegrOneLik]{InferenceContinKKQuantileRegrOneLik}}.
 With matched pairs it needs \code{tau = 0.5} (only then does the null fit not
-depend on which unit of a pair was treated) and is refused otherwise.
+depend on which unit of a pair was treated) and is refused otherwise. On a KK21
+replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+\code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+matching cutoff's own random draws, never on the assignment, so scores built on
+the observed pairs serve every replayed assignment (the replays' own pairings are
+ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+replay designs are refused (their weights regress on \code{w}, so their pairs
+depend on the assignment).
 
 \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
 one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every

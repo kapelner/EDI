@@ -68,10 +68,12 @@ A list with components \code{b} (count-model coefficients
   coefficients), \code{hurdle_converged}, \code{ssq_b_j}/\code{ssq_b_2}
   (count-model coefficient variances), \code{hurdle_ssq_b_j}/
   \code{hurdle_ssq_b_2} (hurdle-model coefficient variances),
-  \code{observed_information}/\code{fisher_information}/\code{information}
-  (three aliases for the count model's observed information, over
-  \code{c(beta, log(theta))}), \code{information_type = "observed"},
-  \code{hessian} (the negative of that information),
+  \code{observed_information}/\code{information} (the count model's observed
+  information, over \code{c(beta, log(theta))}), \code{fisher_information}/
+  \code{expected_information} (the count model's expected information, the
+  zero-truncated negative-binomial observed information averaged over \eqn{y};
+  used by the score test), \code{information_type = "observed"},
+  \code{hessian} (the negative of the observed information),
   \code{hurdle_fisher_information} (the hurdle model's own information
   matrix), and \code{failure_message} (empty on success, otherwise an
   explanatory string for a degenerate count-part fit).

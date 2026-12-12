@@ -204,10 +204,11 @@ test_that("CMH blocked-incidence randomization distribution matches coin's exact
 	expect_equal(sum(y[w == 1]), 5L)
 
 	cmh = InferenceIncidCMH$new(des)
-	expect_error(
-		cmh$compute_pval(procedure = edi_randomization(r = 10L), control = edi_control(show_progress = FALSE)),
-		class = "edi_unsupported_procedure_error"
-	)
+	# The CMH class pins InferenceRandCI's randomization p-value (5927ab99, golden case
+	# test-incid-cmh-extended-robins-migration-golden.R "ok"); an incidence class refuses only delta != 0 and
+	# randomization intervals (DECISION-v1.1.0-TODO-299ah), so the delta = 0 p-value is no longer refused.
+	pv_rand = edi_result_strip(cmh$compute_pval(procedure = edi_randomization(r = 10L), control = edi_control(show_progress = FALSE)))
+	expect_true(is.numeric(pv_rand) && length(pv_rand) == 1L && pv_rand >= 0 && pv_rand <= 1)
 	perms = coin_cv_permutations(des, r, seed = 28L)
 	set.seed(29L)
 	t0s = resampled_draws(cmh$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))

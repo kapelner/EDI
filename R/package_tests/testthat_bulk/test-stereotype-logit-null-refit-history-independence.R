@@ -112,7 +112,9 @@ test_that("a cached treatment-only failure explains every unavailable public res
 		inf$compute_estimate,
 		edi_test_removed_method(inf, "compute_asymp_two_sided_pval"),
 		edi_test_removed_method(inf, "compute_asymp_confidence_interval"),
-		function() edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 19), control = edi_control(show_progress = FALSE)))
+		# the refit statistic: the score statistic (the default since DECISION-v1.1.0-TODO-300w (c)) needs only the
+		# null fit, so it does not hit the treatment-only failure
+		function() edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 19, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 	)
 	for (call in calls) {
 		expect_warning(out <- call(), "stereotype_treatment_only_fit_not_identified",

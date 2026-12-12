@@ -92,7 +92,7 @@ test_that("bootstrap and randomization replicates agree with the full fit", {
 		inf = get(cls)$new(hurdle_ones_design(y_all, d$x, d$w), verbose = FALSE)
 		suppressWarnings(inf$compute_estimate(), classes = "edi_hurdle_count_mle_not_finite_warning")
 		set.seed(3)
-		expect_true(all(is.na(suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 8), control = edi_control(show_progress = FALSE)))))), info = cls)
+		expect_true(all(is.na(suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 8, statistic = "estimate"), control = edi_control(show_progress = FALSE)))))), info = cls)
 		# treated positives all 1: a bootstrap draw keeps that (NA), a permutation mixes them (finite)
 		inf = get(cls)$new(hurdle_ones_design(y_t, d$x, d$w), verbose = FALSE)
 		suppressWarnings(inf$compute_estimate(), classes = "edi_hurdle_count_mle_not_finite_warning")
@@ -100,7 +100,7 @@ test_that("bootstrap and randomization replicates agree with the full fit", {
 		boot = suppressWarnings(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 6), control = edi_control(show_progress = FALSE))))
 		expect_true(all(is.na(boot)), info = cls)
 		set.seed(3)
-		rand = suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 8), control = edi_control(show_progress = FALSE))))
+		rand = suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 8, statistic = "estimate"), control = edi_control(show_progress = FALSE))))
 		expect_true(all(is.finite(rand)), info = cls)
 		expect_lt(max(abs(rand)), 3)
 	}

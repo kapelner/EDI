@@ -56,8 +56,9 @@ test_that("no events: restricted mean equals the horizon itself (S stays at 1 th
 	expect_equal(rm0, 5)
 })
 
-test_that("unknown statistic names and empty groups return NA", {
-	expect_true(is.na(G(c(1, 2, 3), c(1L, 1L, 0L), "mean")))
+test_that("unknown statistic names are rejected and empty groups return NA", {
+	# v1.0.7-TODO-42: an unknown requested_stat is an error (it returned a silent NA).
+	expect_error(G(c(1, 2, 3), c(1L, 1L, 0L), "mean"), "requested_stat must be 'median' or 'restricted_mean'", fixed = TRUE)
 	expect_true(is.na(G(numeric(0), integer(0), "median")))
 })
 

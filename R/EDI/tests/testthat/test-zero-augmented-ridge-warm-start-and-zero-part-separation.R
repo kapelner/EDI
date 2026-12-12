@@ -53,7 +53,7 @@ test_that("ZIP / ZINB randomization replicates equal fresh fits when the full-da
 			ncol(pv$cached_values$likelihood_test_context$X)))
 		r = 30L
 		perms = pv$generate_permutations(r)
-		rand = suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE))))
+		rand = suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = r, permutations = perms, statistic = "estimate"), control = edi_control(show_progress = FALSE))))
 		fresh = vapply(seq_len(r), function(b) za_fresh_estimate(cls, za_ridge_design(w = perms$w_mat[, b])), numeric(1))
 		expect_true(all(is.finite(rand)))
 		expect_equal(rand, fresh, tolerance = 1e-6)

@@ -198,6 +198,13 @@ KKNewcombeRiskDiffIVWCSource = list(
 #' component has a zero or non-finite variance, the single usable component is
 #' used directly rather than combined.
 #'
+#' \strong{Small reservoirs.} In simulations with 50 subjects, KK designs
+#' often left about five reservoir subjects per treatment arm. The plug-in
+#' reservoir variance can be too small and give the reservoir estimate too
+#' much weight in the combined result. The Wald test then rejected too often
+#' and its confidence interval could undercover. These effects were smaller
+#' in the simulations with 200 subjects.
+#'
 #' @references Newcombe, R. G. (1998). Interval Estimation for the Difference
 #'   Between Independent Proportions: Comparison of Eleven Methods.
 #'   \emph{Statistics in Medicine}, 17(8), 873-890.

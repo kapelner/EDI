@@ -18,7 +18,7 @@ prop_beta_family_overrides = list(
 		"get_supported_testing_types_private",
 		"check_testing_type_private",
 		"compute_treatment_estimate_during_randomization_inference",
-		"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
+		"supports_likelihood_tests", "supports_fisher_information", "supports_reusable_bootstrap_worker",
 		"generate_mod", "get_likelihood_test_spec",
 		"supports_lik_ratio_param_bootstrap", "simulate_under_lik_null",
 		"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
@@ -464,6 +464,11 @@ InferencePropBetaRegr = define_inference_class(
 		supports_likelihood_tests = function(){
 			TRUE
 		},
+		# DECISION-v1.1.0-TODO-306: the score test's "auto" information is the expected (Fisher)
+		# information (get_likelihood_test_spec()$fisher_information); Wald SEs stay observed.
+		supports_fisher_information = function(){
+			TRUE
+		},
 		simulate_under_lik_null = function(spec, delta, null_fit){
 			b_null = as.numeric(null_fit$b)
 			phi    = as.numeric(null_fit$phi)
@@ -536,7 +541,8 @@ InferencePropBetaRegr = define_inference_class(
 						optimization_alg = private$optimization_alg
 					)
 					if (is.null(res)) return(NULL)
-					list(b = as.numeric(res$coefficients), phi = res$phi, neg_loglik = res$neg_loglik, fisher_information = res$fisher_information)
+					list(b = as.numeric(res$coefficients), phi = res$phi, neg_loglik = res$neg_loglik, fisher_information = res$fisher_information,
+						expected_information = res$expected_information)
 				},
 				# Fit fields are read by exact name (`[[`), never `$`: `$` partially
 				# matches list names, and generate_mod()'s full-fit wrapper carries
@@ -553,11 +559,13 @@ InferencePropBetaRegr = define_inference_class(
 					params = c(as.numeric(fit[["b"]]), log(as.numeric(fit[["phi"]])))
 					-get_beta_regression_hessian_cpp(X_fit, y, params)
 				},
+				# DECISION-v1.1.0-TODO-306: the expected (Fisher) information of the C++ fit
+				# (Ferrari and Cribari-Neto 2004), which the score test and score CI use by default
+				# ("auto" -> "fisher", supports_fisher_information()). The fit's `fisher_information`
+				# field is the observed information (v1.0.7-TODO-59; it feeds vcov and the Wald SE);
+				# NULL when the kernel predates the `expected_information` field.
 				fisher_information = function(fit){
-					fit[["fisher_information"]] %||% {
-						params = c(as.numeric(fit[["b"]]), log(as.numeric(fit[["phi"]])))
-						-get_beta_regression_hessian_cpp(X_fit, y, params)
-					}
+					fit[["expected_information"]]
 				},
 				information = function(fit){
 					fit[["information"]] %||% fit[["fisher_information"]] %||% {
@@ -590,7 +598,8 @@ InferencePropBetaRegr = define_inference_class(
 							optimization_alg = private$optimization_alg
 						)
 						if (is.null(res)) return(NULL)
-						list(b = res$coefficients, ssq_b_2 = NA_real_, phi = res$phi, neg_loglik = res$neg_loglik, fisher_information = res$fisher_information)
+						list(b = res$coefficients, ssq_b_2 = NA_real_, phi = res$phi, neg_loglik = res$neg_loglik, fisher_information = res$fisher_information,
+						     expected_information = res$expected_information)
 					} else {
 						res = fast_beta_regression_with_var_cpp(
 							X_fit, y_san,
@@ -603,6 +612,7 @@ InferencePropBetaRegr = define_inference_class(
 						list(b = res$coefficients,
 						     ssq_b_2 = if (!is.null(res$vcov) && nrow(res$vcov) >= 2L) res$vcov[2L, 2L] else NA_real_,
 						     phi = res$phi, neg_loglik = res$neg_loglik, fisher_information = res$fisher_information,
+						     expected_information = res$expected_information,
 						     information_invertible = res$information_invertible %||% NA)
 					}
 				},

@@ -165,10 +165,12 @@ public:
 		return H;
 	}
 
-	// Expected (Fisher) information. Not returned: `fisher_information` / `vcov` use the observed
-	// hessian() above (v1.0.7-TODO-59). Not dead either: the shared convergence rule
-	// (has_expected_hessian_method in _helper_functions_core.h) uses it for the Newton-decrement
-	// check when the observed Hessian is not positive definite.
+	// Expected (Fisher) information (Ferrari and Cribari-Neto 2004). `fisher_information` / `vcov`
+	// keep the observed hessian() above (v1.0.7-TODO-59; Wald SEs are observed by
+	// DECISION-v1.0.6-TODO-215a); this matrix is returned as `expected_information`, which the
+	// score test and score CI use by default (DECISION-v1.1.0-TODO-306). The shared convergence
+	// rule (has_expected_hessian_method in _helper_functions_core.h) also uses it for the
+	// Newton-decrement check when the observed Hessian is not positive definite.
 	Eigen::MatrixXd expected_hessian(const Eigen::VectorXd& params) {
 		int total_p = m_p + 1;
 		Eigen::MatrixXd H = Eigen::MatrixXd::Zero(total_p, total_p);
@@ -383,7 +385,10 @@ Eigen::MatrixXd get_beta_regression_hessian_cpp(const Eigen::Map<Eigen::MatrixXd
 //' and exactly what \code{\link{fast_beta_regression_with_var_cpp}} inverts to
 //' produce \code{vcov}. It is a zero matrix when \code{estimate_only = TRUE}. It is
 //' also suitable for warm-starting a subsequent fit via
-//' \code{warm_start_fisher_info}.
+//' \code{warm_start_fisher_info}. \code{expected_information} is the expected
+//' (Fisher) information of Ferrari and Cribari-Neto (2004) at the same parameters
+//' (a zero matrix when \code{estimate_only = TRUE}); the score test and score CI
+//' use it by default, while standard errors stay on the observed information.
 //'
 //' @param X A numeric matrix of predictors, \eqn{n \times p}; include an explicit
 //'   intercept column if desired (the model has no implicit intercept).
@@ -411,8 +416,9 @@ Eigen::MatrixXd get_beta_regression_hessian_cpp(const Eigen::Map<Eigen::MatrixXd
 //' @return A list with components \code{coefficients} (\eqn{\hat\beta}, length
 //'   \code{p}), \code{phi} (\eqn{\hat\phi}, on its natural scale), \code{neg_loglik}
 //'   (the exact beta negative log-likelihood at the fitted parameters),
-//'   \code{converged} (logical), and \code{fisher_information} (an approximate
-//'   working curvature matrix; see Details).
+//'   \code{converged} (logical), \code{fisher_information} (the observed
+//'   information; see Details) and \code{expected_information} (the expected
+//'   information; see Details).
 //' @seealso \code{\link{fast_beta_regression_weighted_cpp}} for the row-weighted
 //'   variant; \code{\link{fast_beta_regression_with_var_cpp}} for the
 //'   variance-augmented variant; \code{\link{fast_beta_regression}} for the R-level
@@ -462,6 +468,9 @@ List fast_beta_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Null
     BetaRegression fun_neg_ll(y_vec_coerced, X);
     Eigen::VectorXd dummy_grad(params_full.size());
     double neg_loglik = fun_neg_ll(params_full, dummy_grad);
+    // DECISION-v1.1.0-TODO-306: the expected information for the score test (zeros when estimate_only).
+    Eigen::MatrixXd expected_information = estimate_only ?
+        Eigen::MatrixXd::Zero(params_full.size(), params_full.size()) : fun_neg_ll.expected_hessian(params_full);
 
 	return edi::to_rcpp_list(edi::ResultMap()
 		.set("coefficients", fit.b)
@@ -472,7 +481,8 @@ List fast_beta_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Null
 		.set("hit_iteration_cap", fit.hit_iteration_cap)
 		.set("gradient_norm", fit.gradient_norm)
 		.set("min_eigenvalue_information", fit.min_eigenvalue_information)
-		.set("fisher_information", fit.XtWX));
+		.set("fisher_information", fit.XtWX)
+		.set("expected_information", expected_information));
 }
 
 //' Fast Weighted Beta Regression, Estimate Only (C++ Backend)
@@ -516,8 +526,8 @@ List fast_beta_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Null
 //'   \code{(p + 1) x (p + 1)} matrix of zeros.
 //' @return A list with the same components as
 //'   \code{\link{fast_beta_regression_cpp}}: \code{coefficients}, \code{phi},
-//'   \code{neg_loglik} (the weighted negative log-likelihood), \code{converged}, and
-//'   \code{fisher_information}.
+//'   \code{neg_loglik} (the weighted negative log-likelihood), \code{converged},
+//'   \code{fisher_information} and \code{expected_information} (both weighted).
 //' @seealso \code{\link{fast_beta_regression_cpp}} for the unweighted model and full
 //'   parameterization documentation; \code{\link{fast_beta_regression_with_var_cpp}}
 //'   for the (unweighted) variance-augmented variant.
@@ -559,6 +569,9 @@ List fast_beta_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEX
     BetaRegression fun_neg_ll(y_vec_coerced, X, weights_vec);
     Eigen::VectorXd dummy_grad(params_full.size());
     double neg_loglik = fun_neg_ll(params_full, dummy_grad);
+    // DECISION-v1.1.0-TODO-306: the expected information for the score test (zeros when estimate_only).
+    Eigen::MatrixXd expected_information = estimate_only ?
+        Eigen::MatrixXd::Zero(params_full.size(), params_full.size()) : fun_neg_ll.expected_hessian(params_full);
 
 	return edi::to_rcpp_list(edi::ResultMap()
 		.set("coefficients", fit.b)
@@ -569,7 +582,8 @@ List fast_beta_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEX
 		.set("hit_iteration_cap", fit.hit_iteration_cap)
 		.set("gradient_norm", fit.gradient_norm)
 		.set("min_eigenvalue_information", fit.min_eigenvalue_information)
-		.set("fisher_information", fit.XtWX));
+		.set("fisher_information", fit.XtWX)
+		.set("expected_information", expected_information));
 }
 
 //' Fast Beta Regression with Variance (C++ Backend)
@@ -612,7 +626,8 @@ List fast_beta_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEX
 //'   \code{information_invertible} (whether the free information block passed
 //'   the invertibility check), and
 //'   \code{fisher_information} (the observed-information matrix \code{vcov} was
-//'   inverted from).
+//'   inverted from) and \code{expected_information} (the expected information,
+//'   used by the score test).
 //' @seealso \code{\link{fast_beta_regression_cpp}} for the estimate-only variant and
 //'   the full model/parameterization documentation;
 //'   \code{\link{fast_beta_regression_weighted_cpp}} for the row-weighted
@@ -663,6 +678,8 @@ List fast_beta_regression_with_var_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEX
     BetaRegression fun_neg_ll(y_vec_coerced, X);
     Eigen::VectorXd dummy_grad(params_full.size());
     double neg_loglik = fun_neg_ll(params_full, dummy_grad);
+    // DECISION-v1.1.0-TODO-306: the expected information for the score test; vcov stays observed.
+    Eigen::MatrixXd expected_information = fun_neg_ll.expected_hessian(params_full);
 
 	return edi::to_rcpp_list(edi::ResultMap()
 		.set("coefficients", fit.b)
@@ -676,6 +693,7 @@ List fast_beta_regression_with_var_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEX
 		.set("hit_iteration_cap", fit.hit_iteration_cap)
 		.set("gradient_norm", fit.gradient_norm)
 		.set("min_eigenvalue_information", fit.min_eigenvalue_information)
-		.set("fisher_information", fit.XtWX));
+		.set("fisher_information", fit.XtWX)
+		.set("expected_information", expected_information));
 	}
 #endif // EDI_CORE_ONLY

@@ -142,6 +142,14 @@ different limits. In this setting use a treatment-only zero-inflation
 formula, \code{model_formula_zero = ~ 1} (the zero part always includes the
 treatment, so this fits an intercept and the treatment), and keep the
 covariates in the count part.
+
+\strong{Small-sample inference at the boundary.} When the zero-inflation
+part separates, the regular
+approximations for Wald, score, likelihood-ratio and gradient inference
+can be unreliable. The count-part treatment estimate can still be
+available. In Bernoulli null simulations at \eqn{n = 50}, these tests
+could reject too often. The boundary-related excess was smaller at
+\eqn{n = 200}, where boundary fits were less common.
 }
 \section{Score randomization test}{
 

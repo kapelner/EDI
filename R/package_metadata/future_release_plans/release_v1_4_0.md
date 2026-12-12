@@ -409,3 +409,38 @@ equivalence`).
   - Source: algorithm research run 43925959437, findings `nonparametric-bootstrap-distribution#43925959437.1`
     and `subsampling-m-out-of-n#43925959437.1` (both triaged as "not a speedup"; the owner kept the idea as a
     feature).
+
+- [ ] TODO-22 (added 2026-12-11, Claude, owner request; companion to the corrections track, v1.4.0-TODO-14): **Two more
+  information choices for the score test: the outer product of the scores, and the information at the full MLE.**
+  - What: `edi_asymp(information = )` offers "fisher" (expected), "observed" and "adaptive" (Fisher if the class
+    exposes it, else observed); `edi_asymp(variance = "robust")` gives the Kent (1982) / Boos (1992) sandwich score
+    test on the classes that support it. Not offered:
+    - `information = "opg"`: the empirical (outer-product, BHHH) information, the sum over units of each unit's score
+      times its transpose at the null fit. Needs only first derivatives, so it is available wherever the per-unit C++
+      scores of v1.1.0-TODO-294 are; usually the noisiest in small samples, so it should not become a default.
+    - Evaluation point: the information at the full (unrestricted) MLE instead of the null fit (a "hybrid" score
+      statistic). The score stays at the null fit; only the scaling moves.
+  - With nuisance parameters every choice enters through the partial information of the treatment coefficient
+    (I_bb - I_be I_ee^-1 I_eb), as the existing choices do.
+  - How: new schema values (`information = "opg"`; an evaluation-point argument such as `information_at = c("null",
+    "full")` on `edi_asymp()` for the score test and score CI), registry-declared per class, numerical machinery in C++
+    next to the existing information extraction; the defaults do not change (DECISION-v1.0.6-TODO-215a: "fisher" for the
+    score test).
+  - Depends on: v1.1.0-TODO-299 (unified API, done), v1.1.0-TODO-294 (per-unit C++ scores), v1.1.0-TODO-306 (expected
+    information exported where it was mislabelled).
+  - Done when: both choices are offered on every class with per-unit scores / an information matrix, refused cleanly
+    elsewhere, with a size / power comparison against "fisher" and "observed" on a few small-n classes recorded in the
+    docs.
+
+- [ ] TODO-23 (added 2026-12-11, Claude, owner ruling [DECISION-v1.1.0-TODO-311c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-311c)):
+  **Expected information for the Weibull AFT score test.**
+  - What: `InferenceSurvivalWeibullRegr`, `InferenceSurvivalGLMMWeibullFrailtyNormalOneLik` and
+    `InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik` run the score test on the observed information and over-reject
+    at small n (n = 50, ~20% censoring: 0.127 / 0.083 / 0.087 vs LR 0.080 / 0.053 / 0.073; v1.1.0-TODO-311 audit,
+    `../new_feature_plans/v1_1_0/score_test_information_audit.md`). v1.1.0 documents this and points to LR.
+  - How: derive the expected information conditional on the observed censoring times (Type-I-censoring Fisher
+    information, an incomplete-gamma term per subject) in C++, export it as the spec's `fisher_information`, offer
+    `"fisher"` and make it the default if a size check confirms it; check whether it carries over to the two frailty
+    classes (the frailty integral may block a closed form).
+  - Done when: the Weibull score test's null size at n = 50 is within MC error of nominal, or the attempt and why it
+    failed are recorded; the v1.1.0 doc caveat is updated to match.

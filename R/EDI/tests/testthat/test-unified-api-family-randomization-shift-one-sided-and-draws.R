@@ -31,10 +31,11 @@ test_that("the sharp-null shift comes from the estimand and equals the 1.0.x aut
 	expect_identical(attr(EDI:::edi_validate_call("pval", pois, list(procedure = edi_randomization(r = 49)))$spec, "rand_shift"), "multiplicative")
 	prop = InferencePropFractionalLogit$new(unified_api_fixture_design("proportion"), verbose = FALSE)
 	expect_identical(attr(EDI:::edi_validate_call("pval", prop, list(procedure = edi_rand_bootstrap(B = 49)))$spec, "rand_shift"), "logit")
-	# the 1.0.x p-value's own resolution (log for counts) is what the verb runs
+	# the 1.0.x p-value's own resolution (log for counts) is what the verb runs (its refit statistic, pinned: the
+	# default is the score statistic since DECISION-v1.1.0-TODO-300w (c))
 	old = pois$duplicate(); old$set_seed(2L)
 	p_old = edi_test_removed_method(old, "compute_rand_two_sided_pval")(r = 49, delta = 0.2, show_progress = FALSE)
-	p_auto = pois$compute_pval(delta = 0.2, procedure = edi_randomization(r = 49, seed = 2L))
+	p_auto = pois$compute_pval(delta = 0.2, procedure = edi_randomization(r = 49, seed = 2L, statistic = "estimate"))
 	expect_equal(as.numeric(p_auto), p_old)
 	# the shift follows the response type whatever the estimand (DECISION-v1.1.0-TODO-299ah, revised ruling)
 	p_marg = pois$compute_pval(delta = 0.2, procedure = edi_randomization(r = 49, seed = 2L), estimand = "marginal_mean_diff")
@@ -94,7 +95,7 @@ test_that("one-sided bootstrap-randomization p-values: signed tails, duality, sy
 test_that("test_statistic() and resampled_draws() come from the computation, and a result holds no object", {
 	skip_if_not(family_draws_handoff(), "needs the verbs' family-draws hand-off (proposed unified_api_verbs.R diff)")
 	ols = rand_ols()
-	p = ols$compute_pval(procedure = edi_randomization(r = 49, seed = 3L))
+	p = ols$compute_pval(procedure = edi_randomization(r = 49, seed = 3L, statistic = "estimate"))
 	expect_equal(unname(test_statistic(p)), as.numeric(ols$compute_estimate()))
 	o = ols$duplicate(); o$set_seed(3L)
 	expect_equal(resampled_draws(p), as.numeric(edi_test_removed_method(o, "approximate_randomization_distribution_beta_hat_T")(r = 49, show_progress = FALSE)))
@@ -102,7 +103,7 @@ test_that("test_statistic() and resampled_draws() come from the computation, and
 	f = tempfile(fileext = ".rds"); saveRDS(p, f)
 	expect_lt(file.size(f), 5000)
 	# p-value and interval from the same spec and seed share draws (§8)
-	ci = ols$compute_ci(procedure = edi_randomization(r = 49, seed = 3L))
+	ci = ols$compute_ci(procedure = edi_randomization(r = 49, seed = 3L, statistic = "estimate"))
 	expect_equal(resampled_draws(ci), resampled_draws(p))
 	bp = suppressWarnings(ols$compute_pval(procedure = edi_rand_bootstrap(B = 49, seed = 3L)))
 	bc = ols$compute_ci(procedure = edi_rand_bootstrap(B = 49, seed = 3L))
@@ -118,18 +119,19 @@ test_that("on_search_failure: fallback names the Wald procedure, na and error as
 	expect_error(ols$compute_pval(procedure = edi_randomization(on_search_failure = "na")), class = "edi_invalid_argument")
 	expect_error(edi_randomization(on_search_failure = "maybe"), class = "edi_invalid_argument")
 	# r = 5 is below the 10 finite draws a randomization p-value needs, so every p-value of the search is
-	# NA and the search cannot bracket the interval.
-	fb = suppressMessages(ols$compute_ci(procedure = edi_randomization(r = 5, seed = 1L)))
+	# NA and the search cannot bracket the interval. The refit statistic's search is pinned: the score interval (the
+	# default since DECISION-v1.1.0-TODO-300w (c)) has no Wald fallback by design.
+	fb = suppressMessages(ols$compute_ci(procedure = edi_randomization(r = 5, seed = 1L, statistic = "estimate")))
 	expect_true(all(is.finite(as.numeric(fb))))
 	expect_match(attr(fb, "diagnostics")$ci_search_fallback, "Wald interval")
 	if (family_spec_handoff()) {
 		expect_identical(procedure_used(fb)$family, "wald")
 		expect_identical(attr(procedure_used(fb), "fallback_for")$family, "randomization")
 	}
-	expect_warning(na_ci <- ols$compute_ci(procedure = edi_randomization(r = 5, seed = 1L, on_search_failure = "na")),
+	expect_warning(na_ci <- ols$compute_ci(procedure = edi_randomization(r = 5, seed = 1L, statistic = "estimate", on_search_failure = "na")),
 		class = "edi_procedure_na_warning")
 	expect_true(all(is.na(as.numeric(na_ci))))
-	expect_error(ols$compute_ci(procedure = edi_randomization(r = 5, seed = 1L, on_search_failure = "error")),
+	expect_error(ols$compute_ci(procedure = edi_randomization(r = 5, seed = 1L, statistic = "estimate", on_search_failure = "error")),
 		class = "edi_rand_ci_search_failed")
 })
 

@@ -48,9 +48,12 @@ test_that("KK quantile OneLik classes use generic stacked-estimator randomizatio
 		)
 	}
 	# The split-and-combine IVWC estimand still owns the Zhang implementation.
+	# v1.1.0-TODO-299 Phase 4: the class's `*_private` procedure implementations carry the alpha / delta NA guard
+	# (edi_guard_inference_test_arguments()), so compare with the guarded Ext implementation.
+	ext_impl = EDI:::InferenceExtQuantileRandCI$private[[edi_test_private_name("compute_rand_confidence_interval")]]
 	expect_identical(
 		body(InferenceContinKKQuantileRegrIVWC$private_methods$compute_rand_confidence_interval_private),
-		body(EDI:::InferenceExtQuantileRandCI$private[[edi_test_private_name("compute_rand_confidence_interval")]])
+		body(EDI:::edi_guard_inference_test_arguments(list(compute_rand_confidence_interval_private = ext_impl))[[1L]])
 	)
 })
 

@@ -11,7 +11,8 @@ library(EDI)
 # Checked here: p(delta) against a hand computation (the hook at delta equals the hook at 0 on the shifted data, and
 # for OLS lm residuals) on supplied permutations; CI endpoints against brute-force inversion on a delta grid; the
 # closed form against the search and its endpoints exact; the draws not depending on delta (verb, old method and
-# private method agree); KK classes; the KK QR tau refusal; replay designs and non-additive classes refused; the
+# private method agree); KK classes; the KK QR tau refusal; replay designs (KK21: the score CI needs one set of draws
+# for every delta, DECISION-v1.0.7-TODO-229; KK21stepwise) and non-additive classes refused; the
 # transform refusal; coverage by simulation (300 reps, n = 50, t3 errors, loose band) for each class; width against
 # the default statistic's CI.
 
@@ -201,9 +202,9 @@ test_that("KK quantile regression refuses the score CI with pairs at tau != 0.5"
 	expect_identical(err$reason, "rand_score_kk_quantile_requires_median")
 })
 
-test_that("replay designs refuse the score CI (DECISION-v1.1.0-TODO-300e)", {
+test_that("replay designs refuse the score CI: KK21 (delta = 0 only) and KK21stepwise (DECISION-v1.0.7-TODO-229)", {
 	skip_without_score_ci_exports()
-	for (ctor in list(DesignSeqOneByOneKK21, DesignSeqOneByOneKK21stepwise)) {
+	build <- function(ctor) {
 		set.seed(3); n <- 40L
 		des <- ctor$new(response_type = "continuous", n = n, verbose = FALSE, condition_on_ws_for_rand_tests = FALSE)
 		X <- data.frame(x = rnorm(n)); y <- 0.5 * X$x + rnorm(n)
@@ -211,16 +212,9 @@ test_that("replay designs refuse the score CI (DECISION-v1.1.0-TODO-300e)", {
 			des$add_one_subject_to_experiment_and_assign(X[t, , drop = FALSE])
 			EDI:::add_bounded_response_to_design(des, t, list(y = y[t], y_L = NA, y_R = NA))
 		}
-		for (cl in c("InferenceContinKKOLSOneLik", "InferenceContinKKRobustRegrOneLik")) {
-			inf <- get(cl)$new(des, verbose = FALSE)
-			w <- NULL
-			ci <- withCallingHandlers(edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 31L, statistic = "score"),
-				control = no_progress)),
-				edi_unsupported_procedure = function(cond) { w <<- cond; invokeRestart("muffleWarning") })
-			expect_true(all(is.na(ci)), info = cl)
-			expect_identical(w$reason, "rand_score_requires_fixed_pairs", info = cl)
-		}
+		des
 	}
+	expect_score_kk21_replay_ci_rules(build, c("InferenceContinKKOLSOneLik", "InferenceContinKKRobustRegrOneLik", "InferenceContinOLS"))
 })
 
 test_that("a class whose score tests only delta = 0 refuses the score CI and the verb does not offer it", {
@@ -261,7 +255,7 @@ test_that("coverage by simulation (300 reps, n = 50, t3 errors, r = 199) is with
 	}
 })
 
-test_that("the score CI's width is close to the default statistic's CI on the same data", {
+test_that("the score CI's width is close to the refit (estimate) statistic's CI on the same data", {
 	skip_without_score_ci_exports()
 	skip_on_cran()
 	for (cl in c("InferenceContinOLS", "InferenceContinKKOLSOneLik")) {
@@ -270,7 +264,7 @@ test_that("the score CI's width is close to the default statistic's CI on the sa
 			a <- get(cl)$new(des, verbose = FALSE); a$set_seed(s)
 			b <- get(cl)$new(des, verbose = FALSE); b$set_seed(s)
 			cs <- edi_result_strip(a$compute_ci(procedure = edi_randomization(r = 199L, statistic = "score"), control = no_progress))
-			cd <- suppressMessages(edi_result_strip(b$compute_ci(procedure = edi_randomization(r = 199L), control = no_progress)))
+			cd <- suppressMessages(edi_result_strip(b$compute_ci(procedure = edi_randomization(r = 199L, statistic = "estimate"), control = no_progress)))
 			diff(cs) / diff(cd)
 		}, numeric(1))
 		expect_true(all(is.finite(ratios)) && median(ratios) > 0.8 && median(ratios) < 1.25, info = paste(cl, paste(round(ratios, 3), collapse = " ")))

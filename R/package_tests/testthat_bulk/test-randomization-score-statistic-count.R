@@ -12,7 +12,7 @@ library(EDI)
 # gradients of R log-likelihoods), numeric derivatives in beta_T, sum_i w_i r_i against the kernels' total treatment
 # score on the design that carries w, the marginal-estimand direction (plan rule 4; DECISION-v1.1.0-TODO-300n (b): the
 # estimand's gradient, checked against a numeric gradient of the marginal mean contrast, weighted by each part's inverse
-# w-free expected information, checked against an expectation summed over y), w-invariance, KK orientation invariance, the replay-design refusal, p-values against a hand
+# w-free expected information, checked against an expectation summed over y), w-invariance, KK orientation invariance, the KK21 / KK21stepwise replay rules (DECISION-v1.0.7-TODO-229), p-values against a hand
 # computation on supplied permutations (verb and old method), the delta / transform refusals, a low-mean data set with
 # many zeros, null size by simulation and agreement with the refit statistic's p-value.
 
@@ -344,8 +344,9 @@ test_that("KK conditional Poisson: sum(w r) is the combined kernel's treatment s
 	expect_equal(scores_of(b), r, tolerance = 1e-9)
 })
 
-test_that("replay designs refuse the score statistic for the KK conditional Poisson class (DECISION-v1.1.0-TODO-300e)", {
-	for (ctor in list(DesignSeqOneByOneKK21, DesignSeqOneByOneKK21stepwise)) {
+test_that("KK21 replay runs the score statistic at delta = 0 and refuses delta != 0; KK21stepwise replay refuses (DECISION-v1.0.7-TODO-229)", {
+	skip_without_score_exports()
+	build <- function(ctor) {
 		set.seed(3); n <- 40L
 		des <- ctor$new(response_type = "count", n = n, verbose = FALSE, condition_on_ws_for_rand_tests = FALSE)
 		X <- data.frame(x = rnorm(n)); y <- rpois(n, exp(0.5 + 0.5 * X$x))
@@ -353,14 +354,9 @@ test_that("replay designs refuse the score statistic for the KK conditional Pois
 			des$add_one_subject_to_experiment_and_assign(X[t, , drop = FALSE])
 			EDI:::add_bounded_response_to_design(des, t, list(y = y[t], y_L = NA, y_R = NA))
 		}
-		inf <- InferenceCountKKCondPoissonOneLik$new(des, verbose = FALSE)
-		cnd <- NULL
-		pv <- withCallingHandlers(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 31L, statistic = "score"),
-			control = edi_control(show_progress = FALSE))),
-			edi_unsupported_procedure = function(cond) { cnd <<- cond; invokeRestart("muffleWarning") })
-		expect_true(is.na(pv))
-		expect_identical(cnd$reason, "rand_score_requires_fixed_pairs")
+		des
 	}
+	expect_score_kk21_replay_pval_rules(build, c("InferenceCountKKCondPoissonOneLik", "InferenceCountPoisson"))
 })
 
 test_that("the p-value equals a hand computation on supplied permutations, through the verb and the old method", {
@@ -446,7 +442,7 @@ test_that("the score p-value agrees with the refit statistic's p-value on the sa
 			b <- get(cl)$new(des, verbose = FALSE); b$set_seed(s)
 			c(score = edi_result_strip(a$compute_pval(procedure = edi_randomization(r = 199L, statistic = "score"),
 					control = edi_control(show_progress = FALSE))),
-				refit = edi_result_strip(b$compute_pval(procedure = edi_randomization(r = 199L),
+				refit = edi_result_strip(b$compute_pval(procedure = edi_randomization(r = 199L, statistic = "estimate"),
 					control = edi_control(show_progress = FALSE))))
 		}, numeric(2)))
 		stats::cor(ps[, "score"], ps[, "refit"], use = "complete.obs")

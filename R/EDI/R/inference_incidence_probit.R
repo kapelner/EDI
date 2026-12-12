@@ -240,8 +240,12 @@ IncidenceProbitLikelihoodSource = list(
 				score = function(fit){
 					get_probit_regression_score_cpp(X_fit, y, as.numeric(fit$b))
 				},
+				# DECISION-v1.1.0-TODO-311d: the true observed information (minus the Hessian of the
+				# probit log-likelihood, which depends on y); it used to return the expected matrix
+				# below. The Wald SE (v1.0.6-TODO-156) and information = "observed" read it; the default
+				# score test stays on the expected information.
 				observed_information = function(fit){
-					-get_probit_regression_hessian_cpp(X_fit, as.numeric(fit$b))
+					get_probit_regression_observed_information_cpp(X_fit, y, as.numeric(fit$b))
 				},
 				fisher_information = function(fit){
 					-get_probit_regression_hessian_cpp(X_fit, as.numeric(fit$b))

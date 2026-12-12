@@ -74,7 +74,10 @@ for (cl in nonzero_null_classes) {
 		}
 	})
 
-	test_that(paste(cl, "p-values at the default null equal those at delta = RR = 1, not RR = 0"), {
+	# DECISION-v1.1.0-TODO-299l: under the verbs delta is an additive shift on the real line with null 0, and the
+	# registry maps delta = 0 to the class's no-effect value (RR = 1); a nonzero delta (incl. delta = 1) is refused
+	# on these ratio-scale classes. So the default null must equal delta = 0, i.e. RR = 1, not RR = 0.
+	test_that(paste(cl, "p-values at the default null equal those at delta = 0 (RR = 1), not RR = 0"), {
 		skip_on_cran()
 		inf = rr_fixture(cl)
 		B = 49L
@@ -95,9 +98,11 @@ for (cl in nonzero_null_classes) {
 		)
 		for (nm in names(calls)) {
 			p_default = suppressWarnings(calls[[nm]](NULL))
-			p_one = suppressWarnings(calls[[nm]](1))
+			p_zero = suppressWarnings(calls[[nm]](0))
 			expect_true(is.finite(p_default), info = paste(cl, nm))
-			expect_equal(p_default, p_one, info = paste(cl, nm))
+			expect_equal(p_default, p_zero, info = paste(cl, nm))
+			expect_error(suppressWarnings(calls[[nm]](1)), "does not support a nonzero delta", class = "edi_unsupported_procedure",
+				info = paste(cl, nm))
 		}
 		# A 'null' of RR = 0 is far away and would reject on any data; the default does not.
 		expect_gt(inf$compute_pval(procedure = edi_wald()), 0.01)

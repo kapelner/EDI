@@ -39,10 +39,7 @@ data_shape_failing_outcomes = c("silent_na", "recorded_na", "unclear_error", "no
 # (calibration-acceptance rule); delete it when the TODO closes.
 data_shape_known_issues = function() {
 	rows = list(
-		list(todo = "v1.0.7-TODO-37", fixture_id = "^data_shape__fixed_blocked_cluster__", target = "::compute_ci$", argument_signature = "edi_jackknife\\("),
-		# Diverged permuted-draw fits fill the randomization tails, so the strong effect is not rejected.
-		list(todo = "v1.0.7-TODO-258", fixture_id = "^data_shape__seq_kk21__count__.*__strong$",
-			target = "^InferenceCountKKCondPoissonOneLik::compute_pval$", argument_signature = "edi_randomization\\(")
+		list(todo = "v1.0.7-TODO-37", fixture_id = "^data_shape__fixed_blocked_cluster__", target = "::compute_ci$", argument_signature = "edi_jackknife\\(")
 	)
 	rows
 }

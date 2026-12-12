@@ -238,6 +238,68 @@ edi_unified_randomization_statistic = function(inf) {
 	if (is_est) "estimate" else "class_statistic"
 }
 
+# DECISION-v1.1.0-TODO-300w (c) (owner 2026-12-11): statistic = "auto" resolves to the score statistic wherever the
+# score path runs for this verb and call, and to the class's refit statistic (edi_unified_randomization_statistic())
+# everywhere else. Each condition below is one the score path would refuse at run time, so the default never
+# refuses where the refit statistic would not. Per verb: a class with a score p-value but no score CI (delta = 0
+# hooks such as Cox; the hurdle classes, DECISION-v1.1.0-TODO-300v) gets the score p-value and the refit interval.
+# Revisit after the power study (randomization_score_statistic_all_classes.md TODO-10).
+edi_unified_auto_randomization_statistic = function(ctx, a) {
+	if (isTRUE(edi_unified_score_statistic_by_default(ctx, a))) "score" else edi_unified_randomization_statistic(ctx$inf)
+}
+
+edi_unified_score_statistic_by_default = function(ctx, a) {
+	inf = ctx$inf; priv = ctx$private; call = ctx$call %||% list()
+	if (!is.function(priv$rand_score_residuals)) return(FALSE)
+	# the score statistic is a "standard" randomization test of the estimate-free statistic
+	if (!(is_auto_or(a$type, "standard"))) return(FALSE)
+	et = call$estimate_type %||% "raw"
+	if (!identical(et, "raw") && !identical(et, "auto")) return(FALSE)
+	delta = as.numeric(call$delta %||% 0)
+	ci = identical(ctx$verb, "ci")
+	fixed_delta = ci || !isTRUE(all.equal(delta, 0))
+	if (fixed_delta) {
+		# a shift of the sharp null (delta != 0, or the CI) needs a hook that takes delta
+		if (!rand_score_hook_takes_delta(priv)) return(FALSE)
+		if (ci && class(inf)[1L] %in% EDI_RAND_SCORE_CI_REFUSED_CLASSES) return(FALSE)
+		# the shifted null is the conditional estimand's only (rand_score_at_delta())
+		if (!identical(ctx$estimand %||% "conditional", "conditional")) return(FALSE)
+		# a proportion with exact 0 / 1 cannot be shifted (rand_score_check_shift_domain())
+		if (identical(priv$des_obj_priv_int$response_type, "proportion") &&
+				isTRUE(tryCatch(inference_randomization_ci_exact_zero_one_refusal("proportion", TRUE, priv$y), error = function(e) TRUE)))
+			return(FALSE)
+	}
+	# class-specific refusals of the score hook itself (found by the DECISION-v1.1.0-TODO-300w (c) test sweep: the default
+	# raised them where the refit statistic runs): the Cox and Weibull frailty hooks score right-censored data only
+	# (rand_score_cox_requires_right_censoring / rand_score_frailty_requires_right_censoring), and the KK quantile
+	# classes with matched pairs need tau = 0.5 (rand_score_kk_quantile_requires_median, DECISION-v1.1.0-TODO-300i)
+	if (isTRUE(priv$has_general_censoring) && class(inf)[1L] %in% EDI_RAND_SCORE_RIGHT_CENSORED_ONLY_CLASSES) return(FALSE)
+	if (class(inf)[1L] %in% c("InferenceContinKKQuantileRegrOneLik", "InferencePropKKQuantileRegrOneLik") &&
+			isTRUE(priv$has_match_structure) && !isTRUE(all.equal(as.numeric(priv$tau), 0.5))) return(FALSE)
+	# a one-sided p-value: the stereotype class may score by a quadratic form, which has no sign
+	if (!identical(call$alternative %||% "two.sided", "two.sided") && inherits(inf, "InferenceOrdinalStereotypeLogitRegr")) return(FALSE)
+	# designs that replay their draws (rand_score_draw_matrix()): only KK21's pairs are w-free, and only at a fixed delta
+	replays = priv$rand_draws_depend_on_delta
+	if (is.function(replays) && isTRUE(tryCatch(replays(), error = function(e) TRUE))) {
+		kk21 = inherits(priv$des_obj, "DesignSeqOneByOneKK21") && !inherits(priv$des_obj, "DesignSeqOneByOneKK21stepwise")
+		if (!kk21 || fixed_delta) return(FALSE)
+	} else {
+		# supplied draws that carry their own pairings (a list; a plain assignment matrix has none, and `[[` on a
+		# matrix with a name errors)
+		p = a$permutations
+		if (is.list(p) && (!is.null(p[["m_mat"]]) || (is.null(names(p)) &&
+				any(vapply(p, function(d) is.list(d) && !is.null(d[["m_vec"]]), logical(1L)))))) return(FALSE)
+	}
+	TRUE
+}
+
+is_auto_or = function(x, value) is.character(x) && length(x) == 1L && x %in% c("auto", value)
+
+# The classes whose score hook refuses left- / interval-censored data (cox_rand_score_refuse_general_censoring(),
+# kk_frailty_rand_score_refuse_general_censoring()).
+EDI_RAND_SCORE_RIGHT_CENSORED_ONLY_CLASSES = c("InferenceSurvivalCoxPHRegr",
+	"InferenceSurvivalGLMMWeibullFrailtyNormalOneLik", "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik")
+
 #' The ci_search_control list for compute_ci(procedure = edi_randomization()) from edi_numerics() (NULL when
 #' every entry is "auto": today's default control).
 #' @keywords internal
@@ -332,7 +394,7 @@ edi_register_unified_family("randomization",
 			method = if (ci) "randomization:ci" else "randomization:pval"
 			if (is_auto(a$r)) a$r = as.integer(ctx$method_default(method, "r") %||% 501L)
 			if (is_auto(a$type)) a$type = "standard"
-			if (is_auto(a$statistic)) a$statistic = edi_unified_randomization_statistic(ctx$inf)
+			if (is_auto(a$statistic)) a$statistic = edi_unified_auto_randomization_statistic(ctx, a)
 			if (ci) {
 				if (is_auto(a$pval_epsilon)) a$pval_epsilon = ctx$method_default(method, "pval_epsilon") %||% 0.005
 			} else {
@@ -428,7 +490,12 @@ edi_register_unified_family("randomization",
 #'   transform, continuous responses additively. The score statistic (\code{statistic = "score"}) tests the same
 #'   shift at \code{delta != 0}, and its CI is offered, where the class's score model has that sharp null
 #'   (continuous, Weibull AFT survival, proportion and count classes; see each class's "Score randomization test"
-#'   section); the proportion g-computation class reports it on its mean-difference scale. On an ordinal response no shift is defined, so a nonzero
+#'   section); the proportion g-computation class reports it on its mean-difference scale. On a
+#'   \code{DesignSeqOneByOneKK21} replay design (\code{condition_on_ws_for_rand_tests = FALSE}) the score statistic is
+#'   exact at \code{delta = 0} (KK21's pairs never depend on the assignment, so the observed pairs serve every replayed
+#'   assignment) and its \code{delta != 0} p-value and CI are refused (reason
+#'   \code{rand_score_replay_requires_delta_zero}); on a \code{DesignSeqOneByOneKK21stepwise} replay design it is
+#'   refused. On an ordinal response no shift is defined, so a nonzero
 #'   \code{delta} and the randomization and bootstrap-randomization intervals are refused (class
 #'   \code{edi_unsupported_procedure}, reason \code{rand_shift_undefined_for_response_type}); incidence keeps its
 #'   1.0.x refusals; \code{delta = 0} p-values run everywhere. The verb's

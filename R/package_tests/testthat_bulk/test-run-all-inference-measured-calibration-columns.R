@@ -47,6 +47,7 @@ test_that("measured columns: the matching campaign cell at the closest n at or b
 		c("~ x1 + x2", NA, "~ x1 + x2"))
 	expect_identical(names(m), mc_internals("EDI_INFERENCE_SUITE_MEASURED_COLUMNS"))
 	expect_true(all(m$measured_n == 50))
+	expect_identical(m$measured_formula, c("~.", "~1", "~."))
 	ref = mc_row("DesignFixedBernoulli@prob_T=0.2", "InferenceContinLin", "wald", "~.", 50)
 	expect_identical(nrow(ref), 1L)
 	expect_equal(m$measured_size[1L], ref$rej / ref$reps)
@@ -60,8 +61,26 @@ test_that("measured columns: the matching campaign cell at the closest n at or b
 	expect_true(is.na(m$measured_coverage[3L]))
 	expect_true(all(startsWith(m$measured_campaign, attr(mc_internals("edi_procedure_validity_measured_table")(), "campaign"))))
 	# Larger designs move to the largest campaign n at or below the subject count.
-	expect_true(all(cols(mc_design(300L), "InferenceContinLin", "wald", "~ x1")$measured_n == 200))
+	large = mc_design(300L, prob_T = 0.2)
+	matched = cols(large, "InferenceContinLin", "wald", "~ x1")
+	details = get_inference_procedure_validity(large, "InferenceContinLin", "wald")$measured
+	details = details[details$closest_n & details$formula == "~.", , drop = FALSE]
+	expect_equal(matched$measured_n, 200)
+	expect_identical(matched$measured_formula, "~.")
+	expect_equal(details$n, matched$measured_n)
+	expect_equal(details$size, matched$measured_size)
 	expect_true(all(cols(mc_design(20L), "InferenceContinLin", "wald", "~ x1")$measured_n == 50))
+})
+
+test_that("campaign subject counts include recorded censored responses", {
+	set.seed(20261206)
+	des = DesignFixedBernoulli$new(n = 4L, response_type = "survival", verbose = FALSE)
+	des$add_all_subjects_to_experiment(data.frame(x = 1:4))
+	des$assign_w_to_all_subjects()
+	des$add_one_subject_response(1L, y = 2)
+	des$add_one_subject_response(2L, y_L = 0, y_R = 1)
+	des$add_one_subject_response(3L, y_L = 3, y_R = Inf)
+	expect_equal(mc_internals("edi_procedure_validity_subject_count")(des), 3)
 })
 
 test_that("measured columns: NA when the campaign has no matching cell, never an error", {
@@ -95,14 +114,16 @@ test_that("run_all_inference(): measured columns sit between n_eff and weight, f
 		expect_true(all(mcols %in% nm))
 		expect_identical(nm[match("n_eff", nm) + seq_along(mcols)], mcols)
 		expect_identical(nm[match("n_eff", nm) + length(mcols) + 1L], "weight")
-		for (cl in setdiff(mcols, "measured_campaign")) expect_type(tbl[[cl]], "double")
+		for (cl in setdiff(mcols, c("measured_formula", "measured_campaign"))) expect_type(tbl[[cl]], "double")
 		expect_type(tbl$measured_campaign, "character")
+		expect_type(tbl$measured_formula, "character")
 	}
 	expect_true(all(is.na(long$measured_size[long$verb != "estimate"])))
 	wald = wide[wide$request %in% "wald", , drop = FALSE]
 	expect_gt(nrow(wald), 0L)
 	expected = mc_internals("edi_inference_validity_measured_columns")(des, wald$inference_class, "wald", wald$cov_model)
 	expect_equal(wald$measured_size, expected$measured_size)
+	expect_identical(wald$measured_formula, expected$measured_formula)
 	expect_false(anyNA(wald$measured_size))
 })
 

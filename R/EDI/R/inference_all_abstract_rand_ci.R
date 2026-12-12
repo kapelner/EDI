@@ -558,11 +558,19 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 		#   and sequential Monte Carlo early stop as the default statistic. It tests only
 		#   \code{delta = 0} with \code{transform_responses = "none"} and \code{args_for_type = NULL}
 		#   (anything else is an error); the randomization confidence interval does not use it.
-		#   Its scores come from the observed design structure (e.g. the observed pairs), so on a
-		#   design that replays its draws and forms new pairs (\code{DesignSeqOneByOneKK21} /
-		#   \code{DesignSeqOneByOneKK21stepwise} with \code{condition_on_ws_for_rand_tests = FALSE}),
-		#   or with \code{permutations} that carry their own pairings (an \code{m_mat}, or draws with
-		#   \code{m_vec}), it returns \code{NA} with an \code{edi_unsupported_procedure} warning.
+		#   Its scores come from the observed design structure (e.g. the observed pairs). On a
+		#   \code{DesignSeqOneByOneKK21} design that replays its draws
+		#   (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at \code{delta = 0}: KK21's
+		#   pairs depend on the responses, the covariates and the matching cutoff's own random draws,
+		#   never on the assignment, so the observed pairs serve every replayed assignment and the
+		#   replays' own pairings are ignored; there \code{delta != 0} and the score interval are
+		#   refused (an \code{edi_unsupported_procedure} error, reason
+		#   \code{rand_score_replay_requires_delta_zero}), since the replayed draws change with the
+		#   null delta. On \code{DesignSeqOneByOneKK21stepwise} with
+		#   \code{condition_on_ws_for_rand_tests = FALSE} (its weights regress on \eqn{w}, so its pairs
+		#   depend on the assignment), or with \code{permutations} that carry their own pairings (an
+		#   \code{m_mat}, or draws with \code{m_vec}) on a design that does not replay, it returns
+		#   \code{NA} with an \code{edi_unsupported_procedure} warning.
 		#   On \code{DesignSeqOneByOneKK21stepwise} with the default
 		#   \code{condition_on_ws_for_rand_tests = TRUE} it is approximate in the same way as the
 		#   default statistic. If

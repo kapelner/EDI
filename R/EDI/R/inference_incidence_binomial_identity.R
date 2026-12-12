@@ -261,8 +261,11 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 				observed_information = function(fit){
 					edi_binomial_identity_lik_test_information(X_fit, y, as.numeric(fit$b), j_treat)
 				},
+				# DECISION-v1.1.0-TODO-311b: the expected (Fisher) information X'WX,
+				# W = 1 / (mu (1 - mu)), on an interior null fit; the Kuhn-Tucker information at a
+				# boundary fit. The score test and score CI use it by default; Wald SEs are unchanged.
 				fisher_information = function(fit){
-					edi_binomial_identity_lik_test_information(X_fit, y, as.numeric(fit$b), j_treat)
+					edi_binomial_identity_lik_test_fisher_information(X_fit, y, as.numeric(fit$b), j_treat)
 				},
 				information = function(fit){
 					edi_binomial_identity_lik_test_information(X_fit, y, as.numeric(fit$b), j_treat)
@@ -289,11 +292,15 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 		# treatment column, for the C++ sandwich engine (edi_unified_wald_glm_sandwich_fit(), helper_robust_sandwich.R).
 		# "classical" is the class's own model-based SE. DECISION-v1.1.0-TODO-294l: at a boundary MLE (some fitted
 		# probability within 1e-6 of 0 or 1, the edi_binomial_mle_n_on_boundary() rule behind the class's boundary
-		# warning) every type is NA, as on InferenceIncidLogBinomial; the class's own Wald (se = "class_default") is unchanged.
+		# warning) every type is NA, as on InferenceIncidLogBinomial. DECISION-v1.1.0-TODO-294p (b): the same unadjusted
+		# exemption as the class's own Wald (edi_binomial_identity_wald_unavailable_at_boundary(), DECISION-v1.0.7-TODO-7b):
+		# an intercept + treatment fit, whose only boundary is a 0% / 100% arm, is not withheld, so every SE type follows
+		# one rule.
 		wald_glm_parts = function(){
 			private$shared(estimate_only = FALSE)
 			mod = private$cached_mod
-			n_on = if (is.null(mod)) NA_integer_ else edi_binomial_mle_n_on_boundary(mod$X, mod$b, "identity")
+			unadjusted = !is.null(mod) && !is.null(mod$X) && ncol(as.matrix(mod$X)) <= 2L
+			n_on = if (is.null(mod) || unadjusted) NA_integer_ else edi_binomial_mle_n_on_boundary(mod$X, mod$b, "identity")
 			if (length(n_on) == 1L && !is.na(n_on) && n_on > 0L) return(list(na_reason = "wald_mle_on_parameter_space_boundary"))
 			edi_wald_glm_parts_from_mod(private, private$cached_mod, classical_variance = edi_wald_glm_class_variance(private))
 		},
@@ -439,7 +446,8 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 #' estimate and its standard error are still reported. In a five-covariate
 #' null study the adjusted Wald test rejected 13.7\% of boundary fits at n = 50
 #' (7.2\% at n = 200). Every \code{edi_wald(se = )} type is \code{NA} there too.
-#' The treatment-only model is exempt: its boundary is an arm whose responses
+#' The treatment-only model is exempt, for the class's own Wald and every
+#' \code{edi_wald(se = )} type alike: its boundary is an arm whose responses
 #' are all 0 or all 1. The Wald standard error is the
 #' inverse of the expected (Fisher) information \eqn{X^\top W X},
 #' \eqn{W = \mathrm{diag}\{1 / (\hat\mu_i (1 - \hat\mu_i))\}}, of the
@@ -612,6 +620,11 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		}
 	),
 	private = list(
+		# DECISION-v1.1.0-TODO-311b: the score test's "auto" information is the expected (Fisher)
+		# information (get_likelihood_test_spec()$fisher_information); Wald SEs are unchanged.
+		supports_fisher_information = function(){
+			TRUE
+		},
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-4): the score randomization hook read by
 		# the shared compute_score_rand_pval(). Null fit: the constrained identity-link binomial regression of y on
 		# [1 | X] (no treatment column, the class's kernel); r_i = (y_i - mu_i) / (mu_i (1 - mu_i)) (C++
@@ -837,6 +850,19 @@ edi_binomial_identity_lik_test_information = function(X, y, b, j){
 	if (is.null(kkt) || (!isTRUE(kkt$boundary) && is.null(kkt$reason) && all(is.finite(info)))) return(info)
 	if (!is.null(kkt$reason)) return(matrix(NA_real_, length(b), length(b)))
 	kkt$info
+}
+
+# DECISION-v1.1.0-TODO-311b: the score test's expected (Fisher) information: the closed form
+# X' diag(1 / (mu (1 - mu))) X from C++ on an interior null fit, the Kuhn-Tucker information of
+# edi_binomial_identity_lik_test_information() at a boundary fit (or when the closed form is not
+# finite); see edi_log_binomial_lik_test_fisher_information().
+edi_binomial_identity_lik_test_fisher_information = function(X, y, b, j){
+	kkt = edi_binomial_identity_kkt_terms(X, y, b, j)
+	if (is.null(kkt) || (!isTRUE(kkt$boundary) && is.null(kkt$reason))) {
+		info = get_identity_binomial_regression_expected_information_cpp(X, b)
+		if (all(is.finite(info))) return(info)
+	}
+	edi_binomial_identity_lik_test_information(X, y, b, j)
 }
 
 # A start for the identity-link fit with beta_T = delta that keeps every fitted

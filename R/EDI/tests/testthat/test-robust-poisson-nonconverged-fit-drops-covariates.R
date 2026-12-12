@@ -83,7 +83,7 @@ test_that("a non-converged covariate fit drops covariates until it converges and
 	expect_equal(suppressWarnings(worker$compute_estimate()), r$value, tolerance = 1e-6)
 	inf$num_cores = 1L
 	inf$set_seed(1)
-	rp = rp_drop_warnings(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 49), control = edi_control(show_progress = FALSE))))
+	rp = rp_drop_warnings(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 49, statistic = "estimate"), control = edi_control(show_progress = FALSE))))
 	expect_true(is.finite(rp$value))
 	expect_length(rp$warnings, 1L)
 })

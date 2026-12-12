@@ -2,10 +2,13 @@ library(testthat)
 library(EDI)
 
 # v1.1.0-TODO-296: the KK CLMM score randomization statistic (compute_rand_two_sided_pval(type = "score")) takes
-# its per-unit scores from the observed pairing, so it is exact only while every redraw keeps that pairing. It
-# refuses (classed edi_unsupported_procedure warning, NA) when the design replays its draws and forms new pairs
-# (KK21 / KK21stepwise with condition_on_ws_for_rand_tests = FALSE; DECISION-v1.1.0-TODO-300e), before drawing, and
-# when supplied permutations carry their own pairings (an m_mat, or draws with m_vec). KK14 is unaffected.
+# its per-unit scores from the observed pairing, so it is exact only while those scores do not depend on the realized
+# assignment. It refuses (classed edi_unsupported_procedure warning, NA) on a KK21stepwise replay design
+# (condition_on_ws_for_rand_tests = FALSE; its weights regress on w), before drawing, and when supplied permutations
+# carry their own pairings (an m_mat, or draws with m_vec) on a design that does not replay. On a KK21 replay design it
+# runs at delta = 0 (DECISION-v1.0.7-TODO-229, amending DECISION-v1.1.0-TODO-300e): KK21's pairs never depend on w, so
+# it scores the observed pairs against the replays' assignments and ignores the replays' own pairings. KK14 is
+# unaffected.
 
 ordinal_y <- function(eta) {
 	cp <- sapply(c(-1, 0, 1), function(t) plogis(t - eta))
@@ -57,10 +60,36 @@ test_that("a replaying KK21stepwise design refuses the score statistic before dr
 	expect_identical(draws_made, 0L)
 })
 
-test_that("a replaying KK21 design refuses the score statistic before drawing", {
-	inf <- InferenceOrdinalKKCLMM$new(kk21_design(1, condition_on_ws = FALSE), verbose = FALSE)
+test_that("a replaying KK21 design runs the score statistic at delta = 0 on the observed pairs (DECISION-v1.0.7-TODO-229)", {
+	des <- kk21_design(1, condition_on_ws = FALSE)
+	inf <- InferenceOrdinalKKCLMM$new(des, verbose = FALSE)
 	inf$set_seed(3)
-	expect_score_refused(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 51, statistic = "score"), control = edi_control(show_progress = FALSE))))
+	w <- NULL
+	p <- withCallingHandlers(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 51, statistic = "score"),
+		control = edi_control(show_progress = FALSE))), edi_unsupported_procedure = function(cond) {
+			w <<- cond
+			invokeRestart("muffleWarning")
+		})
+	expect_null(w)
+	expect_true(is.finite(p) && p > 0 && p <= 1)
+	# the replays' own pairings are ignored: the same draws with or without their m_mat give the same p-value
+	priv <- inf$.__enclos_env__$private
+	perms <- priv$generate_permutations(51L)
+	expect_false(is.null(perms$m_mat))
+	r <- as.numeric(priv$rand_score_residuals())
+	t0s <- as.numeric(crossprod(perms$w_mat, r)); t <- sum(priv$w * r)
+	tol <- EDI:::rand_tie_tolerance(t0s, t)
+	ref <- min(1, 2 * (1 + min(sum(t0s >= t - tol), sum(t0s <= t + tol))) / (1 + length(t0s)))
+	expect_identical(p, ref)
+	p_with_pairs <- edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 51, statistic = "score",
+		permutations = list(w_mat = perms$w_mat, m_mat = perms$m_mat)), control = edi_control(show_progress = FALSE)))
+	expect_identical(p_with_pairs, ref)
+	# its score tests only delta = 0 (no shift null), and it offers no score CI: those refusals come first
+	expect_error(inf$compute_pval(delta = 0.5, procedure = edi_randomization(r = 51, statistic = "score"),
+		control = edi_control(show_progress = FALSE)))
+	err <- tryCatch(inf$compute_ci(procedure = edi_randomization(r = 51, statistic = "score"),
+		control = edi_control(show_progress = FALSE)), error = function(e) e)
+	expect_s3_class(err, "error")
 })
 
 test_that("a KK21 design that keeps the observed pairs still runs the score statistic", {
@@ -70,7 +99,7 @@ test_that("a KK21 design that keeps the observed pairs still runs the score stat
 	expect_true(is.finite(p) && p > 0 && p <= 1)
 })
 
-test_that("supplied permutations carrying their own pairings are refused", {
+test_that("supplied permutations carrying their own pairings are refused on a design that does not replay", {
 	des <- kk14_design(2)
 	inf <- InferenceOrdinalKKCLMM$new(des, verbose = FALSE)
 	inf$set_seed(4)

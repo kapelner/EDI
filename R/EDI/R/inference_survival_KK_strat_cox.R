@@ -854,10 +854,16 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 #' Here the null fit is the class's Cox model stratified by matched pair (the
 #' reservoir one more stratum) without the treatment column, on the observed
 #' pairs, which every redraw keeps, and \eqn{r_i} is its stratified
-#' martingale residual. Replay designs (KK21 and KK21stepwise with
-#' \code{condition_on_ws_for_rand_tests = FALSE}) are refused; on
-#' KK21stepwise with the default \code{condition_on_ws_for_rand_tests = TRUE}
-#' the test is approximate, as the default statistic is.
+#' martingale residual. On KK21stepwise with the default
+#' \code{condition_on_ws_for_rand_tests = TRUE} the test is approximate, as the default
+#' statistic is. On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
 #' @eval rd_small_sample_section("InferenceSurvivalKKStratCoxPHOneLik")
 #' @export
 # Migrated 2026-08-18 (fix_inference_hierarchy.md "Partial-Likelihood
@@ -879,7 +885,8 @@ InferenceSurvivalKKStratCoxPHOneLik = define_inference_class(
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-8): the score randomization hook read by the
 		# shared compute_score_rand_pval(). The class's Cox model stratified by pair, the reservoir one more stratum, as
 		# its own fit, without the treatment column; strata from the design's matching structure (fixed on every
-		# randomization redraw; replay designs are refused before any draw, DECISION-v1.1.0-TODO-300e), every unit,
+		# randomization redraw; on KK21 replay they serve every replayed assignment, DECISION-v1.0.7-TODO-229; KK21stepwise
+		# replay is refused before any draw, DECISION-v1.1.0-TODO-300e), every unit,
 		# w-free covariates; r_i = the null fit's stratified martingale residual.
 		rand_score_residuals = function() count_rand_score_cached(private, "kk_strat_cox", function()
 			cox_rand_score_residuals(private, strata = kk_rand_score_pair_ids(private))),

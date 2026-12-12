@@ -139,6 +139,14 @@
 #' treatment, so this fits an intercept and the treatment), and keep the
 #' covariates in the count part.
 #'
+#' \strong{Small-sample inference at the boundary.} When the zero-inflation
+#' part separates, the regular
+#' approximations for Wald, score, likelihood-ratio and gradient inference
+#' can be unreliable. The count-part treatment estimate can still be
+#' available. In Bernoulli null simulations at \eqn{n = 50}, these tests
+#' could reject too often. The boundary-related excess was smaller at
+#' \eqn{n = 200}, where boundary fits were less common.
+#'
 #' @references Lambert, D. (1992). "Zero-Inflated Poisson Regression, with an
 #'   Application to Defects in Manufacturing." \emph{Technometrics}, 34(1),
 #'   1-14, \doi{10.2307/1269547}, for the zero-inflated count-model
@@ -429,6 +437,15 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 #' refit from a full-data fit whose zero part is on the ridge (a fitted
 #' zero-inflation logit of 10 or more in absolute value): such a refit could not
 #' move its zero part, so it is cold-started like a fresh fit.
+#'
+#' \strong{Small-sample inference at the boundary.} When the zero-inflation
+#' part separates or the negative-binomial size
+#' parameter reaches its upper fitting limit (the Poisson limit), the regular
+#' approximations for Wald, score, likelihood-ratio and gradient inference
+#' can be unreliable. The count-part treatment estimate can still be
+#' available. In Bernoulli null simulations at \eqn{n = 50}, these tests
+#' could reject too often. The boundary-related excess was smaller at
+#' \eqn{n = 200}, where boundary fits were less common.
 #'
 #' @references Lambert, D. (1992). "Zero-Inflated Poisson Regression, with an
 #'   Application to Defects in Manufacturing." \emph{Technometrics}, 34(1),

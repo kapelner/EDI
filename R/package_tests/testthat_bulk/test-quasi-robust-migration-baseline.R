@@ -74,10 +74,10 @@ test_that("RobustSandwich component exposes the extracted sandwich helpers", {
 	expect_identical(EDI:::component_public_names(component), character())
 	expect_setequal(
 		EDI:::component_private_names(component),
+		# robust_sandwich_vcov / robust_sandwich_variance became internal to the C++ port
+		# (hc_sandwich_standard_errors_all_classes.md TODO-13, fc14c6d9).
 		c(
 			"robust_sandwich_meat_from_residuals",
-			"robust_sandwich_vcov",
-			"robust_sandwich_variance",
 			"robust_sandwich_variance_from_xtwx"
 		)
 	)
@@ -94,10 +94,10 @@ test_that("RobustSandwich helper matches the existing Huber-White calculation", 
 	expected = as.numeric((bread %*% meat %*% bread)[j_treat, j_treat])
 
 	expect_equal(
-		EDI:::robust_sandwich_variance_from_xtwx(X, residuals, XtWX, j_treat),
+		EDI:::robust_sandwich_variance_from_xtwx_cpp(X, residuals, XtWX, j_treat),
 		expected
 	)
-	expect_true(is.na(EDI:::robust_sandwich_variance_from_xtwx(X, residuals[-1L], XtWX, j_treat)))
+	expect_true(is.na(EDI:::robust_sandwich_variance_from_xtwx_cpp(X, residuals[-1L], XtWX, j_treat)))
 })
 
 test_that("composite likelihood targets do not need a distinct test component yet", {

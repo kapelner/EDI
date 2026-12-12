@@ -138,7 +138,8 @@ edi_unified_method_default = function(support, method, arg) {
 #' the bookkeeping. Values that do not apply to this call resolve to "not_applicable".
 #' @keywords internal
 #' @noRd
-edi_resolve_spec = function(inf, spec, verb, support = edi_unified_class_support(inf), estimand = "conditional") {
+edi_resolve_spec = function(inf, spec, verb, support = edi_unified_class_support(inf), estimand = "conditional",
+		call_info = list()) {
 	private = inf$.__enclos_env__$private
 	a = spec$args
 	is_auto = function(x) is.character(x) && length(x) == 1L && identical(x, "auto")
@@ -149,6 +150,9 @@ edi_resolve_spec = function(inf, spec, verb, support = edi_unified_class_support
 		names(a)[vapply(names(a), function(nm) !identical(a[[nm]], sch[[nm]]$default), logical(1))]
 	ctx = list(inf = inf, private = private, spec = spec, args = a, verb = verb, support = support, estimand = estimand,
 		sch = sch, is_auto = is_auto,
+		# the call's verb-level arguments a resolution may read (delta, alternative, estimate_type; empty when the
+		# caller resolves a spec outside a verb call)
+		call = call_info,
 		info_default = function() if (length(support$information_by_estimand[[estimand]] %||% support$information)) "adaptive" else "not_applicable",
 		method_default = function(method, arg) edi_unified_method_default(support, method, arg))
 	res = edi_unified_family_hook(spec$family, "resolve")(ctx)
@@ -451,7 +455,8 @@ edi_validate_call = function(verb, inf, args) {
 			sprintf("`%s` of %s() applies only to %s, not to compute_%s().", nm, EDI_UNIFIED_FAMILY_SCHEMA[[family]]$constructor,
 				paste0("compute_", sch_args[[nm]]$verbs, "()", collapse = " / "), verb))
 	}
-	spec = edi_resolve_spec(inf, spec, verb, support, out$estimand)
+	spec = edi_resolve_spec(inf, spec, verb, support, out$estimand,
+		call_info = list(delta = out$delta %||% 0, alternative = out$alternative %||% "two.sided", estimate_type = et))
 	edi_unified_family_hook(family, "post_validate")(inf, spec, verb, support)
 	edi_unified_family_hook(family, "check_verb_args")(inf, spec, verb, out, where)
 	mode = edi_unified_spec_mode(spec)

@@ -91,10 +91,10 @@ test_that("OLS randomization CI inversion matches an independent reference with 
 			stopifnot(as.integer(r) == ncol(perms$w_mat))
 			perms
 		}
-		ci <- edi_result_strip(inf$compute_ci(alpha = alpha, procedure = edi_randomization(r = ncol(W), pval_epsilon = 0.001), control = edi_control(show_progress = FALSE, numerics = edi_numerics(ci_search_seed = "none", mc_enable = FALSE, high_precision_confirm = FALSE))))
+		ci <- edi_result_strip(inf$compute_ci(alpha = alpha, procedure = edi_randomization(r = ncol(W), pval_epsilon = 0.001, statistic = "estimate"), control = edi_control(show_progress = FALSE, numerics = edi_numerics(ci_search_seed = "none", mc_enable = FALSE, high_precision_confirm = FALSE))))
 		for (delta in c(-0.73, 0.18, 1.13)) {
 			expect_equal(
-				edi_result_strip(inf$compute_pval(delta = delta, procedure = edi_randomization(r = ncol(W), permutations = perms), control = edi_control(show_progress = FALSE))),
+				edi_result_strip(inf$compute_pval(delta = delta, procedure = edi_randomization(r = ncol(W), permutations = perms, statistic = "estimate"), control = edi_control(show_progress = FALSE))),
 				attr(formula_case$reference, "reference_pval")(delta),
 				tolerance = 1e-12
 			)

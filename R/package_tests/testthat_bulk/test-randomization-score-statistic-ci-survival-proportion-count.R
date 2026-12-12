@@ -15,7 +15,7 @@ library(EDI)
 # Checked here: the imputation; p(delta) against a hand computation (the hook at delta = the hook at 0 on a copy whose
 # response is y0) on supplied draws, also through the verb; CI endpoints against brute-force grid inversion; censoring
 # under the shift and an interval-censored case; tau monotone and the mapped interval against a hand inversion; the
-# exact-0/1 refusal; replay / transform / marginal-estimand refusals; coverage by simulation (proportion under a
+# exact-0/1 refusal; replay (DECISION-v1.0.7-TODO-229) / transform / marginal-estimand refusals; coverage by simulation (proportion under a
 # constant logit shift; count at low and moderate means incl. a zero-heavy case, reported, not asserted to nominal);
 # width and time against the default statistic's CI.
 
@@ -315,12 +315,12 @@ test_that("proportion: tau(delta) is strictly increasing and the g-computation C
 	pv <- vapply(gd, function(d) p$compute_score_rand_pval(r = 199L, delta = d, permutations = list(w_mat = W)), numeric(1))
 	acc <- range(gd[pv >= 0.05])
 	expect_equal(as.numeric(ci), EDI:::rand_score_logit_shift_mean_difference(p$y, p$w, acc), tolerance = 0.01)
-	# the verb offers it (the default randomization CI is refused for this class: its delta bounds are not on the
-	# mean-difference scale)
+	# the verb offers it (the refit statistic's randomization CI is refused for this class: its delta bounds are not
+	# on the mean-difference scale; the default, "auto", is the score interval, DECISION-v1.1.0-TODO-300w (c))
 	g2 <- InferencePropGCompMeanDiff$new(des, verbose = FALSE); g2$set_seed(3)
 	cv <- edi_result_strip(suppressMessages(g2$compute_ci(procedure = edi_randomization(r = 199L, statistic = "score"), control = no_progress)))
 	expect_true(all(is.finite(cv)) && cv[1] < g2$compute_estimate() && g2$compute_estimate() < cv[2])
-	expect_error(InferencePropGCompMeanDiff$new(des, verbose = FALSE)$compute_ci(procedure = edi_randomization(r = 51L), control = no_progress))
+	expect_error(InferencePropGCompMeanDiff$new(des, verbose = FALSE)$compute_ci(procedure = edi_randomization(r = 51L, statistic = "estimate"), control = no_progress))
 })
 
 test_that("proportion: exact 0 / 1 responses refuse the score CI and the shifted p-value (delta = 0 still runs)", {
@@ -340,21 +340,20 @@ test_that("proportion: exact 0 / 1 responses refuse the score CI and the shifted
 
 test_that("refusals: replay designs, transforms, a marginal estimand at delta != 0, classes without the shift", {
 	skip_without_score_ci_exports()
-	set.seed(51); n <- 40L
-	des <- DesignSeqOneByOneKK21$new(response_type = "count", n = n, verbose = FALSE, condition_on_ws_for_rand_tests = FALSE)
-	X <- data.frame(x = rnorm(n))
-	for (t in seq_len(n)) {
-		des$add_one_subject_to_experiment_and_assign(X[t, , drop = FALSE])
-		EDI:::add_bounded_response_to_design(des, t, list(y = rpois(1, 2), y_L = NA, y_R = NA))
+	# DECISION-v1.0.7-TODO-229: KK21 replay refuses the score CI (its draws change with delta); KK21stepwise replay
+	# refuses as before.
+	build <- function(ctor) {
+		set.seed(51); n <- 40L
+		des <- ctor$new(response_type = "count", n = n, verbose = FALSE, condition_on_ws_for_rand_tests = FALSE)
+		X <- data.frame(x = rnorm(n))
+		for (t in seq_len(n)) {
+			des$add_one_subject_to_experiment_and_assign(X[t, , drop = FALSE])
+			EDI:::add_bounded_response_to_design(des, t, list(y = rpois(1, 2), y_L = NA, y_R = NA))
+		}
+		des
 	}
-	for (cl in c("InferenceCountKKCondPoissonOneLik", "InferenceCountPoisson")) {
-		inf <- get(cl)$new(des, verbose = FALSE)
-		w <- NULL
-		ci <- withCallingHandlers(priv_of(inf)$compute_score_rand_confidence_interval(r = 31L),
-			edi_unsupported_procedure = function(cond) { w <<- cond; invokeRestart("muffleWarning") })
-		expect_true(all(is.na(ci)), info = cl)
-		expect_identical(w$reason, "rand_score_requires_fixed_pairs", info = cl)
-	}
+	expect_score_kk21_replay_ci_rules(build, c("InferenceCountKKCondPoissonOneLik", "InferenceCountPoisson"),
+		ci = function(inf, r) priv_of(inf)$compute_score_rand_confidence_interval(r = r))
 	inf <- InferenceCountPoisson$new(count_data(52), verbose = FALSE)
 	expect_error(priv_of(inf)$compute_score_rand_pval(r = 51L, delta = 0.5, transform_responses = "log"), "transform_responses")
 	expect_error(edi_test_removed_method(inf, "compute_rand_confidence_interval")(r = 51L, type = "score", args_for_type = list(a = 1)), "args_for_type")
@@ -426,7 +425,7 @@ test_that("coverage by simulation: count at low and moderate means incl. a zero-
 	}
 })
 
-test_that("width and time against the default statistic's CI on the same data", {
+test_that("width and time against the refit (estimate) statistic's CI on the same data", {
 	skip_without_score_ci_exports()
 	skip_on_cran()
 	for (cl in c("InferenceSurvivalWeibullRegr", "InferencePropBetaRegr", "InferenceCountPoisson")) {
@@ -435,10 +434,10 @@ test_that("width and time against the default statistic's CI on the same data", 
 			a <- get(cl)$new(des, verbose = FALSE); a$set_seed(s)
 			b <- get(cl)$new(des, verbose = FALSE); b$set_seed(s)
 			ts <- system.time(cs <- edi_result_strip(suppressMessages(a$compute_ci(procedure = edi_randomization(r = 199L, statistic = "score"), control = no_progress))))[["elapsed"]]
-			td <- system.time(cd <- suppressWarnings(suppressMessages(edi_result_strip(b$compute_ci(procedure = edi_randomization(r = 199L), control = no_progress)))))[["elapsed"]]
+			td <- system.time(cd <- suppressWarnings(suppressMessages(edi_result_strip(b$compute_ci(procedure = edi_randomization(r = 199L, statistic = "estimate"), control = no_progress)))))[["elapsed"]]
 			c(diff(cs) / diff(cd), ts, td)
 		}, numeric(3))
-		message(sprintf("%s: median width ratio score / default %.3f, median seconds %.2f / %.2f", cl,
+		message(sprintf("%s: median width ratio score / estimate %.3f, median seconds %.2f / %.2f", cl,
 			median(out[1, ]), median(out[2, ]), median(out[3, ])))
 		expect_true(all(is.finite(out[1, ])) && median(out[1, ]) > 0.6 && median(out[1, ]) < 1.6, info = paste(cl, paste(round(out[1, ], 3), collapse = " ")))
 	}

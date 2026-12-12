@@ -49,8 +49,14 @@ statistic is unchanged). At \code{delta != 0} it tests the additive sharp null
 responses are refused.
 Here the null fit is the stacked M/MM regression without the treatment column,
 on the observed pairs: a pair's two units get \eqn{\pm\psi(e_k / \hat s)} and a
-reservoir unit \eqn{\psi(e_i / \hat s)}. Fixed-pair designs only, as for
-\code{InferenceContinKKOLSOneLik}.
+reservoir unit \eqn{\psi(e_i / \hat s)}. On a KK21
+replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+\code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+matching cutoff's own random draws, never on the assignment, so scores built on
+the observed pairs serve every replayed assignment (the replays' own pairings are
+ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+replay designs are refused (their weights regress on \code{w}, so their pairs
+depend on the assignment).
 
 \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))}
 inverts this test: the

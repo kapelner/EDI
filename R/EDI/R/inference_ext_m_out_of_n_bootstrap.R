@@ -214,8 +214,9 @@ InferenceExtMOutOfNBootstrap = list(
 		,
 		m_out_of_n_bootstrap_cache_key = function(B, m, bootstrap_type = NULL, scaling = "sqrt_n", center = "full_estimate"){
 			# v1.0.7-TODO-242: re-imputed resamples are cached apart from the default ones.
-			paste(as.integer(B), as.integer(m), bootstrap_type %||% "NULL", private$resampling_scaling_key(scaling), center,
-				if (edi_bootstrap_reimputes(private)) "reimpute" else NULL, sep = "|")
+			# Collapsed from a vector: paste(..., NULL, sep = "|") turned the absent "reimpute" part into a trailing "|".
+			paste(c(as.integer(B), as.integer(m), bootstrap_type %||% "NULL", private$resampling_scaling_key(scaling), center,
+				if (edi_bootstrap_reimputes(private)) "reimpute"), collapse = "|")
 		},
 		m_out_of_n_bootstrap_centered_pivot = function(B, m, unit_info, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = ratio_resampling_min_fraction_usable){
 			private$check_bootstrap_replicate_deadline("m-out-of-n bootstrap centered pivot")

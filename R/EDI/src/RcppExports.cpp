@@ -1480,6 +1480,30 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// get_log_binomial_regression_expected_information_cpp
+Eigen::MatrixXd get_log_binomial_regression_expected_information_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::VectorXd>& beta);
+RcppExport SEXP _EDI_get_log_binomial_regression_expected_information_cpp(SEXP XSEXP, SEXP betaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type beta(betaSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_log_binomial_regression_expected_information_cpp(X, beta));
+    return rcpp_result_gen;
+END_RCPP
+}
+// get_identity_binomial_regression_expected_information_cpp
+Eigen::MatrixXd get_identity_binomial_regression_expected_information_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::VectorXd>& beta);
+RcppExport SEXP _EDI_get_identity_binomial_regression_expected_information_cpp(SEXP XSEXP, SEXP betaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type beta(betaSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_identity_binomial_regression_expected_information_cpp(X, beta));
+    return rcpp_result_gen;
+END_RCPP
+}
 // get_identity_binomial_regression_weighted_score_cpp
 Eigen::VectorXd get_identity_binomial_regression_weighted_score_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y_r, SEXP weights_r, const Eigen::Map<Eigen::VectorXd>& beta);
 RcppExport SEXP _EDI_get_identity_binomial_regression_weighted_score_cpp(SEXP XSEXP, SEXP y_rSEXP, SEXP weights_rSEXP, SEXP betaSEXP) {
@@ -2808,6 +2832,19 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
     Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type beta(betaSEXP);
     rcpp_result_gen = Rcpp::wrap(get_probit_regression_hessian_cpp(X, beta));
+    return rcpp_result_gen;
+END_RCPP
+}
+// get_probit_regression_observed_information_cpp
+Eigen::MatrixXd get_probit_regression_observed_information_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, const Eigen::Map<Eigen::VectorXd>& beta);
+RcppExport SEXP _EDI_get_probit_regression_observed_information_cpp(SEXP XSEXP, SEXP ySEXP, SEXP betaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type beta(betaSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_probit_regression_observed_information_cpp(X, y, beta));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -5833,6 +5870,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_get_log_binomial_regression_weighted_hessian_cpp", (DL_FUNC) &_EDI_get_log_binomial_regression_weighted_hessian_cpp, 4},
     {"_EDI_get_identity_binomial_regression_score_cpp", (DL_FUNC) &_EDI_get_identity_binomial_regression_score_cpp, 3},
     {"_EDI_get_identity_binomial_regression_hessian_cpp", (DL_FUNC) &_EDI_get_identity_binomial_regression_hessian_cpp, 3},
+    {"_EDI_get_log_binomial_regression_expected_information_cpp", (DL_FUNC) &_EDI_get_log_binomial_regression_expected_information_cpp, 2},
+    {"_EDI_get_identity_binomial_regression_expected_information_cpp", (DL_FUNC) &_EDI_get_identity_binomial_regression_expected_information_cpp, 2},
     {"_EDI_get_identity_binomial_regression_weighted_score_cpp", (DL_FUNC) &_EDI_get_identity_binomial_regression_weighted_score_cpp, 4},
     {"_EDI_get_identity_binomial_regression_weighted_hessian_cpp", (DL_FUNC) &_EDI_get_identity_binomial_regression_weighted_hessian_cpp, 4},
     {"_EDI_fast_log_binomial_regression_cpp", (DL_FUNC) &_EDI_fast_log_binomial_regression_cpp, 11},
@@ -5913,6 +5952,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_fast_quasipoisson_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_quasipoisson_regression_with_var_cpp, 12},
     {"_EDI_get_probit_regression_score_cpp", (DL_FUNC) &_EDI_get_probit_regression_score_cpp, 3},
     {"_EDI_get_probit_regression_hessian_cpp", (DL_FUNC) &_EDI_get_probit_regression_hessian_cpp, 2},
+    {"_EDI_get_probit_regression_observed_information_cpp", (DL_FUNC) &_EDI_get_probit_regression_observed_information_cpp, 3},
     {"_EDI_fast_probit_regression_cpp", (DL_FUNC) &_EDI_fast_probit_regression_cpp, 12},
     {"_EDI_fast_probit_regression_weighted_cpp", (DL_FUNC) &_EDI_fast_probit_regression_weighted_cpp, 12},
     {"_EDI_fast_probit_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_probit_regression_with_var_cpp, 10},

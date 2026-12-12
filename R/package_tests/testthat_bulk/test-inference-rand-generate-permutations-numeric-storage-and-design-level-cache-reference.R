@@ -17,8 +17,10 @@ pr <- function(x, r) x$inf$.__enclos_env__$private$generate_permutations(r)
 
 test_that("shape, storage mode, and assignment values", {
 	perms <- pr(f, 40L)
-	expect_named(perms, c("w_mat", "m_mat"))
+	# fc14c6d9 (KK21 replay, v1.0.7-TODO-226) added the draw_seeds slot; it is NULL for a non-replay design.
+	expect_named(perms, c("w_mat", "m_mat", "draw_seeds"))
 	expect_null(perms$m_mat)
+	expect_null(perms$draw_seeds)
 	expect_identical(dim(perms$w_mat), c(f$n, 40L))
 	expect_identical(storage.mode(perms$w_mat), "double")
 	expect_true(all(perms$w_mat %in% c(0, 1)))

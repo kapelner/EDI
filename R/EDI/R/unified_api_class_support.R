@@ -15,9 +15,11 @@
 #   families_by_estimand                                     per estimand and verb, the procedure families that
 #                                                            can target it (edi_estimand_families(), R2)
 #   default_procedure / default_se_procedure                 "auto" for compute_pval / compute_ci and compute_se
-#   asymp_native_test, asymp_log_rank_test, wald_unavailable  edi_asymp(test = "native" / "log_rank") offered; no Wald SE
-#                                                            (edi_wald() with the class SE is then refused,
-#                                                            DECISION-v1.1.0-TODO-299al)
+#   asymp_native_test, asymp_log_rank_test                   edi_asymp(test = "native" / "log_rank") offered
+#                                                            (needs the `asymptotic_inference` capability; a class
+#                                                            with it but without `wald` has no Wald SE, and
+#                                                            edi_wald() with the class SE is refused,
+#                                                            DECISION-v1.1.0-TODO-299al / 299am)
 #   *_types                                                 per family, the subset of the schema's choice values
 #   testing_types(_by_estimand), information(_by_estimand)   edi_asymp() tests and information preferences
 #   likelihood_test_variances / _default                     edi_asymp(variance = ) values
@@ -41,7 +43,7 @@ EDI_UNIFIED_CLASS_SUPPORT_FIELDS = c("asymp_native_test", "bayesian_bootstrap_ci
 	"m_out_of_n_ci_types", "m_out_of_n_pval_types", "method_defaults", "no_effect_by_estimand", "rand_bootstrap_ci_types", 
 	"rand_bootstrap_pval_types", "rand_ci_types", "randomization_one_sided", "randomization_type_dispatch", "rand_pval_types", 
 	"response_types", "subsampling_ci_types", "subsampling_pval_types", "testing_types", "testing_types_by_estimand", 
-	"wald_df_types", "wald_se_types", "wald_unavailable")
+	"wald_df_types", "wald_se_types")
 
 #' Fields of the class-support table that are derived, not declared: the estimand registry's no-effect value
 #' and delta rule per estimand (edi_estimand_support_fields(), DECISION-v1.1.0-TODO-299l, Phase 4 item R2).
@@ -185,7 +187,7 @@ edi_declare_class_support("InferenceAllKKMeanDiffIVWC",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -221,8 +223,7 @@ edi_declare_class_support("InferenceAllKKMeanDiffIVWC",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceAllKKWilcoxIVWC",
@@ -231,7 +232,7 @@ edi_declare_class_support("InferenceAllKKWilcoxIVWC",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
+	capabilities = c("asymptotic_inference", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -263,8 +264,7 @@ edi_declare_class_support("InferenceAllKKWilcoxIVWC",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = "class_default",
-	wald_unavailable = FALSE
+	wald_se_types = "class_default"
 )
 
 edi_declare_class_support("InferenceAllSimpleAverageDiff",
@@ -275,7 +275,7 @@ edi_declare_class_support("InferenceAllSimpleAverageDiff",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -315,8 +315,7 @@ edi_declare_class_support("InferenceAllSimpleAverageDiff",
 	testing_types = "wald",
 	wald_df_types = c("class_default", "bell_mccaffrey", "imbens_kolesar", "clusters", "residual", "normal"),
 	wald_se_types = c("class_default", "classical", "HC0", "HC1", "HC2", "HC3", "HC4", "HC5", "HC4m", "CR0a", "CR0b", "CR1", 
-		"CR2a", "CR2b", "CR3", "jackknife"),
-	wald_unavailable = FALSE
+		"CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceAllSimpleMeanDiffPooledVar",
@@ -327,7 +326,7 @@ edi_declare_class_support("InferenceAllSimpleMeanDiffPooledVar",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -364,8 +363,7 @@ edi_declare_class_support("InferenceAllSimpleMeanDiffPooledVar",
 	testing_types = "wald",
 	wald_df_types = c("class_default", "bell_mccaffrey", "imbens_kolesar", "clusters", "residual", "normal"),
 	wald_se_types = c("class_default", "classical", "HC0", "HC1", "HC2", "HC3", "HC4", "HC5", "HC4m", "CR0a", "CR0b", "CR1", 
-		"CR2a", "CR2b", "CR3", "jackknife"),
-	wald_unavailable = FALSE
+		"CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceAllSimpleWilcox",
@@ -374,7 +372,7 @@ edi_declare_class_support("InferenceAllSimpleWilcox",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_ci", 
+	capabilities = c("asymptotic_inference", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -406,8 +404,7 @@ edi_declare_class_support("InferenceAllSimpleWilcox",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = "class_default",
-	wald_unavailable = FALSE
+	wald_se_types = "class_default"
 )
 
 edi_declare_class_support("InferenceBaiAdjustedTKK14",
@@ -418,7 +415,7 @@ edi_declare_class_support("InferenceBaiAdjustedTKK14",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -454,8 +451,7 @@ edi_declare_class_support("InferenceBaiAdjustedTKK14",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceBaiAdjustedTKK21",
@@ -466,7 +462,7 @@ edi_declare_class_support("InferenceBaiAdjustedTKK21",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -502,8 +498,7 @@ edi_declare_class_support("InferenceBaiAdjustedTKK21",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceContinKKGLMM",
@@ -514,7 +509,7 @@ edi_declare_class_support("InferenceContinKKGLMM",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_glmm", "likelihood_tests", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_glmm", "likelihood_tests", "nonparametric_bootstrap", 
 		"parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
@@ -557,8 +552,7 @@ edi_declare_class_support("InferenceContinKKGLMM",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceContinKKOLSIVWC",
@@ -569,7 +563,7 @@ edi_declare_class_support("InferenceContinKKOLSIVWC",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -605,8 +599,7 @@ edi_declare_class_support("InferenceContinKKOLSIVWC",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceContinKKOLSOneLik",
@@ -617,7 +610,7 @@ edi_declare_class_support("InferenceContinKKOLSOneLik",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "likelihood_tests", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "likelihood_tests", 
 		"nonparametric_bootstrap", "parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
@@ -660,8 +653,7 @@ edi_declare_class_support("InferenceContinKKOLSOneLik",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx", "lik_ratio_bartlett_exact"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceContinKKQuantileRegrIVWC",
@@ -672,7 +664,7 @@ edi_declare_class_support("InferenceContinKKQuantileRegrIVWC",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "kk_compound", "kk_passthrough", "kk_quantile_regr_ivwc", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "kk_compound", "kk_passthrough", "kk_quantile_regr_ivwc", "nonparametric_bootstrap", 
 		"quantile_randomization_ci", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
@@ -708,8 +700,7 @@ edi_declare_class_support("InferenceContinKKQuantileRegrIVWC",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = "class_default",
-	wald_unavailable = FALSE
+	wald_se_types = "class_default"
 )
 
 edi_declare_class_support("InferenceContinKKQuantileRegrOneLik",
@@ -720,7 +711,7 @@ edi_declare_class_support("InferenceContinKKQuantileRegrOneLik",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -752,8 +743,7 @@ edi_declare_class_support("InferenceContinKKQuantileRegrOneLik",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = "class_default",
-	wald_unavailable = FALSE
+	wald_se_types = "class_default"
 )
 
 edi_declare_class_support("InferenceContinKKRobustRegrIVWC",
@@ -764,7 +754,7 @@ edi_declare_class_support("InferenceContinKKRobustRegrIVWC",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -800,8 +790,7 @@ edi_declare_class_support("InferenceContinKKRobustRegrIVWC",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceContinKKRobustRegrOneLik",
@@ -812,7 +801,7 @@ edi_declare_class_support("InferenceContinKKRobustRegrOneLik",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -848,8 +837,7 @@ edi_declare_class_support("InferenceContinKKRobustRegrOneLik",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceContinLin",
@@ -860,7 +848,7 @@ edi_declare_class_support("InferenceContinLin",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", 
 		"parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
@@ -907,8 +895,7 @@ edi_declare_class_support("InferenceContinLin",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = c("class_default", "bell_mccaffrey", "imbens_kolesar", "clusters", "residual", "normal"),
 	wald_se_types = c("class_default", "classical", "HC0", "HC1", "HC2", "HC3", "HC4", "HC5", "HC4m", "CR0a", "CR0b", "CR1", 
-		"CR2a", "CR2b", "CR3", "jackknife"),
-	wald_unavailable = FALSE
+		"CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceContinOLS",
@@ -919,7 +906,7 @@ edi_declare_class_support("InferenceContinOLS",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", 
 		"parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
@@ -966,8 +953,7 @@ edi_declare_class_support("InferenceContinOLS",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = c("class_default", "bell_mccaffrey", "imbens_kolesar", "clusters", "residual", "normal"),
 	wald_se_types = c("class_default", "classical", "HC0", "HC1", "HC2", "HC3", "HC4", "HC5", "HC4m", "CR0a", "CR0b", "CR1", 
-		"CR2a", "CR2b", "CR3", "jackknife"),
-	wald_unavailable = FALSE
+		"CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceContinQuantileRegr",
@@ -978,7 +964,7 @@ edi_declare_class_support("InferenceContinQuantileRegr",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -1010,8 +996,7 @@ edi_declare_class_support("InferenceContinQuantileRegr",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = "class_default",
-	wald_unavailable = FALSE
+	wald_se_types = "class_default"
 )
 
 edi_declare_class_support("InferenceContinRobustRegr",
@@ -1022,7 +1007,7 @@ edi_declare_class_support("InferenceContinRobustRegr",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -1058,8 +1043,7 @@ edi_declare_class_support("InferenceContinRobustRegr",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceCountHurdleNegBin",
@@ -1070,7 +1054,7 @@ edi_declare_class_support("InferenceCountHurdleNegBin",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "count_likelihood_plumbing", "likelihood_tests", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "count_likelihood_plumbing", "likelihood_tests", "nonparametric_bootstrap", 
 		"parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
@@ -1080,7 +1064,7 @@ edi_declare_class_support("InferenceCountHurdleNegBin",
 	families_by_estimand = edi_estimand_families("conditional"),
 	estimate_types = c("raw", "param_bootstrap"),
 	asymp_log_rank_test = FALSE,
-	information = c("auto", "observed"),
+	information = c("auto", "fisher", "observed"),
 	likelihood_test_variance_default = "model",
 	likelihood_test_variances = "model",
 	m_out_of_n_ci_types = "basic",
@@ -1114,8 +1098,7 @@ edi_declare_class_support("InferenceCountHurdleNegBin",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = "class_default",
-	wald_se_types = "class_default",
-	wald_unavailable = FALSE
+	wald_se_types = "class_default"
 )
 
 edi_declare_class_support("InferenceCountHurdlePoisson",
@@ -1126,7 +1109,7 @@ edi_declare_class_support("InferenceCountHurdlePoisson",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "count_likelihood_plumbing", "likelihood_tests", "marginal_estimand", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "count_likelihood_plumbing", "likelihood_tests", "marginal_estimand", 
 		"nonparametric_bootstrap", "parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
@@ -1177,8 +1160,7 @@ edi_declare_class_support("InferenceCountHurdlePoisson",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	testing_types_by_estimand = list(marginal_mean_diff = "wald", marginal_ratio = "wald"),
 	wald_df_types = "class_default",
-	wald_se_types = "class_default",
-	wald_unavailable = FALSE
+	wald_se_types = "class_default"
 )
 
 edi_declare_class_support("InferenceCountKKCondPoissonOneLik",
@@ -1189,7 +1171,7 @@ edi_declare_class_support("InferenceCountKKCondPoissonOneLik",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_passthrough", "likelihood_tests", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_passthrough", "likelihood_tests", 
 		"nonparametric_bootstrap", "parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
@@ -1233,8 +1215,7 @@ edi_declare_class_support("InferenceCountKKCondPoissonOneLik",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx_design_conservative", "lik_ratio_bartlett_approx"
 		),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceCountKKGLMM",
@@ -1245,7 +1226,7 @@ edi_declare_class_support("InferenceCountKKGLMM",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_glmm", "likelihood_tests", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_glmm", "likelihood_tests", "nonparametric_bootstrap", 
 		"parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
@@ -1288,8 +1269,7 @@ edi_declare_class_support("InferenceCountKKGLMM",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "lik_ratio", "gradient", "lik_ratio_bartlett_approx"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceCountKKHurdlePoissonIVWC",
@@ -1300,7 +1280,7 @@ edi_declare_class_support("InferenceCountKKHurdlePoissonIVWC",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -1336,8 +1316,7 @@ edi_declare_class_support("InferenceCountKKHurdlePoissonIVWC",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceCountKKHurdlePoissonOneLik",
@@ -1348,7 +1327,7 @@ edi_declare_class_support("InferenceCountKKHurdlePoissonOneLik",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_passthrough", "likelihood_tests", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_passthrough", "likelihood_tests", 
 		"nonparametric_bootstrap", "parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
@@ -1392,8 +1371,7 @@ edi_declare_class_support("InferenceCountKKHurdlePoissonOneLik",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx_design_conservative", "lik_ratio_bartlett_approx"
 		),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceCountNegBin",
@@ -1404,7 +1382,7 @@ edi_declare_class_support("InferenceCountNegBin",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "count_likelihood_plumbing", "likelihood_tests", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "count_likelihood_plumbing", "likelihood_tests", "nonparametric_bootstrap", 
 		"parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
@@ -1449,8 +1427,7 @@ edi_declare_class_support("InferenceCountNegBin",
 	testing_types = c("wald", "score", "lik_ratio", "gradient", "lik_ratio_bartlett_approx"),
 	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
 	wald_se_types = c("class_default", "classical", "HC0", "HC1", "HC2", "HC3", "HC4", "HC5", "HC4m", "CR0a", "CR0b", "CR1", 
-		"CR2a", "CR2b", "CR3"),
-	wald_unavailable = FALSE
+		"CR2a", "CR2b", "CR3")
 )
 
 edi_declare_class_support("InferenceCountPoisson",
@@ -1461,7 +1438,7 @@ edi_declare_class_support("InferenceCountPoisson",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "count_likelihood_plumbing", "jackknife", "likelihood_tests", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "count_likelihood_plumbing", "jackknife", "likelihood_tests", 
 		"marginal_estimand", "nonparametric_bootstrap", "parametric_likelihood_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
@@ -1512,8 +1489,7 @@ edi_declare_class_support("InferenceCountPoisson",
 	testing_types_by_estimand = list(marginal_mean_diff = "wald", marginal_ratio = "wald"),
 	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
 	wald_se_types = c("class_default", "classical", "HC0", "HC1", "HC2", "HC3", "HC4", "HC5", "HC4m", "CR0a", "CR0b", "CR1", 
-		"CR2a", "CR2b", "CR3", "jackknife"),
-	wald_unavailable = FALSE
+		"CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceCountPoissonKKGEE",
@@ -1524,7 +1500,7 @@ edi_declare_class_support("InferenceCountPoissonKKGEE",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_gee", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_gee", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -1563,8 +1539,7 @@ edi_declare_class_support("InferenceCountPoissonKKGEE",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceCountQuasiPoisson",
@@ -1575,7 +1550,7 @@ edi_declare_class_support("InferenceCountQuasiPoisson",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "count_composite_likelihood", "jackknife", "marginal_estimand", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "count_composite_likelihood", "jackknife", "marginal_estimand", "nonparametric_bootstrap", 
 		"randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -1613,8 +1588,7 @@ edi_declare_class_support("InferenceCountQuasiPoisson",
 	testing_types_by_estimand = list(marginal_mean_diff = "wald", marginal_ratio = "wald"),
 	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
 	wald_se_types = c("class_default", "classical", "HC0", "HC1", "HC2", "HC3", "HC4", "HC5", "HC4m", "CR0a", "CR0b", "CR1", 
-		"CR2a", "CR2b", "CR3", "jackknife"),
-	wald_unavailable = FALSE
+		"CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceCountRobustPoisson",
@@ -1625,7 +1599,7 @@ edi_declare_class_support("InferenceCountRobustPoisson",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "count_composite_likelihood", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "count_composite_likelihood", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_test", "robust_sandwich", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -1662,8 +1636,7 @@ edi_declare_class_support("InferenceCountRobustPoisson",
 	testing_types = "wald",
 	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
 	wald_se_types = c("class_default", "classical", "HC0", "HC1", "HC2", "HC3", "HC4", "HC5", "HC4m", "CR0a", "CR0b", "CR1", 
-		"CR2a", "CR2b", "CR3", "jackknife"),
-	wald_unavailable = FALSE
+		"CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceCountZeroInflatedNegBin",
@@ -1674,7 +1647,7 @@ edi_declare_class_support("InferenceCountZeroInflatedNegBin",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "count_likelihood_plumbing", "likelihood_tests", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "count_likelihood_plumbing", "likelihood_tests", "nonparametric_bootstrap", 
 		"parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
@@ -1723,8 +1696,7 @@ edi_declare_class_support("InferenceCountZeroInflatedNegBin",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "lik_ratio", "gradient", "lik_ratio_bartlett_approx"),
 	wald_df_types = "class_default",
-	wald_se_types = "class_default",
-	wald_unavailable = FALSE
+	wald_se_types = "class_default"
 )
 
 edi_declare_class_support("InferenceCountZeroInflatedPoisson",
@@ -1735,7 +1707,7 @@ edi_declare_class_support("InferenceCountZeroInflatedPoisson",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "count_likelihood_plumbing", "likelihood_tests", "marginal_estimand", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "count_likelihood_plumbing", "likelihood_tests", "marginal_estimand", 
 		"nonparametric_bootstrap", "parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
@@ -1786,8 +1758,7 @@ edi_declare_class_support("InferenceCountZeroInflatedPoisson",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	testing_types_by_estimand = list(marginal_mean_diff = "wald", marginal_ratio = "wald"),
 	wald_df_types = "class_default",
-	wald_se_types = "class_default",
-	wald_unavailable = FALSE
+	wald_se_types = "class_default"
 )
 
 edi_declare_class_support("InferenceIncidBinomialIdentityRiskDiff",
@@ -1798,7 +1769,7 @@ edi_declare_class_support("InferenceIncidBinomialIdentityRiskDiff",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "marginal_estimand", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "marginal_estimand", 
 		"nonparametric_bootstrap", "parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_test", "standard_model_cache", "wald"),
 	default_procedure = "wald",
@@ -1808,8 +1779,8 @@ edi_declare_class_support("InferenceIncidBinomialIdentityRiskDiff",
 	families_by_estimand = edi_estimand_families(c("conditional", "marginal_mean_diff")),
 	estimate_types = c("raw", "param_bootstrap", "jackknife_bc"),
 	asymp_log_rank_test = FALSE,
-	information = c("auto", "observed"),
-	information_by_estimand = list(marginal_mean_diff = c("auto", "observed")),
+	information = c("auto", "fisher", "observed"),
+	information_by_estimand = list(marginal_mean_diff = c("auto", "fisher", "observed")),
 	jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"
 		),
 	likelihood_test_variance_default = "model",
@@ -1847,8 +1818,7 @@ edi_declare_class_support("InferenceIncidBinomialIdentityRiskDiff",
 	testing_types_by_estimand = list(marginal_mean_diff = "wald"),
 	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
 	wald_se_types = c("class_default", "classical", "HC0", "HC1", "HC2", "HC3", "HC4", "HC5", "HC4m", "CR0a", "CR0b", "CR1", 
-		"CR2a", "CR2b", "CR3", "jackknife"),
-	wald_unavailable = FALSE
+		"CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidCMH",
@@ -1859,7 +1829,7 @@ edi_declare_class_support("InferenceIncidCMH",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -1898,8 +1868,7 @@ edi_declare_class_support("InferenceIncidCMH",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidExactBinomial",
@@ -1926,8 +1895,7 @@ edi_declare_class_support("InferenceIncidExactBinomial",
 	rand_pval_types = "standard",
 	response_types = "incidence",
 	wald_df_types = "class_default",
-	wald_se_types = "class_default",
-	wald_unavailable = FALSE
+	wald_se_types = "class_default"
 )
 
 edi_declare_class_support("InferenceIncidExactFisher",
@@ -1954,8 +1922,7 @@ edi_declare_class_support("InferenceIncidExactFisher",
 	rand_pval_types = "standard",
 	response_types = "incidence",
 	wald_df_types = "class_default",
-	wald_se_types = "class_default",
-	wald_unavailable = FALSE
+	wald_se_types = "class_default"
 )
 
 edi_declare_class_support("InferenceIncidExactZhang",
@@ -1982,8 +1949,7 @@ edi_declare_class_support("InferenceIncidExactZhang",
 	rand_pval_types = "standard",
 	response_types = "incidence",
 	wald_df_types = "class_default",
-	wald_se_types = "class_default",
-	wald_unavailable = FALSE
+	wald_se_types = "class_default"
 )
 
 edi_declare_class_support("InferenceIncidExtendedRobins",
@@ -1994,7 +1960,7 @@ edi_declare_class_support("InferenceIncidExtendedRobins",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -2033,8 +1999,7 @@ edi_declare_class_support("InferenceIncidExtendedRobins",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidGCompRiskDiff",
@@ -2045,7 +2010,7 @@ edi_declare_class_support("InferenceIncidGCompRiskDiff",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -2102,8 +2067,7 @@ edi_declare_class_support("InferenceIncidGCompRiskDiff",
 	testing_types = "wald",
 	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
 	wald_se_types = c("class_default", "classical", "HC0", "HC1", "HC2", "HC3", "HC4", "HC5", "HC4m", "CR0a", "CR0b", "CR1", 
-		"CR2a", "CR2b", "CR3", "jackknife"),
-	wald_unavailable = FALSE
+		"CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidGCompRiskRatio",
@@ -2114,7 +2078,7 @@ edi_declare_class_support("InferenceIncidGCompRiskRatio",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -2171,8 +2135,7 @@ edi_declare_class_support("InferenceIncidGCompRiskRatio",
 	testing_types = "wald",
 	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
 	wald_se_types = c("class_default", "classical", "HC0", "HC1", "HC2", "HC3", "HC4", "HC5", "HC4m", "CR0a", "CR0b", "CR1", 
-		"CR2a", "CR2b", "CR3", "jackknife"),
-	wald_unavailable = FALSE
+		"CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidKKCondLogitGLMMIVWC",
@@ -2183,7 +2146,7 @@ edi_declare_class_support("InferenceIncidKKCondLogitGLMMIVWC",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_passthrough", "likelihood_tests", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_passthrough", "likelihood_tests", "nonparametric_bootstrap", 
 		"randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -2228,8 +2191,7 @@ edi_declare_class_support("InferenceIncidKKCondLogitGLMMIVWC",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidKKCondLogitGLMMOneLik",
@@ -2240,7 +2202,7 @@ edi_declare_class_support("InferenceIncidKKCondLogitGLMMOneLik",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_passthrough", "likelihood_tests", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_passthrough", "likelihood_tests", "nonparametric_bootstrap", 
 		"randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -2285,8 +2247,7 @@ edi_declare_class_support("InferenceIncidKKCondLogitGLMMOneLik",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidKKCondLogitIVWC",
@@ -2297,7 +2258,7 @@ edi_declare_class_support("InferenceIncidKKCondLogitIVWC",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -2336,8 +2297,7 @@ edi_declare_class_support("InferenceIncidKKCondLogitIVWC",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidKKCondLogitOneLik",
@@ -2348,7 +2308,7 @@ edi_declare_class_support("InferenceIncidKKCondLogitOneLik",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_passthrough", "likelihood_tests", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_passthrough", "likelihood_tests", 
 		"nonparametric_bootstrap", "parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
@@ -2394,8 +2354,7 @@ edi_declare_class_support("InferenceIncidKKCondLogitOneLik",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidKKGCompRiskDiff",
@@ -2406,7 +2365,7 @@ edi_declare_class_support("InferenceIncidKKGCompRiskDiff",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -2463,8 +2422,7 @@ edi_declare_class_support("InferenceIncidKKGCompRiskDiff",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidKKGCompRiskRatio",
@@ -2475,7 +2433,7 @@ edi_declare_class_support("InferenceIncidKKGCompRiskRatio",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -2532,8 +2490,7 @@ edi_declare_class_support("InferenceIncidKKGCompRiskRatio",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidKKGEE",
@@ -2544,7 +2501,7 @@ edi_declare_class_support("InferenceIncidKKGEE",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_gee", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_gee", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -2583,8 +2540,7 @@ edi_declare_class_support("InferenceIncidKKGEE",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidKKModifiedPoisson",
@@ -2595,7 +2551,7 @@ edi_declare_class_support("InferenceIncidKKModifiedPoisson",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -2634,8 +2590,7 @@ edi_declare_class_support("InferenceIncidKKModifiedPoisson",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidKKNewcombeRiskDiff",
@@ -2646,7 +2601,7 @@ edi_declare_class_support("InferenceIncidKKNewcombeRiskDiff",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -2685,8 +2640,7 @@ edi_declare_class_support("InferenceIncidKKNewcombeRiskDiff",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidLogBinomial",
@@ -2697,7 +2651,7 @@ edi_declare_class_support("InferenceIncidLogBinomial",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", 
 		"parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", 
 		"standard_model_cache", "wald"),
 	default_procedure = "wald",
@@ -2707,7 +2661,7 @@ edi_declare_class_support("InferenceIncidLogBinomial",
 	families_by_estimand = edi_estimand_families("conditional"),
 	estimate_types = c("raw", "param_bootstrap", "jackknife_bc"),
 	asymp_log_rank_test = FALSE,
-	information = c("auto", "observed"),
+	information = c("auto", "fisher", "observed"),
 	jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"
 		),
 	likelihood_test_variance_default = "model",
@@ -2744,8 +2698,7 @@ edi_declare_class_support("InferenceIncidLogBinomial",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
 	wald_se_types = c("class_default", "classical", "HC0", "HC1", "HC2", "HC3", "HC4", "HC5", "HC4m", "CR0a", "CR0b", "CR1", 
-		"CR2a", "CR2b", "CR3", "jackknife"),
-	wald_unavailable = FALSE
+		"CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidLogRegr",
@@ -2756,7 +2709,7 @@ edi_declare_class_support("InferenceIncidLogRegr",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "marginal_estimand", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "marginal_estimand", 
 		"nonparametric_bootstrap", "parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_test", "standard_model_cache", "wald"),
 	default_procedure = "wald",
@@ -2806,8 +2759,7 @@ edi_declare_class_support("InferenceIncidLogRegr",
 	testing_types_by_estimand = list(marginal_mean_diff = "wald", marginal_ratio = "wald"),
 	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
 	wald_se_types = c("class_default", "classical", "HC0", "HC1", "HC2", "HC3", "HC4", "HC5", "HC4m", "CR0a", "CR0b", "CR1", 
-		"CR2a", "CR2b", "CR3", "jackknife"),
-	wald_unavailable = FALSE
+		"CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidMiettinenNurminenRiskDiff",
@@ -2818,7 +2770,7 @@ edi_declare_class_support("InferenceIncidMiettinenNurminenRiskDiff",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "asymp:native",
 	default_se_procedure = "wald",
@@ -2857,8 +2809,7 @@ edi_declare_class_support("InferenceIncidMiettinenNurminenRiskDiff",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidModifiedPoisson",
@@ -2869,7 +2820,7 @@ edi_declare_class_support("InferenceIncidModifiedPoisson",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_test", "standard_model_cache", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -2915,8 +2866,7 @@ edi_declare_class_support("InferenceIncidModifiedPoisson",
 	testing_types = "wald",
 	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
 	wald_se_types = c("class_default", "classical", "HC0", "HC1", "HC2", "HC3", "HC4", "HC5", "HC4m", "CR0a", "CR0b", "CR1", 
-		"CR2a", "CR2b", "CR3", "jackknife"),
-	wald_unavailable = FALSE
+		"CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidNewcombeRiskDiff",
@@ -2927,8 +2877,8 @@ edi_declare_class_support("InferenceIncidNewcombeRiskDiff",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
-		"randomization_test", "wald"),
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
+		"randomization_test"),
 	default_procedure = "asymp:native",
 	default_se_procedure = "jackknife",
 	estimands = "conditional",
@@ -2963,8 +2913,7 @@ edi_declare_class_support("InferenceIncidNewcombeRiskDiff",
 	subsampling_pval_types = "centered",
 	testing_types = character(0),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = TRUE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidProbitRegr",
@@ -2975,7 +2924,7 @@ edi_declare_class_support("InferenceIncidProbitRegr",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", 
 		"parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", 
 		"standard_model_cache", "wald"),
 	default_procedure = "wald",
@@ -3022,8 +2971,7 @@ edi_declare_class_support("InferenceIncidProbitRegr",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
 	wald_se_types = c("class_default", "classical", "HC0", "HC1", "HC2", "HC3", "HC4", "HC5", "HC4m", "CR0a", "CR0b", "CR1", 
-		"CR2a", "CR2b", "CR3", "jackknife"),
-	wald_unavailable = FALSE
+		"CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidRiskDiff",
@@ -3034,7 +2982,7 @@ edi_declare_class_support("InferenceIncidRiskDiff",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -3074,8 +3022,7 @@ edi_declare_class_support("InferenceIncidRiskDiff",
 	testing_types = "wald",
 	wald_df_types = c("class_default", "bell_mccaffrey", "imbens_kolesar", "clusters", "residual", "normal"),
 	wald_se_types = c("class_default", "classical", "HC0", "HC1", "HC2", "HC3", "HC4", "HC5", "HC4m", "CR0a", "CR0b", "CR1", 
-		"CR2a", "CR2b", "CR3", "jackknife"),
-	wald_unavailable = FALSE
+		"CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidWald",
@@ -3086,7 +3033,7 @@ edi_declare_class_support("InferenceIncidWald",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -3125,8 +3072,7 @@ edi_declare_class_support("InferenceIncidWald",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalAdjCatLogitRegr",
@@ -3137,7 +3083,7 @@ edi_declare_class_support("InferenceOrdinalAdjCatLogitRegr",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "jackknife", "likelihood_tests", "nonparametric_bootstrap", "parametric_likelihood_bootstrap", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "jackknife", "likelihood_tests", "nonparametric_bootstrap", "parametric_likelihood_bootstrap", 
 		"randomization_bootstrap", "randomization_test", "standard_model_cache", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -3179,8 +3125,7 @@ edi_declare_class_support("InferenceOrdinalAdjCatLogitRegr",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalCauchitRegr",
@@ -3191,7 +3136,7 @@ edi_declare_class_support("InferenceOrdinalCauchitRegr",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", 
 		"parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_test", "standard_model_cache", 
 		"wald"),
 	default_procedure = "wald",
@@ -3234,8 +3179,7 @@ edi_declare_class_support("InferenceOrdinalCauchitRegr",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalCloglogRegr",
@@ -3246,7 +3190,7 @@ edi_declare_class_support("InferenceOrdinalCloglogRegr",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", 
 		"parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_test", "standard_model_cache", 
 		"wald"),
 	default_procedure = "wald",
@@ -3289,8 +3233,7 @@ edi_declare_class_support("InferenceOrdinalCloglogRegr",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalContRatioRegr",
@@ -3301,7 +3244,7 @@ edi_declare_class_support("InferenceOrdinalContRatioRegr",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", 
 		"parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_test", "standard_model_cache", 
 		"wald"),
 	default_procedure = "wald",
@@ -3344,8 +3287,7 @@ edi_declare_class_support("InferenceOrdinalContRatioRegr",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalGCompMeanDiff",
@@ -3356,7 +3298,7 @@ edi_declare_class_support("InferenceOrdinalGCompMeanDiff",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -3392,8 +3334,7 @@ edi_declare_class_support("InferenceOrdinalGCompMeanDiff",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalJonckheereTerpstraTest",
@@ -3404,7 +3345,7 @@ edi_declare_class_support("InferenceOrdinalJonckheereTerpstraTest",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "exact_test", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "exact_test", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -3441,8 +3382,7 @@ edi_declare_class_support("InferenceOrdinalJonckheereTerpstraTest",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalKKCLMM",
@@ -3453,7 +3393,7 @@ edi_declare_class_support("InferenceOrdinalKKCLMM",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -3492,8 +3432,7 @@ edi_declare_class_support("InferenceOrdinalKKCLMM",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalKKCLMMCauchit",
@@ -3504,7 +3443,7 @@ edi_declare_class_support("InferenceOrdinalKKCLMMCauchit",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -3543,8 +3482,7 @@ edi_declare_class_support("InferenceOrdinalKKCLMMCauchit",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalKKCLMMCloglog",
@@ -3555,7 +3493,7 @@ edi_declare_class_support("InferenceOrdinalKKCLMMCloglog",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -3594,8 +3532,7 @@ edi_declare_class_support("InferenceOrdinalKKCLMMCloglog",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalKKCLMMProbit",
@@ -3606,7 +3543,7 @@ edi_declare_class_support("InferenceOrdinalKKCLMMProbit",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -3645,8 +3582,7 @@ edi_declare_class_support("InferenceOrdinalKKCLMMProbit",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalKKCondAdjCatLogitRegr",
@@ -3657,7 +3593,7 @@ edi_declare_class_support("InferenceOrdinalKKCondAdjCatLogitRegr",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_test", 
+	capabilities = c("asymptotic_inference", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_test", 
 		"wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -3696,8 +3632,7 @@ edi_declare_class_support("InferenceOrdinalKKCondAdjCatLogitRegr",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalKKGEE",
@@ -3708,7 +3643,7 @@ edi_declare_class_support("InferenceOrdinalKKGEE",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("jackknife", "kk_gee", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_test", 
+	capabilities = c("asymptotic_inference", "jackknife", "kk_gee", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_test", 
 		"wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -3747,8 +3682,7 @@ edi_declare_class_support("InferenceOrdinalKKGEE",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalKKGLMM",
@@ -3759,7 +3693,7 @@ edi_declare_class_support("InferenceOrdinalKKGLMM",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_glmm", "likelihood_tests", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_glmm", "likelihood_tests", "nonparametric_bootstrap", 
 		"parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -3801,8 +3735,7 @@ edi_declare_class_support("InferenceOrdinalKKGLMM",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalOrderedProbitRegr",
@@ -3813,7 +3746,7 @@ edi_declare_class_support("InferenceOrdinalOrderedProbitRegr",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", 
 		"parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_test", "standard_model_cache", 
 		"wald"),
 	default_procedure = "wald",
@@ -3856,8 +3789,7 @@ edi_declare_class_support("InferenceOrdinalOrderedProbitRegr",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalPairedSignTest",
@@ -3868,7 +3800,7 @@ edi_declare_class_support("InferenceOrdinalPairedSignTest",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -3904,8 +3836,7 @@ edi_declare_class_support("InferenceOrdinalPairedSignTest",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalPartialProportionalOddsRegr",
@@ -3916,7 +3847,7 @@ edi_declare_class_support("InferenceOrdinalPartialProportionalOddsRegr",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_test", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_test", 
 		"wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -3952,8 +3883,7 @@ edi_declare_class_support("InferenceOrdinalPartialProportionalOddsRegr",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalPropOddsRegr",
@@ -3964,7 +3894,7 @@ edi_declare_class_support("InferenceOrdinalPropOddsRegr",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", 
 		"parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_test", "standard_model_cache", 
 		"wald"),
 	default_procedure = "wald",
@@ -4007,8 +3937,7 @@ edi_declare_class_support("InferenceOrdinalPropOddsRegr",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalRidit",
@@ -4019,7 +3948,7 @@ edi_declare_class_support("InferenceOrdinalRidit",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -4055,8 +3984,7 @@ edi_declare_class_support("InferenceOrdinalRidit",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalStereotypeLogitRegr",
@@ -4067,7 +3995,7 @@ edi_declare_class_support("InferenceOrdinalStereotypeLogitRegr",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "jackknife", "likelihood_tests", "nonparametric_bootstrap", "parametric_likelihood_bootstrap", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "jackknife", "likelihood_tests", "nonparametric_bootstrap", "parametric_likelihood_bootstrap", 
 		"randomization_bootstrap", "randomization_test", "standard_model_cache", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -4109,8 +4037,7 @@ edi_declare_class_support("InferenceOrdinalStereotypeLogitRegr",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferencePropBetaRegr",
@@ -4121,7 +4048,7 @@ edi_declare_class_support("InferencePropBetaRegr",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "marginal_estimand", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "marginal_estimand", 
 		"nonparametric_bootstrap", "parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_ci", "randomization_test", "standard_model_cache", "wald"),
 	default_procedure = "wald",
@@ -4131,8 +4058,8 @@ edi_declare_class_support("InferencePropBetaRegr",
 	families_by_estimand = edi_estimand_families(c("conditional", "marginal_mean_diff")),
 	estimate_types = c("raw", "param_bootstrap", "jackknife_bc"),
 	asymp_log_rank_test = FALSE,
-	information = c("auto", "observed"),
-	information_by_estimand = list(marginal_mean_diff = c("auto", "observed")),
+	information = c("auto", "fisher", "observed"),
+	information_by_estimand = list(marginal_mean_diff = c("auto", "fisher", "observed")),
 	jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"
 		),
 	likelihood_test_variance_default = "model",
@@ -4166,8 +4093,7 @@ edi_declare_class_support("InferencePropBetaRegr",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	testing_types_by_estimand = list(marginal_mean_diff = "wald"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferencePropFractionalLogit",
@@ -4178,7 +4104,7 @@ edi_declare_class_support("InferencePropFractionalLogit",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_ci", "randomization_test", "standard_model_cache", "wald"
 		),
 	default_procedure = "wald",
@@ -4224,8 +4150,7 @@ edi_declare_class_support("InferencePropFractionalLogit",
 	testing_types = "wald",
 	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
 	wald_se_types = c("class_default", "classical", "HC0", "HC1", "HC2", "HC3", "HC4", "HC5", "HC4m", "CR0a", "CR0b", "CR1", 
-		"CR2a", "CR2b", "CR3", "jackknife"),
-	wald_unavailable = FALSE
+		"CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferencePropGCompMeanDiff",
@@ -4236,7 +4161,7 @@ edi_declare_class_support("InferencePropGCompMeanDiff",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "asymp:native",
 	default_se_procedure = "wald",
@@ -4280,8 +4205,7 @@ edi_declare_class_support("InferencePropGCompMeanDiff",
 	testing_types = "wald",
 	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
 	wald_se_types = c("class_default", "classical", "HC0", "HC1", "HC2", "HC3", "HC4", "HC5", "HC4m", "CR0a", "CR0b", "CR1", 
-		"CR2a", "CR2b", "CR3", "jackknife"),
-	wald_unavailable = FALSE
+		"CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferencePropKKGEE",
@@ -4292,7 +4216,7 @@ edi_declare_class_support("InferencePropKKGEE",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_gee", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_gee", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -4331,8 +4255,7 @@ edi_declare_class_support("InferencePropKKGEE",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferencePropKKGLMM",
@@ -4343,7 +4266,7 @@ edi_declare_class_support("InferencePropKKGLMM",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_passthrough", "likelihood_tests", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_passthrough", "likelihood_tests", 
 		"nonparametric_bootstrap", "parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
@@ -4389,8 +4312,7 @@ edi_declare_class_support("InferencePropKKGLMM",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferencePropKKQuantileRegrIVWC",
@@ -4401,7 +4323,7 @@ edi_declare_class_support("InferencePropKKQuantileRegrIVWC",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "kk_compound", "kk_passthrough", "kk_quantile_regr_ivwc", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "kk_compound", "kk_passthrough", "kk_quantile_regr_ivwc", "nonparametric_bootstrap", 
 		"quantile_randomization_ci", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
@@ -4437,8 +4359,7 @@ edi_declare_class_support("InferencePropKKQuantileRegrIVWC",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = "class_default",
-	wald_unavailable = FALSE
+	wald_se_types = "class_default"
 )
 
 edi_declare_class_support("InferencePropKKQuantileRegrOneLik",
@@ -4449,7 +4370,7 @@ edi_declare_class_support("InferencePropKKQuantileRegrOneLik",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -4481,8 +4402,7 @@ edi_declare_class_support("InferencePropKKQuantileRegrOneLik",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = "class_default",
-	wald_unavailable = FALSE
+	wald_se_types = "class_default"
 )
 
 edi_declare_class_support("InferencePropQuantileRegr",
@@ -4493,7 +4413,7 @@ edi_declare_class_support("InferencePropQuantileRegr",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -4525,8 +4445,7 @@ edi_declare_class_support("InferencePropQuantileRegr",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = "class_default",
-	wald_unavailable = FALSE
+	wald_se_types = "class_default"
 )
 
 edi_declare_class_support("InferencePropZeroOneInflatedBetaRegr",
@@ -4537,7 +4456,7 @@ edi_declare_class_support("InferencePropZeroOneInflatedBetaRegr",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "marginal_estimand", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "marginal_estimand", 
 		"nonparametric_bootstrap", "parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_ci", "randomization_test", "standard_model_cache", "wald"),
 	default_procedure = "wald",
@@ -4547,8 +4466,8 @@ edi_declare_class_support("InferencePropZeroOneInflatedBetaRegr",
 	families_by_estimand = edi_estimand_families(c("conditional", "marginal_mean_diff")),
 	estimate_types = c("raw", "param_bootstrap", "jackknife_bc"),
 	asymp_log_rank_test = FALSE,
-	information = c("auto", "observed"),
-	information_by_estimand = list(marginal_mean_diff = c("auto", "observed")),
+	information = c("auto", "fisher", "observed"),
+	information_by_estimand = list(marginal_mean_diff = c("auto", "fisher", "observed")),
 	jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"
 		),
 	likelihood_test_variance_default = "model",
@@ -4582,8 +4501,7 @@ edi_declare_class_support("InferencePropZeroOneInflatedBetaRegr",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	testing_types_by_estimand = list(marginal_mean_diff = "wald"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceRandCustom",
@@ -4609,8 +4527,7 @@ edi_declare_class_support("InferenceRandCustom",
 	rand_pval_types = c("standard", "Zhang"),
 	response_types = "continuous",
 	wald_df_types = "class_default",
-	wald_se_types = "class_default",
-	wald_unavailable = FALSE
+	wald_se_types = "class_default"
 )
 
 edi_declare_class_support("InferenceSurvivalCoxPHRegr",
@@ -4621,7 +4538,7 @@ edi_declare_class_support("InferenceSurvivalCoxPHRegr",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", "parametric_likelihood_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", "parametric_likelihood_bootstrap", 
 		"randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", "standard_model_cache", 
 		"wald"),
 	default_procedure = "wald",
@@ -4664,8 +4581,7 @@ edi_declare_class_support("InferenceSurvivalCoxPHRegr",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalDepCensTransformRegr",
@@ -4676,7 +4592,7 @@ edi_declare_class_support("InferenceSurvivalDepCensTransformRegr",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "likelihood_tests", "nonparametric_bootstrap", "parametric_likelihood_bootstrap", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "likelihood_tests", "nonparametric_bootstrap", "parametric_likelihood_bootstrap", 
 		"randomization_bootstrap", "randomization_bootstrap_ci", "standard_model_cache", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -4723,8 +4639,7 @@ edi_declare_class_support("InferenceSurvivalDepCensTransformRegr",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = "class_default",
-	wald_se_types = "class_default",
-	wald_unavailable = FALSE
+	wald_se_types = "class_default"
 )
 
 edi_declare_class_support("InferenceSurvivalGehanWilcox",
@@ -4735,7 +4650,7 @@ edi_declare_class_support("InferenceSurvivalGehanWilcox",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "asymp:native",
 	default_se_procedure = "wald",
@@ -4774,8 +4689,7 @@ edi_declare_class_support("InferenceSurvivalGehanWilcox",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC",
@@ -4786,7 +4700,7 @@ edi_declare_class_support("InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -4822,8 +4736,7 @@ edi_declare_class_support("InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik",
@@ -4834,7 +4747,7 @@ edi_declare_class_support("InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "jackknife", "kk_passthrough", "likelihood_tests", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "jackknife", "kk_passthrough", "likelihood_tests", "nonparametric_bootstrap", 
 		"parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
@@ -4877,8 +4790,7 @@ edi_declare_class_support("InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalGLMMWeibullFrailtyNormalIVWC",
@@ -4889,7 +4801,7 @@ edi_declare_class_support("InferenceSurvivalGLMMWeibullFrailtyNormalIVWC",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -4925,8 +4837,7 @@ edi_declare_class_support("InferenceSurvivalGLMMWeibullFrailtyNormalIVWC",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalGLMMWeibullFrailtyNormalOneLik",
@@ -4937,7 +4848,7 @@ edi_declare_class_support("InferenceSurvivalGLMMWeibullFrailtyNormalOneLik",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_passthrough", "likelihood_tests", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_passthrough", "likelihood_tests", 
 		"nonparametric_bootstrap", "parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
@@ -4980,8 +4891,7 @@ edi_declare_class_support("InferenceSurvivalGLMMWeibullFrailtyNormalOneLik",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalKKLWACoxPHIVWC",
@@ -4992,7 +4902,7 @@ edi_declare_class_support("InferenceSurvivalKKLWACoxPHIVWC",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -5028,8 +4938,7 @@ edi_declare_class_support("InferenceSurvivalKKLWACoxPHIVWC",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalKKLWACoxPHOneLik",
@@ -5040,7 +4949,7 @@ edi_declare_class_support("InferenceSurvivalKKLWACoxPHOneLik",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_passthrough", "likelihood_tests", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_passthrough", "likelihood_tests", 
 		"nonparametric_bootstrap", "parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
@@ -5083,8 +4992,7 @@ edi_declare_class_support("InferenceSurvivalKKLWACoxPHOneLik",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalKKRankRegrIVWC",
@@ -5095,7 +5003,7 @@ edi_declare_class_support("InferenceSurvivalKKRankRegrIVWC",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -5131,8 +5039,7 @@ edi_declare_class_support("InferenceSurvivalKKRankRegrIVWC",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalKKStratCoxPHIVWC",
@@ -5143,7 +5050,7 @@ edi_declare_class_support("InferenceSurvivalKKStratCoxPHIVWC",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -5179,8 +5086,7 @@ edi_declare_class_support("InferenceSurvivalKKStratCoxPHIVWC",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalKKStratCoxPHOneLik",
@@ -5191,7 +5097,7 @@ edi_declare_class_support("InferenceSurvivalKKStratCoxPHOneLik",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_passthrough", "likelihood_tests", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "kk_passthrough", "likelihood_tests", 
 		"nonparametric_bootstrap", "parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
@@ -5234,8 +5140,7 @@ edi_declare_class_support("InferenceSurvivalKKStratCoxPHOneLik",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalKKWeibullMarginal",
@@ -5246,7 +5151,7 @@ edi_declare_class_support("InferenceSurvivalKKWeibullMarginal",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", 
 		"randomization_bootstrap_ci", "randomization_ci", "randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -5282,8 +5187,7 @@ edi_declare_class_support("InferenceSurvivalKKWeibullMarginal",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalKMDiff",
@@ -5294,7 +5198,7 @@ edi_declare_class_support("InferenceSurvivalKMDiff",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "asymp:native",
 	default_se_procedure = "wald",
@@ -5335,8 +5239,7 @@ edi_declare_class_support("InferenceSurvivalKMDiff",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalLogRank",
@@ -5347,7 +5250,7 @@ edi_declare_class_support("InferenceSurvivalLogRank",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
 		"randomization_test", "wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -5386,8 +5289,7 @@ edi_declare_class_support("InferenceSurvivalLogRank",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalRestrictedMeanDiff",
@@ -5398,7 +5300,7 @@ edi_declare_class_support("InferenceSurvivalRestrictedMeanDiff",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_test", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_test", 
 		"wald"),
 	default_procedure = "wald",
 	default_se_procedure = "wald",
@@ -5437,8 +5339,7 @@ edi_declare_class_support("InferenceSurvivalRestrictedMeanDiff",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalStratCoxPHRegr",
@@ -5449,7 +5350,7 @@ edi_declare_class_support("InferenceSurvivalStratCoxPHRegr",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", "parametric_likelihood_bootstrap", 
+	capabilities = c("asymptotic_inference", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", "parametric_likelihood_bootstrap", 
 		"randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", "standard_model_cache", 
 		"wald"),
 	default_procedure = "wald",
@@ -5495,8 +5396,7 @@ edi_declare_class_support("InferenceSurvivalStratCoxPHRegr",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalWeibullRegr",
@@ -5507,7 +5407,7 @@ edi_declare_class_support("InferenceSurvivalWeibullRegr",
 	bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", 
 		"double-bootstrap", "calibrated", "smoothed"),
 	bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-	capabilities = c("bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", 
+	capabilities = c("asymptotic_inference", "bartlett_approximation", "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", 
 		"parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_ci", 
 		"randomization_test", "standard_model_cache", "wald"),
 	default_procedure = "wald",
@@ -5550,8 +5450,7 @@ edi_declare_class_support("InferenceSurvivalWeibullRegr",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife"),
-	wald_unavailable = FALSE
+	wald_se_types = c("class_default", "jackknife")
 )
 
 #' The class-support table read by the verbs (edi_unified_class_support()): the declarations above.

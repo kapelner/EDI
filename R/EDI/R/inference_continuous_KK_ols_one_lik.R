@@ -553,8 +553,14 @@ ContinKKOLSOneLikLikelihoodSource = list(
 #' \eqn{\pm e_k} (the pair row's residual) and a reservoir unit its residual. Exact
 #' on designs whose redraws keep the observed pairs (KK14, and KK21 /
 #' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
-#' approximate for KK21stepwise exactly as the default statistic is); refused on
-#' replay designs.
+#' approximate for KK21stepwise exactly as the default statistic is). On a KK21
+#' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
+#' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
+#' matching cutoff's own random draws, never on the assignment, so scores built on
+#' the observed pairs serve every replayed assignment (the replays' own pairings are
+#' ignored); there \code{delta != 0} and the score CI are refused. KK21stepwise
+#' replay designs are refused (their weights regress on \code{w}, so their pairs
+#' depend on the assignment).
 #'
 #' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))}
 #' inverts this test: the
@@ -588,8 +594,9 @@ InferenceContinKKOLSOneLik = define_inference_class(
 		# covariate coefficients) with the treatment column removed, on the observed pairs (C++
 		# kk_stacked_null_design_cpp(): pair rows in a fixed orientation, so the null fit does not depend on w). The
 		# stacked score of beta_T is sum_pairs (w_a - w_b) e_k + sum_reservoir w_i e_i, so a pair's units get +-e_k and a
-		# reservoir unit its residual. Exact on fixed-pair designs (KK14, KK21 / KK21stepwise default redraws); replay
-		# designs are refused by the shared method before any draw (DECISION-v1.1.0-TODO-300e).
+		# reservoir unit its residual. Exact on fixed-pair designs (KK14, KK21 / KK21stepwise default redraws) and on KK21
+		# replay at delta = 0 (the observed pairs never depend on w, DECISION-v1.0.7-TODO-229); KK21stepwise replay is
+		# refused by the shared method before any draw (DECISION-v1.1.0-TODO-300e).
 		# Plan TODO-13: at delta != 0 the stacked null fit on y - delta w (pair rows d_k - delta (w_a - w_b), reservoir
 		# rows y_i - delta w_i), linear in delta with slope the same map of w (rand_score_delta_slope()), so the
 		# score CI is solved in closed form.

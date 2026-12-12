@@ -142,7 +142,7 @@ for (cn in names(wna_cases)) {
 # log-rank null variance (right-censored) or interval::ictest()'s p-value (left- /
 # interval-censored) was unavailable. With that quantity forced unavailable, the
 # asymptotic p-value is NA, records procedure_failure_reason$rank_test, raises one
-# edi_rank_test_unavailable_warning (an edi_procedure_na_warning) per fit, and never
+# edi_rank_test_unavailable_warning (an edi_procedure_na_warning) per call (DECISION-v1.0.7-TODO-234), and never
 # calls the bootstrap (stubbed to stop()).
 rna_interval_design = function(n = 60L, seed = 417L, g = 0.5) {
 	set.seed(seed)
@@ -198,8 +198,11 @@ for (cn in names(rna_cases)) {
 		expect_s3_class(w, "edi_rank_test_unavailable_warning")
 		expect_s3_class(w, "edi_procedure_na_warning")
 		expect_true(is.numeric(p1) && length(p1) == 1L && is.na(p1))
+		# DECISION-v1.0.7-TODO-234 (a): every call that returns this NA warns again, once per call (was once per fit).
+		n_w = 0L
 		p = withCallingHandlers(cs$pval(inf),
-			edi_rank_test_unavailable_warning = function(w) stop("warned twice in one fit"))
+			edi_rank_test_unavailable_warning = function(w) { n_w <<- n_w + 1L; invokeRestart("muffleWarning") })
+		expect_identical(n_w, 1L)
 		expect_true(is.numeric(p) && length(p) == 1L && is.na(p))
 		expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason$rank_test,
 			"rank_test_asymptotic_pvalue_unavailable")

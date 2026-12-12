@@ -70,6 +70,16 @@ redraw is a dot product (`crossprod(w_mat, r)`).
    TODO-2 re-checks this per design from the code and adds a test that `type = "score"` refuses (or recomputes) when
    `m_mat` is present. The shipped KK CLMM score type needs that guard too: it reads only `w_mat` and uses the
    observed pairing.
+   - **KK21 with `condition_on_ws_for_rand_tests = FALSE` (2026-12-10, DECISION-v1.0.7-TODO-229, amending
+     DECISION-v1.1.0-TODO-300e): exact at delta = 0 for every class.** KK21's pairs depend on the responses, the
+     covariates and the matching cutoff's own random draws, never on the coin values (v1.0.7-TODO-229), so the observed
+     pairs and the scores built on them are independent of the realized assignment; the score uses the replays'
+     assignments (`w_mat`) and ignores their pairings (`m_mat`) (`rand_score_draw_matrix()`). The score p-value at
+     delta != 0 and the score CI refuse there (`rand_score_replay_requires_delta_zero`: replay draws change with delta). Lifting that is v1.1.0-TODO-312.
+     KK21stepwise replay still refuses. Tests: `testthat_bulk/test-randomization-score-statistic-shared-plumbing.R`
+     (hand p-value with the observed pairs, null size by simulation: 300 reps, n = 50, r = 199, rejection at 0.05
+     0.067 KK OLS / 0.053 OLS, pairs unchanged when the coins change) and the
+     per-family score test files.
 4. **Multi-part models score the reported estimand.** Where the treatment enters more than one model part (hurdle,
    zero-inflated, zero-one-inflated beta), the statistic is the score in the direction of the class's reported
    estimand (the gradient of the estimand in the parameters), not an arbitrary part, so it tests the null the class
@@ -140,6 +150,8 @@ redraw is a dot product (`crossprod(w_mat, r)`).
     order and the refuse candidates. Owner decisions opened: DECISION-v1.1.0-TODO-300d (model-free and rank classes),
     -300e (replay designs: blanket refusal or per class), -300f (TODO-13 scope: Weibull / AFT log-time null),
     -300g (stereotype score direction).
+  - 2026-12-10: -300e amended for KK21 by DECISION-v1.0.7-TODO-229 (KK21 replay: score offered at delta = 0 for every
+    class, delta != 0 and the score CI refused; KK21stepwise replay still refused); see rule 3.
   - Follow-ups for TODO-3 (source / test edits, out of this audit's scope): (1) the existing replayed-pairs test
     (`test-ordinal-kk-clmm-score-randomization-refuses-replayed-pairs.R`) covers KK21 only; add a KK21stepwise
     `condition_on_ws_for_rand_tests = FALSE` case (it refuses today, checked by hand below). (2) The `type = "score"`
@@ -450,7 +462,7 @@ redraw is a dot product (`crossprod(w_mat, r)`).
     and `kk_cond_adjcat_null_unit_scores_cpp`; without the swap (NOT_CRAN=true) the ordinal test file passes 254/0/0,
     CLMM score p-value 24/0, shared plumbing 129/0. The owner regenerated the Rd at 22:39 (38 Rd files carry the
     "Score randomization test" section).
-- [ ] TODO-7: **Proportion** (3-5 days). Beta, fractional logit, zero-one-inflated beta (rule 4), proportion
+- [x] TODO-7: **Proportion** (3-5 days). Beta, fractional logit, zero-one-inflated beta (rule 4), proportion
   quantile regression.
   - Done 2026-12-07 (agent, owner request; R + C++ source, no rebuild, Rd not regenerated). Hook
     `private$rand_score_residuals()` (class-level private, so no component contract changes) on
@@ -535,7 +547,9 @@ redraw is a dot product (`crossprod(w_mat, r)`).
     quantile classes work now, their exports are in the build); then rerun the new test file without the swap. (2)
     DECISION-v1.1.0-TODO-300s ruled (a), owner 2026-12-07. (3) Rd regeneration (v1.1.0-TODO-299 Phase 4 roxygenize). (4) The
     proportion score CI (TODO-13).
-- [ ] TODO-8: **Survival** (1 week). Cox PH and stratified Cox (the score is the (stratified) log-rank-type statistic
+  - Closed 2026-12-10: the owner's build (EDI.so 2026-12-07 11:11) exports every function this phase needs;
+    without the swap (NOT_CRAN=true) the proportion test file passes 142/0/0. DECISION-v1.1.0-TODO-300s ruled (a). Rd regeneration is the owner's.
+- [x] TODO-8: **Survival** (1 week). Cox PH and stratified Cox (the score is the (stratified) log-rank-type statistic
   from martingale residuals), Weibull, KK Cox / rank-regression classes, dependent-censoring transform (check it offers
   randomization at all: it refuses today).
   - Done 2026-12-06 (agent, owner request; R + C++ source, no rebuild, Rd not regenerated). Family assignment as the
@@ -615,7 +629,9 @@ redraw is a dot product (`crossprod(w_mat, r)`).
     with "null fit unavailable", by design, DECISION-v1.1.0-TODO-300b); then rerun the new test file without the swap.
     (2) DECISION-v1.1.0-TODO-300r ruled (a), owner 2026-12-07. (3) Rd regeneration (v1.1.0-TODO-299 Phase 4 roxygenize). (4) The
     Weibull score CI (TODO-13).
-- [ ] TODO-9: **KK GLMM / GEE / compound classes** (1-2 weeks). Posterior-mean scores for the random-intercept GLMMs as in
+  - Closed 2026-12-10: the owner's build (EDI.so 2026-12-07 11:11) exports every function this phase needs;
+    without the swap (NOT_CRAN=true) the survival test file passes 182/0/0. DECISION-v1.1.0-TODO-300r ruled (a). Rd regeneration is the owner's.
+- [x] TODO-9: **KK GLMM / GEE / compound classes** (1-2 weeks). Posterior-mean scores for the random-intercept GLMMs as in
   KK CLMM; GEE working scores; the pairs + reservoir compound classes score their combined likelihood. Rule 3 matters
   most here.
   - Done 2026-12-07 (agent, owner request; R + C++ source, no rebuild, Rd not regenerated). Hook
@@ -711,20 +727,29 @@ redraw is a dot product (`crossprod(w_mat, r)`).
     DECISION-v1.1.0-TODO-300b); then rerun the new test file without the swap. (2) DECISION-v1.1.0-TODO-300t
     (ordinal KK GEE refusal) and -300u (null fits as built) ruled (a), owner 2026-12-07. (3) Rd regeneration
     (v1.1.0-TODO-299 Phase 4 roxygenize). (4) TODO-13 parts above. (5) Calibration probe (TODO-10).
+  - Closed 2026-12-10: the owner's build (EDI.so 2026-12-07 11:11) exports every function this phase needs;
+    without the swap (NOT_CRAN=true) the KK mixed test file passes 237/0/0. DECISION-v1.1.0-TODO-300t and -300u ruled (a). Rd regeneration is the owner's.
 - [ ] TODO-10: **Calibration** (2-3 days). Extend `CAL_EXTRA_PVAL_PROCEDURES$rand_score`
   (`R/package_tests/calibration/calibration_fast_tier_common.R`) from the four KK CLMM classes to every class that
   offers the score type (from the registry), so size and power of `rand_score` are measured beside `rand` in the next
   campaign. That is the evidence for the default decision below.
-- [ ] TODO-11: **Default statistic (owner decision after TODO-10).** Per family, whether `type = "score"` becomes the
+  - 2026-12-11 (DECISION-v1.1.0-TODO-300w (c)): the score statistic is now the default, so the harness's `rand` task
+    (the default `edi_randomization()`) runs the score wherever it is offered, and `rand_score` duplicates it. For the
+    power comparison this TODO now needs the refit statistic as its own calibration-only procedure
+    (`edi_randomization(statistic = "estimate")`, e.g. `rand_refit` in `CAL_EXTRA_PVAL_PROCEDURES`,
+    `calibration_fast_tier_common.R`) and `rand_score` retired or kept as an alias. Its result is the revisit point of
+    DECISION-v1.1.0-TODO-300w: a family where the score has less power than refit goes back to the refit default.
+- [x] TODO-11: **Default statistic (owner decision after TODO-10).** Per family, whether `type = "score"` becomes the
   default randomization statistic. DECISION-v1.1.0-TODO-267's revisit rule applies: only where calibration shows size
   and power at least as good as the refit statistic. A default change is a documented default change (NEWS, the D2
   numerical-equivalence rule does not cover a different statistic). If adopted, calibration can drop the refit `rand`
   procedure for those classes, which removes most of the randomization share of campaign CPU.
+  - Decided 2026-12-11 (owner): (c) score is the default everywhere it runs, now, ahead of TODO-10; TODO-10's power study is the revisit point; see [DECISION-v1.1.0-TODO-300w](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-300w).
 - [ ] TODO-12: **Studentized score (weak null)**, optional. T(w) divided by a robust SE of sum_i w_i r_i (linear in w, so
   cheap) makes the test valid for the weak null of zero average effect, not only the sharp null (owner rulings
   DECISION-v1.1.0-TODO-289 / -289b: studentizing needs a robust SE, not a model SE). Depends on the C++ robust-variance
   machinery of `../v1_1_0/hc_sandwich_standard_errors_all_classes.md`.
-- [ ] TODO-13: **Score-based randomization CI for additive families**, required (owner 2026-12-03: "TODO13 is not
+- [x] TODO-13: **Score-based randomization CI for additive families**, required (owner 2026-12-03: "TODO13 is not
   optional"). Continuous classes plus the four Weibull AFT survival classes (`InferenceSurvivalWeibullRegr`,
   `InferenceSurvivalKKWeibullMarginal` and the normal / log-gamma frailty OneLik classes) on the log-time shift
   ([DECISION-v1.1.0-TODO-300f](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-300f), owner 2026-12-06: "include the log-time shift for rand ci's"): one null fit per delta, so a CI search costs
@@ -899,6 +924,8 @@ redraw is a dot product (`crossprod(w_mat, r)`).
     (2) done: DECISION-v1.1.0-TODO-300v ruled, hurdle CI refusal implemented 2026-12-07; (3) Rd regeneration (v1.1.0-TODO-299 Phase 4). TODO-13 left unticked until (1) and
     (2): every class in scope is implemented and its tests pass under the swap.
 
+  - Closed 2026-12-10: the owner's build (EDI.so 2026-12-07 11:11) exports every function this phase needs;
+    without the swap (NOT_CRAN=true) the survival / proportion / count CI test file passes 358/0/0 (incl. the hurdle refusal test). DECISION-v1.1.0-TODO-300v ruled (a), hurdle classes refuse the score CI. Rd regeneration is the owner's.
 ## TODO-2 audit (2026-12-06)
 
 Source: `EDI_UNIFIED_CLASS_SUPPORT` (`R/EDI/R/unified_api_class_support_generated.R`, 103 classes) read under
@@ -1030,7 +1057,7 @@ scores use y and X only, so for them only the w redraws matter and any design is
 | `DesignSeqOneByOneKK14` | flip within the observed pairs, coin-flip the reservoir | `design_seq_one_by_one_KK14.R:238` (`generate_permutations_matching_cpp`) | exact |
 | `DesignSeqOneByOneKK21`, `condition_on_ws_for_rand_tests = TRUE` (default) | KK14 paired redraw on the observed pairs | `design_seq_one_by_one_KK21.R:467-470` | exact at delta = 0 (weights have no w column, `:459-466`) |
 | `DesignSeqOneByOneKK21stepwise`, `TRUE` (default) | KK14 paired redraw | inherits KK21 (`design_seq_one_by_one_KK21_stepwise.R:238-243`) | **approximate**, as the refit statistic (weights use w); not yet said in the score roxygen (follow-up (2)) |
-| `DesignSeqOneByOneKK21` / `KK21stepwise`, `FALSE` | full replay, new pairs per draw (`m_mat`, `draw_seeds`) | `design_seq_one_by_one_KK21.R:493-545`; `rand_draws_depend_on_response()` `:475` | **invalid** for pair-reading classes: refused before drawing (`rand_draws_depend_on_delta()`, `inference_all_abstract_rand.R:870`, guard `:1456`). The guard refuses every class there, including those whose scores do not read pairs: DECISION-v1.1.0-TODO-300e |
+| `DesignSeqOneByOneKK21` / `KK21stepwise`, `FALSE` | full replay, new pairs per draw (`m_mat`, `draw_seeds`) | `design_seq_one_by_one_KK21.R:493-545`; `rand_draws_depend_on_response()` `:475` | **invalid** for pair-reading classes: refused before drawing (`rand_draws_depend_on_delta()`, `inference_all_abstract_rand.R:870`, guard `:1456`). The guard refuses every class there, including those whose scores do not read pairs: DECISION-v1.1.0-TODO-300e. Amended 2026-12-10 (DECISION-v1.0.7-TODO-229): KK21 `FALSE` runs at delta = 0 for every class (observed pairs, replay pairings ignored); KK21stepwise `FALSE` still refused |
 | `DesignFixedOptimal`, `ObservationalDesign`, `ObservationalDesignBlocks`, `ObservationalDesignMatching` | no randomization draws | `supports_randomization_draw()` FALSE (`design_fixed_optimal.R:392`, `design_observational.R:90`) | n/a (refused upstream) |
 
 Findings: no invalid case is unguarded. The only draws that carry their own structure are the KK21 / KK21stepwise

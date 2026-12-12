@@ -108,7 +108,7 @@ test_that("enumerated OLS p-values remain accurate with near-collinear randomize
 	expect_gt(max(abs(ref)) / median(abs(ref)), 1e3)
 	observed = ref[100L]
 	expected = min(1, 2 * min(sum(ref >= observed), sum(ref <= observed)) / ncol(W))
-	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = ncol(W), permutations = W), control = edi_control(show_progress = FALSE))), expected)
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = ncol(W), permutations = W, statistic = "estimate"), control = edi_control(show_progress = FALSE))), expected)
 })
 
 test_that("enumerated randomization p-values with exact ties match the exact answer", {

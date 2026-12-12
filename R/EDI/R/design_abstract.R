@@ -308,6 +308,7 @@ Design = R6::R6Class("Design",
 		#' @param t The subject index.
 		#' @param y The exact response value. Supply this XOR both \code{y_L}
 		#'   and \code{y_R} -- never together, never just one of the two.
+		#'   An exact survival event time must be greater than zero.
 		#' @param y_L For a censored survival response, the lower bound of the
 		#'   event-time interval. Right-censored: the last known event-free
 		#'   time (pair with \code{y_R = Inf}). Left-censored: \code{0},
@@ -374,6 +375,7 @@ Design = R6::R6Class("Design",
 			if (has_bounds && private$response_type != "survival"){
 				stop("censored observations are only available for survival response types")
 			}
+			private$reject_exact_survival_zero(y)
 			if (length(private$y) >= t & !(is.na(private$y[t]) && is.na(private$y_L[t]) && is.na(private$y_R[t]))){
 				warning(paste("Overwriting previous response for t =", t))
 			}
@@ -390,10 +392,6 @@ Design = R6::R6Class("Design",
 					y = as.integer(y)
 				}
 				private$assert_y(y, private$response_type)
-				if (private$response_type == "survival" && y == 0){
-					warning("0 survival responses not allowed --- recording .Machine$double.eps as its value instead")
-					y = .Machine$double.eps
-				}
 			} else {
 				# Always enforced -- see the note above add_one_subject_response's
 				# earlier shape checks.
@@ -425,7 +423,7 @@ Design = R6::R6Class("Design",
 		#'
 		#' @param ys The exact responses as a numeric vector, \code{NA} for any
 		#'   subject whose response is censored (supply \code{y_Ls}/\code{y_Rs}
-		#'   for those instead).
+		#'   for those instead). Exact survival event times must be greater than zero.
 		#' @param y_Ls The censored-response lower bounds, \code{NA} for any
 		#'   subject with an exact response in \code{ys}. Right-censored:
 		#'   the last known event-free time (pair with \code{y_Rs = Inf}).
@@ -481,6 +479,7 @@ Design = R6::R6Class("Design",
 			if (any(has_bounds) && private$response_type != "survival"){
 				stop("censored observations are only available for survival response types")
 			}
+			private$reject_exact_survival_zero(ys)
 			if (any(has_bounds)){
 				if (any(!is.finite(y_Ls[has_bounds]) | y_Ls[has_bounds] < 0)){
 					stop("y_L must be finite and >= 0 for every censored subject.")
@@ -1163,6 +1162,13 @@ Design = R6::R6Class("Design",
 			private$y_L  = private$y_L[i_b]
 			private$y_R  = private$y_R[i_b]
 			invisible(self)
+		},
+		reject_exact_survival_zero = function(y) {
+			if (private$response_type == "survival" && any(y == 0, na.rm = TRUE)){
+				stop("Exact survival event times must be greater than 0. If the event had already occurred ",
+					"by the first assessment, record it as left-censored with lower bound 0 and the first ",
+					"assessment time as the upper bound.", call. = FALSE)
+			}
 		},
 		assert_y = function(y, response_type) {
 			if (should_run_asserts()) {

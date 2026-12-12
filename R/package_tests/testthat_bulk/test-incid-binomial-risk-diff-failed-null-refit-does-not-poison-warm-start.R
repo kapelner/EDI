@@ -33,7 +33,8 @@ test_that("RiskDiff rep 1 ~1: the score CI endpoints are real roots and same-obj
 	ci <- suppressWarnings(obj$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "score")))
 	expect_true(all(is.finite(ci)))
 	# the old code returned 0.138049 (fallback point, p = 0.0476); the true root is ~0.13652
-	expect_equal(unname(ci[2]), 0.136518, tolerance = 1e-5)
+	# DECISION-v1.1.0-TODO-311b: 0.1337482 with the expected information (0.136518 on the observed)
+	expect_equal(unname(ci[2]), 0.1337482, tolerance = 1e-5)
 	est <- obj$compute_estimate()
 	# 0.13364 = the first bisection midpoint whose refit failed; 0.1292 was finite before the failure
 	deltas <- c(0, ci, 0.13364, 0.1292, seq(est - 0.16, est + 0.16, length.out = 7))

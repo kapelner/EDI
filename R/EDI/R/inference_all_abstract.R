@@ -288,7 +288,7 @@ Inference = R6::R6Class("Inference",
 			character()
 		},
 		#' @description Returns whether this inference object supports a metadata-backed capability.
-		#' @param capability Capability name or names.
+		#' @param capability Capability name or names, as \code{capabilities()} lists them; e.g. \code{"wald"} (the class has a Wald standard error, \code{edi_wald()}), \code{"asymptotic_inference"} (asymptotic inference, \code{edi_asymp(test = "native")} or \code{"log_rank"}), \code{"likelihood_tests"}, \code{"jackknife"}.
 		#' @return A logical vector aligned with \code{capability}.
 		supports = function(capability){
 			if (!is.character(capability) || length(capability) < 1L || anyNA(capability)) {
@@ -1994,7 +1994,8 @@ Inference = R6::R6Class("Inference",
 		# @param delta Null treatment effect.
 		# @return Nothing: this base method always raises an error. Classes with asymptotic inference override it and return a numeric scalar p-value in \eqn{[0, 1]}.
 		compute_asymp_two_sided_pval_private = function(delta = 0){
-			edi_stop_unsupported_procedure(self, "wald")
+			# DECISION-v1.1.0-TODO-299am: asymptotic inference is its own capability (not `wald`, a Wald SE)
+			edi_stop_unsupported_procedure(self, "asymptotic_inference")
 		},
 		# @description Computes an asymptotic confidence interval. Subclasses that support
 		#   asymptotic inference override this; inference objects that do not support
@@ -2002,7 +2003,7 @@ Inference = R6::R6Class("Inference",
 		# @param alpha Significance level.
 		# @return Nothing: this base method always raises an error. Classes with asymptotic inference override it and return a numeric vector of length 2, the lower and upper confidence bounds.
 		compute_asymp_confidence_interval_private = function(alpha = 0.05){
-			edi_stop_unsupported_procedure(self, "wald")
+			edi_stop_unsupported_procedure(self, "asymptotic_inference")
 		}
 	)
 )

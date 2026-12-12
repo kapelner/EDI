@@ -565,8 +565,12 @@ with elements \code{results}, the long
   \code{"n_pairs = 25"}), the measured null calibration of the same
   procedure from the calibration campaign shipped with EDI
   (\code{measured_n}, the campaign sample size used, the largest not above
-  the number of subjects; \code{measured_size}, the null rejection rate
-  at level 0.05, and \code{measured_coverage}, the coverage of the 95\%
+  the number of subjects with a recorded response, or the smallest
+  available campaign \code{n} when there are fewer; \code{measured_formula},
+  the campaign category \code{~1} for unadjusted or \code{~.} for adjusted,
+  including covariate subsets. These summaries describe the campaign cell.
+  \code{measured_size} is the null rejection rate
+  at level 0.05, and \code{measured_coverage} is the coverage of the 95\%
   interval, each with exact 95\% bounds \code{_lower} / \code{_upper};
   \code{measured_campaign}, the campaign id and EDI commit; Monte Carlo
   estimates for the same design, response type, class and covariate

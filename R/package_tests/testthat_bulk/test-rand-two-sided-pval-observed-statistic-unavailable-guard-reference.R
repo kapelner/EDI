@@ -35,7 +35,7 @@ test_that("harden = TRUE: a non-finite observed treatment statistic caches the d
 	unlockBinding("compute_treatment_estimate_during_randomization_inference", priv)
 	priv$compute_treatment_estimate_during_randomization_inference <- function(estimate_only = TRUE) NA_real_
 
-	pval <- inf$compute_pval(procedure = edi_randomization(r = 20L))
+	pval <- inf$compute_pval(procedure = edi_randomization(r = 20L, statistic = "estimate"))
 	expect_true(is.na(pval))
 	# TODO-116: a randomization-procedure failure keeps the Wald state intact.
 	expect_false(isTRUE(inf$is_nonestimable("estimate")))
@@ -49,7 +49,7 @@ test_that("harden = FALSE: the same non-finite observed statistic returns NA but
 	unlockBinding("compute_treatment_estimate_during_randomization_inference", priv)
 	priv$compute_treatment_estimate_during_randomization_inference <- function(estimate_only = TRUE) NA_real_
 
-	pval <- inf$compute_pval(procedure = edi_randomization(r = 20L))
+	pval <- inf$compute_pval(procedure = edi_randomization(r = 20L, statistic = "estimate"))
 	expect_true(is.na(pval))
 	expect_false(inf$is_nonestimable("estimate"))
 	expect_null(inf$get_nonestimable_reason())
@@ -62,7 +62,7 @@ test_that("a wrong-length (not length-1) observed statistic also triggers the gu
 	unlockBinding("compute_treatment_estimate_during_randomization_inference", priv)
 	priv$compute_treatment_estimate_during_randomization_inference <- function(estimate_only = TRUE) c(0.1, 0.2)
 
-	pval <- inf$compute_pval(procedure = edi_randomization(r = 20L))
+	pval <- inf$compute_pval(procedure = edi_randomization(r = 20L, statistic = "estimate"))
 	expect_true(is.na(pval))
 	expect_equal(attr(pval, "diagnostics")$procedure_failure_reason[["randomization"]], "randomization_observed_statistic_unavailable")
 })
@@ -70,7 +70,7 @@ test_that("a wrong-length (not length-1) observed statistic also triggers the gu
 test_that("a well-formed finite observed statistic does not trigger the guard", {
 	des <- fx(4L)
 	inf <- InferenceContinLin$new(des, harden = TRUE, verbose = FALSE)
-	pval <- inf$compute_pval(procedure = edi_randomization(r = 50L))
+	pval <- inf$compute_pval(procedure = edi_randomization(r = 50L, statistic = "estimate"))
 	expect_true(is.finite(pval))
 	expect_false(inf$is_nonestimable("estimate"))
 })

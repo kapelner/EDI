@@ -1003,6 +1003,34 @@ Eigen::MatrixXd constrained_binomial_hessian_cpp_impl(const Eigen::Ref<const Eig
 	return H;
 }
 
+// DECISION-v1.1.0-TODO-311b: the expected (Fisher) information of the binomial model at beta,
+// X' W X with W_i = (dmu/deta)^2 / (mu_i (1 - mu_i)): mu_i / (1 - mu_i) for the log link
+// (mu = exp(eta)) and 1 / (mu_i (1 - mu_i)) for the identity link (mu = eta). It does not depend
+// on y. The score test uses it on interior null fits; a fitted probability on the bound (log:
+// eta >= 0; identity: mu <= 0 or mu >= 1) has an infinite weight, so the matrix is then not
+// finite and the R caller keeps the Kuhn-Tucker information instead.
+Eigen::MatrixXd constrained_binomial_expected_information_cpp_impl(const Eigen::Ref<const Eigen::MatrixXd>& X,
+																   const Eigen::Ref<const Eigen::VectorXd>& beta,
+																   BinomialConstrainedLink link_type) {
+	if (X.cols() != beta.size()) {
+		throw std::invalid_argument("beta must have length ncol(X)");
+	}
+	const Eigen::VectorXd eta = X * beta;
+	const int n = (int)X.rows();
+	Eigen::VectorXd w(n);
+	const double inf = std::numeric_limits<double>::infinity();
+	for (int i = 0; i < n; ++i) {
+		const double e = eta[i];
+		if (link_type == BinomialConstrainedLink::kLog) {
+			// mu / (1 - mu) with 1 - mu = -expm1(eta), exact near the bound.
+			w[i] = (e < 0.0) ? std::exp(e) / (-std::expm1(e)) : inf;
+		} else {
+			w[i] = (e > 0.0 && e < 1.0) ? 1.0 / (e * (1.0 - e)) : inf;
+		}
+	}
+	return weighted_crossprod(X, w);
+}
+
 Eigen::VectorXd constrained_binomial_weighted_score_cpp_impl(const Eigen::Ref<const Eigen::MatrixXd>& X,
                                                              const Eigen::Ref<const Eigen::VectorXd>& y,
                                                              const Eigen::Ref<const Eigen::VectorXd>& weights,
@@ -1265,6 +1293,24 @@ Eigen::MatrixXd get_identity_binomial_regression_hessian_cpp(const Eigen::Map<Ei
     NumericVector y_vec(y_r);
     Eigen::Map<const Eigen::VectorXd> y(y_vec.begin(), y_vec.size());
 	return constrained_binomial_hessian_cpp_impl(X, y, beta, BinomialConstrainedLink::kIdentity);
+}
+
+// DECISION-v1.1.0-TODO-311b: expected (Fisher) information X' diag(mu / (1 - mu)) X of the
+// log-link binomial model at beta (positive semi-definite; not finite when a fitted probability
+// is on the bound). Used by InferenceIncidLogBinomial's score test on interior null fits.
+// [[Rcpp::export]]
+Eigen::MatrixXd get_log_binomial_regression_expected_information_cpp(const Eigen::Map<Eigen::MatrixXd>& X,
+																	  const Eigen::Map<Eigen::VectorXd>& beta) {
+	return constrained_binomial_expected_information_cpp_impl(X, beta, BinomialConstrainedLink::kLog);
+}
+
+// DECISION-v1.1.0-TODO-311b: expected (Fisher) information X' diag(1 / (mu (1 - mu))) X of the
+// identity-link binomial model at beta (not finite when a fitted probability is at 0 or 1).
+// Used by InferenceIncidBinomialIdentityRiskDiff's score test on interior null fits.
+// [[Rcpp::export]]
+Eigen::MatrixXd get_identity_binomial_regression_expected_information_cpp(const Eigen::Map<Eigen::MatrixXd>& X,
+																		   const Eigen::Map<Eigen::VectorXd>& beta) {
+	return constrained_binomial_expected_information_cpp_impl(X, beta, BinomialConstrainedLink::kIdentity);
 }
 
 //' Weighted Identity-Link (Risk-Difference) Binomial Regression Score, Standalone (C++)

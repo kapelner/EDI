@@ -201,10 +201,12 @@ test_that("a bootstrap or randomization call on an NA fit warns at most once per
 		inf = suppressWarnings(get(case$class)$new(na_every_call_design(case$response_type), verbose = FALSE))
 		inf$num_cores = 1L
 		inf$set_seed(1)
+		# rand_pval pins the refit statistic: the score statistic (the default since DECISION-v1.1.0-TODO-300w (c))
+		# needs only the null fit, so it stays finite on these NA full fits
 		calls = list(
 			boot_ci = function() edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 31), control = edi_control(show_progress = FALSE))),
 			boot_pval = function() edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 31), control = edi_control(show_progress = FALSE))),
-			rand_pval = function() edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 31), control = edi_control(show_progress = FALSE)))
+			rand_pval = function() edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 31, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 		)
 		for (nm in names(calls)) {
 			for (k in 1:2) {

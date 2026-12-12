@@ -295,6 +295,9 @@ edi_register_unified_family("bootstrap",
 #'   One-sided p-values (\code{compute_pval(alternative = "greater" / "less")}) are offered for the
 #'   signed types (percentile, studentized, bootstrap-t, bca, the Bayesian wald, and the m-out-of-n /
 #'   subsampling centered type), not for \code{"symmetric"}.
+#'   On a fixed blocking design with two blocks, an explicit \code{"bca"}
+#'   request returns an unavailable result with a classed warning. Request
+#'   \code{type = "percentile"} separately where supported.
 #' @param resample \code{"auto"}, \code{"design_default"}, \code{"within_blocks"} or \code{"resample_blocks"}
 #'   (1.0.x \code{bootstrap_type}, \code{weighting_unit_type} for \code{weights = "bayesian"}, and
 #'   \code{subsampling_type} for \code{edi_subsampling()}); the last two need a blocking design.

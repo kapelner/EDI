@@ -94,8 +94,8 @@ todo112_child = function(cores, load_all_path) {
 		}
 		inf
 	}
-	out$p_worker_design_seed = as.numeric(instrument(make_count_inf(NULL))$compute_pval(procedure = edi_randomization(r = 301L), control = edi_control(show_progress = FALSE)))
-	out$p_worker_set_seed = as.numeric(instrument(make_count_inf(3L))$compute_pval(procedure = edi_randomization(r = 301L), control = edi_control(show_progress = FALSE)))
+	out$p_worker_design_seed = as.numeric(instrument(make_count_inf(NULL))$compute_pval(procedure = edi_randomization(r = 301L, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
+	out$p_worker_set_seed = as.numeric(instrument(make_count_inf(3L))$compute_pval(procedure = edi_randomization(r = 301L, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 	out$par_cores_seen = sort(unique(par_cores_seen))
 
 	# (6) sequential-MC deferred path: draws are made batch by batch from the
@@ -105,7 +105,7 @@ todo112_child = function(cores, load_all_path) {
 		mc_enable = TRUE, mc_stop_threshold = 0.05, mc_batch_size = 50L,
 		mc_min_draws = 100L, mc_conf_level = 0.99
 	)
-	out$p_worker_seq_mc = as.numeric(inf_smc$compute_pval(procedure = edi_randomization(r = 301L), control = edi_control(show_progress = FALSE)))
+	out$p_worker_seq_mc = as.numeric(inf_smc$compute_pval(procedure = edi_randomization(r = 301L, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 	out
 }
 

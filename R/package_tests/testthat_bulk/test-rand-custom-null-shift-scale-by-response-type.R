@@ -85,7 +85,7 @@ for (response_type in names(rand_custom_shift_cases)) local({
 		cu$set_seed(1)
 		expect_equal(
 			edi_result_strip(cu$compute_pval(delta = 0.3, procedure = edi_randomization(r = 49L), control = edi_control(show_progress = FALSE))),
-			edi_result_strip(b$compute_pval(delta = 0.3, procedure = edi_randomization(r = 49L), control = edi_control(show_progress = FALSE)))
+			edi_result_strip(b$compute_pval(delta = 0.3, procedure = edi_randomization(r = 49L, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 		)
 	})
 })
@@ -148,7 +148,7 @@ test_that("InferenceRandCustom survival randomization CI matches the built-in We
 	expect_gt(seen_min, 0)
 	b$set_seed(1)
 	cu$set_seed(1)
-	ci_b = edi_result_strip(b$compute_ci(procedure = edi_randomization(r = 49L, pval_epsilon = 0.0005), control = edi_control(show_progress = FALSE)))
+	ci_b = edi_result_strip(b$compute_ci(procedure = edi_randomization(r = 49L, pval_epsilon = 0.0005, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 	ci_c = edi_result_strip(cu$compute_ci(procedure = edi_randomization(r = 49L, pval_epsilon = 0.0005), control = edi_control(show_progress = FALSE)))
 	expect_true(all(is.finite(ci_c)))
 	# The p-value is a step function of delta, so the two bisections can stop at

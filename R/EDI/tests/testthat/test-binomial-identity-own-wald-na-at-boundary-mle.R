@@ -120,3 +120,29 @@ test_that("unadjusted model with an exact-zero arm keeps its Wald numbers (that 
 	expect_true(is.finite(got$value$p))
 	expect_false("edi_wald_mle_boundary_unavailable" %in% got$classes)
 })
+
+# DECISION-v1.1.0-TODO-294p (b): the 294l edi_wald(se = <classical, HC, CR>) boundary NA gets the same unadjusted
+# exemption as the own Wald, so every SE type follows one rule: an intercept + treatment fit whose boundary is a 0% /
+# 100% arm is not withheld by the boundary rule (the adjusted-fit NA of 294l is unchanged).
+test_that("unadjusted model with an exact-zero arm: classical and HC types are not withheld by the boundary rule either", {
+	skip_on_cran()
+	set.seed(1L); n = 30L
+	w = rep(0:1, n / 2L)
+	y = ifelse(w == 1, stats::rbinom(n, 1L, 0.4), 0)
+	des = DesignFixedTestFixture$new(n = n, response_type = "incidence", verbose = FALSE)
+	des$add_all_subjects_to_experiment(data.frame(x = stats::rnorm(n)))
+	des$overwrite_all_subject_assignments(w)
+	des$add_all_subject_responses(y)
+	inf = InferenceIncidBinomialIdentityRiskDiff$new(des, model_formula = ~ 1, verbose = FALSE)
+	for (se in c("classical", "HC0", "HC1")) {
+		got = biw_collect(list(
+			ci = edi_result_strip(inf$compute_ci(procedure = edi_wald(se = se))),
+			p = edi_result_strip(inf$compute_pval(procedure = edi_wald(se = se)))
+		))
+		reason = inf$.__enclos_env__$private$cached_values$procedure_failure_reason
+		expect_false(identical(unname(unlist(reason)), "wald_mle_on_parameter_space_boundary") &&
+			!all(is.finite(got$value$ci)), info = se)
+		expect_true(all(is.finite(got$value$ci)), info = se)
+		expect_true(is.finite(got$value$p), info = se)
+	}
+})

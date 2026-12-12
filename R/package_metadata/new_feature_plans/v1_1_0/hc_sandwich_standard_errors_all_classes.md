@@ -769,8 +769,10 @@ against the existing total `get_*_score_cpp`, to 1e-8.
     reason, never silently.
   - First classes: ZIP (DECISION-v1.1.0-TODO-174b; check the n = 50 `~.` NA share), the Weibull family
     (DECISION-v1.0.7-TODO-159, after TODO-20), then the other tier-3 likelihoods.
-  - Prune the accepted calibration rows of DECISION-v1.1.0-TODO-216 (ZIP `~1`) and DECISION-v1.0.7-TODO-159 (Weibull
-    `~1`) once the class's robust default passes and the next campaign confirms the cells.
+  - Prune the accepted ZIP `~1` rows of DECISION-v1.1.0-TODO-216 and the Weibull / Weibull frailty `~1` rows of
+    v1.0.7 TODO-159 / TODO-160 (DECISION-v1.0.7-TODO-159) one procedure at a time when the matching robust default
+    passes and the next campaign confirms those cells. Rows for a procedure that still uses model-based inference
+    remain in force until its own robust default qualifies.
   - NEWS: the default change per class and `edi_asymp(variance = "model")` for the old numbers.
 
 ## References

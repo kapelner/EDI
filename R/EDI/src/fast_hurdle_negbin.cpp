@@ -743,6 +743,11 @@ edi::ResultMap fast_hurdle_negbin_internal(
 
 	MatrixXd observed_information = fun.hessian(params);
 	MatrixXd neg_observed_information = -observed_information;
+	// DECISION-v1.1.0-TODO-311a: `fisher_information` is the expected information of the
+	// zero-truncated NB count part (expected_hessian(): the observed one-row Hessian averaged over
+	// the truncated NB distribution of y at each row's mu, at these parameters). It used to hold
+	// the observed matrix under the Fisher name. Standard errors stay on the observed information.
+	MatrixXd expected_information = fun.expected_hessian(params);
 
 	edi::ResultMap rm = edi::ResultMap()
 		.set("b", beta)
@@ -756,7 +761,8 @@ edi::ResultMap fast_hurdle_negbin_internal(
 		.set("hurdle_b", hurdle_b)
 		.set("hurdle_converged", hurdle_converged)
 		.set("observed_information", observed_information)
-		.set("fisher_information", observed_information)
+		.set("fisher_information", expected_information)
+		.set("expected_information", expected_information)
 		.set("information", observed_information)
 		.set("information_type", std::string("observed"))
 		.set("hessian", neg_observed_information)
@@ -895,6 +901,9 @@ edi::ResultMap fast_truncated_negbin_count_internal(
 
 	MatrixXd observed_information = fun.hessian(params);
 	MatrixXd neg_observed_information = -observed_information;
+	// DECISION-v1.1.0-TODO-311a: the expected information of the truncated NB at these
+	// parameters (the null fit when fixed_idx is given), which the score test uses by default.
+	MatrixXd expected_information = fun.expected_hessian(params);
 	edi::ResultMap out = edi::ResultMap()
 		.set("b", beta)
 		.set("params", params)
@@ -906,7 +915,8 @@ edi::ResultMap fast_truncated_negbin_count_internal(
 		.set("dispersion_at_poisson_boundary", fit.dispersion_at_poisson_boundary)
 		.set("neg_ll", fit.value)
 		.set("observed_information", observed_information)
-		.set("fisher_information", observed_information)
+		.set("fisher_information", expected_information)
+		.set("expected_information", expected_information)
 		.set("information", observed_information)
 		.set("information_type", std::string("observed"))
 		.set("hessian", neg_observed_information)
@@ -1098,10 +1108,12 @@ List fast_hurdle_negbin_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, co
 //'   coefficients), \code{hurdle_converged}, \code{ssq_b_j}/\code{ssq_b_2}
 //'   (count-model coefficient variances), \code{hurdle_ssq_b_j}/
 //'   \code{hurdle_ssq_b_2} (hurdle-model coefficient variances),
-//'   \code{observed_information}/\code{fisher_information}/\code{information}
-//'   (three aliases for the count model's observed information, over
-//'   \code{c(beta, log(theta))}), \code{information_type = "observed"},
-//'   \code{hessian} (the negative of that information),
+//'   \code{observed_information}/\code{information} (the count model's observed
+//'   information, over \code{c(beta, log(theta))}), \code{fisher_information}/
+//'   \code{expected_information} (the count model's expected information, the
+//'   zero-truncated negative-binomial observed information averaged over \eqn{y};
+//'   used by the score test), \code{information_type = "observed"},
+//'   \code{hessian} (the negative of the observed information),
 //'   \code{hurdle_fisher_information} (the hurdle model's own information
 //'   matrix), and \code{failure_message} (empty on success, otherwise an
 //'   explanatory string for a degenerate count-part fit).

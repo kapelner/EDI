@@ -44,14 +44,15 @@ for (cls in names(blocking_strata_formula_specs)) local({
 		expect_warning(jci <- inf$compute_ci(procedure = edi_wald(se = edi_jackknife(unit = "block"))),
 			"jackknife_too_few_deletion_units", class = "edi_procedure_na_warning")
 		expect_true(all(is.na(jci)))
-		# BCa takes its acceleration from the automatic unit: n = 40 within-stratum deletions
-		# (v1.0.6-TODO-1), well above the minimum, so the interval is finite with no failure.
-		# B = 501 (v1.0.6-TODO-165): at B = 201 the 2.5% BCa tail is ~5 order statistics, and the
-		# stratified acceleration (-0.0185 vs -0.0168 unstratified on the Cox fixture) moved the
-		# adjusted lower level from 0.0100 to 0.0098, just inside the 2/(B + 1) boundary margin.
-		bci = inf$compute_ci(procedure = edi_bootstrap(B = 501, type = "bca"), control = edi_control(show_progress = FALSE))
-		expect_true(all(is.finite(bci)))
-		expect_null(inf$.__enclos_env__$private$cached_values$procedure_failure_reason$bootstrap)
+		# Within-stratum deletions stay finite while BCa acceleration is qualified for two blocks.
+		jack_within = resampled_draws(inf$compute_se(procedure = edi_jackknife()))
+		expect_length(jack_within, 40L)
+		expect_true(all(is.finite(jack_within)))
+		expect_warning(
+			bci <- inf$compute_ci(procedure = edi_bootstrap(B = 201, type = "bca")),
+			"bootstrap_bca_two_block_acceleration_unvalidated", class = "edi_procedure_na_warning"
+		)
+		expect_true(all(is.na(bci)))
 	})
 })
 

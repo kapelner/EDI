@@ -57,14 +57,15 @@ test_that("boundary MLE (`~.`): Wald p-value and CI are NA with a classed warnin
 	expect_gte(cond$n_on_boundary, 1L)
 	expect_match(conditionMessage(cond), "lik_ratio", fixed = TRUE)
 
-	# Once per object: every Wald entry point now returns NA silently.
+	# DECISION-v1.0.7-TODO-234 (a): every public call that returns a procedure NA warns, once per call (1.0.5's
+	# TODO-179 warned once per object and then returned NA silently).
 	got = collect_warning_classes(list(
 		p = edi_result_strip(inf$compute_pval(procedure = edi_wald())),
 		ci = edi_result_strip(inf$compute_ci(procedure = edi_wald())),
 		p_w = edi_result_strip(inf$compute_pval(delta = 0.1, procedure = edi_wald())),
 		ci_w = edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald()))
 	))
-	expect_false("edi_wald_mle_boundary_unavailable" %in% got$classes)
+	expect_identical(sum(got$classes == "edi_wald_mle_boundary_unavailable"), 4L)
 	expect_true(is.na(got$value$p))
 	expect_true(is.na(got$value$p_w))
 	expect_identical(unname(got$value$ci), c(NA_real_, NA_real_))
