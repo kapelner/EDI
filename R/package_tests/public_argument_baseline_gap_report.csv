@@ -82,7 +82,7 @@
 "gcomp_logistic_post_fit_cpp","function","","","","",5,"coef_hat;j_treat;mu_hat;X_fit;y",FALSE,FALSE,TRUE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
 "gcomp_ordinal_proportional_odds_post_fit_cpp","function","","","","",4,"alpha_hat;coef_hat;j_treat;X_fit",FALSE,FALSE,TRUE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
 "generate_covariate_dataset","function","","","","",7,"cond_exp_func_model;cov_draw_method;cov_draw_method_args;n;norm_sq_beta_vec;p;X_mat",FALSE,FALSE,FALSE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
-"get_beta_regression_hessian_cpp","function","","","","",3,"params;X;y",FALSE,FALSE,FALSE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
+"get_beta_regression_hessian_cpp","function","","","","",3,"params;X;y",FALSE,FALSE,TRUE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
 "get_beta_regression_score_cpp","function","","","","",3,"params;X;y",FALSE,FALSE,TRUE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
 "get_cpoisson_combined_hessian_cpp","function","","","","",7,"n_k_v_r;params_r;w_r_r;X_diff_v_r;X_r_r;y_r_r;yT_v_r",FALSE,FALSE,FALSE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
 "get_cpoisson_combined_score_cpp","function","","","","",7,"n_k_v_r;params_r;w_r_r;X_diff_v_r;X_r_r;y_r_r;yT_v_r",FALSE,FALSE,FALSE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
