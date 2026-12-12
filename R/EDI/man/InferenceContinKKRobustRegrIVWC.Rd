@@ -15,12 +15,12 @@ offer the Bayesian bootstrap (\code{supports_bayesian_bootstrap()} is \code{FALS
 Its other resampling methods are unaffected.
 }
 \examples{
-\donttest{
-seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'continuous')
-for (i in 1:10) {
-  seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+seq_des = DesignSeqOneByOneKK14$new(n = 40, response_type = 'continuous')
+for (i in 1:40) {
+  seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 }
-seq_des$add_all_subject_responses(rnorm(10))
+seq_des$add_all_subject_responses(rnorm(40))
+\donttest{
 inf = InferenceContinKKRobustRegrIVWC$new(seq_des)
 inf$compute_estimate()
 }

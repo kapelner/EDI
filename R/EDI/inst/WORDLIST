@@ -1,6 +1,7 @@
 Abadie
 Abba
 Abramowitz
+acc
 Acklam
 Acklam's
 adaptivity
@@ -19,6 +20,7 @@ Anscombe
 anticlustering
 anticorrelation
 Archimedean
+arg
 args
 Aronow
 Arxiv
@@ -37,6 +39,7 @@ bartlett
 Bassett
 bbt
 BCa
+bca
 BCa's
 bclogit
 BCRD
@@ -180,6 +183,7 @@ Fleiss
 Frisch
 gcomp
 GEE's
+geepack
 Gehan
 GehanWilcox
 ggplot
@@ -188,6 +192,7 @@ glm
 GLM's
 GLMM
 GLMM's
+glmmTMB
 GLPK
 GLPK's
 GLS
@@ -274,6 +279,8 @@ KK
 KKT
 KMDiff
 Koenker
+Koenker's
+Kolesar
 Krewski
 Krieger
 Krieger's
@@ -295,6 +302,7 @@ lik
 linearize
 linearized
 Liu
+lm
 LMM
 loglik
 LogRank
@@ -476,6 +484,7 @@ SciPy
 SciPy's
 SDK
 SDK's
+se
 SEGFAULTs
 Sekhon
 SelfLiang
@@ -566,6 +575,7 @@ Verlag
 VGAM
 VGAM's
 Wager
+wald
 weibull
 WeibullAFTFitter
 Welch

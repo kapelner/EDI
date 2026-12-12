@@ -915,12 +915,16 @@ OrdinalStereotypeLikelihoodSource = list(
 #' @name InferenceOrdinalStereotypeLogitRegr
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @examples
-#' \donttest{
-#' seq_des = DesignSeqOneByOneBernoulli$new(n = 10, response_type = 'ordinal')
-#' for (i in 1:10) {
-#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
+#' set.seed(1)
+#' n = 80
+#' seq_des = DesignSeqOneByOneBernoulli$new(n = n, response_type = 'ordinal')
+#' x = matrix(rnorm(2 * n), ncol = 2)
+#' for (i in 1:n) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = x[i, 1], x2 = x[i, 2]))
 #' }
-#' seq_des$add_all_subject_responses(sample(1:4, 10, replace = TRUE))
+#' \donttest{
+#' latent = x[, 1] + 0.5 * x[, 2] + 0.5 * seq_des$get_w() + rlogis(n)
+#' seq_des$add_all_subject_responses(as.integer(cut(latent, c(-Inf, -1, 0, 1, Inf))))
 #' inf = InferenceOrdinalStereotypeLogitRegr$new(seq_des)
 #' inf$compute_estimate()
 #' }
