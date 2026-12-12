@@ -1,27 +1,27 @@
 {
- "issue_hash": "3e15cde93825af8d",
- "last_run": "2026-11-19T13:10:16+00:00",
+ "issue_hash": "c5098b4a084df422",
+ "last_run": "2026-12-12T22:08:49+00:00",
  "units": {
   "DesignFixedBernoulli": {
-   "audited_at": "2026-11-17T10:28:57+00:00",
-   "deps": "2783c1a3a8e3bdc4",
-   "hash": "af3ac866687c0f9d",
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "e8e13b30d29d59c5",
+   "hash": "a6e5d0a2bc813186",
    "open_findings": 0,
-   "run": "44048272352"
+   "run": "49031522748"
   },
   "DesignFixedBinaryMatch": {
-   "audited_at": "2026-11-17T10:28:57+00:00",
-   "deps": "8043b5c590a2547f",
-   "hash": "e21ff081bc8e17ae",
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "63838eea94250ed4",
+   "hash": "885bd7b5be9beddf",
    "open_findings": 0,
-   "run": "44048272352"
+   "run": "49031522748"
   },
   "DesignFixedBlockedCluster": {
-   "audited_at": "2026-11-17T10:28:57+00:00",
-   "deps": "bb545947f761fc7d",
-   "hash": "7a3beb589595f58c",
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "b4e909b8863b9334",
+   "hash": "e938fda4ba2157a3",
    "open_findings": 0,
-   "run": "44048272352"
+   "run": "49031522748"
   },
   "DesignFixedBlocking": {
    "audited_at": "2026-11-17T10:28:57+00:00",
@@ -527,24 +527,10 @@
    "open_findings": 0,
    "run": "44358259975"
   },
-  "InferenceIncidModifiedPoisson": {
-   "audited_at": "2026-11-18T19:58:20+00:00",
-   "deps": "aceb13fb7a3b774d",
-   "hash": "ddeea1821c4522dd",
-   "open_findings": 0,
-   "run": "44358259975"
-  },
   "InferenceIncidNewcombeRiskDiff": {
    "audited_at": "2026-11-18T19:58:20+00:00",
    "deps": "f7510cc78cffc336",
    "hash": "9d1d4671a8a4a3ce",
-   "open_findings": 0,
-   "run": "44358259975"
-  },
-  "InferenceIncidProbitRegr": {
-   "audited_at": "2026-11-18T19:58:20+00:00",
-   "deps": "cfdbc784f96eb3cb",
-   "hash": "ec7454bd59775d01",
    "open_findings": 0,
    "run": "44358259975"
   },
@@ -785,6 +771,153 @@
    "hash": "61b06cc370789ed7",
    "open_findings": 0,
    "run": "44511365645"
+  },
+  "InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "66c3e510532821b3",
+   "hash": "5d7d04a589e2e1ff",
+   "open_findings": 0,
+   "run": "49031522748"
+  },
+  "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "82cd1d1cc98565a1",
+   "hash": "67ee6e7db89b947f",
+   "open_findings": 0,
+   "run": "49031522748"
+  },
+  "InferenceSurvivalGLMMWeibullFrailtyNormalIVWC": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "b5b38d63e2b0c164",
+   "hash": "d42e2577e6ea2b81",
+   "open_findings": 0,
+   "run": "49031522748"
+  },
+  "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "31901ff85aa57d52",
+   "hash": "98f64d10e4443432",
+   "open_findings": 0,
+   "run": "49031522748"
+  },
+  "InferenceSurvivalGehanWilcox": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "f8ad85ec11caa87b",
+   "hash": "3d8c7d75c7798746",
+   "open_findings": 0,
+   "run": "49031522748"
+  },
+  "InferenceSurvivalKKLWACoxPHIVWC": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "adecc26608a850df",
+   "hash": "6770f29ed2e4e7ea",
+   "open_findings": 0,
+   "run": "49031522748"
+  },
+  "InferenceSurvivalKKLWACoxPHOneLik": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "3591687446f01c73",
+   "hash": "c91c4b4298967443",
+   "open_findings": 0,
+   "run": "49031522748"
+  },
+  "InferenceSurvivalKKRankRegrIVWC": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "31f15698bdd359a2",
+   "hash": "1cfd71df62d6c744",
+   "open_findings": 0,
+   "run": "49031522748"
+  },
+  "InferenceSurvivalKKStratCoxPHIVWC": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "d395e9b1654f18dc",
+   "hash": "98e7fd9c9f16b9fb",
+   "open_findings": 0,
+   "run": "49031522748"
+  },
+  "InferenceSurvivalKKStratCoxPHOneLik": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "122e614ca314c7ff",
+   "hash": "6d9dc4d907405d09",
+   "open_findings": 0,
+   "run": "49031522748"
+  },
+  "InferenceSurvivalKKWeibullMarginal": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "061dd90927672fff",
+   "hash": "ff4dbdad45f7a38a",
+   "open_findings": 0,
+   "run": "49031522748"
+  },
+  "InferenceSurvivalKMDiff": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "c078dc14289ae019",
+   "hash": "a1d7a983bf591e8a",
+   "open_findings": 0,
+   "run": "49031522748"
+  },
+  "InferenceSurvivalLogRank": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "d8b09aa2fa5b6e2e",
+   "hash": "877ecbbc0bb16340",
+   "open_findings": 0,
+   "run": "49031522748"
+  },
+  "InferenceSurvivalRestrictedMeanDiff": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "0ada8b6a4826933f",
+   "hash": "03ee9d8161a32d55",
+   "open_findings": 0,
+   "run": "49031522748"
+  },
+  "InferenceSurvivalStratCoxPHRegr": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "316f50c3428349d9",
+   "hash": "82fde4268d829d83",
+   "open_findings": 0,
+   "run": "49031522748"
+  },
+  "InferenceSurvivalWeibullRegr": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "f3e93242357813cc",
+   "hash": "1635631575e75124",
+   "open_findings": 0,
+   "run": "49031522748"
+  },
+  "ObservationalDesign": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "bd4a462f66eb0265",
+   "hash": "cfa4a4407f6f9c68",
+   "open_findings": 0,
+   "run": "49031522748"
+  },
+  "ObservationalDesignBlocks": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "9ac67447027fc127",
+   "hash": "da6b75193951bf08",
+   "open_findings": 0,
+   "run": "49031522748"
+  },
+  "ObservationalDesignMatching": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "17b0980441076725",
+   "hash": "724a6f2e0bbd65ab",
+   "open_findings": 0,
+   "run": "49031522748"
+  },
+  "SimulationFramework": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "5bb2352ea6070e8d",
+   "hash": "4c804fc6b3787dda",
+   "open_findings": 0,
+   "run": "49031522748"
+  },
+  "SimulationFrameworkReport": {
+   "audited_at": "2026-12-12T22:08:49+00:00",
+   "deps": "bc217010c2ebb9e9",
+   "hash": "4402d31a8287bef1",
+   "open_findings": 0,
+   "run": "49031522748"
   }
  }
 }
