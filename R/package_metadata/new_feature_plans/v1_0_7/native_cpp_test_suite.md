@@ -11,7 +11,7 @@
 > - `../v4_0_0/migrate_EDI_into_shared_cpp_backend.md` → "Repository layout": this suite moves to `core/tests/`
 >   when the R-free core moves to `core/`.
 > - `../v1_1_0/cross_platform_reproducibility.md` (`release_v1_1_0.md` TODO-48).
-> - `../../bug_fix_plans/v1_0_5/design_draws_depend_on_thread_count.md` (v1.0.5 TODO-95, closed).
+> - `../../finished_features/v1_0_5/design_draws_depend_on_thread_count.md` (v1.0.5 TODO-95, closed).
 > - `scripts/check_core_no_rcpp.py`: checks that the core includes no R headers. This suite checks that the core
 >   builds, runs and behaves.
 

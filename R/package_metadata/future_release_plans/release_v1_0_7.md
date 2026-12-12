@@ -1668,11 +1668,11 @@ were found by reading, not by running a fix.
   messages point to repo-internal documents that are not shipped.** Audit: `InferenceSurvivalStratCoxPHRegr$new()` and
   `InferenceSurvivalDepCensTransformRegr$new()` on interval-censored data say "see interval_censored_survival_response.md";
   `InferenceSurvivalCoxPHRegr$compute_rand_confidence_interval()` points to
-  `R/package_metadata/new_feature_plans/v1_0_5/randomization_ci_construction_audit.md`; neither file is installed.
+  `R/package_metadata/finished_features/v1_0_5/randomization_ci_construction_audit.md`; neither file is installed.
   `grep -nE '"[^"]*(package_metadata|[A-Za-z_]+\.md|TODO-[0-9]+)[^"]*"'` over `R/EDI/R/*.R` and `R/EDI/src/*` (comment
   lines excluded) finds, 2026-11-20:
   - `R/EDI/R/inference_all_abstract.R:116`: "see interval_censored_survival_response.md" (StratCox, DepCensTransformRegr).
-  - `R/EDI/R/inference_all_abstract_rand_ci.R:279`: "R/package_metadata/new_feature_plans/v1_0_5/randomization_ci_construction_audit.md, section A."
+  - `R/EDI/R/inference_all_abstract_rand_ci.R:279`: "R/package_metadata/finished_features/v1_0_5/randomization_ci_construction_audit.md, section A."
   - `R/EDI/R/inference_all_abstract_rand_ci.R:337`: "See R/package_metadata/new_feature_plans/v1_1_0/incidence_randomization_cis.md."
   - `R/EDI/R/inference_all_abstract_rand_ci.R:357-358`: "See TODO-119 in R/package_metadata/future_release_plans/release_v1_0_5.md." (the
     RandCustom refusal of v1.0.7-TODO-72).
@@ -3343,3 +3343,30 @@ Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 
 - [ ] TODO-233 (added 2026-12-07, agent; owner ruling on v1.0.5-TODO-119, 2026-12-07; first found by the release-cut step 8 check of v1.0.5-TODO-119 at f4eb9cd2, 50-rep regeneration, EDI.so 520e7745): **ZIP and HurdlePoisson `~1` randomization CI excludes the point estimate on abalone.**
   - `compute_rand_confidence_interval` excludes the estimate in 332 of 1,817 (ZIP) and 208 of 1,502 (HurdlePoisson) abalone rows; the lower bound sits at the -8 search limit. Every other class contains the estimate in at least 0.98 of rows.
   - Done when: the CI search brackets the estimate (wider or adaptive bracket, or a refusal when the test cannot reject at the limit), checked on the abalone `~1` cells.
+
+<a id="todo-234"></a>
+
+- [ ] TODO-234 (added 2026-12-12, agent; found by the post-1.0.5 audit of `new_feature_plans/v1_0_5/calibration_gates.md`, "Later" list): **Calibration gate: decide whether a low-yield cell fails.**
+  - Owner decision pending: [DECISION-v1.0.7-TODO-234](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-234) (fail a calibration cell below about 80% finite results, or keep reporting yield only?).
+  - `analyze_calibration_study.R` (~line 159) computes `yield` and reports it; the header says "reported, never gated". No release TODO or decision covers it.
+  - Done when: the owner rules. Gate: the rule is in the gate with a test. Report only: the ruling is recorded in `COMPLETED_DECISIONS.md`.
+
+<a id="todo-235"></a>
+
+- [ ] TODO-235 (added 2026-12-12, agent; found by the post-1.0.5 audit of `new_feature_plans/v1_0_5/calibration_gates.md`, "Later" list): **Calibration study: automatic GitHub issue per failing cell, build it or drop it.**
+  - Owner decision pending: [DECISION-v1.0.7-TODO-235](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-235) (build per-cell failure issues in `calibration-study.yml`, or drop the idea?).
+  - The plan's wish: a stable marker per cell, update in place, auto-close after two clean runs. No `issues` handling exists in `calibration-study.yml`. Failures now surface through `Gate verdict` and the README triage, so it may be obsolete.
+  - Done when: a workflow step files and closes the issues (build), or the plan line is deleted with the ruling recorded (drop).
+
+<a id="todo-236"></a>
+
+- [ ] TODO-236 (added 2026-12-12, agent; found by the post-1.0.5 audit of `new_feature_plans/v1_0_5/inference_validity_user_visibility.md`, section 2): **Verify the two `REFERENCES.md` entries written from memory.**
+  - Koenker1994 (Prague symposium, pages 349-359) and BaiRomanoShaikh2021 (JASA 117(540), 1726-1737) were written from memory for the "Small-sample behaviour" Rd sections (86 `Inference*.Rd` files). Both ship in 1.0.5 and nothing records that anyone checked them.
+  - Done when: both entries are checked against the sources (authors, title, venue, volume, pages, year) and corrected in `R/EDI/REFERENCES.md` if wrong. Note: an `R/EDI` edit, so it waits for the unfreeze.
+
+<a id="todo-237"></a>
+
+- [ ] TODO-237 (added 2026-12-12, agent, owner request; from the "Deviations" list of `new_feature_plans/v1_0_5/inference_convergence_rate_registry.md` line 202): **Convergence-rate registry: encode the lattice effect for discrete-outcome Wald tests.**
+  - The registry (`inference_convergence_expectation()`, `R/EDI/R/inference_procedure_regime.R`) does not encode the O(n^-1/2) pointwise Wald coverage error that binomial-type discrete outcomes have (the lattice effect). The plan's author left it out because they were not sure enough of the citation. It is a candidate refinement of the incidence, count and ordinal Wald defaults.
+  - Related: v1.0.7-TODO-236 (the same kind of citation check; do both together).
+  - Done when: a citation is found and verified for the lattice-effect rate; the registry gives the incidence, count and ordinal Wald defaults a lattice-aware order with that citation; the calibration gate and the "Small-sample behaviour" Rd text follow it; or the owner declines it and records the ruling in `COMPLETED_DECISIONS.md`.

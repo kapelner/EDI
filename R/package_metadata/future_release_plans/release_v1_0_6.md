@@ -6,7 +6,7 @@
 > before the v1.0.5 release commit (a9f81bd5, tag `v1.0.5`) shipped in v1.0.5, as recorded in that release's release cut.
 >
 > **Counts at the split:** 235 TODOs, numbered 1–235: 198 checked and 37 unchecked.
-> **Depends on:** v1.0.5 shipped to CRAN.
+> **Depends on:** v1.0.5 shipped to CRAN. **Met:** EDI 1.0.5 published on CRAN 2026-12-12; `edi_kernels` 1.0.5 on PyPI 2026-12-12.
 
 Both releases were split and renumbered on 2026-11-25 at the owner's request.
 The [migration table](todo_migration_2026_11_25.csv) maps every original entry to its current release and number.
@@ -208,7 +208,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-3"></a>
 <!-- pre-split-id: 1.0.6/21; 2026-11-25 -->
 
-- [ ] TODO-3 (moved 2026-11-12 from `release_v1_0_5.md → TODO-203`, owner decision; originally added 2026-11-10, owner;
+- [x] TODO-3 (moved 2026-11-12 from `release_v1_0_5.md → TODO-203`, owner decision; originally added 2026-11-10, owner;
   builds on v1.0.5 TODO-199/200/201; **exception to the entry rule above**: calibration-study infrastructure with no
   package behavior change, like TODO-17): **Run calibration campaigns in class-major order and publish one convergence
   page per class.** Order: null before non-null; within an effect, response type, then inference class, then design,
@@ -250,6 +250,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   review, push, cancel campaign `2026-11-09-8c32d060`, dispatch a new one.
 
   - Retained at the 2026-11-25 split: Campaign ordering implemented; rollout/review remains.
+  - Ticked 2026-12-12 (agent): the rollout is done. The class-major planner, `roster` job and per-class pages are on `main` (`.github/workflows/calibration-study.yml` has `plan`, `roster`, `shards`, `analyze`), and the `calibration-results` branch holds campaigns 2026-11-11-9d2edc5c, 2026-11-12-a46ab113 and 2026-11-15-e36c7710 after the superseded 2026-11-09-8c32d060. Not checked: the push and cancel dates, and that every per-class page renders.
 
 
 <a id="todo-4"></a>

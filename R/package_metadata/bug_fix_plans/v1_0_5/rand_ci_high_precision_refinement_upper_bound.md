@@ -9,7 +9,7 @@
 > a controlled fixture; how often production searches enter the refinement
 > loop (`high_precision_confirm = TRUE` plus `mc_enable`) remains uncertain.
 > Complements `../../new_feature_plans/v1_2_0/randomization_ci_search_precision.md` and
-> `../../new_feature_plans/v1_0_5/randomization_ci_construction_audit.md`.
+> `../../finished_features/v1_0_5/randomization_ci_construction_audit.md`.
 
 ## The finding
 

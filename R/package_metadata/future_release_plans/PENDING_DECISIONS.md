@@ -13,7 +13,7 @@ ruling, the reasons and the date added; the TODO's pointer line becomes `  - Dec
 newest first, and within a release, TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-12-07.
+Last updated 2026-12-12.
 
 ## Summary
 
@@ -31,6 +31,8 @@ Last updated 2026-12-07.
 | [DECISION-v1.1.0-TODO-268](#DECISION-v1.1.0-TODO-268) | [v1.1.0-TODO-268](release_v1_1_0.md) | Turn on the sequential-MC early stop for the standalone randomization p-value (p-values change), and for which classes? |
 | [DECISION-v1.1.0-TODO-218](#DECISION-v1.1.0-TODO-218) | [v1.1.0-TODO-218](release_v1_1_0.md) | Should the stratified delete-1 jackknife replace leave-one-stratum-out for every `"block"` unit? |
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
+| [DECISION-v1.0.7-TODO-235](#DECISION-v1.0.7-TODO-235) | [v1.0.7-TODO-235](release_v1_0_7.md#todo-235) | Calibration study: build the automatic per-cell failure issues, or drop the idea? |
+| [DECISION-v1.0.7-TODO-234](#DECISION-v1.0.7-TODO-234) | [v1.0.7-TODO-234](release_v1_0_7.md#todo-234) | Fail a calibration cell below about 80% finite results, or keep reporting yield only? |
 | [DECISION-v1.0.6-TODO-409a](#DECISION-v1.0.6-TODO-409a) | [v1.0.6-TODO-227](release_v1_0_6.md#todo-227) | Calibration planner: keep halving a dead unit's shards below 4 replicates, or rely on the 180-minute timeout alone? |
 | [DECISION-v1.0.6-TODO-409b](#DECISION-v1.0.6-TODO-409b) | [v1.0.6-TODO-227](release_v1_0_6.md#todo-227) | Calibration planner: after three dead 1-replicate shards, abandon the whole unit or only those replicates? |
 | [DECISION-v1.0.6-TODO-403](#DECISION-v1.0.6-TODO-403) | [v1.0.7-TODO-100](release_v1_0_7.md#todo-100) | Objects saved under another EDI version keep their old method code: document only, warn on load, or rebind methods? |
@@ -229,6 +231,28 @@ Last updated 2026-12-07.
   v1.3.0 many-by-many TODO-1), [DECISION-v1.4.0-TODO-1](#DECISION-v1.4.0-TODO-1) and possibly
   [DECISION-v2.0.0-TODO-1](#DECISION-v2.0.0-TODO-1).
 - **Raised:** release file scoping, 2026-08-18.
+
+## v1.0.7
+
+<a id="DECISION-v1.0.7-TODO-235"></a>
+### DECISION-v1.0.7-TODO-235: Calibration study: build the automatic per-cell failure issues, or drop the idea?
+
+- **TODO:** [v1.0.7-TODO-235](release_v1_0_7.md#todo-235): **Calibration study: automatic GitHub issue per failing cell, build it or drop it.**
+- **Context:** `calibration_gates.md` lists it under "Later": a stable marker per failing cell, updated in place, closed after two clean runs. It dates from the fast tier. Failures now go through `Gate verdict` and the README triage.
+- **Options:** (a) drop it: delete the plan line and record the ruling; (b) build it: a workflow step in `calibration-study.yml` that files, updates and closes the issues (size M).
+- **Evidence:** no `issues` handling in `calibration-study.yml`; no release TODO mentions it.
+- **Recommendation (agent):** (a) unless failing cells are being missed in practice.
+- **Raised:** 2026-12-12, by the agent auditing the v1.0.5 new-feature plans.
+
+<a id="DECISION-v1.0.7-TODO-234"></a>
+### DECISION-v1.0.7-TODO-234: Fail a calibration cell below about 80% finite results, or keep reporting yield only?
+
+- **TODO:** [v1.0.7-TODO-234](release_v1_0_7.md#todo-234): **Calibration gate: decide whether a low-yield cell fails.**
+- **Context:** `analyze_calibration_study.R` computes each cell's `yield` (share of finite results) and reports it without gating. A cell with few finite results can pass its size and coverage checks on a small, selected sample.
+- **Options:** (a) report only (status quo): record the ruling; (b) fail a cell under a yield threshold (the plan suggests about 80%): add the rule to the gate with a test, and expect some currently passing cells to fail.
+- **Evidence:** none measured. The 2026-11-14 and 2026-11-15 campaign results could show how many cells fall under 80%.
+- **Recommendation (agent):** measure first on those campaigns, then choose; (b) only if few cells would fail for a reason other than a real problem.
+- **Raised:** 2026-12-12, by the agent auditing the v1.0.5 new-feature plans.
 
 ## v1.0.6
 

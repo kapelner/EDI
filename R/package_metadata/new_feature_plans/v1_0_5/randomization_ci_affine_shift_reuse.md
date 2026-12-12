@@ -308,8 +308,7 @@ is O(r) arithmetic and MC is moot.
   `n ∈ {100, 500, 1000}`, `r ∈ {201, 1001, 2001}`. The measured affine/general
   median speedup ranges were 1.13–1.59× for `InferenceAllSimpleAverageDiff`
   and 1.05–2.14× for `InferenceContinOLS`; thus the projected 20–30× is not
-  supported by this implementation/environment and remains an open acceptance
-  gate, not a claimed result. To reduce avoidable OLS overhead, affine slopes
+  supported by this implementation/environment (**superseded 2026-10-22: the owner accepted the measured gain, DECISION-v1.0.5-TODO-2a, option (a); no longer an open acceptance gate**), not a claimed result. To reduce avoidable OLS overhead, affine slopes
   now residualize the fixed covariate block once and use vectorized
   permutation-column inner products; a per-permutation QR reference test and
   the tier-1 distribution-equivalence tests pass. The harness was strengthened
@@ -317,7 +316,7 @@ is O(r) arithmetic and MC is moot.
   alternating measured order (two pairs in quick mode, four in full mode).
   The bounded quick rerun measured 1.33× for mean difference and 1.42× for OLS;
   this small sample is consistent with the full run and does not support the
-  projected 20–30× target. Keep the checkbox open until the measured gain and
+  projected 20–30× target. (Superseded 2026-10-22, owner accepted the measured gain.) Keep the checkbox open until the measured gain and
   the README/roxygen claim are reconciled with the original target (or the
   owner explicitly accepts the smaller measured gain). **Installed-package
   check, 2026-10-15:** one bounded three-pair run against EDI 1.0.3 at
@@ -408,13 +407,13 @@ is O(r) arithmetic and MC is moot.
   owner explicitly accepts a revised target; this rerun alone cannot change
   that decision.
 
-  **Maintainer target decision — pending (no option selected):** the full-grid
+  **Maintainer target decision — DECIDED 2026-10-22, option (a) (originally pending):** the full-grid
   source-loaded benchmark measured 1.05–2.14× for OLS and 1.13–1.59× for
   average difference, versus the original projected 20–30× gain. The owner
   must either (a) accept the measured, workload-specific gain and restate the
   acceptance target/documentation accordingly, or (b) retain the 20–30× target
   and authorize further optimization; until decided, TODO-6 and release
-  TODO-2 remain open. Record owner, date, selected option, and rationale here.
+  TODO-2 remained open; both are closed by the 2026-10-22 ruling. Record owner, date, selected option, and rationale here.
   This is a target/acceptance decision only, not benchmark evidence or
   authorization to run another benchmark.
 
@@ -458,8 +457,8 @@ is O(r) arithmetic and MC is moot.
   response type whose transform resolves to `"none"` in the mixin, so it is
   the only live hazard if TODO-2 ships ungated.
 
-- [ ] **TODO-8 (decision-gated, optional): direct order-statistic inversion
-  — no search at all for tier-1 classes.** See "Interaction with the
+- [x] **TODO-8 (decision-gated, optional): direct order-statistic inversion
+  — no search at all for tier-1 classes.** *(Deferred 2026-10-22 by the owner, DECISION-v1.0.5-TODO-2b; tracked as v1.1.0-TODO-62, so this box is ticked as a pointer.)* See "Interaction with the
   CI-search-driver plans" below for the derivation. Not part of the
   TODO-1..7 deliverable; opened as a user decision once TODO-3's benchmark
   is in, because its gain over TODO-3 is *exactness and the removal of the

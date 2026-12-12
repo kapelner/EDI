@@ -576,7 +576,7 @@ on the OLS null distribution, multiplicative with TODO-17o) and
 TODO-9`; FWL rewrite inside that kernel, 5–10×, depends on the wiring).
 Hardening item from the same audit (moved 2026-09-23 to
 `release_v1_0_5.md → TODO-4`, was `release_v1_1_0.md → TODO-17q`):
-`../bug_fix_plans/v1_0_5/guard_unguarded_information_inverse.md` → TODO-1..5 — five bare
+`../finished_features/v1_0_5/guard_unguarded_information_inverse.md` → TODO-1..5 — five bare
 `.inverse()` sites on the free information block get the `isInvertible()`
 guard Cox/ordinal/ZOIB already use; bit-for-bit on invertible fits.
 Second hardening item, 2026-09-03 (v1.1.0, `→ TODO-17s`, **narrowed
@@ -752,7 +752,7 @@ with a debug recheck. Bit-preserving. Release index:
 
 **Dead randomization fast paths (added 2026-10-07, filed on the model's
 initiative while scoping the item above):**
-`../bug_fix_plans/v1_0_5/dead_randomization_fast_paths.md` → TODO-1..5.
+`../finished_features/v1_0_5/dead_randomization_fast_paths.md` → TODO-1..5.
 `InferenceCountPoisson`'s fast path calls `compute_poisson_distr_parallel_cpp`,
 which exists nowhere in the package (dangling since the initial commit);
 `InferenceAllSimpleWilcox` and `InferenceAllKKWilcoxIVWC` hand a double
@@ -783,7 +783,7 @@ vs EDI 17 s) is the one fair addition. Release index:
 
 **KK21 ordinal weight callback: unprotected `wrap()` temporaries (added
 2026-10-08, user decision):**
-`../bug_fix_plans/v1_0_5/kk21_ordinal_weight_callback_unprotected_temporaries.md`
+`../finished_features/v1_0_5/kk21_ordinal_weight_callback_unprotected_temporaries.md`
 → TODO-1..4. Found while measuring the `*_use_speedup` approximation's cost
 (negligible; recorded in the KK21 class's roxygen Details). With
 `ordinal_use_speedup = FALSE`, `multivariate_ordinal_tstat`
@@ -817,7 +817,7 @@ evidence in `algorithm_choice_audit_catalog.md §13`).
   other Cox path used Breslow. **Resolved in v1.0.5 TODO-69:** both now
   explicitly select Breslow. Release index: `→ TODO-69`.
 - (4) The 24 confirmed or partial verification findings, in one owning plan:
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-1..25`
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-1..25`
   (F18 cloglog was already `release_v1_0_5.md → TODO-16`). Highlights:
   - RandomBlockSize redraws are wrong, and `sample(block_sizes, 1)` corrupts real
     assignments with a single block size.
@@ -1239,7 +1239,7 @@ already stated there:**
   - golden digests on every CI platform leg.
 
   Every TODO requires tests. Depends on `release_v1_0_5.md → TODO-91, -93,
-  -95` (TODO-95 = `../bug_fix_plans/v1_0_5/design_draws_depend_on_thread_count.md`:
+  -95` (TODO-95 = `../finished_features/v1_0_5/design_draws_depend_on_thread_count.md`:
   greedy, D/A-optimal, pair-switching and rerandomization draws depend on
   the thread count, and the vignette claims they don't).
 - **5AO. Batched C++ loop for the custom randomization statistic** (added
@@ -1411,7 +1411,7 @@ still open. Release index: `release_v1_0_5.md → TODO-14` (was `release_v1_1_0.
 
 **`InferenceContinLin` parametric-bootstrap Type-I error, design-dependent —
 resolved** (added 2026-09-23; resolved 2026-10-09):
-`../bug_fix_plans/v1_0_5/contin_lin_param_bootstrap_bad_type1_error.md → TODO-1..7`.
+`../finished_features/v1_0_5/contin_lin_param_bootstrap_bad_type1_error.md → TODO-1..7`.
 The original historical rows were not reproduced on the current source.
 Observed, null, and simulated Lin fits now use the same reduced matrix and
 treatment index, and the parametric-bootstrap loader clears
@@ -1450,7 +1450,7 @@ index: `release_v1_0_5.md → TODO-16` (was `release_v1_1_0.md → TODO-38`).
 
 **Cox risk-set cache staleness** (found 2026-08-30, slotted into v1.0.5
 2026-09-24 from "unassigned"; fixed 2026-10-07):
-`../bug_fix_plans/v1_0_5/cox_risk_set_cache_staleness.md → TODO-1..5`. The
+`../finished_features/v1_0_5/cox_risk_set_cache_staleness.md → TODO-1..5`. The
 `InferenceCoxPH`/`InferenceStratifiedCoxPH` caches now key on full
 `w`/`y`/`dead`/`X` inputs. The same-pattern sweep fixed four stale-
 model-matrix caches, and mutation, bootstrap, cache-reuse, and class-wiring
@@ -1460,7 +1460,7 @@ regressions cover the guards. Release index: `release_v1_0_5.md → TODO-30`
 **Incidence identity-link risk-difference subsampling inflation — closed as a
 non-reproducible historical finding** (added 2026-09-24; closed 2026-10-08;
 no dependency on any phase above):
-`../bug_fix_plans/v1_0_5/investigate_incid_binomial_identity_subsampling_inflation.md
+`../finished_features/v1_0_5/investigate_incid_binomial_identity_subsampling_inflation.md
 → TODO-1..6`. Historical audit output reported ~2.6× nominal Type-I error on
 subsampling and m-out-of-n bootstrap p-values, formula-independent. The
 proposed boundary-rejection mechanism is algebraically impossible in the
@@ -1470,7 +1470,7 @@ index: `release_v1_0_5.md → TODO-27`.
 
 **`InferenceAllSimpleAverageDiff` studentized-bootstrap / jackknife-Wald SE
 quality — resolved** (added 2026-09-24; resolved 2026-10-08; no dependency on
-any phase above): `../bug_fix_plans/v1_0_5/investigate_average_diff_bayesian_jackknife_se_quality.md
+any phase above): `../finished_features/v1_0_5/investigate_average_diff_bayesian_jackknife_se_quality.md
 → TODO-1..4`. Bayesian-bootstrap studentization had applied Kish effective
 sample size to normalized Dirichlet frequency weights, inflating replicate
 SEs. It now uses frequency-weight Welch contributions and matching
@@ -1480,7 +1480,7 @@ TODO-29`.
 
 **KK21stepwise randomization p-values conservative at the null — resolved**
 (added 2026-09-24; fixed/audited 2026-10-09; no dependency on any phase above):
-`../bug_fix_plans/v1_0_5/investigate_kk21stepwise_incidence_randomization_pval_conservative.md
+`../finished_features/v1_0_5/investigate_kk21stepwise_incidence_randomization_pval_conservative.md
 → TODO-1..4`. KK21 now replays its full outcome-adaptive sequential rule rather
 than fixing the realized pair structure; the remaining incidence conservatism is
 intentional inclusive-tail behavior for a discrete exact test. Release index:
@@ -1491,13 +1491,13 @@ phase above): five plans from defects that test authors recorded but did not
 fix. `../bug_fix_plans/v1_0_5/glmm_variance_component_sigma_collapse.md →
 TODO-1..6` (`release_v1_0_5.md → TODO-31`; the targeted, observed-wrong-answer
 subset of the multistart problem in Phase 1E/`multistart_nonconcave_likelihoods.md`);
-`../bug_fix_plans/v1_0_5/ridit_treatment_reference_degenerate_estimate.md →
+`../finished_features/v1_0_5/ridit_treatment_reference_degenerate_estimate.md →
 TODO-1..5` (`→ TODO-32`; decide before `ridit_kernel_level_slots.md`);
 `../bug_fix_plans/v1_0_5/rand_ci_high_precision_refinement_upper_bound.md →
 TODO-1..4` (`→ TODO-33`; touches the randomization-CI search-precision area);
-`../bug_fix_plans/v1_0_5/interval_censored_compute_shared_cache_guard.md →
+`../finished_features/v1_0_5/interval_censored_compute_shared_cache_guard.md →
 TODO-1..4` (`→ TODO-34`); and the batch
-`../bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md → TODO-1..12`
+`../finished_features/v1_0_5/test_comment_audit_small_defects.md → TODO-1..12`
 (`→ TODO-35..46`, one release TODO per plan item). **Two items in this
 batch updated 2026-09-24 since first added:** `→ TODO-38` (the ZOIB kernel
 crash) escalated from "suspected undefined behavior" to **confirmed real**
@@ -1512,7 +1512,7 @@ safe to remove, not yet done.
 **`InferenceSurvivalKMDiff` Bayesian-bootstrap `NA` on heavily censored
 data** (added 2026-09-24, found investigating `TODO-42` above; reproduced
 on a fresh object; not part of the original test-comment-audit five, so
-listed separately): `../bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md
+listed separately): `../finished_features/v1_0_5/test_comment_audit_small_defects.md
 → TODO-13`. ~30% of RNG seeds (12/40) give `NA` (reason
 `bayesian_bootstrap_nonfinite_estimates`) on heavily censored data — one
 non-finite bootstrap replicate poisons the whole p-value, unlike the
@@ -1534,7 +1534,7 @@ jackknife results. Release index: `release_v1_0_5.md → TODO-1`.
 
 **Randomization CI construction audit — resolved** (added 2026-09-04;
 fully reconciled 2026-10-09):
-`../new_feature_plans/v1_0_5/randomization_ci_construction_audit.md → TODO-1..5,
+`../finished_features/v1_0_5/randomization_ci_construction_audit.md → TODO-1..5,
 including TODO-2b`. Two findings: **§A**, Cox-family classes ran the generic
 randomization-CI driver on the wrong scale (log-time vs. log-hazard-ratio);
 fixed by excluding the six log-HR classes from the `randomization_ci`
@@ -1637,7 +1637,7 @@ Release index: `release_v1_0_5.md → TODO-23`.
 
 **KK-matched Cox proportional-hazards undercoverage — closed as a
 coverage-truth artifact** (added 2026-09-24; closed 2026-10-08):
-`../bug_fix_plans/v1_0_5/survival_kk_cox_coverage_variance.md → TODO-1..8`.
+`../finished_features/v1_0_5/survival_kk_cox_coverage_variance.md → TODO-1..8`.
 The earlier plan conflated OneLik and IVWC siblings. Source and native-formula
 audits found OneLik uses a joint stratified or joint cluster-robust Cox fit,
 and the kernel agrees with independent scores and `survival::coxph`.
@@ -1671,7 +1671,7 @@ comprehensive-results regeneration remain release gates. Release index:
 
 **Reused bootstrap worker `cached_design_matrix` reset audit — closed as a
 stale source finding** (added 2026-09-24; closed 2026-10-07):
-`../bug_fix_plans/v1_0_5/bootstrap_worker_stale_design_matrix.md → TODO-1..10`.
+`../finished_features/v1_0_5/bootstrap_worker_stale_design_matrix.md → TODO-1..10`.
 `load_bootstrap_sample_into_design_backed_worker()` already cleared
 `cached_design_matrix`, `cached_hardened_X_cov`, and related caches before
 this investigation was written; a two-draw OLS regression matches both a
@@ -1692,7 +1692,7 @@ One opposite-direction outlier noted, possibly connected to `TODO-29`.
 Release index: `release_v1_0_5.md → TODO-47`.
 
 **Count-family GLM `low_coverage` cluster** (added 2026-09-24, resolved
-2026-10-09): `../bug_fix_plans/v1_0_5/investigate_count_glm_family_coverage.md`.
+2026-10-09): `../finished_features/v1_0_5/investigate_count_glm_family_coverage.md`.
 `InferenceCountPoisson`'s Bartlett likelihood-ratio entry points had missed
 the class's documented design-conservative jackknife union; they now use the
 same p-value maximum and CI union as their sibling likelihood methods.
@@ -1705,7 +1705,7 @@ for all three, and TODO-28's design-matrix cache cannot apply. Release index:
 
 **`InferenceContinQuantileRegr`'s 33 `low_coverage` findings** (added
 2026-09-24, resolved/refuted 2026-10-09):
-`../bug_fix_plans/v1_0_5/investigate_contin_quantile_regr_coverage.md`. The raw
+`../finished_features/v1_0_5/investigate_contin_quantile_regr_coverage.md`. The raw
 `beta_T` fallback is the correct median-effect truth for this additive DGP;
 the pattern also occurs under Bernoulli assignment. Reusable-worker cache
 invalidation and weighted QR's disabled factorization reuse rule out stale
@@ -1715,7 +1715,7 @@ defect. Release index: `release_v1_0_5.md → TODO-49` (checked).
 
 **Count-family miscalibration investigation, later reconciled** (added
 2026-09-24, promoted from asides inside `TODO-4`'s and `TODO-9`'s prose):
-`../bug_fix_plans/v1_0_5/investigate_count_family_unexplained_miscalibration_cluster.md`.
+`../finished_features/v1_0_5/investigate_count_family_unexplained_miscalibration_cluster.md`.
 The original `InferenceCountPoisson`, `InferenceCountQuasiPoisson`,
 `InferenceCountKKGLMM`, and `InferenceCountKKHurdlePoissonOneLik` findings
 no longer imply one unexplained shared defect: the Poisson and KKGLMM fixes
@@ -1728,7 +1728,7 @@ reconciliation. Release index: `release_v1_0_5.md → TODO-50` (renumbered
 
 **Disabled minimum-eigenvalue helper cleanup** (added 2026-09-24, same
 promotion reason as the item above):
-`../bug_fix_plans/v1_0_5/remove_disabled_min_eigenvalue_helpers.md`. The commented
+`../finished_features/v1_0_5/remove_disabled_min_eigenvalue_helpers.md`. The commented
 `set_min_eigenvalue_if_suspect()` helper, its unused SFINAE trait, and all
 no-op callers were removed while the public `min_eigenvalue_information`
 schema field retains its `NaN` default. The source decision is complete;

@@ -1,7 +1,7 @@
 # An Advanced Optimizer Diagnostics Layer
 
 > **Depends on:** `sexp_removal_rcppeigen_conversion_spec.md` (diagnostics must thread through `edi::ResultMap` as flat fields — see update note). Blocks `public_diagnostics_api_spec.md` Phases 3+ and is a prerequisite for `firth_penalties_report.md` (SolverDiagnostics wraps the optim callers Firth needs). (Global ordering: see `_master.md`.)
-> **Fed by (v1.0.5):** `../../bug_fix_plans/v1_0_5/guard_unguarded_information_inverse.md` — the
+> **Fed by (v1.0.5):** `../../finished_features/v1_0_5/guard_unguarded_information_inverse.md` — the
 > `SolverDiagnostics` component (TODO-3) should absorb its SE-nonestimable reasons and the shared helper's invertible/not
 > status rather than re-derive them.
 > **Fed by (v1.0.5):** `../../bug_fix_plans/v1_0_5/glmm_variance_component_sigma_collapse.md` — its fix must not let a non-stationary `log sigma` boundary stop be reported as `converged = TRUE`; the `SolverDiagnostics` boundary-vs-failure classification should key on the gradient norm at the stop, not on the boundary alone. (`release_v1_0_5.md → TODO-31`.)

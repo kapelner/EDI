@@ -10,7 +10,7 @@
 > with the cap at 0.10 reached at n_eff = 50, the rate check gated, and the
 > analysis run from `main` with both commits recorded.
 
-Status: IMPLEMENTED 2026-11-10 (not yet run in GitHub Actions).
+Status: IMPLEMENTED 2026-11-10; run in GitHub Actions since (campaigns 2026-11-11, 2026-11-12 and 2026-11-15 on the `calibration-results` branch; updated 2026-12-12).
 
 ## The gate
 

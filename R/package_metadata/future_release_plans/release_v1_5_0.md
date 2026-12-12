@@ -145,7 +145,7 @@ threads feeding this release.)
   sibling of the last one — `compute_lik_ratio_bartlett_confidence_interval`/
   `compute_lik_ratio_bartlett_approx_confidence_interval` — does NOT, and
   shows the exact anti-conservative undercoverage (0.834-0.915) the union
-  exists to prevent — `../bug_fix_plans/v1_0_5/investigate_count_glm_family_coverage.md
+  exists to prevent — `../finished_features/v1_0_5/investigate_count_glm_family_coverage.md
   → TODO-5`. The Bartlett variants now use the same
   `design_conservative_ci()` call as the plain `lik_ratio` CI, with a
   focused four-entry-point regression. **Separately decided and documented,
@@ -183,7 +183,7 @@ threads feeding this release.)
   undercoverage (0.47-0.94, varying by method family) across 6+ unrelated
   CI-construction families, isolated to the KK-matching/reservoir-split
   mechanism specifically (plain, non-KK-matched Cox siblings are fine) —
-  `../bug_fix_plans/v1_0_5/survival_kk_cox_coverage_variance.md`. For
+  `../finished_features/v1_0_5/survival_kk_cox_coverage_variance.md`. For
   `KKStratCoxPHOneLik`: medium-high confidence, an independence-violation
   hypothesis in `w_star` inverse-variance pooling
   (`inference_survival_KK_strat_cox.R:176-265`). For `KKLWACoxPHOneLik`:

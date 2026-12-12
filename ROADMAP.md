@@ -41,24 +41,24 @@ for the full index.
   ~20–30× on `compute_confidence_interval_rand()` for mean-difference,
   OLS, and Lin-adjusted analyses: an exact shift identity lets one null
   distribution serve the entire CI search instead of ~20–35 of them.
-- **[Much faster OLS randomization distributions](R/package_metadata/new_feature_plans/v1_0_5/ols_randomization_distr_cpp_wiring.md)** —
+- **[Much faster OLS randomization distributions](R/package_metadata/finished_features/v1_0_5/ols_randomization_distr_cpp_wiring.md)** —
   ~20–50×: OLS randomization tests move from an R-level per-replicate
   loop onto an existing C++ batch kernel; multiplicative with the item
   above. Eight dead kernel exports get wired in or deleted in the same
   pass.
-- **[No more silent garbage standard errors](R/package_metadata/bug_fix_plans/v1_0_5/guard_unguarded_information_inverse.md)** —
+- **[No more silent garbage standard errors](R/package_metadata/finished_features/v1_0_5/guard_unguarded_information_inverse.md)** —
   five `with_var` kernels (NegBin, ZINB, zero-augmented Poisson ×2, Beta)
   currently return a finite but meaningless SE on a near-singular design;
   they gain the invertibility guard their siblings already have and
   return `NA` instead. Bit-for-bit on all healthy fits.
-- **[Randomization CI construction audit](R/package_metadata/new_feature_plans/v1_0_5/randomization_ci_construction_audit.md)** —
+- **[Randomization CI construction audit](R/package_metadata/finished_features/v1_0_5/randomization_ci_construction_audit.md)** —
   fixed: six Cox-family classes' randomization CI shifted responses on
   the log-time scale but seeded, bracketed, and reported on the
   log-hazard-ratio scale, producing a CI whose lower bound equaled the
   point estimate; those classes now refuse the capability with an
   explanation. A second, unrelated question about the null construction
   was investigated and closed with no code change.
-- **[KK21 ordinal weight callback can crash R](R/package_metadata/bug_fix_plans/v1_0_5/kk21_ordinal_weight_callback_unprotected_temporaries.md)** —
+- **[KK21 ordinal weight callback can crash R](R/package_metadata/finished_features/v1_0_5/kk21_ordinal_weight_callback_unprotected_temporaries.md)** —
   with `ordinal_use_speedup = FALSE`, the one C++ kernel that calls back
   into R hands it two unprotected temporaries, so a garbage collection at
   the wrong moment yields NaN weights, an R error, or a segfault. Three-line
@@ -98,7 +98,7 @@ for the full index.
   `NA` on every resampling draw in production (a worker-state gating gap
   and an arithmetic NA-propagation gap, respectively — see also
   [the IVWC pooling fix](R/package_metadata/bug_fix_plans/v1_0_5/glmm_weibull_frailty_ivwc_estimate_only_na_pooling.md)).
-- **[`InferenceContinLin` parametric-bootstrap Type-I error](R/package_metadata/bug_fix_plans/v1_0_5/contin_lin_param_bootstrap_bad_type1_error.md)** —
+- **[`InferenceContinLin` parametric-bootstrap Type-I error](R/package_metadata/finished_features/v1_0_5/contin_lin_param_bootstrap_bad_type1_error.md)** —
   this class's parametric-bootstrap/likelihood-ratio methods over-reject a
   true null in a design-dependent way (nominal on some designs, 8× nominal
   on others); root cause not yet pinned down.
@@ -112,7 +112,7 @@ for the full index.
   isolated to this one class after auditing five superficially similar
   ordinal classes.
 
-- **[Cox risk-set cache staleness guard](R/package_metadata/bug_fix_plans/v1_0_5/cox_risk_set_cache_staleness.md)** —
+- **[Cox risk-set cache staleness guard](R/package_metadata/finished_features/v1_0_5/cox_risk_set_cache_staleness.md)** —
   `InferenceCoxPH` and `InferenceStratifiedCoxPH` cache their prebuilt
   risk sets but invalidate only when the treatment vector changes, while
   the cache also embeds the response and event indicator. No wrong result
@@ -120,7 +120,7 @@ for the full index.
   closes the guard in both classes and sweeps for the same pattern
   elsewhere.
 
-- **[Identity-link risk-difference subsampling inflation](R/package_metadata/bug_fix_plans/v1_0_5/investigate_incid_binomial_identity_subsampling_inflation.md)** —
+- **[Identity-link risk-difference subsampling inflation](R/package_metadata/finished_features/v1_0_5/investigate_incid_binomial_identity_subsampling_inflation.md)** —
   `InferenceIncidBinomialIdentityRiskDiff` rejects about 2.6 times too often
   on its subsampling and m-out-of-n bootstrap p-values, regardless of the
   covariate formula. The leading hypothesis is that fits on small
@@ -135,7 +135,7 @@ for the full index.
   worse fit and a biased treatment effect; in one pinned case the KK ordinal
   CLMM class returned the fixed-effects estimate. Found from test-author
   notes; extent still to be measured.
-- **[Ridit `reference = "treatment"` degeneracy](R/package_metadata/bug_fix_plans/v1_0_5/ridit_treatment_reference_degenerate_estimate.md)** —
+- **[Ridit `reference = "treatment"` degeneracy](R/package_metadata/finished_features/v1_0_5/ridit_treatment_reference_degenerate_estimate.md)** —
   With the treated group as the reference, the ridit estimate is identically
   zero regardless of the data. The plan decides whether to redefine,
   refuse, or document the option.
@@ -143,23 +143,23 @@ for the full index.
   The optional high-precision refinement step treats an upper bound like a
   lower bound and can settle at the wrong end of its bracket. Reach on real
   calls is to be established.
-- **[Interval-censored log-rank/Gehan cache guard](R/package_metadata/bug_fix_plans/v1_0_5/interval_censored_compute_shared_cache_guard.md)** —
+- **[Interval-censored log-rank/Gehan cache guard](R/package_metadata/finished_features/v1_0_5/interval_censored_compute_shared_cache_guard.md)** —
   Under general censoring, asking for the estimate alone and then a full fit
   leaves the standard error unset and crashes the asymptotic interval.
-- **[Small defects from test-author notes](R/package_metadata/bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md)** —
+- **[Small defects from test-author notes](R/package_metadata/finished_features/v1_0_5/test_comment_audit_small_defects.md)** —
   A batch of smaller defects and open questions that tests pinned but did not
   fix: a crash on `delta = NA`, exact-test resampling, a fresh-process crash
   in the zero-one-inflated Beta kernel, a trailing incomplete block in one
   optimal-blocks design path, and silent `NA` results without recorded
   reasons.
 
-- **[`InferenceAllSimpleAverageDiff` bootstrap/jackknife standard-error quality](R/package_metadata/bug_fix_plans/v1_0_5/investigate_average_diff_bayesian_jackknife_se_quality.md)** —
+- **[`InferenceAllSimpleAverageDiff` bootstrap/jackknife standard-error quality](R/package_metadata/finished_features/v1_0_5/investigate_average_diff_bayesian_jackknife_se_quality.md)** —
   The studentized Bayesian-bootstrap and jackknife-Wald intervals are the
   worst-covering methods for this class across all five response types.
   An open investigation; the leading, unconfirmed hypothesis is an
   effective-sample-size asymmetry in the standard error.
 
-- **[KK21stepwise randomization p-values are conservative](R/package_metadata/bug_fix_plans/v1_0_5/investigate_kk21stepwise_incidence_randomization_pval_conservative.md)** —
+- **[KK21stepwise randomization p-values are conservative](R/package_metadata/finished_features/v1_0_5/investigate_kk21stepwise_incidence_randomization_pval_conservative.md)** —
   Under a true null and the KK21stepwise design, randomization p-values for
   incidence responses are too large on average (no rejections in 60 simulated
   nulls), which costs power but not validity. The cause is shared design-replay
@@ -199,18 +199,18 @@ for the full index.
   producing severe CI undercoverage; the fix intentionally changes the
   point estimate for mismatched-follow-up data, unlike most other items
   here.
-- **[KK-matched Cox proportional-hazards CI undercoverage](R/package_metadata/bug_fix_plans/v1_0_5/survival_kk_cox_coverage_variance.md)** —
+- **[KK-matched Cox proportional-hazards CI undercoverage](R/package_metadata/finished_features/v1_0_5/survival_kk_cox_coverage_variance.md)** —
   isolated to the KK-matching/reservoir-split mechanism (plain Cox and
   stratified-Cox are unaffected); one sub-class's inverse-variance pooling
   of matched-pair and reservoir estimates likely ignores their correlation,
   the other's root cause is still unidentified.
-- **[Reused bootstrap worker never resets its cached design matrix](R/package_metadata/bug_fix_plans/v1_0_5/bootstrap_worker_stale_design_matrix.md)** —
+- **[Reused bootstrap worker never resets its cached design matrix](R/package_metadata/finished_features/v1_0_5/bootstrap_worker_stale_design_matrix.md)** —
   the single highest-leverage finding of this whole audit: a resampling
   loader correctly refreshes the current draw's weights but not its design
   matrix, so every draw after the first silently fits the current weights
   against the *first* draw's data. Confirmed across 12+ classes so far;
   investigation and scoping are done, the actual fix is not yet written.
-- **[`InferenceContinOLS` weighted-bootstrap standard error](R/package_metadata/bug_fix_plans/v1_0_5/investigate_contin_ols_weighted_bootstrap_se.md)** —
+- **[`InferenceContinOLS` weighted-bootstrap standard error](R/package_metadata/finished_features/v1_0_5/investigate_contin_ols_weighted_bootstrap_se.md)** —
   likely explained by the stale design-matrix bug above rather than this
   investigation's own unguarded-`solve()` hypothesis; kept open pending
   confirmation.
@@ -224,15 +224,15 @@ for the full index.
   ordinary Wald/likelihood-ratio CI conservativeness for binary-outcome
   models, not a defect, matching an earlier "not a bug" finding for the
   risk-difference family.
-- **[Count-family GLM coverage cluster](R/package_metadata/bug_fix_plans/v1_0_5/investigate_count_glm_family_coverage.md)** —
+- **[Count-family GLM coverage cluster](R/package_metadata/finished_features/v1_0_5/investigate_count_glm_family_coverage.md)** —
   open investigation: three count classes show broad undercoverage across
   both asymptotic and resampling methods at once; none share the stale
   design-matrix mechanism above, and no confirmed cause yet.
-- **[`InferenceContinQuantileRegr`'s 33 coverage findings](R/package_metadata/bug_fix_plans/v1_0_5/investigate_contin_quantile_regr_coverage.md)** —
+- **[`InferenceContinQuantileRegr`'s 33 coverage findings](R/package_metadata/finished_features/v1_0_5/investigate_contin_quantile_regr_coverage.md)** —
   the single largest uninvestigated coverage cluster from this audit wave;
   the obvious harness-truth-mismatch explanation was ruled out, root cause
   still open.
-- **[Count-family classes with unexplained miscalibration](R/package_metadata/bug_fix_plans/v1_0_5/investigate_count_family_unexplained_miscalibration_cluster.md)** —
+- **[Count-family classes with unexplained miscalibration](R/package_metadata/finished_features/v1_0_5/investigate_count_family_unexplained_miscalibration_cluster.md)** —
   four count classes with real, audit-flagged miscalibration, each ruled
   out from every specific mechanism checked so far but never root-caused on
   its own terms.
@@ -242,17 +242,17 @@ for the full index.
 - **Dead code in a shared numerical helper** — a variance-guard helper is
   entirely commented out and never populates the field it's meant to;
   needs a decision to delete it or wire it in, not more investigation.
-- **[`InferenceSurvivalKMDiff` Bayesian-bootstrap `NA` on heavily censored data](R/package_metadata/bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md)** —
+- **[`InferenceSurvivalKMDiff` Bayesian-bootstrap `NA` on heavily censored data](R/package_metadata/finished_features/v1_0_5/test_comment_audit_small_defects.md)** —
   about 30% of random seeds produce `NA` on heavily censored data because
   one non-finite bootstrap replicate poisons the whole p-value, unlike the
   non-parametric bootstrap on the same data.
-- **[Randomization inference under left-/interval-censoring](R/package_metadata/bug_fix_plans/v1_0_5/rand_inference_general_censoring_silent_results.md)** —
+- **[Randomization inference under left-/interval-censoring](R/package_metadata/finished_features/v1_0_5/rand_inference_general_censoring_silent_results.md)** —
   a nonzero-δ randomization null shifts only exact event times, not censoring
   intervals. Instead of erroring, some paths return silent wrong numbers: Cox and log-rank
   p-values when asserts are off (the default in simulations), and a finite
   Weibull randomization CI built from failed p-values. These will error clearly
   until the shift itself is supported.
-- **[Custom-statistic randomization CI](R/package_metadata/bug_fix_plans/v1_0_5/custom_rand_ci_statistic_scale.md)** —
+- **[Custom-statistic randomization CI](R/package_metadata/finished_features/v1_0_5/custom_rand_ci_statistic_scale.md)** —
   with a user statistic that is not on the treatment effect's scale (e.g. a
   t statistic), `InferenceRandCustom`'s randomization CI searches around the
   statistic's own value and returns an interval of rejected values. The

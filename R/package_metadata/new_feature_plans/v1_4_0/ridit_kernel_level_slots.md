@@ -12,7 +12,7 @@
 Date: 2026-08-30
 
 > **Treatment-reference semantics fixed 2026-10-08**
-> (`../../bug_fix_plans/v1_0_5/ridit_treatment_reference_degenerate_estimate.md`):
+> (`../../finished_features/v1_0_5/ridit_treatment_reference_degenerate_estimate.md`):
 > `reference = "treatment"` now estimates `0.5 - mean_control_ridit` and
 > uses the control-arm score variance. This is the same empirical
 > treated-versus-control Mann-Whitney contrast as the control-reference path;

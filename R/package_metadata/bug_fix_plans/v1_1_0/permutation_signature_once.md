@@ -16,7 +16,7 @@
 > `../../new_feature_plans/v1_0_5/randomization_ci_affine_shift_reuse.md`
 > (`release_v1_0_5.md → TODO-2`: fewer null distributions per CI; this plan
 > makes each one cheaper) and with
-> `../../new_feature_plans/v1_0_5/ols_randomization_distr_cpp_wiring.md`
+> `../../finished_features/v1_0_5/ols_randomization_distr_cpp_wiring.md`
 > (`→ TODO-3`). Otherwise independent of every item in both release files.
 
 Written 2026-10-07, user decision. Root cause of the "R6 mean-difference

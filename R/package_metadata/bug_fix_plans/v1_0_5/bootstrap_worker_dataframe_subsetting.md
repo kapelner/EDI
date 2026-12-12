@@ -9,7 +9,7 @@
 > **Shared sub-steps, implement once:** TODO-4 below is the same change as
 > `bayesian_bootstrap_performance.md → TODO-7` (`release_v1_0_5.md →
 > TODO-57`); TODO-5 below is owned by
-> `../../new_feature_plans/v1_0_5/ols_randomization_distr_cpp_wiring.md`
+> `../../finished_features/v1_0_5/ols_randomization_distr_cpp_wiring.md`
 > (`release_v1_0_5.md → TODO-3`). Whichever lands first closes the
 > sub-step in both. Otherwise independent of every item in
 > `release_v1_0_5.md` and `release_v1_1_0.md`.
@@ -251,7 +251,7 @@ documented default change under the standing constraint.
   justified by this optimization request; TODO-58's benchmark and authentic
   EDI 1.0.2 parity gates remain open.
 
-- [x] TODO-5: **Fast-path hook + wire `compute_ols_bootstrap_parallel_cpp` (F5).** *(ticked by the TODO audit 2026-11-17: R/EDI/R/inference_all_abstract_non_param_boot.R:586; R/EDI/R/inference_continuous_ols.R:264; R/package_tests/testthat_bulk/test-resampling-parallel-threshold-contracts.R:115; R/package_metadata/new_feature_plans/v1_0_5/ols_randomization_distr_cpp_wiring.md:226)*
+- [x] TODO-5: **Fast-path hook + wire `compute_ols_bootstrap_parallel_cpp` (F5).** *(ticked by the TODO audit 2026-11-17: R/EDI/R/inference_all_abstract_non_param_boot.R:586; R/EDI/R/inference_continuous_ols.R:264; R/package_tests/testthat_bulk/test-resampling-parallel-threshold-contracts.R:115; R/package_metadata/finished_features/v1_0_5/ols_randomization_distr_cpp_wiring.md:226)*
   Add a `compute_fast_bootstrap_distr()` dispatch in the non-parametric
   bootstrap (mirroring `inference_all_abstract_rand.R:60`) and let
   `InferenceContinOLS` implement it with the batched kernel. The kernel

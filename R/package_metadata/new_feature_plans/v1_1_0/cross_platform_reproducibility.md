@@ -16,7 +16,7 @@ Origin: `marketing_plans/agent_proofing.md` W6 (repo-root `marketing_plans/`, gi
 >   remains part of this v1.1.0 plan.
 > - `release_v1_0_5.md → TODO-93`: per-replicate seeds drawn without replacement.
 > - `release_v1_0_5.md → TODO-95`: thread-count-dependent design draws,
->   `../../bug_fix_plans/v1_0_5/design_draws_depend_on_thread_count.md`.
+>   `../../finished_features/v1_0_5/design_draws_depend_on_thread_count.md`.
 > - `algorithm_choice_audit.md → TODO-38`: algorithm provenance on fitted
 >   objects. TODO-1 below shares its storage slot; design the two together.
 

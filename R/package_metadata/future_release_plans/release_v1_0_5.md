@@ -683,7 +683,7 @@ range, since the plan files' internal numbering did not change.
     (`NOT_CRAN=true`, `test_file` in an env whose parent is the EDI
     namespace). TODO-3 is closed.
 - [x] TODO-4 (CLOSED 2026-10-31 by owner after the G1 /tmp rebuild: the six guard/ZINB tests pass (see the G1 rebuild note above G2); added 2026-08-30; source fixed 2026-10-08): **Guard the unguarded
-  information-matrix inverses** — `../bug_fix_plans/v1_0_5/guard_unguarded_information_inverse.md
+  information-matrix inverses** — `../finished_features/v1_0_5/guard_unguarded_information_inverse.md
   → TODO-1..6`. Correctness, not performance. `fast_negbin_regression.cpp:485`
   inverts the free-parameter information block with a bare `.inverse()`
   and no invertibility check (its own roxygen admits it); the same pattern
@@ -1085,7 +1085,7 @@ range, since the plan files' internal numbering did not change.
     edits (committed 96b34122), so the closure is reproducible from HEAD.]
 - [x] TODO-5 (added 2026-09-04, found empirically; fully reconciled
   2026-10-09): **Randomization CI
-  construction audit** — `../new_feature_plans/v1_0_5/randomization_ci_construction_audit.md →
+  construction audit** — `../finished_features/v1_0_5/randomization_ci_construction_audit.md →
   TODO-1..4`. Two findings. **§A (bug):** the Cox-family classes
   (`InferenceSurvivalCoxPHRegr`, KK LWA Cox ×2, KK strat Cox ×2) run the
   generic randomization-CI driver, which shifts responses on the log-time
@@ -3432,7 +3432,7 @@ range, since the plan files' internal numbering did not change.
   closed as stale on 2026-10-07 and does not explain this finding):
   **`InferenceContinLin` parametric-bootstrap
   / likelihood-ratio methods have inflated Type-I error, design-dependent**
-  — `../bug_fix_plans/v1_0_5/contin_lin_param_bootstrap_bad_type1_error.md → TODO-1..7`. Three
+  — `../finished_features/v1_0_5/contin_lin_param_bootstrap_bad_type1_error.md → TODO-1..7`. Three
   methods flagged simultaneously by the audit
   (`compute_lik_ratio_bootstrap_two_sided_pval` z=19.4,
   `compute_param_bootstrap_pval` z=18.8,
@@ -5166,7 +5166,7 @@ range, since the plan files' internal numbering did not change.
 - [x] TODO-24 (added 2026-09-24, conclusively refuted 2026-10-08):
   **KK-matched Cox proportional-hazards undercoverage was a coverage-truth
   artifact, not a variance defect** —
-  `../bug_fix_plans/v1_0_5/survival_kk_cox_coverage_variance.md → TODO-1..8`. Confirmed
+  `../finished_features/v1_0_5/survival_kk_cox_coverage_variance.md → TODO-1..8`. Confirmed
   distinct from `TODO-5 §A` (that's about `compute_confidence_interval_rand()`,
   already fixed by excluding these classes from the `randomization_ci`
   capability entirely — this new finding is on Wald/asymp/score/gradient/
@@ -5196,7 +5196,7 @@ range, since the plan files' internal numbering did not change.
   - **(audit 2026-11-04)** The G4 survival regeneration of 2026-10-30 found `InferenceSurvivalKKStratCoxPHOneLik` `~.` beta-0 Type-I of 0.16-0.38 (param-bootstrap, LR-bootstrap, Bartlett) and coverage 0.29-0.85 at harness n (estimator attenuation). The owner decided on 2026-10-31 to release it as a known limitation (NEWS Known limitations; fix deferred to `release_v1_1_0.md → TODO-163`). "Conclusively refuted, null coverage 0.93-1.00" above therefore holds for `~1` only. The box stays checked.
 - [x] TODO-25 (added 2026-09-24, resolved 2026-10-09):
   **`InferenceContinOLS` has no weighted-bootstrap estimator or SE bug.**
-  `bug_fix_plans/v1_0_5/investigate_contin_ols_weighted_bootstrap_se.md` records a
+  `finished_features/v1_0_5/investigate_contin_ols_weighted_bootstrap_se.md` records a
   faithful reproduction that resolved the audit finding as an estimand
   mismatch: iid/superpopulation resampling was graded against repeated
   randomization of one fixed finite dataset. No production source change or
@@ -5415,7 +5415,7 @@ range, since the plan files' internal numbering did not change.
   the one historical exception selected for a dedicated investigation.
 
   **Plan written 2026-09-24:**
-  `../bug_fix_plans/v1_0_5/investigate_incid_binomial_identity_subsampling_inflation.md
+  `../finished_features/v1_0_5/investigate_incid_binomial_identity_subsampling_inflation.md
   → TODO-1..6` (investigation-first; fix gated on TODO-3 confirming).
 
   **Investigated further 2026-09-24 — low-medium confidence, not
@@ -5465,7 +5465,7 @@ range, since the plan files' internal numbering did not change.
   compilation. No production change is warranted.
 - [x] TODO-28 (added 2026-09-24; **closed as a stale source finding on
   2026-10-07**): **Reused bootstrap worker `cached_design_matrix` reset
-  audit** — `../bug_fix_plans/v1_0_5/bootstrap_worker_stale_design_matrix.md`.
+  audit** — `../finished_features/v1_0_5/bootstrap_worker_stale_design_matrix.md`.
   The named loader already resets `cached_design_matrix` and
   `cached_hardened_X_cov` in HEAD; blame traces those resets to commit
   `8aa321146` on 2026-06-01, before this TODO was written. A new two-draw
@@ -5538,7 +5538,7 @@ range, since the plan files' internal numbering did not change.
   audit output identified `InferenceAllSimpleAverageDiff`'s
   `bayesian_bootstrap_studentized`/`jackknife_wald` families are
   consistently the worst-covering across all 5 response types this class
-  supports, while other families are fine — `../bug_fix_plans/v1_0_5/investigate_average_diff_bayesian_jackknife_se_quality.md`.
+  supports, while other families are fine — `../finished_features/v1_0_5/investigate_average_diff_bayesian_jackknife_se_quality.md`.
   **Not TODO-28** — this class builds no design matrix in this path,
   confirmed a distinct mechanism. The historical Kish-effective-size
   candidate is resolved below; `jackknife_wald` is independently classified
@@ -5619,7 +5619,7 @@ baseline as expected/benign.
 
 - [x] TODO-30 (added 2026-09-24, fixed 2026-10-07):
   **Cox risk-set cache staleness guard** —
-  `../bug_fix_plans/v1_0_5/cox_risk_set_cache_staleness.md → TODO-1..5`.
+  `../finished_features/v1_0_5/cox_risk_set_cache_staleness.md → TODO-1..5`.
   `InferenceCoxPH` (`cox_*` caches) and `InferenceStratifiedCoxPH`
   (`strat_cox_*` caches) now key on the full `w`/`y`/`dead`/`X` inputs.
   The same-pattern sweep found and fixed four model-matrix caches that
@@ -5637,7 +5637,7 @@ baseline as expected/benign.
   the same pass): promoted from asides inside TODO-4's and
   TODO-29's prose — user flagged that un-homed findings in this file risk
   getting lost; tracked as an open investigation, not a fix plan, in
-  `bug_fix_plans/v1_0_5/investigate_count_family_unexplained_miscalibration_cluster.md`):
+  `finished_features/v1_0_5/investigate_count_family_unexplained_miscalibration_cluster.md`):
   **four count-family classes show real, audit-flagged miscalibration with
   no confirmed root cause** — `InferenceCountPoisson` (16 families
   flagged), `InferenceCountQuasiPoisson` (9 families uniformity + 4
@@ -5767,7 +5767,7 @@ baseline as expected/benign.
   same collision as TODO-50 above): promoted from a one-line dead-code aside
   inside TODO-4's prose, same reason as TODO-50 — user flagged that un-homed
   findings risk getting lost; now tracked in
-  `../bug_fix_plans/v1_0_5/remove_disabled_min_eigenvalue_helpers.md`): **dead code in
+  `../finished_features/v1_0_5/remove_disabled_min_eigenvalue_helpers.md`): **dead code in
   `_helper_functions_core.h`** — `set_min_eigenvalue_if_suspect()`
   was entirely commented out, so the generic
   `min_eigenvalue_information` diagnostic was never populated by that helper.
@@ -6218,7 +6218,7 @@ baseline as expected/benign.
   - Ticked 2026-12-07 (release cut, step 8; owner ruling 2026-12-07: tick; Bayesian-bootstrap gaps filed as v1.0.7-TODO-232): 50-rep regeneration at f4eb9cd2, EDI.so 520e7745. Four KKCLMM classes present (59,234 / 52,425 / 50,625 / 58,728 rows, reps 1-50, one commit; 14,400 by-design refusals and 29 ".staticInstance" errors, v1.0.7-TODO-183). Ten cloglog Bayesian-bootstrap procedures present (7,673 rows) but only 3,516 usable (3,368 timeouts at 120 s; 1,587 of 2,600 estimable contexts have no row); Cauchit 0 of 8,633 usable; `compute_estimate` NA without a warning on up to 238 of 400 rows per label (Cauchit): [v1.0.7-TODO-232](release_v1_0_7.md#todo-232). The owner's upstream clmm report is non-blocking.
 - [x] TODO-32 (added 2026-09-24, source fixed 2026-10-08): **`InferenceOrdinalRidit(
   reference = "treatment")` now uses a non-degenerate symmetric estimand** —
-  `../bug_fix_plans/v1_0_5/ridit_treatment_reference_degenerate_estimate.md →
+  `../finished_features/v1_0_5/ridit_treatment_reference_degenerate_estimate.md →
   TODO-1..6`. Treatment reference now reports
   `0.5 - mean_control_ridit` with the control-score SE. This is algebraically
   the same empirical Mann–Whitney contrast as the control-reference path and
@@ -6474,18 +6474,18 @@ baseline as expected/benign.
   study are dropped (see the decision).
   - **(audit 2026-11-04)** The repeated "TODO-33 remains open/unchecked" sentences in this entry are historical: they predate the 2026-10-22 close by owner decision G6 #23 and are superseded by it.
 - [x] TODO-34 (added 2026-09-24, same audit; fixed 2026-10-07): **Interval-censored `compute_shared_icen()` blanket cache guard**
-  — `../bug_fix_plans/v1_0_5/interval_censored_compute_shared_cache_guard.md →
+  — `../finished_features/v1_0_5/interval_censored_compute_shared_cache_guard.md →
   TODO-1..4`. After `compute_estimate(estimate_only = TRUE)`, a later full
   call on `InferenceSurvivalLogRank`/`GehanWilcox` under general censoring
   never computes `s_beta_hat_T`, and `compute_asymp_confidence_interval()`
   crashes. Fixed for both classes; focused ordering and interval-reference tests pass without compilation. Same family as the stale-cache fixes.
-- [x] TODO-35 (added 2026-09-24, fixed 2026-10-07): **`delta = NA` crash in the incidence g-computation risk ratio** — `../bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md → TODO-1`. Added `any.missing = FALSE` to ordinary and KK g-computation p-values and the same vulnerable Newcombe risk-difference p-value. Focused regression tests pass without compilation.
+- [x] TODO-35 (added 2026-09-24, fixed 2026-10-07): **`delta = NA` crash in the incidence g-computation risk ratio** — `../finished_features/v1_0_5/test_comment_audit_small_defects.md → TODO-1`. Added `any.missing = FALSE` to ordinary and KK g-computation p-values and the same vulnerable Newcombe risk-difference p-value. Focused regression tests pass without compilation.
 
-- [x] TODO-36 (added 2026-09-24, fixed 2026-10-07): **Exact-test classes cannot use the shared weighted estimate** — `../bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md → TODO-2`. Exact-only classes now report a clear unsupported error for bootstrap-weighted estimation; the dead helper calls and six wiring exceptions were removed. Focused exact-class and wiring tests pass without compilation.
+- [x] TODO-36 (added 2026-09-24, fixed 2026-10-07): **Exact-test classes cannot use the shared weighted estimate** — `../finished_features/v1_0_5/test_comment_audit_small_defects.md → TODO-2`. Exact-only classes now report a clear unsupported error for bootstrap-weighted estimation; the dead helper calls and six wiring exceptions were removed. Focused exact-class and wiring tests pass without compilation.
 
-- [x] TODO-37 (added 2026-09-24, fixed 2026-10-07): **`inference_class_accepts_model_formula()` is always FALSE** — `../bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md → TODO-3`. The predicate now inspects the effective R6 initializer, including inherited and lazy component methods. `run_all_inference_build_tasks()` now expands requested formulas for eligible classes; the focused regression test passes without compilation.
+- [x] TODO-37 (added 2026-09-24, fixed 2026-10-07): **`inference_class_accepts_model_formula()` is always FALSE** — `../finished_features/v1_0_5/test_comment_audit_small_defects.md → TODO-3`. The predicate now inspects the effective R6 initializer, including inherited and lazy component methods. `run_all_inference_build_tasks()` now expands requested formulas for eligible classes; the focused regression test passes without compilation.
 
-- [x] TODO-38 (added 2026-09-24, test-comment audit; **reproduced 2026-09-24 under valgrind: heap overflow from an unvalidated `warm_start_params` length**, see plan TODO-4; **ZOIB kernel length checks implemented and verified 2026-09-24**, sibling source sweep completed 2026-10-09; installed-native recheck 2026-10-14): **Fresh-process crash in `fast_zero_one_inflated_beta_cpp()`** — `../bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md → TODO-4`. In a fresh Rscript the kernel returned `neg_loglik = NaN` and `coefficients = NULL` on ordinary data (8/8 seeds) but not inside testthat, suggesting undefined behavior in the C++ kernel. The direct input-validation test passed 9 assertions against the reinstalled EDI package and under Valgrind Memcheck; the CRAN fast-math test passed 2 assertions. Codex did not compile/build/install. The class was previously verified not to pass malformed starts; the broad sibling-kernel validation remains tracked separately.
+- [x] TODO-38 (added 2026-09-24, test-comment audit; **reproduced 2026-09-24 under valgrind: heap overflow from an unvalidated `warm_start_params` length**, see plan TODO-4; **ZOIB kernel length checks implemented and verified 2026-09-24**, sibling source sweep completed 2026-10-09; installed-native recheck 2026-10-14): **Fresh-process crash in `fast_zero_one_inflated_beta_cpp()`** — `../finished_features/v1_0_5/test_comment_audit_small_defects.md → TODO-4`. In a fresh Rscript the kernel returned `neg_loglik = NaN` and `coefficients = NULL` on ordinary data (8/8 seeds) but not inside testthat, suggesting undefined behavior in the C++ kernel. The direct input-validation test passed 9 assertions against the reinstalled EDI package and under Valgrind Memcheck; the CRAN fast-math test passed 2 assertions. Codex did not compile/build/install. The class was previously verified not to pass malformed starts; the broad sibling-kernel validation remains tracked separately.
   **Source implementation status 2026-10-09:** the ZOIB native guard remains
   fixed, and the successor plan `mixed_kernel_warm_start_shape_guards.md`
   records completed audit, native guard, orphaned-R-helper, and focused-test
@@ -6685,28 +6685,28 @@ baseline as expected/benign.
   - **(audit 2026-11-04)** Sanitizer/Valgrind: CI run 41085170825 at e3e165fa (2026-10-30) passed both `R-devel (ASAN/UBSAN)` and `R-devel (valgrind)`; e3e165fa descends from db0d284a, which committed `test-kernel-warm-start-length-contracts.R` (no skips). That likely satisfies the "green at a commit containing the malformed-start tests" gate; confirm in the job log that the file ran. Still left: linked plan TODO-5 (`EDI_UNITY=0` build + equivalence, with TODO-63) and row reconciliation. Box stays open.
   - **Closed 2026-12-09 (owner approved):** local `EDI_UNITY=0 EDI_PORTABLE=1` build and instrumented run at release SHA `f4eb9cd2` (103 per-file `.o`s, 0 `unity_*.o`, manifest `/tmp/edi-san/logs/manifest.txt`, `2026-12-09T10:40:51Z`; `R/EDI/src` unchanged through HEAD since `a65304eb`): ASAN/UBSAN (`EDI.so` SHA-256 `8f40de1098a6220cc2b2ac7db73cfee9d0d4b0ddb0c6ab5bcb47eff230af828c`, linked to `libasan.so.8` + `libubsan.so.1`) passed 17 blocks / 316 expectations (0 failed, 0 errors, 0 skipped; `/tmp/edi-san/results/asan.csv`); Valgrind Memcheck 3.26.0 (`EDI.so` SHA-256 `e6818f685c53f037b19738a39bcb9a067c31daaed758a8bb580f777b4264889a`) passed all four files (`test-kernel-warm-start-length-contracts.R` 243, `test-zoib-kernel-input-length-validation.R` 9, `test-mixed-kernel-warm-start-shape-guards-reference.R` 47, `test-glmm-cpp-equivalence.R` 17; 0 failed/errors/skipped, `ERROR SUMMARY: 0 errors from 0 contexts` in every log under `/tmp/edi-san/logs/valgrind-*.log`). Also backed by full green CI run [46146743269](https://github.com/kapelner/EDI/actions/runs/46146743269) at `4adb1f1d` (2026-11-28, all 21 jobs incl. `R-devel (valgrind)` and `R-devel (ASAN/UBSAN)`) and the completed 50-rep release regeneration + audit baseline (`0c7cb355`, `DECISION-v1.0.5-TODO-205`).
 
-- [x] TODO-39 (added 2026-09-24, fixed 2026-10-07): **Oversized greedy optimal block from multiple leftovers** — `../bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md → TODO-5`. The fallback did see leftover subjects, but could assign several to one block (`n = 8`, `B = 3` yielded sizes `4,2,2`). It now chooses the nearest block below `ceiling(n / B)`, yielding `3,3,2`; focused allocation and randomization-inference tests pass without compilation.
+- [x] TODO-39 (added 2026-09-24, fixed 2026-10-07): **Oversized greedy optimal block from multiple leftovers** — `../finished_features/v1_0_5/test_comment_audit_small_defects.md → TODO-5`. The fallback did see leftover subjects, but could assign several to one block (`n = 8`, `B = 3` yielded sizes `4,2,2`). It now chooses the nearest block below `ceiling(n / B)`, yielding `3,3,2`; focused allocation and randomization-inference tests pass without compilation.
 
-- [x] TODO-40 (added 2026-09-24, fixed 2026-10-07): **Zero-length estimate instead of `NA` on sparse weights** — `../bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md → TODO-6`. The incidence risk-difference weighted refit now retains the treatment column or returns scalar `NA_real_` with a typed nonestimable reason. Sparse and ordinary weighted-refit tests pass without compilation.
+- [x] TODO-40 (added 2026-09-24, fixed 2026-10-07): **Zero-length estimate instead of `NA` on sparse weights** — `../finished_features/v1_0_5/test_comment_audit_small_defects.md → TODO-6`. The incidence risk-difference weighted refit now retains the treatment column or returns scalar `NA_real_` with a typed nonestimable reason. Sparse and ordinary weighted-refit tests pass without compilation.
 
-- [x] TODO-41 (added 2026-09-24, test-comment audit; pinned by a test, not independently reproduced; installed-native recheck 2026-10-14): **Unchecked callback result in the randomization loop** — `../bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md → TODO-7`. `randomization_loop_cpp()` now rejects a length-0 callback result before indexing, and its focused callback-contract regression passed all 32 assertions against the user's reinstalled EDI binary (reported version 1.0.3). Codex did not compile/build/install.
+- [x] TODO-41 (added 2026-09-24, test-comment audit; pinned by a test, not independently reproduced; installed-native recheck 2026-10-14): **Unchecked callback result in the randomization loop** — `../finished_features/v1_0_5/test_comment_audit_small_defects.md → TODO-7`. `randomization_loop_cpp()` now rejects a length-0 callback result before indexing, and its focused callback-contract regression passed all 32 assertions against the user's reinstalled EDI binary (reported version 1.0.3). Codex did not compile/build/install.
 
-- [x] TODO-42 (added 2026-09-24, closed 2026-10-08): **Stale Bayesian-bootstrap worker workaround is no longer needed** — `../bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md → TODO-8`. The Cox regression already exercises randomization, nonparametric bootstrap and Bayesian bootstrap on one object. A matching `InferenceSurvivalKMDiff` regression now compares the reused object's Bayesian distribution and p-value bit-for-bit with a fresh object after both earlier resampling calls. Eighteen focused assertions pass without compilation; no stale worker was reproduced.
+- [x] TODO-42 (added 2026-09-24, closed 2026-10-08): **Stale Bayesian-bootstrap worker workaround is no longer needed** — `../finished_features/v1_0_5/test_comment_audit_small_defects.md → TODO-8`. The Cox regression already exercises randomization, nonparametric bootstrap and Bayesian bootstrap on one object. A matching `InferenceSurvivalKMDiff` regression now compares the reused object's Bayesian distribution and p-value bit-for-bit with a fresh object after both earlier resampling calls. Eighteen focused assertions pass without compilation; no stale worker was reproduced.
 
-- [x] TODO-43 (added 2026-09-24, closed 2026-10-08): **The reported IVWC frailty RNG sensitivity was a mismatched-estimator fallback** — `../bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md → TODO-9`. Direct fits were finite and RNG-invariant on the exact fixture and a 100-seed sweep. Previously, a nonfinite direct Clayton/Weibull result on the constant-weight path fell through to a different marginal-Weibull surrogate, creating the appearance that the same fit had changed. Constant weights now return the direct estimator's result, including `NA`; varying weights retain the surrogate. Forty-nine focused assertions pass without compilation.
+- [x] TODO-43 (added 2026-09-24, closed 2026-10-08): **The reported IVWC frailty RNG sensitivity was a mismatched-estimator fallback** — `../finished_features/v1_0_5/test_comment_audit_small_defects.md → TODO-9`. Direct fits were finite and RNG-invariant on the exact fixture and a 100-seed sweep. Previously, a nonfinite direct Clayton/Weibull result on the constant-weight path fell through to a different marginal-Weibull surrogate, creating the appearance that the same fit had changed. Constant weights now return the direct estimator's result, including `NA`; varying weights retain the surrogate. Forty-nine focused assertions pass without compilation.
 
 - [x] TODO-44 (added 2026-09-24, fixed 2026-10-07): **Silent `NA`
   results with no recorded reason** —
-  `../bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md → TODO-10`.
+  `../finished_features/v1_0_5/test_comment_audit_small_defects.md → TODO-10`.
   Jackknife summaries with fewer than two replicates now record
   `jackknife_too_few_replicate_estimates`; subsampling and m-out-of-n
   selection failures record their existing typed reason under either
   hardening setting. Focused tests cover failure and successful-selector
   paths without compilation.
 
-- [x] TODO-45 (added 2026-09-24, fixed 2026-10-08): **Weighted-refit SEs are populated when requested** — `../bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md → TODO-11`. Plain modified Poisson now caches a weighted HC0 SE, `InferenceIncidKKModifiedPoisson` caches a weighted cluster-sandwich SE, and all four Weibull surrogate callers cache the model or cluster-robust `survreg` SE. `estimate_only = TRUE` still skips variance work, and constant-weight shortcuts honor the flag. Six focused suites pass 105 assertions without compilation; studentized Bayesian-bootstrap smoke checks return finite p-values.
+- [x] TODO-45 (added 2026-09-24, fixed 2026-10-08): **Weighted-refit SEs are populated when requested** — `../finished_features/v1_0_5/test_comment_audit_small_defects.md → TODO-11`. Plain modified Poisson now caches a weighted HC0 SE, `InferenceIncidKKModifiedPoisson` caches a weighted cluster-sandwich SE, and all four Weibull surrogate callers cache the model or cluster-robust `survreg` SE. `estimate_only = TRUE` still skips variance work, and constant-weight shortcuts honor the flag. Six focused suites pass 105 assertions without compilation; studentized Bayesian-bootstrap smoke checks return finite p-values.
 
-- [x] TODO-46 (added 2026-09-24, closed 2026-10-08): **Cosmetic / minor list audited** — `../bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md → TODO-12`. The dead stratification stop was already absent; stale test commentary was removed and the shared categorical-strata guard gained a direct numeric-stratum regression. Nested `$` prefixes are now documented as an intentional conservative contract. The R Weibull fallback's `estimate_only` limitation and the cross-family `with_var` field differences are explicitly documented and pinned, with `fisher_information` retained as the common contract. Across TODO-42 and this batch, 184 focused assertions pass without compilation.
+- [x] TODO-46 (added 2026-09-24, closed 2026-10-08): **Cosmetic / minor list audited** — `../finished_features/v1_0_5/test_comment_audit_small_defects.md → TODO-12`. The dead stratification stop was already absent; stale test commentary was removed and the shared categorical-strata guard gained a direct numeric-stratum regression. Nested `$` prefixes are now documented as an intentional conservative contract. The R Weibull fallback's `estimate_only` limitation and the cross-family `with_var` field differences are explicitly documented and pinned, with `fisher_information` retained as the common contract. Across TODO-42 and this batch, 184 focused assertions pass without compilation.
 
 - [x] TODO-47 (added 2026-09-24, closed 2026-10-09; found via a dedicated cross-class
   investigation fork re-running `audit_comprehensive_results.R`'s
@@ -6745,7 +6745,7 @@ baseline as expected/benign.
   ~0.85-0.93 undercoverage across both asymptotic AND most resampling
   methods simultaneously), `InferenceCountZeroInflatedPoisson`
   (asymptotic-only, no bootstrap-family components) — 50 findings total —
-  `../bug_fix_plans/v1_0_5/investigate_count_glm_family_coverage.md`. **`TODO-28`
+  `../finished_features/v1_0_5/investigate_count_glm_family_coverage.md`. **`TODO-28`
   cleanly ruled out for all 3** — `InferenceCountPoisson`/`InferenceCountNegBin`
   build their design matrix inline from `private$get_X()`, never touching
   `create_design_matrix()`'s cache. Most promising unconfirmed lead: none
@@ -6768,7 +6768,7 @@ baseline as expected/benign.
   are closed.
 - [x] TODO-49 (added 2026-09-24, resolved/refuted 2026-10-09; same source — medium confidence): `InferenceContinQuantileRegr`'s 33 `low_coverage`
   findings, the single largest uninvestigated cluster in this audit
-  wave — `../bug_fix_plans/v1_0_5/investigate_contin_quantile_regr_coverage.md`.
+  wave — `../finished_features/v1_0_5/investigate_contin_quantile_regr_coverage.md`.
   Ruled out the obvious hypothesis (missing `COVERAGE_MC_SPEC` truth
   entry, the pattern that already explained `LogRank`/`GehanWilcox`/`Ridit`) —
   confirmed absent from the registry, but a direct distributional argument
@@ -6791,7 +6791,7 @@ baseline as expected/benign.
 - [x] TODO-53 (added 2026-09-24; replay correction implemented; approximate default accepted 2026-10-20): **Randomization
   p-values are conservative at the null under
   `DesignSeqOneByOneKK21stepwise` (incidence)** —
-  `../bug_fix_plans/v1_0_5/investigate_kk21stepwise_incidence_randomization_pval_conservative.md →
+  `../finished_features/v1_0_5/investigate_kk21stepwise_incidence_randomization_pval_conservative.md →
   TODO-1..4`. 60 simulated nulls: 0 rejections, median p 0.71, mean p 0.66;
   `InferenceAllSimpleAverageDiff` gives identical p-values, so it is shared
   design-replay/randomization machinery, not the g-computation class. Costs
@@ -6864,7 +6864,7 @@ baseline as expected/benign.
 - [x] TODO-54 (added 2026-09-24, fixed 2026-10-08):
   **`InferenceSurvivalKMDiff` Bayesian-bootstrap p-values tolerate occasional
   undefined weighted medians** —
-  `../bug_fix_plans/v1_0_5/test_comment_audit_small_defects.md → TODO-13`. The
+  `../finished_features/v1_0_5/test_comment_audit_small_defects.md → TODO-13`. The
   class-specific wrapper now defaults to dropping non-finite draws and uses
   the existing minimum-finite-draw guard and typed
   `bayesian_bootstrap_too_few_finite_estimates` reason. Callers can still set
@@ -8150,7 +8150,7 @@ baseline as expected/benign.
   29 EXPECTED-DIFFER, 1 EXPECTED-DIFFER but matched; `/tmp/edi-g3w-20261110/compare_v2.log`). Both gates are done.
 - [x] TODO-61 (added 2026-10-07, user decision): **Binary matching hands
   `nonbimatch` squared distances with a `double.xmax` diagonal** —
-  `../bug_fix_plans/v1_0_5/binary_match_nonbimatch_distance_input.md → TODO-1..3`.
+  `../finished_features/v1_0_5/binary_match_nonbimatch_distance_input.md → TODO-1..3`.
 
   `DesignFixedBinaryMatch` is 0.6–0.7x of `nbpMatching`'s own pipeline
   although EDI's distance step is 2x faster than `gendistance()`; the
@@ -8703,7 +8703,7 @@ baseline as expected/benign.
   standing "add found bugs to v1.0.5" instruction; delete if unwanted):
   **Dead randomization fast paths: a kernel that does not exist, two type
   mismatches, and a dispatcher that hides both** —
-  `../bug_fix_plans/v1_0_5/dead_randomization_fast_paths.md → TODO-1..5`.
+  `../finished_features/v1_0_5/dead_randomization_fast_paths.md → TODO-1..5`.
 
   Found by calling each class's `compute_fast_randomization_distr()`
   directly on the dispatcher's own permutation object (installed 1.0.2).
@@ -8805,7 +8805,7 @@ baseline as expected/benign.
     package. The package does not embed a Git SHA, so this is timestamp plus
     user-reported rebuild evidence, not an artifact-SHA attestation. No
     canonical outputs are involved. See
-    `../bug_fix_plans/v1_0_5/dead_randomization_fast_paths.md → TODO-6`.
+    `../finished_features/v1_0_5/dead_randomization_fast_paths.md → TODO-6`.
     **Fixture non-vacuity assertion, 2026-10-20:** the independent HC2
     reference test was strengthened to require different matched/reservoir
     estimates and an IVWC result distinct from both, with exact agreement to
@@ -8825,7 +8825,7 @@ baseline as expected/benign.
 - [x] TODO-65 (added 2026-10-08, user decision): **KK21 ordinal weight
   kernels: unprotected `wrap()` temporaries in an R callback in
   `src/` can be garbage-collected mid-call** —
-  `../bug_fix_plans/v1_0_5/kk21_ordinal_weight_callback_unprotected_temporaries.md → TODO-1..4`.
+  `../finished_features/v1_0_5/kk21_ordinal_weight_callback_unprotected_temporaries.md → TODO-1..4`.
 
   Found 2026-10-08 while measuring the `*_use_speedup` approximation's cost
   (installed 1.0.2): three of five 150-replication ordinal design runs with
@@ -9531,17 +9531,17 @@ baseline as expected/benign.
 
 - [x] TODO-70 (added 2026-10-09, fixed 2026-10-09; user decision; algorithm-sweep
   verification F1 + F1c): **`DesignSeqOneByOneRandomBlockSize` redraws are wrong** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-1`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-1`.
   The generic redraw loop never advances `private$t`, so every redraw uses the last subject's stratum. The block queue env is shared through the shallow clone and never reset, so redraws mutate the original design. Redraws are block-balanced 51–76% of the time (100% required). The existing `random_block_size_redraw_w_cpp` is never called. **Default change:** rand/bootstrap p and CI for this design. **Resolution:** the class now overrides redraw with independent C++ queues derived from realized stratum keys and preserves live `w`, `t`, and queue state.
 
 - [x] TODO-71 (added 2026-10-09, fixed 2026-10-09; user decision; algorithm-sweep
   verification F1b): **`sample(private$block_sizes, 1)` gotcha corrupts real assignments** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-2`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-2`.
   With a single block size, `sample(4L, 1)` draws from `1:4`; the first block was balanced only 70% of the time. Affects actual assignments, not just redraws. The default `c(4,6,8)` is unaffected. **Resolution:** assignment samples an index into `block_sizes`; the package-wide sweep found no second vulnerable length-one call. The focused, shipped-design, and seed suites pass 255 expectations without compilation.
 
 - [x] TODO-72 (added 2026-10-09, user decision; closed after installed native validation 2026-10-14; algorithm-sweep
   verification F8): **Ridit misscores an interior level absent from the reference arm** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-3`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-3`.
   It scores ½(R_{k−1}+R_k) instead of the mass below the level, in both `fast_ridit_analysis.cpp` and `ridit_distr_parallel.cpp`. Breaks the Mann–Whitney equivalence: 0.172 vs 0.225. Default `reference = "control"` path; coordinator re-ran it.
   **Resolution:** both native scoring paths retain the cumulative reference
   mass and score absent interior levels by mass-below. The linked plan records
@@ -9552,7 +9552,7 @@ baseline as expected/benign.
 
 - [x] TODO-73 (added 2026-10-09, user decision; closed after installed validation 2026-10-14; algorithm-sweep
   verification F9): **Newcombe p-value returns 1 for strong effects; small p inflated** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-4`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-4`.
   Failed `uniroot` bracketing returns 1 (90/100 vs 10/100: p = 1, `prop.test` 1.1e-29; coordinator re-ran). The default `uniroot` tolerance inflates small p up to ~160×. A reference test pins p = 1 and must change. Default path.
   **Resolution:** the R-side inversion uses log-alpha search, explicit finite
   endpoint cases, and a stable direct-upper-tail Wilson calculation. The
@@ -9569,7 +9569,7 @@ baseline as expected/benign.
 
 - [x] TODO-74 (added 2026-10-09, user decision; closed after installed validation 2026-10-14; algorithm-sweep
   verification F12, OneLik): **`InferenceContinKKRobustRegrOneLik` randomization null ≠ observed estimator** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-5`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-5`.
   The null uses Huber M. The observed statistic is MM or M depending on call order. The Bayesian bootstrap hard-codes M. **Default change:** randomization p/CI.
   **Source implementation 2026-10-10:** estimate-only Rcpp and MASS fits now
   retain the configured robust M/MM method and omit only standard-error work;
@@ -9586,7 +9586,7 @@ baseline as expected/benign.
 
 - [x] TODO-75 (added 2026-10-09, user decision; closed after installed validation 2026-10-14; algorithm-sweep
   verification F21): **Dependent-censoring bootstrap CI is biased toward non-rejection** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-6`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-6`.
   It swaps to Wald only when the bootstrap CI excludes 0 and Wald does not. The studentized CI goes NA whenever it excludes 0, so it can never reject. Endpoints beyond ±2 are declared unstable. The docs are inaccurate, and two tests assert the biased behavior. **Default change.**
   **Source implementation 2026-10-10:** every finite bootstrap endpoint is
   retained across percentile/basic/BCa paths; the public studentized wrapper
@@ -9604,7 +9604,7 @@ baseline as expected/benign.
 
 - [x] TODO-76 (CLOSED 2026-12-07 by owner decision: deferred; remedy tracked in `release_v1_0_6.md → TODO-238`; added 2026-10-09, user decision; algorithm-sweep
   verification F13): **Ordinal KK random-effects Bayesian bootstrap fits a fixed-effects model** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-7`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-7`.
   BB is centred near 0.39 vs the reported conditional 0.583. KKGLMM is documented only as a "fast approximation"; CLMM is undocumented. CLMM is masked today by TODO-31's σ collapse, so land with or after TODO-31. (Corrected 2026-10-22: there was no σ collapse. The cloglog BB mismatch was `ordinal::clmm`'s cloglog/loglog name swap. It is fixed by TODO-31's plan TODO-2: the unit-weight BB estimate now equals the native one on all four links.)
   **Implementation resolved 2026-10-09:** the nonconstant-weight bootstrap
   path now shares a weighted ordinal random-intercept refit across KKGLMM and
@@ -9619,7 +9619,7 @@ baseline as expected/benign.
   fitter, but affected CLMM rows also contain the native conditional point
   estimate. Do not finalize those rows from historical CSVs or helper-focused
   tests before TODO-31's current-head native validation of the CLMM estimate
-  path. See `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-7`
+  path. See `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-7`
   for the source-path audit.
 
   **Checkout-R source-overlay verification 2026-10-20:** reran the two
@@ -9856,7 +9856,7 @@ baseline as expected/benign.
 
 - [x] TODO-77 (CLOSED 2026-12-07 by owner decision: deferred; remedy tracked in `release_v1_0_6.md → TODO-239`; added 2026-10-09, user decision; algorithm-sweep
   verification F14): **KK clogit+GLMM Bayesian bootstrap fits glmmTMB/Laplace on all rows** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-8`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-8`.
   The point estimate is clogit + 20-node GH; replicates are shifted ~0.35 log-OR. The IVWC sibling shares the distribution. The similarly named proportion-only GLMM test does not cover this joint estimator.
   **Source implementation completed 2026-10-10:** bootstrap draws now use the
   weighted 20-node joint conditional-logit/random-intercept kernel (mean
@@ -10003,7 +10003,7 @@ baseline as expected/benign.
 
 - [x] TODO-78 (added 2026-10-09, user decision; closed after installed validation 2026-10-14; algorithm-sweep
   verification F2): **`.cox_simulate_stratified` hazard mis-scaling** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-9`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-9`.
   The baseline is scaled by the stratum max risk but subjects by the global max. 61% of simulated times are tied at `max_time`; refit β 0.635 vs 1. Stratified-Cox parametric-bootstrap LR p/CI (non-default).
   **Source implementation 2026-10-10:** subject risks now use each stratum's
   maximum linear predictor, matching the corresponding Breslow baseline; a
@@ -10013,7 +10013,7 @@ baseline as expected/benign.
 
 - [x] TODO-79 (added 2026-10-09, user decision; closed after installed validation 2026-10-14; algorithm-sweep
   verification F17): **ZOIB R side applies plogis-normalize to softmax coefficients** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-10`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-10`.
   Affects the marginal estimand and its SE, the reused-worker bootstrap, and the null simulator. `marginal_mean_diff` −0.0876 vs a consistent −0.0816 (non-default estimand); mild default parametric-bootstrap distortion. No test covers it.
   **Source implementation 2026-10-10:** the likelihood's stable
   reference-category softmax is now shared by the marginal-mean functional,
@@ -10027,7 +10027,7 @@ baseline as expected/benign.
 
 - [x] TODO-80 (added 2026-10-09, user decision; closed after installed validation 2026-10-14; algorithm-sweep
   verification F10): **Zhang exact CI bracket never validated** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-11`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-11`.
   Bounds are silently truncated (CI too narrow), and zero-cell tables report finite bounds where the truth is ±∞. The bisection stops at |p − α| < 0.005. The same bisection is in `inference_ext_quantile_rand_ci.R`.
   **Source implementation completed 2026-10-10:** the shared bisection expands
   an invalid finite bracket geometrically, returns signed infinity when the
@@ -10045,7 +10045,7 @@ baseline as expected/benign.
 
 - [x] TODO-81 (added 2026-10-09, user decision; closed after installed validation 2026-10-14; algorithm-sweep
   verification F23): **`DesignFixedOptimal` BRT replays a weaker solver than the observed allocation's** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-12`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-12`.
   Replicates use 1 × 2000 annealing moves (stops hot) vs MILP or 4 × 20000. Replicate objectives are 6–45× worse. **Conservative:** size ≈ 0.02–0.03 at nominal 0.05 at high R². Undocumented.
   **Source implementation completed 2026-10-10:** BRT replays now inherit the
   observed assignment's solver/profile by default; the cheap annealing profile
@@ -10062,7 +10062,7 @@ baseline as expected/benign.
 
 - [x] TODO-82 (added 2026-10-09, user decision; closed after installed validation 2026-10-14; algorithm-sweep
   verification F22): **`InferenceSurvivalKKRankRegrIVWC` always returns NA** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-13`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-13`.
   `aftsrr(se = "ISMB", B = 0)` computes no SE, so every ladder rung is rejected, and the estimate-only path needs a variance it never has. Coordinator re-ran it. The migration golden passes only because both sides are NA. Legacy IVWC.
   **Validation:** the AFT candidate/cache suite (12 assertions), weighted
   passthrough suite (10), and migration golden (36) passed against installed
@@ -10077,7 +10077,7 @@ baseline as expected/benign.
 
 - [x] TODO-83 (added 2026-10-09, user decision; closed after installed validation 2026-10-14; algorithm-sweep
   verification F15): **`InferenceAllKKMeanDiffIVWC` randomization null is the plain mean difference** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-14`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-14`.
   `m_mat` is replaced by zeros, so the kernel sees no pairs. Shipped p 0.19 vs 0.005 with the correct compound null; coordinator re-ran it. A reference test pins the zeros branch. Legacy IVWC.
   **Source implementation completed 2026-10-10:** an omitted permutation
   `m_mat` now expands the design's fixed matched-set ids for each draw rather
@@ -10089,7 +10089,7 @@ baseline as expected/benign.
 
 - [x] TODO-84 (added 2026-10-09, user decision; closed after installed validation 2026-10-14; algorithm-sweep
   verification F7): **`InferenceAllKKWilcoxIVWC` HL variance is 2.09× too small** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-15`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-15`.
   Coverage is 80.7% at nominal 95% (class run). The bootstrap CI aliases the asymptotic one. Legacy IVWC.
   **Source implementation completed 2026-10-10:** matched-pair and reservoir
   HL variances now use their normal-model calibration in both the R fit path
@@ -10118,7 +10118,7 @@ baseline as expected/benign.
 
 - [x] TODO-85 (added 2026-10-09, user decision; closed after installed validation 2026-10-14; algorithm-sweep
   verification F11): **KK hurdle-Poisson IVWC placeholder SEs of 1.0** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-16`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-16`.
   Estimate-only paths make it an equal-weight average. Bayesian-bootstrap CI is miscalibrated; `compute_estimate(estimate_only = TRUE)` caches the wrong estimate; randomization stays valid but loses power. The existing test mocks the variances. Legacy IVWC.
   **Source implementation completed 2026-10-12:** ordinary, weighted
   bootstrap, and randomization estimate-only paths now obtain real matched
@@ -10134,7 +10134,7 @@ baseline as expected/benign.
 
 - [x] TODO-86 (added 2026-10-09, user decision; closed after installed validation 2026-10-14; algorithm-sweep
   verification F12, IVWC): **`InferenceContinKKRobustRegrIVWC` randomization p is always NA** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-17`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-17`.
   On the default `use_rcpp` path, the estimate-only component variance is NA, so the combined estimate is NA. Legacy IVWC.
   **Source implementation completed 2026-10-10:** estimate-only IVWC calls now
   request finite matched-pair and reservoir variances for the combination, while
@@ -10146,7 +10146,7 @@ baseline as expected/benign.
 
 - [x] TODO-87 (added 2026-10-09, user decision; closed after installed native validation 2026-10-14; algorithm-sweep
   verification F20): **GEE exchangeable α̂ is not divided by φ̂** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-18`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-18`.
   Overdispersed Poisson gives 0.95 (clamped) vs a correct 0.33; proportions 0.06 vs 0.76. β and sandwich SEs stay valid, so this is efficiency and geepack parity. `test-kk-gee-parity.R`'s loose tolerance masks it.
   **Source implementation completed 2026-10-10:** native exchangeable-alpha
   estimation now divides the pairwise residual correlation by Pearson
@@ -10159,7 +10159,7 @@ baseline as expected/benign.
 
 - [x] TODO-88 (added 2026-10-09, user decision; algorithm-sweep
   verification F25): **g-computation SE estimand documented** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-19`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-19`.
   The delta method on β targets the sample-conditional effect; the population
   SE is 0–6% larger.  The public risk-difference and risk-ratio documentation
   now states that their sandwich-plus-delta Wald SE conditions on the empirical
@@ -10171,7 +10171,7 @@ baseline as expected/benign.
 
 - [x] TODO-89 (added 2026-10-09, user decision; algorithm-sweep
   verification F26): **Exact-binomial CI (Clopper–Pearson) and p-value are coherent** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-20`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-20`.
   They disagreed when δ0 ≠ 0 (d+ = 0, d− = 5, δ0 = 0.01: inside the CI,
   minlike p = 0.0305).  Exact-binomial inference now uses the central
   equal-tail p-value that inverts its Clopper--Pearson interval, while the
@@ -10180,7 +10180,7 @@ baseline as expected/benign.
 
 - [x] TODO-90 (added 2026-10-09, user decision; algorithm-sweep
   verification F6): **Jonckheere–Terpstra exact p-value can hang uninterruptibly** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-21`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-21`.
   Composition enumeration, exponential in K: about 13 h at K = 11, n = 200, with no interrupt check. Reached only by an explicit exact call; results are correct. Fix with a polynomial DP, or at least a guard plus an interrupt check.
   **Source implementation completed 2026-10-10:** a polynomial preflight
   rejects exact allocation spaces above one million leaves before recursion,
@@ -10198,7 +10198,7 @@ baseline as expected/benign.
 
 - [x] TODO-91 (added 2026-10-09, user decision; algorithm-sweep
   verification F3): **`std::shuffle` / `<random>` draws are stdlib-dependent** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-22`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-22`.
   The same seed gives different draws on Linux and macOS on default design and resampling paths (distributions correct). In-code "cross-platform guarantee" comments are wrong. Use Fisher–Yates on `bounded_rand` and add a fixed-seed golden. **Default change:** seed-pinned draws change once.
   **Source progress 2026-10-09:** native shuffle/distribution sites now use
   portable `RRng`/`bounded_rand` Fisher--Yates, with no stale `<random>`
@@ -10286,7 +10286,7 @@ baseline as expected/benign.
 
 - [x] TODO-92 (added 2026-10-09, user decision; algorithm-sweep
   verification F19): **Firth penalty has the wrong sign** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-23`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-23`.
   `evaluate_penalized_neg_loglik_at` adds +½ log|I| instead of −. No callers; the reference test asserts the wrong sign. Fix before anything uses it.
   **Source implementation completed 2026-10-10:** the opt-in Firth/Jeffreys
   negative objective, its comment, and its independent reference assertion now
@@ -10296,7 +10296,7 @@ baseline as expected/benign.
 
 - [x] TODO-93 (added 2026-10-09, user decision; algorithm-sweep
   verification F4): **Per-replicate seeds drawn with replacement from 31 bits (low priority)** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-24`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-24`.
   About 2.3% collision chance at B = 1e4; impact ≤ 1/B. Draw without replacement or use L'Ecuyer substreams.
   **Source implementation 2026-10-10:** both parametric-bootstrap runners
   and materialized randomization-bootstrap assignment replay now draw their
@@ -10307,7 +10307,7 @@ baseline as expected/benign.
 
 - [x] TODO-94 (added 2026-10-09, user decision; algorithm-sweep
   verification F16): **g-computation Bayesian-bootstrap weighting convention aligned (low priority)** —
-  `../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-25`.
+  `../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-25`.
   Non-KK classes average equally over empirical covariates while KK used
   `weighted.mean`, a roughly 1% difference.  KK bootstrap weights now affect
   the model fit only; all g-computation implementations standardize its
@@ -10322,7 +10322,7 @@ baseline as expected/benign.
 
 - [x] TODO-95 (added 2026-10-11, user decision; found while scoping
   `marketing_plans/agent_proofing.md` W6): **Seed-pinned design draws depend
-  on the OpenMP thread count** — `../bug_fix_plans/v1_0_5/design_draws_depend_on_thread_count.md → TODO-1..4`.
+  on the OpenMP thread count** — `../finished_features/v1_0_5/design_draws_depend_on_thread_count.md → TODO-1..4`.
   `DesignFixedGreedy`, `DesignFixedGreedyDOptimal` and
   `DesignFixedMatchingGreedyPairSwitching` give different allocations at
   `set_num_cores(1/2/4)` for the same seed. `DesignFixedRerandomization`
@@ -10580,7 +10580,7 @@ baseline as expected/benign.
   2026-10-19):
   **Randomization inference under left-/interval-
   censoring returns silent wrong results.** —
-  `../bug_fix_plans/v1_0_5/rand_inference_general_censoring_silent_results.md
+  `../finished_features/v1_0_5/rand_inference_general_censoring_silent_results.md
   → TODO-1..5`.
 
   The shared nonzero-δ guard is now active with assertions disabled;
@@ -10597,7 +10597,7 @@ baseline as expected/benign.
 
 - [x] TODO-99 (added 2026-10-20, user decision; found while checking TODO-53):
   **`compute_rand_two_sided_pval()` must always use the `w` draws, not the Zhang
-  exact test** — `../bug_fix_plans/v1_0_5/investigate_kk21stepwise_incidence_randomization_pval_conservative.md`.
+  exact test** — `../finished_features/v1_0_5/investigate_kk21stepwise_incidence_randomization_pval_conservative.md`.
   The Zhang-dispatch branch (2026-08-23) returned `compute_exact_two_sided_pval_rand("Zhang")`
   for incidence on Bernoulli/matched designs, ignoring the draws; it is far more
   conservative (200 KK21stepwise nulls: reject@0.05 1% vs 3%, median p 0.82 vs
@@ -10848,7 +10848,7 @@ baseline as expected/benign.
 - [x] TODO-100 (added 2026-10-21, user decision; found while writing the
   Technion seminar slide on `InferenceRandCustom`):
   **Custom-statistic randomization CI is searched on the statistic's scale,
-  not δ's** — `../bug_fix_plans/v1_0_5/custom_rand_ci_statistic_scale.md → TODO-1..4`.
+  not δ's** — `../finished_features/v1_0_5/custom_rand_ci_statistic_scale.md → TODO-1..4`.
   With a Welch t statistic the CI comes back (1.35, 1.81) in place of about
   (-0.24, 1.09). Every δ in it is rejected (p = 0.004), and it excludes
   δ = 0 (p = 0.144). The p-values themselves are correct. The search seeds on
@@ -15592,6 +15592,10 @@ HEAD `fe6ccc4b`); nothing here was run except the planner dry runs (base R + dat
      release commit. Before tagging `py-v1.0.5`: build the wheel at the release commit, run
      `python3 .github/scripts/check_wheel_isa.py <wheel>` (no AVX/AVX-512, v1.0.6-TODO-205) and the Python tests, and
      check `python/pyproject.toml` reads 1.0.5 (`sync_version.py --check`).
+   - **Shipped (owner, 2026-12-12):** R tag `v1.0.5` at a9f81bd5 (the commit CI ran on: full run 48729904345, all jobs green except the
+     known gcc16 false positive, v1.0.6-TODO-241). CRAN published EDI 1.0.5 on 2026-12-12. Python tag `py-v1.0.5` at ddef50cd (an empty
+     commit: a9f81bd5 carries `[skip ci]`, which also suppresses tag-push workflows, and a commit message that merely quotes the marker
+     does too); wheel run 48790039072; `edi_kernels` 1.0.5 on PyPI 2026-12-12.
 10. **Unfreeze (O).** Merge `dev-1.0.6` into `main`. Then delete `dev-1.0.6` on the remote (`git push origin --delete dev-1.0.6`): `scripts/pre-push` refuses `R/EDI` / harness pushes to `main` while `origin/dev-<version>` exists (`scripts/check_release_freeze.py`, added 2026-11-25). If CRAN asks for changes during review (before acceptance), fix
     them on `release-1.0.5` (`git switch -c release-1.0.5 v1.0.5`), keep the version 1.0.5, move the `v1.0.5` tag to
     the fixed commit, resubmit, and merge `release-1.0.5` back into `main` (owner, 2026-11-23: the release is 1.0.5;

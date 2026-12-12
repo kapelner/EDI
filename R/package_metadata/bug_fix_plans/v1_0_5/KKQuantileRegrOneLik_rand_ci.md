@@ -3,7 +3,7 @@
 > **Depends on:** none (touches `InferenceExtQuantileRandCI$compute_rand_confidence_interval()`
 > in `inference_ext_quantile_rand_ci.R` and the `KKQuantileRegrOneLik` component in
 > `inference_all_KK_quantile_regr_one_lik_abstract.R`); independent of
-> `../../new_feature_plans/v1_1_0/incidence_randomization_cis.md` and `../../new_feature_plans/v1_0_5/randomization_ci_construction_audit.md` --
+> `../../new_feature_plans/v1_1_0/incidence_randomization_cis.md` and `../../finished_features/v1_0_5/randomization_ci_construction_audit.md` --
 > same *symptom family* (a randomization CI silently reporting a wrong-but-
 > plausible-looking answer instead of erroring) but a different *mechanism*
 > (missing component hooks, not a scale/parameterization mismatch). Slated for

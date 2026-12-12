@@ -8,7 +8,7 @@
 > keeps a second copy of a regime, rate or reference: every user-visible
 > surface reads the registry.
 
-Status: PLANNED 2026-11-10 (owner chose options 1, 2, 3, 4, 7 of the
+Status: IMPLEMENTED (sections 1, 2, 4 and 5 done; section 3, the measured values, is v1.0.7-TODO-16; updated 2026-12-12). Planned 2026-11-10 (owner chose options 1, 2, 3, 4, 7 of the
 2026-11-10 discussion, in that order; 5 and 6 not taken).
 
 ## 1. `run_all_inference()` columns (TODO-194)

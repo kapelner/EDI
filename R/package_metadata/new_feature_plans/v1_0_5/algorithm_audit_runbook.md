@@ -2,7 +2,7 @@
 
 > **Owns:** the recurring-audit procedure for `algorithm_choice_audit.md → TODO-7`
 > (scheduled in `../../future_release_plans/release_v1_1_0.md → TODO-52`).
-> **Status:** drafted 2026-10-22. The workflow has not yet run on GitHub.
+> **Status:** drafted 2026-10-22. The workflow has run on GitHub: drift issues #8 (2026-11-16) and #55 (2026-12-09) and research issue #9 (2026-11-16), all closed (updated 2026-12-12). The first research run planned for 2026-12-04 is not confirmed.
 
 ## What runs, and when
 

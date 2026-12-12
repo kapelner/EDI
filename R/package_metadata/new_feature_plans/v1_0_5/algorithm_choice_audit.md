@@ -687,7 +687,7 @@ class: exported, but never used in public examples.
 | F26 | exact binomial: Clopper–Pearson CI vs minlike p | **CONFIRMED** | CI/test incoherent for δ0 ≠ 0 only |
 
 **Filed 2026-10-09 (owner decision):** all confirmed and partial findings →
-`../../bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md → TODO-1..25` →
+`../../finished_features/v1_0_5/algorithm_sweep_verified_findings.md → TODO-1..25` →
 `../../future_release_plans/release_v1_0_5.md → TODO-70..94` (F18 already in
 v1.0.5 TODO-16; refuted F5 and F24 not filed). Original grouping, kept for reference: Suggested grouping,
 by impact on non-legacy public classes:
@@ -976,7 +976,7 @@ tests, plus an equivalence test where noted, are the gate. **Prototype** = needs
 - [ ] TODO-35 (scheduled in `../../future_release_plans/release_v1_2_0.md → TODO-23`; needs a policy decision first): **Exact randomization distribution when the support is ≤ r**
   (complete randomization, pairs, clusters). This needs a policy decision first (§7 TODO-6).
   Also exact all-pairs enumeration for KK21's λ (§7 TODO-7).
-- [x] TODO-36 (covered by `../../future_release_plans/release_v1_0_5.md → TODO-82` (`aftsrr`, F22) and `→ TODO-88` (g-comp SE, F25); the √w convention was refuted (F24)): Investigate the row AB items: the √w sandwich convention, *(ticked by the TODO audit 2026-11-18: R/package_metadata/bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md:18; R/EDI/R/inference_incidence_gcomp.R:326; R/package_metadata/future_release_plans/release_v1_0_5.md:10241; R/EDI/R/inference_survival_KK_rank_regr_ivwc_abstract.R:178; R/EDI/R/inference_survival_KK_rank_regr_ivwc_abst...)*
+- [x] TODO-36 (covered by `../../future_release_plans/release_v1_0_5.md → TODO-82` (`aftsrr`, F22) and `→ TODO-88` (g-comp SE, F25); the √w convention was refuted (F24)): Investigate the row AB items: the √w sandwich convention, *(ticked by the TODO audit 2026-11-18: R/package_metadata/finished_features/v1_0_5/algorithm_sweep_verified_findings.md:18; R/EDI/R/inference_incidence_gcomp.R:326; R/package_metadata/future_release_plans/release_v1_0_5.md:10241; R/EDI/R/inference_survival_KK_rank_regr_ivwc_abstract.R:178; R/EDI/R/inference_survival_KK_rank_regr_ivwc_abst...)*
   the g-comp SE target, and `aftsrr` with B = 0.
 
 ---
@@ -1166,7 +1166,7 @@ target (AB), and the three `type`s from the bug sweep.
 
 ### TODOs
 
-- [ ] TODO-37 (scheduled with the audit document itself, `../../future_release_plans/release_v1_1_0.md → TODO-17t`): Add an `exposure` column (auto / expose / dial) to the summary
+- [ ] TODO-37 (scheduled in `../../future_release_plans/release_v1_1_0.md → TODO-52`, the release-close re-audit; the earlier pointer to TODO-17t was closed, "survey; no code"): Add an `exposure` column (auto / expose / dial) to the summary
   table and to each options table in `algorithm_choice_audit_catalog.md`,
   starting from the labelling pass above. TODO-7's re-audit keeps it current.
 - [ ] TODO-38 (scheduled in `../../future_release_plans/release_v1_1_0.md → TODO-48` (shares its reproducibility record)): **Algorithm provenance on fitted objects.** Record which

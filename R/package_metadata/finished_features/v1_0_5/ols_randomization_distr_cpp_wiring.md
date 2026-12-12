@@ -5,7 +5,7 @@
 > split; 2026-08-30, user decision). R-side wiring of an existing, exported C++
 > kernel plus a dead-code triage in `src/`; no new algorithm. No Phase 0
 > dependency. Independent of, but multiplicative with,
-> `randomization_ci_affine_shift_reuse.md` (`→ TODO-17o`): that plan cuts
+> `randomization_ci_affine_shift_reuse.md` (now `release_v1_0_5.md → TODO-2`, was `→ TODO-17o`): that plan cuts
 > the number of null distributions per CI from ~25 to 1; this one cuts the
 > cost of each distribution by 20–50×.
 >
@@ -419,6 +419,6 @@ the kernel inputs at the boundary, and return the batch distribution (or
 - Rewriting the kernel's per-replicate algebra (FWL, hoisted Cholesky,
   zero-allocation loop) — `ols_distr_kernel_fwl.md`, v1.2.0.
 - The `t0s_rand` affine-shift reuse across bisection steps —
-  `randomization_ci_affine_shift_reuse.md` (`→ TODO-17o`).
+  `randomization_ci_affine_shift_reuse.md` (now `release_v1_0_5.md → TODO-2`, was `→ TODO-17o`).
 - Any change to the reused-worker path itself; it remains the fallback for
   every class without a batch kernel.

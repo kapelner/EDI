@@ -292,7 +292,7 @@ on triggers, flip rule written down), and `memory_layout_row_major_irls.md`
 (cache threshold for column-major `X` under row-wise IRLS; policy for
 kernel authors).
 
-`../bug_fix_plans/v1_0_5/guard_unguarded_information_inverse.md` (added 2026-08-30; `→ TODO-1..5`;
+`../finished_features/v1_0_5/guard_unguarded_information_inverse.md` (added 2026-08-30; `→ TODO-1..5`;
 see `TODO-17q` below) — hardening: five `with_var` kernels get the same
 `isInvertible()` guard their siblings already have; bit-for-bit on
 invertible fits.
@@ -863,7 +863,7 @@ ticked in their **owning plans**; this list is the release index.
   Multiplicative with the moved TODO-17o.
 - [x] ~~TODO-17q~~ **→ moved 2026-09-23 to `release_v1_0_5.md → TODO-4`** *(pointer ticked 2026-11-19: its target v1.0.5-TODO-4 is ticked; from the TODO audit's pointer check)*
   (same split): **Guard the unguarded information-matrix inverses** —
-  `../bug_fix_plans/v1_0_5/guard_unguarded_information_inverse.md → TODO-1..5`. Correctness, not
+  `../finished_features/v1_0_5/guard_unguarded_information_inverse.md → TODO-1..5`. Correctness, not
   performance: five kernels invert a free-parameter information block with
   a bare `.inverse()` and no invertibility check, unlike their siblings —
   a near-singular fit today yields a finite, wildly wrong SE with no
@@ -1442,7 +1442,7 @@ ticked in their **owning plans**; this list is the release index.
     `compute_fast_randomization_distr()` (`inference_continuous_lin.R`), but it
     delegates to the R reused-worker loop, so Lin's randomization p-value and
     CI still pay the R/R6 per-replicate overhead.
-  - Scope (from `../new_feature_plans/v1_0_5/ols_randomization_distr_cpp_wiring.md`
+  - Scope (from `../finished_features/v1_0_5/ols_randomization_distr_cpp_wiring.md`
     → TODO-6): a `compute_lin_distr_parallel_cpp` that builds
     `[1, w_b, Xc, w_b·Xc]` per replicate. Only the interaction block
     `diag(w_b)·Xc` changes with `w_b`, so the `XᵀX` blocks can update in
