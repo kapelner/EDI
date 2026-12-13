@@ -27,12 +27,12 @@ likelihood-ratio or score test).
 \strong{Legacy class.} Not fully tested in \code{comprehensive_tests.R}.
 }
 \examples{
-\donttest{
-seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'continuous')
-for (i in 1:10) {
+seq_des = DesignSeqOneByOneKK14$new(n = 40, response_type = 'continuous')
+for (i in 1:40) {
   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
 }
-seq_des$add_all_subject_responses(rnorm(10))
+seq_des$add_all_subject_responses(rnorm(40))
+\donttest{
 inf = InferenceContinKKOLSIVWC$new(seq_des)
 inf$compute_estimate()
 }

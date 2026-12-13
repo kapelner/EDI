@@ -8,11 +8,13 @@
 #'
 #' @examples
 #' if (requireNamespace("aftgee", quietly = TRUE)) {
-#' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'survival')
-#' for (i in 1:10) {
-#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+#' set.seed(1)
+#' n = 20
+#' seq_des = DesignSeqOneByOneKK14$new(n = n, response_type = 'survival')
+#' for (i in 1:n) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 #' }
-#' seq_des$add_all_subject_responses(runif(10))
+#' seq_des$add_all_subject_responses(rexp(n))
 #' inf = InferenceSurvivalKKRankRegrIVWC$new(seq_des)
 #' inf$compute_estimate()
 #' }
