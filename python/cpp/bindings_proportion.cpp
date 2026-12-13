@@ -212,5 +212,5 @@ void bind_proportion(py::module_& m) {
     "returns all NA, i.e. when the observed information is non-finite or its\n"
     "free block is singular), observed_information, fisher_information and\n"
     "information (three names for the same observed-information matrix),\n"
-    "information_type ('observed') and hessian (minus that matrix).");
+    "information_type ('observed'), hessian (minus that matrix) and expected_information (the expected Fisher information at the fit).");
 }

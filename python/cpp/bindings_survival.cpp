@@ -318,7 +318,7 @@ void bind_survival(py::module_& m) {
     "the same parameterization as R's survival::survreg(dist=\"weibull\").\n"
     "Exact observations are supplied in y; left-, interval-, and right-censored\n"
     "observations are supplied by their y_L/y_R bounds. sigma is optimized on the\n"
-    "log scale for positivity. Returned 'params' = [beta, log_sigma].\n"
+    "log scale for positivity. Returned 'params' = [beta, log_sigma] (only when estimate_only=False; otherwise b and log_sigma).\n"
     "Parameters sourced from R/EDI/man/ documentation for\n"
     "fast_weibull_regression_general_cpp. Analogous to lifelines'\n"
     "WeibullAFTFitter or statsmodels' PHReg with a Weibull baseline; see\n"

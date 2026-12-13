@@ -88,7 +88,7 @@ void bind_incidence(py::module_& m) {
     "maxit : int, default 100\n"
     "    Maximum number of Fisher-scoring iterations.\n"
     "tol : float, default 1e-8\n"
-    "    Convergence tolerance.");
+    "    Convergence tolerance on the score norm. Returns a dict with beta, alpha (exchangeable correlation), vcov (sandwich), quasi_loglik, score, fisher_information (bread), converged, niter, hit_iteration_cap, gradient_norm.");
 
     m.def("mn_ci", [](double x_t, double n_t, double x_c, double n_c, double p_t_obs, double p_c_obs,
                        double alpha, double pval_epsilon) {
