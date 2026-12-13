@@ -1,15 +1,8 @@
 {
- "cran-watcher-maf299544": {
-  "first_seen": "2026-12-12T23:03:04+00:00",
-  "key": "fail:`r-release-macos-x#_#`: FAIL. (no check details listed for this flavor)",
-  "last_seen": "2026-12-12T23:03:04+00:00",
-  "text": "`r-release-macos-x86_64`: FAIL. (no check details listed for this flavor)",
-  "unit": "r-release-macos-x86_64"
- },
  "cran-watcher-medfe741f": {
   "first_seen": "2026-12-12T23:03:04+00:00",
   "key": "fail:`r-oldrel-macos-x#_#`: FAIL. (no check details listed for this flavor)",
-  "last_seen": "2026-12-12T23:03:04+00:00",
+  "last_seen": "2026-12-13T22:47:46+00:00",
   "text": "`r-oldrel-macos-x86_64`: FAIL. (no check details listed for this flavor)",
   "unit": "r-oldrel-macos-x86_64"
  }
