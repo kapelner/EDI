@@ -282,7 +282,7 @@ void bind_continuous(py::module_& m) {
     "the squared OLS residual r_i leverage-corrected by dividing by 1 - h_ii\n"
     "(h_ii the i-th diagonal of the OLS hat matrix X(X^TX)^-1 X^T), unlike the\n"
     "plain HC0 sandwich which does not correct for leverage. HC2 is unbiased\n"
-    "under homoskedasticity for balanced designs and generally has better\n"
+    "under homoskedasticity for any design and generally has better\n"
     "small-sample properties than HC0/HC1 when leverage is uneven. Ported\n"
     "from R/EDI/man/ documentation for ols_hc2_post_fit_cpp. Reference:\n"
     "MacKinnon, J. G. and White, H. (1985), 'Some Heteroskedasticity-\n"
