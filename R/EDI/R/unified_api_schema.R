@@ -126,7 +126,8 @@ EDI_UNIFIED_CONTROL_SCHEMA = list(
 EDI_UNIFIED_RESULT_CHANGING_CONTROLS = c("min_number_usable_samples", "min_fraction_usable_samples", "na.rm",
 	"reimpute_missing_vals_each_resample", "numerics")
 
-#' edi_numerics() entries (DECISION-v1.1.0-TODO-299k): numerical tuning of how a procedure converges,
+# Refs: DECISION-v1.1.0-TODO-299k
+#' edi_numerics() entries: numerical tuning of how a procedure converges,
 #' never which procedure runs. "auto" = the old method's own default (1.0.x reproducible under D2). The
 #' ci_search_control entries of the randomization CI keep their 1.0.x names; its `seed` is renamed
 #' `ci_search_seed` (it picks the search's starting bracket). Its `fallback` entry is not here: it
@@ -291,16 +292,18 @@ edi_control = function(show_progress = "auto", num_cores = "auto", min_number_us
 	structure(out, class = "edi_control")
 }
 
+# Refs: DECISION-v1.1.0-TODO-299k
 #' Numerical tuning for the unified inference verbs
 #'
-#' Settings that change how a procedure converges, never which procedure runs
-#' (DECISION-v1.1.0-TODO-299k). Every entry defaults to \code{"auto"}, the old method's own
+#' Settings that change how a procedure converges, never which procedure runs.
+#' Every entry defaults to \code{"auto"}, the old method's own
 #' default, so results reproduce 1.0.x. Pass as \code{edi_control(numerics = edi_numerics(...))}.
 #'
 #' @param zero_one_logit_clamp Clamp of exact 0 / 1 responses on the logit scale (randomization).
 #' @param root_tolerance,max_root_iterations Root finding of the parametric-bootstrap LR interval.
 #' @param max_expansions Bracket expansions of a randomization / bootstrap-randomization CI search.
 #' @param ci_search_seed Starting bracket of the randomization CI search (1.0.x \code{ci_search_control$seed}).
+#'   The asymptotic seeds are the class's Wald / asymptotic intervals at level \eqn{1 - \min(2\alpha, 0.99)}{1 - min(2 alpha, 0.99)}.
 #' @param max_radius_se_mult,max_radius_scale_mult,seed_boot_B,pval_cache_enable,pval_cache_resolution,mc_enable,mc_batch_size,mc_min_draws,mc_conf_level,fit_warm_start_enable,fit_reuse_factorizations,timeout_deadline,high_precision_confirm
 #'   The other 1.0.x \code{ci_search_control} entries of \code{compute_rand_confidence_interval()}.
 #' @return An object of class \code{edi_numerics}.
@@ -393,14 +396,15 @@ print.edi_numerics = function(x, ...) {
 
 EDI_UNIFIED_FIT_CONSTRUCTORS = c(ml = "edi_ml")
 
+# Refs: DECISION-v1.1.0-TODO-5i
 #' Model-fit specification for the unified inference verbs
 #'
 #' \code{edi_ml()} is plain maximum likelihood (for the non-likelihood classes, the class's own
 #' estimating equation): the fit every class uses, and the default \code{fit} of
 #' \code{compute_estimate()}, \code{compute_se()}, \code{compute_pval()}, \code{compute_ci()} and
 #' \code{get_summary()}. It is the only fit in this release and changes no result; penalized and
-#' adjusted-score fits (Firth, median bias reduction, ridge / lasso / elastic net) are planned
-#' (DECISION-v1.1.0-TODO-5i).
+#' adjusted-score fits (Firth, median bias reduction, ridge / lasso / elastic net) are planned for EDI v1.1.0
+#' (see the EDI roadmap on GitHub).
 #'
 #' @return An object of class \code{edi_fit}.
 #' @export

@@ -93,6 +93,22 @@ Design-specific differences from the table:
 }
 }
 
+\section{Wald standard errors}{
+
+What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use under
+\code{procedure = edi_wald(se = , df = )}; see \code{\link{edi_wald}} for the vocabulary and the
+se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
+
+\itemize{
+\item \strong{Robust-SE tier:} none (the sandwich types do not apply). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) The SE is rank-based or derived from the test's null distribution, not from a regression fit with residuals.
+\item \strong{The class's own SE} (\code{se = "class_default"}): a rank-based or null-distribution SE.
+\item \strong{Accepted \code{se}:} \code{"class_default"}.
+\item \strong{Refused \code{se}:} \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}, \code{"jackknife"}, \code{"bootstrap"}.
+\item \strong{\code{se = "auto"}:} \code{"class_default"} (the class's own SE), with \code{df = "auto"} giving \code{"class_default"} (the class's own reference distribution), on every design.
+\item \strong{Accepted \code{df}:} \code{"class_default"}, \code{"normal"} or a positive number.
+}
+}
+
 \examples{
 seq_des = DesignSeqOneByOneBernoulli$new(n = 6, response_type = "continuous")
 seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[1, 2 : 10])
@@ -146,6 +162,7 @@ Hodges, J. L., and Lehmann, E. L. (1963). "Estimates of Location
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_coefficients'><code>Inference$get_coefficients()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
@@ -161,6 +178,7 @@ Hodges, J. L., and Lehmann, E. L. (1963). "Estimates of Location
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_vcov'><code>Inference$get_vcov()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>

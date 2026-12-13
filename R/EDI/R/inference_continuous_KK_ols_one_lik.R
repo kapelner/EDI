@@ -211,9 +211,6 @@ ContinKKOLSOneLikLikelihoodSource = list(
 			)
 		},
 		get_supported_testing_types_impl = function() c("wald", "score", "gradient", "lik_ratio"),
-		get_score_test_information_matrix = function(spec, fit){
-			tryCatch(spec$fisher_information(fit), error = function(e) NULL)
-		},
 		compute_score_two_sided_pval_impl = function(delta){
 			private$compute_likelihood_test_two_sided_pval(delta = delta, testing_type = "score")
 		},
@@ -642,7 +639,6 @@ InferenceContinKKOLSOneLik = define_inference_class(
 			"supports_bartlett_likelihood_ratio_exact",
 			"get_bartlett_factor_exact",
 			"simulate_under_lik_null",
-			"get_score_test_information_matrix",
 			"compute_score_two_sided_pval_impl",
 			"compute_gradient_two_sided_pval_impl",
 			"compute_lik_ratio_two_sided_pval_impl",

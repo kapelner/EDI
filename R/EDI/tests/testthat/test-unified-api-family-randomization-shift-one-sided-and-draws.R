@@ -121,17 +121,17 @@ test_that("on_search_failure: fallback names the Wald procedure, na and error as
 	# r = 5 is below the 10 finite draws a randomization p-value needs, so every p-value of the search is
 	# NA and the search cannot bracket the interval. The refit statistic's search is pinned: the score interval (the
 	# default since DECISION-v1.1.0-TODO-300w (c)) has no Wald fallback by design.
-	fb = suppressMessages(ols$compute_ci(procedure = edi_randomization(r = 5, seed = 1L, statistic = "estimate")))
+	fb = suppressMessages(ols$compute_ci(alpha = 0.4, procedure = edi_randomization(r = 5, seed = 1L, statistic = "estimate")))
 	expect_true(all(is.finite(as.numeric(fb))))
 	expect_match(attr(fb, "diagnostics")$ci_search_fallback, "Wald interval")
 	if (family_spec_handoff()) {
 		expect_identical(procedure_used(fb)$family, "wald")
 		expect_identical(attr(procedure_used(fb), "fallback_for")$family, "randomization")
 	}
-	expect_warning(na_ci <- ols$compute_ci(procedure = edi_randomization(r = 5, seed = 1L, statistic = "estimate", on_search_failure = "na")),
+	expect_warning(na_ci <- ols$compute_ci(alpha = 0.4, procedure = edi_randomization(r = 5, seed = 1L, statistic = "estimate", on_search_failure = "na")),
 		class = "edi_procedure_na_warning")
 	expect_true(all(is.na(as.numeric(na_ci))))
-	expect_error(ols$compute_ci(procedure = edi_randomization(r = 5, seed = 1L, statistic = "estimate", on_search_failure = "error")),
+	expect_error(ols$compute_ci(alpha = 0.4, procedure = edi_randomization(r = 5, seed = 1L, statistic = "estimate", on_search_failure = "error")),
 		class = "edi_rand_ci_search_failed")
 })
 
@@ -144,6 +144,32 @@ test_that("statistic = \"score\" reaches the KK CLMM score randomization test (1
 	new = suppressWarnings(inf$compute_pval(procedure = edi_randomization(r = 19, seed = 4L, statistic = "score")))
 	expect_equal(as.numeric(new), old)
 	expect_identical(procedure_used(new)$args$statistic, "score")
+	# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md): the score statistic is no longer KK-CLMM-only;
+	# OLS has its own score hook, so it runs instead of being refused.
 	ols = rand_ols()
-	expect_error(ols$compute_pval(procedure = edi_randomization(r = 19, statistic = "score")), class = "edi_unsupported_procedure")
+	pv = edi_result_strip(ols$compute_pval(procedure = edi_randomization(r = 19, statistic = "score")))
+	expect_true(is.numeric(pv) && length(pv) == 1L && pv >= 0 && pv <= 1)
+})
+
+test_that("a randomization interval needs 2 / (r + 1) < alpha (r >= 40 at alpha = 0.05), for both statistics, refused before any draws", {
+	skip_on_cran()
+	ols = rand_ols()
+	for (st in c("score", "estimate")) {
+		# alpha = 0.05: the smallest two-sided p-value 2 / (r + 1) is not below alpha for r < 40
+		err = tryCatch(ols$compute_ci(procedure = edi_randomization(r = 39, statistic = st)), error = function(e) e)
+		expect_s3_class(err, "edi_invalid_argument")
+		expect_match(conditionMessage(err), "r >= 40", fixed = TRUE)
+		err = tryCatch(ols$compute_ci(alpha = 0.01, procedure = edi_randomization(r = 199, statistic = st)), error = function(e) e)
+		expect_match(conditionMessage(err), "r >= 200", fixed = TRUE)
+		ci = suppressMessages(as.numeric(ols$compute_ci(procedure = edi_randomization(r = 40, seed = 1L, statistic = st))))
+		expect_true(all(is.finite(ci)), info = st)
+	}
+	# the cached validation sees the new alpha: r = 49 is fine at 0.05, refused at 0.01
+	expect_true(all(is.finite(suppressMessages(as.numeric(ols$compute_ci(procedure = edi_randomization(r = 49, seed = 1L)))))))
+	expect_error(ols$compute_ci(alpha = 0.01, procedure = edi_randomization(r = 49, seed = 1L)), class = "edi_invalid_argument")
+	# a p-value with a small r is valid (only coarse) and is not refused
+	expect_true(is.finite(as.numeric(ols$compute_pval(procedure = edi_randomization(r = 19, seed = 1L)))))
+	# a procedure the object does not offer is refused as such, not for its r
+	inc = InferenceIncidLogRegr$new(unified_api_fixture_design("incidence"), verbose = FALSE)
+	expect_error(inc$compute_ci(procedure = edi_randomization(r = 5)), class = "edi_unsupported_procedure")
 })

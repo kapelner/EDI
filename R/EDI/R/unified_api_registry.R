@@ -7,9 +7,10 @@
 
 # ---- class support ----------------------------------------------------------------------------------
 
+# Refs: DECISION-v1.1.0-TODO-299ad (a)
 #' The class-support entry for an inference object: the declared entry for its class
 #' (edi_declare_class_support(), unified_api_class_support.R), else its nearest declared ancestor's with
-#' the live overlay (user and test subclasses; DECISION-v1.1.0-TODO-299ad (a)), else NULL.
+#' the live overlay (user and test subclasses), else NULL.
 #' @keywords internal
 #' @noRd
 edi_unified_class_support = function(inf) {
@@ -23,6 +24,7 @@ edi_unified_class_support = function(inf) {
 	NULL
 }
 
+# Refs: v1.1.0-TODO-299 Phase 3 follow-up
 #' An unregistered subclass of a registered class (a user's or a test's subclass): its ancestor's entry,
 #' with the support the subclass can change through its private gates read live from the object: the
 #' capabilities (inf$capabilities(), the registry plus the live gates) and the testing types and
@@ -30,7 +32,7 @@ edi_unified_class_support = function(inf) {
 #' edi_unified_live_information() read; no public procedure method or getter is probed, Phase 4 item R1).
 #' The conditional-estimand entries of the *_by_estimand lists are dropped so the live values apply; the
 #' other estimands keep the ancestor's.
-#' (v1.1.0-TODO-299 Phase 3 follow-up: a subclass opting in to the exact Bartlett test was refused.)
+#' (A subclass opting in to the exact Bartlett test was refused.)
 #' @keywords internal
 #' @noRd
 edi_unified_subclass_support = function(inf, e) {
@@ -112,8 +114,9 @@ edi_unified_supported_values = function(inf, support, spec, arg, verb, estimand 
 
 # ---- seeds -------------------------------------------------------------------------------------------
 
+# Refs: DECISION-v1.1.0-TODO-299ag (unified_procedure_api.md §5)
 #' seed = "auto": the object's seed (set_seed() / the constructor's seed), else the design's seed, else one
-#' integer drawn from the session RNG once per object and stored (§5; DECISION-v1.1.0-TODO-299ag). With
+#' integer drawn from the session RNG once per object and stored. With
 #' either seed set, resolving it leaves the session RNG untouched.
 #' @keywords internal
 #' @noRd
@@ -249,8 +252,9 @@ edi_unified_refuse = function(inf, family, verb, arg, value, supported, reason) 
 	edi_unified_raise(inf, family, reason, why = why, label = paste0("this ", EDI_UNIFIED_FAMILY_SCHEMA[[family]]$label %||% family, " procedure"))
 }
 
-#' The class's (or its design's) own reason for not offering a capability, as the 1.0.x method gave it
-#' (v1.1.0-TODO-299 Phase 3 follow-up): the registry's per-class reason
+# Refs: v1.1.0-TODO-299 Phase 3 follow-up
+#' The class's (or its design's) own reason for not offering a capability, as the 1.0.x method gave it:
+#' the registry's per-class reason
 #' (EDI_INFERENCE_UNSUPPORTED_PROCEDURE_REASONS, by class lineage); else a sequential design's class
 #' restriction ("design_restriction", the 1.0.x stub's message); else a design without a randomization draw
 #' or replay mechanism (the 1.0.x assert_design_supports_*() reason and message). NULL when there is none.
@@ -458,7 +462,6 @@ edi_validate_call = function(verb, inf, args) {
 	spec = edi_resolve_spec(inf, spec, verb, support, out$estimand,
 		call_info = list(delta = out$delta %||% 0, alternative = out$alternative %||% "two.sided", estimate_type = et))
 	edi_unified_family_hook(family, "post_validate")(inf, spec, verb, support)
-	edi_unified_family_hook(family, "check_verb_args")(inf, spec, verb, out, where)
 	mode = edi_unified_spec_mode(spec)
 	cap = edi_unified_family_capability(family, verb, mode, spec)
 	has_cap = function(cp) edi_unified_has_capability(inf, cp, out$estimand)
@@ -506,6 +509,9 @@ edi_validate_call = function(verb, inf, args) {
 		}
 	}
 	edi_unified_check_estimate_type_rules(inf, spec, verb, et)
+	# The spec's arguments against the verb's (r or B too small for alpha) after every refusal, so a procedure the
+	# object does not offer is refused as such rather than for its draw count.
+	edi_unified_family_hook(family, "check_verb_args")(inf, spec, verb, out, where)
 	out$spec = spec
 	if (identical(verb, "pval")) out = edi_unified_check_delta(inf, support, out)
 	out
@@ -533,7 +539,8 @@ edi_unified_check_value_predicates = function(inf, family, verb, spec, support, 
 	invisible(NULL)
 }
 
-#' delta (DECISION-v1.1.0-TODO-299l): an additive shift of the sharp null on the real line, null 0.
+# Refs: DECISION-v1.1.0-TODO-299l
+#' delta: an additive shift of the sharp null on the real line, null 0.
 #' The registry declares per class and estimand whether a nonzero delta is supported and the old
 #' method's no-effect value (the RR g-computation classes: RR = 1), which delta = 0 maps to; sets
 #' out$old_delta, the value handed to the old method.
@@ -560,7 +567,8 @@ edi_unified_check_delta = function(inf, support, out) {
 	out
 }
 
-#' The registry's estimate-type rules per family (DECISION-v1.1.0-TODO-5a addendum / -5e): the
+# Refs: DECISION-v1.1.0-TODO-5a addendum; DECISION-v1.1.0-TODO-5e
+#' The registry's estimate-type rules per family: the
 #' likelihood tests ignore the type; Wald (and a native asymptotic test) needs a type that supplies
 #' its own SE; the n-out-of-n bootstrap (percentile / basic / symmetric) and randomization read the
 #' type unless it nests resampling; every other family is refused under a non-raw type.
@@ -627,12 +635,13 @@ edi_unified_live_support = function(inf) {
 
 # ---- the public registry accessor (DECISION-v1.1.0-TODO-299ai (b)) ------------------------------------
 
+# Refs: DECISION-v1.1.0-TODO-299ad (a)
 #' inf$get_supported_values(family, arg, verb, ...): the values of one choice argument of a procedure spec that
 #' this object accepts for `verb`, exactly as the validator decides: each schema value is put in the family's
 #' spec (with the other spec arguments given in `...`, else their defaults, and an explicit seed so nothing is
 #' drawn) and kept when edi_validate_call() accepts it. The class support comes from the registry (an
-#' unregistered subclass through its nearest registered ancestor with the live capability overlay,
-#' DECISION-v1.1.0-TODO-299ad (a)) and the object-dependent predicates are evaluated on the object (§4c), as in a
+#' unregistered subclass through its nearest registered ancestor with the live capability overlay)
+#' and the object-dependent predicates are evaluated on the object (§4c), as in a
 #' verb call. Replaces the removed get_supported_*() getters.
 #' @keywords internal
 #' @noRd

@@ -135,6 +135,9 @@ excl_df = if (length(excl)) data.frame(
 ) else data.frame(design_ancestor = character(), excluded_capability = character(), note = character())
 
 # ---- write -----------------------------------------------------------------
+# R/EDI/DESCRIPTION is the single source of the version (owner 2026-11-19), not the
+# installed build, which can lag behind a bump until the next install.
+edi_version = unname(read.dcf(file.path(repo_root, "EDI", "DESCRIPTION"), fields = "Version")[1L, 1L])
 out_dir = file.path(repo_root, "package_tests")
 write.csv(inf_df, file.path(out_dir, "capability_matrix.csv"), row.names = FALSE)
 write.csv(des_df, file.path(out_dir, "design_matrix.csv"), row.names = FALSE)
@@ -142,7 +145,7 @@ write.csv(des_df, file.path(out_dir, "design_matrix.csv"), row.names = FALSE)
 json_obj = list(
 	`_about` = paste0(
 		"EDI capability matrix, generated from the package's class registries by ",
-		"R/package_tests/capability_matrix.R (EDI ", as.character(utils::packageVersion("EDI")), "). ",
+		"R/package_tests/capability_matrix.R (EDI ", edi_version, "). ",
 		"inference_classes[].design_families lists the registry's static design compatibility; ",
 		"design_level_exclusions is the per-instance rule applied on top. ",
 		"inference_classes[].capabilities_refused_by_response_type lists '<response_type>:<capability>' pairs ",
@@ -150,7 +153,7 @@ json_obj = list(
 		"public_methods are the R6 methods each capability exposes. ",
 		"Docs: https://kapelner.github.io/EDI/"
 	),
-	package_version = as.character(utils::packageVersion("EDI")),
+	package_version = edi_version,
 	response_types = sort(unique(unlist(strsplit(inf_df$response_types, "|", fixed = TRUE)))),
 	design_families = sort(unique(des_df$randomization_family)),
 	capability_to_public_methods = lapply(method_map, function(v) sort(unique(as.character(v)))),

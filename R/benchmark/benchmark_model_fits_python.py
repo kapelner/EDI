@@ -1687,15 +1687,15 @@ def build_util_erfc():
     return (lambda: sspecial.erfc(x)), (None if fn is None else (lambda: fn(x)))
 
 
-def build_util_pnorm_fast():
+def build_util_fast_pnorm():
     x = rng.normal(0, 3, N_UTIL)
-    fn = _util_edi("pnorm_fast")
+    fn = _util_edi("fast_pnorm")
     return (lambda: sstats.norm.cdf(x)), (None if fn is None else (lambda: fn(x)))
 
 
-def build_util_dnorm_fast():
+def build_util_fast_dnorm():
     x = rng.normal(0, 3, N_UTIL)
-    fn = _util_edi("dnorm_fast")
+    fn = _util_edi("fast_dnorm")
     return (lambda: sstats.norm.pdf(x)), (None if fn is None else (lambda: fn(x)))
 
 
@@ -1728,8 +1728,8 @@ UTILITY_SPECS = [
     ("utility", "fast_dnbinom_mu", "scipy", "stats.nbinom.logpmf", "fast_math.fast_dnbinom_mu", build_util_dnbinom_mu, False),
     ("utility", "fast_pchisq_upper", "scipy", "stats.chi2.sf", "fast_math.fast_pchisq_upper (vectorized elementwise overload)", build_util_pchisq_upper, False),
     ("utility", "fast_erfc", "scipy", "special.erfc", "fast_math.fast_erfc", build_util_erfc, False),
-    ("utility", "pnorm_fast", "scipy", "stats.norm.cdf", "fast_math.pnorm_fast", build_util_pnorm_fast, False),
-    ("utility", "dnorm_fast", "scipy", "stats.norm.pdf", "fast_math.dnorm_fast", build_util_dnorm_fast, False),
+    ("utility", "fast_pnorm", "scipy", "stats.norm.cdf", "fast_math.fast_pnorm", build_util_fast_pnorm, False),
+    ("utility", "fast_dnorm", "scipy", "stats.norm.pdf", "fast_math.fast_dnorm", build_util_fast_dnorm, False),
     ("utility", "fast_atan", "numpy", "arctan", "fast_math.fast_atan", build_util_atan, False),
     ("utility", "fast_log1pexp", "numpy", "logaddexp(0,.)", "fast_math.fast_log1pexp", build_util_log1pexp, False),
 ]
@@ -2084,7 +2084,7 @@ line in different places.)</p>
 
 <h2 id="utility">Utility / Math Kernel Performance ({u_ok} of {len(util_rows)} functions timed)</h2>
 {LEGEND_HTML}
-<p>EDI's internal <code>fast_*</code> scalar math kernels — every one that exists in <code>R/EDI/src</code> (<code>fast_digamma</code>, <code>fast_trigamma</code>, <code>fast_lgamma</code>, <code>fast_lbeta</code>, <code>fast_qnorm</code>, <code>fast_log_pnorm</code>, <code>fast_log_dnorm</code>, <code>fast_dnbinom_mu</code>, <code>fast_pchisq_upper</code>, <code>fast_erfc</code>, <code>pnorm_fast</code>, <code>dnorm_fast</code>, <code>fast_atan</code>, <code>fast_log1pexp</code>) — vs. their scipy/numpy vectorized equivalents, over a length-{N_UTIL} vector. All 14 are bound in <code>python/cpp/bindings_fast_math.cpp</code> as vectorized elementwise wrappers around the same portable inline scalar functions EDI's model-fitting kernels call internally, so every row times a real EDI call against its canonical vectorized counterpart.</p>
+<p>EDI's internal <code>fast_*</code> scalar math kernels — every one that exists in <code>R/EDI/src</code> (<code>fast_digamma</code>, <code>fast_trigamma</code>, <code>fast_lgamma</code>, <code>fast_lbeta</code>, <code>fast_qnorm</code>, <code>fast_log_pnorm</code>, <code>fast_log_dnorm</code>, <code>fast_dnbinom_mu</code>, <code>fast_pchisq_upper</code>, <code>fast_erfc</code>, <code>fast_pnorm</code>, <code>fast_dnorm</code>, <code>fast_atan</code>, <code>fast_log1pexp</code>) — vs. their scipy/numpy vectorized equivalents, over a length-{N_UTIL} vector. All 14 are bound in <code>python/cpp/bindings_fast_math.cpp</code> as vectorized elementwise wrappers around the same portable inline scalar functions EDI's model-fitting kernels call internally, so every row times a real EDI call against its canonical vectorized counterpart.</p>
 {TABLE_HEAD_HTML}
 {render_table_html(util_rows)}
 </tbody>

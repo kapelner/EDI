@@ -27,8 +27,11 @@ test_that("InferenceContinLin explains an NA estimate and NA Wald results on a s
 
 test_that("InferenceContinLin warns on every call that returns the NA, with the fit's reason", {
 	inf = InferenceContinLin$new(small_trial_design(3L))
-	expect_warning(ci <- inf$compute_ci(procedure = edi_wald()), "linear_model_design_unusable",
+	# the class's own Wald names the fit's reason; the default (HC2 since hc_sandwich_standard_errors_all_classes.md
+	# TODO-10) warns too, with the sandwich's reason
+	expect_warning(ci <- inf$compute_ci(procedure = edi_wald(se = "class_default")), "linear_model_design_unusable",
 		class = "edi_wald_unavailable_warning")
+	expect_warning(inf$compute_ci(), class = "edi_wald_unavailable_warning")
 	expect_true(all(is.na(ci)))
 	# A second call is not silent (the corpus calls estimate, p-value and CI on one object).
 	expect_warning(inf$compute_ci(procedure = edi_wald()), class = "edi_wald_unavailable_warning")
@@ -46,8 +49,11 @@ test_that("InferenceContinOLS explains an NA Wald result when no residual degree
 	des$add_all_subject_responses(ys = c(7.6, 7.9, 8.1, 7.4, 8.4, 7.3))
 	inf = InferenceContinOLS$new(des)
 	expect_true(is.finite(inf$compute_estimate()))
-	expect_warning(pv <- inf$compute_pval(procedure = edi_wald()), "no_residual_degrees_of_freedom",
+	expect_warning(pv <- inf$compute_pval(procedure = edi_wald(se = "class_default")), "no_residual_degrees_of_freedom",
 		class = "edi_wald_unavailable_warning")
+	expect_true(is.na(pv))
+	# the default (HC2 since hc_sandwich_standard_errors_all_classes.md TODO-10): every leverage is 1, NA with a warning
+	expect_warning(pv <- inf$compute_pval(), class = "edi_wald_unavailable_warning")
 	expect_true(is.na(pv))
 })
 

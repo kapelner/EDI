@@ -50,9 +50,10 @@ A list with components \code{b, params} (the fitted coefficients \eqn{\hat\beta}
   coefficient, \code{NA} if \code{j} indexes a fixed coefficient), \code{ssq_b_2} (the
   variance of the second coefficient specifically, regardless of \code{j}; \code{NA} if
   the second column is fixed), \code{score}, \code{observed_information} /
-  \code{fisher_information} / \code{information} (three aliases for the same \eqn{X^\top
-  W X} curvature matrix; \code{information_type} is always \code{"fisher"}),
-  \code{hessian} (the negative of that same matrix), \code{neg_loglik}/\code{neg_ll}
+  \code{information} (two aliases for the observed information, minus the Hessian of the
+  log-likelihood, which the variances invert; \code{information_type} is \code{"observed"}),
+  \code{fisher_information} (the expected information \eqn{X^\top W X}),
+  \code{hessian} (the negative of the observed information), \code{neg_loglik}/\code{neg_ll}
   (two aliases for the negative log-likelihood), \code{loglik} (\code{-neg_ll}, or
   \code{NA} if non-finite), \code{converged}, and \code{num_iter}.
   The list ends with \code{sandwich_parts}, the pieces the robust
@@ -65,7 +66,7 @@ A list with components \code{b, params} (the fitted coefficients \eqn{\hat\beta}
 Fits the same probit model as \code{\link{fast_probit_regression_cpp}} (see that
 page for the full model and optimizer contract; always with \code{estimate_only =
 FALSE}, and \code{maxit}/\code{tol} hardcoded to 100/\eqn{10^{-8}} — no override
-arguments here), and additionally inverts the fitted Fisher information matrix
+arguments here), and additionally inverts the observed information matrix at the fit
 (\code{compute_diagonal_inverse_entry} on the free-coefficient submatrix) to
 report the variance of two coefficients.
 }

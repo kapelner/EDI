@@ -29,8 +29,9 @@ edi_rand_auto_transform = function(response_type) {
 	if (identical(s, "additive")) "none" else unname(EDI_RAND_SHIFT_TRANSFORM[[s]])
 }
 
+# Refs: DECISION-v1.1.0-TODO-299ah
 #' The transform 1.0.x transform_responses = "none" resolves to on this object: the running verb call's shift
-#' (private$rand_call_shift, DECISION-v1.1.0-TODO-299ah), else the response type's.
+#' (private$rand_call_shift), else the response type's.
 #' @keywords internal
 #' @noRd
 edi_rand_call_auto_transform = function(private) {
@@ -408,7 +409,8 @@ EDI_RAND_SCORE_CI_CONNECTED_COMPONENT_CLASSES = c("InferenceCountZeroInflatedPoi
 EDI_RAND_SCORE_CI_REFUSED_CLASSES = c("InferenceCountHurdlePoisson", "InferenceCountHurdleNegBin",
 	"InferenceCountKKHurdlePoissonOneLik")
 
-#' The score randomization CI's paths (v1.1.0-TODO-299 §4c: a named vocabulary, not a literal choice list).
+# Refs: v1.1.0-TODO-299 §4c
+#' The score randomization CI's paths (a named vocabulary, not a literal choice list).
 #' @keywords internal
 #' @noRd
 EDI_RAND_SCORE_CI_METHODS = c("auto", "closed_form", "search")
@@ -446,7 +448,8 @@ rand_score_confidence_interval = function(self, private, alpha = 0.05, r = 501, 
 	if (class(self)[1L] %in% EDI_RAND_SCORE_CI_REFUSED_CLASSES) {
 		edi_raise_unsupported_procedure(self, "randomization_ci", "rand_score_ci_hurdle_not_supported",
 			why = paste0("under the rounded log shift its count-part score interval undercovers and often runs to the ",
-				"search radius (DECISION-v1.1.0-TODO-300v)"),
+				# DECISION-v1.1.0-TODO-300v
+				"search radius"),
 			label = "the score randomization confidence interval (edi_randomization(statistic = \"score\"))",
 			alternative = "Use the default randomization statistic's interval or another procedure.")
 	}
@@ -479,6 +482,13 @@ rand_score_confidence_interval = function(self, private, alpha = 0.05, r = 501, 
 	}
 	W = private$rand_score_draw_matrix(r, permutations, reasons, fixed_delta_only = TRUE, refusal_procedure = "randomization_ci")
 	if (is.null(W)) return(edi_na_ci(alpha))
+	# The randomization p-value's floor (compute_two_sided_randomization_pval_from_t0s(): at least 10 draws, the score
+	# p-value returns NA below it). Without it a tiny r makes every delta accepted (the smallest attainable p-value is
+	# above alpha) and the interval came back (-Inf, Inf) silently, ignoring on_search_failure.
+	if (ncol(W) < 10L) {
+		return(fail("randomization_too_few_finite_estimates", paste0("Only ", ncol(W),
+			" null-distribution draws were requested; at least 10 are needed. Increase r.")))
+	}
 	n = private$n
 	w = as.numeric(private$w)
 	r0 = private$rand_score_residuals()
@@ -528,7 +538,7 @@ rand_score_confidence_interval = function(self, private, alpha = 0.05, r = 501, 
 		l1 = y_shift_scale[w == 1]; l0 = y_shift_scale[w == 0]
 		est = mean(l1) - mean(l0)
 		se0 = sqrt(stats::var(l1) / length(l1) + stats::var(l0) / length(l0))
-		seed_ci = est + c(-1, 1) * stats::qnorm(1 - alpha) * se0
+		seed_ci = est + c(-1, 1) * edi_rand_ci_seed_z(alpha) * se0
 	} else {
 		est = suppressWarnings(tryCatch(as.numeric(self$compute_estimate())[1L], error = function(e) NA_real_))
 		seeds = if (is.function(private$get_randomization_ci_seed_candidates)) {
@@ -539,7 +549,8 @@ rand_score_confidence_interval = function(self, private, alpha = 0.05, r = 501, 
 	scale = stats::sd(y_shift_scale, na.rm = TRUE)
 	if (!is.finite(scale) || scale <= 0) scale = 1
 	if (!is.finite(est)) est = if (all(is.finite(seed_ci))) mean(seed_ci) else 0
-	se_guess = if (all(is.finite(seed_ci))) max(abs(seed_ci - est)) / stats::qnorm(1 - alpha) else NA_real_
+	# the seed interval is at level 1 - edi_rand_ci_seed_alpha(alpha) (owner ruling 2026-12-12), hence its own quantile
+	se_guess = if (all(is.finite(seed_ci))) max(abs(seed_ci - est)) / edi_rand_ci_seed_z(alpha) else NA_real_
 	if (!is.finite(se_guess) || se_guess <= 0) se_guess = scale / sqrt(max(1, n))
 	max_radius = max(ctrl$max_radius_se_mult * se_guess, ctrl$max_radius_scale_mult * scale, 1)
 	tol = pval_epsilon * se_guess
@@ -631,10 +642,11 @@ edi_rand_score_statistic_classes = function() {
 	out
 }
 
+# Refs: v1.1.0-TODO-300
 #' Roxygen section listing the classes that offer the score randomization statistic
 #'
 #' Evaluated by roxygen on \code{InferenceRandCI}; generated from the class registry
-#' (\code{edi_rand_score_statistic_classes()}), never hand-kept (v1.1.0-TODO-300).
+#' (\code{edi_rand_score_statistic_classes()}), never hand-kept.
 #' @return Character vector of roxygen lines (no leading \code{#'}).
 #' @keywords internal
 #' @noRd
@@ -769,9 +781,10 @@ InferenceRand = R6::R6Class("InferenceRand",
 	inherit = InferenceResamplingCore,
 	lock_objects = FALSE,
 	public = list(
+		# Refs: DECISION-v1.0.6-TODO-303
 		#' @description Whether \code{compute_pval(procedure = edi_randomization())} is usable for an
 		#'   incidence response on this instance. Always \code{TRUE}: since
-		#'   DECISION-v1.0.6-TODO-303 (2026-12-03) an incidence response gets the
+		#'   2026-12-03 an incidence response gets the
 		#'   draw-based randomization p-value on every design that can redraw its
 		#'   assignments, at \code{delta = 0} (the sharp null of no effect). A nonzero
 		#'   \code{delta} is still refused, because a 0/1 response cannot be shifted.
@@ -1897,7 +1910,8 @@ InferenceRand = R6::R6Class("InferenceRand",
 			if (replay_design && isTRUE(fixed_delta_only)) {
 				edi_raise_unsupported_procedure(self, refusal_procedure, "rand_score_replay_requires_delta_zero",
 					why = paste0("its replayed draws change with the null delta (the matching reads the null responses), ",
-						"so one set of draws cannot serve every delta (DECISION-v1.0.7-TODO-229)"),
+						# DECISION-v1.0.7-TODO-229
+						"so one set of draws cannot serve every delta"),
 					label = "the score randomization statistic at delta != 0 or its interval on a KK21 replay design",
 					alternative = "Use delta = 0, the default randomization statistic, or condition_on_ws_for_rand_tests = TRUE.")
 			}

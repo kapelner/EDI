@@ -51,7 +51,8 @@ test_that("jackknife RR: a null value <= 0 is unavailable, an unusable original 
 	expect_true(is.finite(edi_result_strip(g$inf$compute_pval(delta = 0, procedure = edi_wald(se = edi_jackknife())))))
 	expect_error(g$inf$compute_pval(delta = -1, procedure = edi_wald(se = edi_jackknife())), "does not support a nonzero delta",
 		class = "edi_unsupported_procedure")
-	expect_error(g$inf$compute_pval(delta = NA_real_, procedure = edi_wald(se = edi_jackknife())), "missing values")
+	expect_error(g$inf$compute_pval(delta = NA_real_, procedure = edi_wald(se = edi_jackknife())), "invalid `delta` = NA",
+		fixed = TRUE, class = "edi_invalid_argument")  # Phase 4 review fix (5): validator refusal
 	for (d in c(0, -1, NA)) {
 		g <- rr_fx()
 		expect_true(is.na(suppressWarnings(EDI:::edi_rr_jackknife_wald_two_sided_pval(g$inf, g$p, delta = d))))

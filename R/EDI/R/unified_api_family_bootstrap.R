@@ -38,10 +38,11 @@ edi_unified_bootstrap_mode = function(spec) {
 	"ordinary"
 }
 
+# Refs: v1.1.0-TODO-299 Phase 4
 #' Whether the implementation behind a resolved call takes `arg` by name (edi_unified_call_old() drops
 #' arguments an implementation does not declare, so a value it cannot take must be refused, not passed).
 #' Read from the class-support table: `method_defaults` lists, per procedure key, every argument of the
-#' class's implementation (v1.1.0-TODO-299 Phase 4: declared, no formals probe).
+#' class's implementation (declared, no formals probe).
 #' @keywords internal
 #' @noRd
 edi_unified_procedure_takes = function(support, key, arg) {
@@ -61,7 +62,8 @@ edi_unified_bootstrap_resample_values = function(ctx, mode) {
 	vocab$resample
 }
 
-#' The `type` values a call supports (DECISION-v1.1.0-TODO-299ac (1)). The bootstrap schemes are
+# Refs: DECISION-v1.1.0-TODO-299ac (1)
+#' The `type` values a call supports. The bootstrap schemes are
 #' design-gated (a sequential design refuses the nonparametric bootstrap), so when the object offers the
 #' scheme's capability on its own design the subset is read live: the object's own assertChoice() lists
 #' (private bootstrap_*_types / bayesian_bootstrap_*_types, which the old methods check against) and the
@@ -166,11 +168,13 @@ edi_register_unified_family("bootstrap",
 			type = EDI_UNIFIED_BOOTSTRAP_TYPE_ARG,
 			B = edi_schema_arg("count", lower = 1),
 			resample = edi_schema_arg("choice", EDI_UNIFIED_RESAMPLE_VALUES,
-				doc = "1.0.x bootstrap_type (and weighting_unit_type for weights = \"bayesian\", DECISION-v1.1.0-TODO-299k)"),
+				# DECISION-v1.1.0-TODO-299k
+				doc = "1.0.x bootstrap_type (and weighting_unit_type for weights = \"bayesian\")"),
 			seed = edi_schema_arg("seed"),
 			weights = edi_schema_arg("choice", c("multinomial", "bayesian"), default = "multinomial"),
 			m = edi_schema_arg("count", lower = 1, default = NULL, null_ok = TRUE, doc = "NULL = n-out-of-n; an integer or \"auto\" = m-out-of-n",
-				list_hint = paste0("The list-valued selector form of 1.0.x was dropped (DECISION-v1.1.0-TODO-299ad (c)); select m first, ",
+				# DECISION-v1.1.0-TODO-299ad (c)
+				list_hint = paste0("The list-valued selector form of 1.0.x was dropped; select m first, ",
 					"m = obj$select_optimal_m_out_of_n_bootstrap(...)$m_optimal, then pass edi_bootstrap(m = m).")),
 			scaling = edi_schema_arg("choice", EDI_BOOTSTRAP_FAMILY_VOCABULARY$scaling, default = "sqrt_n", object_ok = TRUE,
 				doc = "m-out-of-n scaling: \"sqrt_n\", list(rate_exponent = ) or a function of the size"),
@@ -234,7 +238,8 @@ edi_register_unified_family("bootstrap",
 			parent = "edi_estimate_type_procedure_unsupported"
 			if (isTRUE(info$nests_resampling)) {
 				return(edi_estimate_type_condition(inf, c("edi_estimate_type_nested_resampling", parent),
-					sprintf("%s: %s is refused under estimate_type = \"%s\": that estimate is itself a resampling estimate (DECISION-v1.1.0-TODO-5e).",
+					# DECISION-v1.1.0-TODO-5e
+					sprintf("%s: %s is refused under estimate_type = \"%s\": that estimate is itself a resampling estimate.",
 						class(inf)[1L], format(spec), et), et, procedure = format(spec)))
 			}
 			# Phase 4 item R3: the families whose statistic reads the type (vocabulary `families`)
@@ -317,7 +322,8 @@ edi_register_unified_family("subsampling",
 		constructor = "edi_subsampling", label = "subsampling", verbs = c("pval", "ci"),
 		args = list(
 			b = edi_schema_arg("count", lower = 1, verbs = c("pval", "ci"),
-				list_hint = paste0("The list-valued selector form of 1.0.x was dropped (DECISION-v1.1.0-TODO-299ad (c)); select b first, ",
+				# DECISION-v1.1.0-TODO-299ad (c)
+				list_hint = paste0("The list-valued selector form of 1.0.x was dropped; select b first, ",
 					"b = obj$select_optimal_b_subsampling(...)$b_optimal, then pass edi_subsampling(b = b).")),
 			B = edi_schema_arg("count", lower = 1, verbs = c("pval", "ci")),
 			type = edi_schema_arg("choice", union(EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$subsampling$pval, EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$subsampling$ci),

@@ -612,7 +612,7 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		#   \eqn{H_0: \beta_T = \code{delta}} using the active testing type (Wald
 		#   by default; score, gradient, likelihood-ratio and Bartlett-corrected
 		#   types are also supported), the same test that
-		#   \code{$compute_asymp_confidence_interval()} inverts.
+		#   \code{$compute_ci()} inverts.
 		# @param delta The null treatment-effect value. Default \code{0}.
 		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with the call's test (\code{edi_asymp(test = )}) (Wald by default),
 		#   or \code{NA_real_} when it is unavailable.

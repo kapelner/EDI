@@ -2810,6 +2810,19 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// gcomp_log_link_marginal_mean_diff_cpp
+List gcomp_log_link_marginal_mean_diff_cpp(const Eigen::Map<Eigen::MatrixXd>& X_fit, const Eigen::Map<Eigen::VectorXd>& coef_hat, int j_treat);
+RcppExport SEXP _EDI_gcomp_log_link_marginal_mean_diff_cpp(SEXP X_fitSEXP, SEXP coef_hatSEXP, SEXP j_treatSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X_fit(X_fitSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type coef_hat(coef_hatSEXP);
+    Rcpp::traits::input_parameter< int >::type j_treat(j_treatSEXP);
+    rcpp_result_gen = Rcpp::wrap(gcomp_log_link_marginal_mean_diff_cpp(X_fit, coef_hat, j_treat));
+    return rcpp_result_gen;
+END_RCPP
+}
 // get_probit_regression_score_cpp
 Eigen::VectorXd get_probit_regression_score_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, const Eigen::Map<Eigen::VectorXd>& beta);
 RcppExport SEXP _EDI_get_probit_regression_score_cpp(SEXP XSEXP, SEXP ySEXP, SEXP betaSEXP) {
@@ -4332,8 +4345,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // lrt_ci_nr_cpp
-NumericVector lrt_ci_nr_cpp(Function fit_null_fn, Function neg_loglik_fn, Function score_fn, double est, double full_negloglik, double alpha, double step, double lower_seed, double upper_seed, int j, int max_bracket, int max_nr_iter, double tol_p, double tol_bracket);
-RcppExport SEXP _EDI_lrt_ci_nr_cpp(SEXP fit_null_fnSEXP, SEXP neg_loglik_fnSEXP, SEXP score_fnSEXP, SEXP estSEXP, SEXP full_negloglikSEXP, SEXP alphaSEXP, SEXP stepSEXP, SEXP lower_seedSEXP, SEXP upper_seedSEXP, SEXP jSEXP, SEXP max_bracketSEXP, SEXP max_nr_iterSEXP, SEXP tol_pSEXP, SEXP tol_bracketSEXP) {
+NumericVector lrt_ci_nr_cpp(Function fit_null_fn, Function neg_loglik_fn, Function score_fn, double est, double full_negloglik, double alpha, double step, double lower_seed, double upper_seed, int j, double p_cross_tol, int max_bracket, int max_nr_iter, double tol_p, double tol_bracket);
+RcppExport SEXP _EDI_lrt_ci_nr_cpp(SEXP fit_null_fnSEXP, SEXP neg_loglik_fnSEXP, SEXP score_fnSEXP, SEXP estSEXP, SEXP full_negloglikSEXP, SEXP alphaSEXP, SEXP stepSEXP, SEXP lower_seedSEXP, SEXP upper_seedSEXP, SEXP jSEXP, SEXP p_cross_tolSEXP, SEXP max_bracketSEXP, SEXP max_nr_iterSEXP, SEXP tol_pSEXP, SEXP tol_bracketSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -4347,17 +4360,18 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type lower_seed(lower_seedSEXP);
     Rcpp::traits::input_parameter< double >::type upper_seed(upper_seedSEXP);
     Rcpp::traits::input_parameter< int >::type j(jSEXP);
+    Rcpp::traits::input_parameter< double >::type p_cross_tol(p_cross_tolSEXP);
     Rcpp::traits::input_parameter< int >::type max_bracket(max_bracketSEXP);
     Rcpp::traits::input_parameter< int >::type max_nr_iter(max_nr_iterSEXP);
     Rcpp::traits::input_parameter< double >::type tol_p(tol_pSEXP);
     Rcpp::traits::input_parameter< double >::type tol_bracket(tol_bracketSEXP);
-    rcpp_result_gen = Rcpp::wrap(lrt_ci_nr_cpp(fit_null_fn, neg_loglik_fn, score_fn, est, full_negloglik, alpha, step, lower_seed, upper_seed, j, max_bracket, max_nr_iter, tol_p, tol_bracket));
+    rcpp_result_gen = Rcpp::wrap(lrt_ci_nr_cpp(fit_null_fn, neg_loglik_fn, score_fn, est, full_negloglik, alpha, step, lower_seed, upper_seed, j, p_cross_tol, max_bracket, max_nr_iter, tol_p, tol_bracket));
     return rcpp_result_gen;
 END_RCPP
 }
 // pval_invert_ci_cpp
-NumericVector pval_invert_ci_cpp(Function pval_fn, double est, double alpha, double step, double lower_seed, double upper_seed, int max_bracket, int max_bisect, double tol);
-RcppExport SEXP _EDI_pval_invert_ci_cpp(SEXP pval_fnSEXP, SEXP estSEXP, SEXP alphaSEXP, SEXP stepSEXP, SEXP lower_seedSEXP, SEXP upper_seedSEXP, SEXP max_bracketSEXP, SEXP max_bisectSEXP, SEXP tolSEXP) {
+NumericVector pval_invert_ci_cpp(Function pval_fn, double est, double alpha, double step, double lower_seed, double upper_seed, double p_cross_tol, int max_bracket, int max_bisect, double tol);
+RcppExport SEXP _EDI_pval_invert_ci_cpp(SEXP pval_fnSEXP, SEXP estSEXP, SEXP alphaSEXP, SEXP stepSEXP, SEXP lower_seedSEXP, SEXP upper_seedSEXP, SEXP p_cross_tolSEXP, SEXP max_bracketSEXP, SEXP max_bisectSEXP, SEXP tolSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -4367,10 +4381,11 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type step(stepSEXP);
     Rcpp::traits::input_parameter< double >::type lower_seed(lower_seedSEXP);
     Rcpp::traits::input_parameter< double >::type upper_seed(upper_seedSEXP);
+    Rcpp::traits::input_parameter< double >::type p_cross_tol(p_cross_tolSEXP);
     Rcpp::traits::input_parameter< int >::type max_bracket(max_bracketSEXP);
     Rcpp::traits::input_parameter< int >::type max_bisect(max_bisectSEXP);
     Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
-    rcpp_result_gen = Rcpp::wrap(pval_invert_ci_cpp(pval_fn, est, alpha, step, lower_seed, upper_seed, max_bracket, max_bisect, tol));
+    rcpp_result_gen = Rcpp::wrap(pval_invert_ci_cpp(pval_fn, est, alpha, step, lower_seed, upper_seed, p_cross_tol, max_bracket, max_bisect, tol));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -4481,6 +4496,59 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type n2(n2SEXP);
     Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
     rcpp_result_gen = Rcpp::wrap(newcombe_independent_ci_cpp(x1, n1, x2, n2, alpha));
+    return rcpp_result_gen;
+END_RCPP
+}
+// newcombe_paired_ci_cpp
+NumericVector newcombe_paired_ci_cpp(double a, double b, double c, double d, double alpha);
+RcppExport SEXP _EDI_newcombe_paired_ci_cpp(SEXP aSEXP, SEXP bSEXP, SEXP cSEXP, SEXP dSEXP, SEXP alphaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< double >::type a(aSEXP);
+    Rcpp::traits::input_parameter< double >::type b(bSEXP);
+    Rcpp::traits::input_parameter< double >::type c(cSEXP);
+    Rcpp::traits::input_parameter< double >::type d(dSEXP);
+    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
+    rcpp_result_gen = Rcpp::wrap(newcombe_paired_ci_cpp(a, b, c, d, alpha));
+    return rcpp_result_gen;
+END_RCPP
+}
+// kk_newcombe_mover_cpp
+List kk_newcombe_mover_cpp(double a, double b, double c, double d, double xT, double nT, double xC, double nC, double alpha);
+RcppExport SEXP _EDI_kk_newcombe_mover_cpp(SEXP aSEXP, SEXP bSEXP, SEXP cSEXP, SEXP dSEXP, SEXP xTSEXP, SEXP nTSEXP, SEXP xCSEXP, SEXP nCSEXP, SEXP alphaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< double >::type a(aSEXP);
+    Rcpp::traits::input_parameter< double >::type b(bSEXP);
+    Rcpp::traits::input_parameter< double >::type c(cSEXP);
+    Rcpp::traits::input_parameter< double >::type d(dSEXP);
+    Rcpp::traits::input_parameter< double >::type xT(xTSEXP);
+    Rcpp::traits::input_parameter< double >::type nT(nTSEXP);
+    Rcpp::traits::input_parameter< double >::type xC(xCSEXP);
+    Rcpp::traits::input_parameter< double >::type nC(nCSEXP);
+    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk_newcombe_mover_cpp(a, b, c, d, xT, nT, xC, nC, alpha));
+    return rcpp_result_gen;
+END_RCPP
+}
+// kk_newcombe_mover_pval_cpp
+NumericVector kk_newcombe_mover_pval_cpp(double a, double b, double c, double d, double xT, double nT, double xC, double nC, double delta);
+RcppExport SEXP _EDI_kk_newcombe_mover_pval_cpp(SEXP aSEXP, SEXP bSEXP, SEXP cSEXP, SEXP dSEXP, SEXP xTSEXP, SEXP nTSEXP, SEXP xCSEXP, SEXP nCSEXP, SEXP deltaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< double >::type a(aSEXP);
+    Rcpp::traits::input_parameter< double >::type b(bSEXP);
+    Rcpp::traits::input_parameter< double >::type c(cSEXP);
+    Rcpp::traits::input_parameter< double >::type d(dSEXP);
+    Rcpp::traits::input_parameter< double >::type xT(xTSEXP);
+    Rcpp::traits::input_parameter< double >::type nT(nTSEXP);
+    Rcpp::traits::input_parameter< double >::type xC(xCSEXP);
+    Rcpp::traits::input_parameter< double >::type nC(nCSEXP);
+    Rcpp::traits::input_parameter< double >::type delta(deltaSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk_newcombe_mover_pval_cpp(a, b, c, d, xT, nT, xC, nC, delta));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -5950,6 +6018,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_fast_poisson_regression_weighted_cpp", (DL_FUNC) &_EDI_fast_poisson_regression_weighted_cpp, 12},
     {"_EDI_fast_poisson_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_poisson_regression_with_var_cpp, 12},
     {"_EDI_fast_quasipoisson_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_quasipoisson_regression_with_var_cpp, 12},
+    {"_EDI_gcomp_log_link_marginal_mean_diff_cpp", (DL_FUNC) &_EDI_gcomp_log_link_marginal_mean_diff_cpp, 3},
     {"_EDI_get_probit_regression_score_cpp", (DL_FUNC) &_EDI_get_probit_regression_score_cpp, 3},
     {"_EDI_get_probit_regression_hessian_cpp", (DL_FUNC) &_EDI_get_probit_regression_hessian_cpp, 2},
     {"_EDI_get_probit_regression_observed_information_cpp", (DL_FUNC) &_EDI_get_probit_regression_observed_information_cpp, 3},
@@ -6049,8 +6118,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_compute_matching_lin_match_data_cpp", (DL_FUNC) &_EDI_compute_matching_lin_match_data_cpp, 4},
     {"_EDI_compute_matching_lin_wy_stats_cpp", (DL_FUNC) &_EDI_compute_matching_lin_wy_stats_cpp, 3},
     {"_EDI_neg_loglik_nb_cpp", (DL_FUNC) &_EDI_neg_loglik_nb_cpp, 4},
-    {"_EDI_lrt_ci_nr_cpp", (DL_FUNC) &_EDI_lrt_ci_nr_cpp, 14},
-    {"_EDI_pval_invert_ci_cpp", (DL_FUNC) &_EDI_pval_invert_ci_cpp, 9},
+    {"_EDI_lrt_ci_nr_cpp", (DL_FUNC) &_EDI_lrt_ci_nr_cpp, 15},
+    {"_EDI_pval_invert_ci_cpp", (DL_FUNC) &_EDI_pval_invert_ci_cpp, 10},
     {"_EDI_match_diffs_cpp", (DL_FUNC) &_EDI_match_diffs_cpp, 5},
     {"_EDI_mn_constrained_mle_pc_cpp", (DL_FUNC) &_EDI_mn_constrained_mle_pc_cpp, 5},
     {"_EDI_mn_z_statistic_cpp", (DL_FUNC) &_EDI_mn_z_statistic_cpp, 7},
@@ -6058,6 +6127,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_mn_ci_cpp", (DL_FUNC) &_EDI_mn_ci_cpp, 8},
     {"_EDI_wilson_score_interval_cpp", (DL_FUNC) &_EDI_wilson_score_interval_cpp, 3},
     {"_EDI_newcombe_independent_ci_cpp", (DL_FUNC) &_EDI_newcombe_independent_ci_cpp, 5},
+    {"_EDI_newcombe_paired_ci_cpp", (DL_FUNC) &_EDI_newcombe_paired_ci_cpp, 5},
+    {"_EDI_kk_newcombe_mover_cpp", (DL_FUNC) &_EDI_kk_newcombe_mover_cpp, 9},
+    {"_EDI_kk_newcombe_mover_pval_cpp", (DL_FUNC) &_EDI_kk_newcombe_mover_pval_cpp, 9},
     {"_EDI_compute_ols_distr_parallel_cpp", (DL_FUNC) &_EDI_compute_ols_distr_parallel_cpp, 5},
     {"_EDI_compute_ols_bootstrap_parallel_cpp", (DL_FUNC) &_EDI_compute_ols_bootstrap_parallel_cpp, 5},
     {"_EDI_set_omp_num_threads_cpp", (DL_FUNC) &_EDI_set_omp_num_threads_cpp, 1},

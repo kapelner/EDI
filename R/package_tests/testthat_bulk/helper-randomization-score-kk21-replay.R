@@ -58,9 +58,9 @@ expect_score_kk21_replay_pval_rules <- function(build, classes, r = 31L, pval = 
 	}
 }
 
-# The score CI: KK21 replay refuses with a classed rand_score_replay_requires_delta_zero error; KK21stepwise replay
+# The score CI (r >= 40: compute_ci refuses 2 / (r + 1) >= alpha before any draws): KK21 replay refuses with a classed rand_score_replay_requires_delta_zero error; KK21stepwise replay
 # gives an NA interval with the requires_fixed_pairs warning.
-expect_score_kk21_replay_ci_rules <- function(build, classes, r = 31L, ci = score_kk21_replay_verb_ci,
+expect_score_kk21_replay_ci_rules <- function(build, classes, r = 40L, ci = score_kk21_replay_verb_ci,
 		new_inf = score_kk21_replay_new_inf) {
 	des <- build(DesignSeqOneByOneKK21)
 	for (cl in classes) {

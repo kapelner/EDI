@@ -60,8 +60,9 @@ edi_bootstrap_resample_defined = function(des_obj, resample) {
 	any(vapply(EDI_BOOTSTRAP_FAMILY_VOCABULARY$blocking_designs, function(cls) methods::is(des_obj, cls), logical(1)))
 }
 
+# Refs: v1.1.0-TODO-299 (plan §6 / §8)
 #' Record the resampling draws (and the test statistic) a family computation used, for the unified
-#' verbs' results (v1.1.0-TODO-299, plan §6 / §8: resampled_draws() returns exactly the draws the
+#' verbs' results (resampled_draws() returns exactly the draws the
 #' p-value or interval was computed from, so a result never has to recompute them or keep a reference
 #' to its inference object). The verb's dispatch hook installs a capture environment on the object it
 #' runs on (private$unified_draws_capture, owner = that object's private environment); outside a verb

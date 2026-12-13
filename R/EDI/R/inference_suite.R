@@ -954,7 +954,7 @@ EDI_INFERENCE_SUITE_TESTING_TYPE_SENTINELS = c("score", "lik_ratio", "gradient")
 
 #' The asymptotic tests `inf_obj` supports: the values of
 #' `edi_asymp(test = )` its class registry entry allows
-#' (; the registry replaces the removed
+#' (the registry replaces the removed
 #' `get_supported_testing_types()`), as testing types (`"wald"` first, when the
 #' class has the Wald procedure). `NULL` when the class has no registry entry.
 #'
@@ -1400,8 +1400,9 @@ run_all_inference_estimand_use_log10 = function(estimand, values) {
 		length(values) > 0L && all(is.finite(values)) && all(values > 0)
 }
 
-#' The estimand a row targets, from the naming table keyed by (class, estimand) (v1.1.0-TODO-299 Phase 4
-#' item R2, edi_estimand_name()): the class's registry tag for its conditional estimand, else the marginal
+# Refs: v1.1.0-TODO-299 Phase 4 item R2
+#' The estimand a row targets, from the naming table keyed by (class, estimand)
+#' (edi_estimand_name()): the class's registry tag for its conditional estimand, else the marginal
 #' estimand's tag. `estimand` is the call's ("auto": the class's default estimand).
 #' @keywords internal
 #' @noRd

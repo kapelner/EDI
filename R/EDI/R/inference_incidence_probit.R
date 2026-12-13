@@ -62,8 +62,11 @@ IncidenceProbitLikelihoodSource = list(
 						optimization_alg = private$optimization_alg
 					)
 					ssq_b_2 = NA_real_
-					if (!estimate_only && !is.null(res$fisher_information) && is.matrix(res$fisher_information) && nrow(res$fisher_information) >= 2L) {
-						inv_fi = tryCatch(solve(res$fisher_information), error = function(e) NULL)
+					# DECISION-v1.1.0-TODO-311e (addendum 2026-12-12): the weighted refit's SE inverts its weighted
+					# observed information, as the unweighted fit's does (NA with a kernel that predates the field).
+					obs_info = res$observed_information
+					if (!estimate_only && !is.null(obs_info) && is.matrix(obs_info) && nrow(obs_info) >= 2L) {
+						inv_fi = tryCatch(solve(obs_info), error = function(e) NULL)
 						if (!is.null(inv_fi) && is.finite(inv_fi[2L, 2L]) && inv_fi[2L, 2L] > 0) ssq_b_2 = inv_fi[2L, 2L]
 					}
 					list(b = res$b, fisher_information = res$fisher_information, ssq_b_2 = ssq_b_2)
@@ -156,9 +159,6 @@ IncidenceProbitLikelihoodSource = list(
 			TRUE
 		},
 		supports_likelihood_tests = function(){
-			TRUE
-		},
-		supports_fisher_information = function(){
 			TRUE
 		},
 		simulate_under_lik_null = function(spec, delta, null_fit){
@@ -263,10 +263,11 @@ IncidenceProbitLikelihoodSource = list(
 		},
 		# v1.1.0-TODO-294 TODO-4: the fit behind edi_wald(se = <"classical", HC, CR>): its C++ sandwich_parts and the
 		# treatment column, for the C++ sandwich engine (edi_unified_wald_glm_sandwich_fit(), helper_robust_sandwich.R).
-		# "classical" is the class's own model-based SE.
+		# DECISION-v1.1.0-TODO-311f (a): "classical" is summary(glm())'s inverse expected information (the fit's
+		# dispersion-1 bread X'WX), not the class SE (the observed information since DECISION-v1.1.0-TODO-311e).
 		wald_glm_parts = function(){
 			private$shared(estimate_only = FALSE)
-			edi_wald_glm_parts_from_mod(private, private$cached_mod, classical_variance = edi_wald_glm_class_variance(private))
+			edi_wald_glm_parts_from_mod(private, private$cached_mod)
 		},
 		generate_mod = function(estimate_only = FALSE){
 			X_full = private$build_design_matrix()

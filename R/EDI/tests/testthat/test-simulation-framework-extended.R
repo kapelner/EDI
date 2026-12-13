@@ -116,7 +116,7 @@ test_that("SimulationFramework supports randomization and bootstrap inference", 
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
 			inference_procedures = list(
 				bootstrap = edi_bootstrap(B = 20, type = "percentile"),
-				rand = edi_randomization(r = 20)
+				rand = edi_randomization(r = 40)
 			),
 		n = 10L,
 		Nrep_W = 2L, Nrep_Y_w = 1L,

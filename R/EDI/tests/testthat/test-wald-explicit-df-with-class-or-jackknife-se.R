@@ -4,6 +4,8 @@
 # scale, estimate -/+ q * SE with q from t(df) (the normal for Inf / "normal"), in place of the class's own
 # reference distribution; compute_se() does not read df, and df = "class_default" / "auto" keep the class's own
 # reference distribution. The named df rules stay refused with the class's own SE.
+# Since hc_sandwich_standard_errors_all_classes.md TODO-10 the default edi_wald() (and compute_se()) is the ruled robust
+# type on the tier-1 / tier-2 classes, so the class's own SE is named explicitly here: edi_wald(se = "class_default").
 
 wxd_classes = c(InferenceContinOLS = "continuous", InferenceIncidLogRegr = "incidence", InferenceCountPoisson = "count",
 	InferenceSurvivalCoxPHRegr = "survival")
@@ -20,9 +22,9 @@ test_that("class SE with a numeric / normal df: CI and p-value are the plain Wal
 		inf = unified_api_fixture_object(cl, wxd_classes[[cl]])
 		expect_false(is.null(inf), info = cl)
 		est = as.numeric(inf$compute_estimate())
-		se = as.numeric(inf$compute_se())
+		se = as.numeric(inf$compute_se(procedure = edi_wald(se = "class_default")))
 		expect_true(is.finite(est) && is.finite(se) && se > 0, info = cl)
-		own_ci = as.numeric(inf$compute_ci())
+		own_ci = as.numeric(inf$compute_ci(procedure = edi_wald(se = "class_default")))
 		for (df in list(7.5, 30, Inf, "normal")) {
 			sp = edi_wald(se = "class_default", df = df)
 			info = paste(cl, format(df))
@@ -47,7 +49,7 @@ test_that("class SE with a numeric / normal df: CI and p-value are the plain Wal
 		}
 		# df = "class_default" (and "auto") is still the class's own interval, untouched by the explicit-df calls
 		expect_identical(as.numeric(inf$compute_ci(procedure = edi_wald(se = "class_default", df = "class_default"))), own_ci, info = cl)
-		expect_identical(as.numeric(inf$compute_ci()), own_ci, info = cl)
+		expect_identical(as.numeric(inf$compute_ci(procedure = edi_wald(se = "class_default", df = "auto"))), own_ci, info = cl)
 		# Inf and "normal" are the same reference
 		expect_identical(as.numeric(inf$compute_ci(procedure = edi_wald(se = "class_default", df = Inf))),
 			as.numeric(inf$compute_ci(procedure = edi_wald(se = "class_default", df = "normal"))), info = cl)
@@ -57,21 +59,21 @@ test_that("class SE with a numeric / normal df: CI and p-value are the plain Wal
 test_that("the class's own reference distribution is replaced: a t(df) interval differs from the class's, a normal one matches a normal class", {
 	skip_on_cran()
 	ols = unified_api_fixture_object("InferenceContinOLS", "continuous")
-	own = as.numeric(ols$compute_ci())
+	own = as.numeric(ols$compute_ci(procedure = edi_wald(se = "class_default")))
 	# OLS uses t(n - p); the normal reference gives a narrower interval with the same centre and SE
-	nrm = as.numeric(ols$compute_ci(procedure = edi_wald(df = "normal")))
+	nrm = as.numeric(ols$compute_ci(procedure = edi_wald(se = "class_default", df = "normal")))
 	expect_equal(mean(nrm), mean(own), tolerance = 1e-12)
 	expect_lt(diff(nrm), diff(own))
 	# logistic regression's own Wald is already the normal: df = "normal" reproduces it
 	lr = unified_api_fixture_object("InferenceIncidLogRegr", "incidence")
-	expect_equal(as.numeric(lr$compute_ci(procedure = edi_wald(df = "normal"))), as.numeric(lr$compute_ci(procedure = edi_wald())), tolerance = 1e-12)
-	expect_equal(as.numeric(lr$compute_pval(procedure = edi_wald(df = Inf))), as.numeric(lr$compute_pval(procedure = edi_wald())), tolerance = 1e-12)
+	expect_equal(as.numeric(lr$compute_ci(procedure = edi_wald(se = "class_default", df = "normal"))), as.numeric(lr$compute_ci(procedure = edi_wald(se = "class_default"))), tolerance = 1e-12)
+	expect_equal(as.numeric(lr$compute_pval(procedure = edi_wald(se = "class_default", df = Inf))), as.numeric(lr$compute_pval(procedure = edi_wald(se = "class_default"))), tolerance = 1e-12)
 	# memoization keys on df: two df give two results, each reproduced on a repeat call
-	a = as.numeric(ols$compute_ci(procedure = edi_wald(df = 5)))
-	b = as.numeric(ols$compute_ci(procedure = edi_wald(df = 50)))
+	a = as.numeric(ols$compute_ci(procedure = edi_wald(se = "class_default", df = 5)))
+	b = as.numeric(ols$compute_ci(procedure = edi_wald(se = "class_default", df = 50)))
 	expect_false(isTRUE(all.equal(a, b)))
-	expect_identical(as.numeric(ols$compute_ci(procedure = edi_wald(df = 5))), a)
-	expect_identical(as.numeric(ols$compute_ci(procedure = edi_wald(df = 50))), b)
+	expect_identical(as.numeric(ols$compute_ci(procedure = edi_wald(se = "class_default", df = 5))), a)
+	expect_identical(as.numeric(ols$compute_ci(procedure = edi_wald(se = "class_default", df = 50))), b)
 })
 
 test_that("jackknife SE with a numeric / normal df: centred at the jackknife-Wald's estimate, half-width q * jackknife SE", {
@@ -110,11 +112,11 @@ test_that("risk-ratio classes: an explicit df gives the log-scale Wald, exponent
 		expect_false(is.null(inf), info = cl)
 		if (is.null(inf)) next
 		est = as.numeric(inf$compute_estimate())
-		se = as.numeric(inf$compute_se())
+		se = as.numeric(inf$compute_se(procedure = edi_wald(se = "class_default")))
 		expect_true(is.finite(est) && est > 0 && is.finite(se) && se > 0, info = cl)
 		se_log = se / est
-		own_ci = as.numeric(inf$compute_ci())
-		own_p = as.numeric(inf$compute_pval())
+		own_ci = as.numeric(inf$compute_ci(procedure = edi_wald(se = "class_default")))
+		own_p = as.numeric(inf$compute_pval(procedure = edi_wald(se = "class_default")))
 		for (df in list(20, 7.5, Inf, "normal")) {
 			sp = edi_wald(se = "class_default", df = df)
 			info = paste(cl, format(df))
@@ -142,11 +144,11 @@ test_that("risk-ratio classes: an explicit df gives the log-scale Wald, exponent
 			expect_equal(as.numeric(inf$compute_pval(delta = 0, procedure = sp)), wxd_p(z, df), tolerance = 1e-10, info = info)
 		}
 		# the class's own Wald is already the normal-reference log-scale interval: df = "normal" reproduces it
-		expect_equal(as.numeric(inf$compute_ci(procedure = edi_wald(df = "normal"))), own_ci, tolerance = 1e-10, info = cl)
-		expect_equal(as.numeric(inf$compute_pval(procedure = edi_wald(df = "normal"))), own_p, tolerance = 1e-10, info = cl)
+		expect_equal(as.numeric(inf$compute_ci(procedure = edi_wald(se = "class_default", df = "normal"))), own_ci, tolerance = 1e-10, info = cl)
+		expect_equal(as.numeric(inf$compute_pval(procedure = edi_wald(se = "class_default", df = "normal"))), own_p, tolerance = 1e-10, info = cl)
 		# a t(df) interval is wider than the normal one, still above 0
-		expect_gt(diff(log(as.numeric(inf$compute_ci(procedure = edi_wald(df = 5))))), diff(log(own_ci)))
-		expect_identical(as.numeric(inf$compute_ci()), own_ci, info = cl)
+		expect_gt(diff(log(as.numeric(inf$compute_ci(procedure = edi_wald(se = "class_default", df = 5))))), diff(log(own_ci)))
+		expect_identical(as.numeric(inf$compute_ci(procedure = edi_wald(se = "class_default", df = "auto"))), own_ci, info = cl)
 	}
 })
 
@@ -190,7 +192,7 @@ test_that("classes accepted with the plain Wald (DECISION-v1.1.0-TODO-294j): an 
 		expect_false(is.null(inf), info = cl)
 		if (is.null(inf)) next
 		est = as.numeric(inf$compute_estimate())
-		se = as.numeric(inf$compute_se())
+		se = as.numeric(inf$compute_se(procedure = edi_wald(se = "class_default")))
 		expect_true(is.finite(est) && is.finite(se) && se > 0, info = cl)
 		for (df in list(20, "normal")) {
 			sp = edi_wald(se = "class_default", df = df)
@@ -214,15 +216,15 @@ test_that("refusals: the named df rules with the class's own SE, a nonpositive d
 		expect_identical(err$reason, "wald_se_df_pair_not_supported", info = df)
 	}
 	# a class without a sandwich: the named rules are not offered at all, "normal" is
-	err = tryCatch(lr$compute_ci(procedure = edi_wald(df = "residual")), error = function(e) e)
+	err = tryCatch(lr$compute_ci(procedure = edi_wald(se = "class_default", df = "residual")), error = function(e) e)
 	expect_identical(err$reason, "wald_df_not_supported")
-	expect_true(all(is.finite(as.numeric(lr$compute_ci(procedure = edi_wald(df = "normal"))))))
-	err = tryCatch(ols$compute_ci(procedure = edi_wald(df = 0)), error = function(e) e)
+	expect_true(all(is.finite(as.numeric(lr$compute_ci(procedure = edi_wald(se = "class_default", df = "normal"))))))
+	err = tryCatch(ols$compute_ci(procedure = edi_wald(se = "class_default", df = 0)), error = function(e) e)
 	expect_s3_class(err, "error")
 	# a non-raw estimate type keeps its own Wald procedure only
 	ets = setdiff(ols$get_supported_estimate_types(), "raw")
 	if (length(ets)) {
-		expect_error(ols$compute_ci(procedure = edi_wald(df = 10), estimate_type = ets[1L]), class = "edi_estimate_type_wald_unsupported")
+		expect_error(ols$compute_ci(procedure = edi_wald(se = "class_default", df = 10), estimate_type = ets[1L]), class = "edi_estimate_type_wald_unsupported")
 	}
 	# the "Revisit if" clause: a class listed as having its own SE off the estimate scale refuses, naming the scale
 	ns = asNamespace("EDI")
@@ -231,12 +233,12 @@ test_that("refusals: the named df rules with the class's own SE, a nonpositive d
 	assign("EDI_UNIFIED_WALD_OWN_SE_OFF_SCALE", list(InferenceIncidLogRegr = list(class_default = "the test scale of this fixture")), envir = ns)
 	on.exit({ assign("EDI_UNIFIED_WALD_OWN_SE_OFF_SCALE", orig, envir = ns); lockBinding("EDI_UNIFIED_WALD_OWN_SE_OFF_SCALE", ns) })
 	fresh = unified_api_fixture_object("InferenceIncidLogRegr", "incidence")
-	err = tryCatch(fresh$compute_ci(procedure = edi_wald(df = 12)), error = function(e) e)
+	err = tryCatch(fresh$compute_ci(procedure = edi_wald(se = "class_default", df = 12)), error = function(e) e)
 	expect_s3_class(err, "edi_unsupported_procedure")
 	expect_identical(err$reason, "wald_explicit_df_se_off_estimate_scale")
 	expect_match(conditionMessage(err), "the test scale of this fixture", fixed = TRUE)
 	# the class's own reference distribution and the jackknife are unaffected
-	expect_true(all(is.finite(as.numeric(fresh$compute_ci()))))
+	expect_true(all(is.finite(as.numeric(fresh$compute_ci(procedure = edi_wald(se = "class_default"))))))
 	expect_true(all(is.finite(as.numeric(fresh$compute_ci(procedure = edi_wald(se = "jackknife", df = 12))))))
 	# no class is listed today (2026-12-06 survey)
 	expect_identical(orig, list())
@@ -245,7 +247,7 @@ test_that("refusals: the named df rules with the class's own SE, a nonpositive d
 test_that("an unusable class SE gives the Wald NA with a reason, not another procedure", {
 	skip_on_cran()
 	# An OLS fit whose class SE is missing on these data. (This used InferenceIncidNewcombeRiskDiff, which has no
-	# class SE at all; since DECISION-v1.1.0-TODO-299al the validator refuses edi_wald() there instead.)
+	# class SE at all; since DECISION-v1.1.0-TODO-299al the validator refuses edi_wald(se = "class_default") there instead.)
 	forced = R6::R6Class("InferenceContinOLSNoSE", inherit = InferenceContinOLS, lock_objects = FALSE,
 		public = list(compute_estimate = function(estimate_only = FALSE) {
 			est = super$compute_estimate(estimate_only = estimate_only)
@@ -255,7 +257,7 @@ test_that("an unusable class SE gives the Wald NA with a reason, not another pro
 	inf = forced$new(unified_api_fixture_design("continuous", "bernoulli"), verbose = FALSE)
 	inf$num_cores = 1L
 	expect_false(is.finite(suppressWarnings(as.numeric(inf$compute_se(procedure = edi_wald(se = "class_default"))))))
-	expect_warning(ci <- inf$compute_ci(procedure = edi_wald(df = 10)), class = "edi_procedure_na_warning")
+	expect_warning(ci <- inf$compute_ci(procedure = edi_wald(se = "class_default", df = 10)), class = "edi_procedure_na_warning")
 	expect_true(all(is.na(as.numeric(ci))))
 	expect_true(is.character(attr(ci, "nonestimable_reason")))
 })

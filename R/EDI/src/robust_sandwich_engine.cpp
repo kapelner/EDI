@@ -435,9 +435,10 @@ Eigen::VectorXi robust_sandwich_one_based(const std::vector<int>& v) {
 
 } // namespace
 
+// Refs: v1.1.0-TODO-294 TODO-13
 //' Heteroskedasticity- and cluster-robust sandwich covariance (shared engine)
 //'
-//' The one kernel behind every \code{se_type} (v1.1.0-TODO-294 TODO-13): from a
+//' The one kernel behind every \code{se_type}: from a
 //' fit's \code{sandwich_parts} it forms \eqn{V = B M B} for HC0, HC1, HC2, HC3,
 //' HC4, HC4m, HC5 (unit level) or CR0a, CR0b, CR1, CR2a, CR2b, CR3 (clustered).
 //' The leverage types form the hat diagonal (HC2-HC5, HC4m) or each cluster's
@@ -657,6 +658,7 @@ double robust_sandwich_variance_from_xtwx_cpp(const Eigen::Map<Eigen::MatrixXd> 
 	return ssq;
 }
 
+// Refs: v1.0.6-TODO-22
 //' CR2 (Bell-McCaffrey) cluster-robust variance of one OLS coefficient (C++
 //' port of cluster_robust_cr2_variance)
 //'
@@ -664,8 +666,7 @@ double robust_sandwich_variance_from_xtwx_cpp(const Eigen::Map<Eigen::MatrixXd> 
 //' Bell-McCaffrey (Satterthwaite, working independence) df (G - 1 when that is
 //' not finite / positive), and the full CR2 covariance; \code{NULL} when not
 //' estimable (fewer than 3 clusters, non-finite input, singular X'X, or a
-//' variance at the noise floor of the fit, relative to the scale of y,
-//' v1.0.6-TODO-22).
+//' variance at the noise floor of the fit, relative to the scale of y).
 //' @keywords internal
 //' @noRd
 // [[Rcpp::export]]

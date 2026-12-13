@@ -182,6 +182,29 @@
   - `get_summary(procedure = edi_bootstrap(type = ))` reports the bootstrap SE
     (it was `NA`): the SE column's spec keeps only the arguments that apply to
     `compute_se()`.
+  - `get_summary()` shows the intercept and covariate (beta_j) rows
+    (v1.1.0-TODO-298 parts 1 and 3). The no-argument table gains two 95% Wald
+    confidence-interval columns (the treatment row's is the class's own Wald
+    interval). With a `procedure`, the `treatment` row is built from the verbs
+    as before and the other rows follow on a class with a full fit: Wald SEs
+    from the fit's covariance matrix (the sandwich matrix under
+    `edi_wald(se = "HC3")` and the other HC / CR types), the corrected
+    coefficient vector when an `estimate_type` produced one, percentile
+    intervals from the treatment's own bootstrap resamples under
+    `edi_bootstrap()`, and the default Wald procedure under every other
+    procedure; a beta_j row never carries a randomization, exact or
+    likelihood-test result. A `procedure` column and a `notes` attribute say
+    which procedure each row used; a class without a full fit keeps the one-row
+    table. New root-class accessors `get_coefficients()` (named vector) and
+    `get_vcov()` (matrix) return the fit's coefficients (the table's Estimate
+    column) and its model-based covariance (not the default sandwich the
+    no-argument table uses on the HC2 / CR2 classes), `NULL` on a
+    model-free class. Under a coefficient-specific df (`df = "bell_mccaffrey"` or
+    `"imbens_kolesar"`) each beta_j row uses its own coefficient's df, the treatment row the
+    treatment contrast's.
+    `get_summary(procedure = edi_bootstrap(weights = "bayesian"))` and the m-out-of-n bootstrap are
+    refused (`edi_unsupported_procedure`) on a class with a full fit, because their beta_j rows are not built
+    yet (v1.4.0-TODO-24); `compute_se()` and `compute_ci()` accept them.
   - `compute_se(procedure = edi_wald(df = ))` resolves `df` to
     `"not_applicable"` (the SE never used it), so every `df` gives the same
     result and memo entry.
@@ -277,6 +300,75 @@
 
 ## Changes that alter results
 
+* **`InferenceIncidKKNewcombeRiskDiff` now uses real Newcombe intervals**
+  (v1.1.0-TODO-303, DECISION-v1.0.7-TODO-64). The class's name promised
+  Newcombe's Wilson-score intervals, but its two parts used Wald variances.
+  Now the matched pairs get Newcombe's paired Method 10 interval and the
+  reservoir his independent Method 10 interval. The two are joined by MOVER
+  (Zou and Donner 2008), with inverse-variance weights backed out of each
+  part's 95% interval. `compute_ci(procedure = edi_wald())` returns that
+  asymmetric interval, not estimate +/- z SE. `compute_pval(procedure =
+  edi_wald())` inverts it, so the test rejects at level alpha exactly when the
+  null value is outside the 1 - alpha interval, one-sided p-values included.
+  The point estimate changes slightly because the weights changed;
+  `compute_se()` reports sqrt(sum of w_j^2 V_j). Bootstrap replicates use the
+  same estimator. New internal kernels: `newcombe_paired_ci_cpp()`,
+  `kk_newcombe_mover_cpp()` and `kk_newcombe_mover_pval_cpp()`.
+
+* **The default Wald standard error is now robust on the least-squares and GLM
+  classes** (DECISION-v1.1.0-TODO-294, v1.1.0-TODO-294). `edi_wald()` with its
+  defaults (`se = "auto"`, `df = "auto"`), and so `compute_se()`, and
+  `compute_ci()` / `compute_pval()` wherever the class's default procedure is
+  the Wald one, now use:
+  - `InferenceContinOLS`, `InferenceContinLin` and `InferenceIncidRiskDiff`:
+    HC2 with the Bell-McCaffrey df as the t reference (`estimatr`'s default);
+  - `InferenceIncidLogRegr`, `InferenceIncidProbitRegr`,
+    `InferenceIncidLogBinomial`, `InferenceIncidModifiedPoisson`,
+    `InferenceIncidBinomialIdentityRiskDiff`, `InferenceCountPoisson`,
+    `InferenceCountQuasiPoisson`, `InferenceCountRobustPoisson`,
+    `InferenceCountNegBin` (theta held at its estimate),
+    `InferencePropFractionalLogit`, and, through the delta method on their
+    working fit, `InferenceIncidGCompRiskDiff`, `InferenceIncidGCompRiskRatio`
+    (log scale) and `InferencePropGCompMeanDiff`: HC2 on the weighted hat matrix
+    with the normal reference;
+  - all of these on a cluster-randomized design or KK matched pairs: CR2
+    (clubSandwich's form) with the Bell-McCaffrey df;
+  - `InferenceAllSimpleAverageDiff`: unchanged on a design without clusters
+    (its own Welch interval; its unpooled SE is already HC2), CR2 with the
+    Bell-McCaffrey df on cluster and KK-pair designs
+    (DECISION-v1.1.0-TODO-294t).
+  `InferenceAllSimpleMeanDiffPooledVar` keeps its pooled SE (DECISION-v1.1.0-TODO-295):
+  `"auto"` resolves to `se = "classical"` with the t(n - 2) reference (on a
+  cluster design to its own Wald, which warns that it ignores the clusters);
+  its numbers are unchanged except with a single subject in an arm, where the
+  pooled `"classical"` SE is defined and its own Wald returned NA. Every other class keeps its own SE until its robust
+  type ships. Estimates, likelihood-ratio / score / gradient tests, exact tests
+  and resampling procedures are unchanged, as are `InferencePropGCompMeanDiff`'s
+  default interval and test (its native asymptotic procedure). The resolved type is shown by
+  `procedure_used()`. To get the previous numbers, pass
+  `procedure = edi_wald(se = "class_default")`; `edi_wald(se = "classical")`
+  gives the `summary(lm())` / `summary(glm())` SE.
+  The no-argument `get_summary()` table of these classes follows the same
+  default (DECISION-v1.1.0-TODO-294u): every coefficient row's SE is the square
+  root of the diagonal of the same sandwich covariance (HC2, or CR2 on cluster /
+  KK-pair designs), with the default df as the reference for every row, and a
+  header line names the SE type and reference distribution; the treatment row
+  equals `compute_se()`, `compute_pval()` and `compute_ci()`. It replaces the
+  printed `summary(lm())` / `summary(glm())` output there. Classes whose default
+  is their own SE print their table as before.
+
+* A randomization interval (`compute_ci()` with `edi_randomization()`) now
+  needs `2 / (r + 1) < alpha`, that is `r > 2 / alpha - 1` (40 at
+  `alpha = 0.05`, 200 at `alpha = 0.01`; the default `r = 501` covers any
+  `alpha` above 0.004), and otherwise stops with an `edi_invalid_argument`
+  error naming the minimum, before any draws. With fewer draws the smallest
+  attainable two-sided p-value, `2 / (r + 1)`, is not below `alpha`, so no
+  shift can be rejected: the
+  refit statistic used to return the edge of its search range as if it were a
+  finite interval (with only a message), and the score statistic returned
+  `(-Inf, Inf)`. p-values are unaffected. The score interval also fails
+  (honouring `on_search_failure`) when fewer than 10 draws are usable.
+
 * **The score statistic is now the default randomization statistic**
   (v1.1.0-TODO-300, DECISION-v1.1.0-TODO-300w). `compute_pval()` and
   `compute_ci()` with `edi_randomization()` (`statistic = "auto"`) use the
@@ -335,10 +427,19 @@
   0 or 1 that binds) the Kuhn-Tucker information is kept, as before. On 300 null
   draws (n = 50) the rejection rate at 0.05 falls from 0.084 to 0.040 for the log
   link (likelihood ratio 0.043) and from 0.060 to 0.044 for the identity link
-  (likelihood ratio 0.054). The Wald standard error and the Wald and
-  likelihood-ratio tests are unchanged. `information = "fisher"` is now accepted
-  and is what `"auto"` resolves to; `information = "observed"` gives the old
-  score test (DECISION-v1.1.0-TODO-311b; v1.1.0-TODO-311).
+  (likelihood ratio 0.054). The likelihood-ratio test is unchanged.
+  `information = "fisher"` is now accepted and is what `"auto"` resolves to;
+  `information = "observed"` gives the old score test
+  (DECISION-v1.1.0-TODO-311b; v1.1.0-TODO-311). The class's own Wald standard
+  error (`edi_wald(se = "class_default")`, its interval and p-value, under
+  `information = "auto"` or `"observed"`) is now the inverse observed
+  information at the maximum-likelihood estimate, as for the other likelihood
+  classes, instead of the Fisher-scoring fit's expected information
+  (`glm()`'s convention): 0.26632 -> 0.25546 (log link) and 0.13369 -> 0.13550
+  (identity link) on an n = 48 example. `edi_wald(information = "fisher")`
+  gives the expected-information standard error. At a maximum-likelihood
+  estimate on the boundary the standard error, and the rules for the Wald
+  result there, are unchanged (DECISION-v1.1.0-TODO-311g).
 
 * `InferenceIncidProbitRegr`: the observed information is now the observed
   information of the probit log-likelihood (minus its Hessian, which depends on
@@ -347,7 +448,28 @@
   "observed")` move slightly (on an n = 48 example the observed-information score
   statistic is 0.4133, the expected-information one 0.4165). The default score
   test, on the expected information, does not change
-  (DECISION-v1.1.0-TODO-311d; v1.1.0-TODO-311).
+  (DECISION-v1.1.0-TODO-311d; v1.1.0-TODO-311). The class's own (model-based)
+  standard error now also inverts the observed information
+  (`fast_probit_regression_with_var_cpp()`'s `ssq_b_j` / `ssq_b_2`), so the
+  reported SE, the Wald interval and the p-value agree (0.38468 -> 0.38378 on
+  the n = 48 example); the fit's `fisher_information` stays the expected
+  information. The weighted refit behind the Bayesian / weighted bootstrap
+  (`fast_probit_regression_weighted_cpp()`) now returns the weighted observed
+  information, and its per-draw standard error (studentized / bootstrap-t
+  intervals) inverts it. The Python `edi_kernels.fast_probit_regression`
+  returns `observed_information` and computes `vcov` / `ssq_b_2` from it, as R
+  does (DECISION-v1.1.0-TODO-311e).
+
+* `edi_wald(se = "classical")` on `InferenceIncidProbitRegr`,
+  `InferenceIncidLogBinomial` and `InferenceIncidBinomialIdentityRiskDiff` is
+  `summary(glm())`'s standard error (the inverse expected information X'WX)
+  again, as `?edi_wald` documents, and no longer the class's own standard error,
+  which now inverts the observed information (`se = "class_default"`). For a
+  short time in this development version "classical" followed the class SE; it
+  matches `summary(glm(family = binomial(link = "probit" / "log" /
+  "identity")))` to 1e-7 again (on one test fit 0.344591 -> 0.344499 for
+  probit, 0.374923 -> 0.375202 for log-binomial, 0.121386 -> 0.121141 for
+  identity-binomial; the HC / CR types are unchanged).
 
 * Documentation: `InferenceSurvivalWeibullRegr`,
   `InferenceSurvivalGLMMWeibullFrailtyNormalOneLik` and
@@ -500,6 +622,11 @@
   (v1.0.5-TODO-112). Bootstrap and subsampling results on a seeded design with
   no inference seed change from 1.0.x, which drew them from the global stream
   (DECISION-v1.1.0-TODO-299ag).
+  Two inference objects on an unseeded design therefore draw independent
+  permutations: in EDI's calibration study the score-statistic randomization
+  procedure of the KK CLMM classes (`rand_score`) no longer shares the draws of
+  the default randomization test (`rand`); each one's size is estimated on its
+  own.
 
 * Under the unified verbs, data warnings that 1.0.x raised once per object
   (estimate on the boundary, cluster independence, a dropped covariate column,
@@ -1039,6 +1166,57 @@
 
 ## Bug fixes
 
+* The randomization confidence interval
+  (`compute_ci(procedure = edi_randomization())`) seeds its search with the
+  class's Wald (else asymptotic) interval at level 1 - min(2 alpha, 0.99). It
+  used level 1 - 2 alpha, which is not a valid level for `alpha >= 0.5`: on
+  classes that check alpha (for example `InferenceContinOLS`,
+  `InferenceCountPoisson`) the seed failed and the Wald seed and the Wald
+  fallback interval were silently lost; on the others the seed was a reversed
+  interval. Below alpha = 0.495 nothing changes.
+
+* Score, gradient, likelihood-ratio and Bartlett-corrected likelihood-ratio
+  confidence intervals no longer report a bound where the test does not reject
+  at the nominal level. When the search for a bound met a value of the
+  treatment effect whose p-value could not be computed (for example a failed
+  null-restricted refit), it stopped and returned the far end of its search
+  bracket, where the p-value could be close to 0: on an n = 48 example the
+  `InferenceIncidBinomialIdentityRiskDiff` score interval's upper bound was
+  0.644 (p-value 5e-7) instead of 0.380, and `InferenceIncidLogBinomial`'s
+  score, gradient and approximate-Bartlett upper bounds were 1.10 (p-values
+  0.001 to 0.0001) instead of 0.666 and 0.716 for the score and gradient
+  intervals. The search now tries other values inside the bracket and returns a bound only where the
+  p-value crosses the nominal level (to within 0.001 for the score, gradient,
+  likelihood-ratio and exact-Bartlett tests, and within half the nominal level
+  for the Monte Carlo approximate-Bartlett p-value, whose simulation noise makes
+  it step across the level); otherwise the bound is unavailable and the
+  interval falls back, with the usual warning, as for any failed inversion.
+
+* An explicit sandwich `se` under a marginal estimand no longer returns the
+  treatment coefficient's SE, p-value and interval next to the marginal
+  estimate (v1.1.0-TODO-314). For example,
+  `InferenceCountPoisson$compute_ci(estimand = "marginal_mean_diff",
+  procedure = edi_wald(se = "HC2"))` reported the mean difference 1.73 with
+  the HC2 interval of the log-rate coefficient, [0.36, 1.31]. Now, for
+  `se = "classical"`, the HC types and the CR types:
+  - `InferenceIncidLogRegr`, `estimand = "marginal_mean_diff"` and
+    `"marginal_ratio"`: the sandwich of the g-computation risk difference /
+    log risk ratio, by the delta method on the logistic fit (the
+    G-computation classes' computation). `"classical"` equals the class's own
+    marginal SE.
+  - `InferenceCountPoisson` / `InferenceCountQuasiPoisson`,
+    `"marginal_ratio"`, and `InferenceIncidBinomialIdentityRiskDiff`,
+    `"marginal_mean_diff"`: unchanged. There the estimand equals the
+    treatment coefficient exactly, so the coefficient's sandwich is correct.
+  - `InferenceCountPoisson` / `InferenceCountQuasiPoisson`,
+    `"marginal_mean_diff"`: the sandwich of the g-computation mean
+    difference, by the delta method on the log-link fit. The gradient comes
+    from a new C++ kernel, `gcomp_log_link_marginal_mean_diff_cpp()`.
+    `"classical"` equals the class's own marginal SE (dispersion-scaled for
+    quasi-Poisson).
+  `se = "auto"` is unchanged: under a marginal estimand it still resolves to
+  `"class_default"`.
+
 * Inference p-values and confidence intervals reject explicitly missing
   `alpha`, `delta`, and `pval_epsilon` arguments with an error naming the
   argument, including class-specific and lazily loaded methods
@@ -1233,6 +1411,54 @@
 
 * Documented small-sample ZIP and ZINB inference at zero-inflation and
   dispersion boundaries.
+
+* `edi_wald()` / `edi_asymp()`: `@param information` now states the policy. The
+  argument chooses the information matrix of the score test and score interval
+  only; the Wald standard error, test and interval always use the observed
+  information at the full MLE (Efron and Hinkley 1978); the score test uses the
+  information at the null fit, and the score interval at the null fit of each
+  delta it tries, with "auto" the expected (Fisher) information where the class's
+  Fisher matrix really is the expected information, else the observed information
+  (Rao 1948; Morgan, Palmer and Ridout 2007; Freedman 2007; Verbeke and
+  Molenberghs 2007). Internally the policy and, for every likelihood class, what
+  each information matrix is (expected, observed, equal by theory, ...) are now
+  class-registry data that the code reads, and `"fisher"` is offered exactly where
+  that record allows it (the record also says what an expected information is
+  conditional on: the covariates and design today; the censoring times too for
+  the planned Weibull expected information, v1.4.0-TODO-23); a new test checks
+  each class's matrices numerically
+  against its record at the MLE and at a null fit. No result changes
+  (v1.1.0-TODO-313).
+
+* `information = "fisher"` is now also accepted by `InferenceContinOLS`,
+  `InferenceContinLin`, `InferenceContinKKOLSOneLik`,
+  `InferenceIncidKKCondLogitOneLik`, `InferenceIncidKKCondLogitGLMMIVWC`,
+  `InferenceIncidKKCondLogitGLMMOneLik` and `InferenceOrdinalAdjCatLogitRegr`,
+  whose Fisher and observed information are equal by theory (as for
+  `InferenceCountPoisson` and `InferenceIncidLogRegr`); `"fisher"` and
+  `"observed"` give identical results there. On every such class a result
+  records it: `attr(result, "diagnostics")$information_note` (e.g. "fisher
+  (equal to the observed information by theory for this class)"), the
+  `"information_note"` attribute of `procedure_used(result)`, an
+  `information:` line when the result is printed, and a note in
+  `get_summary()` (DECISION-v1.1.0-TODO-313a).
+
+* `edi_wald(information = "fisher")` now does what it says: on a class whose
+  Fisher information is the expected information (`InferenceIncidProbitRegr`,
+  `InferenceIncidLogBinomial`, `InferenceIncidBinomialIdentityRiskDiff`,
+  `InferenceCountHurdleNegBin`, the four cumulative-link ordinal classes,
+  `InferencePropBetaRegr`, `InferencePropZeroOneInflatedBetaRegr`) the Wald
+  standard error (`compute_se()`), interval and p-value come from the expected
+  information at the MLE, with the normal reference or an explicit `df` (beta
+  regression, n = 48 example: 0.1043224 against the observed-information
+  0.1042009; cumulative cloglog 0.3960804 against 0.3999835). Before, the
+  argument was accepted and silently returned the class's own (observed) result.
+  `"auto"` and `"observed"` are unchanged (the observed information, Efron and
+  Hinkley 1978). On equal-by-theory classes both values give the same numbers
+  (with the `information_note` above). Still refused: on classes without an
+  expected information, with a sandwich `se`, and (new) for a marginal estimand,
+  whose Wald SE is a delta-method SE (DECISION-v1.1.0-TODO-313b, amending
+  DECISION-v1.0.6-TODO-215a).
 
 # EDI 1.0.5
 

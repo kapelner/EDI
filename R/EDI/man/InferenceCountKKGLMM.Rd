@@ -54,7 +54,7 @@ unit its own group). The null fit does not depend on the assignment, so it
 serves every redraw and each redraw is a dot product; the test is exact under
 the sharp null of no effect. Opt-in (the default statistic is unchanged).
 At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) = \mathrm{round}(Y_i(0) e^{\delta})}
-(DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts: the null fit is refit on the
+, the one the default randomization CI inverts: the null fit is refit on the
 imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units). This null is
 \strong{approximate}: rounding is not invertible and zero counts never move under a multiplicative shift, so
 with many zeros it is a poor model of a rate change. Transformed responses are refused.
@@ -143,6 +143,22 @@ The procedure list is by declared capability; an object can still report a proce
 (for example a Bartlett correction) as unavailable through \code{get_supported_values("asymp", "test")}.
 }
 
+\section{Wald standard errors}{
+
+What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use under
+\code{procedure = edi_wald(se = , df = )}; see \code{\link{edi_wald}} for the vocabulary and the
+se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
+
+\itemize{
+\item \strong{Robust-SE tier:} 4 (correlated units: cluster-level sandwich only). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) Random-effects (GLMM / CLMM) OneLik fit: the model SE is model-based. A unit-level HC sandwich would ignore the random-effect clustering, so no HC type applies; the robust version is a cluster sandwich on the per-cluster (KK pair or reservoir subject) scores of the marginal likelihood, with the observed information as bread (as merDeriv::estfun.glmerMod + sandwich). No hat matrix, so CR0-CR1. The treatment coefficient is cluster-specific (conditional). Reports max(model SE, delete-one-matched-set jackknife SE) today, already a pair-cluster robust SE.
+\item \strong{The class's own SE} (\code{se = "class_default"}): the larger of the model-based SE and a jackknife SE.
+\item \strong{Accepted \code{se}:} \code{"class_default"}, \code{"jackknife"}.
+\item \strong{Refused \code{se}:} \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}, \code{"bootstrap"}. Also refused for now, although they apply to this class: \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, until robust-SE tier 4 ships them (until then this class offers its own SE only).
+\item \strong{\code{se = "auto"}:} \code{"class_default"} (the class's own SE), with \code{df = "auto"} giving \code{"class_default"} (the class's own reference distribution), on every design.
+\item \strong{Accepted \code{df}:} \code{"class_default"}, \code{"normal"} or a positive number.
+}
+}
+
 \examples{
 \donttest{
 seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'count')
@@ -198,6 +214,7 @@ Analogous Python API for Poisson/count GLMs:
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_coefficients'><code>Inference$get_coefficients()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
@@ -213,6 +230,7 @@ Analogous Python API for Poisson/count GLMs:
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_vcov'><code>Inference$get_vcov()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>

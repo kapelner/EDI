@@ -124,6 +124,10 @@ including the legacy IVWC and internal custom classes):
   cluster analogue of `hc_types_supported`; `edi_wald(se = )` resolves only to supported types.
 - `se_type_default` and `df_type_default` (added by TODO-10): what `edi_wald(se = "auto", df = "auto")` resolves
   to, following DECISION-v1.1.0-TODO-294.
+- `cr_type_default` and `cr_df_type_default` (added by TODO-10): the same on a cluster design (a cluster-randomized
+  design's clusters, or KK pairs with reservoir subjects as singletons); NA means as on a unit design. All four are
+  read only by `edi_unified_wald_auto_se()`; a value the class does not list in `wald_se_types` resolves to
+  `"class_default"`.
 
 The registry is the source of truth; this table summarizes it.
 `R/EDI/tests/testthat/test-inference-robust-se-properties-registry.R` pins coverage and the vocabularies, and checks
@@ -159,6 +163,10 @@ components), is consistent whether or not the random-effect distribution is righ
 stays cluster-specific (conditional), so the studentized test controls the projection null. When the variance
 component is estimated at its boundary (σ_b = 0), drop its score row and column; the fit is then the GLM and the
 sandwich reduces to CR0/CR1 on that GLM.
+
+**Tier 5 (closeout, owner 2026-12-12)** adds no SE types: it is the "Which robust SE?" vignette (TODO-27), written
+once tiers 3 and 4 have shipped, because their choices (clusters next to random effects, the quantile-regression
+bandwidth) change the advice, not only the coverage.
 
 ## Design
 
@@ -350,7 +358,7 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
    HC2 and HC3 on the count and proportion spread cells at n_T = 24. Expected: HC2/HC3 at or below 0.05 + MC error,
    where HC0 was 0.09–0.105. Tier 3 classes (HC0/HC1 only) run HC1 at n_T = 24 and 48: this is the studentized
    plan's TODO-7d gate.
-6. **Python parity** for the classes exposed there.
+6. ~~**Python parity** for the classes exposed there.~~ Not applicable in v1.1.0: Python exposes no inference classes ([DECISION-v1.1.0-TODO-294v](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294v), owner 2026-12-12).
 7. **Per-call selection and caching** (revised 2026-12-04, unified API): on OLS, a logit GLM, a tier-3 likelihood and
    a KK class,
    - for every `se` the class accepts and every `df` it allows with it, `compute_se()` / `compute_pval()` /
@@ -576,29 +584,102 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
   `"class_default"` for the studentized types, `"not_applicable"` otherwise); this TODO adds the HC / CR values to
   their class support. Test 5. Then update `studentized_randomization_test_weak_null.md` §2c, moving each class from "Yes after an SE fix"
   to "Yes".
-- [ ] TODO-8 (required since DECISION-v1.1.0-TODO-294; was optional): `edi_wald(df = )` (design point 4): Bell–McCaffrey df for HC2 / CR2 on tier 1 (the default there), t(G − 1) for CR0 / CR1, the existing references
+- [x] TODO-8 (required since DECISION-v1.1.0-TODO-294; was optional): `edi_wald(df = )` (design point 4): Bell–McCaffrey df for HC2 / CR2 on tier 1 (the default there), t(G − 1) for CR0 / CR1, the existing references
   elsewhere. `bell_mccaffrey` (default) and `imbens_kolesar` (Imbens–Kolesár) per DECISION-v1.1.0-TODO-294b, both computed in the C++
   engine (TODO-13). Parity: `clubSandwich::coef_test(..., test = "Satterthwaite")` and
   `dfadjust::dfadjustSE(IK = FALSE)` for `bell_mccaffrey`, `dfadjustSE(IK = TRUE)` for `imbens_kolesar`. Test 8's `bell_mccaffrey`, `imbens_kolesar` and
   `clusters` rows for every tier already shipped.
+  - Done, checked 2026-12-12 (agent). `edi_wald(df = )` takes `"auto"`, `"class_default"`, `"bell_mccaffrey"`,
+    `"imbens_kolesar"`, `"clusters"`, `"residual"`, `"normal"` or a number (`unified_api_family_wald_asymp.R`: schema,
+    `edi_unified_wald_default_df()`, pair rule `edi_unified_wald_check_pair()`). `"auto"` gives Bell–McCaffrey for HC2
+    on tier 1 and for CR2a / CR2b (tiers 1–2), t(G − 1) for CR0a / CR0b / CR1 / CR3, residual for `"classical"` / other
+    HC on tier 1, normal for HC on tier 2, the class's own reference for `"class_default"` / the jackknife. Both
+    `df_bell_mccaffrey` and `df_imbens_kolesar` (and `df_clusters`) come from the C++ engine (`robust_sandwich_engine.cpp`,
+    `bell_mccaffrey_df()`). Parity: `test-robust-se-df-parity-linear.R` (goldens + live vs `clubSandwich::coef_test(test =
+    "Satterthwaite")`, `dfadjust::dfadjustSE(IK = FALSE / TRUE)`, 3214 expectations) and `test-robust-se-df-parity-glm.R`
+    (tier-2 rows incl. the CR2b Satterthwaite and hand-coded CR2a df, 3798). Also green with NOT_CRAN=true:
+    `test-wald-explicit-df-with-class-or-jackknife-se.R` (567), `test-unified-api-wald-df-not-applicable-to-compute-se.R`
+    (12), `test-robust-se-per-call-selection-and-refusals.R` (785), `test-robust-se-glm-per-call-selection-and-refusals.R`
+    (275), `test-robust-sandwich-engine-parity.R` (169); 0 failures. Tiers 3–4 df rows ship with TODO-5 / TODO-6 /
+    TODO-11 / TODO-12; `df_type_default` in the registry is TODO-10's.
 - [ ] TODO-9: Docs. The `edi_wald()` spec page documents `se` and `df` (the vocabulary, `"auto"`, the pairing rules);
   each class page lists its tier, its accepted and refused `se` values and its defaults (generated from the registry,
-  with the unified plan's TODO-10 Rd work, regenerated once in its Phase 4). A short "Which robust
-  SE?" section in the inference vignette, which users must read to know what they get (owner, 2026-12-02):
-  - the default per tier and why (the DECISION-v1.1.0-TODO-294 ruling), and that it differs from `summary(lm())`;
-  - the recommendation table: HC2 + Bell–McCaffrey df for a linear model in an experiment (Samii & Aronow 2012; Lin
-    2013; Imbens & Kolesár 2016); HC3 for small-n general regression (MacKinnon & White 1985; Long & Ervin 2000);
-    HC4 / HC4m / HC5 for high-leverage designs (Cribari-Neto 2004; Cribari-Neto, Souza & Vasconcellos 2007;
-    Cribari-Neto & da Silva 2011); CR2 + Bell–McCaffrey df on clusters, or CR1 with t(G − 1) (Bell & McCaffrey
-    2002; Cameron & Miller 2015; Pustejovsky & Tipton 2018); a robust sandwich for GLM / likelihood fits in trials,
-    biased downward at small n (FDA 2023; Kauermann & Carroll 2001), estimating the fitted coefficient's limit,
-    which under misspecification may not be the wanted effect (Freedman 2006);
-  - HC1 is Stata's `robust`; `"classical"` reproduces `lm` / `glm`;
-  - `se` changes only SE-based procedures (design point 3), not LR / score / gradient or exact tests.
-  Each class's help page states its default `se` and `df` and links that section; every result prints its resolved
-  `se` / `df`. NEWS entry: the default change, the classes affected, and `edi_wald(se = "class_default")` to get the old
-  numbers.
-  Python parity.
+  with the unified plan's TODO-10 Rd work, regenerated once in its Phase 4). The "Which robust SE?" vignette is
+  TODO-27 (tier 5, closeout; moved there by the owner 2026-12-12).
+  Each class's help page states its default `se` and `df` (and links the TODO-27 vignette once it exists); every result prints its resolved
+  `se` / `df`.
+  Python parity: not applicable in v1.1.0 (DECISION-v1.1.0-TODO-294v); `ols_hc2_post_fit`'s docstring is updated.
+  - 2026-12-12 (agent), partial: the `edi_wald()` spec page (`edi_wald.Rd`, roxygen in
+    `unified_api_family_wald_asymp.R`) now documents the full `se` vocabulary (`"auto"`, `"class_default"`,
+    `"classical"`, HC0–HC5 / HC4m, CR0a/CR0–CR3 with the CR0b / CR1 / CR2a / CR2b conventions, the jackknife,
+    `"bootstrap"` not yet accepted), the `"auto"` resolution written for after TODO-10 (HC2 + Bell–McCaffrey on tier 1,
+    HC2 + normal on the ten tier-2 GLM classes, PooledVar `"classical"` + residual df per DECISION-v1.1.0-TODO-295,
+    class default elsewhere until its tier ships), which classes support the sandwich types, the 294l / 294p boundary
+    NA, that `se` changes only SE-based procedures; `df` (each rule with its references, the `"auto"` pairing, the
+    pair-legality rules, explicit df per 294g / 294j / 294o); `nuisance` (HC1 k = p held fixed, p + 1 estimated, 294n).
+    Not regenerated yet (one roxygenize after TODO-10 lands). Still open: the per-class pages listing tier, accepted
+    / refused `se` and defaults (with the unified plan's TODO-10 Rd work); confirming every result's print shows the resolved `se` /
+    `df` (`procedure_used()` and the Wald diagnostics record them; print not audited);
+    Python parity. (The NEWS entry moved to TODO-10, owner 2026-12-12.)
+  - 2026-12-12 (agent), per-class pages done in source (not regenerated: one roxygenize after all agents finish):
+    `rd_wald_se_section()` (end of `R/EDI/R/inference_small_sample_doc.R`) renders a "Wald standard errors" section
+    that `rd_small_sample_section()` appends to every class page carrying its `@eval` tag (the 88 public classes; the
+    legacy IVWC classes, `InferenceRandCustom` and `InferenceSuite` have no such tag). Per class it shows the
+    robust-SE tier (1-4 or none; labelled so it is not confused with the inference registry's likelihood tier),
+    the class's own SE (`robust_se_current`), the accepted `se` values (with the cluster-design / unit-only
+    restrictions), the refused ones (split into "applies, waits for tier 3 / 4 or the class's sandwich" and the
+    rest), what `se = "auto"` / `df = "auto"` give on unit and on cluster / KK-pair designs, the accepted `df`, and
+    the `df = "auto"` pairing for each explicit sandwich type; it links `edi_wald()`, not a vignette. Nothing is
+    hand-listed: it reads `EDI_INFERENCE_ROBUST_SE_PROPERTIES`, `EDI_UNIFIED_CLASS_SUPPORT` (`wald_se_types`,
+    `wald_df_types`, capabilities) and calls `edi_unified_wald_auto_se()` (with the design's cluster status supplied,
+    the one fit-time input) and `edi_unified_wald_default_df()`, so TODO-10's and the tier TODOs' changes flow in
+    at the next roxygenize. The tier is derived (`rd_wald_se_tier()`: `sandwich_fit` "ols" / "glm", else the
+    applicable types), since the registry has no tier field. Test:
+    `test-rd-wald-se-section-matches-registry.R` (OLS, logit, PooledVar, proportional odds; every tagged class
+    renders; tier derivation pinned; checkRd clean). Still open from TODO-9: the result print audit and Python parity.
+  - 2026-12-12 (agent), Python parity audit: `edi_kernels` exposes raw model-fitting kernels only. It has no
+    inference classes, no `edi_wald()` or other procedure spec, no `se` / `df` / `nuisance` argument, and does not bind
+    the sandwich engine (`robust_sandwich_engine.cpp` is not in `python/cmake/edi_core_sources.cmake`; TODO-13 defers
+    it). So test 6's "classes exposed there" is empty. The one robust-SE function is `ols_hc2_post_fit` (HC2 on
+    unweighted OLS, `z_vals` = coefficient / SE, no df, 1 − h clamped at eps). Its docstring (`python/cpp/bindings_continuous.cpp`
+    and `python/src/edi_kernels/_core.pyi`) now places it in R's vocabulary: the `"HC2"` type, R's tier-1 default
+    pairs it with the Bell–McCaffrey df that Python does not compute, a leverage-1 unit is finite here and NA in
+    `edi_wald(se = "HC2")`, and nothing else of `se` / `df` / `nuisance` exists in Python. `python/CHANGELOG.md`
+    Unreleased → Documentation has the entry. The installed `_core` keeps the old runtime docstring until the next
+    wheel build (none run). Tests against the existing editable install in `~/.venvs/edi-py`:
+    `test_ols_hc2_post_fit.py` 6, `test_input_checks.py` 598, `test_binding_defaults_match_r.py` 6 passed; no new test
+    (docs only). The docstring's "default on InferenceContinOLS / InferenceContinLin from EDI 1.1.0" sentence follows
+    TODO-10's tier-1 rule; recheck it if that rule changes.
+  - Decided 2026-12-12 (owner): R-only for v1.1.0; Python parity (test 6 and this TODO's item) not applicable; see [DECISION-v1.1.0-TODO-294v](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294v).
+  - 2026-12-12 (agent), result print audit. Every display path checked on InferenceContinOLS (unit and cluster),
+    InferenceIncidLogRegr, InferenceCountNegBin (`nuisance = "estimated"`), PooledVar and InferenceOrdinalPropOddsRegr
+    (own SE). `print()` / `format()` of an `edi_result` (compute_se / compute_pval / compute_ci) and `procedure_used()`
+    already showed the resolved spec, never `"auto"` (`se = "HC2"` / `"CR2b"` / `"classical"` / `"class_default"` /
+    `edi_jackknife(...)`, `df = "bell_mccaffrey"` / `"normal"` / `"residual"` / a number, `"not_applicable"` on
+    compute_se()), and `nuisance` only when `"estimated"` (294m). Gap fixed: the numeric df of a df rule was not
+    printed; `format.edi_result()` (`R/EDI/R/unified_api_result.R`, helper `edi_result_wald_reference()`) now appends
+    `reference: t(30.16)` / `normal` to an `edi_wald()` result whose df is a rule, from `attr(, "diagnostics")$df`, else
+    the test statistic's df (so the class's own p-value prints `reference: t(37)`). `get_summary(procedure = )` already
+    showed the resolved spec and the treatment's df number (its note). The no-argument `get_summary()` header line is
+    DECISION-v1.1.0-TODO-294u's (TODO-10's agent). Test: `test-wald-result-print-shows-resolved-se-df-and-nuisance.R`
+    (417 expectations; the printed se / df are checked against `procedure_used()` and the diagnostics, not hard-coded).
+    Not changed, owner decisions raised:
+  - Decided 2026-12-12 (owner): the class's own Wald records its reference df so its CI prints it; see [DECISION-v1.1.0-TODO-294w](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294w).
+  - 2026-12-12 (agent), DECISION-v1.1.0-TODO-294w (b) implemented: the class-default / jackknife-Wald branch of the
+    Wald dispatch (`unified_api_family_wald_asymp.R`, its final return; helper `edi_unified_wald_own_reference_diag()`)
+    records `df_type = "class_default"` and `df` (Inf = normal) in the diagnostics. The p-value takes its validated test
+    statistic's df; the interval takes the class's reference df (`cached_values$df`, or the jackknife summary's df; Inf
+    when not finite) only when the class's interval equals estimate -/+ q * SE with that reference, so an interval with
+    no single t / normal reference records nothing and prints as before. Checked: OLS `t(37)` and jackknife `normal`,
+    InferenceIncidLogRegr / InferenceCountQuasiPoisson `normal`; InferenceCountPoisson (design-conservative union),
+    InferenceIncidGCompRiskRatio (log scale) and PooledVar's own Wald record nothing, on interval and p-value alike.
+    Test: the print test gained one block (462 expectations in all). Green with NOT_CRAN=true:
+    `test-wald-explicit-df-with-class-or-jackknife-se.R` 567, `test-robust-se-tier2-class-default-unchanged.R` 292,
+    `test-unified-api-verbs-dispatch-to-existing-procedures.R` 45, `test-unified-api-family-wald-asymp-one-sided-pvalues.R`
+    112, `test-unified-api-family-wald-asymp-variance-and-registry.R` 525, `test-information-provenance-labels.R` 250,
+    `test-robust-se-tier1-class-default-unchanged.R` 261, `test-unified-api-family-exact-jackknife-model-free-and-jackknife.R`
+    453, `test-unified-api-missing-se-returns-na-with-reason.R` 84; 0 failures.
+  - Decided 2026-12-12 (owner): InferenceSuite gets a key of the resolved se / df under its table, and its se row follows the request's se (not built yet); see [DECISION-v1.1.0-TODO-294x](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294x).
 - [ ] TODO-10: Apply the owner's ruling on the default SE (DECISION-v1.1.0-TODO-294, decided 2026-12-02:
   switch the Wald default in v1.1.0).
   - Record the ruling as a new registry field, `se_type_default`, in `EDI_INFERENCE_ROBUST_SE_PROPERTIES`
@@ -623,7 +704,34 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     `sandwich` parity pass `edi_wald(se = "classical")` or `se = "class_default"` (or the type they compare) explicitly and are not regenerated.
     The diff of each regeneration is reviewed: only SE-based columns (design point 3) may move.
   - NEWS (v1.1.0): the default change per tier, the classes affected, and `edi_wald(se = "class_default")` to get the old
-    numbers.
+    numbers. (Owns the NEWS entry; moved here from TODO-9 by the owner 2026-12-12.)
+  - Progress 2026-12-12 (agent): tiers 1-2 flipped. The registry has `se_type_default` / `df_type_default` plus
+    `cr_type_default` / `cr_df_type_default` (cluster and KK-pair designs) for every class (`robust_se_props()` sets
+    the rollout value, the class's own `robust_se_current`, NA for `"none"`); the 18 classes with a `sandwich_fit` get
+    HC2 (tier 1 with `"bell_mccaffrey"`, tier 2, including the three G-computation classes, with `"normal"`) and on
+    cluster / pair designs CR2b with `"bell_mccaffrey"`; `InferenceAllSimpleMeanDiffPooledVar` gets `"classical"` /
+    `"residual"` on unit designs and its own Wald (`cr_type_default` `"pooled"`, so `"class_default"`, with its
+    cluster-independence warning) on cluster designs (DECISION-v1.1.0-TODO-295; numbers unchanged, except that with
+    one subject in an arm `"classical"` is defined where its own Wald returned NA). `edi_unified_wald_auto_se()` is the only reader:
+    a default the class does not list in `wald_se_types`, a non-raw `estimate_type` and a non-`"conditional"`
+    estimand (the sandwich path computes the fitted contrast, not a per-call marginal estimand) resolve to
+    `"class_default"`; an explicit `information` ("fisher" / "observed") also keeps `"class_default"`.
+    `InferenceAllSimpleAverageDiff` per DECISION-v1.1.0-TODO-294t (c): `se_type_default` `"unpooled"` (its own Welch
+    interval) on unit designs, CR2b + `"bell_mccaffrey"` on cluster / pair designs. The no-argument `get_summary()`
+    per DECISION-v1.1.0-TODO-294u (d): `edi_summary_default_robust_table()` gives every coefficient row the default
+    sandwich covariance (the engine's full `hc_meat_cpp()` matrix, already returned for v1.1.0-TODO-298), the treatment
+    row from the default verbs, and a header line naming the SE type and df
+    (`test-get-summary-default-robust-se-every-row.R`: OLS vs `sandwich::vcovHC` HC2 and clubSandwich CR2, logit vs
+    `vcovHC` HC2, unchanged classes). Tests: `test-robust-se-default-is-ruled-robust-type.R` (registry pins, and on every tier-1 /
+    tier-2 class and unit / cluster / pair design `edi_wald()` and the no-procedure verbs equal the named type);
+    the tier-1 / tier-2 class-default goldens now pin `se = "class_default"` only (not regenerated: their numbers did
+    not change). `InferenceCountRobustPoisson`'s sandwich parts now repeat its covariate-dropped warning on every call
+    (DECISION-v1.0.7-TODO-235), as its own Wald did. NEWS entry written. Still open: the resampling families'
+    studentized `se = "auto"` still resolves to `"class_default"` (they accept no sandwich type until TODO-7);
+    Python parity fixtures, the comprehensive-suite CSVs and the calibration baselines are not regenerated; tiers 3-4
+    flip with their tier TODOs.
+  - Decided 2026-12-12 (owner): `InferenceAllSimpleAverageDiff` keeps its Welch interval on unit designs, CR2 + Bell-McCaffrey on cluster / pair designs; see [DECISION-v1.1.0-TODO-294t](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294t).
+  - Decided 2026-12-12 (owner): every row of the no-argument `get_summary()` table uses the default Wald sandwich (HC2 / CR2), with a header naming the SE type; see [DECISION-v1.1.0-TODO-294u](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294u).
 - [ ] TODO-11 (added 2026-12-02): Tier 4 random-effects fits. Per-cluster scores of the marginal likelihood for
   `InferenceContinKKGLMM`, `InferenceIncidKKCondLogitGLMMOneLik`, `InferenceCountKKGLMM`, `InferencePropKKGLMM`,
   `InferenceOrdinalKKGLMM`, the 4 `InferenceOrdinalKKCLMM*` and both `InferenceSurvivalGLMMWeibullFrailty*OneLik`;
@@ -839,7 +947,7 @@ handle is listed, none was found.
   437–445. (`edi_wald()` argument validation.) doi:10.32614/RJ-2017-028.
 - Weak-null use of the SEs: see the references of `studentized_randomization_test_weak_null.md` (Neyman 1923/1990;
   Lin 2013; Zhao & Ding 2021; Bai, Romano & Shaikh 2022).
-- [ ] TODO-26 (added 2026-12-06, owner: fold in): Make the class-default SEs follow the 294k / 294l rulings.
+- [x] TODO-26 (added 2026-12-06, owner: fold in): Make the class-default SEs follow the 294k / 294l rulings.
   - `InferencePropGCompMeanDiff`: scale the own `"model_based"`, `"model_based_fd"` and strong-clip model-based
     fallback covariances (`variance_fallback_methods`, `model_based_covariance_matrix()`) by the Pearson dispersion
     φ̂ that the C++ G-computation post-fit returns, so they equal `edi_wald(se = "classical")`
@@ -867,3 +975,22 @@ handle is listed, none was found.
     `test-log-binomial-lr-ci-no-wald-fallback-at-boundary-mle.R`. Updated to the new rules:
     `test-robust-se-tier2-class-default-unchanged.R` (identity pair CI / p-values NA; golden kept as captured),
     `test-binomial-identity-wald-sandwich-na-at-boundary-mle.R`, bulk `test-proportion-gcomp-sandwich-asymptotic-inference.R`.
+  - Done 2026-12-12 (agent check): code and tests committed in 5a573456, with the 294p (identity-binomial treatment-only exemption for every SE type) and 294s (log-binomial: no Wald fallback for any inverted likelihood CI at a boundary MLE) extensions; the three test files pass with NOT_CRAN=true (22 / 55 / 46 expectations, 0 failures).
+
+- [ ] TODO-27 (added 2026-12-12, owner): Tier 5, closeout: the "Which robust SE?" vignette, which users must read to
+  know what they get (owner, 2026-12-02). Write it after tiers 3 and 4 ship (TODO-5, TODO-6, TODO-11, TODO-12 and
+  their C++ TODOs), since tier 4 changes the advice, not only which classes take which types. There is no inference
+  vignette yet: pick its home with the v1.1.0-TODO-299 unified API docs. Contents (moved from TODO-9):
+  - the default per tier and why (the DECISION-v1.1.0-TODO-294 ruling), and that it differs from `summary(lm())`;
+  - the recommendation table: HC2 + Bell–McCaffrey df for a linear model in an experiment (Samii & Aronow 2012; Lin
+    2013; Imbens & Kolesár 2016); HC3 for small-n general regression (MacKinnon & White 1985; Long & Ervin 2000);
+    HC4 / HC4m / HC5 for high-leverage designs (Cribari-Neto 2004; Cribari-Neto, Souza & Vasconcellos 2007;
+    Cribari-Neto & da Silva 2011); CR2 + Bell–McCaffrey df on clusters, or CR1 with t(G − 1) (Bell & McCaffrey
+    2002; Cameron & Miller 2015; Pustejovsky & Tipton 2018); a robust sandwich for GLM / likelihood fits in trials,
+    biased downward at small n (FDA 2023; Kauermann & Carroll 2001), estimating the fitted coefficient's limit,
+    which under misspecification may not be the wanted effect (Freedman 2006);
+  - HC1 is Stata's `robust`; `"classical"` reproduces `lm` / `glm`;
+  - `se` changes only SE-based procedures (design point 3), not LR / score / gradient or exact tests.
+  - the per-tier coverage, generated from `EDI_INFERENCE_ROBUST_SE_PROPERTIES` (as the per-class help sections are),
+    not hand-written.
+  Then link it from the `edi_wald()` page and every class page (TODO-9), and add its Python counterpart.

@@ -252,11 +252,30 @@ unified_validator_refusal = function(entry, fixture, call_exprs) {
 	args = tryCatch(lapply(call_exprs, eval_value_expr, fixture = fixture), error = function(e) e)
 	if (inherits(args, "error")) return("")
 	validate = edi_internal("edi_validate_call")
-	tryCatch({
+	refused = tryCatch({
 		validate(sub("^compute_", "", entry$method_name), inf, args)
 		""
 	}, error = function(e) {
 		if (any(class(e) %in% unified_refusal_classes)) paste("validator refuses:", conditionMessage(e)) else ""
+	})
+	if (nzchar(refused)) return(refused)
+	unified_nonzero_delta_refusal(entry, inf, args)
+}
+
+# Procedure names EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED uses for each unified family that can test a shifted null.
+unified_nonzero_delta_procedures = list(randomization = "randomization_test")
+
+# A nonzero `delta` some procedures refuse at compute time (e.g. randomization inference on a 0/1 response,
+# v1.0.6-TODO-42), which edi_validate_call() does not check. Asks EDI's own edi_stop_nonzero_delta_unsupported(),
+# so the rule stays in the registry (nightly run 48999941803 counted those refusals as unexpected errors).
+unified_nonzero_delta_refusal = function(entry, inf, args) {
+	procedure = unified_nonzero_delta_procedures[[entry$unified_family %||% ""]]
+	if (is.null(procedure) || is.null(args[["delta"]])) return("")
+	tryCatch({
+		edi_internal("edi_stop_nonzero_delta_unsupported")(inf, procedure, args[["delta"]])
+		""
+	}, error = function(e) {
+		if (any(class(e) %in% unified_refusal_classes)) paste("refused at a nonzero delta:", conditionMessage(e)) else ""
 	})
 }
 

@@ -32,7 +32,8 @@ edi_numerics(
 
 \item{max_expansions}{Bracket expansions of a randomization / bootstrap-randomization CI search.}
 
-\item{ci_search_seed}{Starting bracket of the randomization CI search (1.0.x \code{ci_search_control$seed}).}
+\item{ci_search_seed}{Starting bracket of the randomization CI search (1.0.x \code{ci_search_control$seed}).
+The asymptotic seeds are the class's Wald / asymptotic intervals at level \eqn{1 - \min(2\alpha, 0.99)}{1 - min(2 alpha, 0.99)}.}
 
 \item{max_radius_se_mult, max_radius_scale_mult, seed_boot_B, pval_cache_enable, pval_cache_resolution, mc_enable, mc_batch_size, mc_min_draws, mc_conf_level, fit_warm_start_enable, fit_reuse_factorizations, timeout_deadline, high_precision_confirm}{The other 1.0.x \code{ci_search_control} entries of \code{compute_rand_confidence_interval()}.}
 }
@@ -40,7 +41,7 @@ edi_numerics(
 An object of class \code{edi_numerics}.
 }
 \description{
-Settings that change how a procedure converges, never which procedure runs
-(DECISION-v1.1.0-TODO-299k). Every entry defaults to \code{"auto"}, the old method's own
+Settings that change how a procedure converges, never which procedure runs.
+Every entry defaults to \code{"auto"}, the old method's own
 default, so results reproduce 1.0.x. Pass as \code{edi_control(numerics = edi_numerics(...))}.
 }

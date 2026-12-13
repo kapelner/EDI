@@ -1,5 +1,7 @@
 library(testthat)
 library(EDI)
+# edi_wald(se = "class_default") pins the class's own Wald SE here: since hc_sandwich_standard_errors_all_classes.md TODO-10 the default
+# edi_wald() is the ruled robust type (HC2 / CR2) on the tier-1 / tier-2 classes (DECISION-v1.1.0-TODO-294).
 
 # Numerical agreement of InferenceAsympLik's four likelihood-based tests for logistic
 # regression (InferenceIncidLogRegr) with independent references built from glm():
@@ -24,7 +26,7 @@ fx <- function() {
 	inf$num_cores <- 1L
 	list(inf = inf, y = y, w = w, x = X$x)
 }
-pval <- function(f, type, delta = 0) { edi_result_strip(f$inf$compute_pval(delta = delta, procedure = type)) }
+pval <- function(f, type, delta = 0) { edi_result_strip(f$inf$compute_pval(delta = delta, procedure = if (identical(type, "wald")) edi_wald(se = "class_default") else type)) }
 
 test_that("the four testing types are advertised", {
 	f <- fx()

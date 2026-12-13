@@ -109,7 +109,7 @@ test_that("modified Poisson refits propagate timeouts and interrupts", {
 		class = "TimeoutException")
 	# v1.1.0-TODO-299: the 1.0.x randomization-CI deadline leg is gone: the verbs refuse a randomization CI on an
 	# incidence response in the registry (reason randomization_ci_not_supported) before any search starts.
-	err <- expect_error(f$inf$compute_ci(procedure = edi_randomization(r = 19), control = edi_control(show_progress = FALSE)),
+	err <- expect_error(f$inf$compute_ci(procedure = edi_randomization(r = 40), control = edi_control(show_progress = FALSE)),
 		class = "edi_unsupported_procedure_error")
 	expect_identical(err$reason, "randomization_ci_not_supported")
 	control <- structure(list(message = "refit interrupted"), class = c("interrupt", "error", "condition"))

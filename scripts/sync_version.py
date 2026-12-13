@@ -14,6 +14,8 @@ Copies kept in sync:
   python/pyproject.toml                 [project] version; a `.postN` suffix is kept when the
                                         X.Y.Z part already matches (Python packaging-only releases)
   R/EDI/inst/CITATION                   "R package version X.Y.Z"
+  R/package_tests/capability_matrix.json  "package_version" and the "(EDI X.Y.Z)" in "_about"
+                                        (capability_matrix.R also reads DESCRIPTION when it regenerates)
   README.md, R/EDI/README.md,
   python/README.md, python/README_PYPI.md   BibTeX `version = {X.Y.Z}`
 NEWS.md and python/CHANGELOG.md are not rewritten: their top section may already name the next
@@ -50,6 +52,9 @@ RULES = [
     ("python/CITATION.cff", lambda t, v: re.sub(r'^(version:\s*"?)[^"\s]+("?\s*)$', rf"\g<1>{v}\g<2>", t, count=1, flags=re.M)),
     ("codemeta.json", lambda t, v: re.sub(r'^(\s*"version":\s*")[^"]*(")', rf"\g<1>{v}\g<2>", t, count=1, flags=re.M)),
     ("python/pyproject.toml", _pyproject),
+    ("R/package_tests/capability_matrix.json", lambda t, v: re.sub(
+        r'(capability_matrix\.R \(EDI )[^)]+(\))', rf"\g<1>{v}\g<2>",
+        re.sub(r'^(\s*"package_version":\s*")[^"]*(")', rf"\g<1>{v}\g<2>", t, count=1, flags=re.M), count=1)),
     ("R/EDI/inst/CITATION", lambda t, v: re.sub(r"(R package version )\d+(?:\.\d+)+", rf"\g<1>{v}", t)),
 ] + [(p, lambda t, v: re.sub(r"^(\s*version\s*=\s*\{)[^}]+(\})", rf"\g<1>{v}\g<2>", t, flags=re.M))
      for p in ("README.md", "R/EDI/README.md", "python/README.md", "python/README_PYPI.md")]

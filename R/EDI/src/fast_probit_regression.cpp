@@ -392,6 +392,26 @@ ModelResult fast_probit_regression_internal(
     return res;
 }
 
+// DECISION-v1.1.0-TODO-311d / -311e (Python mirror: python/cpp/bindings_binary.cpp): X' diag(lambda_i (lambda_i + eta_i)) X, the probit observed
+// information at beta (see get_probit_regression_observed_information_cpp() below); shared with
+// fast_probit_regression_with_var_cpp(), whose ssq_b_j / ssq_b_2 invert it.
+// `weights` (optional, length n): row weights of a weighted fit; the weighted log-likelihood's
+// observed information is X' diag(weights_i lambda_i (lambda_i + eta_i)) X.
+Eigen::MatrixXd probit_observed_information_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                                            const Eigen::Ref<const Eigen::VectorXd>& y,
+                                            const Eigen::Ref<const Eigen::VectorXd>& beta,
+                                            const Eigen::VectorXd* weights = nullptr) {
+    const Eigen::VectorXd eta = X * beta;
+    const int n = X.rows();
+    Eigen::VectorXd w(n);
+    for (int i = 0; i < n; ++i) {
+        const double ei = eta[i];
+        const double lambda = probit_gen_residual_log_space(y[i], ei, log_pnorm_lower(ei), log_pnorm_upper(ei));
+        w[i] = (weights ? (*weights)[i] : 1.0) * lambda * (lambda + ei);
+    }
+    return weighted_crossprod(X, w);
+}
+
 #ifndef EDI_CORE_ONLY
 // [[Rcpp::export]]
 Eigen::VectorXd get_probit_regression_score_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, const Eigen::Map<Eigen::VectorXd>& beta) {
@@ -441,6 +461,7 @@ Eigen::MatrixXd get_probit_regression_hessian_cpp( const Eigen::Map<Eigen::Matri
 // -phi / (1 - Phi) (y = 0), d^2 l_i / d eta_i^2 = -lambda_i (lambda_i + eta_i), so the information
 // is X' diag(lambda_i (lambda_i + eta_i)) X (each weight positive: the probit log-likelihood is
 // strictly concave). The Mills ratios are taken in log space, as in the fit's objective.
+
 // [[Rcpp::export]]
 Eigen::MatrixXd get_probit_regression_observed_information_cpp(const Eigen::Map<Eigen::MatrixXd>& X,
 		SEXP y, const Eigen::Map<Eigen::VectorXd>& beta) {
@@ -451,15 +472,7 @@ Eigen::MatrixXd get_probit_regression_observed_information_cpp(const Eigen::Map<
     if (X.cols() != beta.size()) {
         Rcpp::stop("beta must have length ncol(X) (got %d, expected %d)", (int)beta.size(), (int)X.cols());
     }
-    const Eigen::VectorXd eta = X * beta;
-    const int n = X.rows();
-    Eigen::VectorXd w(n);
-    for (int i = 0; i < n; ++i) {
-        const double ei = eta[i];
-        const double lambda = probit_gen_residual_log_space(y_vec[i], ei, log_pnorm_lower(ei), log_pnorm_upper(ei));
-        w[i] = lambda * (lambda + ei);
-    }
-    return weighted_crossprod(X, w);
+    return probit_observed_information_internal(X, y_vec, beta);
 }
 
 //' Fast Probit Regression, Estimate-Capable (C++)
@@ -566,7 +579,13 @@ List fast_probit_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, S
         optimization_alg,
         nullable_to_optional<Eigen::VectorXd>(warm_start_weights),
         nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info));
-    return edi_glm::fit_result_with_mean(res);
+    // DECISION-v1.1.0-TODO-311e (owner addendum 2026-12-12): the weighted refit also returns the
+    // weighted observed information, which the class's bootstrap SE inverts (as the unweighted
+    // fit's ssq_b_2 does); `fisher_information` / `XtWX` stay the expected information.
+    Rcpp::List out = edi_glm::fit_result_with_mean(res);
+    const Eigen::VectorXd row_weights = weights_vec_coerced;
+    out.push_back(probit_observed_information_internal(X, y_vec_coerced, res.b, &row_weights), "observed_information");
+    return out;
 }
 
 namespace {
@@ -603,7 +622,7 @@ edi_glm_sandwich::GlmUnitTerms probit_with_var_sandwich_unit_terms(const Eigen::
 //' Fits the same probit model as \code{\link{fast_probit_regression_cpp}} (see that
 //' page for the full model and optimizer contract; always with \code{estimate_only =
 //' FALSE}, and \code{maxit}/\code{tol} hardcoded to 100/\eqn{10^{-8}} — no override
-//' arguments here), and additionally inverts the fitted Fisher information matrix
+//' arguments here), and additionally inverts the observed information matrix at the fit
 //' (\code{compute_diagonal_inverse_entry} on the free-coefficient submatrix) to
 //' report the variance of two coefficients.
 //'
@@ -629,9 +648,10 @@ edi_glm_sandwich::GlmUnitTerms probit_with_var_sandwich_unit_terms(const Eigen::
 //'   coefficient, \code{NA} if \code{j} indexes a fixed coefficient), \code{ssq_b_2} (the
 //'   variance of the second coefficient specifically, regardless of \code{j}; \code{NA} if
 //'   the second column is fixed), \code{score}, \code{observed_information} /
-//'   \code{fisher_information} / \code{information} (three aliases for the same \eqn{X^\top
-//'   W X} curvature matrix; \code{information_type} is always \code{"fisher"}),
-//'   \code{hessian} (the negative of that same matrix), \code{neg_loglik}/\code{neg_ll}
+//'   \code{information} (two aliases for the observed information, minus the Hessian of the
+//'   log-likelihood, which the variances invert; \code{information_type} is \code{"observed"}),
+//'   \code{fisher_information} (the expected information \eqn{X^\top W X}),
+//'   \code{hessian} (the negative of the observed information), \code{neg_loglik}/\code{neg_ll}
 //'   (two aliases for the negative log-likelihood), \code{loglik} (\code{-neg_ll}, or
 //'   \code{NA} if non-finite), \code{converged}, and \code{num_iter}.
 //'   The list ends with \code{sandwich_parts}, the pieces the robust
@@ -664,6 +684,15 @@ List fast_probit_regression_with_var_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
     Eigen::Map<const Eigen::VectorXd> response(y_numeric.begin(), y_numeric.size());
     const edi::ResultMap parts = edi_glm_sandwich::glm_sandwich_parts(
         X, probit_with_var_sandwich_unit_terms(X, response, res.b), fixed_spec.free_idx, "binomial", "probit");
-    return edi_glm::variance_result(res, X.cols(), j, fixed_spec, false, parts);
+    // DECISION-v1.1.0-TODO-311e: ssq_b_j / ssq_b_2 (the class's reported Wald SE) invert the observed
+    // information at the returned b, so they agree with the Wald CI and p-value (v1.0.6-TODO-156);
+    // `observed_information` / `information` hold it and `hessian` is its negative. `fisher_information`
+    // stays the expected information X'WX (warm starts; sandwich_parts' bread is unchanged).
+    ModelResult res_observed = res;
+    res_observed.XtWX = probit_observed_information_internal(X, response, res.b);
+    Rcpp::List out = edi_glm::variance_result(res_observed, X.cols(), j, fixed_spec, false, parts);
+    out["fisher_information"] = res.XtWX;
+    out["information_type"] = std::string("observed");
+    return out;
 }
 #endif // EDI_CORE_ONLY

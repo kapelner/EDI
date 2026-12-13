@@ -2576,7 +2576,7 @@ fast_ordinal_cauchit_regression_cpp <- function(X, y, warm_start_params = NULL, 
 #' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 #' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
 #' @param maxit Maximum number of optimizer iterations (default 100).
-#' @param tol Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value, v1.0.7-TODO-148).
+#' @param tol Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value).
 #'
 #' @return The same list as \code{\link{fast_ordinal_cauchit_regression_cpp}} with
 #'   \code{estimate_only = FALSE}: \code{b}, \code{alpha}, \code{params}, \code{n_params},
@@ -2721,7 +2721,7 @@ fast_ordinal_cloglog_regression_cpp <- function(X, y, warm_start_params = NULL, 
 #' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 #' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
 #' @param maxit Maximum number of optimizer iterations (default 100).
-#' @param tol Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value, v1.0.7-TODO-148).
+#' @param tol Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value).
 #'
 #' @return A list with components \code{b}, \code{alpha}, \code{params}, \code{n_params},
 #'   \code{neg_loglik}, \code{converged}, \code{num_iter}, \code{hit_iteration_cap},
@@ -2962,7 +2962,7 @@ fast_ordinal_probit_regression_cpp <- function(X, y, warm_start_params = NULL, s
 #' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 #' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
 #' @param maxit Maximum number of optimizer iterations (default 100).
-#' @param tol Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value, v1.0.7-TODO-148).
+#' @param tol Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value).
 #'
 #' @return A list with components \code{b}, \code{alpha}, \code{params}, \code{n_params},
 #'   \code{neg_loglik}, \code{converged}, \code{num_iter}, \code{hit_iteration_cap},
@@ -3456,6 +3456,27 @@ fast_quasipoisson_regression_with_var_cpp <- function(X, y, j = 2L, warm_start_b
     .Call(`_EDI_fast_quasipoisson_regression_with_var_cpp`, X, y, j, warm_start_beta, smart_cold_start, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_weights, warm_start_fisher_info)
 }
 
+#' G-computation marginal mean difference and its gradient for a log-link count model (C++)
+#'
+#' For a fitted log-link mean model \eqn{E[Y | x] = \exp(x^\top\beta)} (Poisson, quasi-Poisson, negative
+#' binomial), sets the treatment column to 1 and to 0 for every unit: \eqn{\mu_{1i} = \exp(x_{1i}^\top\hat\beta)},
+#' \eqn{\mu_{0i} = \exp(x_{0i}^\top\hat\beta)}. Returns the standardized means, their difference
+#' \eqn{md = \bar\mu_1 - \bar\mu_0} and its delta-method gradient
+#' \eqn{\nabla md = n^{-1}\sum_i \mu_{1i} x_{1i} - n^{-1}\sum_i \mu_{0i} x_{0i}}, so
+#' \eqn{se^2 = \nabla md^\top V \nabla md} for any coefficient covariance \eqn{V} (a sandwich from
+#' \code{hc_meat_cpp()}). Also the log ratio \eqn{\log(\bar\mu_1 / \bar\mu_0)} and its gradient.
+#'
+#' @param X_fit The design matrix as fitted (n x p), treatment in column \code{j_treat}.
+#' @param coef_hat The fitted coefficients (length p, finite).
+#' @param j_treat 1-based treatment column of \code{X_fit}.
+#' @return A list: \code{mu1}, \code{mu0} (per unit), \code{mean1}, \code{mean0}, \code{md},
+#'   \code{grad_md}, \code{log_ratio}, \code{grad_log_ratio}.
+#' @keywords internal
+#' @noRd
+gcomp_log_link_marginal_mean_diff_cpp <- function(X_fit, coef_hat, j_treat) {
+    .Call(`_EDI_gcomp_log_link_marginal_mean_diff_cpp`, X_fit, coef_hat, j_treat)
+}
+
 get_probit_regression_score_cpp <- function(X, y, beta) {
     .Call(`_EDI_get_probit_regression_score_cpp`, X, y, beta)
 }
@@ -3544,7 +3565,7 @@ fast_probit_regression_weighted_cpp <- function(X, y, weights, warm_start_beta =
 #' Fits the same probit model as \code{\link{fast_probit_regression_cpp}} (see that
 #' page for the full model and optimizer contract; always with \code{estimate_only =
 #' FALSE}, and \code{maxit}/\code{tol} hardcoded to 100/\eqn{10^{-8}} — no override
-#' arguments here), and additionally inverts the fitted Fisher information matrix
+#' arguments here), and additionally inverts the observed information matrix at the fit
 #' (\code{compute_diagonal_inverse_entry} on the free-coefficient submatrix) to
 #' report the variance of two coefficients.
 #'
@@ -3570,9 +3591,10 @@ fast_probit_regression_weighted_cpp <- function(X, y, weights, warm_start_beta =
 #'   coefficient, \code{NA} if \code{j} indexes a fixed coefficient), \code{ssq_b_2} (the
 #'   variance of the second coefficient specifically, regardless of \code{j}; \code{NA} if
 #'   the second column is fixed), \code{score}, \code{observed_information} /
-#'   \code{fisher_information} / \code{information} (three aliases for the same \eqn{X^\top
-#'   W X} curvature matrix; \code{information_type} is always \code{"fisher"}),
-#'   \code{hessian} (the negative of that same matrix), \code{neg_loglik}/\code{neg_ll}
+#'   \code{information} (two aliases for the observed information, minus the Hessian of the
+#'   log-likelihood, which the variances invert; \code{information_type} is \code{"observed"}),
+#'   \code{fisher_information} (the expected information \eqn{X^\top W X}),
+#'   \code{hessian} (the negative of the observed information), \code{neg_loglik}/\code{neg_ll}
 #'   (two aliases for the negative log-likelihood), \code{loglik} (\code{-neg_ll}, or
 #'   \code{NA} if non-finite), \code{converged}, and \code{num_iter}.
 #'   The list ends with \code{sandwich_parts}, the pieces the robust
@@ -4900,6 +4922,8 @@ neg_loglik_nb_cpp <- function(theta, beta, X, y) {
 #' @param upper_seed    Initial upper-bound candidate, typically the Wald upper CI
 #' @param j             1-indexed position of the treatment coefficient in the
 #'   score vector
+#' @param p_cross_tol   Largest \eqn{|p - \alpha|} accepted for a bound whose bracket
+#'   collapsed without meeting \code{tol_p}
 #' @param max_bracket   Maximum exponential bracket search iterations (default 60)
 #' @param max_nr_iter   Maximum NR+bisection iterations per bound (default 25)
 #' @param tol_p         P-value convergence tolerance (default 1e-7)
@@ -4912,8 +4936,8 @@ neg_loglik_nb_cpp <- function(theta, beta, X, y) {
 #' @return Unnamed numeric vector of length 2: \code{[lower_bound, upper_bound]}
 #' @keywords internal
 #'
-lrt_ci_nr_cpp <- function(fit_null_fn, neg_loglik_fn, score_fn, est, full_negloglik, alpha, step, lower_seed, upper_seed, j, max_bracket = 60L, max_nr_iter = 25L, tol_p = 1e-7, tol_bracket = 1e-8) {
-    .Call(`_EDI_lrt_ci_nr_cpp`, fit_null_fn, neg_loglik_fn, score_fn, est, full_negloglik, alpha, step, lower_seed, upper_seed, j, max_bracket, max_nr_iter, tol_p, tol_bracket)
+lrt_ci_nr_cpp <- function(fit_null_fn, neg_loglik_fn, score_fn, est, full_negloglik, alpha, step, lower_seed, upper_seed, j, p_cross_tol, max_bracket = 60L, max_nr_iter = 25L, tol_p = 1e-7, tol_bracket = 1e-8) {
+    .Call(`_EDI_lrt_ci_nr_cpp`, fit_null_fn, neg_loglik_fn, score_fn, est, full_negloglik, alpha, step, lower_seed, upper_seed, j, p_cross_tol, max_bracket, max_nr_iter, tol_p, tol_bracket)
 }
 
 #' CI inversion by p-value bracket search + bisection (Rcpp implementation)
@@ -4922,6 +4946,10 @@ lrt_ci_nr_cpp <- function(fit_null_fn, neg_loglik_fn, score_fn, est, full_neglog
 #' CI that inverts a scalar p-value function with no derivative available).
 #' The Wald bounds are tried first as bracket candidates before falling back
 #' to exponential search.  Bisection then polishes to \code{tol} in delta-space.
+#' A delta whose p-value is \code{NA} does not end the search: other points
+#' inside the bracket are tried. A bound is returned only where the bracket has
+#' collapsed onto a crossing of \code{alpha} (the p-value at the bound within
+#' \code{p_cross_tol} of \code{alpha}); otherwise that bound is \code{NA}.
 #'
 #' @param pval_fn     R function \code{delta -> double} two-sided p-value
 #' @param est         Point estimate of the treatment effect
@@ -4930,6 +4958,8 @@ lrt_ci_nr_cpp <- function(fit_null_fn, neg_loglik_fn, score_fn, est, full_neglog
 #' @param lower_seed  Wald lower CI bound (used as first bracket candidate;
 #'   pass \code{NA_real_} to skip)
 #' @param upper_seed  Wald upper CI bound (same)
+#' @param p_cross_tol Largest \eqn{|p - \alpha|} accepted at the bound of the collapsed
+#'   bracket: small for a deterministic p-value, a wider band for a Monte Carlo one.
 #' @param max_bracket Maximum exponential bracket search iterations (default 60)
 #' @param max_bisect  Maximum bisection iterations (default 60)
 #' @param tol         Bracket-width convergence tolerance in delta-space (default 1e-6)
@@ -4937,8 +4967,8 @@ lrt_ci_nr_cpp <- function(fit_null_fn, neg_loglik_fn, score_fn, est, full_neglog
 #' @return Unnamed numeric vector of length 2: \code{[lower_bound, upper_bound]}
 #' @keywords internal
 #'
-pval_invert_ci_cpp <- function(pval_fn, est, alpha, step, lower_seed, upper_seed, max_bracket = 60L, max_bisect = 60L, tol = 1e-6) {
-    .Call(`_EDI_pval_invert_ci_cpp`, pval_fn, est, alpha, step, lower_seed, upper_seed, max_bracket, max_bisect, tol)
+pval_invert_ci_cpp <- function(pval_fn, est, alpha, step, lower_seed, upper_seed, p_cross_tol, max_bracket = 60L, max_bisect = 60L, tol = 1e-6) {
+    .Call(`_EDI_pval_invert_ci_cpp`, pval_fn, est, alpha, step, lower_seed, upper_seed, p_cross_tol, max_bracket, max_bisect, tol)
 }
 
 match_diffs_cpp <- function(X, y, w, m_vec, m) {
@@ -5070,6 +5100,86 @@ wilson_score_interval_cpp <- function(x, n, alpha) {
 #' @keywords internal
 newcombe_independent_ci_cpp <- function(x1, n1, x2, n2, alpha) {
     .Call(`_EDI_newcombe_independent_ci_cpp`, x1, n1, x2, n2, alpha)
+}
+
+#' Newcombe Hybrid Score Interval for Paired Proportions (Method 10)
+#'
+#' Computes Newcombe's paired "Method 10" confidence interval for
+#' \eqn{p_1 - p_2} from a paired 2 x 2 table, where \code{a} pairs have the
+#' event in both arms, \code{b} only in arm 1, \code{c} only in arm 2 and
+#' \code{d} in neither. Wilson score intervals for \eqn{p_1 = (a+b)/n} and
+#' \eqn{p_2 = (a+c)/n} are combined with the estimated correlation
+#' \eqn{\hat\phi = (ad - bc)/\sqrt{(a+b)(c+d)(a+c)(b+d)}} (0 when that product
+#' is 0):
+#' \deqn{\left[\hat\theta - \sqrt{\delta_1^2 - 2\hat\phi\delta_1\epsilon_2 + \epsilon_2^2},\
+#'   \hat\theta + \sqrt{\delta_2^2 - 2\hat\phi\delta_2\epsilon_1 + \epsilon_1^2}\right],}
+#' with \eqn{\delta_j = p_j - \ell_j} and \eqn{\epsilon_j = u_j - p_j}, clamped to
+#' \eqn{[-1, 1]}. Counts may be fractional (weighted). Returns \code{c(NA, NA)}
+#' when there are no pairs.
+#'
+#' @param a,b,c,d Cell counts of the paired table (see Description).
+#' @param alpha The confidence level is \eqn{1-\alpha}.
+#' @return A length-2 numeric vector, the lower and upper bounds for \eqn{p_1 - p_2}.
+#' @references Newcombe, R. G. (1998). Improved confidence intervals for the
+#'   difference between binomial proportions based on paired data.
+#'   \emph{Statistics in Medicine}, 17(22), 2635-2650.
+#'   Fagerland, M. W., Lydersen, S. and Laake, P. (2014). Recommended tests and
+#'   confidence intervals for paired binomial proportions. \emph{Statistics in
+#'   Medicine}, 33(16), 2850-2875.
+#' @keywords internal
+newcombe_paired_ci_cpp <- function(a, b, c, d, alpha) {
+    .Call(`_EDI_newcombe_paired_ci_cpp`, a, b, c, d, alpha)
+}
+
+#' MOVER Combination of Newcombe Intervals for the KK Risk Difference
+#'
+#' The point estimate, standard error and confidence interval of
+#' \code{\link[EDI:InferenceIncidKKNewcombeRiskDiff]{InferenceIncidKKNewcombeRiskDiff}}.
+#' The matched pairs give a paired Method 10 interval
+#' (\code{\link{newcombe_paired_ci_cpp}}) and the reservoir an independent Method 10
+#' interval (\code{\link{newcombe_independent_ci_cpp}}). Each part's variance is
+#' backed out of its 95\% interval, \eqn{V_j = \{(U_j - L_j)/(2 z_{0.975})\}^2}, and
+#' sets the inverse-variance weights \eqn{w_j \propto 1/V_j} (the weights do not
+#' depend on \code{alpha}). The estimate is \eqn{\hat\theta = \sum_j w_j\hat\theta_j} and the
+#' interval at level \eqn{1-\alpha} is the MOVER interval
+#' \eqn{[\hat\theta - \{\sum_j w_j^2(\hat\theta_j - L_j)^2\}^{1/2},\
+#' \hat\theta + \{\sum_j w_j^2(U_j - \hat\theta_j)^2\}^{1/2}]}, clamped to \eqn{[-1, 1]}.
+#' When only one part is usable it is used alone.
+#'
+#' @param a,b,c,d Paired table of the matched pairs: both events, treated only,
+#'   control only, neither.
+#' @param xT,nT Events and subjects among the treated reservoir subjects.
+#' @param xC,nC Events and subjects among the control reservoir subjects.
+#' @param alpha The confidence level is \eqn{1-\alpha}.
+#' @return A list: \code{estimate}, \code{se} (\eqn{\{\sum_j w_j^2 V_j\}^{1/2}}),
+#'   \code{lower}, \code{upper}, \code{weight_matched}, \code{estimate_matched},
+#'   \code{estimate_reservoir}, \code{matched_used}, \code{reservoir_used}.
+#' @references Zou, G. Y. and Donner, A. (2008). Construction of confidence limits
+#'   about effect measures: a general approach. \emph{Statistics in Medicine},
+#'   27(10), 1693-1702.
+#' @keywords internal
+kk_newcombe_mover_cpp <- function(a, b, c, d, xT, nT, xC, nC, alpha) {
+    .Call(`_EDI_kk_newcombe_mover_cpp`, a, b, c, d, xT, nT, xC, nC, alpha)
+}
+
+#' P-Values Dual to the KK Newcombe MOVER Interval
+#'
+#' Inverts the interval of \code{\link{kk_newcombe_mover_cpp}}: the two-sided
+#' p-value for \eqn{H_0: \theta = \delta} is the \eqn{\alpha} at which the interval's
+#' bound on the side of \eqn{\delta} equals \eqn{\delta} (found by bisection on the
+#' normal quantile), so \eqn{\delta} lies inside the \eqn{1-\alpha} interval exactly when
+#' the p-value exceeds \eqn{\alpha}. A \eqn{\delta} beyond the interval's limit as
+#' \eqn{\alpha \to 0} gets p-value 0 (to double precision); \eqn{\delta} equal to the estimate gets 1.
+#' The one-sided p-values are half the two-sided one on the side of the estimate.
+#'
+#' @inheritParams kk_newcombe_mover_cpp
+#' @param delta The null value of the risk difference.
+#' @return A named numeric vector: \code{two_sided}, \code{greater}, \code{less}, and
+#'   \code{z}, the signed normal quantile equivalent to the two-sided p-value
+#'   (positive when the estimate exceeds \code{delta}).
+#' @keywords internal
+kk_newcombe_mover_pval_cpp <- function(a, b, c, d, xT, nT, xC, nC, delta) {
+    .Call(`_EDI_kk_newcombe_mover_pval_cpp`, a, b, c, d, xT, nT, xC, nC, delta)
 }
 
 compute_ols_distr_parallel_cpp <- function(X, y, w_mat, delta, num_cores) {
@@ -5506,7 +5616,7 @@ glm_cluster_sandwich_post_fit_cpp <- function(X_fit, y, coef_hat, mu_hat, workin
 
 #' Heteroskedasticity- and cluster-robust sandwich covariance (shared engine)
 #'
-#' The one kernel behind every \code{se_type} (v1.1.0-TODO-294 TODO-13): from a
+#' The one kernel behind every \code{se_type}: from a
 #' fit's \code{sandwich_parts} it forms \eqn{V = B M B} for HC0, HC1, HC2, HC3,
 #' HC4, HC4m, HC5 (unit level) or CR0a, CR0b, CR1, CR2a, CR2b, CR3 (clustered).
 #' The leverage types form the hat diagonal (HC2-HC5, HC4m) or each cluster's
@@ -5591,8 +5701,7 @@ robust_sandwich_variance_from_xtwx_cpp <- function(X, residuals, XtWX, j) {
 #' Bell-McCaffrey (Satterthwaite, working independence) df (G - 1 when that is
 #' not finite / positive), and the full CR2 covariance; \code{NULL} when not
 #' estimable (fewer than 3 clusters, non-finite input, singular X'X, or a
-#' variance at the noise floor of the fit, relative to the scale of y,
-#' v1.0.6-TODO-22).
+#' variance at the noise floor of the fit, relative to the scale of y).
 #' @keywords internal
 #' @noRd
 cluster_robust_cr2_variance_cpp <- function(X, y, coef_hat, cluster, j) {

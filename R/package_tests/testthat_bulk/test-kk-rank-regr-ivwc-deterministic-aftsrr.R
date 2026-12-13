@@ -60,7 +60,7 @@ test_that("KKRankRegrIVWC: seeded estimate, SE, randomization p-value and CI dup
 		est = function(inf) inf$compute_estimate(),
 		ci = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_wald())),
 		rand_p = function(inf) edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 15), control = edi_control(show_progress = FALSE))),
-		rand_ci = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 15), control = edi_control(show_progress = FALSE)))
+		rand_ci = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 40), control = edi_control(show_progress = FALSE)))
 	)
 	a = kk_rank_regr_run(des, 5L, 1L, calls)
 	b = kk_rank_regr_run(des, 5L, 2L, calls)

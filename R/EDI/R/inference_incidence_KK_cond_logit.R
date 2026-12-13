@@ -780,7 +780,7 @@ InferenceIncidKKCondLogitOneLik = define_inference_class(
 		#   the randomization statistic is computed. Default \code{"none"}.
 		# @param na.rm Drop non-finite draws. They are always dropped (\code{na.rm = FALSE} does not keep
 		#   them); at least \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
-		#   required, otherwise \code{NA}. See \code{InferenceRand$compute_rand_two_sided_pval()}.
+		#   required, otherwise \code{NA}. See \code{InferenceRand$compute_pval(procedure = edi_randomization())}.
 		# @param show_progress Whether to show a progress bar.
 		# @param permutations Optional pre-generated permutation matrix/list to
 		#   reuse instead of drawing new permutations.
@@ -790,7 +790,7 @@ InferenceIncidKKCondLogitOneLik = define_inference_class(
 		#   boundary before a logit-scale transform, to avoid infinite values.
 		#   Default \code{.Machine$double.eps}.
 		# @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"};
-		#   see \code{InferenceRand$compute_rand_two_sided_pval()}.
+		#   see \code{InferenceRand$compute_pval(procedure = edi_randomization())}.
 		# @return A numeric scalar randomization p-value in \eqn{[0, 1]} (the exact combined test for
 		#   eligible incidence designs, otherwise a permutation p-value; one-sided when
 		#   \code{alternative} is not \code{"two.sided"}), or \code{NA_real_} when the observed

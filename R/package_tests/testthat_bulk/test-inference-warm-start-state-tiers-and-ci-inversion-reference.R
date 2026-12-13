@@ -161,9 +161,10 @@ test_that("CI inversion returns NA when the estimate or the interval endpoints a
 	expect_true(is.na(p$invert_ci_to_find_two_sided_pval_for_treatment_effect(0)))
 
 	inf$compute_estimate <- function(estimate_only = FALSE) 1
-	unlockBinding("compute_asymp_confidence_interval", inf)
-	inf$compute_asymp_confidence_interval <- function(alpha = 0.05) c(NA_real_, NA_real_)
+	# v1.1.0-TODO-299 Phase 4: the inversion reads the private implementation; assigning the public stub is refused.
+	unlockBinding("compute_asymp_confidence_interval_private", p)
+	p$compute_asymp_confidence_interval_private <- function(alpha = 0.05) c(NA_real_, NA_real_)
 	expect_true(is.na(p$invert_ci_to_find_two_sided_pval_for_treatment_effect(0)))
-	inf$compute_asymp_confidence_interval <- function(alpha = 0.05) stop("no interval")
+	p$compute_asymp_confidence_interval_private <- function(alpha = 0.05) stop("no interval")
 	expect_true(is.na(p$invert_ci_to_find_two_sided_pval_for_treatment_effect(0)))
 })

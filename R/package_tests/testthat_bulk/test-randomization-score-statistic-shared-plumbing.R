@@ -277,7 +277,7 @@ test_that("on KK21 replay the score p-value at delta != 0 and the score CI refus
 		control = edi_control(show_progress = FALSE)), error = function(e) e)
 	expect_s3_class(err, "edi_unsupported_procedure")
 	expect_identical(err$reason, "rand_score_replay_requires_delta_zero")
-	err <- tryCatch(inf$compute_ci(procedure = edi_randomization(r = 31L, statistic = "score"),
+	err <- tryCatch(inf$compute_ci(procedure = edi_randomization(r = 40L, statistic = "score"),
 		control = edi_control(show_progress = FALSE)), error = function(e) e)
 	expect_s3_class(err, "edi_unsupported_procedure")
 	expect_identical(err$reason, "rand_score_replay_requires_delta_zero")

@@ -48,6 +48,19 @@ measured at an older commit do not reflect later fixes. Each design's cells, wit
 \code{exact} \tab 0.018 (0.016 to 0.025) \tab 0.046 (0.038 to 0.049) \tab 0.990 (0.984 to 0.994) \tab 0.954 (0.951 to 0.962)}
 }
 
+\section{Wald standard errors}{
+
+What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use under
+\code{procedure = edi_wald(se = , df = )}; see \code{\link{edi_wald}} for the vocabulary and the
+se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
+
+\itemize{
+\item \strong{Robust-SE tier:} none (the sandwich types do not apply). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) Exact conditional test with no SE.
+\item \strong{The class's own SE} (\code{se = "class_default"}): none (the class has no standard error).
+\item \strong{\code{edi_wald()}:} refused: the class has no Wald standard error. The sandwich types are not offered.
+}
+}
+
 \examples{
 \donttest{
 seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'incidence')
@@ -85,6 +98,7 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_coefficients'><code>Inference$get_coefficients()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
@@ -100,6 +114,7 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_vcov'><code>Inference$get_vcov()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>

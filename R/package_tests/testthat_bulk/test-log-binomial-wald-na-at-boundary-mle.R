@@ -1,5 +1,7 @@
 library(testthat)
 library(EDI)
+# edi_wald(se = "class_default") pins the class's own Wald SE here: since hc_sandwich_standard_errors_all_classes.md TODO-10 the default
+# edi_wald() is the ruled robust type (HC2 / CR2) on the tier-1 / tier-2 classes (DECISION-v1.1.0-TODO-294).
 
 # v1.0.5 TODO-179 (owner decision 2026-11-09): InferenceIncidLogBinomial's Wald
 # p-value and Wald CI are NA when the full-data MLE is on the boundary of the
@@ -50,7 +52,7 @@ test_that("boundary MLE (`~.`): Wald p-value and CI are NA with a classed warnin
 	expect_gt(max(priv$build_design_matrix() %*% priv$cached_mod$b), -1e-6)
 	expect_gte(priv$cached_values$logbin_mle_n_on_boundary, 1L)
 
-	cond = tryCatch(edi_result_strip(inf$compute_pval(procedure = edi_wald())), edi_wald_mle_boundary_unavailable = function(w) w)
+	cond = tryCatch(edi_result_strip(inf$compute_pval(procedure = edi_wald(se = "class_default"))), edi_wald_mle_boundary_unavailable = function(w) w)
 	expect_s3_class(cond, "edi_wald_mle_boundary_unavailable")
 	expect_identical(cond$testing_type, "wald")
 	expect_identical(cond$substitute, "lik_ratio")
@@ -60,10 +62,10 @@ test_that("boundary MLE (`~.`): Wald p-value and CI are NA with a classed warnin
 	# DECISION-v1.0.7-TODO-234 (a): every public call that returns a procedure NA warns, once per call (1.0.5's
 	# TODO-179 warned once per object and then returned NA silently).
 	got = collect_warning_classes(list(
-		p = edi_result_strip(inf$compute_pval(procedure = edi_wald())),
-		ci = edi_result_strip(inf$compute_ci(procedure = edi_wald())),
-		p_w = edi_result_strip(inf$compute_pval(delta = 0.1, procedure = edi_wald())),
-		ci_w = edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald()))
+		p = edi_result_strip(inf$compute_pval(procedure = edi_wald(se = "class_default"))),
+		ci = edi_result_strip(inf$compute_ci(procedure = edi_wald(se = "class_default"))),
+		p_w = edi_result_strip(inf$compute_pval(delta = 0.1, procedure = edi_wald(se = "class_default"))),
+		ci_w = edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald(se = "class_default")))
 	))
 	expect_identical(sum(got$classes == "edi_wald_mle_boundary_unavailable"), 4L)
 	expect_true(is.na(got$value$p))
@@ -110,10 +112,10 @@ test_that("interior MLE (`~1`): Wald unchanged and no Wald-boundary warning", {
 	inf = InferenceIncidLogBinomial$new(des, model_formula = ~ 1, verbose = FALSE)
 	got = collect_warning_classes(list(
 		est = inf$compute_estimate(),
-		p = edi_result_strip(inf$compute_pval(procedure = edi_wald())),
-		ci = edi_result_strip(inf$compute_ci(procedure = edi_wald())),
-		p_w = edi_result_strip(inf$compute_pval(procedure = edi_wald())),
-		ci_w = edi_result_strip(inf$compute_ci(procedure = edi_wald()))
+		p = edi_result_strip(inf$compute_pval(procedure = edi_wald(se = "class_default"))),
+		ci = edi_result_strip(inf$compute_ci(procedure = edi_wald(se = "class_default"))),
+		p_w = edi_result_strip(inf$compute_pval(procedure = edi_wald(se = "class_default"))),
+		ci_w = edi_result_strip(inf$compute_ci(procedure = edi_wald(se = "class_default")))
 	))
 	expect_length(got$classes, 0L)
 	priv = inf$.__enclos_env__$private
@@ -140,8 +142,8 @@ test_that("interior MLE with covariates (`~ x1`): Wald unchanged and no Wald-bou
 	inf = InferenceIncidLogBinomial$new(des, model_formula = ~ ., verbose = FALSE)
 	got = collect_warning_classes(list(
 		est = inf$compute_estimate(),
-		p = edi_result_strip(inf$compute_pval(procedure = edi_wald())),
-		ci = edi_result_strip(inf$compute_ci(procedure = edi_wald()))
+		p = edi_result_strip(inf$compute_pval(procedure = edi_wald(se = "class_default"))),
+		ci = edi_result_strip(inf$compute_ci(procedure = edi_wald(se = "class_default")))
 	))
 	expect_length(got$classes, 0L)
 	priv = inf$.__enclos_env__$private
@@ -157,9 +159,9 @@ test_that("the Wald-boundary NA is silent inside a resampling operation but stil
 	suppressWarnings(inf$compute_estimate(), classes = "edi_binomial_mle_boundary_warning")
 	priv = inf$.__enclos_env__$private
 	priv$active_resampling_operation = "jackknife"
-	got = collect_warning_classes(edi_result_strip(inf$compute_pval(procedure = edi_wald())))
+	got = collect_warning_classes(edi_result_strip(inf$compute_pval(procedure = edi_wald(se = "class_default"))))
 	priv$active_resampling_operation = NULL
 	expect_true(is.na(got$value))
 	expect_length(got$classes, 0L)
-	expect_warning(inf$compute_pval(procedure = edi_wald()), class = "edi_wald_mle_boundary_unavailable")
+	expect_warning(inf$compute_pval(procedure = edi_wald(se = "class_default")), class = "edi_wald_mle_boundary_unavailable")
 })

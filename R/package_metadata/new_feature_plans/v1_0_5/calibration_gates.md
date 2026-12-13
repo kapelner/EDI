@@ -1,7 +1,6 @@
 # Calibration gates: pre-push check + scheduled CI fast tier
 
-Status: pre-push check and CI fast tier BUILT 2026-10-26. Resampling tier and
-automatic issue creation NOT built (see "Later").
+Status: pre-push check and CI fast tier built 2026-10-26.
 
 ## Why
 
@@ -201,6 +200,4 @@ Pre-push checks over all classes (known-failures list):
   full coverage weekly/monthly) and per-procedure timing first.
 * Coverage at a nonzero effect (needs a committed per-class Monte Carlo truth
   table).
-* Automatic GitHub issues per failing cell (stable marker, update in place,
-  auto-close after two clean runs).
 * Low-yield policy (fail a cell under ~80% finite?) -- owner to decide.

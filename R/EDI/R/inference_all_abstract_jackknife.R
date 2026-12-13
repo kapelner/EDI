@@ -294,7 +294,7 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 		# The automatic deletion unit (\code{unit = "auto"}) follows the design: see
 		# \strong{Deletion units} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
 		# The estimate is the full-data estimate minus
-		# \code{$compute_jackknife_bias_estimate()}; see that method for a caveat on the
+		# \code{$estimated_bias()}; see that method for a caveat on the
 		# stratified units (\code{"permuted_block"}, \code{"observation_within_block"}).
 		#
 		# @param unit Deletion unit: \code{"auto"} (default, design-aware), \code{"observation"},
@@ -323,7 +323,7 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 		# between strata. It is 0 for a difference in means; for a nonlinear estimator
 		# (log odds ratio, log hazard ratio, ...) with strongly different strata it can be
 		# too large (in simulations up to about 0.4 standard errors), and so can the shift of
-		# \code{$compute_jackknife_estimate()} and of the jackknife-Wald interval centre.
+		# \code{$compute_estimate(procedure = edi_jackknife())} and of the jackknife-Wald interval centre.
 		# See \strong{Formulas} in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
 		#
 		# @param unit Deletion unit. Default `\"auto\"`.
@@ -365,7 +365,7 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 		# The reference distribution is the normal, except for the stratified units
 		# (\code{"permuted_block"}, \code{"observation_within_block"}), which use t with
 		# \eqn{\sum_h (n_h - 1)} degrees of freedom (EDI 1.0.6). The statistic is centred at
-		# the bias-corrected estimate; see \code{$compute_jackknife_bias_estimate()}.
+		# the bias-corrected estimate; see \code{$estimated_bias()}.
 		#
 		# @param delta Null treatment-effect value. Default 0.
 		# @param unit Deletion unit: \code{"auto"} (default, design-aware), \code{"observation"},
@@ -387,7 +387,7 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 		# quantile, except for the stratified units (\code{"permuted_block"},
 		# \code{"observation_within_block"}), which use the t quantile with
 		# \eqn{\sum_h (n_h - 1)} degrees of freedom (EDI 1.0.6). It is centred at the
-		# bias-corrected estimate; see \code{$compute_jackknife_bias_estimate()}.
+		# bias-corrected estimate; see \code{$estimated_bias()}.
 		#
 		# @param alpha Significance level. Default 0.05.
 		# @param unit Deletion unit: \code{"auto"} (default, design-aware), \code{"observation"},

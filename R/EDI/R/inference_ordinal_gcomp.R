@@ -412,7 +412,7 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 		#   G-Comp mean difference using the delta-method standard error (see
 		#   class documentation); \code{NA} with an
 		#   \code{edi_wald_unavailable_warning} if that standard error is
-		#   unavailable. Identical to \code{$compute_wald_confidence_interval()}.
+		#   unavailable. Identical to \code{$compute_ci(procedure = edi_wald())}.
 		# @param alpha The significance level (default 0.05).
 		# @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval_private = function(alpha = 0.05){
@@ -435,7 +435,7 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 		#   \mathrm{md} = \code{delta}} using the delta-method standard error (see
 		#   class documentation); \code{NA} with an
 		#   \code{edi_wald_unavailable_warning} if that standard error is
-		#   unavailable. Identical to \code{$compute_wald_two_sided_pval()}.
+		#   unavailable. Identical to \code{$compute_pval(procedure = edi_wald())}.
 		# @param delta The null treatment effect (default 0).
 		# @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval_private = function(delta = 0){
@@ -452,7 +452,7 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 			z_val = (private$cached_values$md - delta) / private$cached_values$se_md
 			2 * stats::pnorm(-abs(z_val))
 		},
-		# @description Identical to \code{$compute_asymp_confidence_interval()}
+		# @description Identical to \code{$compute_ci()}
 		#   (both compute the same delta-method-based Wald interval, \code{NA}
 		#   when its standard error is unavailable); provided as an explicit alias for callers
 		#   that want to name the Wald method directly rather than via the
@@ -475,7 +475,7 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 			names(ci) = edi_ci_names(alpha)
 			ci
 		},
-		# @description Identical to \code{$compute_asymp_two_sided_pval()} (both
+		# @description Identical to \code{$compute_pval()} (both
 		#   compute the same delta-method-based Wald p-value, \code{NA} when its
 		#   standard error is unavailable); provided as an explicit alias for callers that
 		#   want to name the Wald method directly rather than via the generic

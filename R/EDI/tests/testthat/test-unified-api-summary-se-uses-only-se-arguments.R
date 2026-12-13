@@ -2,6 +2,7 @@
 # compute_se() with a spec built from the CI's procedure, keeping only the arguments the schema applies to
 # compute_se() (B, seed, weights, resample, se, unit, ...). Passing the CI's whole resolved spec made compute_se()
 # refuse the bootstrap `type` (the SE was NA with an "invalid `type`" note).
+# (v1.1.0-TODO-298 / unified_procedure_api.md TODO-8: the table now also has the beta_j rows, so the treatment row is read by name.)
 
 test_that("get_summary() with a typed bootstrap spec reports the bootstrap SE of the same B and seed", {
 	skip_on_cran()
@@ -12,8 +13,8 @@ test_that("get_summary() with a typed bootstrap spec reports the bootstrap SE of
 		# (a CI-only type such as "basic" has no p-value, which its own note says; never an SE note)
 		expect_false(any(startsWith(attr(tab, "notes") %||% character(), "SE:")), info = type)
 		se = as.numeric(ols$compute_se(procedure = edi_bootstrap(B = 99, seed = 3L)))
-		expect_true(is.finite(tab[["Std. Error"]]), info = type)
-		expect_equal(tab[["Std. Error"]], se, info = type)
+		expect_true(is.finite(tab["treatment", "Std. Error"]), info = type)
+		expect_equal(tab["treatment", "Std. Error"], se, info = type)
 	}
 })
 
@@ -23,10 +24,10 @@ test_that("get_summary() with a jackknife-Wald or explicit-df Wald spec reports 
 	tab = NULL
 	expect_output(tab <- ols$get_summary(procedure = edi_wald(se = edi_jackknife(unit = "block"))), "treatment")
 	expect_length(attr(tab, "notes"), 0L)
-	expect_equal(tab[["Std. Error"]], as.numeric(ols$compute_se(procedure = edi_wald(se = edi_jackknife(unit = "block")))))
+	expect_equal(tab["treatment", "Std. Error"], as.numeric(ols$compute_se(procedure = edi_wald(se = edi_jackknife(unit = "block")))))
 	expect_output(tab <- ols$get_summary(procedure = edi_wald(df = 12)), "treatment")
 	expect_length(attr(tab, "notes"), 0L)
-	expect_equal(tab[["Std. Error"]], as.numeric(ols$compute_se()))
+	expect_equal(tab["treatment", "Std. Error"], as.numeric(ols$compute_se()))
 })
 
 test_that("the SE spec keeps the SE arguments and drops the others", {

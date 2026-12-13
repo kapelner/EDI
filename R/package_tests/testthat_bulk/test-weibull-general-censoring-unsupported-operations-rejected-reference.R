@@ -97,7 +97,9 @@ test_that("general censoring rejects parametric-bootstrap LR p-values and confid
 		"Parametric-bootstrap LR calibration is not yet supported for left-/interval-censored survival data"
 	)
 	expect_error(
-		inf$compute_ci(procedure = edi_param_bootstrap(B = 1L), control = edi_control(min_number_usable_samples = 1L, numerics = edi_numerics(max_root_iterations = 0L))),
+		# B = 39: v1.1.0-TODO-299 Phase 4 review fix (6) refuses an LR param-bootstrap CI with B < 2 / alpha - 1 before
+		# the general-censoring guard is reached.
+		inf$compute_ci(procedure = edi_param_bootstrap(B = 39L), control = edi_control(min_number_usable_samples = 1L, numerics = edi_numerics(max_root_iterations = 0L))),
 		"Parametric-bootstrap LR calibration is not yet supported for left-/interval-censored survival data"
 	)
 })
@@ -139,7 +141,7 @@ test_that("left/interval-censoring randomization at a nonzero delta runs with as
 	weibull <- InferenceSurvivalWeibullRegr$new(des, verbose = FALSE)
 	weibull$num_cores <- 1L
 	weibull$set_seed(1L)
-	ci <- suppressMessages(weibull$compute_ci(procedure = edi_randomization(r = 15L), control = edi_control(show_progress = FALSE)))
+	ci <- suppressMessages(weibull$compute_ci(procedure = edi_randomization(r = 40L), control = edi_control(show_progress = FALSE)))
 	expect_length(ci, 2L)
 	expect_true(all(is.finite(ci)) && ci[1L] < ci[2L])
 	right_censored <- InferenceSurvivalLogRank$new(rc_fx(seed = 12L, n = 18L), verbose = FALSE)

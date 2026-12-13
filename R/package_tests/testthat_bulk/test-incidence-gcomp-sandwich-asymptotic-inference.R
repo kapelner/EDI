@@ -1,5 +1,7 @@
 library(testthat)
 library(EDI)
+# edi_wald(se = "class_default") pins the class's own Wald SE here: since hc_sandwich_standard_errors_all_classes.md TODO-10 the default
+# edi_wald() is the ruled robust type (HC2 / CR2) on the tier-1 / tier-2 classes (DECISION-v1.1.0-TODO-294).
 
 # inference_incidence_gcomp_abstract.R's dominant untested surface is the full
 # (estimate_only = FALSE) sandwich-covariance/delta-method path: shared(),
@@ -51,10 +53,10 @@ test_that("risk-difference sandwich estimate/SE/CI/p-value match an independent 
 	expect_equal(est, ref$rd, tolerance = 1e-7)
 	expect_equal(se, ref$se_rd, tolerance = 1e-7)
 	z <- qnorm(0.975)
-	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald()))), ref$rd + c(-1, 1) * z * ref$se_rd, tolerance = 1e-6)
-	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald())), 2 * pnorm(-abs(ref$rd / ref$se_rd)), tolerance = 1e-7)
+	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = "class_default")))), ref$rd + c(-1, 1) * z * ref$se_rd, tolerance = 1e-6)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald(se = "class_default"))), 2 * pnorm(-abs(ref$rd / ref$se_rd)), tolerance = 1e-7)
 	# A nonzero null shifts the Wald statistic accordingly.
-	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.1, procedure = edi_wald())), 2 * pnorm(-abs((ref$rd - 0.1) / ref$se_rd)), tolerance = 1e-7)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.1, procedure = edi_wald(se = "class_default"))), 2 * pnorm(-abs((ref$rd - 0.1) / ref$se_rd)), tolerance = 1e-7)
 })
 
 test_that("risk-ratio sandwich estimate/SE/CI/p-value match an independent log-scale delta-method reference", {
@@ -65,13 +67,13 @@ test_that("risk-ratio sandwich estimate/SE/CI/p-value match an independent log-s
 	expect_equal(est, ref$rr, tolerance = 1e-7)
 	expect_equal(se, ref$rr * ref$se_log_rr, tolerance = 1e-6)
 	z <- qnorm(0.975)
-	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald()))),
+	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = "class_default")))),
 		exp(log(ref$rr) + c(-1, 1) * z * ref$se_log_rr), tolerance = 1e-6)
 	# v1.1.0-TODO-299 / DECISION-v1.1.0-TODO-299l: the RR null (old delta = 1) is the verb's delta = 0; a
 	# nonzero delta is not a real-line shift on the ratio scale and is refused (the 1.0.x "strictly positive"
 	# guard on a ratio-scale null is gone with it).
-	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald())), 2 * pnorm(-abs(log(ref$rr) / ref$se_log_rr)), tolerance = 1e-7)
-	err <- expect_error(f$inf$compute_pval(delta = -1, procedure = edi_wald()), class = "edi_unsupported_procedure_error")
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald(se = "class_default"))), 2 * pnorm(-abs(log(ref$rr) / ref$se_log_rr)), tolerance = 1e-7)
+	err <- expect_error(f$inf$compute_pval(delta = -1, procedure = edi_wald(se = "class_default")), class = "edi_unsupported_procedure_error")
 	expect_identical(err$reason, "delta_not_a_real_line_shift")
 })
 
@@ -80,9 +82,9 @@ test_that("degenerate cached standard errors leave the asymptotic CI/p-value non
 	f$inf$compute_estimate(estimate_only = FALSE)
 	priv <- f$inf$.__enclos_env__$private
 	priv$cached_values$se_rd <- 0
-	expect_true(all(is.na(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald()))))
+	expect_true(all(is.na(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = "class_default")))))
 	priv$cached_values$se_rd <- NA_real_
-	expect_true(is.na(f$inf$compute_pval(delta = 0, procedure = edi_wald())))
+	expect_true(is.na(f$inf$compute_pval(delta = 0, procedure = edi_wald(se = "class_default"))))
 })
 
 test_that("prob_clip_eps is validated to [0, 0.5) at construction", {

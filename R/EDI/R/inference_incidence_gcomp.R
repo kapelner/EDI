@@ -105,7 +105,6 @@ incidence_gcomp_generic_alias_overrides = list(
 		private$compute_bayesian_bootstrap_confidence_interval_generic(alpha = alpha, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type)
 	},
 	# Computes a jackknife-Wald two-sided p-value for the treatment effect.
-	# Documented via @R6method (see gcomp-jackknife-wald-two-sided-pval template).
 	compute_jackknife_wald_two_sided_pval_private = function(delta = NULL, unit = "auto"){
 		edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
 		if (is.null(delta)){
@@ -117,7 +116,6 @@ incidence_gcomp_generic_alias_overrides = list(
 		private$compute_jackknife_wald_two_sided_pval_generic(delta = delta, unit = unit)
 	},
 	# Computes a jackknife-Wald confidence interval for the treatment effect.
-	# Documented via @R6method (see gcomp-jackknife-wald-confidence-interval template).
 	compute_jackknife_wald_confidence_interval_private = function(alpha = 0.05, unit = "auto"){
 		edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
 		if (identical(private$get_estimand_type(), "RR")) {
@@ -140,7 +138,7 @@ incidence_gcomp_generic_alias_overrides = list(
 		}
 		if (identical(private$get_estimand_type(), "RR")) {
 			# v1.1.0-TODO-299 (plan §4b): the log(RR) pivot's p-value is symmetric (v1.0.6-TODO-164), so no one-sided version.
-			edi_bootstrap_refuse_one_sided(self, alternative, "the subsampling p-value of a ratio estimand (symmetric, v1.0.6-TODO-164)")
+			edi_bootstrap_refuse_one_sided(self, alternative, "the subsampling p-value of a ratio estimand (symmetric)")
 			return(private$compute_rr_subsampling_two_sided_pval(delta = delta, B = B, b = b, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type, min_fraction_usable_samples = min_fraction_usable_samples))
 		}
 		private$compute_subsampling_two_sided_pval_generic(delta = delta, B = B, b = b, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type, alternative = alternative)
@@ -175,7 +173,7 @@ incidence_gcomp_generic_alias_overrides = list(
 		}
 		if (identical(private$get_estimand_type(), "RR")) {
 			# v1.1.0-TODO-299 (plan §4b): the log(RR) pivot's p-value is symmetric (v1.0.6-TODO-164), so no one-sided version.
-			edi_bootstrap_refuse_one_sided(self, alternative, "the m-out-of-n bootstrap p-value of a ratio estimand (symmetric, v1.0.6-TODO-164)")
+			edi_bootstrap_refuse_one_sided(self, alternative, "the m-out-of-n bootstrap p-value of a ratio estimand (symmetric)")
 			return(private$compute_rr_m_out_of_n_bootstrap_two_sided_pval(delta = delta, B = B, m = m, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type, min_fraction_usable_samples = min_fraction_usable_samples))
 		}
 		private$compute_m_out_of_n_bootstrap_two_sided_pval_generic(delta = delta, B = B, m = m, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type, alternative = alternative)

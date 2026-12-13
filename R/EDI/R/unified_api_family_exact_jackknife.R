@@ -10,12 +10,14 @@
 #' @keywords internal
 #' @noRd
 EDI_EXACT_TYPES = c("Fisher", "Binomial", "Zhang", "Jonckheere_Terpstra")
+# Refs: DECISION-v1.1.0-TODO-299q
 #' The exact types with an exact confidence interval; edi_exact(type = "Jonckheere_Terpstra") is a test
-#' of no effect only (DECISION-v1.1.0-TODO-299q), so compute_ci() refuses it through the registry.
+#' of no effect only, so compute_ci() refuses it through the registry.
 #' @keywords internal
 #' @noRd
 EDI_EXACT_CI_TYPES = c("Fisher", "Binomial", "Zhang")
-#' The exact type whose two component p-values are combined (DECISION-v1.1.0-TODO-299k).
+# Refs: DECISION-v1.1.0-TODO-299k
+#' The exact type whose two component p-values are combined.
 #' @keywords internal
 #' @noRd
 EDI_EXACT_ZHANG_TYPE = "Zhang"
@@ -24,11 +26,12 @@ EDI_EXACT_ZHANG_TYPE = "Zhang"
 #' @keywords internal
 #' @noRd
 EDI_EXACT_ZHANG_COMBINATIONS = c("Fisher", "Stouffer", "min_p")
+# Refs: proposed DECISION-v1.1.0-TODO-299o
 #' The combinations with a one-sided Zhang test. Stouffer is left out: a one-sided discrete component
 #' p-value of 1 (an observation at the bottom of its support, e.g. no treated reservoir events under
 #' "greater") gives z = qnorm(0) = -Inf and pins the combined p-value at 1 whatever the other component
 #' says (valid but powerless). Fisher (log 1 = 0) and min_p have no such degeneracy. Owner decision
-#' pending (proposed DECISION-v1.1.0-TODO-299o).
+#' pending.
 #' @keywords internal
 #' @noRd
 EDI_EXACT_ZHANG_ONE_SIDED_COMBINATIONS = c("Fisher", "min_p")
@@ -36,7 +39,8 @@ EDI_EXACT_ZHANG_ONE_SIDED_COMBINATIONS = c("Fisher", "min_p")
 #' @keywords internal
 #' @noRd
 EDI_EXACT_ZHANG_DEFAULT_COMBINATION = "Fisher"
-#' The exact types with a one-sided p-value (§4b, DECISION-v1.1.0-TODO-299a): Fisher's conditional
+# Refs: DECISION-v1.1.0-TODO-299a (unified_procedure_api.md §4b)
+#' The exact types with a one-sided p-value: Fisher's conditional
 #' hypergeometric tail, the binomial tail, Zhang's combination of one-sided component p-values, and the
 #' exact Jonckheere-Terpstra tails of the Mann-Whitney statistic.
 #' @keywords internal
@@ -258,7 +262,8 @@ edi_exact = function(type = "auto", pval_epsilon = "auto", combination = "auto")
 
 # ---- edi_jackknife() ----------------------------------------------------------------------------------
 
-#' The design a jackknife deletion unit needs (v1.1.0-TODO-299 Phase 4 review): NULL when this object's design
+# Refs: v1.1.0-TODO-299 Phase 4 review
+#' The design a jackknife deletion unit needs: NULL when this object's design
 #' has it, else list(needs, reason). The same rules as the private assert_jackknife_supported()
 #' (inference_all_abstract_resampling_core.R), evaluated whether or not package assertions are on.
 #' "observation" (and "auto", which resolves by design) needs nothing.

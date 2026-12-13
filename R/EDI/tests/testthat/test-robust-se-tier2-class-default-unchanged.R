@@ -1,8 +1,9 @@
 # v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md) TODO-4, test 2 for tier 2 (golden first): the GLM
 # and G-computation classes' own Wald numbers are unchanged by the edi_wald(se = , df = ) sandwich values. The golden
 # fixtures/robust_se_tier2_class_default_golden.R was captured BEFORE the change
-# (R/package_tests/robust_se_df_goldens/capture_tier2_class_default_golden.R, 2026-12-06): the default edi_wald() and
-# edi_wald(se = "class_default", df = "class_default") still give it, and naming the class's current SE explicitly
+# (R/package_tests/robust_se_df_goldens/capture_tier2_class_default_golden.R, 2026-12-06): edi_wald(se = "class_default",
+# df = "class_default") still gives it (since hc_sandwich_standard_errors_all_classes.md TODO-10 the default edi_wald() is the
+# ruled robust type instead, test-robust-se-default-is-ruled-robust-type.R), and naming the class's current SE explicitly
 # ("classical" on the model-based classes) gives the same SE.
 
 rse_glm_class_default_golden = function() {
@@ -14,7 +15,7 @@ rse_glm_class_default_golden = function() {
 rse_glm_grab = function(fn) tryCatch(suppressWarnings(as.numeric(fn())), error = function(e) structure(NA_real_, error = conditionMessage(e)))
 
 rse_glm_expect_same = function(got, want, info) {
-	if (is.null(want)) return(invisible()) # a value exempted above (DECISION-v1.1.0-TODO-311d)
+	if (is.null(want)) return(invisible()) # a value exempted above (DECISION-v1.1.0-TODO-311d / -311e)
 	if (!is.null(attr(want, "error"))) {
 		expect_false(is.null(attr(got, "error")), info = info)
 		return(invisible())
@@ -22,7 +23,7 @@ rse_glm_expect_same = function(got, want, info) {
 	expect_equal(as.numeric(got), as.numeric(want), tolerance = 1e-12, info = info)
 }
 
-test_that("edi_wald() and edi_wald(se = \"class_default\", df = \"class_default\") reproduce the pre-change tier-2 golden", {
+test_that("edi_wald(se = \"class_default\", df = \"class_default\") reproduces the pre-change tier-2 golden", {
 	skip_on_cran()
 	g = rse_glm_class_default_golden()
 	expect_length(g, 36L)
@@ -37,13 +38,18 @@ test_that("edi_wald() and edi_wald(se = \"class_default\", df = \"class_default\
 			for (nm in c("ci", "ci10")) gc[[nm]] = c(NA_real_, NA_real_)
 			for (nm in c("pval0", "pval_delta", "pval_greater")) gc[[nm]] = NA_real_
 		}
-		# DECISION-v1.1.0-TODO-311d: the probit Wald CI / p-values read the spec's observed information, which is now
-		# the true observed Hessian (was the expected matrix), so they moved slightly; the SE and estimate did not.
-		# Whether the class SE should follow is DECISION-v1.1.0-TODO-311e (pending).
+		# DECISION-v1.1.0-TODO-311d / -311e: the probit Wald SE, CI and p-values now use the observed information (the
+		# true observed Hessian; the golden used the expected matrix), so they moved slightly; the estimate did not.
 		if (identical(cl, "InferenceIncidProbitRegr")) {
-			for (nm in c("ci", "ci10", "pval0", "pval_delta", "pval_greater")) gc[[nm]] = NULL
+			for (nm in c("se", "ci", "ci10", "pval0", "pval_delta", "pval_greater")) gc[[nm]] = NULL
 		}
-		for (sp in list(edi_wald(), edi_wald(se = "class_default", df = "class_default"))) {
+		# DECISION-v1.1.0-TODO-311g: the same for the log- and identity-binomial class SE at an interior MLE (the unit and
+		# cluster fits); the pair fits are boundary MLEs, where the SE is unchanged.
+		if (key %in% c("InferenceIncidLogBinomial__unit", "InferenceIncidLogBinomial__cluster",
+			"InferenceIncidBinomialIdentityRiskDiff__unit", "InferenceIncidBinomialIdentityRiskDiff__cluster")) {
+			for (nm in c("se", "ci", "ci10", "pval0", "pval_delta", "pval_greater")) gc[[nm]] = NULL
+		}
+		for (sp in list(edi_wald(se = "class_default", df = "class_default"))) {
 			inf = rse_glm_new(cl, rse_glm_design(cl, dk))
 			info = paste(key, format(sp))
 			rse_glm_expect_same(rse_glm_grab(function() inf$compute_se(procedure = sp)), gc$se, paste(info, "se"))
@@ -73,6 +79,10 @@ test_that("naming the class's current SE explicitly gives its class-default SE",
 			expect_true(is.na(got), info = key)
 			next
 		}
-		expect_equal(as.numeric(got), as.numeric(g[[key]]$se), tolerance = 1e-12, info = key)
+		# DECISION-v1.1.0-TODO-311e / -311g moved the probit and the log- / identity-binomial class SE (at an interior MLE)
+		# to the observed information; DECISION-v1.1.0-TODO-311f (a) keeps "classical" at summary(glm())'s expected-
+		# information SE there, which is the golden (captured before 311e / 311g), so every key compares to the golden.
+		# Probit's golden is its fitter's own SE and "classical" the post-fit sandwich_parts bread: they agree to ~3e-10.
+		expect_equal(as.numeric(got), as.numeric(g[[key]]$se), tolerance = if (identical(cl, "InferenceIncidProbitRegr")) 1e-8 else 1e-12, info = key)
 	}
 })

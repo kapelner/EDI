@@ -106,14 +106,17 @@ the IVWC point estimate, and it is a closed form (no root search).
    - Report size, coverage and interval width for B, with A and D as comparison rows, next to the current Wald
      numbers (0.105 / 0.1225 / 0.1225 size at n = 50).
    - Then refresh the class's accepted calibration rows and `calibration_study_truths.csv` if needed.
-7. **Close out.** If B brings n = 50 size into the gate's band, propose to the owner that DECISION-v1.0.7-TODO-22 be
-   ruled "superseded by v1.1.0-TODO-303" and v1.0.7-TODO-22 closed with it. If it does not, Option C is the next step,
-   and DECISION-v1.0.7-TODO-22's Agresti-Caffo option (a) stays available.
+7. **Close out.** Re-measure the n = 50 rows accepted under DECISION-v1.0.7-TODO-22 (e) and tighten or prune them. If the
+   excess left after MOVER matters, Option C or an Agresti-Caffo-type reservoir adjustment is the next step.
 
-## Open questions for the owner
+## Status
 
-1. Option B as the combination (recommended), or A / C / D?
-2. Should DECISION-v1.0.7-TODO-22 wait for this plan's calibration step before it is ruled?
+- 2026-12-12: the owner chose Option B and ruled that DECISION-v1.0.7-TODO-22 does not wait
+  ([DECISION-v1.0.7-TODO-64b](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-64b);
+  DECISION-v1.0.7-TODO-22 itself was ruled (e) on 2026-12-11). Steps 1-3 and 5 are done, and step 6 has a first
+  small-scale run. Step 4 (Python) and the native check wait for the owner's build. Details and the null-size table are in
+  v1.1.0-TODO-303's status line. Headline: n = 50 size 0.068-0.083 with MOVER vs 0.118-0.138 for the old Wald pooling;
+  n = 200 0.053-0.087 vs 0.073-0.093.
 
 ## Done when
 

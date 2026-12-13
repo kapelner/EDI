@@ -19,7 +19,7 @@ EDI_SUPPORTS_VERB_CALLS = list(
 	# randomization_test), so the statistic is pinned: the default is the score statistic wherever its interval runs
 	# (DECISION-v1.1.0-TODO-300w (c)), including classes without randomization_ci (e.g. InferencePropGCompMeanDiff)
 	# ("class_statistic" cannot be passed; it is only ever resolved from "auto")
-	randomization_ci = function(inf) inf$compute_ci(procedure = edi_randomization(r = 19L, seed = 1L,
+	randomization_ci = function(inf) inf$compute_ci(procedure = edi_randomization(r = 40L, seed = 1L,
 		statistic = if (identical(EDI:::edi_unified_randomization_statistic(inf), "estimate")) "estimate" else "auto")),
 	randomization_bootstrap = function(inf) inf$compute_pval(procedure = edi_rand_bootstrap(B = 19L, seed = 1L)),
 	randomization_bootstrap_ci = function(inf) inf$compute_ci(procedure = edi_rand_bootstrap(B = 19L, seed = 1L)),
@@ -101,7 +101,7 @@ test_that("ordinal responses do not advertise the randomization intervals the ve
 	expect_false(inf$supports("randomization_ci")[[1L]])
 	expect_false("randomization_ci" %in% inf$capabilities())
 	expect_true(inf$supports("randomization_test")[[1L]])
-	expect_error(inf$compute_ci(procedure = edi_randomization(r = 19L, seed = 1L)), class = "edi_unsupported_procedure")
+	expect_error(inf$compute_ci(procedure = edi_randomization(r = 40L, seed = 1L)), class = "edi_unsupported_procedure")
 	expect_false("randomization_ci" %in% EDI:::get_effective_capabilities_for_response_type("InferenceOrdinalPropOddsRegr", "ordinal"))
 })
 

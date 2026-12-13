@@ -199,4 +199,7 @@ Implemented 2026-11-10. No gate, `.github/`, calibration script, C++ or Rd chang
 * The layer an entry belongs to is stated by the author (`edi_convergence_entry(layer, ...)`), not inferred from which keys are `NA`, so procedure-restricted class x design entries stay in `class_design` rather than becoming `triple`.
 * Finite-sample procedures may not carry a size override (validated), so `regime` is never overridden, as the plan requires.
 * Legacy IVWC classes are named in the class layer (they are exported, concrete classes) but are absent from the completeness check, because the calibration study does not run them.
-* Lattice effects for discrete outcomes (O(n^-1/2) pointwise Wald coverage error for binomial-type data) are not encoded; I was not sure enough to cite it. This is a candidate refinement of the incidence / count / ordinal Wald defaults.
+* Pointwise coverage for a one-sample binomial Wald interval can have an oscillating term of order `n^-1/2`.
+  The contribution for sums of sample means depends on sample-size ratios and lattice spans. EDI retains the
+  smooth-model Wald default and applies specific overrides where supported. See
+  [the v1.0.7 ruling and sources](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-261).

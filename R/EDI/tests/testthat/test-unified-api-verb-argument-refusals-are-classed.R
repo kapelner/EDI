@@ -34,14 +34,15 @@ test_that("the likelihood-ratio parametric-bootstrap CI refuses B too small for 
 	expect_false(inherits(ok, "error"))
 })
 
-test_that("statistic = \"studentized\" is refused naming v1.1.0-TODO-289 until a class offers it", {
+# v1.1.0-TODO-289: the refusal names the planned release, not the TODO id
+test_that("statistic = \"studentized\" is refused naming the release that plans it until a class offers it", {
 	ols = unified_api_fixture_object("InferenceContinOLS")
 	for (call in list(function() ols$compute_pval(procedure = edi_randomization(statistic = "studentized", r = 19L, seed = 1L)),
 			function() ols$compute_ci(procedure = edi_randomization(statistic = "studentized", r = 19L, seed = 1L)))) {
 		err = tryCatch(call(), error = function(e) e)
 		expect_s3_class(err, "edi_unsupported_procedure")
 		expect_identical(err$reason, "randomization_studentized_statistic_not_yet_available")
-		expect_match(conditionMessage(err), "v1.1.0-TODO-289", fixed = TRUE)
+		expect_match(conditionMessage(err), "planned for EDI v1.1.0", fixed = TRUE)
 	}
 	expect_false("studentized" %in% ols$get_supported_values("randomization", "statistic"))
 	expect_true("studentized" %in% EDI:::EDI_UNIFIED_FAMILY_SCHEMA$randomization$args$statistic$values)

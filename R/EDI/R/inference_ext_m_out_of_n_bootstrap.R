@@ -106,7 +106,7 @@ InferenceExtMOutOfNBootstrap = list(
 			}
 			# v1.0.6-TODO-164: ratio estimands use the symmetric p-value, which has no one-sided version.
 			symmetric = !is.null(edi_ratio_resampling_degenerate_rule(self, private))
-			if (symmetric) edi_bootstrap_refuse_one_sided(self, alternative, "the m-out-of-n bootstrap p-value of a ratio estimand (symmetric, v1.0.6-TODO-164)")
+			if (symmetric) edi_bootstrap_refuse_one_sided(self, alternative, "the m-out-of-n bootstrap p-value of a ratio estimand (symmetric)")
 			setup = private$resampling_centered_pivot_for_inference("m_out_of_n", "pval", B = B, size = m, alpha = NULL, show_progress = show_progress,
 				min_number_usable_samples = min_number_usable_samples, resampling_type = bootstrap_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples)
 			if (is.null(setup$pivot)) return(setup$value)

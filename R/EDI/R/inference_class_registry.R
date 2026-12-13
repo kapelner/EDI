@@ -118,7 +118,7 @@ inference_is_ordinal_model_coefficient_class = function(name) {
 # before that audit; the other five had not. All six are excluded from the
 # `randomization_ci` capability below (so `InferenceSuite` never offers it,
 # as for incidence) and refused on a direct call in
-# `InferenceRandCI$compute_rand_confidence_interval()`. The randomization-
+# `InferenceRandCI$compute_ci(procedure = edi_randomization())`. The randomization-
 # *bootstrap* CI is untouched: it is a percentile interval of the
 # resample-and-reassign distribution of the estimate, not a delta inversion,
 # and stays on the estimate's own scale. Must agree with the
@@ -1405,7 +1405,8 @@ EDI_INFERENCE_OPTIONAL_PATH_PACKAGES = list(
 		"zero-augmented Poisson classes; weighted (bootstrap) refits of the hurdle and",
 		"zero-augmented count models"
 	),
-	geepack = "use_rcpp = FALSE in the KK GEE classes other than InferenceOrdinalKKGEE (no fallback after an Rcpp GEE failure since v1.1.0-TODO-302)",
+	# v1.1.0-TODO-302
+	geepack = "use_rcpp = FALSE in the KK GEE classes other than InferenceOrdinalKKGEE (no fallback after an Rcpp GEE failure)",
 	ordinal = paste(
 		"use_rcpp = FALSE in the KK CLMM classes; weighted ordinal mixed-model refits;",
 		"alternative fits in InferenceOrdinalPartialProportionalOdds"
@@ -1674,6 +1675,329 @@ infer_inference_likelihood_properties = function(name) {
 	)
 }
 
+# ---- information-matrix policy and provenance (v1.1.0-TODO-313) ----------------------------------------
+# One source of truth for which information matrix each procedure uses and for what each class's
+# information hooks return. Code that picks a matrix reads it from here through the accessors below
+# (edi_information_policy(), edi_information_source_for(), edi_information_offers_fisher(), ...); no
+# other file passes a literal "fisher" / "observed" to the information machinery
+# (test-information-policy-registry-single-source.R checks this statically).
+#
+# EDI_INFORMATION_POLICY, one row per procedure:
+#   matrix        "observed" (always that matrix) or "class_default" (the edi_asymp(information = )
+#                 preference; "auto" resolves to the class default, EDI_INFORMATION_CLASS_DEFAULT_ORDER).
+#   evaluated_at  where the matrix is evaluated: "mle" (the full fit, beta_w estimated), "null_fit" (beta_w
+#                 fixed at delta, nuisance parameters re-estimated) or "null_fit_per_delta" (the null fit
+#                 of every delta a CI search tries). v1.4.0-TODO-22 may add an opt-in "mle" for the score
+#                 test; EDI_INFORMATION_EVALUATION_POINTS already lists it.
+#   user_choice   whether edi_asymp(information = ) changes the matrix.
+#   fallback      when the preferred matrix is missing: "configured_preference" (the call's preference,
+#                 resolved as for the score test), "none" (an error, so the call reports an NA with a
+#                 reason) or "observed".
+#   reference     the literature behind the row (the decisions are cited in the comment below).
+# Wald: observed information at the MLE by default (DECISION-v1.0.6-TODO-215a; Efron and Hinkley 1978); the
+# expected (Fisher) information at the MLE on request, edi_wald(information = "fisher"), on a class whose
+# provenance offers it, with the class's own SE only (DECISION-v1.1.0-TODO-313b, amending 215a). Score test and score CI: the class default, which is the expected (Fisher) information
+# where the class's Fisher hook really is the expected information (or equals it everywhere by theory),
+# else the observed information (DECISION-v1.0.6-TODO-215a, -306, -311a, -311b; Rao 1948). At a boundary
+# (Kuhn-Tucker) fit the class's hooks apply their own boundary rule (`at_boundary` in the provenance).
+EDI_INFORMATION_SOURCES = c("fisher", "observed", "legacy")
+EDI_INFORMATION_EVALUATION_POINTS = c("mle", "null_fit", "null_fit_per_delta", "theta")
+EDI_INFORMATION_POLICY = list(
+	# `matrix` is the default; user_choice = TRUE: edi_wald(information = "fisher") asks for the Fisher hook at the MLE
+	wald_se = list(matrix = "observed", evaluated_at = "mle", user_choice = TRUE,
+		fallback = "configured_preference", reference = "Efron and Hinkley 1978"),
+	wald_test = list(matrix = "observed", evaluated_at = "mle", user_choice = TRUE,
+		fallback = "configured_preference", reference = "Efron and Hinkley 1978"),
+	wald_ci = list(matrix = "observed", evaluated_at = "mle", user_choice = TRUE,
+		fallback = "configured_preference", reference = "Efron and Hinkley 1978"),
+	score_test = list(matrix = "class_default", evaluated_at = "null_fit", user_choice = TRUE,
+		fallback = "none", reference = "Rao 1948"),
+	score_ci = list(matrix = "class_default", evaluated_at = "null_fit_per_delta", user_choice = TRUE,
+		fallback = "none", reference = "Rao 1948"),
+	# evaluate_information_at() (off-optimum evaluation, inference_mixin_off_optimum_likelihood_eval.R)
+	off_optimum = list(matrix = "class_default", evaluated_at = "theta", user_choice = FALSE,
+		fallback = "observed", reference = "inference_mixin_off_optimum_likelihood_eval.R")
+)
+# "auto" -> the first source the class offers, in this order; "legacy" (the spec's / fit's untyped
+# `information`) when it offers neither.
+EDI_INFORMATION_CLASS_DEFAULT_ORDER = c("fisher", "observed", "legacy")
+# A preference that names no single source (the legacy resolution): the first matrix found, in this order.
+EDI_INFORMATION_UNRESOLVED_ORDER = c("fisher", "observed", "legacy")
+
+# EDI_INFERENCE_INFORMATION_PROVENANCE: per likelihood class (every class with a parameter_layout in
+# EDI_INFERENCE_LIKELIHOOD_PROPERTIES; test-information-provenance-labels.R checks the labels numerically),
+# what each hook actually returns when get_information_matrix() asks for it:
+#   fisher    the "fisher" source (spec$fisher_information(fit), else the fit's `fisher_information`)
+#   observed  the "observed" source (spec$observed_information(fit), else the fit's `observed_information`)
+#   legacy    the untyped spec$information(fit) / fit$information
+# each one of EDI_INFORMATION_PROVENANCE_KINDS:
+#   "expected"         the expected (Fisher) information at the fit's parameters
+#   "observed"         minus the Hessian of the log-likelihood (partial likelihood for Cox)
+#   "equal_by_theory"  a matrix that is both, by theory; `equal_where` says where: "everywhere" (canonical
+#                      links; a beta block with sigma^2 plugged in) or "at_mle_only" (the observed cross terms
+#                      vanish only at the MLE). Only "everywhere" counts as expected at a null fit.
+#   "kkt_at_boundary"  the Kuhn-Tucker (face-restricted) information only
+#   "hybrid"           observed blocks with an expected-style zero cross block (Gaussian LMM)
+#   "none"             nothing (the source is missing)
+# expected_conditioning (owner request 2026-12-12, v1.1.0-TODO-313): what an "expected" (or "equal_by_theory")
+#   matrix averages over: "covariates" (conditional on the design and covariates X and w, averaging over y only:
+#   every expected matrix today, X'WX, cumulative-link, beta, truncated NB), "covariates_and_censoring" (survival:
+#   also conditional on the observed censoring times; reserved for the Weibull expected information of
+#   v1.4.0-TODO-23, no class uses it yet) or "not_applicable" (no hook is "expected" or "equal_by_theory").
+# at_boundary: what the hooks do at a boundary fit: "unchanged", "kkt_at_boundary" (face-restricted
+#   information at a fitted probability on the boundary, DECISION-v1.1.0-TODO-311b) or
+#   "dispersion_limit_block" (the NB dispersion row / column replaced by a unit block at the Poisson limit).
+# fisher_offer_withheld: NA, or why the class does not offer "fisher" although its Fisher hook qualifies
+#   (today only a class without likelihood tests).
+# by_estimand: per-estimand overrides of the above (none today: the marginal estimands use the
+#   conditional fit's information through the delta method).
+# The class offers "fisher" (supports_fisher_information(), the class-support `information` field) only
+# when its Fisher hook is "expected", or "equal_by_theory" everywhere, and nothing withholds it
+# (edi_information_offers_fisher()); it offers "observed" when its observed hook is not "none".
+EDI_INFORMATION_PROVENANCE_KINDS = c("expected", "observed", "equal_by_theory", "kkt_at_boundary", "hybrid", "none")
+EDI_INFORMATION_EQUALITY_WHERE = c("everywhere", "at_mle_only")
+EDI_INFORMATION_BOUNDARY_RULES = c("unchanged", "kkt_at_boundary", "dispersion_limit_block")
+EDI_INFORMATION_EXPECTED_CONDITIONING = c("covariates", "covariates_and_censoring", "not_applicable")
+EDI_INFORMATION_FISHER_OFFER_KINDS = "expected"
+EDI_INFORMATION_FISHER_OFFER_EQUAL_WHERE = "everywhere"
+
+info_provenance = function(fisher, observed, legacy, expected_conditioning, equal_where = NA_character_,
+		at_boundary = "unchanged", fisher_offer_withheld = NA_character_, by_estimand = list(), note = character()) {
+	list(fisher = fisher, observed = observed, legacy = legacy, expected_conditioning = expected_conditioning,
+		equal_where = equal_where, at_boundary = at_boundary, fisher_offer_withheld = fisher_offer_withheld,
+		by_estimand = by_estimand, note = note)
+}
+
+EDI_INFERENCE_INFORMATION_PROVENANCE = local({
+	ebt = "equal_by_theory"; ex = "expected"; obs = "observed"
+	everywhere = function(legacy = ebt, ...) info_provenance(ebt, ebt, legacy, "covariates", equal_where = "everywhere", ...)
+	observed_only = function(legacy = obs, ...) info_provenance(obs, obs, legacy, "not_applicable", ...)
+	# DECISION-v1.1.0-TODO-313a (a): the seven equal-by-theory classes below offer "fisher" and "observed" (no withheld entry)
+	cumlink = info_provenance(ex, obs, obs, "covariates",
+		# v1.0.6-TODO-142
+		note = "ordinal_cumlink_expected_information(); the C++ fit returns only the observed information")
+	list(
+		InferenceContinOLS = everywhere(legacy = "none",
+			note = "X'X / sigma^2 with the full-model sigma^2 plugged in"),
+		InferenceContinLin = everywhere(legacy = "none",
+			note = "X'X / sigma^2 with the full-model sigma^2 plugged in"),
+		InferenceContinKKOLSOneLik = everywhere(
+			note = "X'X / sigma^2 with the full-model sigma^2 plugged in"),
+		InferenceContinKKGLMM = info_provenance("hybrid", "hybrid", "hybrid", "not_applicable",
+			note = "get_gaussian_lmm_fisher_cpp(): a finite-difference observed Hessian with the beta-variance cross block set to 0"),
+
+		InferenceIncidLogRegr = everywhere(note = "canonical link: -get_logistic_regression_hessian_cpp(X, b) has no y"),
+		InferenceIncidProbitRegr = info_provenance(ex, obs, ex, "covariates",
+			# DECISION-v1.1.0-TODO-311d; DECISION-v1.1.0-TODO-311e
+			note = "fisher: X'WX, W = phi^2 / (Phi (1 - Phi)); observed: the true observed Hessian; the class's own Wald SE uses the observed information"),
+		InferenceIncidLogBinomial = info_provenance(ex, obs, obs, "covariates", at_boundary = "kkt_at_boundary",
+			# DECISION-v1.1.0-TODO-311b; DECISION-v1.1.0-TODO-311g
+			note = "fisher: X'WX, W = mu / (1 - mu) on interior fits, the observed rule if non-finite; observed: finite-difference Hessian; the class's own Wald SE uses the observed information at an interior MLE"),
+		InferenceIncidBinomialIdentityRiskDiff = info_provenance(ex, obs, obs, "covariates", at_boundary = "kkt_at_boundary",
+			# DECISION-v1.1.0-TODO-311b; DECISION-v1.1.0-TODO-311g
+			note = "fisher: X'WX, W = 1 / (mu (1 - mu)) on interior fits, the observed rule if non-finite; the class's own Wald SE uses the observed information at an interior MLE"),
+		InferenceIncidModifiedPoisson = everywhere(fisher_offer_withheld = "no likelihood tests (Zou working Poisson likelihood): no information preference is offered",
+			note = "canonical Poisson working likelihood"),
+		InferenceIncidKKCondLogitOneLik = everywhere(
+			note = "stacked conditional + reservoir logit, canonical link"),
+		InferenceIncidKKCondLogitGLMMIVWC = everywhere(
+			note = "clogit_reservoir_logit_information(): Z' diag(wt mu (1 - mu)) Z"),
+		InferenceIncidKKCondLogitGLMMOneLik = everywhere(
+			note = "clogit_reservoir_logit_information(): Z' diag(wt mu (1 - mu)) Z"),
+
+		InferenceCountPoisson = everywhere(note = "canonical link: -get_poisson_regression_hessian_cpp(X, b) has no y"),
+		InferenceCountNegBin = observed_only(at_boundary = "dispersion_limit_block",
+			note = "all three hooks are -get_negbin_regression_hessian_cpp(X, y, ...)"),
+		InferenceCountHurdleNegBin = info_provenance(ex, obs, obs, "covariates", at_boundary = "dispersion_limit_block",
+			# DECISION-v1.1.0-TODO-311a
+			note = "fisher: the C++ fit's expected_information of the zero-truncated NB count part"),
+		InferenceCountHurdlePoisson = observed_only(note = "the fit's fisher_information field holds the observed Hessian"),
+		InferenceCountZeroInflatedPoisson = observed_only(note = "the fit's fisher_information field holds the observed Hessian"),
+		InferenceCountZeroInflatedNegBin = observed_only(note = "the fit's fisher_information field holds the observed Hessian"),
+		InferenceCountKKCondPoissonOneLik = observed_only(note = "the fit's fisher_information field holds the observed Hessian"),
+		InferenceCountKKGLMM = observed_only(note = "-get_poisson_glmm_hessian_cpp() (Gauss-Hermite quadrature)"),
+		InferenceCountKKHurdlePoissonOneLik = observed_only(note = "combined hurdle Hessian; the fit's fisher_information field is observed"),
+
+		InferenceOrdinalPropOddsRegr = cumlink,
+		InferenceOrdinalOrderedProbitRegr = cumlink,
+		InferenceOrdinalCloglogRegr = cumlink,
+		InferenceOrdinalCauchitRegr = cumlink,
+		InferenceOrdinalAdjCatLogitRegr = everywhere(
+			note = "canonical multinomial (adjacent-category logit): the Hessian does not depend on y"),
+		InferenceOrdinalContRatioRegr = observed_only(note = "y sets the risk sets, so the Hessian is y-dependent"),
+		InferenceOrdinalStereotypeLogitRegr = observed_only(),
+		InferenceOrdinalKKGLMM = observed_only(note = "the C++ fit's fisher_information field holds obj.hessian(), read through every slot"),
+
+		InferencePropBetaRegr = info_provenance(ex, obs, obs, "covariates",
+			# DECISION-v1.1.0-TODO-306
+			note = "fisher: the C++ fit's expected_information (Ferrari and Cribari-Neto 2004); the fit's fisher_information field is observed"),
+		InferencePropZeroOneInflatedBetaRegr = info_provenance(ex, obs, obs, "covariates",
+			# DECISION-v1.1.0-TODO-306
+			note = "fisher: the C++ fit's expected_information"),
+		InferencePropKKGLMM = observed_only(),
+
+		# fisher / legacy read the fit's fisher_information field: the observed information at the MLE, but at a
+		# constrained null fit the kernel returns it with the fixed coordinate's row and column set to 0 (latent:
+		# "auto" reads the observed hook, which recomputes the full matrix).
+		InferenceSurvivalCoxPHRegr = info_provenance("hybrid", obs, "hybrid", "not_applicable",
+			note = "partial likelihood; fisher / legacy: the fit's fisher_information field, zero fixed-coordinate row / column at a null fit"),
+		InferenceSurvivalStratCoxPHRegr = info_provenance("hybrid", obs, "hybrid", "not_applicable",
+			note = "partial likelihood; fisher / legacy: the fit's fisher_information field, zero fixed-coordinate row / column at a null fit"),
+		InferenceSurvivalKKLWACoxPHOneLik = observed_only(note = "partial likelihood"),
+		InferenceSurvivalKKStratCoxPHOneLik = observed_only(note = "partial likelihood"),
+		# DECISION-v1.1.0-TODO-311c; v1.4.0-TODO-23
+		InferenceSurvivalWeibullRegr = observed_only(note = "no expected information under right censoring yet (planned for EDI v1.4.0; see the EDI roadmap on GitHub)"),
+		InferenceSurvivalDepCensTransformRegr = observed_only(),
+		InferenceSurvivalGLMMWeibullFrailtyNormalOneLik = info_provenance("none", obs, obs, "not_applicable",
+			# DECISION-v1.1.0-TODO-311c
+			note = "the fit's observed_information; no Fisher hook or field"),
+		# DECISION-v1.1.0-TODO-311c
+		InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik = observed_only(note = "Clayton-copula Weibull AFT objective Hessian")
+	)
+})
+
+infer_inference_information_provenance = function(name) {
+	EDI_INFERENCE_INFORMATION_PROVENANCE[[name]]
+}
+
+validate_information_provenance = function(prov, name) {
+	if (is.null(prov)) return(invisible(TRUE))
+	bad = function(what) stop(sprintf("Inference metadata for %s has invalid `information_provenance` (%s).", name, what), call. = FALSE)
+	if (!is.list(prov) || !all(c("fisher", "observed", "legacy") %in% names(prov))) bad("needs fisher, observed and legacy")
+	for (h in c("fisher", "observed", "legacy")) {
+		if (!is.character(prov[[h]]) || length(prov[[h]]) != 1L || !(prov[[h]] %in% EDI_INFORMATION_PROVENANCE_KINDS)) bad(h)
+	}
+	uses_equal = any(c(prov$fisher, prov$observed, prov$legacy) == "equal_by_theory")
+	if (uses_equal != !is.na(prov$equal_where)) bad("equal_where goes with an equal_by_theory hook")
+	if (!is.na(prov$equal_where) && !(prov$equal_where %in% EDI_INFORMATION_EQUALITY_WHERE)) bad("equal_where")
+	if (!(prov$at_boundary %in% EDI_INFORMATION_BOUNDARY_RULES)) bad("at_boundary")
+	ec = prov$expected_conditioning
+	if (!is.character(ec) || length(ec) != 1L || !(ec %in% EDI_INFORMATION_EXPECTED_CONDITIONING)) bad("expected_conditioning")
+	has_expected = any(c(prov$fisher, prov$observed, prov$legacy) %in% c("expected", "equal_by_theory"))
+	if (identical(ec, "not_applicable") == has_expected) bad("expected_conditioning is not_applicable iff no hook is expected or equal_by_theory")
+	if (length(prov$by_estimand) && (is.null(names(prov$by_estimand)) || !all(nzchar(names(prov$by_estimand))))) bad("by_estimand")
+	invisible(TRUE)
+}
+
+# Refs: v1.1.0-TODO-313
+#' The information policy row of one procedure (EDI_INFORMATION_POLICY).
+#' @keywords internal
+#' @noRd
+edi_information_policy = function(procedure) {
+	row = EDI_INFORMATION_POLICY[[procedure]]
+	if (is.null(row)) stop("no information policy for procedure ", procedure, call. = FALSE)
+	row
+}
+
+#' The information provenance of the first of `class_names` (a class vector, most specific first) that has
+#' one, from the registry record (else the table, before the registry is populated); NULL for a class with
+#' no likelihood information. `estimand` applies a by_estimand override.
+#' @keywords internal
+#' @noRd
+edi_information_provenance = function(class_names, estimand = NULL) {
+	for (cl in class_names) {
+		rec = get0(cl, envir = EDI_INFERENCE_CLASS_REGISTRY, inherits = FALSE)
+		prov = if (is.null(rec)) EDI_INFERENCE_INFORMATION_PROVENANCE[[cl]] else rec$information_provenance
+		if (is.null(prov)) next
+		if (!is.null(estimand) && !is.null(prov$by_estimand[[estimand]])) prov = utils::modifyList(prov, prov$by_estimand[[estimand]])
+		return(prov)
+	}
+	NULL
+}
+
+#' Whether a class offers information = "fisher": its Fisher hook is the expected information (or equals it
+#' everywhere by theory) and nothing withholds it. Derived from the provenance, never declared.
+#' @keywords internal
+#' @noRd
+edi_information_offers_fisher = function(class_names, estimand = NULL) {
+	prov = edi_information_provenance(class_names, estimand)
+	if (is.null(prov) || !is.na(prov$fisher_offer_withheld)) return(FALSE)
+	prov$fisher %in% EDI_INFORMATION_FISHER_OFFER_KINDS ||
+		(identical(prov$fisher, "equal_by_theory") && isTRUE(prov$equal_where %in% EDI_INFORMATION_FISHER_OFFER_EQUAL_WHERE))
+}
+
+#' The information source an explicit edi_wald() / edi_asymp() `information` value names ("fisher" or "observed"),
+#' or NULL for "auto" / "adaptive" / "not_applicable" (the policy default applies).
+#' @keywords internal
+#' @noRd
+edi_information_explicit_source = function(information) {
+	if (length(information) != 1L || !is.character(information) || !(information %in% c("fisher", "observed"))) return(NULL)
+	information
+}
+
+# Refs: DECISION-v1.1.0-TODO-313b
+#' TRUE when edi_wald(information = ) asks for the Fisher hook and the class's Fisher
+#' hook is the expected information (it differs from the observed one), so the Wald SE, CI and p-value come from
+#' the Fisher hook at the MLE. On an equal-by-theory class the class's own (observed) SE is the same number.
+#' @keywords internal
+#' @noRd
+edi_information_wald_uses_fisher_hook = function(class_names, information) {
+	if (!isTRUE(edi_information_policy("wald_se")$user_choice)) return(FALSE)
+	if (!identical(edi_information_explicit_source(information), "fisher")) return(FALSE)
+	prov = edi_information_provenance(class_names)
+	!is.null(prov) && prov$fisher %in% EDI_INFORMATION_FISHER_OFFER_KINDS
+}
+
+# Refs: DECISION-v1.1.0-TODO-313a
+#' The note a result carries when the information source it used equals the other one by theory for the class
+#' (both hooks "equal_by_theory" everywhere: canonical links, a beta block with sigma^2 plugged in), so the user
+#' sees the choice did not matter; NULL otherwise.
+#' @keywords internal
+#' @noRd
+edi_information_equality_note = function(class_names, source_used) {
+	if (length(source_used) != 1L || !(source_used %in% c("fisher", "observed"))) return(NULL)
+	prov = edi_information_provenance(class_names)
+	if (is.null(prov) || !identical(prov$fisher, "equal_by_theory") || !identical(prov$observed, "equal_by_theory") ||
+			!identical(prov$equal_where, "everywhere")) return(NULL)
+	sprintf("%s (equal to the %s information by theory for this class)", source_used,
+		if (identical(source_used, "fisher")) "observed" else "Fisher")
+}
+
+#' The information preferences (edi_asymp(information = ) values, 1.0.x spelling) a class offers, given
+#' whether it offers the Fisher and the observed information.
+#' @keywords internal
+#' @noRd
+edi_information_preferences = function(offers_fisher, offers_observed = TRUE) {
+	keep = c(auto = TRUE, fisher = isTRUE(offers_fisher), observed = isTRUE(offers_observed))
+	intersect(EDI_LIKELIHOOD_INFORMATION_PREFERENCES_ORDER, names(keep)[keep])
+}
+EDI_LIKELIHOOD_INFORMATION_PREFERENCES_ORDER = c("auto", "fisher", "observed")
+
+#' The class-support `information` field of a class with likelihood tests, derived from its provenance.
+#' @keywords internal
+#' @noRd
+edi_information_offered = function(class_name, estimand = NULL) {
+	prov = edi_information_provenance(class_name, estimand)
+	if (is.null(prov)) stop("no information provenance for ", class_name, call. = FALSE)
+	edi_information_preferences(edi_information_offers_fisher(class_name, estimand), !identical(prov$observed, "none"))
+}
+
+#' The class-support `information_by_estimand` field: edi_information_offered() per estimand.
+#' @keywords internal
+#' @noRd
+edi_information_offered_by_estimand = function(class_name, estimands) {
+	out = lapply(estimands, function(e) edi_information_offered(class_name, e))
+	names(out) = estimands
+	out
+}
+
+#' The source "auto" resolves to (the class default), given what the class offers.
+#' @keywords internal
+#' @noRd
+edi_information_class_default = function(offers_fisher, offers_observed) {
+	offered = c(fisher = isTRUE(offers_fisher), observed = isTRUE(offers_observed), legacy = TRUE)
+	EDI_INFORMATION_CLASS_DEFAULT_ORDER[offered[EDI_INFORMATION_CLASS_DEFAULT_ORDER]][1L]
+}
+
+#' The preference a procedure passes to get_information_matrix(): the policy's fixed matrix, or NULL for
+#' "class_default" (the call's configured preference, "auto" resolving to the class default).
+#' @keywords internal
+#' @noRd
+edi_information_source_for = function(procedure) {
+	m = edi_information_policy(procedure)$matrix
+	if (identical(m, "class_default")) NULL else m
+}
+
 # Robust (sandwich) standard errors, audited 2026-12-01 (v1.1.0-TODO-294,
 # new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md; the per-class SE
 # audit is in new_feature_plans/v1_1_0/studentized_randomization_test_weak_null.md, section 2c).
@@ -1730,6 +2054,11 @@ EDI_ROBUST_SE_CURRENT_KINDS = c(
 #   (per-unit scores and bread over the coefficients and the nuisance), so edi_wald(nuisance = "estimated")
 #   (HC0 / HC1 only) is offered; read live by the Wald family (edi_unified_wald_nuisance_values()).
 #   InferenceCountNegBin (log theta) only, today.
+# se_type_default / df_type_default (v1.1.0-TODO-294 TODO-10, DECISION-v1.1.0-TODO-294): what
+#   edi_wald(se = "auto", df = "auto") resolves to on a design without clusters; cr_type_default /
+#   cr_df_type_default: the same on a cluster design (clusters or KK pairs; NA = as on a unit design).
+#   Read only by edi_unified_wald_auto_se(). A value that is not one of the class's wald_se_types (its
+#   own robust_se_current before its tier ships) resolves to "class_default"; NA means no SE.
 robust_se_props = function(current, supported = character(), applicable = character(),
 		cr = character(), note, cr_supported = character(), sandwich_fit = NA_character_, nuisance_supported = FALSE) {
 	list(
@@ -1740,7 +2069,12 @@ robust_se_props = function(current, supported = character(), applicable = charac
 		hc_note = note,
 		cr_types_supported = cr_supported,
 		sandwich_fit = sandwich_fit,
-		wald_nuisance_supported = nuisance_supported
+		wald_nuisance_supported = nuisance_supported,
+		# v1.1.0-TODO-294 TODO-10 rollout: until a class's tier ships, its default is its own SE (NA: no SE)
+		se_type_default = if (identical(current, "none")) NA_character_ else current,
+		df_type_default = if (identical(current, "none")) NA_character_ else "class_default",
+		cr_type_default = NA_character_,
+		cr_df_type_default = NA_character_
 	)
 }
 
@@ -1753,6 +2087,9 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 	lin_note = "Linear model with an exact hat matrix: all seven HC types apply (HC2-HC5 use the leverage h_ii); CR0-CR3 on cluster designs."
 	# Tier 2: GLMs, weighted hat matrix W^(1/2) X (X'WX)^-1 X'W^(1/2), as in sandwich::vcovHC.glm.
 	glm_note = "GLM: all seven HC types apply, using working residuals and the leverage of the weighted hat matrix (as sandwich::vcovHC.glm); CR0-CR3 on cluster designs."
+	# DECISION-v1.1.0-TODO-311f (a): on the non-canonical binomial links the class SE is the observed information
+	# (DECISION-v1.1.0-TODO-311e / -311g) and "classical" stays summary(glm())'s expected information.
+	glm_obs_note = "Its own SE (\"class_default\") inverts the observed information; \"classical\" is summary(glm())'s inverse expected information X'WX."
 	# Tier 3: likelihood / M-estimators with no hat matrix.
 	lik_note = "Likelihood model with no hat matrix: only HC0 (score sandwich) and HC1 (x n/(n-p)) apply; HC2-HC5 need a leverage h_ii, which this model does not define. CR0-CR1 on cluster designs."
 	# Tier 4: correlated units.
@@ -1796,20 +2133,23 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 		# held at its estimate by default (DECISION-v1.1.0-TODO-294f; edi_wald(nuisance = "estimated") gives the full
 		# M-estimator form with HC0 / HC1, wald_nuisance_supported).
 		InferenceIncidLogRegr = robust_se_props("classical", all_hc, all_hc, all_cr, glm_note, cr_supported = all_cr, sandwich_fit = "glm"),
-		InferenceIncidProbitRegr = robust_se_props("classical", all_hc, all_hc, all_cr, glm_note, cr_supported = all_cr, sandwich_fit = "glm"),
+		InferenceIncidProbitRegr = robust_se_props("classical", all_hc, all_hc, all_cr, paste(glm_note, glm_obs_note), cr_supported = all_cr, sandwich_fit = "glm"),
 		InferenceIncidLogBinomial = robust_se_props("classical", all_hc, all_hc, all_cr,
-			paste(glm_note, "At a boundary MLE (some fitted p = 1) every Wald SE type is NA, as the class's own Wald (TODO-179)."), cr_supported = all_cr, sandwich_fit = "glm"),
+			# v1.0.6-TODO-179
+			paste(glm_note, glm_obs_note, "At a boundary MLE (some fitted p = 1) every Wald SE type is NA, as the class's own Wald."), cr_supported = all_cr, sandwich_fit = "glm"),
 		InferenceIncidModifiedPoisson = robust_se_props("HC0", all_hc, all_hc, all_cr,
 			paste(glm_note, "Zou's HC0 sandwich is its class-default SE; \"classical\" is the Poisson model-based SE."), cr_supported = all_cr, sandwich_fit = "glm"),
 		InferenceIncidBinomialIdentityRiskDiff = robust_se_props("classical", all_hc, all_hc, all_cr,
-			paste(glm_note, "Identity-link binomial; its inverse-information SE equals the unpooled SE only without covariates. At a boundary MLE (some fitted p within 1e-6 of 0 or 1) every edi_wald(se = <\"classical\", HC, CR>) value is NA (DECISION-v1.1.0-TODO-294l); its own Wald (\"class_default\") keeps its boundary warning."), cr_supported = all_cr, sandwich_fit = "glm"),
+			# DECISION-v1.1.0-TODO-294l
+			paste(glm_note, glm_obs_note, "Identity-link binomial; its inverse-information SE equals the unpooled SE only without covariates. At a boundary MLE (some fitted p within 1e-6 of 0 or 1) every edi_wald(se = <\"classical\", HC, CR>) value is NA; its own Wald (\"class_default\") keeps its boundary warning."), cr_supported = all_cr, sandwich_fit = "glm"),
 		InferenceCountPoisson = robust_se_props("classical", all_hc, all_hc, all_cr, glm_note, cr_supported = all_cr, sandwich_fit = "glm"),
 		InferenceCountQuasiPoisson = robust_se_props("classical", all_hc, all_hc, all_cr,
 			paste(glm_note, "Reports phi (X'WX)^-1 by default (\"classical\"), which corrects overdispersion but not heteroskedasticity of unknown form; the dispersion cancels in the HC / CR types."), cr_supported = all_cr, sandwich_fit = "glm"),
 		InferenceCountRobustPoisson = robust_se_props("HC0", all_hc, all_hc, all_cr,
 			paste(glm_note, "HC0 is its class-default SE; at small n with heavy tails HC0 runs slightly liberal (studentized plan, section 2c), where HC2/HC3 help. \"classical\" is the Poisson model-based SE."), cr_supported = all_cr, sandwich_fit = "glm"),
 		InferenceCountNegBin = robust_se_props("classical", all_hc, all_hc, all_cr,
-			paste(glm_note, "theta is held at its estimate (the sandwich-package convention, DECISION-v1.1.0-TODO-294f); \"classical\" is the class's own SE from the inverse observed information in (beta, log theta). edi_wald(nuisance = \"estimated\") gives the full M-estimator sandwich in (beta, log theta) with HC0 / HC1 (HC1 counts log theta in k)."),
+			# DECISION-v1.1.0-TODO-294f
+			paste(glm_note, "theta is held at its estimate (the sandwich-package convention); \"classical\" is the class's own SE from the inverse observed information in (beta, log theta). edi_wald(nuisance = \"estimated\") gives the full M-estimator sandwich in (beta, log theta) with HC0 / HC1 (HC1 counts log theta in k)."),
 			cr_supported = all_cr, sandwich_fit = "glm", nuisance_supported = TRUE),
 		InferencePropFractionalLogit = robust_se_props("classical", all_hc, all_hc, all_cr,
 			paste(glm_note, "Quasi-binomial GLM; reports the Bernoulli inverse information x phi by default (\"classical\"); the HC / CR types are the usual QMLE sandwich."), cr_supported = all_cr, sandwich_fit = "glm"),
@@ -1935,7 +2275,8 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 		InferenceIncidNewcombeRiskDiff = robust_se_props("none", character(), character(), character(),
 			none_note("closed-form Wilson hybrid interval with no SE at all (get_standard_error() errors); an unpooled SE would have to be added for Wald-type use.")),
 		InferenceIncidKKNewcombeRiskDiff = robust_se_props("none", character(), character(), character(),
-			none_note(paste(closed_why, "No sandwich type applies, but a pair-aware SE exists outside the HC/CR family: the paired risk-difference variance from the discordant-pair counts (Newcombe 1998 paired method; Tango 1998). Tracked in studentized_randomization_test_weak_null.md TODO-7f."))),
+			# studentized_randomization_test_weak_null.md TODO-7f
+			none_note(paste(closed_why, "No sandwich type applies, but a pair-aware SE exists outside the HC/CR family: the paired risk-difference variance from the discordant-pair counts (Newcombe 1998 paired method; Tango 1998)."))),
 		InferenceIncidExactBinomial = robust_se_props("none", character(), character(), character(), none_note(exact_why)),
 		InferenceIncidExactFisher = robust_se_props("none", character(), character(), character(), none_note(exact_why)),
 		InferenceIncidExactZhang = robust_se_props("none", character(), character(), character(), none_note(exact_why)),
@@ -1957,6 +2298,28 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 		"InferenceSurvivalKKLWACoxPHIVWC", "InferenceSurvivalKKRankRegrIVWC", "InferenceSurvivalKKStratCoxPHIVWC"
 	)
 	for (nm in ivwc) props[[nm]] = robust_se_props("combined", character(), character(), character(), ivwc_note)
+	# v1.1.0-TODO-294 TODO-10 (2026-12-12): the ruled default SE (DECISION-v1.1.0-TODO-294, -294d, -295) for the
+	# tiers that have shipped their types. Tier 1 (least squares): HC2 with the Bell-McCaffrey df; tier 2 (GLM and
+	# G-computation): HC2 on the weighted hat matrix with the normal reference; on cluster designs (clusters or KK
+	# pairs) both tiers: CR2 (= CR2b; CR2a is the same on least squares) with the Bell-McCaffrey df. The ruled
+	# exception InferenceAllSimpleMeanDiffPooledVar keeps its pooled SE ("classical", t(n - p)) everywhere
+	# (DECISION-v1.1.0-TODO-295). Every other class keeps its own SE until its tier ships (robust_se_props()).
+	for (nm in names(props)) {
+		fit = props[[nm]]$sandwich_fit
+		if (is.na(fit)) next
+		props[[nm]]$se_type_default = "HC2"
+		props[[nm]]$df_type_default = if (identical(fit, "ols")) "bell_mccaffrey" else "normal"
+		props[[nm]]$cr_type_default = "CR2b"
+		props[[nm]]$cr_df_type_default = "bell_mccaffrey"
+	}
+	# DECISION-v1.1.0-TODO-294t (c): InferenceAllSimpleAverageDiff keeps its own Welch interval on a design without
+	# clusters (its unpooled SE is HC2 already; "unpooled" is not a wald_se_types value, so "auto" resolves to
+	# "class_default") and takes CR2 with the Bell-McCaffrey df on cluster / KK-pair designs.
+	props$InferenceAllSimpleAverageDiff[c("se_type_default", "df_type_default")] = list("unpooled", "class_default")
+	# On a cluster design it keeps its own Wald ("pooled" is not a wald_se_types value, so "auto" resolves to
+	# "class_default"): the same pooled numbers, with the class's cluster-independence warning.
+	props$InferenceAllSimpleMeanDiffPooledVar[c("se_type_default", "df_type_default", "cr_type_default", "cr_df_type_default")] =
+		list("classical", "residual", "pooled", "class_default")
 	props
 })
 
@@ -1969,7 +2332,11 @@ infer_inference_robust_se_properties = function(name) {
 		hc_note = NA_character_,
 		cr_types_supported = NA_character_,
 		sandwich_fit = NA_character_,
-		wald_nuisance_supported = FALSE
+		wald_nuisance_supported = FALSE,
+		se_type_default = NA_character_,
+		df_type_default = NA_character_,
+		cr_type_default = NA_character_,
+		cr_df_type_default = NA_character_
 	)
 }
 
@@ -3276,6 +3643,8 @@ validate_inference_class_metadata = function(metadata) {
 		stop(sprintf("Inference metadata for %s has invalid `nonregular_points`.", metadata$name), call. = FALSE)
 	}
 	validate_likelihood_parameter_layout(metadata$parameter_layout, metadata$name)
+	# v1.1.0-TODO-313: the information provenance (EDI_INFERENCE_INFORMATION_PROVENANCE)
+	validate_information_provenance(metadata$information_provenance, metadata$name)
 	derivatives = metadata$derivatives
 	if (!is.null(derivatives) && (!is.character(derivatives) ||
 			!identical(sort(names(derivatives)), c("information", "score")) ||
@@ -3412,10 +3781,11 @@ inference_class_literal_private_flag = function(name, flag) {
 	NA
 }
 
+# Refs: DECISION-v1.1.0-TODO-5a
 #' The point-estimate types a registered inference class supports
 #'
 #' The registry is the single source of truth for which estimate types a class
-#' supports (owner ruling 2026-12-03, addendum to DECISION-v1.1.0-TODO-5a): the
+#' supports (owner ruling 2026-12-03): the
 #' constructor's checkmate gate, the verbs' \code{estimate_type} check and
 #' \code{get_supported_estimate_types()} all read this. A class may declare
 #' \code{estimate_types} in its \code{define_inference_class()} metadata;
@@ -4732,7 +5102,9 @@ populate_inference_class_registry = function(ns = environment(populate_inference
 				estimate_types = declared$estimate_types,
 				estimand = infer_inference_estimand_type(obj, name),
 				adjusts_for_covariates = infer_inference_adjusts_for_covariates(name),
-				likelihood_concave = infer_inference_likelihood_concave(name)
+				likelihood_concave = infer_inference_likelihood_concave(name),
+				# v1.1.0-TODO-313: what each information hook returns (EDI_INFERENCE_INFORMATION_PROVENANCE)
+				information_provenance = infer_inference_information_provenance(name)
 			),
 				# mle_nonexistence, boundary_parameters, parameter_layout, derivatives,
 				# nonregular_points (see EDI_INFERENCE_LIKELIHOOD_PROPERTIES).

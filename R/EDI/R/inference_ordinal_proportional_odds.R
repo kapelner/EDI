@@ -102,10 +102,8 @@ InferenceOrdinalPropOddsRegr = R6::R6Class("InferenceOrdinalPropOddsRegr",
 			TRUE
 		},
 		# Expected (Fisher) information from ordinal_cumlink_expected_information(),
-		# as in the probit / cauchit / cloglog siblings (v1.0.6-TODO-142).
-		supports_fisher_information = function(){
-			TRUE
-		},
+		# as in the probit / cauchit / cloglog siblings (v1.0.6-TODO-142); "fisher" is offered
+		# because the registry's provenance says so (v1.1.0-TODO-313, no override).
 		simulate_under_lik_null = function(spec, delta, null_fit){
 			ordinal_cumlink_simulate_under_lik_null(private, spec, null_fit, fast_ordinal_regression_cpp, stats::plogis)
 		},

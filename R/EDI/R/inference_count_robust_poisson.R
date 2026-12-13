@@ -1,3 +1,4 @@
+# Refs: DECISION-v1.1.0-TODO-300f
 #' Robust (Sandwich-Variance) Poisson Regression Inference for Count Responses
 #'
 #' Fits the same Poisson log-link mean model as
@@ -37,7 +38,7 @@
 #' assignment, so it serves every redraw and each redraw is a dot product; the
 #' test is exact under the sharp null of no effect. Opt-in (the default
 #' statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
-#' \mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' \mathrm{round}(Y_i(0) e^{\delta})}, the one the default randomization CI inverts:
 #' the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
 #' This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
 #' multiplicative shift, so with many zeros it is a poor model of a rate change. Transformed responses are
@@ -298,6 +299,13 @@ InferenceCountRobustPoisson = define_inference_class(
 		# which returns no sandwich_parts, so the Poisson _with_var fitter is rerun on the same design from the converged
 		# coefficients (it stops at once) to get them; the engine checks its estimate is the class's. "classical" is the
 		# Poisson model-based SE (the parts' bread); the class-default SE is HC0.
+		# DECISION-v1.0.7-TODO-235: the sandwich types (the default since v1.1.0-TODO-294 plan TODO-10) say that the
+		# point fit dropped covariates on every call, as the class's own Wald does (called by
+		# edi_unified_wald_sandwich_dispatch() before its per-object sandwich cache).
+		wald_sandwich_call_notices = function(){
+			private$shared(estimate_only = FALSE)
+			robust_poisson_warn_point_fit_drop(self, private)
+		},
 		wald_glm_parts = function(){
 			private$shared(estimate_only = FALSE)
 			mod = private$cached_mod
@@ -357,7 +365,7 @@ InferenceCountRobustPoisson = define_inference_class(
 		},
 		# @description Computes a two-sided Wald p-value testing \eqn{H_0:
 		#   \beta_T = \code{delta}}, from the same Huber-White sandwich standard
-		#   error used by \code{$compute_asymp_confidence_interval()}. See
+		#   error used by \code{$compute_ci()}. See
 		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
 		#   asymptotic two-sided p-value contract this delegates to.
 		# @param delta Null treatment effect value.

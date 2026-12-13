@@ -183,12 +183,15 @@ void bind_fast_math(py::module_& m) {
     "via a Cephes piecewise rational (minimax) approximation, falling back to\n"
     "the platform libm erfc for |x| > 5.6 to preserve extreme-tail behavior\n"
     "outside the probit fit range. Matches scipy.special.erfc. Used as the\n"
-    "building block for pnorm_fast/dnorm_fast and elsewhere probit-link normal\n"
+    "building block for fast_pnorm/fast_dnorm and elsewhere probit-link normal\n"
     "tail probabilities are needed.\n\n"
     "Parameters\n----------\nx : array_like\n    Arguments.\n\n"
     "Returns\n-------\nndarray\n    erfc(x), same shape as x.");
 
-    m.def("pnorm_fast", [](const Eigen::Ref<const Eigen::VectorXd>& x) {
+    // Bound as fast_pnorm / fast_dnorm like every other fast_* utility (renamed in edi_kernels
+    // 1.0.6; edi_kernels/__init__.py keeps pnorm_fast / dnorm_fast as deprecated aliases). The C++
+    // scalar helpers in R/EDI/src/fast_erfc.h keep their names.
+    m.def("fast_pnorm", [](const Eigen::Ref<const Eigen::VectorXd>& x) {
         return vectorize1([](double v) { return pnorm_fast(v); }, x);
     }, py::arg("x"),
     "Standard normal CDF Phi(x), evaluated elementwise as\n"
@@ -199,7 +202,7 @@ void bind_fast_math(py::module_& m) {
     "Parameters\n----------\nx : array_like\n    Arguments.\n\n"
     "Returns\n-------\nndarray\n    Phi(x), same shape as x, clamped away from exact 0/1.");
 
-    m.def("dnorm_fast", [](const Eigen::Ref<const Eigen::VectorXd>& x) {
+    m.def("fast_dnorm", [](const Eigen::Ref<const Eigen::VectorXd>& x) {
         return vectorize1([](double v) { return dnorm_fast(v); }, x);
     }, py::arg("x"),
     "Standard normal density phi(x) = exp(-x^2/2) / sqrt(2*pi), evaluated\n"

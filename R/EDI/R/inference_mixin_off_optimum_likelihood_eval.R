@@ -75,8 +75,9 @@ InferenceMixinOffOptimumLikelihoodEval = list(
 			}
 			if (identical(source, "auto")) {
 				source = private$get_default_information_source()
+				# v1.1.0-TODO-313: the off-optimum fallback for a legacy-only class (EDI_INFORMATION_POLICY)
 				if (identical(source, "legacy")) {
-					source = "observed"
+					source = edi_information_policy("off_optimum")$fallback
 				}
 			}
 			spec$information_at(theta, source = source)

@@ -40,7 +40,7 @@ test_that("on ObservationalDesign supports() is FALSE for the randomization fami
 		expect_false(cap %in% EDI:::get_effective_capabilities("InferenceAllSimpleMeanDiffPooledVar", des), info = cap)
 	}
 	expect_error(inf$compute_pval(procedure = edi_randomization(r = 21)), "not available for this design")
-	expect_error(inf$compute_ci(procedure = edi_randomization(r = 21)), "not available for this design")
+	expect_error(inf$compute_ci(procedure = edi_randomization(r = 40)), "not available for this design")
 	expect_error(resampled_draws(inf$compute_pval(procedure = edi_rand_bootstrap(B = 21))), "not available for this design")
 	# The plain bootstrap does not redraw w: still offered, and it runs.
 	expect_true(unname(inf$supports("nonparametric_bootstrap")))

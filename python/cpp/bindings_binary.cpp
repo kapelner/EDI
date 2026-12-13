@@ -233,6 +233,13 @@ ModelResult fast_probit_regression_internal(
     bool estimate_only
 );
 
+// DECISION-v1.1.0-TODO-311e (R/EDI/src/fast_probit_regression.cpp): the probit observed information
+// X' diag(w_i lambda_i (lambda_i + eta_i)) X at beta (w = row weights, or 1 when `weights` is null).
+Eigen::MatrixXd probit_observed_information_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                                                     const Eigen::Ref<const Eigen::VectorXd>& y,
+                                                     const Eigen::Ref<const Eigen::VectorXd>& beta,
+                                                     const Eigen::VectorXd* weights);
+
 static py::dict model_result_to_dict(const ModelResult& res) {
     py::dict out;
     out["b"] = res.b;
@@ -359,7 +366,14 @@ void bind_binary(py::module_& m) {
         ModelResult res = fast_probit_regression_internal(
             X, y, weights.value_or(Eigen::VectorXd()), warm_start_beta, smart_cold_start, maxit, tol,
             fixed_idx, fixed_values, optimization_alg, warm_start_weights, warm_start_fisher_info, estimate_only);
-        return model_result_to_dict(res);
+        py::dict out = model_result_to_dict(res);
+        // DECISION-v1.1.0-TODO-311e: the observed information, which the wrapper's vcov inverts (as R's
+        // fast_probit_regression_with_var_cpp / _weighted_cpp do); XtWX stays the expected information.
+        if (!estimate_only && res.b.size() == X.cols() && res.b.allFinite()) {
+            out["observed_information"] = probit_observed_information_internal(
+                X, y, res.b, weights.has_value() ? &weights.value() : nullptr);
+        }
+        return out;
     },
     py::arg("X"), py::arg("y"),
     py::arg("weights") = py::none(),
@@ -436,9 +450,11 @@ void bind_binary(py::module_& m) {
     "Returns\n"
     "-------\n"
     "dict\n"
-    "    With estimate_only=False the Python wrapper also returns 'vcov', the\n"
-    "    inverse of the information matrix XtWX over the free coefficients (nan\n"
-    "    rows and columns for fixed_idx coefficients; all nan if singular), and\n"
+    "    With estimate_only=False the result also holds 'observed_information'\n"
+    "    (minus the Hessian of the (weighted) log-likelihood at b; 'XtWX' is the\n"
+    "    expected information) and the Python wrapper returns 'vcov', its\n"
+    "    inverse over the free coefficients (nan rows and columns for fixed_idx\n"
+    "    coefficients; all nan if singular), and\n"
     "    'ssq_b_2' = vcov[1, 1], matching R's fast_probit_regression_with_var_cpp\n"
     "    (read vcov[j-1, j-1] for its ssq_b_j).\n"
     "    The C++ never fills ssq_b_j, dispersion or sigma2_hat for this model, so\n"

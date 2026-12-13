@@ -75,6 +75,24 @@ need a design with a randomization mechanism (not \code{ObservationalDesign}).
 \code{$supports()} reports what a given object can run.
 }
 
+\section{Wald standard errors}{
+
+What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use under
+\code{procedure = edi_wald(se = , df = )}; see \code{\link{edi_wald}} for the vocabulary and the
+se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
+
+\itemize{
+\item \strong{Robust-SE tier:} 1 (linear model with an exact hat matrix). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) Linear model with an exact hat matrix: all seven HC types apply (HC2-HC5 use the leverage h_ii); CR0-CR3 on cluster designs. Linear probability model; HC0 is hard-wired today.
+\item \strong{The class's own SE} (\code{se = "class_default"}): the HC0 sandwich.
+\item \strong{Accepted \code{se}:} \code{"class_default"}, \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}, \code{"jackknife"}. The cluster-robust types (\code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}) need a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons). \code{"HC4"}, \code{"HC5"}, \code{"HC4m"} need a design without clusters.
+\item \strong{Refused \code{se}:} \code{"bootstrap"}.
+\item \strong{\code{se = "auto"}:} \code{"HC2"}, with \code{df = "auto"} giving \code{"bell_mccaffrey"} on a design without clusters; \code{"CR2b"}, with \code{df = "auto"} giving \code{"bell_mccaffrey"} on a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons).
+Under an estimate type other than \code{"raw"}, or an estimand other than \code{"conditional"}, \code{"auto"} gives \code{"class_default"}.
+\item \strong{Accepted \code{df}:} \code{"class_default"}, \code{"bell_mccaffrey"}, \code{"imbens_kolesar"}, \code{"clusters"}, \code{"residual"}, \code{"normal"} or a positive number.
+With an explicit sandwich \code{se}, \code{df = "auto"} gives \code{"bell_mccaffrey"} for \code{"HC2"}, \code{"CR2a"}, \code{"CR2b"}; \code{"clusters"} for \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR3"}; \code{"residual"} for \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}.
+}
+}
+
 \section{Score randomization test}{
 
 \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
@@ -167,6 +185,7 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_coefficients'><code>Inference$get_coefficients()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
@@ -182,6 +201,7 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_vcov'><code>Inference$get_vcov()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>

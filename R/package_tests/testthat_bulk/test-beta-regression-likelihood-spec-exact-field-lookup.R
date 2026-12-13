@@ -38,7 +38,11 @@ test_that("InferencePropBetaRegr spec hooks read the generate_mod() wrapper by e
 	expect_true(is.matrix(info) && is.numeric(info))
 	expect_identical(dim(info), c(p, p))
 	expect_equal(unname(info), unname(as.matrix(wrapper$fisher_information)))
-	expect_equal(unname(info), unname(spec$fisher_information(wrapper)))
+	# DECISION-v1.1.0-TODO-306 (a): the spec's fisher_information hook is now the expected (Fisher) information, the
+	# C++ fit's `expected_information` field; the kernel's `fisher_information` field (the information hook above)
+	# is the observed information, so the two no longer agree.
+	expect_equal(unname(spec$fisher_information(wrapper)), unname(wrapper[["expected_information"]]))
+	expect_false(isTRUE(all.equal(unname(info), unname(spec$fisher_information(wrapper)))))
 
 	# A fresh generate_mod() wrapper behaves the same way.
 	gm = priv$generate_mod(estimate_only = FALSE)

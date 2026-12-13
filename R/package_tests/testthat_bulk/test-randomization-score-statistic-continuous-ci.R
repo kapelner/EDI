@@ -193,6 +193,23 @@ test_that("the draws do not depend on delta: verb, old method and private method
 	}
 })
 
+test_that("fewer than 10 draws: the score CI honours on_search_failure instead of returning (-Inf, Inf)", {
+	skip_without_score_ci_exports()
+	# Below the randomization p-value's 10-draw floor every delta used to be accepted (smallest p-value above alpha).
+	for (cl in c("InferenceContinOLS", "InferenceContinRobustRegr")) {  # closed form and search
+		inf <- get(cl)$new(cont_bernoulli(11), verbose = FALSE)
+		for (osf in c("fallback", "na")) {
+			expect_warning(ci <- as.numeric(inf$compute_ci(alpha = 0.4, procedure = edi_randomization(r = 5L, statistic = "score",
+				on_search_failure = osf), control = no_progress)), class = "edi_procedure_na_warning")
+			expect_true(all(is.na(ci)), info = paste(cl, osf))
+		}
+		expect_error(inf$compute_ci(alpha = 0.4, procedure = edi_randomization(r = 5L, statistic = "score", on_search_failure = "error"),
+			control = no_progress), class = "edi_rand_ci_search_failed")
+		ci <- as.numeric(inf$compute_ci(procedure = edi_randomization(r = 49L, statistic = "score"), control = no_progress))
+		expect_true(all(is.finite(ci)), info = cl)
+	}
+})
+
 test_that("KK quantile regression refuses the score CI with pairs at tau != 0.5", {
 	skip_without_score_ci_exports()
 	inf <- InferenceContinKKQuantileRegrOneLik$new(cont_kk14(7), tau = 0.3, verbose = FALSE)

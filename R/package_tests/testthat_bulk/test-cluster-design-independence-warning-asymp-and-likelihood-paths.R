@@ -1,5 +1,7 @@
 library(testthat)
 library(EDI)
+# edi_wald(se = "class_default") pins the class's own Wald SE here: since hc_sandwich_standard_errors_all_classes.md TODO-10 the default
+# edi_wald() is the ruled robust type (HC2 / CR2) on the tier-1 / tier-2 classes (DECISION-v1.1.0-TODO-294).
 
 # TODO-103 interim warning: classes whose Wald SE / likelihood-based procedures treat
 # subjects as independent warn ONCE per object per procedure family on cluster designs.
@@ -43,9 +45,9 @@ test_that("Wald inference warns exactly once per object on a cluster design (log
 		skip_if(is.null(cls_gen), paste("class not found:", spec[2]))
 		inf = cls_gen$new(make_cluster_des_rt(spec[1]))
 		n1 = count_cluster_warnings({
-			inf$compute_ci(procedure = edi_wald())
-			inf$compute_pval(procedure = edi_wald())
-			edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald()))
+			inf$compute_ci(procedure = edi_wald(se = "class_default"))
+			inf$compute_pval(procedure = edi_wald(se = "class_default"))
+			edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald(se = "class_default")))
 		})
 		expect_equal(n1, 1L, info = spec[2])
 	}
@@ -53,21 +55,21 @@ test_that("Wald inference warns exactly once per object on a cluster design (log
 
 test_that("the cluster-independence warning names the cluster-aware routes and is suppressible by class", {
 	inf = InferenceIncidLogRegr$new(make_cluster_des_rt("incidence"))
-	w = tryCatch(edi_result_strip(inf$compute_pval(procedure = edi_wald())), warning = function(w) w)
+	w = tryCatch(edi_result_strip(inf$compute_pval(procedure = edi_wald(se = "class_default"))), warning = function(w) w)
 	expect_s3_class(w, cls)
 	expect_match(conditionMessage(w), "compute_pval(procedure = edi_randomization())", fixed = TRUE)
 	expect_match(conditionMessage(w), "compute_ci(procedure = edi_bootstrap())", fixed = TRUE)
 	expect_match(conditionMessage(w), "unit = \"cluster\"", fixed = TRUE)
 	inf2 = InferenceIncidLogRegr$new(make_cluster_des_rt("incidence"))
-	expect_no_warning(suppressWarnings(inf2$compute_pval(procedure = edi_wald()), classes = cls))
+	expect_no_warning(suppressWarnings(inf2$compute_pval(procedure = edi_wald(se = "class_default")), classes = cls))
 })
 
 test_that("OLS and Lin Wald inference stay silent on a cluster design", {
 	for (gen in list(InferenceContinOLS, InferenceContinLin)) {
 		inf = gen$new(make_cluster_des_rt("continuous"))
 		expect_equal(count_cluster_warnings({
-			inf$compute_ci(procedure = edi_wald())
-			edi_result_strip(inf$compute_pval(procedure = edi_wald()))
+			inf$compute_ci(procedure = edi_wald(se = "class_default"))
+			edi_result_strip(inf$compute_pval(procedure = edi_wald(se = "class_default")))
 		}), 0L)
 	}
 })
@@ -87,7 +89,7 @@ test_that("a likelihood-based path warns once, including for OLS and Lin (CR2 co
 			control = edi_control(show_progress = FALSE)), classes = "simpleWarning"), silent = TRUE)
 		expect_equal(count_cluster_warnings({ lr_boot(); lr_boot() }), 2L, info = class(inf)[1])
 		# Wald after the likelihood-family warning: still silent (CR2 SE)
-		expect_equal(count_cluster_warnings(inf$compute_pval(procedure = edi_wald())), 0L, info = class(inf)[1])
+		expect_equal(count_cluster_warnings(inf$compute_pval(procedure = edi_wald(se = "class_default"))), 0L, info = class(inf)[1])
 	}
 })
 
@@ -109,7 +111,7 @@ test_that("no warning on a non-cluster design", {
 	des$add_all_subject_responses(rbinom(n, 1, 0.4))
 	inf = InferenceIncidLogRegr$new(des)
 	expect_equal(count_cluster_warnings({
-		inf$compute_pval(procedure = edi_wald())
+		inf$compute_pval(procedure = edi_wald(se = "class_default"))
 		edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "lik_ratio")))
 	}), 0L)
 })
@@ -137,10 +139,13 @@ test_that("custom-Wald classes (pooled t, Wilcox, Newcombe, Miettinen-Nurminen, 
 		inf = gen$new(des)
 		# v1.1.0-TODO-299: procedure = "auto" is each class's 1.0.x compute_asymp_*() (its own test where the
 		# registry marks it asymp_native: Newcombe, Miettinen-Nurminen; the Wald otherwise).
+		# Since hc_sandwich_standard_errors_all_classes.md TODO-10 the default Wald of a class with a sandwich_fit is CR2 on
+		# a cluster design, which accounts for the clusters and does not warn; the class's own Wald still does.
+		proc = if (!is.na(EDI:::EDI_INFERENCE_ROBUST_SE_PROPERTIES[[spec[2]]]$sandwich_fit)) edi_wald(se = "class_default") else "auto"
 		n1 = count_cluster_warnings({
-			inf$compute_ci(procedure = "auto")
-			inf$compute_pval(procedure = "auto")
-			edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = "auto"))
+			inf$compute_ci(procedure = proc)
+			inf$compute_pval(procedure = proc)
+			edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = proc))
 		})
 		expect_equal(n1, 1L, info = spec[2])
 	}

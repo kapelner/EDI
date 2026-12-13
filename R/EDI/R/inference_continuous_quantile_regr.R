@@ -361,7 +361,7 @@ InferenceContinQuantileRegr = define_inference_class(
 		# @description Computes a two-sided Wald p-value testing \eqn{H_0:
 		#   \beta_{T,\tau} = \code{delta}}, from the same \pkg{quantreg} sandwich
 		#   standard error and degrees of freedom used by
-		#   \code{$compute_asymp_confidence_interval()}. See
+		#   \code{$compute_ci()}. See
 		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
 		#   asymptotic two-sided p-value contract this delegates to.
 		# @param delta The null difference to test against. Default is zero.

@@ -180,9 +180,6 @@ IncidenceLogisticLikelihoodSource = list(
 		supports_likelihood_tests = function(){
 			TRUE
 		},
-		supports_fisher_information = function(){
-			TRUE
-		},
 		param_bootstrap_estimate_refit_separated = function(spec, boot_spec){
 			n_extreme = edi_logistic_n_fitted_extreme(spec$X, boot_spec$full_fit$b, eps = 1e-6)
 			isTRUE(n_extreme > 0L) && isTRUE(edi_binary_data_separated(spec$X, boot_spec$worker_data$y))
@@ -293,6 +290,16 @@ IncidenceLogisticLikelihoodSource = list(
 		wald_glm_parts = function(){
 			private$shared(estimate_only = FALSE)
 			edi_wald_glm_parts_from_mod(private, private$cached_mod, classical_variance = edi_wald_glm_class_variance(private))
+		},
+		# v1.1.0-TODO-314: the same fit's parts under estimand = "marginal_mean_diff" / "marginal_ratio": the C++
+		# delta-method gradient of the g-computation risk difference / log risk ratio as the sandwich contrast
+		# (edi_wald_logistic_marginal_parts()), so edi_wald(se = <"classical", HC, CR>) describes the estimand.
+		# "classical" is then the delta method on the model-based covariance, the class's own marginal SE.
+		wald_glm_marginal_parts = function(estimand){
+			# the full fit (with its sandwich_parts), then the estimand's point on it
+			private$shared(estimate_only = FALSE)
+			point = suppressWarnings(as.numeric(self$compute_estimate(estimate_only = FALSE))[1L])
+			edi_wald_logistic_marginal_parts(private, private$cached_mod, estimand, point)
 		},
 		generate_mod = function(estimate_only = FALSE){
 			X_cov = private$get_X()
@@ -607,7 +614,7 @@ InferenceIncidLogRegr = define_inference_class(
 			"compute_likelihood_test_two_sided_pval", "compute_score_two_sided_pval_impl",
 			"compute_gradient_two_sided_pval_impl", "compute_lik_ratio_two_sided_pval_impl",
 			"supports_bartlett_likelihood_ratio_approx", "get_bartlett_factor_approx",
-			"get_complexity_tier", "supports_fisher_information",
+			"get_complexity_tier",
 			"get_supported_estimands_impl"
 		)
 	),

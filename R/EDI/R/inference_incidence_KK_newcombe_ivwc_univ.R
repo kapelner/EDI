@@ -31,9 +31,10 @@ KKNewcombeRiskDiffIVWCSource = list(
 		#'   \eqn{\hat\theta = w_1 \hat\theta_1 + w_2 \hat\theta_2} on the risk-difference
 		#'   (probability) scale, where \eqn{\hat\theta_1} is the paired discordant-pair
 		#'   estimate from matched pairs and \eqn{\hat\theta_2} is the two-sample
-		#'   estimate from reservoir subjects (each with its Wald variance), combined by
-		#'   inverse-variance weighting \eqn{w_j \propto 1/\widehat{\mathrm{Var}}(\hat\theta_j)}
-		#'   (falls back to the single available component when one has zero subjects).
+		#'   estimate from reservoir subjects, combined by inverse-variance weighting
+		#'   \eqn{w_j \propto 1/V_j}, with each \eqn{V_j} backed out of that part's 95\%
+		#'   Newcombe interval (see the class Details; falls back to the single available
+		#'   component when one has zero subjects).
 		#'   Caches intermediate match/reservoir statistics for reuse by
 		#'   \code{compute_ci(procedure = edi_wald())} and
 		#'   \code{compute_pval(procedure = edi_wald())}.
@@ -57,23 +58,6 @@ KKNewcombeRiskDiffIVWCSource = list(
 		shared = function(estimate_only = FALSE){
 			private$shared_combined()
 		},
-		pool_estimates_ivwc = function(est1, var1, est2, var2){
-			ok1 = is.finite(est1) && is.finite(var1) && var1 > 0
-			ok2 = is.finite(est2) && is.finite(var2) && var2 > 0
-			if (ok1 && ok2){
-				w1 = var2 / (var1 + var2)
-				return(list(
-					estimate = w1 * est1 + (1 - w1) * est2,
-					variance = var1 * var2 / (var1 + var2)
-				))
-			} else if (ok1){
-				return(list(estimate = est1, variance = var1))
-			} else if (ok2){
-				return(list(estimate = est2, variance = var2))
-			} else {
-				return(list(estimate = NA_real_, variance = NA_real_))
-			}
-		},
 		weighted_empirical_risk_difference = function(row_weights){
 			ok_t = is.finite(private$w) & private$w == 1 & is.finite(row_weights) & row_weights > 0
 			ok_c = is.finite(private$w) & private$w == 0 & is.finite(row_weights) & row_weights > 0
@@ -83,12 +67,37 @@ KKNewcombeRiskDiffIVWCSource = list(
 			if (!is.finite(p_t) || !is.finite(p_c)) return(NA_real_)
 			p_t - p_c
 		},
-		# v1.0.6-TODO-158: the Bayesian-bootstrap replicate, formerly the KK compound's
-		# generic fallback (pair differences and reservoir means pooled with the
-		# observed data's w_star, read from a KKstats field this class does not
-		# set). Same estimator as shared_combined(): the weighted matched-pair risk
-		# difference p10 - p01 and the weighted reservoir risk difference, each with
-		# its Wald variance at the weighted proportions, pooled by inverse variance.
+		# The two Newcombe parts as counts for the C++ kernels: the matched pairs'
+		# paired 2 x 2 table (a = both events, b = treated only, c = control only,
+		# d = neither; m = a + b + c + d) and the reservoir's events / subjects per arm.
+		newcombe_counts = function(KKstats){
+			m = KKstats$m
+			a = 0
+			if (m > 0) {
+				yT = KKstats$yTs_matched; yC = KKstats$yCs_matched
+				a = sum(is.finite(yT) & is.finite(yC) & yT == 1 & yC == 1)
+			}
+			b = KKstats$d_plus; c_ = KKstats$d_minus
+			list(a = a, b = b, c = c_, d = max(0, m - a - b - c_),
+				xT = KKstats$n11, nT = KKstats$nRT, xC = KKstats$n01, nC = KKstats$nRC)
+		},
+		# v1.1.0-TODO-303 (DECISION-v1.0.7-TODO-64 / 64b): every procedure of this class
+		# goes through two C++ kernels (kk_newcombe_mover_cpp() for the estimate, SE and
+		# interval, kk_newcombe_mover_pval_cpp() for the dual p-value); R only counts.
+		newcombe_mover = function(cnt, alpha = 0.05){
+			kk_newcombe_mover_cpp(cnt$a, cnt$b, cnt$c, cnt$d, cnt$xT, cnt$nT, cnt$xC, cnt$nC, alpha)
+		},
+		newcombe_mover_pval = function(delta){
+			private$shared()
+			cnt = private$cached_values$newcombe_counts
+			if (is.null(cnt)) return(c(two_sided = NA_real_, greater = NA_real_, less = NA_real_, z = NA_real_))
+			kk_newcombe_mover_pval_cpp(cnt$a, cnt$b, cnt$c, cnt$d, cnt$xT, cnt$nT, cnt$xC, cnt$nC, delta)
+		},
+		# v1.0.6-TODO-158: the Bayesian-bootstrap replicate. Same estimator as
+		# shared_combined(), at the weighted data: the matched pairs' weighted paired
+		# table (pair weights normalized to sum to m) and the reservoir's weighted event
+		# proportions, each part weighted by the variance backed out of its 95% Newcombe
+		# interval.
 		compute_weighted_estimate_ivwc = function(w_info, estimate_only = FALSE){
 			row_weights = kk_ivwc_row_weights(w_info, private$n)
 			if (weights_are_effectively_constant(row_weights)) {
@@ -98,28 +107,26 @@ KKNewcombeRiskDiffIVWCSource = list(
 			KKstats = private$cached_values$KKstats
 			if (is.null(KKstats)) return(NA_real_)
 			m = KKstats$m; nRT = KKstats$nRT; nRC = KKstats$nRC
-			est_m = NA_real_; var_m = NA_real_
+			cnt = list(a = 0, b = 0, c = 0, d = 0, xT = 0, nT = 0, xC = 0, nC = 0)
 			if (m > 0 && length(w_info$pair_weights) == m) {
 				# KKstats rows are the pairs in increasing pair id, as w_info$pair_ids.
-				pw = w_info$pair_weights / sum(w_info$pair_weights)
+				pw = m * w_info$pair_weights / sum(w_info$pair_weights)
 				yT = KKstats$yTs_matched; yC = KKstats$yCs_matched
-				p10 = sum(pw[yT == 1 & yC == 0])
-				p01 = sum(pw[yT == 0 & yC == 1])
-				est_m = p10 - p01
-				var_m = (p10 + p01 - (p10 - p01)^2) / m
+				cnt$a = sum(pw[yT == 1 & yC == 1])
+				cnt$b = sum(pw[yT == 1 & yC == 0])
+				cnt$c = sum(pw[yT == 0 & yC == 1])
+				cnt$d = max(0, m - cnt$a - cnt$b - cnt$c)
 			}
-			est_r = NA_real_; var_r = NA_real_
 			if (nRT > 0 && nRC > 0) {
 				y_r = KKstats$y_reservoir; w_r = KKstats$w_reservoir; wt_r = w_info$reservoir_weights
-				pRT = stats::weighted.mean(y_r[w_r == 1], wt_r[w_r == 1])
-				pRC = stats::weighted.mean(y_r[w_r == 0], wt_r[w_r == 0])
-				est_r = pRT - pRC
-				var_r = pRT * (1 - pRT) / nRT + pRC * (1 - pRC) / nRC
+				cnt$xT = nRT * stats::weighted.mean(y_r[w_r == 1], wt_r[w_r == 1]); cnt$nT = nRT
+				cnt$xC = nRC * stats::weighted.mean(y_r[w_r == 0], wt_r[w_r == 0]); cnt$nC = nRC
 			}
-			res = private$pool_estimates_ivwc(est_m, var_m, est_r, var_r)
-			private$cached_values$beta_hat_T = res$estimate
-			private$cached_values$s_beta_hat_T = if (estimate_only) NA_real_ else sqrt(res$variance)
-			res$estimate
+			res = private$newcombe_mover(cnt)
+			est = as.numeric(res$estimate)
+			private$cached_values$beta_hat_T = est
+			private$cached_values$s_beta_hat_T = if (estimate_only) NA_real_ else as.numeric(res$se)
+			est
 		},
 		shared_combined = function(){
 			if (!isTRUE(private$has_match_structure)) {
@@ -129,86 +136,127 @@ KKNewcombeRiskDiffIVWCSource = list(
 			if (!is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
 			if (is.null(private$cached_values$KKstats)) private$compute_basic_match_data()
 			if (is.null(private$cached_values$KKstats)) return(invisible(NULL))
-
-			KKstats = private$cached_values$KKstats
-			m = KKstats$m
-			nRT = KKstats$nRT
-			nRC = KKstats$nRC
-
-			# Matched part
-			est_m = NA_real_
-			var_m = NA_real_
-			if (m > 0){
-				# Discordant counts from KKstats: d_plus (1,0) and d_minus (0,1)
-				# n11 and n00 are also in KKstats
-				n = m
-				p10 = KKstats$d_plus / n
-				p01 = KKstats$d_minus / n
-				est_m = p10 - p01
-				var_m = (p10 + p01 - (p10 - p01)^2) / n
-			}
-
-			# Reservoir part
-			est_r = NA_real_
-			var_r = NA_real_
-			if (nRT > 0 && nRC > 0){
-				pRT = KKstats$n11 / nRT
-				pRC = KKstats$n01 / nRC
-				est_r = pRT - pRC
-				var_r = pRT * (1 - pRT) / nRT + pRC * (1 - pRC) / nRC
-			}
-
-			# IVWC Pooling
-			res = private$pool_estimates_ivwc(est_m, var_m, est_r, var_r)
-
-			private$cached_values$beta_hat_T = res$estimate
-			private$cached_values$s_beta_hat_T = sqrt(res$variance)
+			cnt = private$newcombe_counts(private$cached_values$KKstats)
+			res = private$newcombe_mover(cnt)
+			private$cached_values$newcombe_counts = cnt
+			private$cached_values$beta_hat_T = as.numeric(res$estimate)
+			private$cached_values$s_beta_hat_T = as.numeric(res$se)
 			private$cached_values$df = NA_real_
+		},
+		# The Wald procedures of this class are the MOVER interval and its dual p-value
+		# (not estimate +- z * SE); the generic Wald component's impls are overridden.
+		compute_wald_confidence_interval_impl = function(alpha){
+			est = self$compute_estimate()
+			se = private$cached_values$s_beta_hat_T %||% NA_real_
+			edi_warn_cluster_independence_once(self, private, "wald")
+			cnt = private$cached_values$newcombe_counts
+			if (length(est) != 1L || !is.finite(est) || is.null(cnt)) {
+				return(edi_wald_na_explained(self, private, est, se, alpha = alpha, df = NA_real_))
+			}
+			res = private$newcombe_mover(cnt, alpha)
+			ci = c(as.numeric(res$lower), as.numeric(res$upper))
+			names(ci) = edi_ci_names(alpha)
+			ci
+		},
+		compute_wald_two_sided_pval_impl = function(delta){
+			est = self$compute_estimate()
+			se = private$cached_values$s_beta_hat_T %||% NA_real_
+			edi_warn_cluster_independence_once(self, private, "wald")
+			if (length(est) != 1L || !is.finite(est) || is.null(private$cached_values$newcombe_counts)) {
+				return(edi_wald_na_explained(self, private, est, se, df = NA_real_))
+			}
+			as.numeric(private$newcombe_mover_pval(delta)[["two_sided"]])
+		},
+		# Unified verbs: one-sided Wald p-values from the same inversion, with the signed
+		# normal quantile equivalent to the two-sided p-value as the statistic.
+		unified_one_sided_tests = function() "wald",
+		unified_one_sided_pval = function(test, delta, alternative){
+			est = self$compute_estimate()
+			if (length(est) != 1L || !is.finite(est) || is.null(private$cached_values$newcombe_counts)) {
+				return(list(value = edi_wald_na_explained(self, private, est, private$cached_values$s_beta_hat_T %||% NA_real_, df = NA_real_), statistic = NULL))
+			}
+			pv = private$newcombe_mover_pval(delta)
+			value = switch(alternative, greater = pv[["greater"]], less = pv[["less"]], pv[["two_sided"]])
+			list(value = as.numeric(value), statistic = list(statistic = as.numeric(pv[["z"]]), df = Inf, name = "z"))
 		}
 	)
 )
 
 #' KK Newcombe Risk-Difference IVWC Inference for Binary Responses
 #'
-#' Implements a compound risk-difference estimator for KK designs. It pools a
-#' matched-pair estimate and a reservoir estimate by inverse-variance weighted
-#' combination (IVWC). Despite the class name, the components use Wald
-#' (large-sample) variances, not Newcombe's Wilson-score intervals.
+#' Implements a compound risk-difference estimator for KK designs. It combines a
+#' matched-pair part and a reservoir part, each with its own Newcombe
+#' Wilson-score (Method 10) interval, and joins the two intervals by the method
+#' of variance estimates recovery (MOVER).
 #'
 #' @details
-#' The matched-pair component is the paired risk difference
-#' \eqn{\hat\theta_1 = \hat p_{10} - \hat p_{01}} over the \eqn{m} matched pairs,
-#' where \eqn{\hat p_{10}} and \eqn{\hat p_{01}} are the proportions of discordant
-#' pairs of each kind, with the Wald variance
-#' \eqn{\hat V_1 = \{\hat p_{10} + \hat p_{01} - (\hat p_{10} - \hat p_{01})^2\} / m}.
-#' The reservoir component treats the unmatched subjects as two independent
-#' binomial samples: \eqn{\hat\theta_2 = \hat p_T - \hat p_C} with
-#' \eqn{\hat V_2 = \hat p_T(1 - \hat p_T)/n_T + \hat p_C(1 - \hat p_C)/n_C}. These
-#' are the simple asymptotic variances of Newcombe (1998), not his Wilson-score
-#' (Method 10) intervals; whether to implement the real Newcombe/Wilson
-#' intervals for the components is open. The two estimates are combined by inverse-variance
-#' weighting, \eqn{\hat\theta = w_1 \hat\theta_1 + w_2 \hat\theta_2}, \eqn{w_j =
-#' (1/\hat V_j) / \sum_k (1/\hat V_k)}, with variance
-#' \eqn{\hat V_1 \hat V_2 / (\hat V_1 + \hat V_2)}, the IVWC framework used
-#' throughout the package's KK inference classes; the asymptotic confidence
-#' interval and p-value are Wald z procedures from that combined variance.
+#' \strong{The two parts.} The matched pairs form a paired 2 x 2 table: \eqn{a}
+#' pairs with the event in both arms, \eqn{b} in the treated subject only,
+#' \eqn{c} in the control subject only and \eqn{d} in neither (\eqn{m} pairs in
+#' all). Their risk difference is \eqn{\hat\theta_1 = (b - c)/m}, with Newcombe's
+#' paired Method 10 interval \eqn{[L_1, U_1]}: Wilson score intervals for the two
+#' paired proportions combined with their estimated correlation
+#' \eqn{\hat\phi = (ad - bc)/\sqrt{(a+b)(c+d)(a+c)(b+d)}} (Newcombe 1998b;
+#' Fagerland, Lydersen and Laake 2014). The unmatched (reservoir) subjects are two
+#' independent binomial samples, \eqn{\hat\theta_2 = \hat p_T - \hat p_C}, with
+#' Newcombe's independent Method 10 interval \eqn{[L_2, U_2]} (Newcombe 1998a), as
+#' in \code{\link[EDI:InferenceIncidNewcombeRiskDiff]{InferenceIncidNewcombeRiskDiff}}.
+#'
+#' \strong{Weights and estimate.} Each part's variance is backed out of the width
+#' of its 95\% interval, \eqn{V_j = \{(U_j - L_j)/(2 z_{0.975})\}^2}, and the
+#' estimate is the inverse-variance weighted combination
+#' \eqn{\hat\theta = w_1 \hat\theta_1 + w_2 \hat\theta_2},
+#' \eqn{w_j = (1/V_j)/\sum_k (1/V_k)}. The weights always come from the 95\%
+#' intervals, so the estimate does not change with the requested confidence
+#' level. Unlike a Wald variance, \eqn{V_j} is not zero when a part has all or no
+#' events, so a degenerate part cannot take all the weight.
+#'
+#' \strong{Confidence interval (MOVER).} At level \eqn{1-\alpha} the interval is
+#' \deqn{\left[\hat\theta - \sqrt{\textstyle\sum_j w_j^2 (\hat\theta_j - L_j)^2},\ \
+#'   \hat\theta + \sqrt{\textstyle\sum_j w_j^2 (U_j - \hat\theta_j)^2}\right],}
+#' with each part's interval at that level, clamped to \eqn{[-1, 1]} (Zou and
+#' Donner 2008). It keeps the asymmetry of the Wilson intervals, so it is not
+#' \eqn{\hat\theta \pm z\,\mathrm{SE}}. This is the interval returned by
+#' \code{compute_ci(procedure = edi_wald())}.
+#'
+#' \strong{p-value.} The Wald p-value inverts the interval: for
+#' \eqn{H_0: \theta = \delta} it is the \eqn{\alpha} at which the interval's bound on
+#' the side of \eqn{\delta} equals \eqn{\delta}. The test therefore rejects at level
+#' \eqn{\alpha} exactly when \eqn{\delta} is outside the \eqn{1-\alpha} interval, at every
+#' level. One-sided p-values are half the two-sided p-value on the side of the
+#' estimate (and one minus that on the other side).
+#'
+#' \strong{Standard error.} \code{compute_se()} reports
+#' \eqn{\sqrt{\sum_j w_j^2 V_j}}, a symmetric summary of the interval's spread; the
+#' interval and the p-value do not use it.
+#'
 #' \code{likelihood_tier = "none"}: this is a closed-form estimator, not a fitted
 #' likelihood model, so no likelihood-ratio or parametric-bootstrap methods are
-#' exposed. If a design has no matched pairs or no reservoir subjects, or one
-#' component has a zero or non-finite variance, the single usable component is
-#' used directly rather than combined.
+#' exposed. If a design has no matched pairs or no reservoir subjects, the single
+#' usable part is used alone (its own Newcombe interval). Bootstrap replicates
+#' recompute the same estimator on the weighted data, with fractional counts.
 #'
-#' \strong{Small reservoirs.} In simulations with 50 subjects, KK designs
-#' often left about five reservoir subjects per treatment arm. The plug-in
-#' reservoir variance can be too small and give the reservoir estimate too
-#' much weight in the combined result. The Wald test then rejected too often
-#' and its confidence interval could undercover. These effects were smaller
-#' in the simulations with 200 subjects.
+#' \strong{Small reservoirs.} With 50 subjects, KK designs often leave about five
+#' reservoir subjects per treatment arm. The Wilson-based reservoir interval is
+#' then wide, so the reservoir gets little weight.
 #'
-#' @references Newcombe, R. G. (1998). Interval Estimation for the Difference
-#'   Between Independent Proportions: Comparison of Eleven Methods.
-#'   \emph{Statistics in Medicine}, 17(8), 873-890.
-#'   \doi{10.1002/(SICI)1097-0258(19980430)17:8<873::AID-SIM779>3.0.CO;2-I}
+#' @references
+#' Newcombe, R. G. (1998a). Interval Estimation for the Difference Between
+#' Independent Proportions: Comparison of Eleven Methods. \emph{Statistics in
+#' Medicine}, 17(8), 873-890.
+#' \doi{10.1002/(SICI)1097-0258(19980430)17:8<873::AID-SIM779>3.0.CO;2-I}
+#'
+#' Newcombe, R. G. (1998b). Improved Confidence Intervals for the Difference
+#' Between Binomial Proportions Based on Paired Data. \emph{Statistics in
+#' Medicine}, 17(22), 2635-2650.
+#'
+#' Fagerland, M. W., Lydersen, S. and Laake, P. (2014). Recommended Tests and
+#' Confidence Intervals for Paired Binomial Proportions. \emph{Statistics in
+#' Medicine}, 33(16), 2850-2875.
+#'
+#' Zou, G. Y. and Donner, A. (2008). Construction of Confidence Limits About
+#' Effect Measures: A General Approach. \emph{Statistics in Medicine}, 27(10),
+#' 1693-1702. \doi{10.1002/sim.3095}
 #'
 #' @examples
 #' \donttest{
@@ -274,7 +322,11 @@ InferenceIncidKKNewcombeRiskDiff = define_inference_class(
 			"compute_basic_match_data",
 			"compute_fast_bootstrap_distr",
 			"compute_fast_randomization_distr",
-			"shared"
+			"shared",
+			"compute_wald_confidence_interval_impl",
+			"compute_wald_two_sided_pval_impl",
+			"unified_one_sided_tests",
+			"unified_one_sided_pval"
 		)
 	)
 )

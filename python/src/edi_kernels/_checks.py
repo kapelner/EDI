@@ -415,7 +415,7 @@ KERNELS: Mapping[str, KernelSpec] = {
                                     (_num("statistic", finite=False), _num("df", finite=False)),
                                     (("statistic", "df"),)),
     "fast_digamma": MATH, "fast_trigamma": MATH, "fast_lgamma": MATH, "fast_erfc": MATH,
-    "fast_log_pnorm": MATH, "fast_log_dnorm": MATH, "pnorm_fast": MATH, "dnorm_fast": MATH,
+    "fast_log_pnorm": MATH, "fast_log_dnorm": MATH, "fast_pnorm": MATH, "fast_dnorm": MATH,
     "fast_atan": MATH, "fast_log1pexp": MATH,
     "fast_qnorm": KernelSpec(("p",), (_num("p", finite=False),)),
     "fast_lbeta": KernelSpec(("a", "b"), (_num("a", finite=False), _num("b", finite=False)), (("a", "b"),)),

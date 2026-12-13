@@ -692,7 +692,7 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 	#     context (v1.1.0-TODO-299 R7 leftover (d), 2026-12-07; no stored slot, setter or getter remains).
 	#     A class gains such a name, on whatever host now defines it, only when it had the public method.
 	# (3) the verbs and the memo controls on the Inference root (compute_ci / compute_pval / compute_se,
-	#     get_supported_values(), cache_size() / clear_cache(), get_subsampling_sensitivity()).
+	#     get_supported_values(), cache_size() / clear_cache(), get_subsampling_sensitivity(), get_coefficients() / get_vcov()).
 	# (4) private helpers of the verb families, each cited to v1.1.0-TODO-299 in its source: the memo /
 	#     pool state key (unified_state_key, R5), the one-sided p-values of the rank / sign tests
 	#     (unified_one_sided_*, DECISION-v1.1.0-TODO-299a), the jackknife-Wald p-value core (and KMDiff's
@@ -711,8 +711,9 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 	todo299_private_name <- function(m) ifelse(m %in% names(todo299_special), todo299_special[m], paste0(m, "_private"))
 	todo299_helpers <- c("unified_state_key", "unified_one_sided_pval", "unified_one_sided_tests", "jackknife_wald_pval_core",
 		"jackknife_wald_one_sided", "supported_exact_types", "compute_exact_pval_impl", "randomization_ci_fallback_at_level")
+	# (get_coefficients() / get_vcov(): the accessors of v1.1.0-TODO-298 part 1, built by unified_procedure_api.md TODO-8)
 	todo299_public_added <- paste0(c("cache_size", "clear_cache", "compute_ci", "compute_pval", "compute_se",
-		"get_subsampling_sensitivity", "get_supported_values"), "@Inference")
+		"get_coefficients", "get_subsampling_sensitivity", "get_supported_values", "get_vcov"), "@Inference")
 	actual_public_by_class <- stats::setNames(strsplit(actual$public_methods, "|", fixed = TRUE), actual$class)
 	actual_private_by_class <- stats::setNames(strsplit(actual$private_methods, "|", fixed = TRUE), actual$class)
 	for (i in seq_len(nrow(baseline))) {
@@ -771,6 +772,9 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 	# inverted_ci_wald_fallback_withheld (1).
 	baseline <- reviewed_gain(baseline, c("wald_glm_parts", "wald_linear_parts", "wald_class_default_se"), 25L, "v1.1.0-TODO-294")
 	baseline <- reviewed_gain(baseline, "inverted_ci_wald_fallback_withheld", 1L, "DECISION-v1.1.0-TODO-294l")
+	# v1.1.0-TODO-314: InferenceIncidLogRegr's marginal-estimand sandwich parts (the C++ g-computation gradient as the
+	# sandwich contrast under estimand = "marginal_mean_diff" / "marginal_ratio"). 1 row.
+	baseline <- reviewed_gain(baseline, "wald_glm_marginal_parts", 1L, "v1.1.0-TODO-314")
 	# Same plan, TODO-13 (fc14c6d9): the sandwich machinery moved to C++ (robust_sandwich_engine.cpp), so the
 	# RobustSandwich component's R helpers robust_sandwich_vcov() / robust_sandwich_variance(), uncalled after
 	# the port, left InferenceCountRobustPoisson. Reviewed removal, those 2 rows only.

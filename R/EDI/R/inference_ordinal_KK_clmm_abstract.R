@@ -600,7 +600,7 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		},
 		# @description Randomization p-value for the treatment effect. With
 		#   \code{type = NULL} (the default) it is the shared randomization test
-		#   (\code{InferenceRandCI$compute_rand_two_sided_pval()}): every redraw refits the
+		#   (\code{InferenceRandCI$compute_pval(procedure = edi_randomization())}): every redraw refits the
 		#   CLMM and the statistic is the treatment estimate. \code{type = "score"} uses the
 		#   score statistic at the null fit instead: the CLMM is fit once with the treatment
 		#   coefficient fixed at 0, and each redraw costs one inner product (see the class
@@ -611,17 +611,17 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		#   statistic and \code{type = "score"}; any other value errors: no sharp null exists on the latent
 		#   log-odds scale, and shifting the ordinal levels by \code{delta} would test a different hypothesis.
 		# @param transform_responses Response transform for the default statistic (see
-		#   \code{InferenceRand$compute_rand_two_sided_pval()}); must be \code{"none"} with
+		#   \code{InferenceRand$compute_pval(procedure = edi_randomization())}); must be \code{"none"} with
 		#   \code{type = "score"}.
 		# @param na.rm Drop non-finite draws (they are always dropped; see
-		#   \code{InferenceRand$compute_rand_two_sided_pval()}).
+		#   \code{InferenceRand$compute_pval(procedure = edi_randomization())}).
 		# @param show_progress Whether to show progress (default statistic only).
 		# @param permutations Optional pre-generated assignment draws: a list with element
 		#   \code{w_mat} (an \eqn{n \times r}{n x r} 0/1 matrix, one column per draw), as for
-		#   \code{InferenceRand$compute_rand_two_sided_pval()}. \code{NULL} draws them from the
+		#   \code{InferenceRand$compute_pval(procedure = edi_randomization())}. \code{NULL} draws them from the
 		#   design; both statistics then use the same draws.
 		# @param type \code{NULL} (default) or \code{"score"}, the score-at-the-null-fit statistic
-		#   shared with every class that offers it (see \code{InferenceRandCI$compute_rand_two_sided_pval()},
+		#   shared with every class that offers it (see \code{InferenceRandCI$compute_pval(procedure = edi_randomization())},
 		#   v1.1.0-TODO-300). Here its scores are the CLMM's: the posterior mean, over the unit's pair
 		#   random intercept, of \eqn{\partial \log p(y_i \mid \eta_i) / \partial \eta_i} at the fit with
 		#   the treatment coefficient fixed at 0. Its refusal and failure reasons are

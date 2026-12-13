@@ -49,6 +49,8 @@ BIND_DIR = "python/cpp"
 STUB = "python/src/edi_kernels/_core.pyi"
 INIT = "python/src/edi_kernels/__init__.py"
 CMAKE = "python/CMakeLists.txt"
+# The kernel list itself lives in this file, which CMAKE includes (v1.0.7-TODO-12).
+CMAKE_SOURCES = "python/cmake/edi_core_sources.cmake"
 TWIN_SUFFIXES = ("_cpp", "_with_var_cpp", "_weighted_cpp")
 # Events that mean "a push to main touched the bindings or a kernel". The workflow is started
 # by `workflow_run` (from rpy-parity-push.yml), because anthropics/claude-code-action fails on a
@@ -259,6 +261,11 @@ def helper_names(text, offset):
 
 def kernel_sources(cmake_text):
     return sorted(set(re.findall(r"\$\{EDI_SRC_DIR\}/([A-Za-z0-9_]+\.cpp)", cmake_text or "")))
+
+
+def cmake_text(repo):
+    """CMAKE plus CMAKE_SOURCES, the files that together name the wheel's R/EDI/src kernels."""
+    return "\n".join((Path(repo) / p).read_text() for p in (CMAKE, CMAKE_SOURCES) if (Path(repo) / p).exists())
 
 
 # ---------------------------------------------------------------- units

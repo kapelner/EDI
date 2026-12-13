@@ -1,3 +1,4 @@
+# Refs: DECISION-v1.1.0-TODO-300f
 #' Quantile Regression Combined-Likelihood Compound Estimator for KK Designs (Proportion)
 #'
 #' Fits the combined stacked quantile regression (matched-pair differences + reservoir)
@@ -39,7 +40,7 @@
 #' assignment, so it serves every redraw and each redraw is a dot product; the
 #' test is exact under the sharp null of no effect. Opt-in (the default
 #' statistic is unchanged). At \code{delta != 0} it tests the logit-shift sharp null \eqn{\mathrm{logit}\, Y_i(1)
-#' = \mathrm{logit}\, Y_i(0) + \delta} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' = \mathrm{logit}\, Y_i(0) + \delta}, the one the default randomization CI inverts:
 #' the null fit is refit on the imputed control outcomes \eqn{\mathrm{expit}(\mathrm{logit}\, Y_i - \delta W_i)},
 #' which do not depend on the assignment either; refused when any response is exactly 0 or 1 (no logit).
 #' Transformed responses are refused.

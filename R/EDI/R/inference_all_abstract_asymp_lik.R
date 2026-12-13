@@ -21,11 +21,7 @@
 #' \code{information} argument of \code{edi_asymp()}) affects only score (Rao) tests and
 #' score confidence intervals; \code{"fisher"} (expected information) is
 #' the default there where the class supports it, \code{"observed"}
-#' otherwise. Exceptions: \code{InferenceIncidProbitRegr} exposes only the
-#' expected information, and the Wald standard errors of
-#' \code{InferenceIncidBinomialIdentityRiskDiff} and
-#' \code{InferenceIncidLogBinomial} come from their IRLS fits' expected
-#' information, as \code{glm()} reports for these non-canonical links.
+#' otherwise.
 #'
 #' @references Efron, B., and Hinkley, D. V. (1978). "Assessing the accuracy
 #' of the maximum likelihood estimator: Observed versus expected Fisher
@@ -123,16 +119,15 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		},
 		# @description Checks the information matrix preference of a call (the \code{information} argument of
 		#   edi_asymp() / edi_wald(), applied as the call-scoped context \code{call_information_preference};
-		#   v1.1.0-TODO-299). It is used by score (Rao) tests and score confidence intervals only: Wald
-		#   standard errors, p-values and confidence intervals always use the observed information (the
+		#   v1.1.0-TODO-299). It is used by score (Rao) tests and score confidence intervals; Wald
+		#   standard errors, p-values and confidence intervals use the observed information by default
+		#   (edi_wald(information = "fisher") asks for the Fisher hook at the MLE, DECISION-v1.1.0-TODO-313b) (the
 		#   negative Hessian of the log-likelihood at the MLE), the usual choice for Wald inference (Efron
 		#   and Hinkley 1978) and what \code{MASS::polr()} and \code{ordinal::clm()} report; for a
 		#   canonical-link GLM (logistic, Poisson) the observed and expected information coincide, so it is
 		#   also what \code{glm()} reports. \code{"fisher"} (expected information) is the default for score
-		#   tests where the class supports it, \code{"observed"} otherwise. Exceptions:
-		#   \code{InferenceIncidProbitRegr} exposes only the expected information, and the Wald standard
-		#   errors of \code{InferenceIncidBinomialIdentityRiskDiff} and \code{InferenceIncidLogBinomial} come
-		#   from their IRLS fits' expected information, as \code{glm()} reports for these non-canonical links.
+		#   tests where the class supports it, \code{"observed"} otherwise (the log- and identity-binomial
+		#   classes too since DECISION-v1.1.0-TODO-311g; they used to keep their IRLS fits' expected information).
 		#
 		# @param information_preference One of \code{"auto"}, \code{"fisher"}, or \code{"observed"}.
 		#
@@ -199,8 +194,9 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		# @description Gets the information matrix preferences supported by this
 		#   inference object for score tests and score confidence intervals
 		#   (\code{"auto"}, plus \code{"observed"} and, where the class has the
-		#   expected information, \code{"fisher"}). Wald standard errors, p-values and confidence intervals always
-		#   use the observed information (the negative Hessian of the
+		#   expected information, \code{"fisher"}). Wald standard errors, p-values and confidence intervals
+		#   use the observed information by default (the Fisher hook at the MLE on request,
+		#   DECISION-v1.1.0-TODO-313b; the negative Hessian of the
 		#   log-likelihood at the MLE), the usual choice for Wald inference (Efron
 		#   and Hinkley 1978) and what \code{MASS::polr()} and
 		#   \code{ordinal::clm()} report; for a canonical-link GLM (logistic,
@@ -209,11 +205,8 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#   the call's \code{information} argument affects only score (Rao) tests and
 		#   score confidence intervals; \code{"fisher"} (expected information) is
 		#   the default there where the class supports it, \code{"observed"}
-		#   otherwise. Exceptions: \code{InferenceIncidProbitRegr} exposes only the
-		#   expected information, and the Wald standard errors of
-		#   \code{InferenceIncidBinomialIdentityRiskDiff} and
-		#   \code{InferenceIncidLogBinomial} come from their IRLS fits' expected
-		#   information, as \code{glm()} reports for these non-canonical links.
+		#   otherwise. (DECISION-v1.1.0-TODO-311d / -311e / -311g: probit and the log- and identity-binomial
+		#   classes follow the observed-information rule too.)
 		# @return A character vector of the preferences the call's \code{information} argument accepts for this object.
 		get_supported_information_preferences_private = function(){
 			private$get_supported_information_preferences_impl()
@@ -221,8 +214,8 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		# @description Computes the score two-sided p-value regardless of configured
 		#   testing type. The score test evaluates the null-restricted fit and uses
 		#   the configured information matrix preference (\code{"fisher"} by
-		#   default where supported); Wald inference always uses the observed
-		#   information instead. Compare with
+		#   default where supported); Wald inference uses the observed
+		#   information by default instead (DECISION-v1.1.0-TODO-313b). Compare with
 		#   \code{compute_asymp_two_sided_pval()} for configured-test dispatch.
 		# @param delta Null treatment effect.
 		# @template return-asymp-two-sided-pval
@@ -234,8 +227,8 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		# @description Computes the score confidence interval regardless of configured
 		#   testing type by inverting score-test p-values over candidate treatment
 		#   effects, each with the configured information matrix preference
-		#   (\code{"fisher"} by default where supported; Wald inference always
-		#   uses the observed information). Compare with
+		#   (\code{"fisher"} by default where supported; Wald inference uses
+		#   the observed information by default, DECISION-v1.1.0-TODO-313b). Compare with
 		#   \code{compute_asymp_confidence_interval()} for configured-test
 		#   dispatch.
 		# @param alpha Significance level. Default 0.05.
@@ -554,8 +547,11 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 			isTRUE(private$supports_information_preference())
 		},
 
+		# Derived from the registry (v1.1.0-TODO-313): TRUE only when the class's Fisher hook is the
+		# expected information (or equals it everywhere by theory) and nothing withholds it
+		# (edi_information_offers_fisher(), EDI_INFERENCE_INFORMATION_PROVENANCE). Never overridden per class.
 		supports_fisher_information = function(){
-			FALSE
+			edi_information_offers_fisher(class(self))
 		},
 
 		# Whether this class exposes an approximate (Monte-Carlo) Bartlett-corrected
@@ -630,17 +626,16 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 
 		get_supported_information_preferences_impl = function(){
 			if (isTRUE(private$supports_information_preference())) {
-				prefs = EDI_LIKELIHOOD_INFORMATION_PREFERENCES
-				if (isTRUE(private$supports_fisher_information())) prefs else setdiff(prefs, "fisher")
+				edi_information_preferences(private$supports_fisher_information())
 			} else {
 				"auto"
 			}
 		},
 
+		# What "auto" resolves to: the first source the class offers in
+		# EDI_INFORMATION_CLASS_DEFAULT_ORDER (v1.1.0-TODO-313).
 		get_default_information_source = function(){
-			if (isTRUE(private$supports_fisher_information())) return("fisher")
-			if (isTRUE(private$supports_observed_information())) return("observed")
-			"legacy"
+			edi_information_class_default(private$supports_fisher_information(), private$supports_observed_information())
 		},
 
 		normalize_testing_type = function(testing_type){
@@ -813,9 +808,10 @@ edi_stop_bartlett_unsupported = function(self){
 	)
 }
 
+# Refs: v1.0.7-TODO-221
 #' Whether a direct score / lik_ratio / gradient call should be refused.
 #'
-#' v1.0.7-TODO-221: the public \code{compute_score_*()},
+#' The public \code{compute_score_*()},
 #' \code{compute_lik_ratio_*()} and \code{compute_gradient_*()} methods ran the
 #' shared likelihood-test machinery whatever \code{get_supported_testing_types()}
 #' said, so a Wald-only class that composes the likelihood-test component

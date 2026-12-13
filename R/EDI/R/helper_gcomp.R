@@ -1090,10 +1090,11 @@ gcomp_incid_fit_and_cache_effects = function(self, private, estimate_only) {
 	}
 }
 
+# Refs: v1.1.0-TODO-272
 #' Covariate Names with an x1..xp Fallback
 #'
 #' Shared body of \code{private$get_covariate_names} in InferenceIncidGCompAbstract,
-#' InferenceOrdinalGCompMeanDiff and InferencePropGCompMeanDiff (v1.1.0-TODO-272):
+#' InferenceOrdinalGCompMeanDiff and InferencePropGCompMeanDiff:
 #' the column names of the covariate matrix, or \code{x1, ..., xp} when it has none.
 #'
 #' @param X covariate matrix (\code{private$get_X()}).

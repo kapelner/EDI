@@ -619,18 +619,69 @@ edi::ResultMap fast_hurdle_negbin_internal(
 	VectorXd y_pos_ind = (y.array() > 0.0).cast<double>();
 	Eigen::VectorXd hurdle_b = Eigen::VectorXd::Constant(p_hurdle, std::numeric_limits<double>::quiet_NaN());
 	Eigen::MatrixXd hurdle_XtWX;
+	Eigen::MatrixXd hurdle_vcov;
 	bool hurdle_converged = false;
 	const bool hurdle_has_variation = y_pos_ind.size() > 0 && y_pos_ind.minCoeff() < y_pos_ind.maxCoeff();
 
 	if (hurdle_has_variation) {
+		// Fit the binary part on a well-conditioned basis. Centering requires
+		// an intercept; without one, rescaling alone preserves the model.
+		Eigen::MatrixXd scaled, to_original, to_fit;
+		if (X_hurdle.allFinite() && n > 1) {
+			int intercept = -1;
+			for (int k = 0; k < p_hurdle && intercept < 0; ++k) {
+				const double first = X_hurdle(0, k);
+				if (first != 0.0 && (X_hurdle.col(k).array() == first).all()) intercept = k;
+			}
+			for (int k = 0; k < p_hurdle; ++k) {
+				const auto column = X_hurdle.col(k).array();
+				const double mean = column.mean();
+				const double sd = (column - mean).matrix().stableNorm() / std::sqrt(n - 1.0);
+				if (!std::isfinite(sd) || sd <= 1e-12 * std::max(1.0, std::abs(mean))) continue;
+				if (sd >= 0.01 && sd <= 100.0 && std::abs(mean) <= 100.0 * std::max(1.0, sd)) continue;
+				if (scaled.size() == 0) {
+					scaled = X_hurdle;
+					to_original = Eigen::MatrixXd::Identity(p_hurdle, p_hurdle);
+					to_fit = to_original;
+				}
+				const double center = intercept >= 0 ? mean : 0.0;
+				const double scale = intercept >= 0 ? sd : std::hypot(sd, mean);
+				scaled.col(k).array() = (column - center) / scale;
+				to_original(k, k) = 1.0 / scale;
+				to_fit(k, k) = scale;
+				if (intercept >= 0) {
+					const double shift = center / X_hurdle(0, intercept);
+					to_original(intercept, k) = -shift / scale;
+					to_fit(intercept, k) = shift;
+				}
+			}
+		}
+		const bool rescaled = scaled.size() != 0;
+		const Eigen::Ref<const Eigen::MatrixXd> hurdle_design = rescaled
+			? Eigen::Ref<const Eigen::MatrixXd>(scaled) : X_hurdle;
+		if (rescaled && warm_start_hurdle_fisher_info.has_value()) {
+			require_square_matrix(warm_start_hurdle_fisher_info, p_hurdle, "warm_start_fisher_info");
+			*warm_start_hurdle_fisher_info =
+				(to_original.transpose() * *warm_start_hurdle_fisher_info * to_original).eval();
+		}
 		ModelResult hurdle_res = fast_logistic_regression_internal(
-			X_hurdle, y_pos_ind, Eigen::VectorXd(),
+			hurdle_design, y_pos_ind, Eigen::VectorXd(),
 			std::nullopt, true, 100, 1e-8, std::nullopt, std::nullopt, alg, std::nullopt,
 			warm_start_hurdle_fisher_info,
 			estimate_only);
 		hurdle_b = hurdle_res.b;
 		hurdle_XtWX = hurdle_res.XtWX;
 		hurdle_converged = hurdle_res.converged;
+		if (rescaled) {
+			hurdle_b = (to_original * hurdle_b).eval();
+			if (hurdle_XtWX.rows() == p_hurdle) {
+				// Invert before returning to the potentially ill-conditioned input basis.
+				bool invertible = false;
+				hurdle_vcov = invert_free_information(hurdle_XtWX, invertible);
+				if (invertible) hurdle_vcov = (to_original * hurdle_vcov * to_original.transpose()).eval();
+				hurdle_XtWX = (to_fit.transpose() * hurdle_XtWX * to_fit).eval();
+			}
+		}
 	}
 
 	std::vector<int> pos_rows;
@@ -641,7 +692,11 @@ edi::ResultMap fast_hurdle_negbin_internal(
 	auto add_hurdle_variance = [&](edi::ResultMap& rm) {
 		double hurdle_ssq_b_j = std::numeric_limits<double>::quiet_NaN();
 		double hurdle_ssq_b_2 = std::numeric_limits<double>::quiet_NaN();
-		if (hurdle_has_variation && hurdle_XtWX.allFinite() && hurdle_XtWX.rows() == p_hurdle) {
+		if (hurdle_vcov.size() != 0) {
+			if (j > 0 && j <= p_hurdle) hurdle_ssq_b_j = hurdle_vcov(j - 1, j - 1);
+			if (p_hurdle >= 2) hurdle_ssq_b_2 = hurdle_vcov(1, 1);
+			rm.set("hurdle_vcov", hurdle_vcov);
+		} else if (hurdle_has_variation && hurdle_XtWX.allFinite() && hurdle_XtWX.rows() == p_hurdle) {
 			FixedParamSpec hurdle_spec = make_fixed_param_spec(p_hurdle, std::nullopt, std::nullopt);
 			MatrixXd info_free = subset_matrix(hurdle_XtWX, hurdle_spec.free_idx, hurdle_spec.free_idx);
 			auto hurdle_free_idx_of = [&](int k) -> int {

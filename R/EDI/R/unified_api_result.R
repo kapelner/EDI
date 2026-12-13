@@ -25,6 +25,7 @@ new_edi_result = function(value, quantity, spec = NULL, estimand = "conditional"
 		fit = fit)
 }
 
+# Refs: unified_procedure_api.md §6; v1.1.0-TODO-299; DECISION-v1.1.0-TODO-313a; DECISION-v1.1.0-TODO-299ad (b)
 #' Accessors for unified inference results
 #'
 #' \code{procedure_used()} returns the resolved procedure specification (every \code{"auto"} filled in),
@@ -35,7 +36,6 @@ new_edi_result = function(value, quantity, spec = NULL, estimand = "conditional"
 #' not offered yet for second-level bootstrap types or where a class's own implementation records none); \code{test_statistic()} the test
 #' statistic of a p-value result where the procedure has one; \code{estimated_bias()} the bias estimate (raw
 #' minus corrected) of an estimate computed with a bias-correcting \code{estimate_type}.
-#' (unified_procedure_api.md §6, v1.1.0-TODO-299.)
 #'
 #' A randomization, randomization-bootstrap or bootstrap result whose procedure recorded its draws carries
 #' them itself (no reference to the inference object, so \code{saveRDS()} stays small). A resampling
@@ -47,8 +47,12 @@ new_edi_result = function(value, quantity, spec = NULL, estimand = "conditional"
 #' \code{attr(result, "diagnostics")} is a list of what the computation recorded, with these stable fields
 #' where they apply: \code{procedure_failure_reason} (named by procedure, why a resampling or test procedure
 #' returned NA), \code{usable_replicates}, \code{draws_note}, \code{ci_search_fallback}, \code{ci_bound_source}
-#' and \code{bound_note} (the parametric-bootstrap LR interval), and for parametric-bootstrap calls
-#' (DECISION-v1.1.0-TODO-299ad (b)) \code{param_bootstrap} (the likelihood-ratio replicate run: \code{B},
+#' and \code{bound_note} (the parametric-bootstrap LR interval), \code{information_source_used} (the information
+#' matrix of a score test: "fisher", "observed" or "legacy") with \code{information_note} where the class's Fisher and
+#' observed information are equal by theory (e.g. "fisher (equal to the observed information by theory for this
+#' class)", also on \code{procedure_used(result)} as its \code{"information_note"} attribute and in
+#' \code{get_summary()}'s notes), and for parametric-bootstrap calls
+#' \code{param_bootstrap} (the likelihood-ratio replicate run: \code{B},
 #' \code{n_success}, \code{n_failure}, \code{success_fraction}, \code{mean_attempts}, \code{reason_counts}, the
 #' \code{prop_*} failure shares, \code{replicate_results}, \code{used_reusable_worker},
 #' \code{used_deterministic_mode}) and \code{param_bootstrap_estimate} (the replicate-estimate run: \code{B},
@@ -67,6 +71,9 @@ procedure_used.edi_result = function(x, ...) {
 	sp = attr(x, "spec", exact = TRUE)
 	es = attr(x, "estimand_spec", exact = TRUE)
 	if (inherits(sp, "edi_spec") && !is.null(es)) attr(sp, "estimand") = es
+	# DECISION-v1.1.0-TODO-313a: the information source equals the other one by theory for the class
+	inote = attr(x, "diagnostics", exact = TRUE)$information_note
+	if (inherits(sp, "edi_spec") && !is.null(inote)) attr(sp, "information_note") = inote
 	sp
 }
 
@@ -135,13 +142,35 @@ format.edi_result = function(x, digits = 4L, ...) {
 		", estimate: ", attr(x, "estimate_type") %||% "raw", ", estimand: ", attr(x, "estimand") %||% "conditional")
 	seed = attr(x, "seed", exact = TRUE)
 	if (!is.null(seed) && !identical(seed, "not_applicable")) proc_line = paste0(proc_line, ", seed: ", seed)
+	# hc_sandwich_standard_errors_all_classes.md TODO-9: a Wald result whose df is a rule (bell_mccaffrey, residual, ...)
+	# also prints the reference distribution that rule gave (t(33.3), normal), so the resolved df is shown as a number.
+	ref = edi_result_wald_reference(x, sp)
+	if (!is.null(ref)) proc_line = paste0(proc_line, ", reference: ", ref)
 	out = c(head_line, proc_line)
 	nr = attr(x, "nonestimable_reason", exact = TRUE)
 	if (!is.null(nr)) out = c(out, paste0("non-estimable: ", nr))
 	# DECISION-v1.1.0-TODO-299o: a CI search that fell back to another interval says so.
 	fb = attr(x, "diagnostics", exact = TRUE)$ci_search_fallback
 	if (!is.null(fb)) out = c(out, paste0("note: ", fb))
+	# DECISION-v1.1.0-TODO-313a: the information choice did not matter for this class
+	inote = attr(x, "diagnostics", exact = TRUE)$information_note
+	if (!is.null(inote)) out = c(out, paste0("information: ", inote))
 	out
+}
+
+#' The reference distribution of an edi_wald() result, as printed by format.edi_result(): "t(<df>)" or "normal",
+#' from the df the computation recorded (attr "diagnostics"$df, else the test statistic's df), or NULL when the
+#' spec's df is already a number / "normal", is "not_applicable" (compute_se()), or no df was recorded.
+#' @keywords internal
+#' @noRd
+edi_result_wald_reference = function(x, sp) {
+	if (!inherits(sp, "edi_spec") || !identical(sp$family, "wald")) return(NULL)
+	dfa = sp$args$df
+	if (!is.character(dfa) || length(dfa) != 1L || dfa %in% c("normal", "not_applicable")) return(NULL)
+	dfv = attr(x, "diagnostics", exact = TRUE)$df
+	if (!(is.numeric(dfv) && length(dfv) == 1L && !is.na(dfv))) dfv = attr(x, "edi_statistic", exact = TRUE)$df
+	if (!(is.numeric(dfv) && length(dfv) == 1L && !is.na(dfv) && dfv > 0)) return(NULL)
+	if (is.infinite(dfv)) "normal" else sprintf("t(%s)", format(signif(dfv, 4L)))
 }
 
 #' @export

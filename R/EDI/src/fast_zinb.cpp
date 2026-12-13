@@ -565,6 +565,7 @@ bool fit_zip_reduced_fallback(ZeroInflatedNegBin& zinb, const FixedParamSpec& zi
                               int dispersion_index, int maxit, double tol,
                               const std::string& optimization_alg, LikelihoodFitResult& fit) {
     if (fit.params.size() <= dispersion_index || !fit.params.allFinite()) return false;
+    if (!negbin_parameter_is_free(zinb_spec, dispersion_index)) return false;
     // A reduced ZIP model is appropriate only for the Poisson-limit failure:
     // do not replace an ordinary finite-dispersion ZINB fit merely because a
     // different diagnostic happened to reject it.
@@ -669,47 +670,131 @@ bool accept_zinb_poisson_boundary_convergence(
 
 } // namespace
 
-LikelihoodFitResult fast_zinb_internal(const Eigen::Ref<const Eigen::MatrixXd>& Xc,
-                                       const Eigen::Ref<const Eigen::MatrixXd>& Xz,
-                                       const Eigen::Ref<const Eigen::VectorXd>& y_vec,
-                                       std::optional<Eigen::VectorXd> warm_start_params = std::nullopt,
-                                       int maxit = 1000, double tol = 1e-8,
-                                       std::optional<Eigen::VectorXi> fixed_idx = std::nullopt,
-                                       std::optional<Eigen::VectorXd> fixed_values = std::nullopt,
-                                       std::string optimization_alg = "lbfgs",
-                                       bool smart_cold_start = true,
-                                       std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt) {
-    ZeroInflatedNegBin obj(y_vec, Xc, Xz);
-    int n_par = Xc.cols() + Xz.cols() + 1;
+namespace {
+
+struct ZinbScaling {
+    Eigen::MatrixXd count_design, zi_design;
+    Eigen::MatrixXd to_original, to_fit;
+
+    bool active() const { return to_original.size() != 0; }
+};
+
+// Fit in a better conditioned basis, keeping each fixed coordinate unchanged.
+// A free intercept can absorb a column's center. A fixed slope can be
+// centered but keeps unit scale, so its prescribed value stays valid.
+Eigen::MatrixXd scale_zinb_block(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                               int offset, int n_par, const FixedParamSpec& fixed,
+                               ZinbScaling& scaling) {
+    if (X.rows() < 2 || X.cols() == 0 || !X.allFinite()) return {};
+    const int p = X.cols();
+    std::vector<bool> is_fixed(p, false);
+    for (int i = 0; i < fixed.fixed_idx.size(); ++i) {
+        const int index = fixed.fixed_idx[i];
+        if (index >= offset && index < offset + p) is_fixed[index - offset] = true;
+    }
+    int intercept = -1;
+    Eigen::VectorXd centers = Eigen::VectorXd::Zero(p);
+    Eigen::VectorXd scales = Eigen::VectorXd::Ones(p);
+    bool needs_scaling = false;
+    for (int j = 0; j < p; ++j) {
+        const double first = X(0, j);
+        if (first != 0.0 && (X.col(j).array() == first).all()) {
+            intercept = j;
+            break;
+        }
+    }
+    const bool can_center = intercept >= 0 && !is_fixed[intercept];
+    for (int j = 0; j < p; ++j) {
+        if (j == intercept || (is_fixed[j] && !can_center)) continue;
+        const double mean = X.col(j).mean();
+        const double sd = (X.col(j).array() - mean).matrix().stableNorm() / std::sqrt(X.rows() - 1.0);
+        if (!std::isfinite(sd) || sd <= 1e-12 * std::max(1.0, std::abs(mean))) continue;
+        centers[j] = can_center ? mean : 0.0;
+        if (!is_fixed[j]) scales[j] = can_center ? sd : std::hypot(sd, mean);
+        needs_scaling = needs_scaling || scales[j] < 0.25 || scales[j] > 4.0 ||
+                        std::abs(centers[j]) > 1.0;
+    }
+    if (!needs_scaling) return {};
+    if (!scaling.active()) {
+        scaling.to_original = Eigen::MatrixXd::Identity(n_par, n_par);
+        scaling.to_fit = Eigen::MatrixXd::Identity(n_par, n_par);
+    }
+    Eigen::MatrixXd design = X;
+    for (int j = 0; j < p; ++j) {
+        design.col(j).array() = (X.col(j).array() - centers[j]) / scales[j];
+        scaling.to_original(offset + j, offset + j) = 1.0 / scales[j];
+        scaling.to_fit(offset + j, offset + j) = scales[j];
+        if (centers[j] != 0.0) {
+            const double shift = centers[j] / X(0, intercept);
+            scaling.to_original(offset + intercept, offset + j) = -shift / scales[j];
+            scaling.to_fit(offset + intercept, offset + j) = shift;
+        }
+    }
+    return design;
+}
+
+void finish_scaled_zinb(ZeroInflatedNegBin& obj, const FixedParamSpec& fixed, int maxit,
+                        double tol, LikelihoodFitResult& fit) {
+    if (fixed.free_idx.size() == 0 || !fit.params.allFinite()) return;
+    const Eigen::VectorXd full = fit.params;
+    FixedParameterFunctor<ZeroInflatedNegBin> free_obj(obj, fixed, full);
+    fit.params = subset_vector(full, fixed.free_idx);
+    Eigen::VectorXd grad(fit.params.size());
+    fit.value = free_obj(fit.params, grad);
+    fit.gradient_norm = grad.norm();
+    // A small relative change in the objective alone is insufficient on a
+    // poorly identified surface. Refine the interior fit on the scaled basis.
+    if (std::isfinite(fit.value) && fit.gradient_norm < tol) {
+        fit.converged = true;
+    } else {
+        lbfgs_finish_with_newton_decrement(free_obj, fit, grad, std::min(tol, 1e-10),
+                                           false, maxit - fit.niter);
+        if (!fit.converged) {
+            fit.converged = likelihood_newton_decrement_converged(free_obj, fit.params, tol);
+        }
+    }
+    fit.hit_iteration_cap = !fit.converged && fit.niter >= maxit;
+    fit.params = free_obj.expand(fit.params);
+}
+
+LikelihoodFitResult fit_zinb(const Eigen::Ref<const Eigen::MatrixXd>& original_count,
+                            const Eigen::Ref<const Eigen::MatrixXd>& original_zi,
+                            const Eigen::Ref<const Eigen::VectorXd>& y_vec,
+                            const std::optional<Eigen::VectorXd>& warm_start_params,
+                            int maxit, double tol, const FixedParamSpec& fixed_spec,
+                            const std::string& optimization_alg, bool smart_cold_start,
+                            const std::optional<Eigen::MatrixXd>& warm_start_fisher_info,
+                            ZinbScaling& scaling) {
+    const int n_par = original_count.cols() + original_zi.cols() + 1;
     require_square_matrix(warm_start_fisher_info, n_par, "warm_start_fisher_info");
+    scaling.count_design = scale_zinb_block(original_count, 0, n_par, fixed_spec, scaling);
+    scaling.zi_design = scale_zinb_block(original_zi, original_count.cols(), n_par, fixed_spec, scaling);
+    const Eigen::Ref<const Eigen::MatrixXd> Xc = scaling.count_design.size()
+        ? Eigen::Ref<const Eigen::MatrixXd>(scaling.count_design) : original_count;
+    const Eigen::Ref<const Eigen::MatrixXd> Xz = scaling.zi_design.size()
+        ? Eigen::Ref<const Eigen::MatrixXd>(scaling.zi_design) : original_zi;
+    ZeroInflatedNegBin obj(y_vec, Xc, Xz);
     Eigen::VectorXd par = Eigen::VectorXd::Zero(n_par);
 
     if (warm_start_params.has_value()) {
         par = *warm_start_params;
         if (par.size() != n_par) throw std::invalid_argument("warm_start_params must have length equal to the number of model parameters");
+        if (scaling.active()) par = (scaling.to_fit * apply_fixed_values(par, fixed_spec)).eval();
     } else if (smart_cold_start) {
-        // Simple initialization
-        double mean_y = y_vec.mean();
-        if (mean_y < 1e-8) mean_y = 1e-8;
-        par.head(Xc.cols()).setZero();
-        if (Xc.cols() > 0) par[0] = std::log(mean_y);
-        par.segment(Xc.cols(), Xz.cols()).setZero();
-        par[n_par - 1] = std::log(1.0); // theta = 1
+        if (Xc.cols() > 0) par[0] = std::log(std::max(y_vec.mean(), 1e-8));
     }
-
-    FixedParamSpec fixed_spec = make_fixed_param_spec(n_par, fixed_idx, fixed_values);
 
     Eigen::MatrixXd info;
     const Eigen::MatrixXd* info_ptr = nullptr;
     if (warm_start_fisher_info.has_value()) {
         info = *warm_start_fisher_info;
-        if (info.rows() == n_par && info.cols() == n_par) {
-            info_ptr = &info;
-        }
+        if (scaling.active()) info = (scaling.to_original.transpose() * info * scaling.to_original).eval();
+        info_ptr = &info;
     }
 
     LikelihoodFitResult fit = optimize_fixed_likelihood(
         obj, par, fixed_spec, maxit, tol, optimization_alg, "lbfgs", 0, info_ptr);
+    if (scaling.active()) finish_scaled_zinb(obj, fixed_spec, maxit, tol, fit);
 #ifndef EDI_CORE_ONLY
     if (zinb_debug_enabled()) {
         Rcpp::Rcout << "DEBUG primary fit: converged=" << fit.converged
@@ -772,6 +857,7 @@ LikelihoodFitResult fast_zinb_internal(const Eigen::Ref<const Eigen::MatrixXd>& 
 // column). `null_load_tol` is on the squared loading sum_k u_k[i]^2.
 static inline Eigen::MatrixXd identified_pseudo_inverse_free_information(
         const Eigen::MatrixXd& info,
+        const Eigen::MatrixXd& to_original,
         double rel_tol = 1e-10,
         double null_load_tol = 1e-6) {
     const double nan = std::numeric_limits<double>::quiet_NaN();
@@ -786,16 +872,19 @@ static inline Eigen::MatrixXd identified_pseudo_inverse_free_information(
     const Eigen::VectorXd evals = es.eigenvalues();
     const double max_abs = evals.cwiseAbs().maxCoeff();
     if (!(max_abs > 0.0)) return Eigen::MatrixXd::Constant(m, m, nan);
+    Eigen::MatrixXd directions = es.eigenvectors();
+    if (to_original.size()) directions = (to_original.rowwise().normalized() * directions).eval();
     Eigen::VectorXd inv_evals = Eigen::VectorXd::Zero(m);
     Eigen::VectorXd null_load = Eigen::VectorXd::Zero(m);
     for (int k = 0; k < m; ++k) {
         if (std::abs(evals[k]) > rel_tol * max_abs) {
             inv_evals[k] = 1.0 / evals[k];
         } else {
-            null_load += es.eigenvectors().col(k).cwiseAbs2();
+            null_load += directions.col(k).cwiseAbs2();
         }
     }
     Eigen::MatrixXd pinv = es.eigenvectors() * inv_evals.asDiagonal() * es.eigenvectors().transpose();
+    if (to_original.size()) pinv = (to_original * pinv * to_original.transpose()).eval();
     pinv = (0.5 * (pinv + pinv.transpose())).eval();
     for (int i = 0; i < m; ++i) {
         if (null_load[i] > null_load_tol) {
@@ -806,17 +895,90 @@ static inline Eigen::MatrixXd identified_pseudo_inverse_free_information(
     return pinv;
 }
 
-// Portable (EDI_CORE_ONLY-safe) sibling of fast_zinb_cpp below: fits via
-// fast_zinb_internal, then always takes the extra
-// ZeroInflatedNegBin::hessian(params) call, guarded against a singular or
-// non-finite free block and inverted into vcov, returning
-// edi::ResultMap directly instead of going through
-// make_uniform_likelihood_fit_result's Rcpp::List (that helper lives in the
-// Rcpp-only _helper_functions.h), so a separate Python binding translation
-// unit can call it. No estimate_only flag: fast_zinb_internal/fast_zinb
-// already is the dedicated point-estimate-only backend, so this sibling's
-// only reason to exist is the variance -- an estimate_only branch here
-// would just be dead weight no caller needs.
+struct ZinbInformation {
+    Eigen::MatrixXd hessian, vcov;
+    Eigen::VectorXd score;
+    bool invertible;
+};
+
+ZinbInformation zinb_information(const Eigen::Ref<const Eigen::MatrixXd>& original_count,
+                                 const Eigen::Ref<const Eigen::MatrixXd>& original_zi,
+                                 const Eigen::Ref<const Eigen::VectorXd>& y,
+                                 const LikelihoodFitResult& fit, const FixedParamSpec& fixed,
+                                 const ZinbScaling& scaling, bool with_score) {
+    const Eigen::Ref<const Eigen::MatrixXd> Xc = scaling.count_design.size()
+        ? Eigen::Ref<const Eigen::MatrixXd>(scaling.count_design) : original_count;
+    const Eigen::Ref<const Eigen::MatrixXd> Xz = scaling.zi_design.size()
+        ? Eigen::Ref<const Eigen::MatrixXd>(scaling.zi_design) : original_zi;
+    const int p_cond = Xc.cols(), p_zi = Xz.cols();
+    const int dispersion = p_cond + p_zi;
+    const int n_par = dispersion + 1;
+    ZeroInflatedNegBin obj(y, Xc, Xz);
+    ZinbInformation out;
+    if (fit.reduced_model == "ZIP") {
+        ZipLimitLikelihood zip(obj, dispersion);
+        out.hessian = Eigen::MatrixXd::Zero(n_par, n_par);
+        out.hessian.topLeftCorner(dispersion, dispersion) = zip.hessian(fit.params.head(dispersion));
+        if (with_score) {
+            Eigen::VectorXd grad(dispersion);
+            zip(fit.params.head(dispersion), grad);
+            out.score = Eigen::VectorXd::Zero(n_par);
+            out.score.head(dispersion) = -grad;
+        }
+    } else {
+        out.hessian = obj.hessian(fit.params);
+        if (with_score) out.score = likelihood_score(obj, fit.params);
+    }
+    FixedParamSpec information_spec = negbin_information_spec(fixed, dispersion, fit.dispersion_at_poisson_boundary);
+    information_spec = zinb_zi_information_spec(information_spec, p_cond, p_zi, fit.zero_inflation_at_boundary);
+    const auto& free = information_spec.free_idx;
+    const Eigen::MatrixXd H_free = subset_matrix(out.hessian, free, free);
+    const Eigen::MatrixXd to_original = scaling.active()
+        ? subset_matrix(scaling.to_original, free, free) : Eigen::MatrixXd();
+    Eigen::MatrixXd cov_free = invert_free_information(H_free, out.invertible);
+    if (!out.invertible) {
+        cov_free = identified_pseudo_inverse_free_information(H_free, to_original);
+    } else if (scaling.active()) {
+        cov_free = (to_original * cov_free * to_original.transpose()).eval();
+    }
+    out.vcov = expand_free_covariance(n_par, information_spec, cov_free, true);
+    if (scaling.active()) {
+        // Invert in the well-conditioned fitted basis. Report the derivatives
+        // and covariance in the original basis, including the intercept shift.
+        out.hessian = (scaling.to_fit.transpose() * out.hessian * scaling.to_fit).eval();
+        if (with_score) out.score = (scaling.to_fit.transpose() * out.score).eval();
+    }
+    return out;
+}
+
+Eigen::VectorXd zinb_original_params(const LikelihoodFitResult& fit, const FixedParamSpec& fixed,
+                                     const ZinbScaling& scaling) {
+    if (!scaling.active()) return fit.params;
+    return apply_fixed_values(scaling.to_original * fit.params, fixed);
+}
+
+} // namespace
+
+LikelihoodFitResult fast_zinb_internal(const Eigen::Ref<const Eigen::MatrixXd>& Xc,
+                                       const Eigen::Ref<const Eigen::MatrixXd>& Xz,
+                                       const Eigen::Ref<const Eigen::VectorXd>& y_vec,
+                                       std::optional<Eigen::VectorXd> warm_start_params = std::nullopt,
+                                       int maxit = 1000, double tol = 1e-8,
+                                       std::optional<Eigen::VectorXi> fixed_idx = std::nullopt,
+                                       std::optional<Eigen::VectorXd> fixed_values = std::nullopt,
+                                       std::string optimization_alg = "lbfgs",
+                                       bool smart_cold_start = true,
+                                       std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt) {
+    const FixedParamSpec fixed = make_fixed_param_spec(Xc.cols() + Xz.cols() + 1, fixed_idx, fixed_values);
+    ZinbScaling scaling;
+    LikelihoodFitResult fit = fit_zinb(Xc, Xz, y_vec, warm_start_params, maxit, tol, fixed,
+                                       optimization_alg, smart_cold_start, warm_start_fisher_info, scaling);
+    fit.params = zinb_original_params(fit, fixed, scaling);
+    return fit;
+}
+
+// Portable variance path for Python, sharing the fit and information
+// calculation with the R wrapper. fast_zinb_internal is the point-only path.
 edi::ResultMap fast_zinb_with_var_internal(const Eigen::Ref<const Eigen::MatrixXd>& Xc,
                                            const Eigen::Ref<const Eigen::MatrixXd>& Xz,
                                            const Eigen::Ref<const Eigen::VectorXd>& y_vec,
@@ -827,39 +989,20 @@ edi::ResultMap fast_zinb_with_var_internal(const Eigen::Ref<const Eigen::MatrixX
                                            std::string optimization_alg = "lbfgs",
                                            bool smart_cold_start = true,
                                            std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt) {
-    LikelihoodFitResult fit = fast_zinb_internal(
-        Xc, Xz, y_vec, warm_start_params, maxit, tol, fixed_idx, fixed_values,
-        optimization_alg, smart_cold_start, warm_start_fisher_info);
-
-    ZeroInflatedNegBin obj(y_vec, Xc, Xz);
-    const int n_par = (int)Xc.cols() + (int)Xz.cols() + 1;
-    FixedParamSpec fixed_spec = make_fixed_param_spec(n_par, fixed_idx, fixed_values);
-    Eigen::MatrixXd hess = obj.hessian(fit.params);
-    if (fit.reduced_model == "ZIP") {
-        ZipLimitLikelihood zip(obj, n_par - 1);
-        Eigen::MatrixXd zip_hess = zip.hessian(fit.params.head(n_par - 1));
-        hess = Eigen::MatrixXd::Zero(n_par, n_par);
-        hess.topLeftCorner(n_par - 1, n_par - 1) = zip_hess;
-    }
-    FixedParamSpec information_spec = negbin_information_spec(
-        fixed_spec, n_par - 1, fit.dispersion_at_poisson_boundary);
-    information_spec = zinb_zi_information_spec(
-        information_spec, (int)Xc.cols(), (int)Xz.cols(), fit.zero_inflation_at_boundary);
-    Eigen::MatrixXd H_free = subset_matrix(hess, information_spec.free_idx, information_spec.free_idx);
-    bool information_invertible = false;
-    Eigen::MatrixXd cov_free = invert_free_information(H_free, information_invertible);
-    // information_invertible stays FALSE (the guard is correct); only the
-    // identified (estimable) coordinates get a finite covariance.
-    if (!information_invertible) cov_free = identified_pseudo_inverse_free_information(H_free);
-    Eigen::MatrixXd vcov = expand_free_covariance(n_par, information_spec, cov_free, true);
+    const FixedParamSpec fixed = make_fixed_param_spec(Xc.cols() + Xz.cols() + 1, fixed_idx, fixed_values);
+    ZinbScaling scaling;
+    const LikelihoodFitResult fit = fit_zinb(Xc, Xz, y_vec, warm_start_params, maxit, tol, fixed,
+                                             optimization_alg, smart_cold_start, warm_start_fisher_info, scaling);
+    const ZinbInformation info = zinb_information(Xc, Xz, y_vec, fit, fixed, scaling, false);
+    const bool information_invertible = info.invertible;
 
     edi::ResultMap out;
-    out.set("params", fit.params)
-        .set("vcov", vcov)
+    out.set("params", zinb_original_params(fit, fixed, scaling))
+        .set("vcov", info.vcov)
         .set("information_invertible", information_invertible)
         .set("converged", fit.converged)
         .set("neg_ll", fit.value)
-        .set("fisher_information", hess)
+        .set("fisher_information", info.hessian)
         .set("num_iter", fit.niter)
             .set("hit_iteration_cap", fit.hit_iteration_cap)
             .set("gradient_norm", fit.gradient_norm)
@@ -915,21 +1058,20 @@ List fast_zinb_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen:
     NumericVector y_r(y);
     Eigen::Map<const Eigen::VectorXd> y_vec(y_r.begin(), y_r.size());
 
-    LikelihoodFitResult fit = fast_zinb_internal(
-        X, Xzi, y_vec,
-        nullable_to_optional<Eigen::VectorXd>(warm_start_params),
-        maxit, tol,
-        nullable_to_optional<Eigen::VectorXi>(fixed_idx),
-        nullable_to_optional<Eigen::VectorXd>(fixed_values),
-        optimization_alg, smart_cold_start,
-        nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info));
-
-    ZeroInflatedNegBin obj(y_vec, X, Xzi);
     const int p_cond = X.cols();
     const int p_zi = Xzi.cols();
+    const FixedParamSpec fixed = make_fixed_param_spec(
+        p_cond + p_zi + 1, nullable_to_optional<Eigen::VectorXi>(fixed_idx),
+        nullable_to_optional<Eigen::VectorXd>(fixed_values));
+    ZinbScaling scaling;
+    const LikelihoodFitResult fit = fit_zinb(
+        X, Xzi, y_vec, nullable_to_optional<Eigen::VectorXd>(warm_start_params),
+        maxit, tol, fixed, optimization_alg, smart_cold_start,
+        nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info), scaling);
+    const Eigen::VectorXd params = zinb_original_params(fit, fixed, scaling);
     if (estimate_only) {
         List out = edi::to_rcpp_list(edi::ResultMap()
-            .set("params", fit.params)
+            .set("params", params)
             .set("converged", fit.converged)
             .set("num_iter", fit.niter)
         .set("hit_iteration_cap", fit.hit_iteration_cap)
@@ -939,71 +1081,32 @@ List fast_zinb_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen:
         .set("zero_inflation_at_boundary", fit.zero_inflation_at_boundary)
         .set("reduced_model", fit.reduced_model));
         out["coefficients"] = List::create(
-            Named("cond") = fit.params.head(p_cond),
-            Named("zi") = fit.params.segment(p_cond, p_zi)
+            Named("cond") = params.head(p_cond),
+            Named("zi") = params.segment(p_cond, p_zi)
         );
         return out;
     }
 
-    Eigen::MatrixXd hess = obj.hessian(fit.params);
-    Eigen::VectorXd score = likelihood_score(obj, fit.params);
-    if (fit.reduced_model == "ZIP") {
-        ZipLimitLikelihood zip(obj, p_cond + p_zi);
-        Eigen::MatrixXd zip_hess = zip.hessian(fit.params.head(p_cond + p_zi));
-        hess = Eigen::MatrixXd::Zero(p_cond + p_zi + 1, p_cond + p_zi + 1);
-        hess.topLeftCorner(p_cond + p_zi, p_cond + p_zi) = zip_hess;
-        Eigen::VectorXd zip_grad;
-        (void)zip(fit.params.head(p_cond + p_zi), zip_grad);
-        // The ZIP-limit gradient has one fewer entry than the full ZINB parameter
-        // vector (no dispersion slot). Pad the score back to full length with a
-        // zero in the dispersion slot so it stays conformable with `hess` (which is
-        // zero-padded above) and with the R-side boundary_information() helper that
-        // pins the dispersion diagonal to 1. Otherwise score-test consumers see a
-        // (p-1)-vector next to a p x p information matrix and reject the pair.
-        score = Eigen::VectorXd::Zero(p_cond + p_zi + 1);
-        score.head(p_cond + p_zi) = -zip_grad;
+    const ZinbInformation info = zinb_information(X, Xzi, y_vec, fit, fixed, scaling, true);
+    Rcpp::List out = make_uniform_likelihood_fit_result(
+        params, fit.value, fit.converged, info.score, info.hessian, false);
+    if (scaling.active() || !info.invertible || fit.dispersion_at_poisson_boundary || fit.zero_inflation_at_boundary) {
+        out["vcov"] = info.vcov;
     }
-    // likelihood_score(obj, params) already negates the raw grad the L-BFGS objective fills
-    // (gradient of neg_loglik) to return the true (+loglik) score -- do not negate again here.
-    Rcpp::List out = make_uniform_likelihood_fit_result(fit.params, fit.value, fit.converged, score, hess, false);
-    FixedParamSpec fixed_spec = make_fixed_param_spec(
-        p_cond + p_zi + 1,
-        nullable_to_optional<Eigen::VectorXi>(fixed_idx),
-        nullable_to_optional<Eigen::VectorXd>(fixed_values));
-    FixedParamSpec information_spec = negbin_information_spec(
-        fixed_spec, p_cond + p_zi, fit.dispersion_at_poisson_boundary);
-    information_spec = zinb_zi_information_spec(
-        information_spec, p_cond, p_zi, fit.zero_inflation_at_boundary);
-    Eigen::MatrixXd information_free = subset_matrix(
-        hess, information_spec.free_idx, information_spec.free_idx);
-    bool information_invertible = false;
-    Eigen::MatrixXd guarded_covariance = invert_free_information(
-        information_free, information_invertible);
-    if (!information_invertible) {
-        // Singular block: keep information_invertible = FALSE but return the
-        // pseudo-inverse covariance for identified coordinates (NaN elsewhere).
-        guarded_covariance = identified_pseudo_inverse_free_information(information_free);
-        out["vcov"] = expand_free_covariance(
-            p_cond + p_zi + 1, information_spec, guarded_covariance, true);
+    if (!info.invertible) {
         out["covariance_type"] = "pseudo_inverse_identified_coordinates";
     } else if (fit.dispersion_at_poisson_boundary || fit.zero_inflation_at_boundary) {
-        // Keep the existing covariance calculation on accepted fits. The
-        // helper above is deliberately only the accept/reject gate here, so
-        // this R-facing path remains numerically unchanged when invertible.
-        out["vcov"] = expand_free_covariance(
-            p_cond + p_zi + 1, information_spec,
-            covariance_from_information(information_free), true);
         out["covariance_type"] = fit.zero_inflation_at_boundary
             ? "observed_conditional_on_zero_inflation_boundary"
             : "observed_conditional_on_poisson_boundary";
     }
-    out["information_invertible"] = information_invertible;
+    out["information_invertible"] = info.invertible;
     out["dispersion_at_poisson_boundary"] = fit.dispersion_at_poisson_boundary;
     out["zero_inflation_at_boundary"] = fit.zero_inflation_at_boundary;
     out["reduced_model"] = fit.reduced_model;
     out["coefficients"] = List::create(
-        Named("cond") = fit.params.head(p_cond),
-        Named("zi") = fit.params.segment(p_cond, p_zi)
+        Named("cond") = params.head(p_cond),
+        Named("zi") = params.segment(p_cond, p_zi)
     );
     return out;
 }

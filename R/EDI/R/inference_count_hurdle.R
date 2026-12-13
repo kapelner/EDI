@@ -1,3 +1,4 @@
+# Refs: DECISION-v1.1.0-TODO-300f; DECISION-v1.1.0-TODO-300v
 #' Hurdle Poisson Regression Inference for Count Responses
 #'
 #' Fits a hurdle Poisson regression for count responses: a binary hurdle
@@ -146,7 +147,7 @@
 #' assignment, so it serves every redraw and each redraw is a dot product; the
 #' test is exact under the sharp null of no effect. Opt-in (the default
 #' statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
-#' \mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' \mathrm{round}(Y_i(0) e^{\delta})}, the one the default randomization CI inverts:
 #' the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
 #' This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
 #' multiplicative shift, so with many zeros it is a poor model of a rate change. The conditional (count-part)
@@ -168,7 +169,7 @@
 #' \strong{Score CI: refused.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} raises
 #' \code{edi_unsupported_procedure_error} (reason \code{rand_score_ci_hurdle_not_supported}): under the rounded log
 #' shift the count-part score interval undercovered (0.917 at moderate means) and often ran to the search radius on
-#' zero-heavy data (DECISION-v1.1.0-TODO-300v). The score p-value is still offered; for an interval use the default
+#' zero-heavy data. The score p-value is still offered; for an interval use the default
 #' randomization statistic or another procedure.
 #' @eval rd_small_sample_section("InferenceCountHurdlePoisson")
 #' @export
@@ -274,6 +275,7 @@ InferenceCountHurdlePoisson = define_inference_class(
 	)
 )
 
+# Refs: DECISION-v1.1.0-TODO-300f; DECISION-v1.1.0-TODO-300v
 #' Hurdle Negative Binomial Regression Inference for Count Responses
 #'
 #' Fits a hurdle negative binomial regression for count responses: a binary
@@ -374,7 +376,7 @@ InferenceCountHurdlePoisson = define_inference_class(
 #' assignment, so it serves every redraw and each redraw is a dot product; the
 #' test is exact under the sharp null of no effect. Opt-in (the default
 #' statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
-#' \mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' \mathrm{round}(Y_i(0) e^{\delta})}, the one the default randomization CI inverts:
 #' the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
 #' This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
 #' multiplicative shift, so with many zeros it is a poor model of a rate change. The conditional (count-part)
@@ -386,7 +388,7 @@ InferenceCountHurdlePoisson = define_inference_class(
 #' \strong{Score CI: refused.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} raises
 #' \code{edi_unsupported_procedure_error} (reason \code{rand_score_ci_hurdle_not_supported}): under the rounded log
 #' shift the count-part score interval undercovered (0.917 at moderate means) and often ran to the search radius on
-#' zero-heavy data (DECISION-v1.1.0-TODO-300v). The score p-value is still offered; for an interval use the default
+#' zero-heavy data. The score p-value is still offered; for an interval use the default
 #' randomization statistic or another procedure.
 #' @eval rd_small_sample_section("InferenceCountHurdleNegBin")
 #' @export
@@ -427,7 +429,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 			"estimate_type_jackknife_bc",
 			"compute_jackknife_std_error_private",
 			"compute_jackknife_wald_confidence_interval_private",
-			"cached_mod", "cached_vc_params", "supports_likelihood_tests", "supports_fisher_information", "supports_lik_ratio_param_bootstrap",
+			"cached_mod", "cached_vc_params", "supports_likelihood_tests", "supports_lik_ratio_param_bootstrap",
 			"simulate_under_lik_null", "get_likelihood_test_spec",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -698,10 +700,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 		},
 		# DECISION-v1.1.0-TODO-311a: the score test's "auto" information is the expected information
 		# of the truncated NB count part (get_likelihood_test_spec()$fisher_information); Wald SEs stay
-		# on the observed information.
-		supports_fisher_information = function(){
-			TRUE
-		},
+		# on the observed information. Offered through the registry's provenance (v1.1.0-TODO-313).
 		supports_lik_ratio_param_bootstrap_confidence_interval = function(){
 			TRUE
 		},
@@ -1166,7 +1165,11 @@ hurdle_negbin_summary_table = function(fit, X_full, keep) {
 		hurdle_b = numeric(0)
 		hurdle_names = character(0)
 	}
-	hurdle_se = if (length(hurdle_b) && !is.null(mod$hurdle_fisher_information)) {
+	hurdle_vcov = mod$hurdle_vcov
+	hurdle_se = if (length(hurdle_b) && identical(dim(hurdle_vcov), rep(length(hurdle_b), 2L))) {
+		d = diag(hurdle_vcov)
+		ifelse(is.finite(d) & d > 0, sqrt(d), NA_real_)
+	} else if (length(hurdle_b) && !is.null(mod$hurdle_fisher_information)) {
 		safe_inv_se(mod$hurdle_fisher_information, length(hurdle_b))
 	} else rep(NA_real_, length(hurdle_b))
 	est = c(cond_est, hurdle_b)

@@ -1,5 +1,7 @@
 library(testthat)
 library(EDI)
+# edi_wald(se = "class_default") pins the class's own Wald SE here: since hc_sandwich_standard_errors_all_classes.md TODO-10 the default
+# edi_wald() is the ruled robust type (HC2 / CR2) on the tier-1 / tier-2 classes (DECISION-v1.1.0-TODO-294).
 
 # inference_proportion_gcomp.R's dominant untested surface is the full
 # (estimate_only = FALSE) sandwich-covariance/delta-method path: shared(),
@@ -11,9 +13,9 @@ library(EDI)
 # only exercises the estimate_only = TRUE bootstrap-weights point-estimate path,
 # which explicitly skips this covariance machinery.
 # v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299ac): the Wald calls go through the verbs. The class declares
-# "wald" again: edi_wald() runs its HC0 delta-method sandwich (compute_wald_*()), and the native
+# "wald" again: edi_wald(se = "class_default") runs its HC0 delta-method sandwich (compute_wald_*()), and the native
 # asymptotic test (edi_asymp(test = "native"), the "auto" default) runs compute_asymp_*(), as in 1.0.x.
-pg_wald <- function(inf, verb, ...) edi_result_strip(inf[[paste0("compute_", verb)]](..., procedure = edi_wald()))
+pg_wald <- function(inf, verb, ...) edi_result_strip(inf[[paste0("compute_", verb)]](..., procedure = edi_wald(se = "class_default")))
 pg_native <- function(inf, verb, ...) edi_result_strip(inf[[paste0("compute_", verb)]](..., procedure = edi_asymp(test = "native")))
 
 prop_gcomp_asymp_fixture <- function(seed, ...) {
@@ -61,7 +63,7 @@ test_that("mean-difference sandwich estimate/SE/CI/p-value match an independent 
 	expect_equal(est, ref$md, tolerance = 1e-7)
 	expect_equal(se, ref$se_md, tolerance = 1e-7)
 	# The default SE is the sandwich Wald SE again (1.0.x), not the jackknife.
-	expect_equal(edi_result_strip(f$inf$compute_se()), se)
+	expect_equal(edi_result_strip(f$inf$compute_se(procedure = edi_wald(se = "class_default"))), se)
 	z <- qnorm(0.975)
 	expect_equal(unname(pg_native(f$inf, "ci", alpha = 0.05)), ref$md + c(-1, 1) * z * ref$se_md, tolerance = 1e-6)
 	expect_equal(pg_wald(f$inf, "pval", delta = 0), 2 * pnorm(-abs(ref$md / ref$se_md)), tolerance = 1e-7)

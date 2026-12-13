@@ -144,3 +144,47 @@ test_that("InferenceIncidProbitRegr: the observed information is the Hessian wit
 	expect_equal(spec$fisher_information(full), -get_probit_regression_hessian_cpp(spec$X, as.numeric(full$b)))
 	expect_equal(spec$observed_information(full), get_probit_regression_observed_information_cpp(spec$X, spec$y, as.numeric(full$b)))
 })
+
+# DECISION-v1.1.0-TODO-311e (and its 2026-12-12 addendum): the probit class SE, and the weighted refit's SE, invert the
+# observed information, so the reported SE, the Wald CI and the p-value agree.
+test_that("InferenceIncidProbitRegr: the class SE and the weighted-refit information are the observed information", {
+	skip_on_cran()
+	set.seed(3114)
+	X = cbind(1, rep(0:1, 30), stats::rnorm(60))
+	y = stats::rbinom(60, 1, stats::pnorm(as.numeric(X %*% c(-0.2, 0.4, 0.5))))
+	fit = fast_probit_regression_with_var_cpp(X, y)
+	obs = get_probit_regression_observed_information_cpp(X, y, as.numeric(fit$b))
+	expect_identical(fit$information_type, "observed")
+	expect_equal(fit$ssq_b_2, solve(obs)[2, 2], tolerance = 1e-10)
+	# the fit's weights use log-space Mills ratios, the standalone kernel pnorm_fast(): equal to ~1e-9
+	expect_equal(fit$fisher_information, -get_probit_regression_hessian_cpp(X, as.numeric(fit$b)), tolerance = 1e-6)
+	w = stats::rexp(60)
+	wfit = fast_probit_regression_weighted_cpp(X, y, w)
+	nllw = function(bb) { eta = as.numeric(X %*% bb); -sum(w * (y * stats::pnorm(eta, log.p = TRUE) + (1 - y) * stats::pnorm(-eta, log.p = TRUE))) }
+	expect_equal(wfit$observed_information, numDeriv::hessian(nllw, as.numeric(wfit$b)), tolerance = 1e-6)
+	des = suppressWarnings(unified_api_fixture_design("incidence", "ibcrd"))
+	inf = suppressWarnings(InferenceIncidProbitRegr$new(des))
+	se = as.numeric(edi_result_strip(inf$compute_se(procedure = edi_wald(se = "class_default"))))
+	expect_equal(se, 0.3837783, tolerance = 1e-6)
+	ci = as.numeric(edi_result_strip(inf$compute_ci(procedure = edi_wald(se = "class_default"))))
+	expect_equal(diff(ci) / 2 / stats::qnorm(0.975), se, tolerance = 1e-8)
+})
+
+# DECISION-v1.1.0-TODO-311g: the class Wald SE of the log- and identity-binomial classes is the inverse observed
+# information at an interior MLE; edi_wald(information = "fisher") gives the expected (IRLS) information.
+test_that("log / identity binomial: the class Wald SE is the observed information, fisher the expected", {
+	skip_on_cran()
+	des = suppressWarnings(unified_api_fixture_design("incidence", "ibcrd"))
+	want = list(InferenceIncidLogBinomial = c(observed = 0.25546, fisher = 0.26632),
+		InferenceIncidBinomialIdentityRiskDiff = c(observed = 0.13550, fisher = 0.13369))
+	se_of = function(cl, sp) as.numeric(edi_result_strip(suppressWarnings(get(cl, envir = asNamespace("EDI"))$new(des)$compute_se(procedure = sp))))
+	for (cl in names(want)) {
+		s_auto = se_of(cl, edi_wald(se = "class_default"))
+		expect_equal(s_auto, want[[cl]][["observed"]], tolerance = 1e-4, label = cl)
+		expect_equal(se_of(cl, edi_wald(se = "class_default", information = "observed")), s_auto, label = cl)
+		expect_equal(se_of(cl, edi_wald(se = "class_default", information = "fisher")), want[[cl]][["fisher"]], tolerance = 1e-4, label = cl)
+		inf = suppressWarnings(get(cl, envir = asNamespace("EDI"))$new(des))
+		ci = as.numeric(edi_result_strip(suppressWarnings(inf$compute_ci(procedure = edi_wald(se = "class_default")))))
+		expect_equal(diff(ci) / 2 / stats::qnorm(0.975), s_auto, tolerance = 1e-8, label = cl)
+	}
+})

@@ -28,8 +28,9 @@ test_that("compute_score_two_sided_pval flags disagreement with the asymptotic t
 	p <- inf$.__enclos_env__$private
 	unlockBinding("compute_score_two_sided_pval_impl", p)
 	p$compute_score_two_sided_pval_impl <- function(delta) 0.001  # score test: strongly significant
-	unlockBinding("compute_asymp_two_sided_pval", inf)
-	inf$compute_asymp_two_sided_pval <- function(delta) 0.9       # asymptotic test: not significant at all
+	# v1.1.0-TODO-299 Phase 4: the score path reads the private implementation; assigning the public stub is refused.
+	unlockBinding("compute_asymp_two_sided_pval_private", p)
+	p$compute_asymp_two_sided_pval_private <- function(delta) 0.9       # asymptotic test: not significant at all
 
 	res <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score")))
 	expect_true(is.na(res))
@@ -44,8 +45,9 @@ test_that("compute_score_two_sided_pval passes through a score p-value that agre
 	p <- inf$.__enclos_env__$private
 	unlockBinding("compute_score_two_sided_pval_impl", p)
 	p$compute_score_two_sided_pval_impl <- function(delta) 0.02
-	unlockBinding("compute_asymp_two_sided_pval", inf)
-	inf$compute_asymp_two_sided_pval <- function(delta) 0.03
+	# v1.1.0-TODO-299 Phase 4: the score path reads the private implementation; assigning the public stub is refused.
+	unlockBinding("compute_asymp_two_sided_pval_private", p)
+	p$compute_asymp_two_sided_pval_private <- function(delta) 0.03
 
 	res <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score")))
 	expect_equal(res, 0.02)

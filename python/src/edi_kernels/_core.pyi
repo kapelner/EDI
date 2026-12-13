@@ -6,8 +6,8 @@ import collections.abc
 import numpy
 import numpy.typing
 import typing
-__all__: list[str] = ['dnorm_fast', 'fast_adjacent_category_logit', 'fast_atan', 'fast_beta_regression', 'fast_clayton_weibull_aft_optim', 'fast_clogit_plus_glmm', 'fast_continuation_ratio_regression', 'fast_coxph_regression', 'fast_cpoisson_combined', 'fast_dep_cens_transform_optim', 'fast_digamma', 'fast_dnbinom_mu', 'fast_erfc', 'fast_gaussian_lmm', 'fast_gehan_wilcox_stats', 'fast_hurdle_negbin', 'fast_hurdle_poisson_glmm', 'fast_identity_binomial_regression', 'fast_identity_binomial_regression_with_var', 'fast_lbeta', 'fast_lgamma', 'fast_log1pexp', 'fast_log_binomial_regression', 'fast_log_binomial_regression_with_var', 'fast_log_dnorm', 'fast_log_pnorm', 'fast_logistic_glmm', 'fast_logistic_regression', 'fast_logrank_stats', 'fast_neg_bin', 'fast_ols', 'fast_ordinal_cauchit_regression', 'fast_ordinal_clmm', 'fast_ordinal_cloglog_regression', 'fast_ordinal_glmm', 'fast_ordinal_probit_regression', 'fast_ordinal_regression', 'fast_pchisq_upper', 'fast_poisson_glmm', 'fast_poisson_regression', 'fast_probit_regression', 'fast_qnorm', 'fast_ridit_analysis', 'fast_robust_regression', 'fast_stereotype_logit', 'fast_stratified_coxph_regression', 'fast_trigamma', 'fast_truncated_negbin_count', 'fast_weibull_frailty', 'fast_weibull_regression_general', 'fast_zero_augmented_poisson', 'fast_zero_augmented_poisson_with_var', 'fast_zero_one_inflated_beta', 'fast_zinb', 'fast_zinb_with_var', 'gee_pairs_singletons', 'get_survival_stat_diff', 'mn_ci', 'mn_pvalue', 'newcombe_independent_ci', 'ols_hc2_post_fit', 'pnorm_fast', 'wilcox_hl_point_estimate']
-def dnorm_fast(x: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+__all__: list[str] = ['fast_adjacent_category_logit', 'fast_atan', 'fast_beta_regression', 'fast_clayton_weibull_aft_optim', 'fast_clogit_plus_glmm', 'fast_continuation_ratio_regression', 'fast_coxph_regression', 'fast_cpoisson_combined', 'fast_dep_cens_transform_optim', 'fast_digamma', 'fast_dnbinom_mu', 'fast_dnorm', 'fast_erfc', 'fast_gaussian_lmm', 'fast_gehan_wilcox_stats', 'fast_hurdle_negbin', 'fast_hurdle_poisson_glmm', 'fast_identity_binomial_regression', 'fast_identity_binomial_regression_with_var', 'fast_lbeta', 'fast_lgamma', 'fast_log1pexp', 'fast_log_binomial_regression', 'fast_log_binomial_regression_with_var', 'fast_log_dnorm', 'fast_log_pnorm', 'fast_logistic_glmm', 'fast_logistic_regression', 'fast_logrank_stats', 'fast_neg_bin', 'fast_ols', 'fast_ordinal_cauchit_regression', 'fast_ordinal_clmm', 'fast_ordinal_cloglog_regression', 'fast_ordinal_glmm', 'fast_ordinal_probit_regression', 'fast_ordinal_regression', 'fast_pchisq_upper', 'fast_pnorm', 'fast_poisson_glmm', 'fast_poisson_regression', 'fast_probit_regression', 'fast_qnorm', 'fast_ridit_analysis', 'fast_robust_regression', 'fast_stereotype_logit', 'fast_stratified_coxph_regression', 'fast_trigamma', 'fast_truncated_negbin_count', 'fast_weibull_frailty', 'fast_weibull_regression_general', 'fast_zero_augmented_poisson', 'fast_zero_augmented_poisson_with_var', 'fast_zero_one_inflated_beta', 'fast_zinb', 'fast_zinb_with_var', 'gee_pairs_singletons', 'get_survival_stat_diff', 'mn_ci', 'mn_pvalue', 'newcombe_independent_ci', 'ols_hc2_post_fit', 'wilcox_hl_point_estimate']
+def fast_dnorm(x: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
     """
     Vectorized standard normal PDF (elementwise). Matches scipy.stats.norm.pdf.
     """
@@ -1134,9 +1134,11 @@ def fast_probit_regression(X: typing.Annotated[numpy.typing.NDArray[numpy.float6
     Returns
     -------
     dict
-        With estimate_only=False the wrapper also returns 'vcov', the inverse of
-        the information matrix XtWX over the free coefficients (nan rows and
-        columns for fixed_idx coefficients; all nan if singular), and 'ssq_b_2'
+        With estimate_only=False the result also holds 'observed_information'
+        (minus the Hessian of the (weighted) log-likelihood at b; 'XtWX' is the
+        expected information) and the wrapper returns 'vcov', its inverse over
+        the free coefficients (nan rows and columns for fixed_idx coefficients;
+        all nan if singular), and 'ssq_b_2'
         = vcov[1, 1], matching R's fast_probit_regression_with_var_cpp (read vcov[j-1, j-1] for
         its ssq_b_j). The C++ never fills ssq_b_j,
         dispersion or sigma2_hat for this model, so those keys are not returned.
@@ -1671,7 +1673,21 @@ def newcombe_independent_ci(x1: typing.SupportsFloat | typing.SupportsIndex, n1:
 def ols_hc2_post_fit(X_fit: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], coef_hat: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], j_treat: typing.SupportsInt | typing.SupportsIndex = 2) -> dict:
     """
     HC2 heteroskedasticity-robust (sandwich) standard errors for an already-fitted OLS coefficient vector. No R-side roxygen documents this raw kernel directly (robust_post_fit_speedups.cpp has none).
-    
+
+    Relation to the R package's edi_wald(): this is the "HC2" value of its
+    se vocabulary (sandwich::vcovHC(type = "HC2") on an unweighted OLS fit),
+    the SE that edi_wald() uses by default on InferenceContinOLS and
+    InferenceContinLin from EDI 1.1.0. It is the only robust-SE type exposed
+    in Python: there is no Python edi_wald(), no se / df / nuisance argument,
+    no other HC or CR type and no degrees-of-freedom rule. z_vals are
+    coefficient / SE; pick the reference distribution yourself. In R,
+    df = "auto" pairs HC2 on a least-squares fit with the Bell-McCaffrey t
+    reference, which this function does not compute, so normal-reference
+    p-values and intervals built from it differ from R's default ones at small
+    n. A unit with leverage 1 (h_ii = 1) has 1 - h_ii clamped at machine
+    epsilon, so its variance is finite and very large, where R's
+    edi_wald(se = "HC2") returns NA with reason "leverage_one".
+
     Parameters
     ----------
     X_fit : ndarray
@@ -1688,7 +1704,7 @@ def ols_hc2_post_fit(X_fit: typing.Annotated[numpy.typing.NDArray[numpy.float64]
         beta_hat/se in the result (std_err/z_vals cover every column
         regardless).
     """
-def pnorm_fast(x: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+def fast_pnorm(x: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
     """
     Vectorized standard normal CDF (elementwise). Matches scipy.stats.norm.cdf.
     """

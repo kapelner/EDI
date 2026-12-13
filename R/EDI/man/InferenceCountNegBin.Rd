@@ -35,7 +35,7 @@ every term containing \eqn{W} removed). The null fit does not depend on the
 assignment, so it serves every redraw and each redraw is a dot product; the
 test is exact under the sharp null of no effect. Opt-in (the default
 statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
-\mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+\mathrm{round}(Y_i(0) e^{\delta})}, the one the default randomization CI inverts:
 the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
 This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
 multiplicative shift, so with many zeros it is a poor model of a rate change. Transformed responses are
@@ -113,6 +113,24 @@ Design-specific differences from the table:
 \itemize{
 \item On any design with unequal allocation (\code{prob_T} not 0.5), for \code{wald}, \code{score}, \code{lik_ratio}, \code{gradient}, \code{lik_ratio_bartlett_approx}, \code{lik_ratio_bartlett_exact}, \code{param_boot}, \code{param_boot_direct}, \code{bootstrap}, \code{bayes_boot}, \code{rand_bootstrap}: the effective n is the size of the smaller arm.
 \item On \code{DesignFixedBlockedCluster}, \code{DesignFixedCluster}, for \code{wald}, \code{score}, \code{lik_ratio}, \code{gradient}, \code{lik_ratio_bartlett_approx}, \code{lik_ratio_bartlett_exact}, \code{param_boot}, \code{param_boot_direct}, \code{bootstrap}, \code{bayes_boot}, \code{rand_bootstrap}: the effective n is the number of clusters.
+}
+}
+
+\section{Wald standard errors}{
+
+What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use under
+\code{procedure = edi_wald(se = , df = )}; see \code{\link{edi_wald}} for the vocabulary and the
+se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
+
+\itemize{
+\item \strong{Robust-SE tier:} 2 (GLM with a weighted hat matrix). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) GLM: all seven HC types apply, using working residuals and the leverage of the weighted hat matrix (as sandwich::vcovHC.glm); CR0-CR3 on cluster designs. theta is held at its estimate (the sandwich-package convention); "classical" is the class's own SE from the inverse observed information in (beta, log theta). edi_wald(nuisance = "estimated") gives the full M-estimator sandwich in (beta, log theta) with HC0 / HC1 (HC1 counts log theta in k).
+\item \strong{The class's own SE} (\code{se = "class_default"}): the model-based SE (inverse information, or the homoskedastic least-squares SE).
+\item \strong{Accepted \code{se}:} \code{"class_default"}, \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}. The cluster-robust types (\code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}) need a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons). \code{"HC4"}, \code{"HC5"}, \code{"HC4m"} need a design without clusters.
+\item \strong{Refused \code{se}:} \code{"jackknife"}, \code{"bootstrap"}.
+\item \strong{\code{se = "auto"}:} \code{"HC2"}, with \code{df = "auto"} giving \code{"normal"} on a design without clusters; \code{"CR2b"}, with \code{df = "auto"} giving \code{"bell_mccaffrey"} on a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons).
+Under an estimate type other than \code{"raw"}, or an estimand other than \code{"conditional"}, \code{"auto"} gives \code{"class_default"}.
+\item \strong{Accepted \code{df}:} \code{"class_default"}, \code{"bell_mccaffrey"}, \code{"clusters"}, \code{"normal"} or a positive number.
+With an explicit sandwich \code{se}, \code{df = "auto"} gives \code{"bell_mccaffrey"} for \code{"CR2a"}, \code{"CR2b"}; \code{"clusters"} for \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR3"}; \code{"normal"} for \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}.
 }
 }
 
@@ -216,6 +234,7 @@ Comparable Python API:
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_coefficients'><code>Inference$get_coefficients()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
@@ -231,6 +250,7 @@ Comparable Python API:
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_vcov'><code>Inference$get_vcov()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>

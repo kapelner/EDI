@@ -136,7 +136,7 @@ InferenceIncidWald = define_inference_class(
 		compute_asymp_confidence_interval_private = InferenceAsymp$private_methods$compute_asymp_confidence_interval_private,
 		# Pins asymptotic p-value dispatch to the composed
 		#   \code{Wald} component's implementation; see
-		#   \code{$compute_asymp_confidence_interval()} for the rationale.
+		#   \code{$compute_ci()} for the rationale.
 		compute_asymp_two_sided_pval_private = InferenceAsymp$private_methods$compute_asymp_two_sided_pval_private
 	),
 	overrides = list(

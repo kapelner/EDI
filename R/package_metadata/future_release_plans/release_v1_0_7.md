@@ -3299,7 +3299,7 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
 <a id="todo-125"></a>
 <!-- pre-split-id: 1.0.6/322; 2026-11-25 -->
 
-- [ ] TODO-125 (added 2026-11-20, coordinator; found by the v1.0.6-TODO-117 / v1.0.6-TODO-118 agent): **ZINB with a large-scale
+- [x] TODO-125 (added 2026-11-20, coordinator; found by the v1.0.6-TODO-117 / v1.0.6-TODO-118 agent): **ZINB with a large-scale
   zero-inflation covariate, and the unprobed users of the new convergence rule.** (1) ZINB with a covariate at x 1000 in
   the zero-inflation design gives -0.042 vs pscl -0.2125 (0 at + 1e5) on `colon`: the zero part saturates, its Hessian
   block is 0, so the new Newton-decrement rule cannot finish the fit and the old verdict stands. (2) ZIP / hurdle, ZOIB,
@@ -3325,6 +3325,76 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     reasonable threshold flags. The real fix is in the kernel: in-kernel column scaling as in
     `make_weibull_column_scaling()`, plus a stopping rule that does not accept a point 2-18 nll units short.
     Items (2) and (3) were not probed in this pass.
+  - Local validation 2026-12-12 with the existing 18:52 native library (SHA-256 prefix `718c9da6`). The
+    `test-count-probit-kernels-scale-aware-convergence-colon.R` suite passed. Targeted likelihood checks found:
+    - ZINB on the same colon fixture remains 2.142, 8.739 and 18.092 negative log-likelihood units above the
+      standardized `pscl::zeroinfl` reference on raw, age x 1000 and age + 1e5, respectively. Raw and shifted age
+      still report convergence. The x 1000 fit now reports nonconvergence. The fully standardized EDI fit agrees
+      with the reference.
+    - ZIP and hurdle Poisson agreed with `pscl` across all four designs (absolute treatment differences below
+      6e-6 and likelihood differences below 2e-6 after matching likelihood constants). Hurdle NegBin's truncated count
+      fit had the same likelihood on all four designs. Its binary hurdle part reported convergence with excess negative
+      log-likelihood of 2.496 (age x 1000) and 1.085 (age + 1e5), measured against a standardized binomial `glm.fit`.
+    - On raw colon, default L-BFGS hit 100 iterations for both Poisson and probit. With a cap of 1000 they converged
+      in 159 and 147 iterations, respectively. Relative to the standardized GLM reference, the treatment errors
+      fell from 8.6e-6 to 5.2e-10 (Poisson) and from 0.0111 to 2.1e-5 (probit). The probit probe predates the
+      newer working-tree C++ edits.
+    - A seeded synthetic check (seed 301, 40 groups of four; treatment plus one covariate) compared raw, standardized,
+      x 1000 and +1e5 designs with identical responses and group IDs. ZOIB and logistic GLMM converged across
+      variants with negative log-likelihood differences below 4e-5. Poisson GLMM reported convergence on both
+      stressed designs, about 0.270 above its standardized fit. Hurdle Poisson GLMM, ordinal GLMM, CLMM and
+      normal Weibull frailty all reported nonconvergence on both stressed designs. Their largest excess negative
+      log-likelihoods versus standardized inputs were 98.74, 8.76, 8.37 and 4.14, respectively. On standardized
+      inputs, the logistic and Poisson GLMM, ordinal GLMM and CLMM, and Weibull frailty treatment coefficients
+      agreed within 6e-5 with `lme4`, `ordinal`, and independent integration, respectively.
+    - The native ZINB patch fits on rescaled count and inflation designs, applies a stricter convergence check
+      on that basis, and maps coefficients, derivatives and covariance back to the caller's scale. The expanded
+      colon reference test checks likelihood, convergence, covariance and an original-scale constrained warm start.
+      A targeted `EDI_UNITY=0` compile passed all 28 ZINB assertions in that reference test and the existing
+      Poisson-limit, zero-inflation-boundary, singular information and warm-start tests. When only the inflation
+      design was stressed, both variants converged at negative log-likelihood 1250.054, matching `pscl`.
+      The portable C++ mode passed a syntax check.
+  - Follow-up on the 21:21 installed native library, 2026-12-12.
+    - **Hurdle negative binomial.** Holding the count design standardized and changing only the binary hurdle
+      design reproduces excess NLL of 2.4964 at age x 1000 and 1.0849 at age + 1e5. Both fits report convergence.
+      Evaluating the score in standardized coordinates gives norms of 24.31 and 15.71, with positive-definite
+      information and squared Newton decrements of 4.82 and 2.13. These are premature logistic L-BFGS stops.
+      Standardizing only that design, choosing Newton for the kernel, or fitting the same binary design by
+      IRLS recovered the standardized `glm.fit` likelihood within 2e-10 NLL. A 1,000-iteration cap alone
+      also allowed inferior logistic L-BFGS fits. For closure, scale the binary block inside the native fit,
+      map its coefficients, information and variances back, and assert the binary likelihood separately
+      from the truncated-count likelihood.
+      The 2026-12-13 patch implements this in the common native hurdle fitter and uses the mapped
+      covariance in the R coefficient summary. The colon regression checks likelihood, covariance,
+      original-scale warm information, and invariance of the truncated-count fit. Verified on the owner's
+      2026-12-13 rebuild. All 23 assertions in the new hurdle regression passed. Both binary NLLs agree
+      with `glm.fit` within 1.3e-11, and the installed R summary reports the standard errors from the
+      mapped covariance. The existing `pscl`, Poisson-limit, unusable-design, warm-start and score-information
+      tests also passed.
+    - **Poisson GLMM.** The 60-node objective in the seed-301 four-row-group fixture has two local minima.
+      The stressed cold fits land near log sigma -0.2593, NLL 296.5879. Profiling the standardized design
+      with log sigma fixed finds a rise to 296.6393 at -0.235 and a lower minimum at -0.1433, NLL 296.3181.
+      Independent 60-node quadrature gives the same objectives on the original and standardized designs,
+      and a warm start mapped from the standardized solution recovers the lower value on both stressed
+      designs. Tightening tolerance and raising the iteration cap did not move either cold fit to the better
+      basin. Raw Newton recovered the lower minimum for x 1000 and stayed in the worse basin for +1e5.
+    - The Poisson scale problem also affects pairs. At seeds 301–305 (80 pairs, generating random-intercept SD
+      0.7, one treated subject per pair), seed 301 +1e5 reported nonconvergence and missed by 0.5222 NLL.
+      Both stressed fits at seed 305 reported convergence and missed by 0.7604–0.7605 NLL. For closure,
+      condition the design before start generation and multistart fitting, preserve the caller's parameter
+      basis, and check the fixed-rule likelihood and fitted log sigma on the pair fixture.
+    - Independent integration on the four-row-group fixture gives 296.5308 at the `lme4` reference,
+      296.5789 at the better standardized 60-node fit, and about 296.7066 at the worse stressed fit.
+      The standardized 320-node fit agrees with the integral (296.5308). The larger-group quadrature
+      error belongs to [TODO-177](#todo-177). The scale-dependent basin selection also needs its own check on pairs.
+  - Closed 2026-12-13. The native Poisson GLMM conditions badly scaled columns before generating cold starts
+    and optimizing. It maps caller warm starts, fixed coefficients, information and covariance between the
+    fitting and original bases and retains the existing quadrature rule. A targeted `EDI_UNITY=0` compile passed
+    all 19 assertions in the independent 60-node paired regression and the existing reference, derivative and
+    input-guard tests. All ten stressed fits across seeds 301–305 converged and agreed with their standardized
+    fits within 7.2e-12 NLL. The weighted fixed-slope warm fit and estimate-only checks passed, and portable
+    C++ mode passed a syntax check. On the installed build, raw Poisson and probit still report the 100-iteration
+    cap correctly and converge with a larger cap. Larger-group quadrature remains tracked in TODO-177.
 
 <a id="todo-126"></a>
 <!-- pre-split-id: 1.0.6/325; 2026-11-25 -->
@@ -5758,7 +5828,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-209"></a>
 
-- [ ] TODO-209 (added 2026-11-29, agent, owner request; found while working on v1.1.0-TODO-272): **The pre-push hook
+- [x] TODO-209 (added 2026-11-29, agent, owner request; found while working on v1.1.0-TODO-272): **The pre-push hook
   does not regenerate help pages when a class's set of methods changes with no doc-comment edit.**
   - `scripts/pre-push` runs `R/fast_roxygenize.R` only when the pushed diff adds or removes a `#'` line, touches an
     `[[Rcpp::export]]`, or changes `R/fast_roxygenize.R` / `R/r6_method_link_rules.R`. Adding, removing or moving a
@@ -5772,7 +5842,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - 2026-12-03: the pre-push diff detects method signatures, method aliases and component
     wiring changes before invoking the existing generator. Bash syntax and eight
     focused diff cases passed, including a component-only method addition and
-    two negative controls. End-to-end regeneration during a push remains open.
+    two negative controls.
+  - Closed 2026-12-12 after an end-to-end push to a temporary local remote. The fixture's sole pushed change added
+    `ParametricLikelihoodBootstrap` to `InferenceCountPoisson` with no roxygen edits. The hook invoked
+    `fast_roxygenize.R`, regenerated `InferenceCountPoisson.Rd` with links to both bootstrap diagnostic methods,
+    and stopped the push with the regenerated-docs message before the install stage. Verified that the local remote
+    stayed at the baseline commit.
 
 <a id="todo-210"></a>
 
@@ -6168,6 +6243,11 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
       (treated arm about 12 subjects, 8 events) it was NA in 10 of 10 replicates; at prob_T 0.5, 40-50% of arms; at n = 200,
       18 of 20 replicates are finite. Data-dependent, so not skipped; the low-yield report now lists those cells. No
       package change.
+  - Local validation 2026-12-12: the focused low-yield and unsupported-procedure tests passed, including publication,
+    optional gating, roster exclusions and harness refusals. The wave-63 archive replay covers 39,826 null and
+    79,380 power cells. A 20% floor still flags 148 `InferenceSurvivalKMDiff` Wald cells, all at nominal n = 50
+    (84 at prob_T 0.2 and 64 at prob_T 0.5). See the decision for the floor comparison and replay inputs. The next
+    campaign still has to verify the updated roster and published yield report.
   - Owner decision pending: [DECISION-v1.0.7-TODO-219](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-219) (should low-yield
     cells fail the gate, and at what floor?).
 
@@ -7067,6 +7147,23 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     change). The other 18 classes explained every NA, and their errors are clear refusals of unsupported procedures.
     Left: the grid rerun on this tree; drop each class's allowlist row once its rows show no silent NA (the release
     grid's largest counts, e.g. ZINB bootstrap p-values, were not reproduced here at B = 49).
+  - Local verification 2026-12-13 used the installed EDI v1.0.6 DLL from 00:18 and isolated output directories.
+    The focused silent-NA test passed 11 assertions, the ordinal KK CLMM warning test passed 20, and the NA-gate
+    smoke test passed. Targeted comprehensive runs used the design, dataset and replicate examples from the
+    historical NA digest, without narrowing the resampling variants.
+    - The historical frailty loggamma IVWC asymptotic p-value on diamonds, FixedBinaryMatch, beta 0.5, rep 33
+      now reports `edi_wald_unavailable_warning` with reason `estimate_unavailable`. Its CI warns too.
+    - The KK stratified Cox score, LR and gradient CIs on abalone, FixedBinaryMatch, beta 0.5, rep 24 now have
+      the declared reason `kk_strat_cox_combined_variance_unusable`. The ZINB Wald examples on abalone and
+      diamonds are finite or have a declared estimation failure.
+    - All 16 targeted runs across eight classes completed. The NA gate classified 444 rows with zero silent
+      or unknown-warning NAs, seven warned NAs, 41 declared non-estimable results and 12 explicit refusals
+      of unsupported ZINB BCa procedures. The ZINB Bayesian-bootstrap replay alone covered 80 rows at
+      B = 151, including the historical abalone, Bernoulli, rep 22 example. The continuous linear interval
+      replay on ionosphere, Bernoulli, beta 0, rep 11 warned with `edi_procedure_na_warning` for all five
+      previously silent interval methods.
+    - Keep the comprehensive exemptions until the release grid is rerun and its NA digest regenerated. The
+      historical digest still supplies the gate's counts, including the one silent frailty loggamma IVWC row.
 <a id="todo-231"></a>
 
 - [ ] TODO-231 (added 2026-12-07, agent; owner ruling on v1.0.5-TODO-26, 2026-12-07; numbered 231-233 because dev-1.0.6's file runs to TODO-229 and main has TODO-230; first found by the release-cut step 8 check of v1.0.5-TODO-26 at f4eb9cd2, 50-rep regeneration, EDI.so 520e7745): **`InferenceSurvivalKKWeibullMarginal` `~.` still gives outlying estimates on diamonds / FixedBinaryMatch.**
@@ -7138,20 +7235,25 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-259"></a>
 
-- [ ] TODO-259 (added 2026-12-12, agent; found by the post-1.0.5 audit of `new_feature_plans/v1_0_5/calibration_gates.md`, "Later" list): **Calibration study: automatic GitHub issue per failing cell, build it or drop it.**
-  - Owner decision pending: [DECISION-v1.0.7-TODO-259](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-259) (build per-cell failure issues in `calibration-study.yml`, or drop the idea?).
-  - The plan's wish: a stable marker per cell, update in place, auto-close after two clean runs. No `issues` handling exists in `calibration-study.yml`. Failures now surface through `Gate verdict` and the README triage, so it may be obsolete.
-  - Done when: a workflow step files and closes the issues (build), or the plan line is deleted with the ruling recorded (drop).
+- [x] TODO-259 (added 2026-12-12, agent; found by the post-1.0.5 audit of `new_feature_plans/v1_0_5/calibration_gates.md`, "Later" list): **Calibration study: automatic GitHub issue per failing cell, build it or drop it.**
+  - Resolved 2026-12-12: drop per-cell issue automation and keep the existing gate verdict and campaign report.
+    See [DECISION-v1.0.7-TODO-259](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-259).
 
 <a id="todo-260"></a>
 
-- [ ] TODO-260 (added 2026-12-12, agent; found by the post-1.0.5 audit of `new_feature_plans/v1_0_5/inference_validity_user_visibility.md`, section 2): **Verify the two `REFERENCES.md` entries written from memory.**
+- [x] TODO-260 (added 2026-12-12, agent; found by the post-1.0.5 audit of `new_feature_plans/v1_0_5/inference_validity_user_visibility.md`, section 2): **Verify the two `REFERENCES.md` entries written from memory.**
   - Koenker1994 (Prague symposium, pages 349-359) and BaiRomanoShaikh2021 (JASA 117(540), 1726-1737) were written from memory for the "Small-sample behaviour" Rd sections (86 `Inference*.Rd` files). Both ship in 1.0.5 and nothing records that anyone checked them.
-  - Done when: both entries are checked against the sources (authors, title, venue, volume, pages, year) and corrected in `R/EDI/REFERENCES.md` if wrong. Note: an `R/EDI` edit, so it waits for the unfreeze.
+  - Verified 2026-12-12. [Koenker's chapter](https://link.springer.com/chapter/10.1007/978-3-642-57984-4_29)
+    confirms the author, year and pages 349–359. Updated the proceedings subtitle in REFERENCES.md and the
+    four help pages that reproduce the entry. [Bai, Romano and Shaikh's published article](https://home.uchicago.edu/amshaikh/webfiles/pairs.pdf)
+    confirms the title, JASA 117(540), pp. 1726–1737, publication online in 2021 and issue year 2022.
 
 <a id="todo-261"></a>
 
-- [ ] TODO-261 (added 2026-12-12, agent, owner request; from the "Deviations" list of `new_feature_plans/v1_0_5/inference_convergence_rate_registry.md` line 202): **Convergence-rate registry: encode the lattice effect for discrete-outcome Wald tests.**
+- [x] TODO-261 (added 2026-12-12, agent, owner request; from the "Deviations" list of `new_feature_plans/v1_0_5/inference_convergence_rate_registry.md` line 202): **Convergence-rate registry: encode the lattice effect for discrete-outcome Wald tests.**
   - The registry (`inference_convergence_expectation()`, `R/EDI/R/inference_procedure_regime.R`) does not encode the O(n^-1/2) pointwise Wald coverage error that binomial-type discrete outcomes have (the lattice effect). The plan's author left it out because they were not sure enough of the citation. It is a candidate refinement of the incidence, count and ordinal Wald defaults.
   - Related: v1.0.7-TODO-260 (the same kind of citation check; do both together).
   - Done when: a citation is found and verified for the lattice-effect rate; the registry gives the incidence, count and ordinal Wald defaults a lattice-aware order with that citation; the calibration gate and the "Small-sample behaviour" Rd text follow it; or the owner declines it and records the ruling in `COMPLETED_DECISIONS.md`.
+  - Resolved 2026-12-12: evidence supports an oscillatory coverage term for specific lattice statistics.
+    Retain the current registry and gate defaults across incidence, count and ordinal classes.
+    See [DECISION-v1.0.7-TODO-261](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-261).

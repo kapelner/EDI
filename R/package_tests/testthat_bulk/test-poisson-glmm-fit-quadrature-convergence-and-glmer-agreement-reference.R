@@ -121,6 +121,55 @@ test_that("a valid unconstrained Poisson GLMM warm start reaches the glmer refer
 	expect_lte(exact_nll(p_fit, f), ref_nll + 1e-4)
 })
 
+test_that("Poisson GLMM cold starts on rescaled pairs reach the same fixed-node likelihood", {
+	skip_if_not_installed("statmod")
+	# TODO-125: both stressed designs used to land about 0.76 NLL units
+	# above the 60-node optimum, despite returning converged = TRUE.
+	set.seed(305L)
+	G <- 80L
+	g <- rep(seq_len(G), each = 2L)
+	treatment <- rep(0:1, G)
+	x <- rnorm(2L * G)
+	u <- rnorm(G, sd = 0.7)[g]
+	y <- rpois(length(g), exp(0.3 + 0.4 * treatment + 0.3 * x + u))
+	X <- cbind(1, treatment, as.numeric(scale(x)))
+	rule <- statmod::gauss.quad.prob(60L, dist = "normal")
+	fixed_nll <- function(par) {
+		eta <- drop(X %*% par[1:3])
+		mu <- exp(outer(eta, exp(par[4L]) * rule$nodes, "+"))
+		conditional <- matrix(dpois(y, mu, log = TRUE), nrow = length(y))
+		paired <- conditional[seq(1L, length(y), by = 2L), ] +
+			conditional[seq(2L, length(y), by = 2L), ]
+		-sum(log(drop(exp(paired) %*% rule$weights)))
+	}
+	ref <- lapply(c(-1, -0.3, 0.2), function(z) {
+		optim(c(0.3, 0.4, 0.3, z), fixed_nll, method = "BFGS", control = list(reltol = 1e-12))
+	})
+	ref <- ref[[which.min(vapply(ref, `[[`, 0, "value"))]]
+	expect_equal(ref$convergence, 0L)
+	ref_vcov <- solve(optimHess(ref$par, fixed_nll))
+	age <- 40 + 6 * x
+	for (z in list(age * 1000, age + 1e5)) {
+		Z <- cbind(1, treatment, z)
+		fit <- K("fast_poisson_glmm_cpp")(Z, y, g, 1L, n_gh = 60L)
+		expect_true(fit$converged)
+		expect_lt(abs(fit$neg_loglik - ref$value), 1e-4)
+		expect_lt(abs(fit$log_sigma - ref$par[4L]), 1e-3)
+		expect_lt(max(abs(drop(Z %*% fit$b - X %*% ref$par[1:3]))), 2e-3)
+		expect_equal(fit$ssq_b_T, ref_vcov[2L, 2L], tolerance = 1e-4)
+
+		# The observed treatment and log sigma remain feasible under this null
+		# constraint. Warm curvature and coefficients use the original basis.
+		warm <- K("fast_poisson_glmm_cpp")(Z, y, g, 1L, n_gh = 60L,
+			warm_start_params = c(fit$b, fit$log_sigma), warm_start_fisher_info = fit$fisher_information,
+			fixed_idx = 2L, fixed_values = fit$b[2L], optimization_alg = "newton")
+		expect_true(warm$converged)
+		expect_identical(warm$b[2L], fit$b[2L])
+		expect_lt(abs(warm$neg_loglik - ref$value), 1e-4)
+		expect_true(all(is.na(warm$vcov[2L, ])))
+	}
+})
+
 test_that("ssq_b_T is vcov[j_T + 1, j_T + 1] for a 0-based j_T, and NaN for an out-of-range index", {
 	f <- fx()
 	r <- K("fast_poisson_glmm_cpp")(f$X, f$y, f$g, 1L)

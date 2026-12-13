@@ -32,7 +32,7 @@ test_that("an ordinal model-coefficient class refuses with the documented 'not i
 	# v1.1.0-TODO-299: a registry refusal under the verbs, checked by condition class and reason (the 1.0.x
 	# class-specific message text is not carried).
 	err <- expect_error(
-		inf$compute_ci(procedure = edi_randomization(r = 21L), control = edi_control(show_progress = FALSE)),
+		inf$compute_ci(procedure = edi_randomization(r = 40L), control = edi_control(show_progress = FALSE)),
 		class = "edi_unsupported_procedure_error"
 	)
 	expect_identical(err$reason, "randomization_ci_not_supported")
@@ -51,7 +51,7 @@ test_that("a log-hazard-ratio class (plain Cox PH, not the stratified sibling) r
 	# v1.1.0-TODO-299: a registry refusal under the verbs, checked by condition class and reason (the 1.0.x
 	# class-specific message text is not carried).
 	err <- expect_error(
-		inf$compute_ci(procedure = edi_randomization(r = 21L), control = edi_control(show_progress = FALSE)),
+		inf$compute_ci(procedure = edi_randomization(r = 40L), control = edi_control(show_progress = FALSE)),
 		class = "edi_unsupported_procedure_error"
 	)
 	expect_identical(err$reason, "randomization_ci_not_supported")

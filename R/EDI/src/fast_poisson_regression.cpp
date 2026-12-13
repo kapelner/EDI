@@ -593,4 +593,64 @@ List fast_quasipoisson_regression_with_var_cpp(const Eigen::Map<Eigen::MatrixXd>
 		.set("gradient_norm", res.gradient_norm)
 		.set("min_eigenvalue_information", res.min_eigenvalue_information)), parts);
 }
+// ---- v1.1.0-TODO-314 (DECISION-v1.1.0-TODO-314): g-computation marginal contrast of a log-link count model ----
+//' G-computation marginal mean difference and its gradient for a log-link count model (C++)
+//'
+//' For a fitted log-link mean model \eqn{E[Y | x] = \exp(x^\top\beta)} (Poisson, quasi-Poisson, negative
+//' binomial), sets the treatment column to 1 and to 0 for every unit: \eqn{\mu_{1i} = \exp(x_{1i}^\top\hat\beta)},
+//' \eqn{\mu_{0i} = \exp(x_{0i}^\top\hat\beta)}. Returns the standardized means, their difference
+//' \eqn{md = \bar\mu_1 - \bar\mu_0} and its delta-method gradient
+//' \eqn{\nabla md = n^{-1}\sum_i \mu_{1i} x_{1i} - n^{-1}\sum_i \mu_{0i} x_{0i}}, so
+//' \eqn{se^2 = \nabla md^\top V \nabla md} for any coefficient covariance \eqn{V} (a sandwich from
+//' \code{hc_meat_cpp()}). Also the log ratio \eqn{\log(\bar\mu_1 / \bar\mu_0)} and its gradient.
+//'
+//' @param X_fit The design matrix as fitted (n x p), treatment in column \code{j_treat}.
+//' @param coef_hat The fitted coefficients (length p, finite).
+//' @param j_treat 1-based treatment column of \code{X_fit}.
+//' @return A list: \code{mu1}, \code{mu0} (per unit), \code{mean1}, \code{mean0}, \code{md},
+//'   \code{grad_md}, \code{log_ratio}, \code{grad_log_ratio}.
+//' @keywords internal
+//' @noRd
+// [[Rcpp::export]]
+List gcomp_log_link_marginal_mean_diff_cpp(const Eigen::Map<Eigen::MatrixXd>& X_fit,
+		const Eigen::Map<Eigen::VectorXd>& coef_hat, int j_treat) {
+	const int n = X_fit.rows();
+	const int p = X_fit.cols();
+	const int j0 = j_treat - 1;
+	if (n < 1 || coef_hat.size() != p) stop("gcomp_log_link_marginal_mean_diff_cpp: dimension mismatch");
+	if (j0 < 0 || j0 >= p) stop("gcomp_log_link_marginal_mean_diff_cpp: treatment column index is out of bounds");
+	for (int k = 0; k < p; ++k) if (!R_finite(coef_hat[k])) stop("gcomp_log_link_marginal_mean_diff_cpp: non-finite coefficients");
+	const Eigen::VectorXd eta_base = X_fit * coef_hat - coef_hat[j0] * X_fit.col(j0);
+	const Eigen::VectorXd mu1 = (eta_base.array() + coef_hat[j0]).exp().matrix();
+	const Eigen::VectorXd mu0 = eta_base.array().exp().matrix();
+	for (int i = 0; i < n; ++i) {
+		if (!R_finite(mu1[i]) || !R_finite(mu0[i])) stop("gcomp_log_link_marginal_mean_diff_cpp: non-finite fitted means");
+	}
+	const double inv_n = 1.0 / static_cast<double>(n);
+	const double mean1 = mu1.sum() * inv_n;
+	const double mean0 = mu0.sum() * inv_n;
+	// mean of mu_1i x_1i and mu_0i x_0i: x_1i / x_0i are x_i with the treatment entry set to 1 / 0
+	Eigen::VectorXd grad1 = (X_fit.transpose() * mu1) * inv_n;
+	Eigen::VectorXd grad0 = (X_fit.transpose() * mu0) * inv_n;
+	grad1[j0] = mean1;
+	grad0[j0] = 0.0;
+	const Eigen::VectorXd grad_md = grad1 - grad0;
+	double log_ratio = NA_REAL;
+	Eigen::VectorXd grad_log_ratio = Eigen::VectorXd::Constant(p, NA_REAL);
+	if (mean1 > 0.0 && mean0 > 0.0) {
+		log_ratio = std::log(mean1) - std::log(mean0);
+		grad_log_ratio = grad1 / mean1 - grad0 / mean0;
+	}
+	return List::create(
+		_["mu1"] = mu1,
+		_["mu0"] = mu0,
+		_["mean1"] = mean1,
+		_["mean0"] = mean0,
+		_["md"] = mean1 - mean0,
+		_["grad_md"] = grad_md,
+		_["log_ratio"] = log_ratio,
+		_["grad_log_ratio"] = grad_log_ratio
+	);
+}
+// ---- end v1.1.0-TODO-314 kernel ----
 #endif // EDI_CORE_ONLY

@@ -48,7 +48,7 @@ Canonicalizes a requested estimand value, rejecting anything the
 estimand registry (EDI_ESTIMAND_SCHEMA, unified_api_estimand.R) does
 not know -- unlike `get_supported_estimands_impl()` below
 (host-overridable, varies by class), this recognizes syntax, not
-per-class support. v1.1.0-TODO-299 Phase 4 item R2: no literal list.
+per-class support (no literal list).
 Default: every class implicitly supports only the conditional
 estimand until it declares otherwise. Concrete classes override this
 private method (via `define_inference_class()`'s `overrides`

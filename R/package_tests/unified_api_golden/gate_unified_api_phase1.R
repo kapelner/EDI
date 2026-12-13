@@ -20,7 +20,23 @@ source("/home/kapelner/workspace/EDI/R/package_tests/unified_api_golden/compare_
 if (!exists("golden_verb_call", mode = "function")) sys.source(file.path(UNIFIED_API_GOLDEN_DIR, "capture_unified_api_golden.R"), envir = globalenv())
 translate_golden_case = function(case, inf) {
 	tr = golden_verb_call(case, edi_unified_class_support(inf))
+	if (identical(tr$family, "wald")) tr$call = gate_pin_class_default_se(tr$call)
 	golden_post(golden_eval_verb_call(tr$call, inf), tr$post)
+}
+
+#' hc_sandwich_standard_errors_all_classes.md TODO-10 (2026-12-12) made edi_wald(se = "auto") the robust default
+#' (HC2, or CR2b on cluster / KK-pair designs) on the tier-1/2 classes. This gate checks the verbs against the 1.0.x
+#' numbers, which used the class's own SE, so a translated edi_wald() call with no `se` pins se = "class_default"
+#' (a no-op on every other class, where "auto" resolves to it). The verb-keyed capture (golden_verb_call()) is unchanged.
+gate_pin_class_default_se = function(cl) {
+	i = match("procedure", names(cl))
+	if (is.na(i)) return(cl)
+	sp = cl[[i]]
+	if (is.call(sp) && identical(sp[[1L]], as.name("edi_wald")) && !("se" %in% names(sp))) {
+		sp$se = "class_default"
+		cl[[i]] = sp
+	}
+	cl
 }
 
 select_cases = function(golden, mode, per = 3L, max_old_elapsed = 60) {

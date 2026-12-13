@@ -394,6 +394,7 @@ SurvivalKKWeibullMarginalSource = list(
 	)
 )
 
+# Refs: DECISION-v1.1.0-TODO-300f
 #' Marginal (Cluster-Robust) Weibull Inference for KK Matched-Pair Survival Designs
 #'
 #' Fits a single pooled Weibull Accelerated Failure Time (AFT) model across all
@@ -441,7 +442,7 @@ SurvivalKKWeibullMarginalSource = list(
 #' null fit does not depend on the assignment, so it serves every redraw and
 #' each redraw is a dot product; the test is exact under the sharp null of no
 #' effect. Opt-in (the default statistic is unchanged). At \code{delta != 0} it tests the log-time sharp null
-#' \eqn{Y_i(1) = Y_i(0) e^{\delta}} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' \eqn{Y_i(1) = Y_i(0) e^{\delta}}, the one the default randomization CI inverts:
 #' event and censoring times are shifted alike (the censoring indicators unchanged), and the null fit is refit on
 #' the imputed control times \eqn{Y_i e^{-\delta W_i}}, which do not depend on the assignment either. Transformed
 #' responses are refused.

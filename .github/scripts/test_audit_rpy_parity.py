@@ -216,10 +216,10 @@ class Workflow(unittest.TestCase):
     def test_push_paths_match_cmake_kernel_sources(self):
         wf = (WF / "rpy-parity-push.yml").read_text()
         listed = set(re.findall(r'"R/EDI/src/([A-Za-z0-9_]+\.cpp)"', wf))
-        cmake = set(rp.kernel_sources((REPO / rp.CMAKE).read_text()))
+        cmake = set(rp.kernel_sources(rp.cmake_text(REPO)))
         self.assertTrue(cmake)
         self.assertEqual(listed, cmake, "update the push paths in rpy-parity-push.yml")
-        for p in ("python/cpp/**", "python/src/**", "python/CMakeLists.txt"):
+        for p in ("python/cpp/**", "python/src/**", "python/CMakeLists.txt", "python/cmake/**"):
             self.assertIn(f'"{p}"', wf)
 
     def test_push_reaches_the_audit_through_workflow_run(self):

@@ -1,3 +1,4 @@
+# Refs: DECISION-v1.1.0-TODO-300f
 #' Quasi-Poisson Regression Inference for Count Responses
 #'
 #' Fits a Poisson log-link mean model, \eqn{\log E[Y_i \mid x_i] =
@@ -53,7 +54,7 @@
 #' assignment, so it serves every redraw and each redraw is a dot product; the
 #' test is exact under the sharp null of no effect. Opt-in (the default
 #' statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
-#' \mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' \mathrm{round}(Y_i(0) e^{\delta})}, the one the default randomization CI inverts:
 #' the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
 #' This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
 #' multiplicative shift, so with many zeros it is a poor model of a rate change. Transformed responses are
@@ -295,6 +296,16 @@ InferenceCountQuasiPoisson = define_inference_class(
 			private$shared(estimate_only = FALSE)
 			edi_wald_glm_parts_from_mod(private, private$cached_mod, classical_variance = edi_wald_glm_class_variance(private))
 		},
+		# v1.1.0-TODO-314 (DECISION-v1.1.0-TODO-314): the same fit's parts under estimand = "marginal_mean_diff": the C++
+		# gradient of the g-computation mean difference (gcomp_log_link_marginal_mean_diff_cpp()) as the sandwich
+		# contrast (edi_wald_log_link_marginal_parts()), so edi_wald(se = <"classical", HC, CR>) describes the estimand.
+		# "classical" is the delta method on the model-based covariance (Pearson dispersion x (X'WX)^-1), the class's own marginal SE.
+		wald_glm_marginal_parts = function(estimand){
+			# the full fit (with its sandwich_parts), then the estimand's point on it
+			private$shared(estimate_only = FALSE)
+			point = suppressWarnings(as.numeric(self$compute_estimate(estimate_only = FALSE))[1L])
+			edi_wald_log_link_marginal_parts(private, private$cached_mod, estimand, point, classical_dispersion = private$cached_mod$dispersion)
+		},
 		generate_mod = function(estimate_only = FALSE){
 			# Use the common GLM fitting pattern
 			attempt = private$fit_with_hardened_qr_column_dropping(
@@ -382,7 +393,7 @@ InferenceCountQuasiPoisson = define_inference_class(
 		#   \beta_T = \code{delta}} under the conditional estimand, or that the
 		#   active marginal functional equals \code{delta} under a marginal
 		#   estimand, from the same standard error used by
-		#   \code{$compute_asymp_confidence_interval()} (normal reference). See
+		#   \code{$compute_ci()} (normal reference). See
 		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
 		#   asymptotic two-sided p-value contract this delegates to.
 		# @param delta Null treatment effect value.

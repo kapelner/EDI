@@ -32,7 +32,6 @@ seed and reused by the procedure; for a studentized bootstrap type, the first-le
 not offered yet for second-level bootstrap types or where a class's own implementation records none); \code{test_statistic()} the test
 statistic of a p-value result where the procedure has one; \code{estimated_bias()} the bias estimate (raw
 minus corrected) of an estimate computed with a bias-correcting \code{estimate_type}.
-(unified_procedure_api.md §6, v1.1.0-TODO-299.)
 }
 \details{
 A randomization, randomization-bootstrap or bootstrap result whose procedure recorded its draws carries
@@ -45,8 +44,12 @@ of such a result also saves the object; call \code{resampled_draws()} first, or 
 \code{attr(result, "diagnostics")} is a list of what the computation recorded, with these stable fields
 where they apply: \code{procedure_failure_reason} (named by procedure, why a resampling or test procedure
 returned NA), \code{usable_replicates}, \code{draws_note}, \code{ci_search_fallback}, \code{ci_bound_source}
-and \code{bound_note} (the parametric-bootstrap LR interval), and for parametric-bootstrap calls
-(DECISION-v1.1.0-TODO-299ad (b)) \code{param_bootstrap} (the likelihood-ratio replicate run: \code{B},
+and \code{bound_note} (the parametric-bootstrap LR interval), \code{information_source_used} (the information
+matrix of a score test: "fisher", "observed" or "legacy") with \code{information_note} where the class's Fisher and
+observed information are equal by theory (e.g. "fisher (equal to the observed information by theory for this
+class)", also on \code{procedure_used(result)} as its \code{"information_note"} attribute and in
+\code{get_summary()}'s notes), and for parametric-bootstrap calls
+\code{param_bootstrap} (the likelihood-ratio replicate run: \code{B},
 \code{n_success}, \code{n_failure}, \code{success_fraction}, \code{mean_attempts}, \code{reason_counts}, the
 \code{prop_*} failure shares, \code{replicate_results}, \code{used_reusable_worker},
 \code{used_deterministic_mode}) and \code{param_bootstrap_estimate} (the replicate-estimate run: \code{B},

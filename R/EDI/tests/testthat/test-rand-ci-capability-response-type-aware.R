@@ -110,7 +110,7 @@ test_that("des_obj-aware and live capability lookups agree with the refusal the 
 			# the refit statistic's interval (randomization_ci); the default is the score interval wherever it runs
 			# (DECISION-v1.1.0-TODO-300w (c)), which randomization_test gates ("class_statistic" is only resolved)
 			stat = if (identical(EDI:::edi_unified_randomization_statistic(inf), "estimate")) "estimate" else "auto"
-			out = tryCatch(suppressWarnings(edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 21, statistic = stat), control = edi_control(show_progress = FALSE)))),
+			out = tryCatch(suppressWarnings(edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 40, statistic = stat), control = edi_control(show_progress = FALSE)))),
 				error = function(e) "refused")
 			expect_true(identical(out, "refused") || all(is.na(out)), info = paste("refusal", p$class, rt))
 		}
@@ -124,7 +124,7 @@ test_that("exact 0/1 proportions: data-dependent refusal leaves randomization_ci
 	y = pmin(0.95, pmax(0.05, runif(n))); y[1:2] = 0; y[3] = 1
 	inf = get("InferencePropFractionalLogit", envir = asNamespace("EDI"))$new(make_cap_design("proportion", y, n), verbose = FALSE)
 	expect_true(unname(inf$supports("randomization_ci")))
-	err = tryCatch(edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 21), control = edi_control(show_progress = FALSE))), error = function(e) e)
+	err = tryCatch(edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 40), control = edi_control(show_progress = FALSE))), error = function(e) e)
 	expect_s3_class(err, "edi_rand_ci_exact_zero_one_refused")
 })
 

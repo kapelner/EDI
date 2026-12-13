@@ -64,7 +64,7 @@ arrays and return a `dict` (or a number or tuple):
 | Ordinal | `fast_ordinal_regression` (logit), `fast_ordinal_probit_regression`, `fast_ordinal_cauchit_regression`, `fast_ordinal_cloglog_regression`, `fast_adjacent_category_logit`, `fast_continuation_ratio_regression`, `fast_stereotype_logit`, `fast_ridit_analysis`, `fast_ordinal_clmm`, `fast_ordinal_glmm` |
 | Survival | `fast_coxph_regression`, `fast_stratified_coxph_regression`, `fast_weibull_regression_general`, `fast_weibull_frailty`, `fast_clayton_weibull_aft_optim`, `fast_dep_cens_transform_optim`, `fast_logrank_stats`, `fast_gehan_wilcox_stats`, `get_survival_stat_diff` |
 | Mixed models and GEE (pairs and singletons) | `fast_gaussian_lmm`, `fast_logistic_glmm`, `fast_poisson_glmm`, `fast_hurdle_poisson_glmm`, `fast_clogit_plus_glmm`, `gee_pairs_singletons` |
-| Math utilities | `fast_digamma`, `fast_trigamma`, `fast_lgamma`, `fast_lbeta`, `fast_dnbinom_mu`, `fast_qnorm`, `fast_log_pnorm`, `fast_log_dnorm`, `fast_erfc`, `pnorm_fast`, `dnorm_fast`, `fast_atan`, `fast_log1pexp`, `fast_pchisq_upper` |
+| Math utilities | `fast_digamma`, `fast_trigamma`, `fast_lgamma`, `fast_lbeta`, `fast_dnbinom_mu`, `fast_qnorm`, `fast_log_pnorm`, `fast_log_dnorm`, `fast_erfc`, `fast_pnorm`, `fast_dnorm`, `fast_atan`, `fast_log1pexp`, `fast_pchisq_upper` |
 
 Each one fits a model or computes a statistic and hands back the numbers. `help()`
 on any of them prints its arguments, and the package ships type stubs for IDE

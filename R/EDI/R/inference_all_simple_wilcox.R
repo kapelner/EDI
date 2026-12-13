@@ -403,7 +403,7 @@ SimpleWilcoxSource = list(
 		#   delta, exact = FALSE)$p.value}, the normal approximation with
 		#   continuity correction) — a genuine rank-based test, \strong{not} a
 		#   Wald test built from the Hodges-Lehmann estimate and its standard
-		#   error, despite living alongside \code{$compute_asymp_confidence_interval()}
+		#   error, despite living alongside \code{$compute_ci()}
 		#   in this class's "asymptotic" method family. For \code{delta != 0}, the
 		#   control arm's values are shifted by \code{delta} before testing, so the
 		#   test checks whether \eqn{y_T} and \eqn{y_C + \code{delta}} come from
@@ -467,7 +467,7 @@ SimpleWilcoxSource = list(
 			edi_name_ci(wilcox_ci_with_tie_fix(yT, yC, mod$conf.int, alpha = alpha), alpha)
 		},
 		# @description Delegates to the genuine rank-based
-		#   \code{$compute_asymp_two_sided_pval()} rather than the generic
+		#   \code{$compute_pval()} rather than the generic
 		#   Wald-component z/t formula.
 		#
 		#   Fixed 2026-09-06: this class did not override
@@ -489,7 +489,7 @@ SimpleWilcoxSource = list(
 			private$compute_asymp_two_sided_pval_private(delta = delta)
 		},
 		# @description Delegates to the genuine rank-based
-		#   \code{$compute_asymp_confidence_interval()} rather than the
+		#   \code{$compute_ci()} rather than the
 		#   generic Wald normal-approximation interval, for the same reason
 		#   as \code{compute_wald_two_sided_pval} above.
 		#
@@ -525,7 +525,7 @@ SimpleWilcoxSource = list(
 		},
 		# @description Reports the jackknife bias-correction estimate as
 		#   non-estimable for this simple Wilcoxon estimator, for the same reason
-		#   as \code{$compute_jackknife_estimate()} (the Hodges-Lehmann functional
+		#   as \code{$compute_estimate(procedure = edi_jackknife())} (the Hodges-Lehmann functional
 		#   is not smooth enough for the delete-1 jackknife); see
 		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
 		#   jackknife contract.
@@ -535,7 +535,7 @@ SimpleWilcoxSource = list(
 		},
 		# @description Reports the jackknife standard error as non-estimable for
 		#   this simple Wilcoxon estimator, for the same reason as
-		#   \code{$compute_jackknife_estimate()}; see
+		#   \code{$compute_estimate(procedure = edi_jackknife())}; see
 		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
 		#   jackknife contract.
 		# @param unit Deletion unit. Default \code{"auto"}.
@@ -544,7 +544,7 @@ SimpleWilcoxSource = list(
 			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		# @description Reports the jackknife-Wald p-value as non-estimable here,
-		#   for the same reason as \code{$compute_jackknife_estimate()}; see
+		#   for the same reason as \code{$compute_estimate(procedure = edi_jackknife())}; see
 		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
 		# @param delta Null treatment-effect value. Default 0.
 		# @param unit Deletion unit. Default \code{"auto"}.
@@ -554,7 +554,7 @@ SimpleWilcoxSource = list(
 		},
 		# @description Reports the jackknife-Wald confidence interval as
 		#   non-estimable here, for the same reason as
-		#   \code{$compute_jackknife_estimate()}; see
+		#   \code{$compute_estimate(procedure = edi_jackknife())}; see
 		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
 		# @param alpha Significance level. Default 0.05.
 		# @param unit Deletion unit. Default \code{"auto"}.

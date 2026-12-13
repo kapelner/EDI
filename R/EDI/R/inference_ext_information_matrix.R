@@ -1,3 +1,4 @@
+# Refs: DECISION-v1.1.0-TODO-313b
 #' Extension for Information-Matrix Inference
 #'
 #' A Pattern-1 file-split extension (plain list with code{$public} and
@@ -6,8 +7,9 @@
 #' information-source selection and treatment-coefficient standard errors for
 #' likelihood-backed inference. The information preference
 #' (the \code{information} argument of \code{edi_asymp()}) drives the score (Rao) test and score
-#' CI only; Wald standard errors always use the observed information
-#' (owner decision 2026-11-19, Efron and Hinkley 1978). Requires code{get_likelihood_test_spec()} and
+#' CI; Wald standard errors use the observed information by default
+#' (owner decision 2026-11-19, Efron and Hinkley 1978) and the Fisher information at the MLE when
+#' \code{edi_wald(information = "fisher")} asks for it. Requires code{get_likelihood_test_spec()} and
 #' code{get_default_information_source()} private methods, as well as
 #' code{information_preference} and code{information_source_used} private
 #' fields, all provided by the host class.
@@ -22,8 +24,8 @@ InferenceExtInformationMatrix = list(
 	private = list(
 		# `preference`: NULL (default) resolves the configured information
 		# preference (edi_call_information_preference(private), "auto" -> the class
-		# default). The Wald SE path passes "observed" explicitly
-		# (v1.0.6-TODO-156).
+		# default). The Wald SE path passes the policy's matrix
+		# (edi_information_source_for("wald_se"), v1.0.6-TODO-156 / v1.1.0-TODO-313).
 		get_information_matrix = function(spec = NULL, fit = NULL, preference = NULL){
 			if (is.null(spec)) {
 				spec = private$get_likelihood_test_spec()
@@ -76,37 +78,27 @@ InferenceExtInformationMatrix = list(
 			if (identical(preference, "auto")) {
 				preference = private$get_default_information_source()
 			}
-			if (identical(preference, "fisher")) {
-				information = extract_fisher()
+			extractors = list(fisher = extract_fisher, observed = extract_observed, legacy = extract_legacy)
+			missing_label = c(fisher = "Fisher", observed = "observed")
+			# A named source is required: missing -> an error (v1.1.0-TODO-313, EDI_INFORMATION_POLICY).
+			if (length(preference) == 1L && preference %in% names(missing_label)) {
+				information = extractors[[preference]]()
 				if (is.null(information)) {
-					stop(class(self)[1], " does not expose Fisher information for information-backed inference.", call. = FALSE)
+					stop(class(self)[1], " does not expose ", missing_label[[preference]], " information for information-backed inference.", call. = FALSE)
 				}
-				private$information_source_used = "fisher"
+				private$information_source_used = preference
 				return(information)
 			}
 
-			if (identical(preference, "observed")) {
-				information = extract_observed()
-				if (is.null(information)) {
-					stop(class(self)[1], " does not expose observed information for information-backed inference.", call. = FALSE)
+			# Any other preference (the legacy resolution): the first matrix found,
+			# in EDI_INFORMATION_UNRESOLVED_ORDER.
+			information = NULL
+			for (source in EDI_INFORMATION_UNRESOLVED_ORDER) {
+				information = extractors[[source]]()
+				if (!is.null(information)) {
+					private$information_source_used = source
+					return(information)
 				}
-				private$information_source_used = "observed"
-				return(information)
-			}
-
-			information = extract_fisher()
-			if (!is.null(information)) {
-				private$information_source_used = "fisher"
-				return(information)
-			}
-			information = extract_observed()
-			if (!is.null(information)) {
-				private$information_source_used = "observed"
-				return(information)
-			}
-			information = extract_legacy()
-			if (!is.null(information)) {
-				private$information_source_used = "legacy"
 			}
 			information
 		},
@@ -135,15 +127,18 @@ InferenceExtInformationMatrix = list(
 		},
 
 		# Wald standard error of coefficient j from an information matrix at the
-		# MLE. v1.0.6-TODO-156 (owner decision 2026-11-19): Wald SEs always use
-		# the OBSERVED information (the negative Hessian of the log-likelihood at
-		# the MLE; Efron and Hinkley 1978), whatever the information argument
-		# says -- the preference applies to score tests and score CIs only. A
+		# MLE. v1.0.6-TODO-156 (owner decision 2026-11-19), amended by
+		# DECISION-v1.1.0-TODO-313b: Wald SEs use the OBSERVED information (the
+		# negative Hessian of the log-likelihood at the MLE; Efron and Hinkley 1978)
+		# by default, and the source `preference` names when edi_wald(information =
+		# "fisher") asks for the Fisher hook (no fallback then). With the default, a
 		# class that exposes no observed information (only Fisher or a legacy
 		# matrix) falls back to what the configured preference resolves to, as
-		# before. The call does not change get_information_source_used(), which
-		# reports the source of the most recent score-test computation.
-		compute_standard_error_from_information_matrix = function(spec = NULL, fit = NULL, j = NULL){
+		# before. Both the default matrix and the fallback are read from the registry
+		# (EDI_INFORMATION_POLICY$wald_se, v1.1.0-TODO-313). The call does not
+		# change get_information_source_used(), which reports the source of the
+		# most recent score-test computation.
+		compute_standard_error_from_information_matrix = function(spec = NULL, fit = NULL, j = NULL, preference = NULL){
 			if (is.null(spec)) {
 				spec = private$get_likelihood_test_spec()
 			}
@@ -153,8 +148,9 @@ InferenceExtInformationMatrix = list(
 			}
 			source_used_before = private$information_source_used
 			on.exit(private$information_source_used <- source_used_before, add = TRUE)
-			information = tryCatch(private$get_information_matrix(spec = spec, fit = fit, preference = "observed"), error = function(e) NULL)
-			if (is.null(information)) {
+			policy = edi_information_policy("wald_se")
+			information = tryCatch(private$get_information_matrix(spec = spec, fit = fit, preference = preference %||% edi_information_source_for("wald_se")), error = function(e) NULL)
+			if (is.null(information) && is.null(preference) && identical(policy$fallback, "configured_preference")) {
 				information = tryCatch(private$get_information_matrix(spec = spec, fit = fit), error = function(e) NULL)
 			}
 			if (is.null(information)) return(NA_real_)
@@ -162,8 +158,10 @@ InferenceExtInformationMatrix = list(
 			if (is.finite(variance) && variance >= 0) sqrt(variance) else NA_real_
 		},
 
+		# The score test and score CI use the call's preference ("auto" -> the class
+		# default; EDI_INFORMATION_POLICY$score_test / $score_ci, v1.1.0-TODO-313).
 		get_score_test_information_matrix = function(spec, fit){
-			private$get_information_matrix(spec = spec, fit = fit)
+			private$get_information_matrix(spec = spec, fit = fit, preference = edi_information_source_for("score_test"))
 		},
 
 		# Pure-R ridge-regularized fallback for the score test's

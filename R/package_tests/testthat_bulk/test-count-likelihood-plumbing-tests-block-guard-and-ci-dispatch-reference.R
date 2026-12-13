@@ -1,5 +1,7 @@
 library(testthat)
 library(EDI)
+# edi_wald(se = "class_default") pins the class's own Wald SE here: since hc_sandwich_standard_errors_all_classes.md TODO-10 the default
+# edi_wald() is the ruled robust type (HC2 / CR2) on the tier-1 / tier-2 classes (DECISION-v1.1.0-TODO-294).
 
 # The count-likelihood plumbing shared by InferenceCountPoisson & co.
 # (inference_all_abstract_count_likelihood.R): shared() caching, information-
@@ -63,12 +65,12 @@ test_that("a missing model leaves NA estimate, SE and df", {
 
 test_that("Wald interval and p-value are the normal-theory formulas", {
 	f <- pois_fixture(); r <- ref_stats(f)
-	ci <- edi_result_strip(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald()))
+	ci <- edi_result_strip(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald(se = "class_default")))
 	expect_equal(as.numeric(ci), r$bhat + c(-1, 1) * qnorm(0.95) * r$se, tolerance = 1e-5)
-	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.2, procedure = edi_wald())), 2 * pnorm(-abs((r$bhat - 0.2) / r$se)), tolerance = 1e-5)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.2, procedure = edi_wald(se = "class_default"))), 2 * pnorm(-abs((r$bhat - 0.2) / r$se)), tolerance = 1e-5)
 	# The default (wald) asymptotic entry points agree.
-	expect_equal(as.numeric(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald())), as.numeric(ci), tolerance = 1e-10)
-	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.2, procedure = edi_wald())), edi_result_strip(f$inf$compute_pval(delta = 0.2, procedure = edi_wald())), tolerance = 1e-10)
+	expect_equal(as.numeric(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald(se = "class_default"))), as.numeric(ci), tolerance = 1e-10)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.2, procedure = edi_wald(se = "class_default"))), edi_result_strip(f$inf$compute_pval(delta = 0.2, procedure = edi_wald(se = "class_default"))), tolerance = 1e-10)
 })
 
 test_that("score, gradient and likelihood-ratio p-values match the classical chi-square statistics", {

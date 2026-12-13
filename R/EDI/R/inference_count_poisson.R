@@ -14,6 +14,7 @@ edi_poisson_warm_start_on_boundary = function(start) {
 	length(start) > 0L && any(is.finite(start) & abs(start) > POISSON_WARM_START_COEF_EDGE)
 }
 
+# Refs: DECISION-v1.1.0-TODO-300f
 #' Poisson Regression Inference for Count Responses
 #'
 #' Fits a Poisson log-link regression for count responses:
@@ -174,7 +175,7 @@ edi_poisson_warm_start_on_boundary = function(start) {
 #' assignment, so it serves every redraw and each redraw is a dot product; the
 #' test is exact under the sharp null of no effect. Opt-in (the default
 #' statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
-#' \mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' \mathrm{round}(Y_i(0) e^{\delta})}, the one the default randomization CI inverts:
 #' the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
 #' This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
 #' multiplicative shift, so with many zeros it is a poor model of a rate change. Transformed responses are
@@ -243,7 +244,7 @@ InferenceCountPoisson = define_inference_class(
 			"compute_gradient_two_sided_pval_impl", "compute_gradient_confidence_interval_impl",
 			"compute_lik_ratio_two_sided_pval_impl", "compute_lik_ratio_confidence_interval_impl",
 			"compute_treatment_estimate_during_randomization_inference", "get_complexity_tier",
-			"supports_fisher_information", "get_supported_estimands_impl"
+			"get_supported_estimands_impl"
 		)
 	),
 	public = list(
@@ -593,9 +594,6 @@ InferenceCountPoisson = define_inference_class(
 		supports_likelihood_tests = function(){
 			TRUE
 		},
-		supports_fisher_information = function(){
-			TRUE
-		},
 		simulate_under_lik_null = function(spec, delta, null_fit){
 			b_null     = as.numeric(null_fit$b)
 			mu         = pmax(exp(as.numeric(spec$X %*% b_null)), 0)
@@ -693,6 +691,16 @@ InferenceCountPoisson = define_inference_class(
 		wald_glm_parts = function(){
 			private$shared(estimate_only = FALSE)
 			edi_wald_glm_parts_from_mod(private, private$cached_mod, classical_variance = edi_wald_glm_class_variance(private))
+		},
+		# v1.1.0-TODO-314 (DECISION-v1.1.0-TODO-314): the same fit's parts under estimand = "marginal_mean_diff": the C++
+		# gradient of the g-computation mean difference (gcomp_log_link_marginal_mean_diff_cpp()) as the sandwich
+		# contrast (edi_wald_log_link_marginal_parts()), so edi_wald(se = <"classical", HC, CR>) describes the estimand.
+		# "classical" is the delta method on the model-based covariance, the class's own marginal SE.
+		wald_glm_marginal_parts = function(estimand){
+			# the full fit (with its sandwich_parts), then the estimand's point on it
+			private$shared(estimate_only = FALSE)
+			point = suppressWarnings(as.numeric(self$compute_estimate(estimate_only = FALSE))[1L])
+			edi_wald_log_link_marginal_parts(private, private$cached_mod, estimand, point, classical_dispersion = 1)
 		},
 		generate_mod = function(estimate_only = FALSE){
 			X_data = private$get_X()

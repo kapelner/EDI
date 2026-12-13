@@ -273,8 +273,9 @@ edi_unified_work_object = function(self) {
 # call's estimate context.
 EDI_UNIFIED_CONTEXT_SWITCHES = c(information_preference = "information_preference", testing_type = "testing_type")
 
+# Refs: v1.1.0-TODO-299
 #' The value of a switch in effect on an object: the asymptotic call context of the call running on it, or
-#' the default outside a call (v1.1.0-TODO-299: nothing is stored); NULL for an object without the
+#' the default outside a call (nothing is stored); NULL for an object without the
 #' likelihood tier, which has no such switch.
 #' @keywords internal
 #' @noRd
@@ -283,11 +284,12 @@ edi_unified_current_switch = function(self, private, nm) {
 	switch(nm, testing_type = edi_call_testing_type(private), information_preference = edi_call_information_preference(private), NULL)
 }
 
+# Refs: unified_procedure_api.md TODO-6
 #' The object a call computes on (Phase 1 performance design, keeping the isolation guarantees).
 #'  * When the call's information preference and testing type are the ones in effect on the object (the
 #'    defaults, or an enclosing call's context), the caller's object itself: exactly what the old method did, so its fit and caches are reused across
 #'    calls (a new alpha / delta does not refit). The call's estimate type and estimand never need
-#'    another object (TODO-6): they run as its estimate context on whichever object computes, with
+#'    another object: they run as its estimate context on whichever object computes, with
 #'    the context-dependent caches partitioned by context.
 #'  * Otherwise a work object from a small per-object pool keyed by (the call's switches, from its
 #'    resolved spec, the call's estimand, data signature, the subclass state key): built once by
@@ -540,7 +542,8 @@ EDI_UNIFIED_NON_MODEL_CTOR_ARGS = c(
 	des_obj = "the data: hashed through the registered data roles (edi_register_data_role())",
 	verbose = "messages only",
 	seed = "resampling seed: enters the key as the resolved spec's seed (fit_seed for classes whose fit reads it)",
-	estimate_type = "the per-call estimate context (TODO-6); the argument is removed in Phase 4",
+	# unified_procedure_api.md TODO-6 (removed in v1.1.0-TODO-299 Phase 4)
+	estimate_type = "the per-call estimate context; no longer a constructor argument",
 	`...` = "forwarded to the parent constructor, whose arguments are checked in turn",
 	inference_params = "InferenceSuite only (not an inference class)"
 )
@@ -583,9 +586,10 @@ edi_unified_state_key = function(private) {
 	list(edi_unified_model_state(private), extra)
 }
 
+# Refs: v1.1.0-TODO-299
 #' edi_validate_call() with its result cached per object on the raw call (verb, arguments) and
 #' everything resolution reads from the object (its seeds, subclass state key, data signature; the testing
-#' type and information preference are in the call's own arguments since v1.1.0-TODO-299), so a
+#' type and information preference are in the call's own arguments), so a
 #' repeated or warm call (new alpha / delta) skips re-validation. Refusals are not cached.
 #' @keywords internal
 #' @noRd
@@ -658,9 +662,10 @@ edi_unified_resolution_is_design_free = function(call) {
 
 # ---- memoization (§8) ------------------------------------------------------------------------------------
 
+# Refs: DECISION-v1.1.0-TODO-5i
 #' The memo key: a hash of the resolved request (verb, resolved spec, the resolved estimand spec with its
 #' arguments (Phase 4 item R2), estimate type, seed,
-#' alpha / delta / alternative, the result-changing controls, the fit spec: DECISION-v1.1.0-TODO-5i), the data signature (the registered data roles, R4)
+#' alpha / delta / alternative, the result-changing controls, the fit spec), the data signature (the registered data roles, R4)
 #' and the object state that changes a result (the declared model-defining state, edi_unified_state_key(), Phase 4 item R5;
 #' the likelihood-test variance until its setter goes in Phase 4, R7).
 #' @keywords internal
@@ -912,13 +917,37 @@ edi_unified_install_estimate_verb = function(self, private) {
 	invisible(NULL)
 }
 
-#' get_summary() with the unified arguments (thin first version, Phase 1): a one-row treatment table
-#' (Estimate, SE, p-value, CI and the procedure) built from the four verbs with the same procedure.
-#' The full §7 table (β_j rows) is v1.1.0-TODO-299 plan TODO-8.
+# Refs: v1.4.0-TODO-24 (beta_j rows for the Bayesian and m-out-of-n bootstraps)
+#' get_summary() refuses a Bayesian or m-out-of-n bootstrap on a class with a full coefficient fit: their beta_j rows
+#' (percentile intervals of the replicate coefficient vectors) are not built yet (planned for EDI v1.4.0), and a table without
+#' them, or with Wald rows under a bootstrap label, would mislead. Classes without a full fit (one-row table) are not
+#' affected. Raises an `edi_unsupported_procedure` error; returns NULL otherwise.
+#' @keywords internal
+#' @noRd
+edi_summary_refuse_unbuilt_bootstrap = function(self, private, sp) {
+	if (!inherits(sp, "edi_spec") || !identical(sp$family, "bootstrap")) return(invisible(NULL))
+	mode = tryCatch(edi_unified_spec_mode(sp), error = function(e) "ordinary")
+	if (!(mode %in% c("bayesian", "m_out_of_n"))) return(invisible(NULL))
+	if (is.null(tryCatch(edi_full_fit_pieces(self, private), error = function(e) NULL))) return(invisible(NULL))
+	what = if (identical(mode, "bayesian")) "Bayesian" else "m-out-of-n"
+	stop(structure(
+		class = c("edi_unsupported_procedure_error", "edi_unsupported_procedure", "error", "condition"),
+		list(message = paste0("get_summary(procedure = ) does not support the ", what, " bootstrap yet: the intercept and covariate (beta_j) rows ",
+			"need the coefficient vector of every ", what, " replicate, planned for EDI v1.4.0 (see the EDI roadmap on GitHub). Use compute_se() / compute_ci() with this procedure for ",
+			"the treatment effect, or get_summary(procedure = edi_bootstrap()) for the ordinary bootstrap (unsupported procedure, reason \"beta_j_bootstrap_",
+			if (identical(mode, "bayesian")) "bayesian" else "m_out_of_n", "_not_built\")"), call = NULL, procedure = sp$family)))
+}
+
+# Refs: unified_procedure_api.md section 7, TODO-8; v1.1.0-TODO-298 part 3
+#' get_summary() with the unified arguments: the `treatment` row
+#' (Estimate, SE, p-value, CI and the procedure) is built from the four verbs with the same procedure; when the
+#' class has a full fit (get_coefficients()) the intercept and covariate (beta_j) rows follow it, built by
+#' edi_summary_beta_rows(), and a class without one keeps the one-row table.
 #' @keywords internal
 #' @noRd
 edi_unified_summary = function(self, private, alpha, procedure, estimate_type, estimand, control, fit = NULL) {
 	fit = fit %||% edi_ml()
+	edi_summary_refuse_unbuilt_bootstrap(self, private, procedure)
 	est = self$compute_estimate(estimate_type = estimate_type, estimand = estimand, control = control, fit = fit)
 	safe = function(expr) tryCatch(expr, error = function(e) e)
 	ci = safe(self$compute_ci(alpha = alpha, procedure = procedure, estimate_type = estimate_type, estimand = estimand, control = control, fit = fit))
@@ -932,13 +961,259 @@ edi_unified_summary = function(self, private, alpha, procedure, estimate_type, e
 	names(tab)[4:5] = sprintf(c("%g%% lower", "%g%% upper"), 100 * (1 - alpha))
 	notes = c(if (inherits(ci, "error")) paste0("CI: ", conditionMessage(ci)), if (inherits(pv, "error")) paste0("p-value: ", conditionMessage(pv)),
 		if (inherits(se, "error")) paste0("SE: ", conditionMessage(se)))
+	# the beta_j rows (never an error: a failure leaves the one-row table with a note)
+	et = if (inherits(est, "edi_result")) attr(est, "estimate_type") %||% "raw" else "raw"
+	beta = tryCatch({
+		corrected = if (!identical(et, "raw")) edi_summary_corrected_vector(self, private, et) else NULL
+		edi_summary_beta_rows(self, private, alpha, sp, et, names(tab), corrected = corrected, control = control)
+	}, error = function(e) if (inherits(e, "edi_unsupported_procedure")) stop(e) else list(rows = NULL, notes = paste0("covariate rows: ", conditionMessage(e))))
+	notes = c(notes, beta$notes)
+	# DECISION-v1.1.0-TODO-313a: the information choice did not matter for this class (registry provenance)
+	inote = unique(unlist(lapply(list(ci, pv), function(r) if (inherits(r, "edi_result")) attr(r, "diagnostics", exact = TRUE)$information_note)))
+	if (length(inote)) notes = c(notes, paste0("information: ", inote))
+	if (!is.null(beta$rows)) {
+		rows = beta$rows
+		tn = beta$tn
+		for (j in seq_len(ncol(tab))) rows[tn, j] = tab[1L, j]
+		rownames(rows)[match(tn, rownames(rows))] = "treatment"
+		tab = rows
+	}
 	attr(tab, "notes") = notes
 	print(tab)
 	if (length(notes)) cat(paste0("Note: ", notes, collapse = "\n"), "\n", sep = "")
 	invisible(tab)
 }
 
-#' The compute_se() spec of a resolved CI / p-value spec (v1.1.0-TODO-299 Phase 4 review): the same family with
+#' The corrected coefficient vector of an estimate type whose vocabulary entry has `returns_vector`
+#' (named, the treatment entry being the estimate), or NULL (every type today returns the treatment only).
+#' @keywords internal
+#' @noRd
+edi_summary_corrected_vector = function(self, private, et) {
+	info = private$estimate_type_vocabulary()[[et]]
+	if (!isTRUE(info$returns_vector)) return(NULL)
+	restore = edi_estimate_context_enter(private, et, NULL, self = self)
+	if (is.function(restore)) on.exit(restore(), add = TRUE)
+	v = tryCatch(edi_typed_estimate(self, private, et), error = function(e) NULL)
+	if (is.numeric(v) && length(v) > 1L && !is.null(names(v))) v else NULL
+}
+
+#' The sandwich covariance of a Wald fit `f` (edi_unified_wald_sandwich_fit()) on the coefficient vector `cf`'s
+#' names, or NULL when it keeps no full matrix or its parameters cannot be matched to the coefficients.
+#' @keywords internal
+#' @noRd
+edi_summary_align_vcov = function(f, cf) {
+	V = f$vcov
+	if (!is.matrix(V) || !all(is.finite(diag(V)))) return(NULL)
+	nm = f$vcov_names
+	if (is.null(nm) && !is.null(f$vcov_param_idx) && length(f$vcov_param_idx) == length(cf) && all(f$vcov_param_idx == seq_along(cf))) nm = names(cf)
+	if (is.null(nm) || length(nm) != nrow(V)) return(NULL)
+	dimnames(V) = list(nm, nm)
+	if (!all(names(cf) %in% nm)) return(NULL)
+	V[names(cf), names(cf), drop = FALSE]
+}
+
+# Refs: v1.1.0-TODO-298 part 3
+#' The replicate coefficient vectors of the ordinary bootstrap call `sp`: the same
+#' resamples as the treatment's (the call's resolved B, seed and resampling scheme drive the same draw
+#' generator as the nonparametric bootstrap distribution, approximate_bootstrap_distribution_beta_hat_T_private()), each refitted on a copy of
+#' the object, keeping the whole coefficient vector (the treatment's column is the call's own replicate
+#' estimate). Returns a B x k matrix (columns named like `cf_names`, NA rows for a failed replicate).
+#' @keywords internal
+#' @noRd
+edi_summary_bootstrap_coefficients = function(self, private, sp, cf_names) {
+	a = sp$args
+	B = as.integer(a$B)
+	seed = a$seed
+	if (!is.numeric(seed) || length(seed) != 1L || !is.finite(B) || B < 1L || !is.function(private$bootstrap_subset_inference)) stop("the bootstrap resamples are not reproducible for this class")
+	resample = if (is.character(a$resample) && !(a$resample %in% c(EDI_BOOTSTRAP_FAMILY_VOCABULARY$resample_default, "not_applicable"))) a$resample
+	w = self$duplicate(verbose = FALSE, make_fork_cluster = FALSE)
+	wp = w$.__enclos_env__$private
+	had_seed = exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+	old_rng = if (had_seed) get(".Random.seed", envir = globalenv(), inherits = FALSE)
+	on.exit(if (had_seed) assign(".Random.seed", old_rng, envir = globalenv()) else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) rm(".Random.seed", envir = globalenv()), add = TRUE)
+	wp$active_resampling_operation = "non_param_boot"
+	wp$seed = seed
+	set.seed(seed)
+	draws = replicate(B, wp$bootstrap_sample_indices(wp$n, resample), simplify = FALSE)
+	out = matrix(NA_real_, B, length(cf_names), dimnames = list(NULL, cf_names))
+	for (b in seq_len(B)) {
+		sub = tryCatch(wp$bootstrap_subset_inference(draws[[b]]), error = function(e) NULL)
+		if (is.null(sub)) next
+		v = tryCatch(suppressWarnings({
+			sub$compute_estimate(estimate_only = FALSE)
+			pc = edi_full_fit_pieces(sub, sub$.__enclos_env__$private, ensure = FALSE)
+			if (!is.null(pc) && all(cf_names %in% names(pc$coef))) pc$coef[cf_names] else NULL
+		}), error = function(e) NULL)
+		if (!is.null(v)) out[b, ] = v
+	}
+	out
+}
+
+# Refs: unified_procedure_api.md section 7; v1.1.0-TODO-298 part 3; DECISION-v1.1.0-TODO-298b
+#' The intercept and covariate (beta_j) rows of get_summary(),
+#' as a data frame with the columns `cn` (Estimate, Std. Error, p-value, lower, upper,
+#' procedure) and one row per coefficient of get_coefficients(); the `treatment` row is a placeholder the caller
+#' replaces with the verbs' values. Returns list(rows, tn, notes), rows = NULL when the class has no full fit.
+#'  * Wald (the class's own procedure, or any procedure without a coefficient-level version): the SE is the
+#'    square root of the fit's covariance diagonal; under edi_wald(se = <HC / CR type>) it is the sandwich
+#'    matrix's, from the same fit as the treatment's SE. A coefficient-specific df (Bell-McCaffrey, Imbens-Kolesar)
+#'    is each coefficient's own; any other df is the treatment's.
+#'  * edi_bootstrap() (ordinary weights, raw estimate): percentile intervals of the replicate coefficient
+#'    vectors from the treatment's resamples; SE = the replicates' SD; no p-value.
+#'  * a corrected vector (`corrected`, from an estimate type with returns_vector) replaces the Estimate.
+#'  * Never a randomization, exact, likelihood-ratio, score, gradient or Bartlett result on a beta_j row.
+#' @keywords internal
+#' @noRd
+edi_summary_beta_rows = function(self, private, alpha, sp, et, cn, corrected = NULL, control = NULL) {
+	pieces = edi_full_fit_pieces(self, private)
+	if (is.null(pieces)) return(list(rows = NULL, tn = NULL, notes = character()))
+	cf = pieces$coef
+	V = pieces$vcov
+	tn = pieces$tn
+	k = length(cf)
+	notes = character()
+	# the coefficient table must be on the treatment estimate's scale (a G-computation class's risk difference
+	# is not its logit coefficient): its treatment entry reproduces the class's raw estimate
+	bt = suppressWarnings(as.numeric(private$cached_values$beta_hat_T))
+	if (length(bt) != 1L) bt = tryCatch(suppressWarnings(as.numeric(private$compute_raw_estimate(estimate_only = TRUE))[1L]), error = function(e) NA_real_)
+	if (!isTRUE(all.equal(unname(cf[tn]), bt, tolerance = 1e-6))) {
+		return(list(rows = NULL, tn = NULL, notes = "covariate rows: not shown, the class's coefficient table is not on the scale of its treatment estimate"))
+	}
+	fam = if (is.null(sp)) NA_character_ else sp$family
+	a = if (is.null(sp)) list() else sp$args
+	est = cf
+	if (!identical(et, "raw")) {
+		if (is.numeric(corrected) && !is.null(names(corrected)) && any(names(cf) %in% names(corrected))) {
+			hit = intersect(names(cf), names(corrected))
+			est[hit] = corrected[hit]
+		} else {
+			notes = c(notes, sprintf("covariate rows: estimate_type = \"%s\" corrects the treatment estimate only; the covariate estimates are the uncorrected fit's", et))
+		}
+	}
+	se_of = function(M) {
+		dv = if (is.matrix(M)) diag(M) else rep(NA_real_, k)
+		stats::setNames(ifelse(is.finite(dv) & dv > 0, sqrt(dv), NA_real_), names(cf))
+	}
+	se = se_of(V)
+	df_cls = suppressWarnings(as.numeric(private$cached_values$df))
+	ref = if (length(df_cls) == 1L && is.finite(df_cls) && df_cls > 0) df_cls else Inf
+	label = "wald"
+	boot = NULL
+	# the Wald SE and reference distribution of a resolved edi_wald() spec `wsp` (the call's own when it is a Wald
+	# call, else the default Wald procedure's): its sandwich covariance diagonal for an HC / CR type, the class's
+	# own model-based diagonal otherwise
+	apply_wald = function(wsp) {
+		wa = wsp$args
+		se_type = wa$se
+		if (is.character(se_type) && se_type %in% EDI_UNIFIED_WALD_ENGINE_SE) {
+			f = tryCatch(edi_unified_wald_sandwich_fit(self, private, se_type, wa$nuisance %||% "held_fixed"), error = function(e) NULL)
+			Vh = if (is.null(f)) NULL else edi_summary_align_vcov(f, cf)
+			if (is.null(Vh)) {
+				notes <<- c(notes, sprintf("covariate rows: the %s covariance matrix is not available for this class; the model-based Wald SEs are shown", se_type))
+			} else {
+				se <<- se_of(Vh)
+				label <<- sprintf("wald(se = %s)", se_type)
+				dfv = if (is.character(wa$df)) edi_unified_wald_sandwich_df(f, wa$df) else as.numeric(wa$df)
+				ref <<- if (length(dfv) == 1L && !is.na(dfv)) dfv else Inf
+				# DECISION-v1.1.0-TODO-298b (c): a coefficient-specific df is each coefficient's own
+				if (is.character(wa$df) && wa$df %in% c("bell_mccaffrey", "imbens_kolesar") && is.function(f$df_for_contrast)) {
+					nm = f$vcov_names %||% names(cf)
+					dj = vapply(names(cf), function(cn_j) {
+						cv = as.numeric(nm == cn_j)
+						if (sum(cv) != 1) return(NA_real_)
+						r = tryCatch(f$df_for_contrast(cv), error = function(e) NULL)
+						v = if (is.null(r)) NA_real_ else suppressWarnings(as.numeric(r[[if (identical(wa$df, "bell_mccaffrey")) "df_bell_mccaffrey" else "df_imbens_kolesar"]]))
+						if (length(v) == 1L && is.finite(v) && v > 0) v else NA_real_
+					}, numeric(1))
+					if (any(is.na(dj))) {
+						notes <<- c(notes, sprintf("covariate rows: a coefficient's own %s df is unavailable for %s; the treatment's df (%.3g) is used there", wa$df, paste(names(cf)[is.na(dj)], collapse = ", "), ref))
+						dj[is.na(dj)] = ref
+					}
+					ref <<- dj
+					notes <<- c(notes, sprintf("covariate rows: each coefficient's own %s df (the treatment row's is %.3g)", wa$df, dfv))
+				} else if (is.character(wa$df) && wa$df %in% c("bell_mccaffrey", "imbens_kolesar", "clusters")) {
+					notes <<- c(notes, sprintf("covariate rows: the reference distribution is the treatment's (df = %s, %.3g)", wa$df, ref[1L]))
+				}
+			}
+		} else if (identical(se_type, "jackknife")) {
+			notes <<- c(notes, "covariate rows: the jackknife gives a treatment SE only; the model-based Wald SEs are shown")
+		} else if (is.numeric(wa$df)) {
+			ref <<- as.numeric(wa$df)
+		} else if (identical(wa$df, "normal")) {
+			ref <<- Inf
+		}
+	}
+	# a procedure with no coefficient-level version: the default Wald procedure (edi_wald(), resolved)
+	default_wald = function() {
+		wsp = tryCatch(procedure_used(self$compute_ci(alpha = alpha, procedure = edi_wald())), error = function(e) NULL)
+		if (!is.null(wsp) && identical(wsp$family, "wald")) apply_wald(wsp)
+	}
+	if (identical(fam, "wald")) {
+		apply_wald(sp)
+	} else if (identical(fam, "bootstrap")) {
+		mode = edi_unified_spec_mode(sp)
+		edi_summary_refuse_unbuilt_bootstrap(self, private, sp)
+		why = if (!identical(mode, "ordinary")) sprintf("the %s bootstrap keeps the treatment's replicate only", if (identical(mode, "bayesian")) "Bayesian" else "m-out-of-n") else
+			if (!identical(et, "raw")) "a corrected estimate type has no per-replicate coefficient vector" else
+			if (isTRUE(control$reimpute_missing_vals_each_resample)) "reimpute_missing_vals_each_resample = TRUE is not replayed for the covariates" else NULL
+		if (is.null(why)) {
+			draws = tryCatch(edi_summary_bootstrap_coefficients(self, private, sp, names(cf)), error = function(e) conditionMessage(e))
+			if (is.character(draws)) why = draws
+			else if (sum(stats::complete.cases(draws)) < 10L) why = "fewer than 10 usable replicates"
+			else boot = draws[stats::complete.cases(draws), , drop = FALSE]
+		}
+		if (is.null(boot)) {
+			default_wald()
+			notes = c(notes, sprintf("covariate rows: %s (percentile bootstrap intervals are not available: %s)", label, why))
+		} else {
+			label = "bootstrap(type = percentile)"
+			if (!identical(a$type, "percentile")) notes = c(notes, sprintf("covariate rows: percentile intervals only (the treatment row's type is \"%s\")", a$type))
+			notes = c(notes, sprintf("covariate rows: percentile intervals from the %d usable replicates of the treatment's resamples; SE = their SD; no p-value", nrow(boot)))
+		}
+	} else {
+		default_wald()
+		if (!is.na(fam)) notes = c(notes, sprintf("covariate rows: %s (a %s procedure has no coefficient-level result for the intercept and covariates)", label, fam))
+	}
+	ref = if (length(ref) == 1L) rep(ref, k) else unname(ref)
+	q = ifelse(is.finite(ref), stats::qt(1 - alpha / 2, df = ifelse(is.finite(ref), ref, 1)), stats::qnorm(1 - alpha / 2))
+	if (!is.null(boot)) {
+		se = apply(boot, 2L, stats::sd)
+		lo = apply(boot, 2L, stats::quantile, probs = alpha / 2, names = FALSE, type = 8)
+		hi = apply(boot, 2L, stats::quantile, probs = 1 - alpha / 2, names = FALSE, type = 8)
+		p = rep(NA_real_, k)
+	} else {
+		lo = est - q * se
+		hi = est + q * se
+		z = est / se
+		p = ifelse(is.finite(ref), 2 * stats::pt(-abs(z), df = ifelse(is.finite(ref), ref, 1)), 2 * stats::pnorm(-abs(z)))
+	}
+	rows = data.frame(Estimate = unname(est), `Std. Error` = unname(se), `p-value` = unname(p), lower = unname(lo), upper = unname(hi),
+		procedure = label, check.names = FALSE, row.names = names(cf), stringsAsFactors = FALSE)
+	names(rows) = cn
+	list(rows = rows, tn = tn, notes = unique(notes))
+}
+
+# Refs: v1.1.0-TODO-298 part 1; DECISION-v1.1.0-TODO-294u
+#' get_coefficients() / get_vcov(): the Estimate column of the get_summary() coefficient
+#' table and the fit's model-based covariance (not the default-Wald sandwich the no-argument table uses on tiers 1-2,
+#' where the default Wald SE is a sandwich), NULL without a full fit; never an error.
+#' @keywords internal
+#' @noRd
+edi_unified_get_coefficients = function(self, private) {
+	p = tryCatch(edi_full_fit_pieces(self, private), error = function(e) NULL)
+	if (is.null(p)) NULL else p$coef
+}
+
+#' @rdname edi_unified_get_coefficients
+#' @keywords internal
+#' @noRd
+edi_unified_get_vcov = function(self, private) {
+	p = tryCatch(edi_full_fit_pieces(self, private), error = function(e) NULL)
+	if (is.null(p)) NULL else p$vcov
+}
+
+# Refs: v1.1.0-TODO-299 Phase 4 review
+#' The compute_se() spec of a resolved CI / p-value spec: the same family with
 #' only the arguments the schema applies to compute_se() (B, seed, weights, resample, se, unit, ...), as resolved;
 #' an argument that does not apply to compute_se() (the bootstrap `type`, the Wald `df`) or that resolved to
 #' "not_applicable" is left at its default, so compute_se() resolves it itself instead of refusing the CI's value.

@@ -1,5 +1,7 @@
 library(testthat)
 library(EDI)
+# edi_wald(se = "class_default") pins the class's own Wald SE here: since hc_sandwich_standard_errors_all_classes.md TODO-10 the default
+# edi_wald() is the ruled robust type (HC2 / CR2) on the tier-1 / tier-2 classes (DECISION-v1.1.0-TODO-294).
 
 # InferenceAllSimpleMeanDiffPooledVar's compute_asymp_confidence_interval()/
 # compute_asymp_two_sided_pval() implement the classical pooled-equal-variance
@@ -28,13 +30,13 @@ test_that("Pooled-variance mean-difference estimate, CI and p-value match an ind
 		ref <- stats::t.test(y[w == 1], y[w == 0], var.equal = TRUE)
 
 		expect_equal(inf$compute_estimate(), unname(ref$estimate[["mean of x"]] - ref$estimate[["mean of y"]]), tolerance = 1e-10)
-		expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald())), ref$p.value, tolerance = 1e-10)
-		ci_pkg <- edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
+		expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald(se = "class_default"))), ref$p.value, tolerance = 1e-10)
+		ci_pkg <- edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = "class_default")))
 		expect_equal(unname(ci_pkg), as.numeric(ref$conf.int), tolerance = 1e-10)
 
 		for (delta in c(-0.3, 0.4)) {
 			t_ref <- stats::t.test(y[w == 1], y[w == 0], var.equal = TRUE, mu = delta)
-			expect_equal(edi_result_strip(inf$compute_pval(delta = delta, procedure = edi_wald())), t_ref$p.value, tolerance = 1e-10)
+			expect_equal(edi_result_strip(inf$compute_pval(delta = delta, procedure = edi_wald(se = "class_default"))), t_ref$p.value, tolerance = 1e-10)
 		}
 	}
 })
@@ -48,8 +50,8 @@ test_that("Pooled-variance mean-difference CI/p-value are unavailable with fewer
 	des$overwrite_all_subject_assignments(c(1, 0, 0, 0, 0, 0))
 	des$add_all_subject_responses(rnorm(6L))
 	inf <- InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)
-	expect_true(all(is.na(inf$compute_ci(procedure = edi_wald()))))
-	expect_true(is.na(inf$compute_pval(procedure = edi_wald())))
+	expect_true(all(is.na(inf$compute_ci(procedure = edi_wald(se = "class_default")))))
+	expect_true(is.na(inf$compute_pval(procedure = edi_wald(se = "class_default"))))
 })
 
 # v1.0.6-TODO-180 (docs-scenarios fixed-designs F1): after a randomization p-value the asymptotic
@@ -67,8 +69,8 @@ test_that("Pooled-variance asymptotic p-value and CI do not depend on which proc
 	w = des$get_w()
 	ref = stats::t.test(y[w == 1], y[w == 0], var.equal = TRUE)
 	fresh = InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)
-	p0 = edi_result_strip(fresh$compute_pval(procedure = edi_wald()))
-	ci0 = edi_result_strip(fresh$compute_ci(procedure = edi_wald()))
+	p0 = edi_result_strip(fresh$compute_pval(procedure = edi_wald(se = "class_default")))
+	ci0 = edi_result_strip(fresh$compute_ci(procedure = edi_wald(se = "class_default")))
 	expect_equal(p0, ref$p.value, tolerance = 1e-10)
 	expect_equal(unname(ci0), as.numeric(ref$conf.int), tolerance = 1e-10)
 	before = list(
@@ -80,14 +82,14 @@ test_that("Pooled-variance asymptotic p-value and CI do not depend on which proc
 		inf = InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)
 		inf$set_seed(3)
 		suppressWarnings(before[[nm]](inf))
-		expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald())), p0, tolerance = 1e-10, info = nm)
-		expect_equal(edi_result_strip(inf$compute_ci(procedure = edi_wald())), ci0, tolerance = 1e-10, info = nm)
+		expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald(se = "class_default"))), p0, tolerance = 1e-10, info = nm)
+		expect_equal(edi_result_strip(inf$compute_ci(procedure = edi_wald(se = "class_default"))), ci0, tolerance = 1e-10, info = nm)
 		# and the reverse order: asymptotic first, then the resampling procedure, then asymptotic again
 		inf2 = InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)
 		inf2$set_seed(3)
-		expect_equal(edi_result_strip(inf2$compute_pval(procedure = edi_wald())), p0, tolerance = 1e-10, info = nm)
+		expect_equal(edi_result_strip(inf2$compute_pval(procedure = edi_wald(se = "class_default"))), p0, tolerance = 1e-10, info = nm)
 		suppressWarnings(before[[nm]](inf2))
-		expect_equal(edi_result_strip(inf2$compute_pval(procedure = edi_wald())), p0, tolerance = 1e-10, info = nm)
-		expect_equal(edi_result_strip(inf2$compute_ci(procedure = edi_wald())), ci0, tolerance = 1e-10, info = nm)
+		expect_equal(edi_result_strip(inf2$compute_pval(procedure = edi_wald(se = "class_default"))), p0, tolerance = 1e-10, info = nm)
+		expect_equal(edi_result_strip(inf2$compute_ci(procedure = edi_wald(se = "class_default"))), ci0, tolerance = 1e-10, info = nm)
 	}
 })

@@ -381,6 +381,19 @@ item beyond the shared-machinery core that gates nothing else there.
     fold / split substrate, and this plan's CV-fold need (no leakage across linked units in a realized dataset) was
     never the same problem as sample splitting's (`release_v2_0_0.md → TODO-6e`).
 
+- [ ] TODO-24 (added 2026-12-12, owner ruling): **`get_summary()` intercept and covariate (beta_j) rows under the Bayesian
+  and m-out-of-n bootstraps.**
+  - What: `get_summary(procedure = edi_bootstrap(weights = "bayesian"))` and `edi_bootstrap(m = )` raise
+    `edi_unsupported_procedure` (reason `beta_j_bootstrap_bayesian_not_built` / `beta_j_bootstrap_m_out_of_n_not_built`)
+    on a class with a full coefficient fit, until this TODO. The verbs (`compute_se()`, `compute_ci()`) still work.
+    v1.1.0-TODO-298 built the ordinary bootstrap's beta_j rows only.
+  - How: replay the call's weight / subsample draws (the same B, seed and scheme as the treatment's) on a copy of the
+    object and keep each replicate's whole coefficient vector, as `edi_summary_bootstrap_coefficients()` does for the
+    multinomial resamples; or, if [DECISION-v1.1.0-TODO-298a](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-298a) is ruled
+    (b), the coefficient vector comes from the shared worker hook.
+  - Done when: both schemes give percentile beta_j rows whose treatment column equals `resampled_draws()`, and the
+    refusal test `test-unified-api-summary-beta-rows-bootstrap-same-resamples.R` is replaced by the same-resamples checks.
+
 ## Standing constraints
 
 As the other 1.x releases, with one exception recorded here: the `dead →
@@ -442,5 +455,9 @@ equivalence`).
     information, an incomplete-gamma term per subject) in C++, export it as the spec's `fisher_information`, offer
     `"fisher"` and make it the default if a size check confirms it; check whether it carries over to the two frailty
     classes (the frailty integral may block a closed form).
+  - Registry (v1.1.0-TODO-313, owner request 2026-12-12): the new expected information sets the class's
+    `expected_conditioning = "covariates_and_censoring"` in `EDI_INFERENCE_INFORMATION_PROVENANCE`
+    (`inference_class_registry.R`; reserved for it, no class uses it yet) with `fisher = "expected"`, which is what
+    makes `"fisher"` offered.
   - Done when: the Weibull score test's null size at n = 50 is within MC error of nominal, or the attempt and why it
     failed are recorded; the v1.1.0 doc caveat is updated to match.

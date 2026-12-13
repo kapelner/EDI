@@ -54,6 +54,7 @@ Monte Carlo randomization p-value (see \code{[PhipsonSmyth2010]}
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_coefficients'><code>Inference$get_coefficients()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
@@ -69,6 +70,7 @@ Monte Carlo randomization p-value (see \code{[PhipsonSmyth2010]}
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_vcov'><code>Inference$get_vcov()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-initialize'><code>Inference$initialize()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
@@ -82,7 +84,7 @@ Monte Carlo randomization p-value (see \code{[PhipsonSmyth2010]}
 \subsection{\code{InferenceRand$supports_rand_pval_for_incidence()}}{
   Whether \code{compute_pval(procedure = edi_randomization())} is usable for an
   incidence response on this instance. Always \code{TRUE}: since
-  DECISION-v1.0.6-TODO-303 (2026-12-03) an incidence response gets the
+  2026-12-03 an incidence response gets the
   draw-based randomization p-value on every design that can redraw its
   assignments, at \code{delta = 0} (the sharp null of no effect). A nonzero
   \code{delta} is still refused, because a 0/1 response cannot be shifted.

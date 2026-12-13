@@ -400,34 +400,36 @@ defunct stub that stops with a classed `edi_defunct_procedure_method` error nami
 ## 12. TODOs
 
 - [x] TODO-1: Owner review of this plan; Q1–Q8 all decided 2026-12-04 (DECISION-v1.1.0-TODO-5h, -299a to -299h).
-- [ ] TODO-2: The registry's family schema and class-support tables (§4c), the named predicates, `edi_validate_call()`
+- [x] TODO-2 (verified done 2026-12-12; `test-unified-api-auto-resolution-is-deterministic-and-concrete.R` 1,460 expectations pass on the installed build): The registry's family schema and class-support tables (§4c), the named predicates, `edi_validate_call()`
   and `edi_resolve_spec()`, and the spec constructors validated only from the schema; registry fields
   `default_procedure` and per-family supported values for every class, moved out of today's literal `match.arg()` /
   `assert_choice()` lists (generated from today's `type = NULL`
   resolutions, so resolution reproduces 1.0.x defaults before the 299g default changes are applied). Tests: every exported class resolves
   `"auto"` for each verb to a concrete spec, deterministically.
-- [ ] TODO-3: `edi_result` class, `procedure_used()`, `resampled_draws()`, `test_statistic()` and `estimated_bias()` accessors, print methods.
-- [ ] TODO-4: The four verbs plus `get_summary()` on the root class, dispatching to today's private implementations.
+- [x] TODO-3 (verified done 2026-12-12: the four accessors and the `edi_result` S3 methods are exported in NAMESPACE; `test-unified-api-family-bootstrap-results-carry-draws.R`): `edi_result` class, `procedure_used()`, `resampled_draws()`, `test_statistic()` and `estimated_bias()` accessors, print methods.
+- [x] TODO-4 (verified done 2026-12-12: verbs on the root class, Phase 1 / 2 gates and verb-keyed golden tests, Phase 4 closed; `get_summary()` is only the thin version, see TODO-8): The four verbs plus `get_summary()` on the root class, dispatching to today's private implementations.
   Golden tests: for every class and every family, the verb with an explicit spec equals today's method with the same
   seed and tuning, under the D2 rule (numerical equivalence, not bit-for-bit; owner 2026-10-15).
-- [ ] TODO-5: Memoization keyed on the resolved spec (§8); remove the state slots; `clear_cache()` / `cache_size()`.
+- [x] TODO-5 (verified done 2026-12-12: `clear_cache()` / `cache_size()` on the root class; `test-unified-api-memoization-and-shared-draws.R` 21 expectations pass): Memoization keyed on the resolved spec (§8); remove the state slots; `clear_cache()` / `cache_size()`.
   Tests: repeated identical calls hit the cache; any changed argument misses; p-value and CI share draws.
-- [ ] TODO-6: Per-call `estimate_type` and `estimand` threaded into the worker hooks and the marginal-estimand
+- [x] TODO-6 (verified done 2026-12-12: no `estimate_type` constructor argument, the setters and getters are defunct stubs; `test-unified-api-family-estimate-per-call-context.R`): Per-call `estimate_type` and `estimand` threaded into the worker hooks and the marginal-estimand
   paths; delete the stored switches (`estimate_type`, `estimand`) and the constructor argument (revision of 5a / 5b);
   registry entries for each family's supported estimands. Tests carried over from `test-estimate-type-switch-drives-estimate-and-resampling.R`.
 - [x] TODO-7 (done 2026-12-07, Phase 4 removal step; R7 gate follows): Remove every old public procedure method, setter and the constructor's `estimate_type` argument;
   add the defunct stubs and the old → new migration table (one map drives both). Test: every stub errors with
   `edi_defunct_procedure_method` and its message names a replacement that runs.
-- [ ] TODO-7b: One-sided p-values per §4b: the signed statistic and single-tail rule in each family's private
+- [x] TODO-7b (verified done 2026-12-12: registry `one_sided` hook per family, `test-unified-api-family-*-one-sided-pvalues.R`): One-sided p-values per §4b: the signed statistic and single-tail rule in each family's private
   implementation, the registry's `one_sided` capability per family and type, refusals for the Bartlett variants and
   the symmetric types. Tests: direction consistency and duality (§4b rules) for every family on one class each; the
   randomization path unchanged.
-- [ ] TODO-8: `get_summary()` per §7 (folds in v1.1.0-TODO-298 parts 2 and 3 if those have not shipped).
-- [ ] TODO-9: Migrate Suite, the simulations framework, comprehensive tests, calibration harness and benchmarks to spec
+- [x] TODO-8 (verified done 2026-12-12: beta_j rows, `get_coefficients()`, `get_vcov()`, own Bell-McCaffrey df per DECISION-v1.1.0-TODO-298b; Rd, API inventory CSVs, README and `EDI.Rmd` current; the dispatch, summary and beta_j tests pass; the corrected-vector path is covered through its helper only, no class has a `returns_vector` estimate type yet, v1.4.0-TODO-14; `get_summary()` refuses the Bayesian / m-out-of-n bootstrap until v1.4.0-TODO-24 (owner 2026-12-12); DECISION-v1.1.0-TODO-298a open): `get_summary()` per §7 (folds in v1.1.0-TODO-298 parts 2 and 3 if those have not shipped).
+  - Status 2026-12-12 (partly): `get_summary(procedure = , estimate_type = , estimand = , control = , fit = , alpha = )` returns the one-row treatment table (Estimate, Std. Error, p-value, lower / upper, `procedure` column, notes) from the four verbs (`edi_unified_summary()` in `R/unified_api_verbs.R`; SE spec from `edi_unified_se_spec_of()`); tests `test-unified-api-verbs-dispatch-to-existing-procedures.R`, `test-unified-api-summary-se-uses-only-se-arguments.R`, `test-unified-api-summary-treatment-row-matches-the-verbs.R`. Not built: the intercept / covariate (beta_j) rows of §7 (Wald SE incl. HC, corrected estimates, percentile bootstrap CIs, footnotes), the CI columns of the no-argument table, and `get_coefficients()` / `get_vcov()` (v1.1.0-TODO-298 part 1; absent from `R/`). The no-argument call still prints the 1.0.x coefficient table (`edi_build_summary_table()`). Tests for beta_j rows (HC diagonal, corrected vector, same-replicate percentile CIs, no randomization on a beta_j row) wait for that code.
+  - Status 2026-12-12 (later, built and verified by tests; not ticked: the Rd, README / vignette wording and one end-to-end corrected-vector check are open): `get_summary()` now has the beta_j rows of section 7 on classes with a full fit (`edi_summary_beta_rows()` in `R/unified_api_verbs.R`; the no-argument table gains two 95% Wald CI columns, the treatment row's being the class's own Wald interval). Verified: HC beta_j SEs equal the sandwich diagonal (OLS HC0 / HC3, logistic HC0 through the GLM engine); percentile bootstrap beta_j CIs come from the treatment's own resamples (the treatment column of the kept vectors equals `resampled_draws()` to 1e-10 on OLS, 1e-5 on logistic / Weibull); a corrected vector reaches the Estimate column (through the helper: no estimate type has `returns_vector = TRUE` yet, so there is no end-to-end case); no beta_j row carries a randomization or likelihood-test result (the rows equal the default Wald rows, with a footnote). `get_coefficients()` / `get_vcov()` are public methods of the root class (named vector / square symmetric matrix with the same names; `NULL` on a model-free class), also for Cox, Weibull and logistic (read from the fit list: `edi_full_fit_pieces()` in `inference_all_abstract.R`). Tests: `test-unified-api-get-coefficients-and-vcov-contracts.R`, `test-unified-api-summary-beta-rows-wald-sandwich-and-corrected.R`, `test-unified-api-summary-beta-rows-bootstrap-same-resamples.R`; expectations changed because the table is no longer one row: `test-get-summary-all-classes.R` (4 to 6 columns), `test-unified-api-summary-*.R` and `test-unified-api-verbs-dispatch-to-existing-procedures.R` (treatment row read by name). Decisions filed: DECISION-v1.1.0-TODO-298a / -298b / -298c (`PENDING_DECISIONS.md`). Not covered: beta_j rows for the Bayesian / m-out-of-n bootstrap, for a corrected `estimate_type` under the bootstrap, and for classes whose coefficient table is on another scale than the estimate (G-computation classes) or has no names (KK OLS-style internal names, Cox-style placeholder slots are handled).
+- [x] TODO-9 (verified done 2026-12-12: no `$<removed method>()` call remains in `R/EDI/R/inference_suite.R`, `simulations_framework.R`, `R/package_tests` (outside the `todo55_*` / `todo56_*` resume snapshots and the 1.0.x golden-capture script) or `R/benchmark`; column rename map `inst/extdata/unified_api_csv_column_rename_map.csv`): Migrate Suite, the simulations framework, comprehensive tests, calibration harness and benchmarks to spec
   lists; one-time CSV column rename map.
-- [ ] TODO-10: Rd (spec pages, verb pages, class pages slimmed), vignettes, README, NEWS.
-- [ ] TODO-11: Python mirror.
-- [ ] TODO-12: Remove the defunct stubs in a later release (no fixed date; they cost nothing to keep).
+- [ ] TODO-10 (mostly done, verified 2026-12-12: `man/` has no removed-method sections and an Rd per exported spec constructor, verb accessor and `edi_result` helper; no removed-method call in vignettes, README, `inst`; NEWS table current, 77 rows = map; 16 orphan `man-roxygen/` templates for removed methods deleted and stale R comments rewritten. Rd matches the roxygen source today (`Inference.Rd` has the current `get_summary()` and `clear_cache()` signatures); README and `EDI.Rmd` wording for the beta_j table added 2026-12-12; open: a roxygenize only if `get_summary()`'s text changes again): Rd (spec pages, verb pages, class pages slimmed), vignettes, README, NEWS.
+- [x] TODO-11 (closed as not applicable 2026-12-12, owner): Python mirror. `edi_kernels` binds kernels only (no inference objects, registry or verbs), so there is nothing for the verbs to mirror; the only Python change is the `r_contract` tuples. Decided 2026-12-12 (owner): (a), close until Python has inference objects; see [DECISION-v1.1.0-TODO-299an](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299an).
+- [ ] TODO-12 (not started, by design; 77-row map and `generate_defunct_procedure_methods.R` drive the stubs, `test-unified-api-removed-methods-are-defunct-stubs.R` passes): Remove the defunct stubs in a later release (no fixed date; they cost nothing to keep).
 
 ## 13. Risks
 
@@ -1059,3 +1061,43 @@ Status:
   (pass on the installed build). Not re-reviewed: the post-review changes (slot removal, 306, 299al, 299am, 311a/b/d)
   had their own tests and golden checks but no independent review. Owner housekeeping unchanged (`R/EDI/R/graft`
   self-symlink, Python wheel rebuild, ~74 stale pre-existing bulk tests). Next: Phase 5.
+- 2026-12-11..12: **Full test suite run and triage** (agent, owner request; nothing committed). One R process per file, 2 cores,
+  `load_all(compile = FALSE)`. testthat 479 files / 2,208 tests: 17 bad (8 sandbox mirai sockets, 9 stale tests, all
+  fixed); bulk 1,490 files / 6,424 tests: 77 bad, including the ~74 pre-existing stale tests. Fixed in tests (~60 files),
+  each citing the ruling: named CIs (DECISION-v1.1.0-TODO-292), once-per-call warnings (DECISION-v1.0.7-TODO-234,
+  299af), delta as a real-line shift (299l), 299am `asymptotic_inference`, 299x, 306, C++ ports of the CR2 / sandwich
+  helpers (fc14c6d9), DECISION-v1.0.7-TODO-254 reducer mocks, v1.0.7-TODO-50 / 42 / 127, the Phase 4 review fixes
+  (1, 2, 5, 6, 7, 8) and unversioned changes in e8054fe8 / 4afef59c / 5927ab99. Package fixes: trailing "|" in the
+  m-out-of-n / subsampling cache keys; `edi_ordinal_cumulative_data_separated()` reported separation on uncentred
+  covariates (now centres and scales the covariate columns, verdict-invariant). Open: DECISION-v1.1.0-TODO-299ao
+  (rand_score draws, written up), the user-facing internal-reference scan (27 runtime strings, 262 doc lines), the
+  call-graph parser gap, the fork-timeout test (rand now finishes within 3 s). The final re-run was stopped when
+  `load_all()` began failing on another session's in-progress edit (`InferenceContinKKOLSOneLik` undeclared private
+  collision `get_score_test_information_matrix`); the changed files were each verified individually before that.
+- 2026-12-12: **v1.1.0-TODO-313: information-matrix policy and provenance in the registry** (agent, owner request;
+  nothing committed). `EDI_INFORMATION_POLICY` (procedure x {matrix, evaluated_at, user_choice, fallback}: Wald SE /
+  test / CI observed at the MLE; score test at the null fit, score CI at the null fit of each delta, class default)
+  and `EDI_INFERENCE_INFORMATION_PROVENANCE` (per likelihood class: what the fisher / observed / legacy hooks return,
+  `equal_where`, `at_boundary`) in `inference_class_registry.R`, read through `edi_information_policy()`,
+  `edi_information_source_for()`, `edi_information_class_default()`, `edi_information_offers_fisher()` and
+  `edi_information_offered()`. The Wald SE, `get_information_matrix()`, the score-test information, the default
+  source, the off-optimum fallback, the KK pass-through preferences and the 39 class-support `information` (7
+  `information_by_estimand`) fields read it; the 12 `supports_fisher_information()` overrides and the KK OLS
+  score-information override are gone. Static check `test-information-policy-registry-single-source.R`; numerical
+  label test `test-information-provenance-labels.R` (40 classes, MLE and null fit; no new mislabel). Golden gate
+  sample:250 identical before / after; frozen class-support fixture unchanged. Pending: DECISION-v1.1.0-TODO-313a
+  (seven equal-by-theory classes not offering "fisher"), -313b (`edi_wald(information = )` is a hidden no-op).
+- 2026-12-12: **DECISION-v1.1.0-TODO-313a (a) implemented** (agent). The seven equal-by-theory classes (OLS, Lin, KK
+  OLS OneLik, the three KK conditional-logit classes, adjacent-category logit) offer "fisher" and "observed" (withheld
+  entries dropped; frozen class-support fixture refreshed for those seven `information` fields only). Where the
+  provenance says the two are equal by theory everywhere (these seven, Poisson, logistic, `edi_information_equality_note()`),
+  `edi_unified_info_source()` adds `information_note` to the result's diagnostics; `procedure_used()` carries it as an
+  attribute, `format.edi_result()` prints an `information:` line and `get_summary()` lists it in its notes.
+- 2026-12-12: **DECISION-v1.1.0-TODO-313b (a) implemented** (agent). `edi_wald(information = "fisher")` is a real choice:
+  on the classes whose Fisher hook is the expected information (probit, log / identity binomial, hurdle NB, the four
+  cumulative links, beta, ZOIB) `compute_se()`, the Wald CI and p-value come from the Fisher hook at the MLE
+  (`edi_unified_wald_fisher_dispatch()`, registry `EDI_INFORMATION_POLICY$wald_*$user_choice = TRUE`); "auto" /
+  "observed" unchanged; equal-by-theory classes keep the class numbers with the 313a note; refused without an expected
+  information, with a sandwich SE, and on a marginal estimand (delta-method SE). 8 golden rows accepted (cumulative-link
+  Wald under information_preference = "fisher"). Finding: the log- and identity-binomial class SE is the IRLS expected
+  information (documented exception), so all three values give that SE there.

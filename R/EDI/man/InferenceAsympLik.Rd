@@ -24,11 +24,7 @@ what \code{glm()} reports. The information preference (the
 \code{information} argument of \code{edi_asymp()}) affects only score (Rao) tests and
 score confidence intervals; \code{"fisher"} (expected information) is
 the default there where the class supports it, \code{"observed"}
-otherwise. Exceptions: \code{InferenceIncidProbitRegr} exposes only the
-expected information, and the Wald standard errors of
-\code{InferenceIncidBinomialIdentityRiskDiff} and
-\code{InferenceIncidLogBinomial} come from their IRLS fits' expected
-information, as \code{glm()} reports for these non-canonical links.
+otherwise.
 }
 \references{
 Efron, B., and Hinkley, D. V. (1978). "Assessing the accuracy
@@ -83,6 +79,7 @@ information." \emph{Biometrika}, 65(3), 457-483. \doi{10.1093/biomet/65.3.457}
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_coefficients'><code>Inference$get_coefficients()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
@@ -98,6 +95,7 @@ information." \emph{Biometrika}, 65(3), 457-483. \doi{10.1093/biomet/65.3.457}
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_values'><code>Inference$get_supported_values()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_vcov'><code>Inference$get_vcov()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-initialize'><code>Inference$initialize()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>

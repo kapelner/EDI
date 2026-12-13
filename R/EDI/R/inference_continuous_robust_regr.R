@@ -457,7 +457,7 @@ InferenceContinRobustRegr = define_inference_class(
 		# @description Computes a two-sided Wald p-value testing \eqn{H_0:
 		#   \beta_T = \code{delta}}, from the same M/MM-estimator standard error
 		#   and residual degrees of freedom used by
-		#   \code{$compute_asymp_confidence_interval()}. See
+		#   \code{$compute_ci()}. See
 		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
 		#   asymptotic two-sided p-value contract this delegates to.
 		# @param delta The null difference to test against. Default is zero.

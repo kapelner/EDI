@@ -121,8 +121,8 @@ baseline, so there's no separate "no baseline" table for this group.
 | **77.0x** | `fast_log_dnorm` | scipy `stats.norm.logpdf` | 0.00266 | 0.200 |
 | **72.7x** | `fast_trigamma` | scipy `special.polygamma(1,.)` | 0.0200 | 1.73 |
 | **9.71x** | `fast_qnorm` | scipy `stats.norm.ppf` | 0.0300 | 0.310 |
-| **4.99x** | `dnorm_fast` | scipy `stats.norm.pdf` | 0.0500 | 0.230 |
-| **3.26x** | `pnorm_fast` | scipy `stats.norm.cdf` | 0.100 | 0.310 |
+| **4.99x** | `fast_dnorm` | scipy `stats.norm.pdf` | 0.0500 | 0.230 |
+| **3.26x** | `fast_pnorm` | scipy `stats.norm.cdf` | 0.100 | 0.310 |
 | **3.10x** | `fast_atan` | numpy `arctan` | 0.0300 | 0.100 |
 | **2.63x** | `fast_log_pnorm` | scipy `stats.norm.logcdf` | 0.150 | 0.390 |
 | **2.05x** | `fast_lbeta` | scipy `special.betaln` | 0.310 | 0.630 |
@@ -637,7 +637,7 @@ from edi_kernels import (
     fast_ridit_analysis,
     fast_pchisq_upper, fast_digamma, fast_trigamma, fast_lgamma, fast_lbeta,
     fast_dnbinom_mu, fast_qnorm, fast_log_pnorm, fast_log_dnorm, fast_erfc,
-    pnorm_fast, dnorm_fast, fast_atan, fast_log1pexp,
+    fast_pnorm, fast_dnorm, fast_atan, fast_log1pexp,
 )
 
 rng = np.random.default_rng(6)
@@ -691,8 +691,8 @@ x_pos = rng.uniform(0.5, 5.0, 8)   # positive reals, for the gamma-function fami
 counts = rng.integers(0, 20, 8).astype(np.float64)  # non-negative, for fast_dnbinom_mu
 
 # utility -- standard normal PDF/CDFs/quantile and their logs (elementwise)
-dens = dnorm_fast(z)
-cum = pnorm_fast(z)
+dens = fast_dnorm(z)
+cum = fast_pnorm(z)
 erfc_vals = fast_erfc(z)
 log_dens = fast_log_dnorm(z)
 log_cum = fast_log_pnorm(z)
@@ -728,7 +728,7 @@ into other formats (APA, BibTeX, EndNote, ...). As BibTeX:
   author  = {Kapelner, Adam},
   title   = {{edi\_kernels}: {P}ython bindings for {EDI}'s {C}++ model-fitting kernels},
   year    = {2026},
-  version = {1.0.5},
+  version = {1.0.6},
   url     = {https://pypi.org/project/edi_kernels/},
   note    = {Part of the EDI project, \url{https://github.com/kapelner/EDI}}
 }

@@ -72,7 +72,8 @@ edi_rand_draws_sink_record_ci = function(private, t0s) {
 	invisible(NULL)
 }
 
-#' Note that a randomization CI returned its fallback interval (DECISION-v1.1.0-TODO-299o).
+# Refs: DECISION-v1.1.0-TODO-299o
+#' Note that a randomization CI returned its fallback interval.
 #' @keywords internal
 #' @noRd
 edi_rand_ci_fallback_note = function(source, alpha, reason) {
@@ -97,7 +98,8 @@ edi_unified_auto_shift_for = function(inf) {
 #' @noRd
 edi_unified_spec_shift = function(spec) attr(spec, "rand_shift", exact = TRUE)
 
-#' DECISION-v1.1.0-TODO-299ah: the call's resolved shift reaches the private implementations as the object's
+# Refs: DECISION-v1.1.0-TODO-299ah
+#' The call's resolved shift reaches the private implementations as the object's
 #' call-scoped `rand_call_shift` (edi_unified_with_state(), read by edi_rand_call_auto_transform() wherever they
 #' resolved 1.0.x transform_responses = "none"). A shift the ruling refuses (NA: ordinal)
 #' refuses a nonzero delta here; at delta = 0 every shift is the identity, so delta = 0 p-values run unchanged.
@@ -123,20 +125,23 @@ edi_unified_rand_call_state = function(self, call, st) {
 	st
 }
 
-#' DECISION-v1.1.0-TODO-299ah: the refusal of a randomization interval, or a delta != 0 randomization p-value,
+# Refs: DECISION-v1.1.0-TODO-299ah
+#' The refusal of a randomization interval, or a delta != 0 randomization p-value,
 #' whose sharp null has no shift on the estimand's scale.
 #' @keywords internal
 #' @noRd
 edi_unified_refuse_rand_shift = function(inf, family, verb, estimand = "conditional") {
 	rt = inf$.__enclos_env__$private$des_obj_priv_int$response_type
 	edi_unified_raise(inf, family, "rand_shift_undefined_for_response_type",
-		why = sprintf("an %s response has no sharp-null shift (its levels cannot be shifted; DECISION-v1.1.0-TODO-299ah); %s",
+		# DECISION-v1.1.0-TODO-299ah
+		why = sprintf("an %s response has no sharp-null shift (its levels cannot be shifted); %s",
 			rt,
 			if (identical(verb, "ci")) "its randomization intervals are not offered" else "only delta = 0 is tested"),
 		label = if (identical(verb, "ci")) "a randomization interval" else "a nonzero delta")
 }
 
-#' The arguments the randomization specs no longer take (DECISION-v1.1.0-TODO-299t (c)): `shift` (Phase 2) and
+# Refs: DECISION-v1.1.0-TODO-299t (c)
+#' The arguments the randomization specs no longer take: `shift` (Phase 2) and
 #' 1.0.x `transform_responses` raise edi_defunct_argument naming the replacement; anything else is an unknown
 #' argument (edi_invalid_argument), as for every spec.
 #' @keywords internal
@@ -147,13 +152,15 @@ edi_stop_removed_spec_arguments = function(where, dots) {
 	removed = intersect(nm, c("shift", "transform_responses"))
 	if (length(removed)) {
 		edi_stop_defunct_argument(where, removed[1L], paste0("the call's `estimand` instead (compute_pval(estimand = ) / compute_ci(estimand = )): ",
-			"the sharp-null shift is the estimand's scale (DECISION-v1.1.0-TODO-299t (c))"))
+			# DECISION-v1.1.0-TODO-299t (c)
+			"the sharp-null shift is the estimand's scale"))
 	}
 	bad = if (any(!nzchar(nm))) "an unnamed argument" else nm[1L]
 	stop(edi_invalid_argument_condition(where, bad, dots[[1L]], character(), sprintf("%s has no argument %s.", where, bad)))
 }
 
-#' Resolve the call's sharp-null shift from its estimand (DECISION-v1.1.0-TODO-299t (c)): the resolve hooks
+# Refs: DECISION-v1.1.0-TODO-299t (c)
+#' Resolve the call's sharp-null shift from its estimand: the resolve hooks
 #' return it as the spec's "rand_shift" attribute.
 #' @keywords internal
 #' @noRd
@@ -183,8 +190,9 @@ edi_unified_shift_draws_arg = function(shift, delta) {
 	unname(EDI_RAND_SHIFT_TRANSFORM[[shift]])
 }
 
-#' The fallback procedure as a spec (DECISION-v1.1.0-TODO-299o): edi_wald(), or the asymptotic test of
-#' the call's context (edi_call_testing_type(), v1.1.0-TODO-299), resolved on the object when the registry allows.
+# Refs: DECISION-v1.1.0-TODO-299o; v1.1.0-TODO-299
+#' The fallback procedure as a spec: edi_wald(), or the asymptotic test of
+#' the call's context (edi_call_testing_type()), resolved on the object when the registry allows.
 #' @keywords internal
 #' @noRd
 edi_unified_rand_ci_fallback_spec = function(ctx, note) {
@@ -230,6 +238,15 @@ edi_unified_rand_family_dispatch = function(ctx, draws_after = NULL) {
 		}
 	}
 	out
+}
+
+#' The smallest r for which a two-sided randomization interval at level alpha can reject a shift: the smallest
+#' attainable p-value 2 / (r + 1) must be strictly below alpha, so r = floor(2 / alpha - 1) + 1 (40 at alpha = 0.05,
+#' 200 at alpha = 0.01). The 1e-8 keeps 2 / alpha - 1 = 39 from flooring to 38.
+#' @keywords internal
+#' @noRd
+edi_randomization_ci_min_r = function(alpha) {
+	as.integer(max(1, floor(2 / alpha - 1 + 1e-8) + 1))
 }
 
 edi_unified_randomization_statistic = function(inf) {
@@ -319,7 +336,8 @@ edi_unified_estimate_type_rule_randomization = function(inf, spec, verb, et, inf
 	parent = "edi_estimate_type_procedure_unsupported"
 	if (isTRUE(info$nests_resampling)) {
 		return(edi_estimate_type_condition(inf, c("edi_estimate_type_nested_resampling", parent),
-			sprintf("%s: %s is refused under estimate_type = \"%s\": that estimate is itself a resampling estimate (DECISION-v1.1.0-TODO-5e).",
+			# DECISION-v1.1.0-TODO-5e
+			sprintf("%s: %s is refused under estimate_type = \"%s\": that estimate is itself a resampling estimate.",
 				class(inf)[1L], format(spec), et), et, procedure = format(spec)))
 	}
 	# Phase 4 item R3: the families whose statistic reads the type (vocabulary `families`)
@@ -344,7 +362,8 @@ edi_register_unified_family("randomization",
 			seed = edi_schema_arg("seed", verbs = c("pval", "ci")),
 			pval_epsilon = edi_schema_arg("number", lower = .Machine$double.xmin, upper = 1, verbs = "ci"),  # 1.0.x: (double.xmin, 1)
 			on_search_failure = edi_schema_arg("choice", EDI_UNIFIED_RANDOMIZATION_ON_SEARCH_FAILURE, default = "fallback", verbs = "ci",
-				doc = "what a randomization CI returns when its search cannot bracket the interval (DECISION-v1.1.0-TODO-299o)"),
+				# DECISION-v1.1.0-TODO-299o
+				doc = "what a randomization CI returns when its search cannot bracket the interval"),
 			se = edi_schema_arg("choice", EDI_UNIFIED_SE_VALUES, aliases = EDI_UNIFIED_SE_ALIASES, verbs = c("pval", "ci"))
 		)
 	),
@@ -355,13 +374,34 @@ edi_register_unified_family("randomization",
 		# its mean-difference scale, while the score CI maps them there, DECISION-v1.1.0-TODO-300f amended).
 		capability = function(verb, mode, spec) if (identical(verb, "ci") && !identical(spec$args$statistic, "score")) "randomization_ci" else "randomization_test",
 		call_state = edi_unified_rand_call_state,
+		# The randomization interval needs 2 / (r + 1) < alpha, i.e. r > 2 / alpha - 1 (edi_randomization_ci_min_r()),
+		# for every class and statistic: the smallest attainable two-sided randomization p-value is 2 / (r + 1) and the
+		# search rejects a delta only when p < alpha, so with fewer draws no delta can be rejected and the interval is
+		# unbounded (the score CI returned (-Inf, Inf), the refit CI its search radius as if it were a finite interval;
+		# both at r = 39, alpha = 0.05, where 2 / 40 = alpha). Refused here, before any draws, as
+		# edi_param_bootstrap(statistic = "lik_ratio") refuses a too-small B (v1.0.6-TODO-151). A p-value with a small
+		# r is valid (only coarse), so it is not refused.
+		check_verb_args = function(inf, spec, verb, out, where) {
+			if (!identical(verb, "ci")) return(invisible(NULL))
+			r = spec$args$r; alpha = out$alpha
+			if (!is.numeric(r) || length(r) != 1L || !is.finite(r)) return(invisible(NULL))
+			if (!is.numeric(alpha) || length(alpha) != 1L || !is.finite(alpha)) return(invisible(NULL))
+			min_r = edi_randomization_ci_min_r(alpha)
+			if (r < min_r) {
+				edi_stop_invalid_argument(where, "r", r, sprintf("an integer >= %d", min_r), sprintf(
+					"edi_randomization() for compute_ci(alpha = %s) needs r >= %d: the smallest attainable two-sided randomization p-value is 2 / (r + 1), and with r = %d it is not below alpha, so no shift can be rejected and the interval would be unbounded.",
+					format(alpha), min_r, as.integer(r)))
+			}
+			invisible(NULL)
+		},
 		# v1.1.0-TODO-299 Phase 4 review: statistic = "studentized" is in the schema for v1.1.0-TODO-289 (the
 		# studentized weak-null statistic, the default of its in-scope classes once that TODO ships, Phase 5); until a
 		# class offers it the refusal says so.
 		pre_validate = function(inf, spec, verb, support) {
 			if (identical(spec$args$statistic, "studentized") && !identical(edi_unified_randomization_statistic(inf), "studentized")) {
 				edi_unified_raise(inf, "randomization", "randomization_studentized_statistic_not_yet_available",
-					why = sprintf("edi_randomization(statistic = \"studentized\") for compute_%s(): the studentized weak-null statistic (Wu & Ding 2021) is planned in v1.1.0-TODO-289 and no class offers it yet; use statistic = \"estimate\" (or \"auto\")",
+					# v1.1.0-TODO-289
+					why = sprintf("edi_randomization(statistic = \"studentized\") for compute_%s(): the studentized weak-null statistic (Wu & Ding 2021) is planned for EDI v1.1.0 (see the EDI roadmap on GitHub) and no class offers it yet; use statistic = \"estimate\" (or \"auto\")",
 						verb), label = "this randomization procedure")
 			}
 		},
@@ -477,13 +517,14 @@ edi_register_unified_family("randomization",
 		}))
 )
 
+# Refs: DECISION-v1.1.0-TODO-299t (c); DECISION-v1.1.0-TODO-299ah
 #' @rdname edi_wald
 #' @param r Number of randomization draws (\code{"auto"}: today's default).
 #' @param permutations Optional pre-drawn assignment matrix.
 #' @param pval_epsilon Tolerance of the CI inversion (\code{"auto"}: the class's default).
 #' @details \code{edi_randomization()} and \code{edi_rand_bootstrap()} take no shift argument
-#'   (DECISION-v1.1.0-TODO-299t (c); 1.0.x \code{transform_responses} is removed). Since
-#'   DECISION-v1.1.0-TODO-299ah the sharp-null shift follows the
+#'   (1.0.x \code{transform_responses} is removed). The
+#'   sharp-null shift follows the
 #'   response type, as released 1.0.x and whatever the estimand: count and survival responses shift additively
 #'   after the log transform (\eqn{y e^{\delta w}}{y exp(delta w)}, counts rounded, so the count null is
 #'   approximate), proportions after the logit
@@ -501,7 +542,9 @@ edi_register_unified_family("randomization",
 #'   1.0.x refusals; \code{delta = 0} p-values run everywhere. The verb's
 #'   \code{delta} is on the shift's scale (a
 #'   difference, log ratio or log odds ratio; null 0). The CI search's tuning (1.0.x
-#'   \code{ci_search_control}) is in \code{edi_control(numerics = edi_numerics())}.
+#'   \code{ci_search_control}) is in \code{edi_control(numerics = edi_numerics())}. The search's starting bracket
+#'   is the class's Wald (else asymptotic) interval at level \eqn{1 - \min(2\alpha, 0.99)}{1 - min(2 alpha, 0.99)};
+#'   the cap at 0.99 keeps that seed, and the Wald fallback interval, available for \code{alpha >= 0.5}.
 #' @param ... Not used: a removed argument given here (\code{shift}, 1.0.x \code{transform_responses}) is an
 #'   error of class \code{edi_defunct_argument} naming its replacement; any other is an \code{edi_invalid_argument}.
 #' @param on_search_failure What a randomization confidence interval returns when its search cannot

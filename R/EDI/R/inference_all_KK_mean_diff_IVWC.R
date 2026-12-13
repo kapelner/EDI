@@ -26,7 +26,7 @@ KKMeanDifferenceIVWCSource = list(
 		# r} of the matched-pair mean within-pair difference \eqn{\bar d} and the
 		# reservoir treated-minus-control mean difference \eqn{\bar r}, falling
 		# back to whichever of the two is usable if the other is not (see
-		# \code{$compute_asymp_confidence_interval()} for the full weighting
+		# \code{$compute_ci()} for the full weighting
 		# formula and usability conditions).
 		#
 		# @return  The setting-appropriate (see description) numeric estimate of the treatment effect
@@ -284,7 +284,7 @@ KKMeanDifferenceIVWCSource = list(
 		# \eqn{H_0: \beta_T = \code{delta}}, using the same asymptotically-normal
 		# point estimate and standard error (\eqn{z = (\hat\beta_T -
 		# \code{delta})/\widehat{\mathrm{SE}}(\hat\beta_T)}) that
-		# \code{$compute_asymp_confidence_interval()} inverts to form its interval
+		# \code{$compute_ci()} inverts to form its interval
 		# — see that method's documentation for the full inverse-variance-weighted
 		# combination formula. This class has no likelihood tier
 		# (\code{likelihood_tier = "none"}), so no score, likelihood-ratio, or

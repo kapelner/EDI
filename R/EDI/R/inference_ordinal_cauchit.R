@@ -56,9 +56,6 @@ InferenceOrdinalCauchitRegr = R6::R6Class("InferenceOrdinalCauchitRegr",
 		supports_likelihood_tests = function(){
 			TRUE
 		},
-		supports_fisher_information = function(){
-			TRUE
-		},
 		simulate_under_lik_null = function(spec, delta, null_fit){
 			params_null = as.numeric(null_fit$params)
 			y_sim       = private$simulate_param_boot_ordinal_y(spec$X, params_null, spec$y, stats::pcauchy)

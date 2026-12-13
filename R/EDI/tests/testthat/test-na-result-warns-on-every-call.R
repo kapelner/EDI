@@ -136,7 +136,10 @@ test_that("the NAs v1.0.7-TODO-235 found silent name their cause", {
 	# no variation within either arm: every variance-based standard error is zero
 	for (rt in c("incidence", "count", "ordinal")) {
 		inf = InferenceAllSimpleAverageDiff$new(na_every_call_design(rt), verbose = FALSE)
-		expect_identical(reason_of(edi_result_strip(inf$compute_ci(procedure = edi_wald()))), "no_outcome_variation_within_arms", info = rt)
+		# the class's own Wald names the cause; the default (HC2 since hc_sandwich_standard_errors_all_classes.md TODO-10)
+		# is NA with the sandwich's reason
+		expect_identical(reason_of(edi_result_strip(inf$compute_ci(procedure = edi_wald(se = "class_default")))), "no_outcome_variation_within_arms", info = rt)
+		expect_false(is.na(reason_of(edi_result_strip(inf$compute_ci()))), info = rt)
 	}
 	expect_identical(reason_of(edi_result_strip(InferenceIncidWald$new(na_every_call_design("incidence"), verbose = FALSE)$compute_pval(procedure = "auto"))),
 		"no_outcome_variation_within_arms")
@@ -153,7 +156,9 @@ test_that("the NAs v1.0.7-TODO-235 found silent name their cause", {
 	des$add_all_subjects_to_experiment(data.frame(x1 = 1:6))
 	des$assign_w_to_all_subjects(w_precomputed = c(1, 0, 0, 0, 0, 0))
 	des$add_all_subject_responses(ys = c(2.1, 1.3, 0.4, 1.9, 1.1, 0.7))
-	expect_identical(reason_of(edi_result_strip(InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)$compute_pval(procedure = "auto"))),
+	# the class's own Wald; its default since hc_sandwich_standard_errors_all_classes.md TODO-10, "classical" (the pooled
+	# OLS SE, DECISION-v1.1.0-TODO-295), is defined with a single treated subject
+	expect_identical(reason_of(edi_result_strip(InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)$compute_pval(procedure = edi_wald(se = "class_default")))),
 		"fewer_than_two_subjects_in_an_arm")
 })
 

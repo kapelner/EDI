@@ -192,7 +192,7 @@ def test_r_twins_exist():
     no_twin = {k for k, s in KERNELS.items() if s.r_twin is None}
     assert no_twin == {"fast_pchisq_upper", "fast_digamma", "fast_trigamma", "fast_lgamma", "fast_lbeta",
                        "fast_dnbinom_mu", "fast_qnorm", "fast_log_pnorm", "fast_log_dnorm", "fast_erfc",
-                       "pnorm_fast", "dnorm_fast", "fast_atan", "fast_log1pexp"}
+                       "fast_pnorm", "fast_dnorm", "fast_atan", "fast_log1pexp"}
 
 
 R_RULES = [(k, r) for k, s in sorted(KERNELS.items()) for r in s.rules if r.r_contract]

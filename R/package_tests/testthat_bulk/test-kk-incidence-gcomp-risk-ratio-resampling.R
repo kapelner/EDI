@@ -57,8 +57,10 @@ test_that("KK risk-ratio p-values reject a missing null value", {
 	procedures <- list(asymp = edi_asymp(), wald = edi_wald())
 	for (nm in names(procedures)) {
 		inf <- kk_gcomp_rr_fixture(InferenceIncidKKGCompRiskRatio, 2026)
-		expect_error(inf$compute_pval(delta = NA_real_, procedure = procedures[[nm]]), "Argument 'delta' contains missing values",
-			fixed = TRUE, info = nm)
+		# v1.1.0-TODO-299 Phase 4 review fix (5): the verbs no longer get the NA guard; the validator refuses
+		# delta = NA with the classed edi_invalid_argument.
+		expect_error(inf$compute_pval(delta = NA_real_, procedure = procedures[[nm]]), "invalid `delta` = NA",
+			fixed = TRUE, class = "edi_invalid_argument", info = nm)
 	}
 })
 

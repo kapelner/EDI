@@ -238,8 +238,11 @@ rse_glm_cases = function() {
 }
 
 # One case's reference table: every cell's estimate, SE, df, statistic, two-sided p and 95% CI.
-rse_glm_reference_case = function(class_name, design) {
+# `effect` overrides the class's reported effect: "md_log" is the g-computation mean difference of a log-link count fit
+# (InferenceCountPoisson / InferenceCountQuasiPoisson under estimand = "marginal_mean_diff", v1.1.0-TODO-314).
+rse_glm_reference_case = function(class_name, design, effect = NULL) {
 	k = RSE_GLM_CLASSES[[class_name]]
+	if (!is.null(effect)) k$effect = effect
 	fit = rse_glm_reference_fit(class_name, design)
 	d = rse_glm_data(design)
 	cl = if (identical(design, "unit")) NULL else d$cl
@@ -256,6 +259,11 @@ rse_glm_reference_case = function(class_name, design) {
 	if (identical(k$effect, "coef")) {
 		cvec = as.numeric(colnames(X) == "w")
 		est = b[["w"]]
+	} else if (identical(k$effect, "md_log")) {
+		X1 = X; X1[, "w"] = 1; X0 = X; X0[, "w"] = 0
+		m1 = exp(as.numeric(X1 %*% b)); m0 = exp(as.numeric(X0 %*% b))
+		cvec = colMeans(X1 * m1) - colMeans(X0 * m0)
+		est = mean(m1) - mean(m0)
 	} else {
 		X1 = X; X1[, "w"] = 1; X0 = X; X0[, "w"] = 0
 		p1 = stats::plogis(as.numeric(X1 %*% b)); p0 = stats::plogis(as.numeric(X0 %*% b))
@@ -271,7 +279,7 @@ rse_glm_reference_case = function(class_name, design) {
 		se_t = cells$se[i]; df_t = cells$df[i]
 		V = switch(se_t,
 			# DECISION-v1.1.0-TODO-294k: the fractional-logit working fit's classical covariance carries its dispersion
-			classical = if (k$effect %in% c("coef", "md")) stats::vcov(fit) else B,
+			classical = if (k$effect %in% c("coef", "md", "md_log")) stats::vcov(fit) else B,
 			CR0a = sandwich::vcovCL(fit, cluster = cl, type = "HC0", cadjust = FALSE),
 			CR0b = sandwich::vcovCL(fit, cluster = cl, type = "HC0"),
 			CR1 = sandwich::vcovCL(fit, cluster = cl, type = "HC1"),

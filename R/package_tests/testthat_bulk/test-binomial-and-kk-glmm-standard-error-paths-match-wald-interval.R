@@ -1,5 +1,7 @@
 library(testthat)
 library(EDI)
+# edi_wald(se = "class_default") pins the class's own Wald SE here: since hc_sandwich_standard_errors_all_classes.md TODO-10 the default
+# edi_wald() is the ruled robust type (HC2 / CR2) on the tier-1 / tier-2 classes (DECISION-v1.1.0-TODO-294).
 
 # v1.0.6-TODO-161 (2): in InferenceIncidBinomialIdentityRiskDiff, InferenceIncidLogBinomial, InferenceContinKKGLMM and
 # InferenceCountKKGLMM, private$get_standard_error() (used by compute_wald_*(), the Wald fallback, CI-inversion seeds
@@ -35,18 +37,20 @@ se_paths_kk_design <- function(response_type, seed, n = 60L) {
 se_paths_all_agree <- function(inf, info) {
 	priv <- inf$.__enclos_env__$private
 	z <- stats::qnorm(0.975)
-	se_asymp <- unname(diff(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))) / (2 * z)
-	se_wald <- unname(diff(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))) / (2 * z)
+	se_asymp <- unname(diff(inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = "class_default")))) / (2 * z)
+	se_wald <- unname(diff(inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = "class_default")))) / (2 * z)
 	se_priv <- priv$get_standard_error()
 	expect_true(is.finite(se_priv) && se_priv > 0, info = info)
 	expect_equal(se_priv, priv$cached_values$s_beta_hat_T, tolerance = 1e-12, info = info)
 	expect_equal(se_asymp, se_priv, tolerance = 1e-10, info = info)
 	expect_equal(se_wald, se_priv, tolerance = 1e-10, info = info)
-	expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald())), edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald())), tolerance = 1e-10, info = info)
+	expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald(se = "class_default"))), edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald(se = "class_default"))), tolerance = 1e-10, info = info)
 	se_priv
 }
 
-test_that("identity- and log-binomial SE paths all give the expected-information Wald SE", {
+# DECISION-v1.1.0-TODO-311g: at an interior MLE the class SE is the inverse observed information (the Wald rule of the
+# other likelihood classes); at a boundary (Kuhn-Tucker) MLE it stays the IRLS fit's expected information X'WX.
+test_that("identity- and log-binomial SE paths all give the observed-information Wald SE at an interior MLE", {
 	for (cls in list(InferenceIncidBinomialIdentityRiskDiff, InferenceIncidLogBinomial)) for (seed in 1:3) {
 		inf <- cls$new(se_paths_bern_design(seed), verbose = FALSE)
 		info <- paste(cls$classname, seed)
@@ -54,11 +58,18 @@ test_that("identity- and log-binomial SE paths all give the expected-information
 		priv <- inf$.__enclos_env__$private
 		mod <- priv$cached_mod
 		j <- mod$j_treat %||% 2L
-		# glm()'s convention: inverse expected information X'WX of the fit
-		expect_equal(se, sqrt(solve(mod$fisher_information)[j, j]), tolerance = 1e-8, info = info)
-		# ... which is not the observed information the score test uses (the old get_standard_error() value)
-		se_observed <- priv$compute_standard_error_from_information_matrix()
-		expect_gt(abs(se / se_observed - 1), 1e-3)
+		spec <- priv$get_likelihood_test_spec()
+		b <- as.numeric(mod$b)
+		kkt <- if (identical(cls$classname, "InferenceIncidLogBinomial")) EDI:::edi_log_binomial_kkt_terms(spec$X, spec$y, b, j) else
+			EDI:::edi_binomial_identity_kkt_terms(spec$X, spec$y, b, j)
+		interior <- is.null(kkt) || (!isTRUE(kkt$boundary) && is.null(kkt$reason))
+		se_expected <- sqrt(solve(mod$fisher_information)[j, j])
+		if (interior) {
+			expect_equal(se, priv$compute_standard_error_from_information_matrix(), tolerance = 1e-8, info = info)
+			expect_gt(abs(se / se_expected - 1), 1e-4)
+		} else {
+			expect_equal(se, se_expected, tolerance = 1e-8, info = info)
+		}
 	}
 })
 

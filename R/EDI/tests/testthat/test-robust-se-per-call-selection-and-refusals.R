@@ -77,19 +77,28 @@ test_that("every accepted (se, df) pair runs and records its resolved se and df;
 	}
 })
 
-test_that("edi_wald() with no arguments is the class's own SE before v1.1.0-TODO-294 TODO-10", {
+test_that("edi_wald() with no arguments is the ruled default since v1.1.0-TODO-294 TODO-10; se = \"class_default\" is the class's own SE", {
 	skip_on_cran()
 	for (cl in names(RSE_LIN_CLASSES)) {
 		inf = rse_lin_new(cl, rse_lin_unit_design(RSE_LIN_CLASSES[[cl]]))
 		r = inf$compute_ci()
-		expect_identical(procedure_used(r)$args$se, "class_default", info = cl)
-		expect_identical(procedure_used(r)$args$df, "class_default", info = cl)
-		expect_equal(as.numeric(r), as.numeric(inf$compute_ci(procedure = edi_wald(se = "class_default", df = "class_default"))), info = cl)
+		# DECISION-v1.1.0-TODO-294 (tier 1: HC2 + Bell-McCaffrey df) and -295 (the pooled-variance class keeps "classical")
+		# and -294t (c): InferenceAllSimpleAverageDiff keeps its own Welch interval on a design without clusters
+		want = if (identical(cl, "InferenceAllSimpleMeanDiffPooledVar")) c("classical", "residual") else
+			if (identical(cl, "InferenceAllSimpleAverageDiff")) c("class_default", "class_default") else c("HC2", "bell_mccaffrey")
+		expect_identical(procedure_used(r)$args$se, want[1L], info = cl)
+		expect_identical(procedure_used(r)$args$df, want[2L], info = cl)
+		expect_equal(as.numeric(r), as.numeric(inf$compute_ci(procedure = edi_wald(se = want[1L], df = want[2L]))), info = cl)
+		own = inf$compute_ci(procedure = edi_wald(se = "class_default"))
+		expect_identical(procedure_used(own)$args$df, "class_default", info = cl)
 	}
 	# DECISION-v1.1.0-TODO-295: the pooled-variance class's "classical" SE is its own (pooled) SE
 	pv = rse_lin_new("InferenceAllSimpleMeanDiffPooledVar", rse_lin_unit_design("continuous"))
 	expect_equal(as.numeric(pv$compute_se(procedure = edi_wald(se = "classical"))), as.numeric(pv$compute_se()), tolerance = 1e-12)
 	expect_equal(as.numeric(pv$compute_ci(procedure = edi_wald(se = "classical"))), as.numeric(pv$compute_ci()), tolerance = 1e-12)
+	# its default numbers are the 1.0.x ones
+	expect_equal(as.numeric(pv$compute_ci()), as.numeric(pv$compute_ci(procedure = edi_wald(se = "class_default"))), tolerance = 1e-10)
+	expect_equal(as.numeric(pv$compute_pval()), as.numeric(pv$compute_pval(procedure = edi_wald(se = "class_default"))), tolerance = 1e-10)
 })
 
 test_that("calls alternating SE types are bit-identical; the estimate and other procedures are shared; a df-only change reuses the sandwich", {

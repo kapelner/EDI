@@ -148,6 +148,7 @@ InferenceExtCIInversion = list(
 					step       = step,
 					lower_seed = lower_seed,
 					upper_seed = upper_seed,
+					p_cross_tol = edi_ci_inversion_crossing_tol("gradient", alpha), # DECISION-v1.1.0-TODO-311h
 					max_bracket = edi_ci_inversion_max_bracket(private, step)
 				),
 				error = function(e) {
@@ -262,7 +263,8 @@ InferenceExtCIInversion = list(
 				step           = step,
 				lower_seed     = lower_seed,
 				upper_seed     = upper_seed,
-				j              = j
+				j              = j,
+				p_cross_tol    = edi_ci_inversion_crossing_tol("lik_ratio", alpha) # DECISION-v1.1.0-TODO-311h
 			), error = function(e) { edi_note_lik_test_failure(private, "lik_ratio", paste0("CI Newton inversion failed: ", conditionMessage(e)), overwrite = FALSE); numeric(0) })
 
 			private$finalize_inverted_ci(ci_vals, alpha, est, wald_ci, "lik_ratio_confidence_interval_unavailable", testing_type = "lik_ratio")
@@ -278,6 +280,27 @@ InferenceExtCIInversion = list(
 # set_likelihood_test_variance("robust") the search stops once it passes
 # likelihood_ci_max_abs (the cap the LR Newton search uses); otherwise the
 # historical 60 doublings are unchanged.
+# DECISION-v1.1.0-TODO-311h (owner addendum 2026-12-13): the crossing tolerance pval_invert_ci_cpp() and
+# lrt_ci_nr_cpp() apply to a collapsed bracket (|p - alpha| at the returned bound). A deterministic p-value (score, gradient,
+# likelihood ratio, exact Bartlett, or the Wald p-value of a class without a likelihood spec) gets `deterministic`.
+# With the bisection stopping at a bracket width of 1e-6 in delta, a smooth p would sit within |dp/d delta| * 1e-6 of
+# alpha, but the p-values are computed from warm-started null refits, and the refits' path dependence moves p at a
+# fixed delta by up to ~5e-4 (measured 2026-12-13 on the golden fixtures: InferencePropBetaRegr /
+# InferencePropZeroOneInflatedBetaRegr score CI ends 0.05044 vs 0.04997 within 1e-6 of each other, likewise
+# InferencePropKKGLMM, InferenceCountHurdleNegBin, InferenceCountNegBin LR); 1e-3 is twice that, while the jumps this
+# check exists for (a failed or wandering refit) are 1e-2 or more (identity-binomial 0.05 -> 5e-7, log-binomial
+# 0.05 -> 0.001, zero-inflated NB 0.05 -> 0.01). A tighter value (1e-4, the LR kernel's LRT_CI_TOL_P_ACCEPT for a
+# non-collapsed bound) turned those real roots into Wald fallbacks. A Monte Carlo p-value (the registry's
+# EDI_UNIFIED_BARTLETT_MC_TESTS: approximate / Monte Carlo Bartlett) jitters by ~0.01 at alpha = 0.05 and its
+# crossings sit on such steps, so it gets the band `monte_carlo_rel` * alpha.
+EDI_CI_INVERSION_CROSSING_TOL = list(deterministic = 1e-3, monte_carlo_rel = 0.5)
+
+# The absolute crossing tolerance for inverting `testing_type` at level `alpha` (see EDI_CI_INVERSION_CROSSING_TOL).
+edi_ci_inversion_crossing_tol = function(testing_type, alpha) {
+	is_mc = length(testing_type) == 1L && !is.na(testing_type) && testing_type %in% EDI_UNIFIED_BARTLETT_MC_TESTS
+	if (is_mc) EDI_CI_INVERSION_CROSSING_TOL$monte_carlo_rel * alpha else EDI_CI_INVERSION_CROSSING_TOL$deterministic
+}
+
 edi_ci_inversion_max_bracket = function(private, step) {
 	if (!identical(edi_call_likelihood_test_variance(private), "robust")) return(60L)
 	cap = private$likelihood_ci_max_abs %||% 10
@@ -346,6 +369,9 @@ edi_invert_test_pval_confidence_interval = function(self, private, alpha, testin
 			step       = step,
 			lower_seed = lower_seed,
 			upper_seed = upper_seed,
+			# DECISION-v1.1.0-TODO-311h: tight for a deterministic p-value, a band for a Monte Carlo one; the Wald
+			# p-value inverted without a likelihood spec is deterministic
+			p_cross_tol = edi_ci_inversion_crossing_tol(if (is.null(spec)) "wald" else testing_type, alpha),
 			max_bracket = edi_ci_inversion_max_bracket(private, step)
 		)
 

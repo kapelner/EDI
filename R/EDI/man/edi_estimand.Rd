@@ -27,7 +27,7 @@ horizon, a quantile level, a subgroup level) will declare theirs.
 }
 \details{
 The estimand also sets the scale of the randomization families' sharp-null shift (additive for a
-difference, multiplicative for a ratio, logit for an odds ratio; DECISION-v1.1.0-TODO-299t (c)), so
+difference, multiplicative for a ratio, logit for an odds ratio), so
 \code{delta}, randomization p-values and interval bounds are on the estimate's scale. The resolved spec is
 part of every result's memo key and is printed by \code{print(procedure_used(result))}.
 }

@@ -185,8 +185,40 @@ Crossref 2026-11-17.)
   Used by: `InferenceAsympLik` and every likelihood-backed class built on it
   (its information-preference setter and getters and its Wald and score
   methods): Wald standard errors, p-values and CIs use the
-  observed information at the MLE; the information preference applies only
-  to score tests and score CIs (v1.0.6-TODO-156).
+  observed information at the MLE by default (v1.0.6-TODO-156);
+  `edi_wald(information = "fisher")` gives them from the expected information
+  at the MLE on request (DECISION-v1.1.0-TODO-313b). The rule is registry data,
+  `EDI_INFORMATION_POLICY` (`edi_information_policy()`, v1.1.0-TODO-313).
+- **[Rao1948]** Rao, C. R. (1948). "Large sample tests of statistical
+  hypotheses concerning several parameters with applications to problems of
+  estimation." *Mathematical Proceedings of the Cambridge Philosophical
+  Society*, 44(1), 50-57.
+  [doi:10.1017/S0305004100023987](https://doi.org/10.1017/S0305004100023987). —
+  Used by: every likelihood-backed class's score (Rao) test and score CI,
+  defined on the expected (Fisher) information at the null fit; the default
+  information for the score test (DECISION-v1.0.6-TODO-215a); offered where
+  the class's Fisher hook is the expected information, per
+  `EDI_INFERENCE_INFORMATION_PROVENANCE` (`edi_information_offers_fisher()`,
+  v1.1.0-TODO-313).
+- **[MorganPalmerRidout2007]** Morgan, B. J. T., Palmer, K. J., and Ridout,
+  M. S. (2007). "Negative score test statistic." *The American
+  Statistician*, 61(4), 285-288.
+  [doi:10.1198/000313007X242972](https://doi.org/10.1198/000313007X242972). —
+  Used by: the score-test information policy (DECISION-v1.0.6-TODO-215a,
+  v1.1.0-TODO-311, v1.1.0-TODO-313): with the observed information at the
+  null fit the score statistic can be negative; EDI's score test defaults to
+  the expected information.
+- **[Freedman2007]** Freedman, D. A. (2007). "How can the score test be
+  inconsistent?" *The American Statistician*, 61(4), 291-295.
+  [doi:10.1198/000313007X243061](https://doi.org/10.1198/000313007X243061). —
+  Used by: the score-test information policy (as MorganPalmerRidout2007):
+  the score test on the observed information at the null fit can be
+  inconsistent.
+- **[VerbekeMolenberghs2007]** Verbeke, G., and Molenberghs, G. (2007).
+  "What can go wrong with the score test?" *The American Statistician*,
+  61(4), 289-290.
+  [doi:10.1198/000313007X243089](https://doi.org/10.1198/000313007X243089). —
+  Used by: the score-test information policy (as MorganPalmerRidout2007).
 
 ### Randomization tests: Monte Carlo p-values
 
@@ -760,7 +792,7 @@ their `reference_key` field.
   coverage error of a quantile interval with estimated sparsity).
 - **[Koenker1994]** Koenker, R. (1994). "Confidence Intervals for Regression
   Quantiles." In P. Mandl and M. Huskova (eds.), *Asymptotic Statistics:
-  Proceedings of the Fifth Prague Symposium on Asymptotic Statistics*,
+  Proceedings of the Fifth Prague Symposium, held from September 4–9, 1993*,
   349-359. Physica-Verlag. — Used by: `inference_convergence_expectation`,
   `rd_small_sample_section` (sparsity-based regression-quantile intervals).
 - **[Huber1981]** Huber, P. J. (1981). *Robust Statistics*. Wiley. — Used

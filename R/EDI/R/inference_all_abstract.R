@@ -1,3 +1,4 @@
+# Refs: DECISION-v1.1.0-TODO-299af; v1.1.0-TODO-299
 #' Inference for A Sequential Design
 #'
 #' An abstract R6 Class that estimates, tests and provides intervals for a
@@ -54,13 +55,13 @@
 #' \code{edi_randomization()}, \code{edi_param_bootstrap()}) runs on an isolated
 #' copy of the object, so it raises such a warning once per call, never once per
 #' draw; a repeated call answered from the memo raises the warnings of the call
-#' that computed it (DECISION-v1.1.0-TODO-299af). Suppress one by its class with
+#' that computed it. Suppress one by its class with
 #' \code{suppressWarnings(expr, classes = )}.
 #'
 #' @section Extending:
 #' The unified verbs (\code{compute_estimate()}, \code{compute_se()},
 #' \code{compute_pval()}, \code{compute_ci()}) memoize each result on the resolved
-#' call, the data and the object's documented settings (v1.1.0-TODO-299). A subclass
+#' call, the data and the object's documented settings. A subclass
 #' that keeps other private state which changes results (for example a tuning
 #' constant users can set) must return that state from a private
 #' \code{unified_state_key()} method, which is added to the memo and work-object
@@ -296,6 +297,7 @@ Inference = R6::R6Class("Inference",
 			}
 			stats::setNames(capability %in% self$capabilities(), capability)
 		},
+		# Refs: DECISION-v1.1.0-TODO-5b
 		#' @description Computes the treatment-effect estimate. Concrete subclasses
 		#'   implement the model-specific estimator, such as a fitted regression
 		#'   coefficient, maximum-likelihood parameter, estimating-equation solution,
@@ -304,7 +306,7 @@ Inference = R6::R6Class("Inference",
 		#'   as the canonical point-estimate contract. Under an estimate type other
 		#'   than \code{"raw"} (the call's \code{estimate_type} argument) it returns that
 		#'   type's estimate instead: every class's \code{compute_estimate()} first
-		#'   checks the type (DECISION-v1.1.0-TODO-5b).
+		#'   checks the type.
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		#'   Ignored under a type other than \code{"raw"}.
 		#' @return A numeric treatment estimate.
@@ -334,18 +336,28 @@ Inference = R6::R6Class("Inference",
 		get_nonestimable_stage = function(){
 			private$cached_values$nonestimable_stage
 		},
+		# Refs: v1.1.0-TODO-299 (unified_procedure_api.md section 7); v1.1.0-TODO-298 part 3; DECISION-v1.1.0-TODO-299t (c); DECISION-v1.1.0-TODO-5i
 		#' @description Prints a coefficient summary table (Estimate / Std. Error /
 		#' statistic / p-value) for the most recent fit and returns it invisibly. Works for
 		#' every inference class: model-based classes show the full coefficient table when
 		#' coefficient names and a covariance matrix are available, otherwise (including
 		#' classes without a fitted model, such as randomization-only classes) a one-row
 		#' treatment summary. Pieces that are unavailable (e.g. a Wald standard error) are
-		#' shown as \code{NA}; this method never errors because one is missing.
-		#' With any of the unified arguments given (v1.1.0-TODO-299, Phase 1 thin
-		#' version), it instead prints a one-row treatment table (estimate, SE,
-		#' p-value, CI and the resolved procedure) built from \code{compute_estimate()},
+		#' shown as \code{NA}; this method never errors because one is missing. The table carries
+		#' two Wald confidence-interval columns at the 95% level (t quantiles when the class has a finite df).
+		#' With any of the unified arguments given,
+		#' it instead prints a data frame whose \code{treatment} row (estimate, SE,
+		#' p-value, CI and the resolved procedure) is built from \code{compute_estimate()},
 		#' \code{compute_se()}, \code{compute_pval()} and \code{compute_ci()} with the
-		#' same procedure.
+		#' same procedure, followed by the intercept and covariate (beta_j) rows
+		#' when the class has a full fit (\code{get_coefficients()}).
+		#' The beta_j rows: Wald SE from the fit's covariance matrix (the sandwich matrix under
+		#' \code{edi_wald(se = "HC3")} and the other HC / CR types); the corrected coefficient vector
+		#' when the \code{estimate_type} produced one; percentile bootstrap intervals from the same
+		#' resamples (same B, seed and resampling scheme) as the treatment's under
+		#' \code{edi_bootstrap()}; and Wald for every other procedure, never a randomization,
+		#' likelihood-ratio, score, gradient or Bartlett result. The \code{procedure} column and the
+		#' \code{notes} attribute say which procedure each row used.
 		#' @param alpha Significance level of the interval column.
 		#' @param procedure A procedure spec (\code{edi_wald()}, ...), a shorthand or \code{"auto"}.
 		#' @param estimate_type \code{"auto"} or one of \code{$get_supported_estimate_types()}.
@@ -353,24 +365,17 @@ Inference = R6::R6Class("Inference",
 		#'   \code{\link{edi_estimand}()} spec, or a registered estimand name as shorthand for
 		#'   \code{edi_estimand(<name>)}; the class offers the estimands its registry entry lists (others raise
 		#'   \code{edi_estimand_not_supported}). It also sets the scale of the randomization families'
-		#'   sharp-null shift (DECISION-v1.1.0-TODO-299t (c)).
+		#'   sharp-null shift.
 		#' @param control An \code{edi_control()} object.
 		#' @param fit A fit spec: \code{edi_ml()} (plain maximum likelihood, the default and the only fit
-		#'   in this release; DECISION-v1.1.0-TODO-5i). Part of the memo key.
+		#'   in this release). Part of the memo key.
 		#' @return Invisibly, the printed summary as a numeric matrix (a data frame
 		#'   with the unified arguments).
 		get_summary = function(alpha = 0.05, procedure = "auto", estimate_type = "auto", estimand = "auto", control = NULL, fit = edi_ml()){
 			if (!missing(alpha) || !missing(procedure) || !missing(estimate_type) || !missing(estimand) || !missing(control) || !missing(fit)) {
 				return(edi_unified_summary(self, private, alpha, procedure, estimate_type, estimand, control %||% edi_control(), fit))
 			}
-			est_ret = NULL
-			cv0 = private$cached_values
-			if (is.null(cv0$beta_hat_T) || (is.null(cv0$summary_table) && is.null(cv0$s_beta_hat_T))) {
-				est_ret = tryCatch(
-					private$compute_raw_estimate(estimate_only = FALSE),
-					error = function(e) tryCatch(private$compute_raw_estimate(), error = function(e2) NULL)
-				)
-			}
+			est_ret = edi_summary_ensure_fit(private)
 			fallback = private$cached_values$model_fit_fallback
 			if (is.list(fallback) && isTRUE(fallback$used)) {
 				cat("Model fit fallback: ", fallback$fitted_model, "\n", sep = "")
@@ -384,9 +389,15 @@ Inference = R6::R6Class("Inference",
 				}
 				cat("Omitted coefficient rows are shown as NA because those terms were not included in the fallback fit.\n")
 			}
-			tab = edi_build_summary_table(self, private, est_ret)
+			tab = edi_summary_treatment_ci_from_verb(self, private, edi_build_summary_table(self, private, est_ret))
 			mod = private$cached_mod
-			if (!is.null(mod) && is.object(mod) && is.null(private$cached_values$summary_table)) {
+			# DECISION-v1.1.0-TODO-294u (d): where the default Wald SE is a sandwich type, every row uses it
+			robust = edi_summary_default_robust_table(self, private, tab)
+			if (!is.null(robust)) {
+				tab = robust
+				cat(attr(tab, "se_header"), "\n", sep = "")
+				print(structure(tab, se_header = NULL))
+			} else if (!is.null(mod) && is.object(mod) && is.null(private$cached_values$summary_table)) {
 				# A genuine fitted-model object (lm, glm, ...): its own summary method is richest.
 				shown = tryCatch({print(summary(mod)); TRUE}, error = function(e) FALSE)
 				if (!shown) print(tab)
@@ -398,8 +409,9 @@ Inference = R6::R6Class("Inference",
 			}
 			invisible(tab)
 		},
-		#' @description Standard error of the treatment effect (v1.1.0-TODO-299,
-		#'   unified_procedure_api.md §3). Accepts the SE-producing procedures:
+		# Refs: DECISION-v1.1.0-TODO-299t (c); DECISION-v1.1.0-TODO-5i; v1.1.0-TODO-299 (unified_procedure_api.md §3); DECISION-v1.1.0-TODO-272d
+		#' @description Standard error of the treatment effect.
+		#'   Accepts the SE-producing procedures:
 		#'   \code{edi_wald()}, \code{edi_bootstrap()} (n-out-of-n, ordinary or
 		#'   Bayesian weights) and \code{edi_jackknife()}.
 		#' @param procedure A procedure spec, a shorthand or \code{"auto"} (the class's
@@ -410,18 +422,18 @@ Inference = R6::R6Class("Inference",
 		#'   \code{\link{edi_estimand}()} spec, or a registered estimand name as shorthand for
 		#'   \code{edi_estimand(<name>)}; the class offers the estimands its registry entry lists (others raise
 		#'   \code{edi_estimand_not_supported}). It also sets the scale of the randomization families'
-		#'   sharp-null shift (DECISION-v1.1.0-TODO-299t (c)).
+		#'   sharp-null shift.
 		#' @param control An \code{edi_control()} object.
 		#' @param fit A fit spec: \code{edi_ml()} (plain maximum likelihood, the default and the only fit
-		#'   in this release; DECISION-v1.1.0-TODO-5i). Part of the memo key.
+		#'   in this release). Part of the memo key.
 		#' @return An \code{edi_result} (a numeric scalar carrying its resolved spec). A missing, zero or
 		#'   non-finite Wald-type standard error gives \code{NA} with \code{attr(, "nonestimable_reason")}
-		#'   saying why, not an error (DECISION-v1.1.0-TODO-272d).
+		#'   saying why, not an error.
 		compute_se = function(procedure = "auto", estimate_type = "auto", estimand = "auto", control = edi_control(), fit = edi_ml()){
 			edi_unified_verb(self, private, "se", procedure, estimate_type, estimand, control = control, fit = fit)
 		},
-		#' @description P-value for H0: treatment effect = \code{delta}
-		#'   (v1.1.0-TODO-299, unified_procedure_api.md §3).
+		# Refs: DECISION-v1.1.0-TODO-299t (c); DECISION-v1.1.0-TODO-5i; DECISION-v1.1.0-TODO-272d; v1.1.0-TODO-299 (unified_procedure_api.md §3)
+		#' @description P-value for H0: treatment effect = \code{delta}.
 		#' @param delta Null treatment effect.
 		#' @param alternative \code{"two.sided"}, \code{"less"} or \code{"greater"}
 		#'   (one-sided only where the family supports it; §4b).
@@ -432,18 +444,18 @@ Inference = R6::R6Class("Inference",
 		#'   \code{\link{edi_estimand}()} spec, or a registered estimand name as shorthand for
 		#'   \code{edi_estimand(<name>)}; the class offers the estimands its registry entry lists (others raise
 		#'   \code{edi_estimand_not_supported}). It also sets the scale of the randomization families'
-		#'   sharp-null shift (DECISION-v1.1.0-TODO-299t (c)).
+		#'   sharp-null shift.
 		#' @param control An \code{edi_control()} object.
 		#' @param fit A fit spec: \code{edi_ml()} (plain maximum likelihood, the default and the only fit
-		#'   in this release; DECISION-v1.1.0-TODO-5i). Part of the memo key.
+		#'   in this release). Part of the memo key.
 		#' @return An \code{edi_result} (a numeric scalar carrying its resolved spec). A Wald-type p-value
 		#'   whose standard error is missing, zero or non-finite is \code{NA} with
-		#'   \code{attr(, "nonestimable_reason")} saying why, not an error (DECISION-v1.1.0-TODO-272d).
+		#'   \code{attr(, "nonestimable_reason")} saying why, not an error.
 		compute_pval = function(delta = 0, alternative = "two.sided", procedure = "auto", estimate_type = "auto", estimand = "auto", control = edi_control(), fit = edi_ml()){
 			edi_unified_verb(self, private, "pval", procedure, estimate_type, estimand, delta = delta, alternative = alternative, control = control, fit = fit)
 		},
-		#' @description Confidence interval for the treatment effect
-		#'   (v1.1.0-TODO-299, unified_procedure_api.md §3).
+		# Refs: DECISION-v1.1.0-TODO-299t (c); DECISION-v1.1.0-TODO-5i; DECISION-v1.1.0-TODO-272d; v1.1.0-TODO-299 (unified_procedure_api.md §3)
+		#' @description Confidence interval for the treatment effect.
 		#' @param alpha Significance level (the interval has level \code{1 - alpha}).
 		#' @param procedure A procedure spec, a shorthand or \code{"auto"}.
 		#' @param estimate_type \code{"auto"} or one of \code{$get_supported_estimate_types()}.
@@ -451,18 +463,19 @@ Inference = R6::R6Class("Inference",
 		#'   \code{\link{edi_estimand}()} spec, or a registered estimand name as shorthand for
 		#'   \code{edi_estimand(<name>)}; the class offers the estimands its registry entry lists (others raise
 		#'   \code{edi_estimand_not_supported}). It also sets the scale of the randomization families'
-		#'   sharp-null shift (DECISION-v1.1.0-TODO-299t (c)).
+		#'   sharp-null shift.
 		#' @param control An \code{edi_control()} object.
 		#' @param fit A fit spec: \code{edi_ml()} (plain maximum likelihood, the default and the only fit
-		#'   in this release; DECISION-v1.1.0-TODO-5i). Part of the memo key.
+		#'   in this release). Part of the memo key.
 		#' @return An \code{edi_result} (a numeric vector of length 2 carrying its resolved spec). A Wald-type
 		#'   interval whose standard error is missing, zero or non-finite is \code{c(NA, NA)} with
-		#'   \code{attr(, "nonestimable_reason")} saying why, not an error (DECISION-v1.1.0-TODO-272d).
+		#'   \code{attr(, "nonestimable_reason")} saying why, not an error.
 		compute_ci = function(alpha = 0.05, procedure = "auto", estimate_type = "auto", estimand = "auto", control = edi_control(), fit = edi_ml()){
 			edi_unified_verb(self, private, "ci", procedure, estimate_type, estimand, alpha = alpha, control = control, fit = fit)
 		},
+		# Refs: DECISION-v1.1.0-TODO-299ai
 		#' @description The values of one choice argument of a procedure spec that this object accepts
-		#'   for a verb (DECISION-v1.1.0-TODO-299ai): exactly the values the verbs' argument check accepts,
+		#'   for a verb: exactly the values the verbs' argument check accepts,
 		#'   read from the class registry (a subclass without its own entry takes its nearest registered
 		#'   ancestor's) and from the object's design and data where support depends on them. Replaces the
 		#'   1.0.x \code{get_supported_testing_types()}, \code{get_supported_information_preferences()} and
@@ -491,9 +504,10 @@ Inference = R6::R6Class("Inference",
 		get_supported_values = function(family, arg, verb = NULL, ...){
 			edi_unified_get_supported_values(self, family, arg, verb, ...)
 		},
+		# Refs: v1.1.0-TODO-299 (unified_procedure_api.md §8)
 		#' @description Drop every memoized unified-verb result, the pooled work
-		#'   objects and the object's result caches (v1.1.0-TODO-299,
-		#'   unified_procedure_api.md §8). Results are memoized on the resolved call,
+		#'   objects and the object's result caches.
+		#'   Results are memoized on the resolved call,
 		#'   the data and the object's documented settings; a subclass that keeps
 		#'   other result-affecting state must return it from its private
 		#'   \code{unified_state_key()} hook, or its users must call
@@ -502,14 +516,48 @@ Inference = R6::R6Class("Inference",
 		clear_cache = function(){
 			edi_unified_clear_cache(self, private)
 		},
+		# Refs: v1.1.0-TODO-299 (unified_procedure_api.md §8)
 		#' @description Number of memoized unified-verb results and the memory the
-		#'   object's caches use (v1.1.0-TODO-299, unified_procedure_api.md §8).
+		#'   object's caches use.
 		#' @return A named numeric vector: \code{entries}, \code{bytes}.
 		cache_size = function(){
 			edi_unified_cache_size(self, private)
 		},
+		# Refs: v1.1.0-TODO-298 part 1 (unified_procedure_api.md TODO-8)
+		#' @description The named coefficient vector of the most recent full fit (intercept,
+		#'   treatment and covariates):
+		#'   exactly the Estimate column of the \code{get_summary()} coefficient table. The same
+		#'   vector for every class that shows a full table: a model-based class whose fit has
+		#'   named coefficients and whose treatment coefficient is identifiable by name. Fits the
+		#'   model first when no fit is cached; never errors.
+		#' @return A named numeric vector, or \code{NULL} when the class has no full fit
+		#'   (model-free classes such as a log-rank class, and classes whose coefficient names do
+		#'   not identify the treatment).
+		get_coefficients = function(){
+			edi_unified_get_coefficients(self, private)
+		},
+		# Refs: v1.1.0-TODO-298 part 1 (unified_procedure_api.md TODO-8); DECISION-v1.1.0-TODO-294u
+		#' @description The covariance matrix of \code{get_coefficients()}:
+		#'   always the class's own model-based covariance of the
+		#'   fit (the \code{edi_wald(se = "class_default")} one; for \code{InferenceContinOLS},
+		#'   \code{vcov(lm())}). It takes no arguments and is never a sandwich. It is the covariance
+		#'   behind the \code{get_summary()} Std. Error column only on classes whose default Wald SE
+		#'   is their own. On the classes whose default \code{edi_wald()} is a sandwich (HC2, or CR2
+		#'   on a cluster or KK-pair design), the no-argument table's
+		#'   Std. Error column is the square-root diagonal of that sandwich instead, so it differs
+		#'   from \code{sqrt(diag(get_vcov()))}. \code{get_summary(procedure = edi_wald(se =
+		#'   "class_default"))} gives the table on this covariance, and \code{get_summary(procedure =
+		#'   edi_wald(se = "HC3"))} (or another HC / CR type) gives the SEs of that sandwich, built
+		#'   from the same fit; the sandwich matrix itself has no public accessor. Fits the model
+		#'   first when no fit is cached; never errors.
+		#' @return A symmetric numeric matrix with the coefficient names as row and column names,
+		#'   or \code{NULL} when the class has no full fit or keeps no covariance matrix.
+		get_vcov = function(){
+			edi_unified_get_vcov(self, private)
+		},
+		# Refs: unified_procedure_api.md §3b
 		#' @description The subsampling sensitivity diagnostic (the renamed
-		#'   \code{compute_subsampling_sensitivity()}, unified_procedure_api.md §3b),
+		#'   \code{compute_subsampling_sensitivity()}),
 		#'   with B, scaling and seed taken from an \code{edi_subsampling()} spec.
 		#' @param procedure An \code{edi_subsampling()} spec or \code{"auto"}.
 		#' @param control An \code{edi_control()} object.
@@ -2033,30 +2081,131 @@ edi_asymp_pval_from_shared_s_and_df = function(private, delta){
 	private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 }
 
-# Builds the coefficient summary printed by get_summary(). Never errors: every
-# unavailable piece (SE, df, names, vcov) degrades to NA or to a one-row
-# treatment summary.
-edi_build_summary_table = function(self, private, est_ret = NULL){
+# The full coefficient vector and covariance of the object's last fit, as get_summary(), get_coefficients()
+# and get_vcov() read them (v1.1.0-TODO-298 part 1). Returns list(coef, vcov, tn) -- `coef` a named numeric
+# vector, `vcov` the matching square matrix with dimnames or NULL when the class keeps none, `tn` the
+# treatment's coefficient name -- or NULL when the class has no full fit (model-free classes, classes that
+# cache no names, KK OLS-style internal column names where the treatment is not identifiable by name).
+# Never errors. A class that caches `full_coefficients` / `full_vcov` is read as cached; a class whose fit
+# is a plain list with named (or design-column-named) `b` and a square `vcov` is read from that list when
+# its treatment coefficient reproduces the cached treatment estimate.
+edi_full_fit_pieces = function(self, private, ensure = TRUE){
+	if (isTRUE(ensure)) edi_summary_ensure_fit(private)
 	cv = private$cached_values
-	st = cv$summary_table
-	if ((is.matrix(st) || is.data.frame(st)) && nrow(st) > 0L) return(st)
-	df = suppressWarnings(as.numeric(cv$df))
-	use_t = length(df) == 1L && is.finite(df) && df > 0
-	cn = if (use_t) c("Estimate", "Std. Error", "t value", "Pr(>|t|)") else c("Estimate", "Std. Error", "z value", "Pr(>|z|)")
-	pfun = function(stat) if (use_t) 2 * stats::pt(-abs(stat), df) else 2 * stats::pnorm(-abs(stat))
 	mod = private$cached_mod
 	plain = is.list(mod) && !is.object(mod)
 	cf = cv$full_coefficients
 	V = cv$full_vcov
-	if (plain && is.null(cf) && length(mod$b) > 0L && !is.null(names(mod$b))) cf = mod$b
+	tn = cv$treatment_coef_name_used %||% "treatment"
+	from_mod = FALSE
+	drop_slot = NULL
+	if (plain && is.null(cf) && length(mod$b) > 0L) {
+		b = suppressWarnings(as.numeric(mod$b))
+		nms = names(mod$b)
+		if (is.null(nms) && is.matrix(mod$X) && ncol(mod$X) == length(b)) nms = colnames(mod$X)
+		ctx_X = cv$likelihood_test_context$X
+		if (is.null(nms) && is.matrix(ctx_X) && ncol(ctx_X) == length(b)) nms = colnames(ctx_X)
+		if (is.null(nms) && is.matrix(private$cached_design_matrix) && ncol(private$cached_design_matrix) == length(b)) nms = colnames(private$cached_design_matrix)
+		# a Cox fit has no intercept: its coefficient vector carries a 0 in the intercept's slot ahead of the
+		# design columns (the likelihood-test context's X), which is not a coefficient
+		drop_first = is.null(nms) && is.matrix(ctx_X) && ncol(ctx_X) == length(b) - 1L && isTRUE(b[1L] == 0)
+		if (drop_first) {
+			nms = colnames(ctx_X)
+			b = b[-1L]
+		}
+		if (!is.null(nms) && !anyNA(nms) && all(nzchar(nms)) && !anyDuplicated(nms)) {
+			cf = stats::setNames(b, nms)
+			from_mod = TRUE
+			if (drop_first) drop_slot = 1L
+		}
+	}
 	if (plain && is.null(V) && is.matrix(mod$vcov)) V = mod$vcov
+	if (plain && is.null(V) && from_mod && is.matrix(mod$fisher_information) && nrow(mod$fisher_information) >= length(cf)) {
+		# the information of all parameters (e.g. Weibull's log scale last): the coefficient block of its inverse
+		Vf = tryCatch(solve(mod$fisher_information), error = function(e) NULL)
+		if (is.matrix(Vf)) V = Vf[seq_along(cf), seq_along(cf), drop = FALSE]
+	}
+	if (!is.null(drop_slot) && is.matrix(V) && nrow(V) == length(cf) + 1L) V = V[-drop_slot, -drop_slot, drop = FALSE]
 	# Only trust a full table when the treatment coefficient is identifiable by name;
 	# some classes (e.g. KK OLS) carry internally generated column names.
-	tn = cv$treatment_coef_name_used %||% "treatment"
-	if (!is.null(cf) && !is.null(names(cf)) && length(cf) > 0L && tn %in% names(cf)) {
-		cf = stats::setNames(suppressWarnings(as.numeric(cf)), names(cf))
+	if (is.null(cf) || is.null(names(cf)) || !length(cf) || !(tn %in% names(cf))) return(NULL)
+	cf = stats::setNames(suppressWarnings(as.numeric(cf)), names(cf))
+	if (from_mod) {
+		# a list-fit read by position must reproduce the class's own treatment estimate
+		bt = suppressWarnings(as.numeric(cv$beta_hat_T))
+		if (length(bt) != 1L || !isTRUE(all.equal(unname(cf[tn]), bt, tolerance = 1e-6))) return(NULL)
+	}
+	if (is.matrix(V) && nrow(V) == length(cf) && ncol(V) == length(cf)) {
+		V = matrix(suppressWarnings(as.numeric(V)), nrow(V), ncol(V))
+		dimnames(V) = list(names(cf), names(cf))
+	} else {
+		V = NULL
+	}
+	list(coef = cf, vcov = V, tn = tn)
+}
+
+# Fits the model behind get_summary() / get_coefficients() / get_vcov() when no full fit is cached yet.
+# Never errors. Returns the estimate it computed, or NULL.
+edi_summary_ensure_fit = function(private){
+	cv0 = private$cached_values
+	if (is.null(cv0$beta_hat_T) || (is.null(cv0$summary_table) && is.null(cv0$s_beta_hat_T))) {
+		return(tryCatch(
+			private$compute_raw_estimate(estimate_only = FALSE),
+			error = function(e) tryCatch(private$compute_raw_estimate(), error = function(e2) NULL)
+		))
+	}
+	NULL
+}
+
+# Two Wald confidence-interval columns (level 1 - alpha) appended to a coefficient table whose first two
+# columns are the estimate and its SE: t quantiles when `df` is finite and positive, else normal
+# (v1.1.0-TODO-298 part 1).
+edi_summary_add_ci_columns = function(tab, df, alpha = 0.05){
+	if (!(is.matrix(tab) || is.data.frame(tab)) || ncol(tab) < 2L) return(tab)
+	df = suppressWarnings(as.numeric(df))
+	q = if (length(df) == 1L && is.finite(df) && df > 0) stats::qt(1 - alpha / 2, df) else stats::qnorm(1 - alpha / 2)
+	est = suppressWarnings(as.numeric(tab[, 1L]))
+	se = suppressWarnings(as.numeric(tab[, 2L]))
+	se[!is.finite(se)] = NA_real_
+	out = cbind(as.matrix(tab), est - q * se, est + q * se)
+	colnames(out)[ncol(out) - 1:0] = sprintf(c("%g%% lower", "%g%% upper"), 100 * (1 - alpha))
+	out
+}
+
+# The treatment row's two CI columns of the no-argument table are the class's own Wald interval
+# (compute_ci(procedure = edi_wald()), the 1.0.x compute_asymp_confidence_interval()) whenever it is available,
+# so the table never disagrees with the interval even where that is not estimate +/- q * SE (the design-
+# conservative union of the count likelihood classes); otherwise the table's own Wald columns stay
+# (v1.1.0-TODO-298 part 1, the v1.0.7-TODO-86 rule). Never errors.
+edi_summary_treatment_ci_from_verb = function(self, private, tab){
+	if (!is.matrix(tab) || ncol(tab) < 6L) return(tab)
+	tn = private$cached_values$treatment_coef_name_used %||% "treatment"
+	i = match(tn, rownames(tab))
+	if (is.na(i)) return(tab)
+	ci = tryCatch(suppressWarnings(as.numeric(self$compute_ci(alpha = 0.05, procedure = edi_wald(se = "class_default")))), error = function(e) NULL)
+	if (length(ci) == 2L && all(is.finite(ci))) tab[i, ncol(tab) - 1:0] = ci
+	tab
+}
+
+# Builds the coefficient summary printed by get_summary(). Never errors: every
+# unavailable piece (SE, df, names, vcov) degrades to NA or to a one-row
+# treatment summary. Carries two Wald CI columns at the 95% level (v1.1.0-TODO-298 part 1).
+edi_build_summary_table = function(self, private, est_ret = NULL){
+	cv = private$cached_values
+	df0 = suppressWarnings(as.numeric(cv$df))
+	st = cv$summary_table
+	if ((is.matrix(st) || is.data.frame(st)) && nrow(st) > 0L) return(edi_summary_add_ci_columns(st, df0))
+	df = df0
+	use_t = length(df) == 1L && is.finite(df) && df > 0
+	cn = if (use_t) c("Estimate", "Std. Error", "t value", "Pr(>|t|)") else c("Estimate", "Std. Error", "z value", "Pr(>|z|)")
+	pfun = function(stat) if (use_t) 2 * stats::pt(-abs(stat), df) else 2 * stats::pnorm(-abs(stat))
+	pieces = edi_full_fit_pieces(self, private, ensure = FALSE)
+	if (!is.null(pieces)) {
+		cf = pieces$coef
+		tn = pieces$tn
+		V = pieces$vcov
 		se = rep(NA_real_, length(cf))
-		if (is.matrix(V) && nrow(V) == length(cf)) {
+		if (is.matrix(V)) {
 			dv = diag(V)
 			se = ifelse(is.finite(dv) & dv > 0, sqrt(dv), NA_real_)
 		}
@@ -2070,7 +2219,7 @@ edi_build_summary_table = function(self, private, est_ret = NULL){
 		stat = cf / se
 		tab = cbind(cf, se, stat, pfun(stat))
 		dimnames(tab) = list(names(cf), cn)
-		return(tab)
+		return(edi_summary_add_ci_columns(tab, df))
 	}
 	est = cv$beta_hat_T
 	if (is.null(est)) est = est_ret
@@ -2084,7 +2233,7 @@ edi_build_summary_table = function(self, private, est_ret = NULL){
 	if (length(se) != 1L || !is.finite(se) || se <= 0) se = NA_real_
 	stat = est / se
 	tab = matrix(c(est, se, stat, pfun(stat)), nrow = 1L, dimnames = list("treatment", cn))
-	tab
+	edi_summary_add_ci_columns(tab, df)
 }
 
 # v1.1.0-TODO-272 (class-architecture audit): the cached-shared-fit accessor
@@ -2432,7 +2581,8 @@ edi_estimate_type_gate = function(self, private, family, procedure) {
 			stop(edi_estimate_type_condition(self, c("edi_estimate_type_nested_resampling", parent),
 				sprintf(paste0("%s: %s is refused under estimate_type = \"%s\": that estimate is itself a ",
 					"resampling estimate, so every replicate would run a whole resampling procedure (about B x n ",
-					"or B x B fits; DECISION-v1.1.0-TODO-5e). Use estimate_type = \"raw\"."),
+					# DECISION-v1.1.0-TODO-5e
+					"or B x B fits). Use estimate_type = \"raw\"."),
 					cls, shown, type), type, procedure = procedure))
 		}
 		if (identical(family, "randomization") && !isTRUE(private$randomization_statistic_is_estimate())) {

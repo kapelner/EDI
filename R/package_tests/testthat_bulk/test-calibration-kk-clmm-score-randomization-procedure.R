@@ -15,8 +15,10 @@ library(testthat)
 # v1.1.0-TODO-269: the published calibration study runs the KK CLMM classes' opt-in score-statistic randomization
 # test, compute_rand_two_sided_pval(type = "score") (DECISION-v1.1.0-TODO-267 (a)), as an extra tier-1 p-value-only
 # procedure `rand_score` (CAL_EXTRA_PVAL_PROCEDURES, calibration_fast_tier_common.R): only for the four KK CLMM
-# classes, riding on their `rand` task (same formula, same r, same draws), skipped on an EDI without the statistic,
-# and gated through the registry as a variant of `rand` (EDI_INFERENCE_PROCEDURE_VARIANTS).
+# classes, riding on their `rand` task (same formula, same r), skipped on an EDI without the statistic, and gated
+# through the registry as a variant of `rand` (EDI_INFERENCE_PROCEDURE_VARIANTS). DECISION-v1.1.0-TODO-299ao (a),
+# owner 2026-12-12: it does not share `rand`'s draws (each task's Inference object draws its own seed under
+# seed = "auto", DECISION-v1.1.0-TODO-299ag), so the replicate test checks each procedure on its own.
 
 rs_cal_dir = function() {
 	dir = normalizePath(testthat::test_path(), mustWork = FALSE)
@@ -52,7 +54,7 @@ test_that("rand_score is declared for exactly the four KK CLMM classes, on rand,
 	expect_identical(spec$family, "randomization")
 	expect_identical(spec$args$statistic, "score")
 	expect_setequal(e$classes, CLMM_CLASSES)
-	# No r and no permutations are set: the default r (the same as `rand`'s) and the design's cached draws.
+	# No r and no permutations are set: the default r (the same as `rand`'s); the draws are the object's own.
 	expect_identical(spec$args$r, "auto")
 	expect_null(spec$args$permutations)
 })
@@ -136,7 +138,7 @@ test_that("tier 1 lists rand_score as a p-value-only procedure next to rand", {
 	expect_setequal(e$CAL_STUDY_TIER1_PVAL_ONLY, c("rand", "rand_score"))
 })
 
-# With the installed EDI: the roster counts rand_score as a size test only, and a real replicate runs it on the same draws.
+# With the installed EDI: the roster counts rand_score as a size test only, and a real replicate runs it on its own draws.
 edi_ok = requireNamespace("EDI", quietly = TRUE)
 score_ok = edi_ok && ft$cal_class_has_private_method("InferenceOrdinalKKCLMM", "compute_clmm_score_rand_pval")
 
@@ -164,7 +166,9 @@ test_that("roster and runner: rand_score is a size test without a CI, for the KK
 		`[[`, "", "method") == "rand_score"))
 })
 
-test_that("a real replicate runs rand_score with rand's draws and writes a p-value without a CI (installed EDI with the statistic)", {
+test_that("a real replicate runs rand and rand_score, each on its own draws, and writes p-values without a CI (installed EDI with the statistic)", {
+	# DECISION-v1.1.0-TODO-299ao (a): the two randomization tasks of a replicate use independent draws; each row is
+	# checked on its own (valid, reproducible, unaffected by the other task) instead of for identical draws.
 	skip_if_not(score_ok, "installed EDI has no compute_rand_two_sided_pval(type = \"score\") for the KK CLMM classes")
 	st = new.env(parent = globalenv())
 	st$script_dir = cal_dir
@@ -175,18 +179,27 @@ test_that("a real replicate runs rand_score with rand's draws and writes a p-val
 	old_formulas = g$CAL_FORMULAS
 	g$CAL_FORMULAS = list(~ 1)   # one formula keeps the default randomization p-value to one refit pass
 	on.exit(g$CAL_FORMULAS <- old_formulas, add = TRUE)
-	des = st$cal_study_throwaway_design("ordinal", "DesignSeqOneByOneKK14", 50L)
-	tab = g$cal_run_tasks(des, "InferenceOrdinalKKCLMM", methods = c("rand", "rand_score"), pval_only = c("rand", "rand_score"))
+	# cal_study_throwaway_design() calls set.seed(1), so each call below starts the same replicate from the same RNG state.
+	run = function(methods) {
+		des = st$cal_study_throwaway_design("ordinal", "DesignSeqOneByOneKK14", 50L)
+		list(des = des, tab = g$cal_run_tasks(des, "InferenceOrdinalKKCLMM", methods = methods, pval_only = c("rand", "rand_score")))
+	}
+	both = run(c("rand", "rand_score"))
+	tab = both$tab
 	expect_identical(tab$method, c("rand", "rand_score"))
-	rs = tab[tab$method == "rand_score", ]
-	expect_identical(rs$status, "ok")
-	expect_true(is.finite(rs$pval) && rs$pval > 0 && rs$pval <= 1)
-	expect_true(is.na(rs$ci_a) && is.na(rs$ci_b))
-	expect_identical(rs$estimate, tab$estimate[tab$method == "rand"])
-	# Both used one set of draws: the design's permutation cache holds a single entry, and a fresh object's
-	# type = "score" p-value on that design (which reads the cache) is the row's.
-	cache = des$.__enclos_env__$private$permutations_cache
-	expect_identical(length(cache), 1L)
-	inf = EDI::InferenceOrdinalKKCLMM$new(des, model_formula = ~ 1)   # the row's formula (CAL_FORMULAS above)
-	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_randomization(statistic = "score"), control = edi_control(show_progress = FALSE))), rs$pval)
+	for (m in c("rand", "rand_score")) {
+		r = tab[tab$method == m, ]
+		expect_identical(r$status, "ok", info = m)
+		expect_true(is.finite(r$pval) && r$pval > 0 && r$pval <= 1, info = m)
+		expect_true(is.na(r$ci_a) && is.na(r$ci_b), info = m)
+	}
+	expect_identical(tab$estimate[tab$method == "rand_score"], tab$estimate[tab$method == "rand"])
+	# Each procedure drew its own permutations: the design's cache holds one entry per procedure.
+	expect_identical(length(both$des$.__enclos_env__$private$permutations_cache), 2L)
+	# Each row is reproducible: the same replicate run again gives the same p-values.
+	expect_identical(run(c("rand", "rand_score"))$tab$pval, tab$pval)
+	# rand on its own gives its row's p-value: running rand_score next to it does not change rand's draws.
+	alone = run("rand")$tab
+	expect_identical(alone$method, "rand")
+	expect_identical(alone$pval, tab$pval[tab$method == "rand"])
 })

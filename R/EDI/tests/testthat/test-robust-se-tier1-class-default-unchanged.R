@@ -1,8 +1,9 @@
 # v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md) TODO-2 / TODO-3, test 2 for tier 1 (golden first):
 # the tier-1 classes' own Wald numbers are unchanged by the edi_wald(se = , df = ) sandwich values. The golden
 # fixtures/robust_se_tier1_class_default_golden.R was captured BEFORE the change
-# (R/package_tests/robust_se_df_goldens/capture_tier1_class_default_golden.R, 2026-12-06): the default
-# edi_wald() and edi_wald(se = "class_default", df = "class_default") still give it, the OLS / Lin CR2 SE and
+# (R/package_tests/robust_se_df_goldens/capture_tier1_class_default_golden.R, 2026-12-06): edi_wald(se = "class_default",
+# df = "class_default") still gives it (since hc_sandwich_standard_errors_all_classes.md TODO-10 the default edi_wald() is the
+# ruled robust type instead, test-robust-se-default-is-ruled-robust-type.R), the OLS / Lin CR2 SE and
 # Bell-McCaffrey df on cluster designs are unchanged, and naming the class's current SE explicitly
 # (robust_se_current) reproduces it. One deliberate change: compute_se() of InferenceAllSimpleMeanDiffPooledVar
 # is now the pooled SE its CI and p-value use (it returned the unpooled SE before).
@@ -19,7 +20,7 @@ rse_lin_default_designs = list(
 	pair = function(rt) if (identical(rt, "continuous")) rse_lin_pair_design() else NULL,
 	kk14 = function(rt) unified_api_fixture_design(rt, "kk14"))
 
-test_that("edi_wald() and edi_wald(se = \"class_default\", df = \"class_default\") reproduce the pre-change golden", {
+test_that("edi_wald(se = \"class_default\", df = \"class_default\") reproduces the pre-change golden", {
 	skip_on_cran()
 	g = rse_lin_class_default_golden()
 	expect_length(g, 19L)
@@ -28,7 +29,7 @@ test_that("edi_wald() and edi_wald(se = \"class_default\", df = \"class_default\
 		gc = g[[key]]
 		expect_identical(gc$status, "ok", info = key)
 		des = rse_lin_default_designs[[dk]](RSE_LIN_CLASSES[[cl]])
-		for (sp in list(edi_wald(), edi_wald(se = "class_default", df = "class_default"))) {
+		for (sp in list(edi_wald(se = "class_default", df = "class_default"))) {
 			inf = rse_lin_new(cl, des)
 			info = paste(key, format(sp))
 			expect_equal(as.numeric(inf$compute_ci(procedure = sp, alpha = 0.05)), gc$ci, tolerance = 1e-12, info = info)
@@ -95,7 +96,7 @@ test_that("naming the class's current SE explicitly reproduces the class default
 		expect_equal(as.numeric(inf$compute_ci(procedure = sp)), gc$ci, tolerance = 1e-10, info = info)
 		expect_equal(as.numeric(inf$compute_pval(procedure = sp)), gc$pval0, tolerance = 1e-10, info = info)
 		expect_equal(as.numeric(inf$compute_pval(procedure = sp, delta = 0.3)), gc$pval3, tolerance = 1e-10, info = info)
-		expect_equal(as.numeric(inf$compute_se(procedure = sp)), as.numeric(inf$compute_se()), tolerance = 1e-10, info = info)
+		expect_equal(as.numeric(inf$compute_se(procedure = sp)), as.numeric(inf$compute_se(procedure = edi_wald(se = "class_default"))), tolerance = 1e-10, info = info)
 	}
 	# InferenceAllSimpleAverageDiff's SE is HC2 (the Neyman variance); its df is Welch's, which is not the
 	# Bell-McCaffrey df (that one uses a homoskedastic working model), so only the SE is the same.

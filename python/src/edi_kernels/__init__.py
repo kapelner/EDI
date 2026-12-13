@@ -16,6 +16,9 @@ calls the kernel unchanged. ``set_checks(False)`` skips the optional checks for
 speed; the 0/1 and matching-length checks always run (v1.0.6-TODO-59).
 """
 
+import functools as _functools
+import warnings as _warnings
+
 from . import _core
 from ._checks import get_checks, set_checks, wrap_kernel as _wrap
 
@@ -92,10 +95,31 @@ fast_qnorm = _wrap(_core.fast_qnorm)
 fast_log_pnorm = _wrap(_core.fast_log_pnorm)
 fast_log_dnorm = _wrap(_core.fast_log_dnorm)
 fast_erfc = _wrap(_core.fast_erfc)
-pnorm_fast = _wrap(_core.pnorm_fast)
-dnorm_fast = _wrap(_core.dnorm_fast)
+fast_pnorm = _wrap(_core.fast_pnorm)
+fast_dnorm = _wrap(_core.fast_dnorm)
 fast_atan = _wrap(_core.fast_atan)
 fast_log1pexp = _wrap(_core.fast_log1pexp)
+
+
+def _deprecated_alias(old_name, new_fn):
+    """A function named ``old_name`` that warns (DeprecationWarning) and then calls ``new_fn``."""
+    new_name = new_fn.__name__
+
+    @_functools.wraps(new_fn)
+    def alias(*args, **kwargs):
+        _warnings.warn(f"edi_kernels.{old_name}() is deprecated and will be removed in a future release; "
+                       f"use edi_kernels.{new_name}() instead.", DeprecationWarning, stacklevel=2)
+        return new_fn(*args, **kwargs)
+
+    alias.__name__ = alias.__qualname__ = old_name
+    alias.__doc__ = f"Deprecated alias of :func:`{new_name}` (renamed in edi_kernels 1.0.6).\n\n" + (new_fn.__doc__ or "")
+    return alias
+
+
+# Renamed in 1.0.6 to match every other fast_* utility. The old names still work but warn; they are
+# not in __all__, so `from edi_kernels import *` no longer brings them in.
+pnorm_fast = _deprecated_alias("pnorm_fast", fast_pnorm)
+dnorm_fast = _deprecated_alias("dnorm_fast", fast_dnorm)
 
 __all__ = [
     "fast_pchisq_upper",
@@ -157,8 +181,8 @@ __all__ = [
     "fast_log_pnorm",
     "fast_log_dnorm",
     "fast_erfc",
-    "pnorm_fast",
-    "dnorm_fast",
+    "fast_pnorm",
+    "fast_dnorm",
     "fast_atan",
     "fast_log1pexp",
     "set_checks",

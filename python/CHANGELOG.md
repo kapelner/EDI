@@ -10,6 +10,11 @@ Python-packaging-only changes that don't touch `R/EDI/src/*.cpp`.
 
 ### Changed
 
+- Renamed `pnorm_fast` / `dnorm_fast` to `fast_pnorm` / `fast_dnorm`, matching every other
+  `fast_*` math utility. The old names still work but raise a `DeprecationWarning` and will be
+  removed in a future release; they are no longer in `__all__`, so `from edi_kernels import *`
+  does not bring them in. The C++ helpers in `R/EDI/src/fast_erfc.h` are unchanged.
+
 - KK21 covariate weights (`kk21_continuous_weights_cpp`,
   `kk21_stepwise_continuous_weights_cpp`, shared with R): a covariate that
   predicts the responses so far exactly, with at least 5 residual degrees of
@@ -17,6 +22,12 @@ Python-packaging-only changes that don't touch `R/EDI/src/*.cpp`.
   split it uniformly when nothing else carries weight; otherwise they take 90%
   and the rest share 10% by their usual weights. Weights without a perfect
   predictor are unchanged (v1.0.7-TODO-50).
+
+- `fast_probit_regression`: with `estimate_only=False` the result now holds
+  `observed_information` (minus the Hessian of the, optionally weighted,
+  log-likelihood at `b`), and `vcov` / `ssq_b_2` invert it instead of the
+  expected information `XtWX` (unchanged), so they match R's
+  `fast_probit_regression_with_var_cpp` again (DECISION-v1.1.0-TODO-311e).
 
 ### Fixed
 
@@ -30,6 +41,14 @@ Python-packaging-only changes that don't touch `R/EDI/src/*.cpp`.
 - Clarified that `smart_cold_start` defaults to `False` for
   `fast_logistic_regression` and `True` for `fast_probit_regression`.
   Each default matches the corresponding R kernel.
+- `ols_hc2_post_fit`: the docstring now places it in the R package's
+  `edi_wald()` vocabulary. It is the `"HC2"` type, the only robust-SE type
+  Python exposes; Python has no `edi_wald()`, no `se` / `df` / `nuisance`
+  argument, no other HC or CR type and no degrees-of-freedom rule. R's default
+  pairs HC2 with the Bell-McCaffrey t reference on least-squares fits, which
+  Python does not compute. A leverage-1 unit gets a finite, very large variance
+  here, where R's `edi_wald(se = "HC2")` returns NA
+  (`hc_sandwich_standard_errors_all_classes.md` TODO-9).
 
 ## [1.0.5] - 2026-12-10
 

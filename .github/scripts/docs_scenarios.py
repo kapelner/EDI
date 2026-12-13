@@ -64,6 +64,8 @@ RUNBOOK = "R/package_metadata/new_feature_plans/v1_0_6/docs_only_scenario_runboo
 RELEASE_GLOB = "R/package_metadata/future_release_plans/release_v*.md"
 DISMISSED = "R/package_metadata/audits/DISMISSED_DECISIONS.md"
 PY_CMAKE = "python/CMakeLists.txt"
+# The kernel list lives in this file, which PY_CMAKE includes (v1.0.7-TODO-12).
+PY_CMAKE_SOURCES = "python/cmake/edi_core_sources.cmake"
 PY_README = "python/README_PYPI.md"
 ARTICLES = "R/EDI/vignettes/articles"
 NOTES_DIR = "docs-scenarios"
@@ -139,8 +141,8 @@ def commit_exists(repo, sha):
 
 
 def python_kernel_sources(repo):
-    p = Path(repo) / PY_CMAKE
-    text = p.read_text() if p.exists() else ""
+    text = "\n".join((Path(repo) / f).read_text() for f in (PY_CMAKE, PY_CMAKE_SOURCES)
+                     if (Path(repo) / f).exists())
     return sorted(set(re.findall(r"\$\{EDI_SRC_DIR\}/([A-Za-z0-9_]+\.(?:cpp|h|hpp))", text)))
 
 

@@ -1,3 +1,4 @@
+# Refs: DECISION-v1.1.0-TODO-300f
 #' Zero-Inflated Poisson Regression Inference for Count Responses
 #'
 #' Fits a zero-inflated Poisson regression for count responses: a binary
@@ -188,7 +189,7 @@
 #' assignment, so it serves every redraw and each redraw is a dot product; the
 #' test is exact under the sharp null of no effect. Opt-in (the default
 #' statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
-#' \mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' \mathrm{round}(Y_i(0) e^{\delta})}, the one the default randomization CI inverts:
 #' the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
 #' This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
 #' multiplicative shift, so with many zeros it is a poor model of a rate change. The conditional (count-part)
@@ -329,6 +330,7 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 		}
 	)
 )
+# Refs: DECISION-v1.1.0-TODO-300f
 #' Zero-Inflated Negative Binomial Regression Inference for Count Responses
 #'
 #' Fits a zero-inflated negative binomial regression for count responses: a
@@ -481,7 +483,7 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 #' assignment, so it serves every redraw and each redraw is a dot product; the
 #' test is exact under the sharp null of no effect. Opt-in (the default
 #' statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
-#' \mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' \mathrm{round}(Y_i(0) e^{\delta})}, the one the default randomization CI inverts:
 #' the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
 #' This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
 #' multiplicative shift, so with many zeros it is a poor model of a rate change. The conditional (count-part)

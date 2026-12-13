@@ -740,7 +740,7 @@ InferenceMixinKKGEEShared = list(
 		},
 		# @description Computes a two-sided Wald p-value testing \eqn{H_0:
 		#   \beta_T = \code{delta}}, from the same GEE sandwich standard error
-		#   used by \code{$compute_asymp_confidence_interval()} (or jackknife-based
+		#   used by \code{$compute_ci()} (or jackknife-based
 		#   calibration, if in effect for this class — see that method's
 		#   documentation). Any finite \code{delta} is tested (the Wald statistic is \eqn{(\hat\beta_T - \code{delta}) / \widehat{\mathrm{SE}}}). For the binomial/logit
 		#   classes the p-value is \code{NA} under (quasi-)complete separation, with an

@@ -398,7 +398,7 @@ KKWilcoxIVWCSource = list(
 		#   \eqn{H_0: \beta_T = \code{delta}}, from the same asymptotically-normal
 		#   compound estimate/variance (\eqn{z = (\hat\beta_T -
 		#   \code{delta})/\widehat{\mathrm{SE}}(\hat\beta_T)}) that
-		#   \code{$compute_asymp_confidence_interval()} inverts to form its
+		#   \code{$compute_ci()} inverts to form its
 		#   interval — see that method's documentation, and
 		#   \code{$compute_estimate()}, for the compound Hodges-Lehmann estimator's
 		#   full formula. Any finite \code{delta} is tested (the same Wald statistic the
@@ -436,7 +436,7 @@ KKWilcoxIVWCSource = list(
 		},
 		# @description Reports the jackknife bias-correction estimate as
 		#   non-estimable for this Wilcoxon compound estimator, for the same
-		#   reason as \code{$compute_jackknife_estimate()} (the Hodges-Lehmann
+		#   reason as \code{$compute_estimate(procedure = edi_jackknife())} (the Hodges-Lehmann
 		#   functional is not smooth enough for the delete-1 jackknife); see
 		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
 		#   jackknife contract.
@@ -446,7 +446,7 @@ KKWilcoxIVWCSource = list(
 		},
 		# @description Reports the jackknife standard error as non-estimable for
 		#   this Wilcoxon compound estimator, for the same reason as
-		#   \code{$compute_jackknife_estimate()}; see
+		#   \code{$compute_estimate(procedure = edi_jackknife())}; see
 		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
 		#   jackknife contract.
 		# @param unit Deletion unit. Default \code{"auto"}.
@@ -455,7 +455,7 @@ KKWilcoxIVWCSource = list(
 			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		# @description Reports the jackknife-Wald p-value as non-estimable here,
-		#   for the same reason as \code{$compute_jackknife_estimate()}; see
+		#   for the same reason as \code{$compute_estimate(procedure = edi_jackknife())}; see
 		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
 		# @param delta Null treatment-effect value. Default 0.
 		# @param unit Deletion unit. Default \code{"auto"}.
@@ -465,7 +465,7 @@ KKWilcoxIVWCSource = list(
 		},
 		# @description Reports the jackknife-Wald confidence interval as
 		#   non-estimable here, for the same reason as
-		#   \code{$compute_jackknife_estimate()}; see
+		#   \code{$compute_estimate(procedure = edi_jackknife())}; see
 		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
 		# @param alpha Significance level. Default 0.05.
 		# @param unit Deletion unit. Default \code{"auto"}.

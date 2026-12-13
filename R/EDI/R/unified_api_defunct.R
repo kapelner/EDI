@@ -5,10 +5,11 @@
 # and their replacements, EDI_DEFUNCT_PROCEDURE_METHODS (unified_api_defunct_table.R), is generated
 # from the migration map, which also generates the NEWS migration table.
 
+# Refs: v1.1.0-TODO-299 Phase 4 review
 #' The call that replaces a removed method on `inf` (or on any object when `inf` is NULL): the map's replacement,
 #' except on a class whose 1.0.x compute_asymp_*() was the class's own asymptotic test (class support
 #' `asymp_native_test = TRUE`: Miettinen-Nurminen, Newcombe, Gehan-Wilcoxon, KM difference, the proportion
-#' g-computation mean difference, ...), where it is edi_asymp(test = "native") (v1.1.0-TODO-299 Phase 4 review).
+#' g-computation mean difference, ...), where it is edi_asymp(test = "native").
 #' @keywords internal
 #' @noRd
 edi_defunct_procedure_replacement = function(method, inf = NULL) {
@@ -41,6 +42,7 @@ edi_stop_defunct_procedure_method = function(method, class_name = NULL, replacem
 	stop(edi_defunct_procedure_method_condition(method, replacement = replacement, class_name = class_name))
 }
 
+# Refs: v1.1.0-TODO-299 Phase 4 review
 #' Install the defunct stubs on a new inference object (root `Inference$initialize()`). A name a class still
 #' binds publicly is left alone, and so is an object whose public environment is locked (a user's subclass built
 #' with R6's default `lock_objects = TRUE`).
@@ -51,8 +53,8 @@ edi_stop_defunct_procedure_method = function(method, class_name = NULL, replacem
 #' (EDI_PROCEDURE_KEYS / edi_test_removed_method()'s name rule), which is what such an assignment replaced in
 #' 1.0.x (the tests that stub an implementation keep working), but only where the replacement verb dispatches to
 #' that private method. Otherwise the assignment would silently have no effect on the verbs, so it is refused
-#' with an `edi_defunct_procedure_method` error saying how to override the procedure now (v1.1.0-TODO-299 Phase 4
-#' review): a removed setter or getter; a private method this object does not have; compute_asymp_*() on a class
+#' with an `edi_defunct_procedure_method` error saying how to override the procedure now
+#' in these cases: a removed setter or getter; a private method this object does not have; compute_asymp_*() on a class
 #' whose replacement is edi_wald() (whose verbs dispatch to the Wald implementation). duplicate() reinstalls the
 #' bindings on its clone; a bare clone() keeps plain copies of the stubs.
 #' @keywords internal

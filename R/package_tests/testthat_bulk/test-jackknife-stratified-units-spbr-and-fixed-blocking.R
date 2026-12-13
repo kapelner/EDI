@@ -172,7 +172,10 @@ test_that("unit = \"permuted_block\" needs SPBR; \"observation_within_block\" ne
 	des$add_all_subjects_to_experiment(data.frame(x = rnorm(20L))); des$assign_w_to_all_subjects()
 	des$add_all_subject_responses(rnorm(20L))
 	inf <- InferenceAllSimpleAverageDiff$new(des)
-	expect_error(inf$compute_se(procedure = edi_jackknife(unit = "observation_within_block")), "requires a blocking design")
+	# v1.1.0-TODO-299 Phase 4 review fix (1): the validator's predicate refusal, reason jackknife_unit_requires_blocking_design.
+	err <- expect_error(inf$compute_se(procedure = edi_jackknife(unit = "observation_within_block")), "needs a blocking design",
+		class = "edi_unsupported_procedure")
+	expect_identical(err$reason, "jackknife_unit_requires_blocking_design")
 })
 
 test_that("unstratified units keep the ordinary jackknife formula bit for bit", {

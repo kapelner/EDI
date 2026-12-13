@@ -137,6 +137,24 @@ inf$compute_ci(alpha = 0.05)
 inf$compute_pval()
 ```
 
+`get_summary()` puts the four verbs in one table. The `treatment` row comes from
+the verbs; on a class that fits a model the table also has an `(Intercept)` row
+and one row per covariate (the beta_j rows), each with an estimate, a standard
+error and a 95% Wald interval. `get_coefficients()` and `get_vcov()` return the
+fitted coefficient vector and its covariance matrix directly, and `NULL` on a
+class with no model.
+
+```{r summary-table}
+inf$get_summary()
+```
+
+With a `procedure`, only the treatment row uses it, and the covariate rows
+follow where they can: a sandwich covariance under `edi_wald(se = "HC3")`,
+percentile intervals from the treatment row's own resamples under
+`edi_bootstrap()`, and the default Wald procedure otherwise. A covariate row
+never carries a randomization, exact or likelihood-test result; the table's
+`procedure` column and `notes` attribute say which procedure each row used.
+
 Pass a procedure spec to choose another procedure. The randomization test,
 `edi_randomization()`, makes no distributional assumption. It redraws treatment
 `r` times from the same design and compares the observed statistic with that

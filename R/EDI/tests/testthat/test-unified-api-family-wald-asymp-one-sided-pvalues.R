@@ -143,7 +143,9 @@ test_that("a jackknife-Wald computed on the class's own scale refuses one-sided 
 test_that("a class whose p-values combine the model and a design Wald test refuses one-sided p-values", {
 	skip_on_cran()
 	pois = unified_api_fixture_object("InferenceCountPoisson")
-	for (sp in list(edi_wald(), edi_asymp(test = "lik_ratio"))) {
+	# the class's own Wald (the default edi_wald() is the HC2 sandwich since hc_sandwich_standard_errors_all_classes.md
+	# TODO-10, a plain Wald test, which has one-sided p-values)
+	for (sp in list(edi_wald(se = "class_default"), edi_asymp(test = "lik_ratio"))) {
 		err = tryCatch(pois$compute_pval(procedure = sp, alternative = "greater"), error = function(e) e)
 		expect_s3_class(err, "edi_unsupported_procedure")
 		expect_match(conditionMessage(err), "one_sided_not_supported")

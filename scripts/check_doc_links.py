@@ -287,8 +287,10 @@ def check_external(url: str) -> str | None:
     if _is_transient_result(result):
         time.sleep(EXTERNAL_TRANSIENT_RETRY_DELAY_SECS)
         result = _check_external_once(url)
-    if result is not None and _is_transient_result(result):
-        # A timeout, transport failure or HTTP 5xx cannot tell us whether the
+    if result is not None and (result.startswith(NETWORK_ERROR_PREFIX) or
+                               (result.startswith("HTTP ") and _is_transient_result(result))):
+        # Only a network failure or an HTTP 5xx warns here: any other error (e.g. an invalid URL)
+        # still blocks, as before 2026-11-30. A timeout, transport failure or HTTP 5xx cannot tell us whether the
         # target exists. Keep it visible without making external uptime a push
         # gate (2026-12-01: doi.org answered HTTP 502 twice for a DOI that
         # resolved to Springer with 200 a minute later).

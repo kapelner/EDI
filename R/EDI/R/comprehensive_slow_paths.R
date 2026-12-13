@@ -1,3 +1,4 @@
+# Refs: v1.1.0-TODO-299
 #' Comprehensive-test slow-path registry
 #'
 #' Performance-based exclusions used by EDI's comprehensive test harness.
@@ -29,7 +30,7 @@
 #' @format A named list. `exact_operations` contains keys of the form
 #'   `response_type||InferenceClass||operation` (`operation` is the harness's
 #'   procedure label, `<verb>[:<family>[:<arg>=<value>,...]]`, e.g.
-#'   `compute_ci:bootstrap:type=studentized`; v1.1.0-TODO-299), optionally suffixed with
+#'   `compute_ci:bootstrap:type=studentized`), optionally suffixed with
 #'   `||model_formula` (e.g. `||~1`) to restrict the entry to that one
 #'   formula -- an operation with no formula suffix is skipped for every
 #'   formula, matching the pre-2026-09-08 behavior. `model_formula` is

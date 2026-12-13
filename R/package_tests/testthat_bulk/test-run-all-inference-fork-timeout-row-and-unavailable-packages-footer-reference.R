@@ -83,11 +83,14 @@ test_that("run_all_inference() returns every row when a fork worker times out", 
 		d$add_one_subject_response(i, y0[i] + 0.6 * w)
 	}
 	suite = InferenceSuite$new(d)
+	# The randomization task must outlast max_secs_per_class on any machine: an explicit, large r
+	# keeps it far above 3 s. Speed-ups since 2026-11 had brought the default-r task under 3 s,
+	# so the forced timeout no longer happened (test-only change, owner 2026-12-12).
 	invisible(capture.output(res <- suppressWarnings(suite$run_all_inference(screen = TRUE, plots = FALSE,
-		classes = "InferenceContinRobustRegr", num_cores = 2L, max_secs_per_class = 3))))
+		classes = "InferenceContinRobustRegr", num_cores = 2L, max_secs_per_class = 3, r = 50001L))))
 	tab = suite$get_results(wide = TRUE)
 	expect_setequal(tab$request, c("wald", "rand", "jackknife"))
-	# the randomization test takes about a minute here, so its task is the forced timeout
+	# with r = 50001 the randomization test takes far longer than 3 s, so its task is the forced timeout
 	expect_identical(tab$status[tab$request == "rand"], "timeout")
 	expect_true(is.na(tab$tau[tab$request == "rand"]))
 	expect_identical(tab$status[tab$request == "wald"], "ok")

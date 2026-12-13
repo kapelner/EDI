@@ -27,10 +27,12 @@ fx_lin_116 = function(seed = 1L, n = 40L){
 	list(inf = inf, p = inf$.__enclos_env__$private)
 }
 
+# the class's own Wald (its cached estimate / SE): since hc_sandwich_standard_errors_all_classes.md TODO-10 the default
+# edi_wald() is the HC2 sandwich, which does not read those caches
 wald_bf_116 = function(f){
 	list(
-		ci = unname(edi_result_strip(f$inf$compute_ci(procedure = edi_wald()))),
-		pval = edi_result_strip(f$inf$compute_pval(procedure = edi_wald())),
+		ci = unname(edi_result_strip(f$inf$compute_ci(procedure = edi_wald(se = "class_default")))),
+		pval = edi_result_strip(f$inf$compute_pval(procedure = edi_wald(se = "class_default"))),
 		se = f$p$cached_values$s_beta_hat_T,
 		est = f$p$cached_values$beta_hat_T
 	)
@@ -204,7 +206,7 @@ test_that("a procedure failure on a fresh object (Wald not yet computed) still d
 	expect_false(f$inf$is_nonestimable("any"))
 	expect_identical(attr(res, "diagnostics")$procedure_failure_reason$param_bootstrap,
 		"param_bootstrap_estimate_too_few_usable_replicates")
-	expect_true(is.finite(f$inf$compute_ci(procedure = edi_wald())[1L]))
+	expect_true(is.finite(f$inf$compute_ci(procedure = edi_wald(se = "class_default"))[1L]))
 })
 
 test_that("randomization-CI procedure failures (rand_ci_*) keep the Wald state", {

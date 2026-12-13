@@ -43,7 +43,7 @@ test_that("every randomization_test method raises the registry's classed error (
 	expect_false(inf$supports("randomization_test"))
 	# v1.1.0-TODO-299 Phase 4: the three removed methods are reached through their verb replacements
 	expect_unsupported_error(inf$compute_pval(procedure = edi_randomization(r = 19L)), "dep_cens_transform_randomization_not_supported")
-	expect_unsupported_error(inf$compute_ci(procedure = edi_randomization(r = 19L)), "dep_cens_transform_randomization_not_supported")
+	expect_unsupported_error(inf$compute_ci(procedure = edi_randomization(r = 40L)), "dep_cens_transform_randomization_not_supported")
 	expect_unsupported_error(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 19L))), "dep_cens_transform_randomization_not_supported")
 	expect_identical(suppressWarnings(inf$compute_estimate()), est)
 })

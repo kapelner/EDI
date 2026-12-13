@@ -19,7 +19,8 @@ test_that("a per-call estimand does not leak into later calls or bare methods (I
 	o = fresh_caches(base$duplicate())
 	m = suppressWarnings(as.numeric(o$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald())))
 	expect_equal(m, ref_marg)
-	expect_equal(suppressWarnings(as.numeric(o$compute_ci(procedure = edi_wald()))), as.numeric(ref_ci), tolerance = 1e-8)
+	# ref_ci is the class's own Wald (the default edi_wald() is HC2 since hc_sandwich_standard_errors_all_classes.md TODO-10)
+	expect_equal(suppressWarnings(as.numeric(o$compute_ci(procedure = edi_wald(se = "class_default")))), as.numeric(ref_ci), tolerance = 1e-8)
 	expect_equal(suppressWarnings(edi_test_removed_method(o, "compute_asymp_confidence_interval")()), ref_ci, tolerance = 1e-8)
 	expect_identical(edi_test_get_estimand(o), "conditional")
 	# the conditional fit cached first does not leak into a marginal verb call either

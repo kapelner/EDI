@@ -14,6 +14,8 @@ built by _data() (written to CSV), via
     EDI:::fast_probit_regression_with_var_cpp(X, d$yb)            # and j = 1
     EDI:::fast_poisson_regression_with_var_cpp(X, d$yp)           # and j = 3
     diag(EDI:::fast_neg_bin_with_var_cpp(X, d$yn)$vcov)
+The two probit references were recomputed 2026-12-12 from the installed EDI (owner build of 2026-12-12 19:42,
+which has DECISION-v1.1.0-TODO-311e: the variances invert the observed information).
 """
 import numpy as np
 import pytest
@@ -30,8 +32,8 @@ R_OLS_FIXED_SSQ2 = 0.0188904468300439
 R_LOGIT_SSQ2 = 0.140443231435037
 R_LOGIT_SSQ3 = 0.0377295696578074
 R_LOGIT_FIXED_SSQ2 = 0.138811540640593
-R_PROBIT_SSQ2 = 0.0540228517125502
-R_PROBIT_SSQ1 = 0.0275260095285673
+R_PROBIT_SSQ2 = 0.0540081916612367  # observed information (DECISION-v1.1.0-TODO-311e); was 0.0540228517125502
+R_PROBIT_SSQ1 = 0.0273856844525649  # was 0.0275260095285673 (expected information)
 R_POIS_SSQ2 = 0.0238379665449047
 R_POIS_SSQ3 = 0.0048733685481519
 R_NB_VCOV_DIAG = np.array([0.0184796329467559, 0.0354860069164316, 0.00817169275945058, 0.129498340376565])

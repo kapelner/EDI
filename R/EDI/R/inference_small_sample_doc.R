@@ -1,4 +1,6 @@
 # Generated "Small-sample behaviour" help-page section (v1.0.5 TODO-195).
+# It also appends the generated "Wald standard errors" section, rd_wald_se_section() (end of file,
+# hc_sandwich_standard_errors_all_classes.md TODO-9).
 #
 # `rd_small_sample_section(class_name)` is called from a roxygen `@eval` tag in
 # every concrete inference class's roxygen block. It renders the class's
@@ -111,7 +113,8 @@ rd_ss_design_text = function(d) {
 		paste0("\\code{", ifelse(grepl("(prob_T", d, fixed = TRUE), paste0(d, ")"), d), "}"))
 }
 
-#' Reads the shipped calibration table (v1.0.7-TODO-16) for Rd generation:
+# Refs: v1.0.7-TODO-16
+#' Reads the shipped calibration table for Rd generation:
 #' the source checkout's copy first (roxygen runs from `R/` on sourced files),
 #' then the installed one. Returns the data.frame with attributes `campaign`
 #' and `edi_commit`, or `NULL` when no copy is found.
@@ -133,8 +136,9 @@ rd_ss_measured_table = function() {
 	tab
 }
 
+# Refs: v1.0.7-TODO-16 item 3
 #' Rd lines summarising the measured null size and coverage of one class's
-#' procedures from the shipped calibration table (v1.0.7-TODO-16 item 3): per
+#' procedures from the shipped calibration table: per
 #' procedure, the median and range over the campaign's designs, covariate
 #' formulas and response types at the smallest and largest campaign n. The
 #' per-design cells with exact intervals are left to
@@ -325,5 +329,202 @@ rd_small_sample_section = function(class_name) {
 		txt = unname(md[k])
 		if (is.na(txt)) sprintf("[%s]", k) else sprintf("[%s] %s", k, txt)
 	}, character(1L))
-	c(out, "@references", unlist(lapply(unname(refs), function(r) c(r, "")), use.names = FALSE))
+	# hc_sandwich_standard_errors_all_classes.md TODO-9: every class page also gets its generated
+	# "Wald standard errors" section (rd_wald_se_section(), below), placed before the references.
+	c(out, rd_wald_se_section(class_name),
+		"@references", unlist(lapply(unname(refs), function(r) c(r, "")), use.names = FALSE))
+}
+
+# ---- Generated "Wald standard errors" help-page section (hc_sandwich_standard_errors_all_classes.md TODO-9) ----
+#
+# `rd_wald_se_section(class_name)` renders, for one concrete inference class, what `edi_wald()` does on it:
+# its robust-SE tier (the sandwich-SE plan's tiers 1-4; NOT the likelihood tier that define_inference_class()
+# declares for the inference registry), the `se` values it accepts and refuses, and what `se = "auto"` and
+# `df = "auto"` resolve to. Everything is read from the sources of truth, so the help pages keep no second copy:
+#   * EDI_INFERENCE_ROBUST_SE_PROPERTIES (inference_class_registry.R): the class's own SE, the applicable HC / CR
+#     types, the sandwich implementation, the ruled defaults (se_type_default, cr_type_default and their df);
+#   * EDI_UNIFIED_CLASS_SUPPORT (unified_api_class_support.R): the accepted wald_se_types / wald_df_types and the
+#     capabilities;
+#   * edi_unified_wald_auto_se() and edi_unified_wald_default_df() (unified_api_family_wald_asymp.R): the "auto"
+#     rules themselves, called here, not restated.
+# It is appended by rd_small_sample_section() (above), so every class page that carries
+# the "Small-sample behaviour" section carries this one too. Not exported, not used at run time.
+
+# Refs: hc_sandwich_standard_errors_all_classes.md
+#' The robust-SE tiers of the HC sandwich plan, as shown on the help pages.
+#' @keywords internal
+#' @noRd
+RD_WALD_SE_TIER_LABEL = c(
+	"1" = "1 (linear model with an exact hat matrix)",
+	"2" = "2 (GLM with a weighted hat matrix)",
+	"3" = "3 (likelihood or M-estimator without a hat matrix)",
+	"4" = "4 (correlated units: cluster-level sandwich only)",
+	none = "none (the sandwich types do not apply)"
+)
+
+#' What each robust_se_current value means, for the help pages.
+#' @keywords internal
+#' @noRd
+RD_WALD_SE_CURRENT_LABEL = c(
+	classical = "the model-based SE (inverse information, or the homoskedastic least-squares SE)",
+	pooled = "the pooled two-sample variance",
+	unpooled = "the unpooled (Neyman / Welch-type) two-sample variance",
+	HC0 = "the HC0 sandwich", HC2 = "the HC2 sandwich",
+	CR0 = "the CR0 cluster sandwich", CR2 = "the CR2 cluster sandwich",
+	delta_HC0 = "the delta method on the working fit's HC0 sandwich",
+	delta_CR0 = "the delta method on a pair-cluster sandwich",
+	delta_classical = "the delta method on the working fit's model-based covariance",
+	m_estimator = "the M-estimator sandwich",
+	nid = "the quantreg 'nid' (Hendricks-Koenker) sandwich",
+	jackknife_max = "the larger of the model-based SE and a jackknife SE",
+	rank_based = "a rank-based or null-distribution SE",
+	design_based = "a design-based variance",
+	combined = "an inverse-variance combination of per-part SEs",
+	none = "none (the class has no standard error)",
+	user = "whatever the user-supplied statistic provides"
+)
+
+#' The robust-SE tier (1-4, or "none") of a robust-SE registry entry, derived from its fields: the shipped
+#' sandwich implementation ("ols" = tier 1, "glm" = tier 2); otherwise the applicable types (all seven HC types:
+#' tier 1, the only unshipped all-HC class being least squares, a fact the registry test pins; HC0 / HC1 only:
+#' tier 3; cluster types only: tier 4; nothing: "none").
+#' @keywords internal
+#' @noRd
+rd_wald_se_tier = function(e) {
+	fit = e$sandwich_fit
+	if (is.character(fit) && length(fit) == 1L && !is.na(fit)) return(switch(fit, ols = "1", glm = "2", stop("unknown sandwich_fit ", fit)))
+	hc = e$hc_types_applicable[!is.na(e$hc_types_applicable)]
+	cr = e$cr_types_applicable[!is.na(e$cr_types_applicable)]
+	if (setequal(hc, EDI_HC_SE_TYPES)) return("1")
+	if (length(hc)) return("3")
+	if (length(cr)) return("4")
+	"none"
+}
+
+#' Map registry names (aliases "CR0", "CR2") to the schema's `se` names.
+#' @keywords internal
+#' @noRd
+rd_wald_se_schema_names = function(x) {
+	x = x[!is.na(x)]
+	unique(ifelse(x %in% names(EDI_UNIFIED_SE_ALIASES), EDI_UNIFIED_SE_ALIASES[x], x))
+}
+
+#' What edi_wald(se = "auto", df = "auto") resolves to on a class, on a design without clusters
+#' (`clustered = FALSE`) or with them, by calling edi_unified_wald_auto_se() itself with the design's cluster
+#' structure supplied (the only thing it reads from a fitted object), then edi_unified_wald_default_df() for a
+#' df the registry leaves open. Returns list(se, df).
+#' @keywords internal
+#' @noRd
+rd_wald_se_auto = function(class_name, support, clustered) {
+	resolve = edi_unified_wald_auto_se
+	environment(resolve) = list2env(list(edi_unified_wald_cluster_ids = function(inf) if (clustered) 1L else NULL),
+		parent = environment(edi_unified_wald_auto_se))
+	r = resolve(class_name, support)
+	list(se = r$se, df = r$df %||% edi_unified_wald_default_df(r$se, support))
+}
+
+#' The facts the "Wald standard errors" section shows for one class, as a list (also read by the test):
+#' tier, own_se, wald (does edi_wald() run with the class's own SE), accepted, refused_pending (applicable,
+#' waiting for the tier), refused_other, df_accepted, auto_unit, auto_cluster (list(se, df) each), and
+#' explicit_df (named: accepted sandwich type -> what df = "auto" gives with it).
+#' @keywords internal
+#' @noRd
+rd_wald_se_facts = function(class_name) {
+	e = EDI_INFERENCE_ROBUST_SE_PROPERTIES[[class_name]]
+	support = EDI_UNIFIED_CLASS_SUPPORT[[class_name]]
+	if (is.null(e) || is.null(support)) stop("rd_wald_se_facts: '", class_name, "' is not in the robust-SE registry and the class-support table", call. = FALSE)
+	caps = support$capabilities %||% character()
+	accepted = EDI_UNIFIED_SE_VALUES[EDI_UNIFIED_SE_VALUES %in% support$wald_se_types]
+	applicable = rd_wald_se_schema_names(c(e$hc_types_applicable, e$cr_types_applicable))
+	refused = setdiff(EDI_UNIFIED_SE_VALUES, accepted)
+	sandwich = intersect(accepted, EDI_UNIFIED_WALD_SANDWICH_SE)
+	list(
+		tier = rd_wald_se_tier(e),
+		own_se = e$robust_se_current,
+		note = e$hc_note,
+		wald = "wald" %in% caps,
+		asymp_native = isTRUE(support$asymp_native_test) && "asymptotic_inference" %in% caps,
+		accepted = accepted,
+		refused_pending = intersect(refused, applicable),
+		refused_other = setdiff(refused, applicable),
+		df_accepted = support$wald_df_types %||% "class_default",
+		auto_unit = rd_wald_se_auto(class_name, support, clustered = FALSE),
+		auto_cluster = rd_wald_se_auto(class_name, support, clustered = TRUE),
+		explicit_df = stats::setNames(vapply(sandwich, edi_unified_wald_default_df, character(1L), support = support), sandwich)
+	)
+}
+
+#' @keywords internal
+#' @noRd
+rd_wald_se_escape = function(x) gsub("([%{}])", "\\\\\\1", gsub("\\\\", "\\\\\\\\", x))
+
+#' @keywords internal
+#' @noRd
+rd_wald_se_capitalize = function(x) paste0(toupper(substr(x, 1L, 1L)), substring(x, 2L))
+
+#' @keywords internal
+#' @noRd
+rd_wald_se_codes = function(x) if (!length(x)) "none" else paste0("\\code{\"", x, "\"}", collapse = ", ")
+
+#' One "auto" resolution as Rd text.
+#' @keywords internal
+#' @noRd
+rd_wald_se_auto_text = function(a) {
+	se = if (identical(a$se, "class_default")) "\\code{\"class_default\"} (the class's own SE)" else sprintf("\\code{\"%s\"}", a$se)
+	df = if (identical(a$df, "class_default")) "\\code{\"class_default\"} (the class's own reference distribution)" else sprintf("\\code{\"%s\"}", a$df)
+	sprintf("%s, with \\code{df = \"auto\"} giving %s", se, df)
+}
+
+#' Roxygen lines for the "Wald standard errors" section of one inference class (no leading `#'`), for
+#' rd_small_sample_section() to append.
+#'
+#' @param class_name Name of a concrete inference class in the robust-SE registry and the class-support table.
+#' @return Character vector of roxygen lines.
+#' @keywords internal
+#' @noRd
+rd_wald_se_section = function(class_name) {
+	f = rd_wald_se_facts(class_name)
+	cl_doc = edi_unified_predicate_cluster_design$doc
+	out = c(
+		"@section Wald standard errors:",
+		"What \\code{compute_se()}, \\code{compute_ci()} and \\code{compute_pval()} use under",
+		"\\code{procedure = edi_wald(se = , df = )}; see \\code{\\link{edi_wald}} for the vocabulary and the",
+		"se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.",
+		"",
+		"\\itemize{",
+		sprintf("\\item \\strong{Robust-SE tier:} %s. (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) %s",
+			RD_WALD_SE_TIER_LABEL[[f$tier]], rd_wald_se_escape(rd_wald_se_capitalize(sub("^Not applicable: ", "", f$note)))),
+		sprintf("\\item \\strong{The class's own SE} (\\code{se = \"class_default\"}): %s.",
+			RD_WALD_SE_CURRENT_LABEL[[f$own_se]] %||% rd_wald_se_escape(f$own_se))
+	)
+	if (!f$wald) {
+		out = c(out, sprintf("\\item \\strong{\\code{edi_wald()}:} refused: the class has no Wald standard error%s. The sandwich types are not offered.",
+			if (f$asymp_native) "; its asymptotic inference is its own test, \\code{edi_asymp(test = \"native\")}" else ""), "}", "")
+		return(out)
+	}
+	acc_cr = intersect(f$accepted, EDI_UNIFIED_WALD_CR_SE)
+	acc_unit = intersect(f$accepted, EDI_UNIFIED_WALD_UNIT_ONLY_SE)
+	out = c(out,
+		sprintf("\\item \\strong{Accepted \\code{se}:} %s.%s%s", rd_wald_se_codes(f$accepted),
+			if (length(acc_cr)) sprintf(" The cluster-robust types (%s) need %s.", rd_wald_se_codes(acc_cr), cl_doc) else "",
+			if (length(acc_unit)) sprintf(" %s need a design without clusters.", rd_wald_se_codes(acc_unit)) else ""),
+		sprintf("\\item \\strong{Refused \\code{se}:} %s.%s",
+			rd_wald_se_codes(f$refused_other),
+			if (length(f$refused_pending)) sprintf(" Also refused for now, although they apply to this class: %s, %s",
+				rd_wald_se_codes(f$refused_pending),
+				if (f$tier %in% c("3", "4")) sprintf("until robust-SE tier %s ships them (until then this class offers its own SE only).", f$tier)
+				else "until this class's sandwich implementation ships (until then it offers its own SE only).") else ""),
+		if (identical(f$auto_unit, f$auto_cluster)) sprintf("\\item \\strong{\\code{se = \"auto\"}:} %s, on every design.", rd_wald_se_auto_text(f$auto_unit))
+		else sprintf("\\item \\strong{\\code{se = \"auto\"}:} %s on a design without clusters; %s on %s.",
+			rd_wald_se_auto_text(f$auto_unit), rd_wald_se_auto_text(f$auto_cluster), cl_doc),
+		if (!(identical(f$auto_unit$se, "class_default") && identical(f$auto_cluster$se, "class_default")))
+			"Under an estimate type other than \\code{\"raw\"}, or an estimand other than \\code{\"conditional\"}, \\code{\"auto\"} gives \\code{\"class_default\"}.",
+		sprintf("\\item \\strong{Accepted \\code{df}:} %s, \\code{\"normal\"} or a positive number.", rd_wald_se_codes(setdiff(f$df_accepted, "normal")))
+	)
+	if (length(f$explicit_df)) {
+		by_df = split(names(f$explicit_df), unname(f$explicit_df))
+		out = c(out, sprintf("With an explicit sandwich \\code{se}, \\code{df = \"auto\"} gives %s.",
+			paste(vapply(names(by_df), function(d) sprintf("\\code{\"%s\"} for %s", d, rd_wald_se_codes(by_df[[d]])), character(1L)), collapse = "; ")))
+	}
+	c(out, "}", "")
 }

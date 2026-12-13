@@ -147,14 +147,12 @@ test_that("compute_estimate_with_bootstrap_weights under marginal_mean_diff uses
 	mn_coef = coef(mn_fit_ind)
 	zero_coef_ind = as.numeric(mn_coef["zero", ])
 	one_coef_ind = as.numeric(mn_coef["one", ])
-	# Mirrors the source's own betareg-then-lm.wfit-on-logit cascade (source
-	# lines ~271-297): with this data and the package's start=list(phi=10),
-	# betareg's optimizer hits a non-finite initial value and errors, so the
-	# ACTUAL behavior being exercised here is the lm.wfit fallback, not
-	# betareg itself -- confirmed independently below, not assumed.
+	# Mirrors the source's own betareg-then-lm.wfit-on-logit cascade. v1.0.7-TODO-55 (4801d85d): betareg is called
+	# with no `start` (a bare start = list(phi = 10) made every fit fail on betareg >= 3.2-6, so this fixture used to
+	# exercise the lm.wfit fallback); betareg now converges here, so the reference fits it the same way.
 	beta_fit_ind = tryCatch(
-		betareg::betareg(y ~ ., data = data.frame(X[is_mid, -1, drop = FALSE], y = y[is_mid]),
-		                  weights = w[is_mid], control = betareg::betareg.control(start = list(phi = 10))),
+		suppressWarnings(betareg::betareg(y ~ ., data = data.frame(X[is_mid, -1, drop = FALSE], y = y[is_mid]),
+		                  weights = w[is_mid])),
 		error = function(e) NULL
 	)
 	b_beta_ind = if (!is.null(beta_fit_ind)) {
@@ -162,7 +160,7 @@ test_that("compute_estimate_with_bootstrap_weights under marginal_mean_diff uses
 	} else {
 		coef(lm.wfit(x = X[is_mid, , drop = FALSE], y = qlogis(y[is_mid]), w = w[is_mid]))
 	}
-	expect_true(is.null(beta_fit_ind))  # documents the fallback actually triggers on this fixture
+	expect_false(is.null(beta_fit_ind))  # betareg itself (not the fallback) is exercised on this fixture
 
 	ind_est = independent_zoib_marginal_diff_from_coefs(
 		b_beta_ind, zero_coef_ind, one_coef_ind, X, X_zero_one

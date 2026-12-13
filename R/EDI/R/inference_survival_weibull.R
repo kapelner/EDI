@@ -530,12 +530,12 @@ SurvivalWeibullLikelihoodSource = list(
 		# @param transform_responses Response transform used for the randomization statistic.
 		# @param na.rm Drop non-finite draws. They are always dropped (\code{na.rm = FALSE} does not keep
 		#   them); at least \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
-		#   required, otherwise \code{NA}. See \code{InferenceRand$compute_rand_two_sided_pval()}.
+		#   required, otherwise \code{NA}. See \code{InferenceRand$compute_pval(procedure = edi_randomization())}.
 		# @param show_progress Whether to print a progress bar.
 		# @param permutations Optional pre-generated permutation matrix.
 		# @param zero_one_logit_clamp Clamp used for logit-transformed responses.
 		# @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"};
-		#   see \code{InferenceRand$compute_rand_two_sided_pval()}.
+		#   see \code{InferenceRand$compute_pval(procedure = edi_randomization())}.
 		# @template return-rand-two-sided-pval
 		compute_rand_two_sided_pval_private = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
 			edi_estimate_type_gate(self, private, "other", "compute_rand_two_sided_pval")
@@ -554,6 +554,7 @@ SurvivalWeibullLikelihoodSource = list(
 	)
 )
 
+# Refs: v1.4.0-TODO-23; DECISION-v1.1.0-TODO-311c; DECISION-v1.1.0-TODO-300f
 #' Weibull AFT Inference for Survival Responses
 #'
 #' Fits a Weibull Accelerated Failure Time (AFT) model for survival responses:
@@ -598,8 +599,7 @@ SurvivalWeibullLikelihoodSource = list(
 #' likelihood-ratio test (\code{edi_asymp(test = "lik_ratio")}) or its
 #' approximate Bartlett correction
 #' (\code{edi_asymp(test = "lik_ratio_bartlett_approx")}). A score test on the
-#' expected information is planned (v1.4.0-TODO-23;
-#' DECISION-v1.1.0-TODO-311c).
+#' expected information is planned for EDI v1.4.0 (see the EDI roadmap on GitHub).
 #'
 #' \strong{Omitted prognostic covariates.} If survival depends on covariates,
 #' a treatment-only Weibull model can describe a mixture of survival
@@ -654,7 +654,7 @@ SurvivalWeibullLikelihoodSource = list(
 #' null fit does not depend on the assignment, so it serves every redraw and
 #' each redraw is a dot product; the test is exact under the sharp null of no
 #' effect. Opt-in (the default statistic is unchanged). At \code{delta != 0} it tests the log-time sharp null
-#' \eqn{Y_i(1) = Y_i(0) e^{\delta}} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' \eqn{Y_i(1) = Y_i(0) e^{\delta}}, the one the default randomization CI inverts:
 #' event and censoring times are shifted alike (the censoring indicators unchanged); under left or interval
 #' censoring the treated units' bounds \code{y_L}, \code{y_R} are rescaled the same way (0 and \code{Inf} stay),
 #' and the null fit is refit on the imputed control times \eqn{Y_i e^{-\delta W_i}}, which do not depend on the

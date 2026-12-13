@@ -115,7 +115,7 @@ depend on them. Randomization tests and intervals use \code{condition_on_ws_for_
     earlier subject's response was known when the next subject arrived. Each replay redraws
     the bootstrapped matching cutoff, so even at \code{delta = 0} most replays form pairs
     different from the observed ones; with the cutoff held fixed they reproduce the observed
-    pairs exactly whatever their assignments (v1.0.7-TODO-229).
+    pairs exactly whatever their assignments.
     So the score randomization statistic (\code{edi_randomization(statistic = "score")})
     scores the observed pairs against the replayed assignments and is exact at
     \code{delta = 0}; its \code{delta != 0} p-value and interval are refused under

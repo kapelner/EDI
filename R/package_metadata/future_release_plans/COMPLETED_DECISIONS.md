@@ -12,7 +12,7 @@ added. Before reopening or re-arguing a choice, check this file. Order: releases
 TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-12-11.
+Last updated 2026-12-12.
 
 ## Summary
 
@@ -52,6 +52,14 @@ Last updated 2026-12-11.
 | [DECISION-v1.2.0-TODO-207](#DECISION-v1.2.0-TODO-207) | [v1.2.0-TODO-207](release_v1_2_0.md) | randomization p-values: (b+1)/(B+1) per tail, two-sided doubled and capped at 1 | 2026-11-23 |
 | [DECISION-v1.2.0-TODO-36](#DECISION-v1.2.0-TODO-36) | [v1.2.0-TODO-36](release_v1_2_0.md) | calibration campaigns on free GitHub-hosted runners only | undated |
 | [DECISION-v1.2.0-TODO-31](#DECISION-v1.2.0-TODO-31) | [v1.2.0-TODO-31](release_v1_2_0.md) | D1 (b): also accept Eigen-typed source strings (additive); Eigen-only deferred to v2.0.0-TODO-7b | 2026-10-13 |
+| [DECISION-v1.1.0-TODO-316a](#DECISION-v1.1.0-TODO-316a) | [v1.1.0-TODO-316](release_v1_1_0.md) | add descriptive own-SE names; keep the generic request permanently as `se = "native"` (`"class_default"` a deprecated alias) | 2026-12-12 |
+| [DECISION-v1.1.0-TODO-314](#DECISION-v1.1.0-TODO-314) | [v1.1.0-TODO-314](release_v1_1_0.md) | compute the Poisson-family marginal-mean-difference sandwich with a new C++ gradient kernel | 2026-12-12 |
+| [DECISION-v1.1.0-TODO-313b](#DECISION-v1.1.0-TODO-313b) | [v1.1.0-TODO-313](release_v1_1_0.md) | (a) `edi_wald(information = "fisher")` gives the Fisher-at-MLE Wald SE / CI / p-value as an opt-in; observed stays the default; amends 215a | 2026-12-12 |
+| [DECISION-v1.1.0-TODO-313a](#DECISION-v1.1.0-TODO-313a) | [v1.1.0-TODO-313](release_v1_1_0.md) | (a) offer both "fisher" and "observed" on the seven equal-by-theory classes; no combined value; results / get_summary() say the two are equal by theory | 2026-12-12 |
+| [DECISION-v1.1.0-TODO-311h](#DECISION-v1.1.0-TODO-311h) | [v1.1.0-TODO-311](release_v1_1_0.md) | (a) fix `pval_invert_ci_cpp()` NA handling in C++: no bracket-end endpoints, only true roots (else NA with a reason) | 2026-12-12 |
+| [DECISION-v1.1.0-TODO-311g](#DECISION-v1.1.0-TODO-311g) | [v1.1.0-TODO-311](release_v1_1_0.md) | (a) log- and identity-binomial class Wald SE uses the observed information (C++); "fisher" gives the expected | 2026-12-12 |
+| [DECISION-v1.1.0-TODO-311f](#DECISION-v1.1.0-TODO-311f) | [v1.1.0-TODO-311](release_v1_1_0.md) | (a) `se = "classical"` stays `summary(glm())`'s expected SE on probit, log-binomial and identity-binomial | 2026-12-12 |
+| [DECISION-v1.1.0-TODO-311e](#DECISION-v1.1.0-TODO-311e) | [v1.1.0-TODO-311](release_v1_1_0.md) | (a) probit reported Wald SE becomes the observed-information SE (C++), matching the Wald CI / p-value | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-311d](#DECISION-v1.1.0-TODO-311d) | [v1.1.0-TODO-311](release_v1_1_0.md) | (a) the probit spec's observed-information hook returns the true observed Hessian (with y); Wald SE and `information = "observed"` move slightly; default score test unchanged | 2026-12-11 |
 | [DECISION-v1.1.0-TODO-311c](#DECISION-v1.1.0-TODO-311c) | [v1.1.0-TODO-311](release_v1_1_0.md) | (c) Weibull AFT family: document the score test's small-sample over-rejection now and point to LR; derive the expected information later (v1.4.0-TODO-23) | 2026-12-11 |
 | [DECISION-v1.1.0-TODO-311b](#DECISION-v1.1.0-TODO-311b) | [v1.1.0-TODO-311](release_v1_1_0.md) | (a) log- and identity-binomial score test on the closed-form expected information X'WX on interior fits; KKT information kept at boundary fits; Wald SE unchanged | 2026-12-11 |
@@ -84,6 +92,8 @@ Last updated 2026-12-11.
 | [DECISION-v1.1.0-TODO-300c](#DECISION-v1.1.0-TODO-300c) | [v1.1.0-TODO-300](release_v1_1_0.md) | (a) do nothing: no `type` on the old method; the verb refuses, Phase 4 removes the old method | 2026-12-06 |
 | [DECISION-v1.1.0-TODO-300b](#DECISION-v1.1.0-TODO-300b) | [v1.1.0-TODO-300](release_v1_1_0.md) | (b) no R fallback for the KK CLMM per-unit scores; C++ only, lands with the owner's build before the push | 2026-12-06 |
 | [DECISION-v1.1.0-TODO-300a](#DECISION-v1.1.0-TODO-300a) | [v1.1.0-TODO-300](release_v1_1_0.md) | (a) keep both reason-name sets: KK CLMM keeps its `kk_clmm_*` names, other classes use the generic `rand_score_*` names | 2026-12-06 |
+| [DECISION-v1.1.0-TODO-299an](#DECISION-v1.1.0-TODO-299an) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a): close the Python mirror (unified API plan TODO-11) as not applicable until Python has inference objects | 2026-12-12 |
+| [DECISION-v1.1.0-TODO-299ao](#DECISION-v1.1.0-TODO-299ao) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) calibration `rand_score` uses its own draws (299ag seed rule); runner comment and test updated | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-299am](#DECISION-v1.1.0-TODO-299am) | [v1.1.0-TODO-299](release_v1_1_0.md) | (d) architecture fix: new `asymptotic_inference` capability for `edi_asymp()`; `wald` means a Wald SE exists; Newcombe `supports("wald")` FALSE, jackknife-Wald kept | 2026-12-11 |
 | [DECISION-v1.1.0-TODO-299aj](#DECISION-v1.1.0-TODO-299aj) | [v1.1.0-TODO-299](release_v1_1_0.md) | Superseded by revised 299ah: `InferenceRandCustom` follows its response type's shift; no new argument | 2026-12-07 |
 | [DECISION-v1.1.0-TODO-299al](#DECISION-v1.1.0-TODO-299al) | [v1.1.0-TODO-299](release_v1_1_0.md) | `edi_wald()` on `InferenceIncidNewcombeRiskDiff` is refused (validator), naming `edi_asymp(test = "native")` | 2026-12-07 |
@@ -123,7 +133,13 @@ Last updated 2026-12-11.
 | [DECISION-v1.1.0-TODO-299c](#DECISION-v1.1.0-TODO-299c) | [v1.1.0-TODO-299](release_v1_1_0.md) | `estimate_type = "auto"` always resolves to `"raw"`; Firth opt-in only | 2026-12-04 |
 | [DECISION-v1.1.0-TODO-299b](#DECISION-v1.1.0-TODO-299b) | [v1.1.0-TODO-299](release_v1_1_0.md) | Remove the old per-procedure methods and stored switches in v1.1.0, no deprecation period (defunct stubs naming the replacement) | 2026-12-04 |
 | [DECISION-v1.1.0-TODO-299a](#DECISION-v1.1.0-TODO-299a) | [v1.1.0-TODO-299](release_v1_1_0.md) | One-sided p-values: `alternative` on every family with a signed statistic (Wald, score, LR / gradient signed roots, bootstraps, subsampling, randomization, exact, model-free tests); refused for Bartlett variants and symmetric types | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-298b](#DECISION-v1.1.0-TODO-298b) | [v1.1.0-TODO-298](release_v1_1_0.md) | (c) each beta_j row of `get_summary()` uses its coefficient's own Bell-McCaffrey / Imbens-Kolesar df | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-295](#DECISION-v1.1.0-TODO-295) | [v1.1.0-TODO-295](release_v1_1_0.md#todo-295) | (a) keep the pooled SE (inherent, documented); rows reworded, TODO ticked; exception to the TODO-294 tier-1 HC2 default | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-294x](#DECISION-v1.1.0-TODO-294x) | [v1.1.0-TODO-294](release_v1_1_0.md) | (c) InferenceSuite: key of resolved se / df under the table, and the se row follows the request's se | 2026-12-12 |
+| [DECISION-v1.1.0-TODO-294w](#DECISION-v1.1.0-TODO-294w) | [v1.1.0-TODO-294](release_v1_1_0.md) | (b) the class's own Wald records its reference df so its CI prints it | 2026-12-12 |
+| [DECISION-v1.1.0-TODO-294v](#DECISION-v1.1.0-TODO-294v) | [v1.1.0-TODO-294](release_v1_1_0.md) | (a) robust-SE vocabulary R-only in v1.1.0; Python parity (test 6) not applicable | 2026-12-12 |
+| [DECISION-v1.1.0-TODO-294u](#DECISION-v1.1.0-TODO-294u) | [v1.1.0-TODO-294](release_v1_1_0.md) | (d) every row of the no-argument `get_summary()` table uses the default Wald sandwich (HC2 / CR2) | 2026-12-12 |
+| [DECISION-v1.1.0-TODO-294t](#DECISION-v1.1.0-TODO-294t) | [v1.1.0-TODO-294](release_v1_1_0.md) | (c) `InferenceAllSimpleAverageDiff`: own Welch interval on unit designs, CR2 + Bell-McCaffrey on cluster / pair designs | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-294s](#DECISION-v1.1.0-TODO-294s) | [v1.1.0-TODO-294](release_v1_1_0.md) | (b) withhold the Wald fallback for every likelihood CI on log-binomial at a boundary MLE | 2026-12-11 |
 | [DECISION-v1.1.0-TODO-294r](#DECISION-v1.1.0-TODO-294r) | [v1.1.0-TODO-294](release_v1_1_0.md) | (a) skip model-based fallbacks when φ̂ is missing (stale builds) | 2026-12-11 |
 | [DECISION-v1.1.0-TODO-294q](#DECISION-v1.1.0-TODO-294q) | [v1.1.0-TODO-294](release_v1_1_0.md) | (a) identity-binomial boundary NA on both estimands | 2026-12-11 |
@@ -198,6 +214,8 @@ Last updated 2026-12-11.
 | [DECISION-v1.1.0-TODO-5b](#DECISION-v1.1.0-TODO-5b) | [v1.1.0-TODO-5](release_v1_1_0.md) | (b) `compute_estimate()` follows the current `estimate_type` (constructor or setter) | 2026-12-03 |
 | [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a) | [v1.1.0-TODO-5](release_v1_1_0.md) | revised 2026-12-03 to (a′): stateful `set_estimate_type()` / `get_estimate_type()` read by the resampling hooks, plus an optional `estimate_type` constructor argument on the `Inference` root (was (b) stateless dispatcher, 2026-12-02) | 2026-12-03 |
 | [DECISION-v1.1.0-TODO-1a](#DECISION-v1.1.0-TODO-1a) | [v1.1.0-TODO-1](release_v1_1_0.md) | Cox-family randomization CI: refuse, like the stratified class | 2026-09-06 |
+| [DECISION-v1.0.7-TODO-261](#DECISION-v1.0.7-TODO-261) | [v1.0.7-TODO-261](release_v1_0_7.md#todo-261) | document the lattice effect and retain the existing Wald defaults | 2026-12-12 |
+| [DECISION-v1.0.7-TODO-259](#DECISION-v1.0.7-TODO-259) | [v1.0.7-TODO-259](release_v1_0_7.md#todo-259) | keep campaign triage and drop per-cell issue automation | 2026-12-12 |
 | [DECISION-v1.0.7-TODO-229](#DECISION-v1.0.7-TODO-229) | [v1.0.7-TODO-229](release_v1_0_7.md#todo-229) | ungate KK21 replay for every class at delta = 0 (observed pairs; replay pairings ignored); delta != 0 and the score CI refuse there; KK21stepwise still refuses | 2026-12-10 |
 | [DECISION-v1.0.7-TODO-226](#DECISION-v1.0.7-TODO-226) | [v1.0.7-TODO-226](release_v1_0_7.md#todo-226) | (b): exact per-delta replay as an opt-in, `condition_on_ws_for_rand_tests = FALSE`, now also on KK21; conditional default `TRUE` kept, not deleted | 2026-12-03 |
 | [DECISION-v1.0.7-TODO-213](#DECISION-v1.0.7-TODO-213) | [v1.1.0-TODO-277](release_v1_1_0.md#todo-277) | every recommendation (one `covariate_drop` control argument, `"diagnostic"` order, defaults may change results); all of M1-M7 in v1.1.0 | 2026-11-29 |
@@ -224,6 +242,7 @@ Last updated 2026-12-11.
 | [DECISION-v1.0.7-TODO-137](#DECISION-v1.0.7-TODO-137) | [v1.0.7-TODO-137](release_v1_0_7.md#todo-137) | (b): negate HurdlePoisson's printed `hurdle:` rows so both hurdle classes print P(Y > 0) as documented | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-133](#DECISION-v1.0.7-TODO-133) | [v1.0.7-TODO-133](release_v1_0_7.md#todo-133) | (a): keep the 1e-300 lower p-value floor in the Combined Evidence Cauchy combination; upper cap stays 1 - 1e-4 | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-102](#DECISION-v1.0.7-TODO-102) | [v1.0.7-TODO-102](release_v1_0_7.md#todo-102) | trials above 5,000 rows subsampled to 2,000; control vs first other arm; percentile bootstrap; explained NAs are nonestimable | 2026-11-26 |
+| [DECISION-v1.0.7-TODO-64b](#DECISION-v1.0.7-TODO-64b) | [v1.1.0-TODO-303](release_v1_1_0.md#todo-303) | MOVER combination with 95%-interval weights and an inverted p-value; DECISION-v1.0.7-TODO-22 does not wait | 2026-12-12 |
 | [DECISION-v1.0.7-TODO-64](#DECISION-v1.0.7-TODO-64) | [v1.1.0-TODO-303](release_v1_1_0.md#todo-303) | (a): implement real Newcombe (Wilson-score) intervals and keep the class name, in v1.1.0; combination method still open | 2026-12-04 |
 | [DECISION-v1.0.7-TODO-52](#DECISION-v1.0.7-TODO-52) | [v1.0.7-TODO-52](release_v1_0_7.md#todo-52) | (b): drop linearly dependent columns silently, and say so in the docs | 2026-12-04 |
 | [DECISION-v1.0.7-TODO-32](#DECISION-v1.0.7-TODO-32) | [v1.0.7-TODO-32](release_v1_0_7.md#todo-32) | (b) weight the integrated likelihood of each pair in the long-term Bayesian bootstrap | 2026-12-11 |
@@ -272,7 +291,7 @@ Last updated 2026-12-11.
 | [DECISION-v1.0.6-TODO-220](#DECISION-v1.0.6-TODO-220) | [v1.0.6-TODO-161](release_v1_0_6.md#todo-161) | keep glm's expected-information Wald SE for probit / identity / log binomial (documented exception) | 2026-11-19 |
 | [DECISION-v1.0.6-TODO-218a](#DECISION-v1.0.6-TODO-218a) | [v1.0.6-TODO-159](release_v1_0_6.md#todo-159) | softer "no evidence of zero inflation" message instead of the warning | 2026-11-19 |
 | [DECISION-v1.0.6-TODO-218b](#DECISION-v1.0.6-TODO-218b) | [v1.0.6-TODO-159](release_v1_0_6.md#todo-159) | 5% cutoff for the no-inflation message confirmed | 2026-11-19 |
-| [DECISION-v1.0.6-TODO-215a](#DECISION-v1.0.6-TODO-215a) | [v1.0.6-TODO-156](release_v1_0_6.md#todo-156) | Wald always uses observed information; "fisher" stays the score-test default | 2026-11-19 |
+| [DECISION-v1.0.6-TODO-215a](#DECISION-v1.0.6-TODO-215a) | [v1.0.6-TODO-156](release_v1_0_6.md#todo-156) | Wald uses observed information by default (Fisher at the MLE on request since DECISION-v1.1.0-TODO-313b); "fisher" stays the score-test default | 2026-11-19 |
 | [DECISION-v1.0.6-TODO-215b](#DECISION-v1.0.6-TODO-215b) | [v1.0.6-TODO-156](release_v1_0_6.md#todo-156) | partial PO on VGAM: publish the observed SE at the VGAM MLE | 2026-11-20 |
 | [DECISION-v1.0.6-TODO-213](#DECISION-v1.0.6-TODO-213) | [v1.0.6-TODO-154](release_v1_0_6.md#todo-154) | pass the realized treated count to the kernel; only redraws change | 2026-11-19 |
 | [DECISION-v1.0.6-TODO-212](#DECISION-v1.0.6-TODO-212) | [v1.0.6-TODO-153](release_v1_0_6.md#todo-153) | bump `EDI_TUNING_SCHEMA_VERSION` 1 -> 2; users re-tune once | 2026-11-19 |
@@ -1050,6 +1069,269 @@ Last updated 2026-12-11.
 - **Rejected:** (a) the per-call adapter; (c) Eigen-only, deferred to `release_v2_0_0.md → TODO-7b` (a 1.x warning on Rcpp-typed sources pointing at the Eigen form is the deprecation path).
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-316a"></a>
+### DECISION-v1.1.0-TODO-316a: Descriptive names for each class's own SE: deprecate the generic `se = "class_default"`, or keep a generic request alongside the names?
+
+- **TODO:** [v1.1.0-TODO-316](release_v1_1_0.md): **Name each class's own SE after its estimator.**
+- **Context:** naming each own-SE estimator (`"welch"`, `"nid"`, ...) makes requests specific, but a specific name
+  is refused on classes without that estimator, so code that runs across classes (`InferenceSuite`, loops, the
+  studentized resampling specs) needs one name meaning "this class's own SE". The argument default stays
+  `se = "auto"` everywhere; only what it resolves to differs per class, recorded in the result.
+- **Options:** (a) add the names and deprecate `"class_default"`; (b) add the names and keep a generic request
+  permanently.
+- **Recommendation (Claude):** (b), optionally renamed `"own"`.
+- **Raised:** 2026-12-12 by Claude in conversation with the owner.
+- **Ruling:** (b), 2026-12-12, owner: "add the names, but keep \"class_default\" permanently as the portable request,
+  renamed to \"default\"". `se = "default"` is the permanent generic request; `"class_default"` becomes its deprecated
+  alias for one release; results print the specific estimator name.
+- **Why:** the owner accepted the recommendation (a portable request is needed for code that runs across classes).
+- **Rejected:** (a) deprecate the generic request; the name `"own"`.
+- **Amended 2026-12-12 (owner):** "use \"model_based\" instead of \"default\"": the permanent generic request is
+  `se = "model_based"`; `"class_default"` is its deprecated alias. (Claude noted that on some classes the own SE is
+  itself robust or not model-based, e.g. HC2 on `InferenceContinLin`, HC0 on `InferenceIncidRiskDiff`, the Neyman
+  SE, the pair jackknife, and that `"classical"` is documented as "the model-based SE".)
+- **Amended again 2026-12-12 (owner):** "use \"native\"": the permanent generic request is `se = "native"`;
+  `"class_default"` is its deprecated alias. `"model_based"` was dropped because on some classes the own SE is robust
+  or design-based, and `"classical"` is already documented as the model-based SE.
+- **Revisit if:** none recorded.
+
+<a id="DECISION-v1.1.0-TODO-314"></a>
+### DECISION-v1.1.0-TODO-314: Poisson-family `"marginal_mean_diff"`: keep refusing an explicit sandwich `se`, or compute the delta-method sandwich of the g-computation mean difference?
+
+- **TODO:** [v1.1.0-TODO-314](release_v1_1_0.md) (bug fix; follow-up to v1.1.0-TODO-294,
+  `hc_sandwich_standard_errors_all_classes.md`).
+- **Raised:** 2026-12-12 by Claude (fixing v1.1.0-TODO-314).
+- **Context:** an explicit `edi_wald(se = "classical" / HC* / CR*)` under `estimand = "marginal_mean_diff"` returned the
+  sandwich of the log-rate coefficient next to the g-computation mean-difference estimate (e.g. estimate 1.730, HC2
+  interval [0.362, 1.307]). The fix (2026-12-12) computes the marginal sandwich where the pieces exist in C++
+  (`InferenceIncidLogRegr`: `gcomp_logistic_post_fit_cpp()`'s `grad_rd` / `grad_log_rr` into `hc_meat_cpp()`, the
+  G-computation classes' path), keeps the coefficient's sandwich where the estimand equals the coefficient
+  (Poisson / quasi-Poisson `"marginal_ratio"`, identity-binomial `"marginal_mean_diff"`), and refuses the sandwich types
+  for Poisson / quasi-Poisson `"marginal_mean_diff"` (`edi_unsupported_procedure`, reason
+  `wald_se_not_supported_for_estimand`, naming `"class_default"` and the jackknife). Table:
+  `EDI_UNIFIED_WALD_SANDWICH_ESTIMANDS` (`R/EDI/R/unified_api_family_wald_asymp.R`). For the log link the gradient of
+  mean(exp(X1 b)) - mean(exp(X0 b)) is colMeans(mu1 X1) - colMeans(mu0 X0); no C++ function returns it today (the
+  class's own marginal SE uses an R numerical gradient, `marginal_estimand_delta_se()`), and computing it in R would
+  break the rule that the variance machinery stays in C++.
+- **Options:**
+  - (a) Keep the refusal (implemented). `se = "auto"` and `"class_default"` (the delta method on the model
+    covariance; quasi-Poisson dispersion-scaled) and the jackknife remain; no robust SE for this estimand.
+  - (b) Add a small C++ export (e.g. `poisson_marginal_mean_diff_gradient_cpp(X, b, j_treat)`, the analytic gradient)
+    and a `wald_glm_marginal_parts()` hook on the two classes, then mark the cell `"delta"` in
+    `EDI_UNIFIED_WALD_SANDWICH_ESTIMANDS`. Every HC / CR type then works for this estimand, checked against
+    `sandwich::vcovHC` / `vcovCL` with the analytic gradient (the logistic test in
+    `test-robust-se-sandwich-marginal-estimand-consistency.R` is the template). Needs one targeted `.cpp` compile;
+    an agent could not verify it on the current unity build without a relink.
+  - (c) As (b), and also move the classes' own marginal SE (`class_default`) from the R numerical gradient to the
+    same C++ gradient (changes its digits slightly, ~1e-9).
+- **Recommendation (Claude):** (b): small, and it removes the only remaining hole in the sandwich x estimand grid.
+- **Ruling:** compute it, 2026-12-12, owner: "add the kernel". A small C++ kernel returns, from a fitted log-link
+  count model, the per-unit predicted means under w = 1 and w = 0, the g-computation mean difference and its gradient
+  in the coefficients; the gradient goes to `hc_meat_cpp()` (delta method), as the logistic marginal sandwich does.
+  `InferenceCountPoisson` and `InferenceCountQuasiPoisson` then accept the sandwich `se` types for
+  `"marginal_mean_diff"` (the refusal is removed); `se = "auto"` is unchanged.
+- **Why:** the owner accepted Claude's recommendation (small, follows the logistic pattern, and closes the gap where
+  robust SEs work for logistic marginal effects but not count ones; reusable by other log-link count classes).
+- **Rejected:** keep the refusal.
+- **Revisit if:** none recorded.
+
+<a id="DECISION-v1.1.0-TODO-313b"></a>
+### DECISION-v1.1.0-TODO-313b: `edi_wald(information = )`: a hidden no-op where accepted and refused elsewhere; honour it as an opt-in Fisher Wald SE, refuse it, or keep the status quo?
+
+- **TODO:** [v1.1.0-TODO-313](release_v1_1_0.md): **Information-matrix policy and provenance in the registry; code
+  queries it, no hardcoded choices.**
+- **Raised:** 2026-12-12 by Claude (the agent implementing v1.1.0-TODO-313), at the owner's request (the
+  coordinator's note: "find out what `edi_wald(information = "fisher")` actually returns today").
+- **Context:** [DECISION-v1.0.6-TODO-215a](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-215a) says the Wald SE,
+  p-value and CI always use the observed information, and `compute_standard_error_from_information_matrix()` forces
+  it (now through `EDI_INFORMATION_POLICY$wald_se`). But `edi_wald()` still takes `information = "auto" / "fisher" /
+  "observed"`, and an explicit value switches the call to the 1.0.x `testing_type = "wald"` path
+  (`unified_api_family_wald_asymp.R`, `call_state`). Measured 2026-12-12 on the n = 48 golden fixtures:
+  - Before the concurrent change of 2026-12-12 that makes an explicit information keep the class SE
+    (`unified_api_family_wald_asymp.R` ~L1082, "an explicit information matrix belongs to the class's own SE"), an
+    explicit `"fisher"` or `"observed"` with `se = "auto"` was refused on every class whose "auto" SE is a sandwich
+    (the tier-1 / tier-2 classes: `InferenceContinOLS`, `InferenceContinLin`, `InferenceCountPoisson`,
+    `InferenceCountNegBin`, `InferenceIncidLogRegr`, `InferenceIncidProbitRegr`, `InferenceIncidLogBinomial`,
+    `InferenceIncidBinomialIdentityRiskDiff`, ...): "auto" resolved to HC2 and `wald_information_not_applicable` fired.
+    Since that change it is accepted there and the SE is the class SE.
+  - On a class that does not offer `"fisher"` (28 of the 40 likelihood classes when measured; 21 since DECISION-v1.1.0-TODO-313a), `information = "fisher"` is refused
+    with `wald_information_not_supported`.
+  - Where it is accepted, it changes nothing. `compute_se()` returns the class SE for every value (beta 0.1042009 for
+    auto / fisher / observed, although the SE from the Fisher information is 0.1043224; cloglog 0.3999835 vs
+    0.3960804 from the Fisher information; hurdle NB 0.218935 either way; Poisson 0.1935829; logistic 0.6330493); the
+    CI and p-value go through the observed information and equal the `"observed"` ones to all digits (Poisson,
+    logistic, log- and identity-binomial, beta, hurdle NB, cloglog). Probit agreed too once
+    [DECISION-v1.1.0-TODO-311e](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-311e) put its class SE on the observed
+    information (0.3837783 for every value); before 311e, `information = "fisher"` gave the observed-information CI
+    (-0.5073, 1.0006) and "auto" the class-SE CI (-0.5056, 0.9988).
+  So `information = "fisher"` on `edi_wald()` is either refused or silently returns the observed-information result
+  (a hidden no-op), against what its name says.
+- **Options:**
+  - (a) Honour it as an explicit opt-in: `information = "fisher"` gives the Wald SE, CI and p-value from the expected
+    information at the MLE (`compute_se()` too), "auto" / "observed" stay observed. Amends 215a ("always observed"
+    becomes "observed by default"); accepted with the class SE only (sandwich SEs keep refusing it). Registry:
+    `EDI_INFORMATION_POLICY$wald_*$user_choice = TRUE` with `matrix = "observed"` as the default.
+  - (b) Refuse it on `edi_wald()`: the argument resolves to "not_applicable" there and an explicit `"fisher"` or
+    `"observed"` is refused with a reason citing 215a (or: accept `"observed"`, the only true value, and refuse
+    `"fisher"`). Callers passing it today get an error instead of a no-op.
+  - (c) Status quo, documented (the `@param information` text now says the Wald SE never leaves the observed
+    information).
+- **Recommendation (Claude):** (b) in its "accept observed, refuse fisher" form: it keeps 215a, removes the hidden
+  no-op, and breaks nobody who asks for what they get. The registry then states it
+  (`EDI_INFORMATION_POLICY$wald_*$user_choice = FALSE`, as now).
+- **Ruling:** (a), 2026-12-12, owner: honour `edi_wald(information = )` as an explicit user choice. "auto" and "observed" (the default) use the observed information at the MLE, unchanged; `information = "fisher"` gives the Wald SE, CI and p-value (and `compute_se()`) from the expected information at the MLE, I(theta-hat), on classes whose provenance offers it; on equal-by-theory classes both give the same number and the result says so (313a note); refused on classes with no expected information and with sandwich SEs (the choice applies to the class's own SE). Registry: `EDI_INFORMATION_POLICY` Wald rows become `user_choice = TRUE`, default `"observed"`. Amends [DECISION-v1.0.6-TODO-215a](#DECISION-v1.0.6-TODO-215a): "always observed" becomes "observed by default, Fisher at the MLE on request".
+- **Why:** owner: "Isn't this the case where we want the user to choose what they wish?" (where Fisher and observed differ, e.g. beta, cloglog, the choice is meaningful).
+- **Rejected:** (b) refuse `"fisher"` (keep 215a's "always"); (c) status quo, documented (the argument would silently return observed on classes where Fisher differs); (d) refuse only where the two differ.
+
+
+<a id="DECISION-v1.1.0-TODO-313a"></a>
+### DECISION-v1.1.0-TODO-313a: Seven classes whose Fisher matrix equals the observed information everywhere do not offer `information = "fisher"` (Poisson and logistic, built the same way, do): offer it, withdraw it from Poisson / logistic, or keep the exception list?
+
+- **TODO:** [v1.1.0-TODO-313](release_v1_1_0.md).
+- **Raised:** 2026-12-12 by Claude (the agent implementing v1.1.0-TODO-313).
+- **Context:** v1.1.0-TODO-313 derives "fisher is offered" from the provenance: a class offers it when its Fisher hook
+  is the expected information, or equals it everywhere by theory. `InferenceCountPoisson` and `InferenceIncidLogRegr`
+  (canonical links, Fisher hook = observed hook = X'WX without y) offer it. Seven classes with the same structure do
+  not: `InferenceContinOLS`, `InferenceContinLin`, `InferenceContinKKOLSOneLik` (X'X / sigma^2 with sigma^2 plugged
+  in), `InferenceIncidKKCondLogitOneLik`, `InferenceIncidKKCondLogitGLMMIVWC`, `InferenceIncidKKCondLogitGLMMOneLik`
+  (canonical logit) and `InferenceOrdinalAdjCatLogitRegr` (canonical multinomial). The label test
+  (`test-information-provenance-labels.R`) confirms their Fisher hooks equal the numerical observed information at
+  both the MLE and a null fit (relative error < 1e-10). To keep results and the class-support table unchanged, the
+  registry carries them as `fisher_offer_withheld` with a pointer here.
+- **Options:**
+  - (a) Offer `"fisher"` on the seven: drop the withheld entries. No number changes (same matrix); "auto" then
+    reports `information_source_used = "fisher"` instead of "observed", `information = "fisher"` is accepted instead
+    of refused, and the frozen class-support fixture is refreshed for the seven `information` fields.
+  - (b) The other way: stop offering `"fisher"` on Poisson and logistic (label their hooks observed-only). No number
+    changes; `information = "fisher"` on those two becomes an error (breaking).
+  - (c) Keep the withheld list as an explicit, documented exception.
+- **Recommendation (Claude):** (a): it is the rule the owner asked for (offer "fisher" exactly when the matrix is the
+  expected information), with no numerical change.
+- **Ruling:** (a), 2026-12-12, owner: offer both `"fisher"` and `"observed"` on the seven classes (drop the `fisher_offer_withheld` entries); no new value such as `"fisher_and_observed"`, and neither value is refused. Results and `get_summary()` (and the resolved spec) say when the two matrices are equal by theory for the class, so a user can see the choice did not matter.
+- **Why:** owner asked whether to offer two equal options, refuse one, or add a combined value; accepted Claude's reasoning: refusing either refuses a request that is exactly met, breaks code that loops over classes, and is inconsistent with Poisson / logistic; the equality belongs in what the result reports, not in the argument vocabulary.
+- **Rejected:** (b) withdraw `"fisher"` from Poisson / logistic; (c) keep the withheld list; a combined `"fisher_and_observed"` value with both `"fisher"` and `"observed"` refused (owner's suggestion, discussed).
+
+
+<a id="DECISION-v1.1.0-TODO-311h"></a>
+### DECISION-v1.1.0-TODO-311h: log- / identity-binomial likelihood CIs return a non-root endpoint when the search meets a failed null refit; fix the inversion now, or accept?
+
+- **TODO:** [v1.1.0-TODO-311](release_v1_1_0.md) (found while implementing
+  [DECISION-v1.1.0-TODO-311g](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-311g)).
+- **Raised:** 2026-12-12 by Claude (the agent implementing 311g).
+- **Context:** `edi_invert_test_pval_confidence_interval()` (`inference_ext_ci_inversion.R`) seeds
+  `pval_invert_ci_cpp()` with the class's Wald interval and SE. 311g changed that SE (observed information), so the
+  search visits different deltas. On the n = 48 golden incidence fixture, `InferenceIncidBinomialIdentityRiskDiff`'s
+  score CI upper search evaluates delta = 0.508539, where the null refit fails (p = NA, fresh object too:
+  "the null-restricted refit at delta = 0.508539 failed"), and `pval_invert_ci_cpp()` then returns its bracket end
+  0.6440351 as the endpoint, although p(0.644) = 5e-7; the true root is 0.3797984 (p 0.04999979; the old SE's seeds
+  never visited 0.5085). The score CI with `information = "auto"` / `"observed"` and the Bartlett-approx CI give
+  0.6440351. `InferenceIncidLogBinomial`'s score / gradient / Bartlett CIs on the same fixture end at 1.100625 (was
+  1.144048 before 311g): both are non-roots (p = 0.0010 and 0.0006), so that class already returned a non-root
+  there before 311g, likely the exp(X b) <= 1 feasibility edge of the search.
+  Golden (A/B in one process, old vs new class SE): 16 verb cases end at those values; 311g added no
+  `accepted_golden_exceptions.csv` rows for them. Seven of their legacy ids already have 311b rows, so the gate still
+  accepts those: e55df4061b2ee148, 6d5756aaf799643b, 0aa81765d31c70cf, f22a216ff1b994be, f83ac60e789ae3fc,
+  2f7d4c51f546523a, d5b8c906fa3acb64. The rest fail the gate: 31ed7a371c753f4e, be60548d56e69b02 (identity);
+  bb4fe81f2fbf7833, d5922964e731d033, 076dd26c38eed70b, c26e8888aeabd451, 45ddb9d9086685a6, f5c04276f1e4fe60,
+  ac0430bfa5dab89a, 6a7beb13c072877e, 474e1bbe146318fe, fb6bf78f9babc324 (log).
+- **Options:**
+  - (a) Fix the inversion: when a delta in the bracket gives NA, `pval_invert_ci_cpp()` shrinks toward the estimate
+    (or bisects the finite side) instead of returning the bracket end, and an endpoint whose p is not within the
+    tolerance of alpha is returned NA with a reason; investigate the identity null-refit failure at 0.5085 and the
+    log-binomial feasibility edge. C++ change; result-moving wherever a non-root endpoint is returned today.
+  - (b) Accept the current values as golden exceptions (they are wrong endpoints) and file the fix for later.
+- **Recommendation (Claude):** (a); a CI endpoint with p = 5e-7 is a wrong answer, and the same defect already
+  affects the log-binomial class without 311g.
+- **Ruling:** (a), 2026-12-12, owner: fix the CI inversion's NA handling in C++ (`pval_invert_ci_cpp()`): an NA p-value inside the bracket must not end the search at the bracket end; the search keeps looking for a true root, and an endpoint is returned only where the p-value crosses alpha (otherwise NA with a reason).
+- **Why:** No reason recorded (owner: "fix the CI inversion's NA handling in C++").
+- **Rejected:** (b) accept the wrong endpoints as golden exceptions.
+
+
+- **Addendum (2026-12-13, owner):** the crossing check uses a tight tolerance for deterministic p-values and the loose one (p within alpha/2 of alpha) only for Monte Carlo p-values (approximate and Monte Carlo Bartlett, any resampled p-value), because the loose band was chosen for the Monte Carlo jitter of the approximate-Bartlett p-value.
+<a id="DECISION-v1.1.0-TODO-311g"></a>
+### DECISION-v1.1.0-TODO-311g: `InferenceIncidLogBinomial` and `InferenceIncidBinomialIdentityRiskDiff`: the class Wald SE is the IRLS expected information; make it the observed information, as 311e did for probit?
+
+- **TODO:** [v1.1.0-TODO-311](release_v1_1_0.md). Follows [DECISION-v1.1.0-TODO-311e](#DECISION-v1.1.0-TODO-311e) and [DECISION-v1.1.0-TODO-313b](#DECISION-v1.1.0-TODO-313b).
+- **Raised:** 2026-12-12 by Claude (the agent implementing 313b found it; a code comment had recorded it as a deliberate "as glm() reports" exception).
+- **Context:** after 313b, `edi_wald()` with "auto" / "observed" should use the observed information at the MLE (DECISION-v1.0.6-TODO-215a as amended), but on these two classes the class SE comes from the IRLS expected information: golden fixture 0.26632 vs observed 0.25546 (log-binomial), 0.13369 vs 0.13550 (identity). So "observed" returned the expected SE, and "fisher" the same number.
+- **Options:** (a) class Wald SE from the observed information (C++), "fisher" gives the expected; (b) keep the documented exception.
+- **Recommendation (Claude):** (a), for consistency with 215a / 311e.
+- **Ruling:** (a), 2026-12-12, owner: the class Wald SE (`compute_se(edi_wald())`, Wald CI and p-value under "auto" / "observed") of both classes uses the observed information at the MLE, computed in C++; `information = "fisher"` gives the expected (IRLS) information via 313b; the KKT / boundary rules for these classes are unchanged.
+- **Why:** No reason recorded (owner: "yes" to Claude's recommendation).
+- **Rejected:** (b) keep the "as glm() reports" exception.
+
+<a id="DECISION-v1.1.0-TODO-311f"></a>
+### DECISION-v1.1.0-TODO-311f: `InferenceIncidProbitRegr` `edi_wald(se = "classical")`: keep `summary(glm())`'s expected-information SE, or follow the class SE onto the observed information?
+
+- **TODO:** [v1.1.0-TODO-311](release_v1_1_0.md) (a consequence of the ruling of
+  [DECISION-v1.1.0-TODO-311e](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-311e)); touches the `se` vocabulary of
+  v1.1.0-TODO-294 (`hc_sandwich_standard_errors_all_classes.md`).
+- **Raised:** 2026-12-12 by Claude (diagnosing 15 failures in `test-robust-se-df-parity-glm.R`).
+- **Context:** `?edi_wald` defines `"classical"` as `summary(glm())`'s dispersion-scaled inverse information and says
+  "pass `se = "classical"` for those numbers". The probit hook `wald_glm_parts()` (`R/EDI/R/inference_incidence_probit.R`
+  ~L269) passes `classical_variance = edi_wald_glm_class_variance(private)`, i.e. the class's own SE squared. Since 311e
+  (a) (C++ `fast_probit_regression_with_var_cpp()`, uncommitted, live in the owner's 2026-12-12 build) that SE inverts
+  the observed information, so probit `"classical"` no longer reproduces `glm()`. 311e's option text did say it
+  "moves ... the sandwich 'classical' type", but the docs and `test-robust-se-df-parity-glm.R` still promise glm's.
+  On the test fixtures, EDI classical vs `summary(glm(binomial("probit")))` SE: unit 0.344591 vs 0.344499 (+0.03%),
+  cluster 0.359300 vs 0.358499 (+0.22%), pair 0.466645 vs 0.460032 (+1.44%); p-values 0.02050 vs 0.02047, 0.1395 vs
+  0.1386, 0.01534 vs 0.01393. All 15 failures are these three cells x (SE, statistic, p, CI lower, CI upper); every
+  HC / CR cell still matches. The fit's `sandwich_parts$bread` is still the expected information and its treatment
+  entry gives glm's SE exactly (0.3444992, 0.3584992, 0.4600319).
+- **Options:**
+  - (a) `"classical"` stays `summary(glm())` on probit: drop the `classical_variance` argument in probit's
+    `wald_glm_parts()` (one line; the engine then uses the bread, the expected information). Goldens and docs
+    unchanged. Probit's `"classical"` then differs from its `"class_default"` (observed) by the amounts above, as
+    `InferenceIncidModifiedPoisson`'s already does; `test-robust-se-tier2-class-default-unchanged.R` (which now
+    compares probit `"classical"` to `"class_default"`) goes back to the golden, and the registry's
+    `robust_se_current = "classical"` for probit needs a note (the class SE is model-based on the observed information).
+  - (b) `"classical"` follows the class SE (observed information) on probit, as now: regenerate the probit
+    `"classical"` rows of `fixtures/robust_se_df_goldens_glm.R` with an observed-information reference (generator
+    `R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_glm.R`), and say in `?edi_wald` / NEWS that on
+    non-canonical links (probit) `"classical"` is the inverse observed information, not `summary(glm())`.
+  - (c) Add a separate value (e.g. `"model_observed"`) and keep `"classical"` = glm everywhere (more vocabulary).
+- **Recommendation (Claude):** (a). `"classical"` is the package's "reproduce `summary(glm())`" switch; the observed-
+  information SE stays available as `"class_default"`, which is what the Wald CI and p-value of the class use.
+- **Ruling:** (a), extended by the owner to all three classes: `se = "classical"` stays `summary(glm())`'s expected-information SE on `InferenceIncidProbitRegr`, `InferenceIncidLogBinomial` and `InferenceIncidBinomialIdentityRiskDiff`, independent of the class SE (which is the observed information after DECISION-v1.1.0-TODO-311e / -311g), 2026-12-12, owner.
+- **Why:** No reason recorded (owner: keep it as `summary(glm())`'s expected SE, for probit, log-binomial and identity-binomial).
+- **Rejected:** (b) "classical" follows the class SE; (c) a separate value such as "model_observed".
+
+
+<a id="DECISION-v1.1.0-TODO-311e"></a>
+### DECISION-v1.1.0-TODO-311e: `InferenceIncidProbitRegr`: after 311d, `compute_se(edi_wald())` and the Wald CI / p-value use different SEs; which should give way?
+
+- **TODO:** [v1.1.0-TODO-311](release_v1_1_0.md) (follow-up to the ruling of
+  [DECISION-v1.1.0-TODO-311d](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-311d)).
+- **Raised:** 2026-12-11 by Claude (the agent implementing 311a-d).
+- **Context:** 311d made the probit spec's `observed_information` hook the true observed Hessian. The Wald CI and
+  p-value read that hook (`compute_standard_error_from_information_matrix()`, observed by v1.0.6-TODO-156), so they
+  moved. But `compute_se(procedure = edi_wald())` returns the class's own SE (`cached_values$s_beta_hat_T`, from
+  `fast_probit_regression_with_var_cpp()`'s `fisher_information`, the expected information X'WX, glm()'s
+  convention), which did not move. On the n = 48 golden fixture: `compute_se()` 0.38468; the SE behind the Wald CI
+  0.38378 (CI (-0.5073, 1.0006) -> (-0.5056, 0.9988)). Before 311d both were 0.38468. The same split already exists
+  in principle wherever a class's own SE is the expected information and its spec has a separate observed hook;
+  `tests/testthat/test-robust-se-tier2-class-default-unchanged.R` now sees the probit Wald CI / p move but the SE
+  not (its probit CI / p-value rows were exempted with a pointer here).
+- **Options:**
+  - (a) Make the class SE observed too: `fast_probit_regression_with_var_cpp()` inverts the observed information
+    for `ssq_b_2` (C++), so `compute_se()`, the Wald CI and p-value agree on the observed information (the
+    v1.0.6-TODO-156 rule). Moves `compute_se()` for probit (~0.2% here) and the sandwich "classical" type.
+  - (b) Keep the class SE on the expected information (glm()'s convention, as InferenceIncidLogRegr and the binomial
+    classes) and have the probit Wald CI / p-value use it as well (the spec's observed hook then feeds only
+    `edi_asymp(test = "score", information = "observed")`); the Wald CI / p-value return to their 1.0.x values.
+  - (c) Leave the split and document it.
+- **Recommendation (Claude):** (a) if the observed-information Wald rule of v1.0.6-TODO-156 is meant to cover probit;
+  otherwise (b). Not (c): the reported SE should be the one behind the interval.
+- **Ruling:** (a), 2026-12-12, owner: probit's reported Wald SE (`compute_se(edi_wald())`, the class SE from the fit) becomes the observed-information SE too, computed in C++, so every Wald quantity on probit agrees and follows v1.0.6-TODO-156.
+- **Why:** No reason recorded (Claude's and the agent's recommendation).
+- **Rejected:** (b) put the Wald CI / p-value back on the expected SE; (c) document the split.
+- **Addendum (2026-12-12, owner):** yes to both follow-ups the implementing agent reported: (1) the probit weighted
+  refit (`fast_probit_regression_weighted_cpp`, behind the Bayesian / weighted bootstrap and its studentized /
+  bootstrap-t SE) uses the weighted observed information (new C++ field, helper shared with the unweighted kernel);
+  (2) the Python `edi_kernels.fast_probit_regression` computes `vcov` / `ssq_b_2` from the observed information so it
+  matches R again.
+
 
 <a id="DECISION-v1.1.0-TODO-311d"></a>
 ### DECISION-v1.1.0-TODO-311d: `InferenceIncidProbitRegr`: its "observed" information is the expected information; make it the true observed Hessian?
@@ -2232,6 +2514,69 @@ checked for the same effect and treated the same way if it shows it.
 - **Rejected:** (b) move CLMM to the generic names and update the two tests.
 - **Raised:** 2026-12-06 by the TODO-1 agent (Claude).
 
+<a id="DECISION-v1.1.0-TODO-299an"></a>
+### DECISION-v1.1.0-TODO-299an: What does the Python "mirror" of the unified procedure API mean while `edi_kernels` binds kernels only?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md): unified procedure API. Plan:
+  `../new_feature_plans/v1_1_0/unified_procedure_api.md` (section 11 "mirror the verbs"; plan TODO-11).
+- **Context:** the plan says the Python package mirrors the verbs and specs (`inf.compute_ci(procedure=edi.bootstrap(B=1999))`).
+  The only Python package, `edi_kernels` (`python/src/edi_kernels/`: `_checks.py`, `_variance.py`, the C++ `_core`), binds
+  numerical kernels and has no inference objects, no designs, no registry and no `compute_*` methods, so there is nothing
+  that "mirror the verbs" can attach to. What Phase 3 did touch in Python is the `r_contract` tuples in `_checks.py`
+  and `python/tests/test_input_checks.py`, which now name `compute_ci` / `compute_pval` / `edi_randomization` rows.
+- **Options:**
+  - (a) Close plan TODO-11 as not applicable until Python gains inference objects (a separate, much larger feature, no
+    release assigned). Consequence: no Python work in v1.1.0; the `r_contract` link to the R schema is the only coupling.
+  - (b) A thin Python mirror of the spec constructors and argument validation only (`edi_kernels.specs`: `wald()`,
+    `bootstrap()`, ... generated from the R registry's family schema, the same `unified_api_schema_contracts.csv` that
+    already drives `r_contract`), with no inference. Consequence: a small generated module and a drift test, but no
+    user-visible capability, since nothing in Python consumes a spec.
+  - (c) Build Python inference objects with the four verbs. Consequence: a v2-scale project (designs, fits, resampling
+    machinery in Python); not for v1.1.0.
+- **Recommendation (agent, 2026-12-12):** (a). (b) adds API surface nobody can call; revisit when (c) is planned.
+- **Raised:** 2026-12-12 by an agent verifying the plan checklist; the TODO-11 line stays open with a pointer.
+
+**Ruling.** (a), 2026-12-12, owner ("close as N/A"): plan TODO-11 (Python mirror) is closed as not applicable until Python
+gains inference objects (option (c), a separate and much larger feature with no release assigned). No Python work in
+v1.1.0; the `r_contract` link to the R schema is the only coupling.
+
+**Why:** No reason recorded beyond accepting the recommendation (`edi_kernels` binds kernels only, so there is nothing for the verbs to attach to).
+
+**Rejected:** (b) a thin generated spec-constructor module (API surface nobody can call); (c) Python inference objects (v2-scale, not for v1.1.0).
+
+**Revisit if:** Python inference objects are planned.
+
+<a id="DECISION-v1.1.0-TODO-299ao"></a>
+### DECISION-v1.1.0-TODO-299ao: Calibration `rand_score`: accept that it no longer shares `rand`'s draws, or have the runner give both one seed?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md) (a consequence of the ruling of
+  [DECISION-v1.1.0-TODO-299ag](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299ag) for the calibration-only procedure
+  `rand_score` of v1.1.0-TODO-269, `CAL_EXTRA_PVAL_PROCEDURES` in
+  `R/package_tests/calibration/calibration_fast_tier_common.R`).
+- **Raised:** 2026-12-11 by Claude (full test-suite run); first noted in the plan `unified_procedure_api.md` §14 R7
+  entry (2026-12-07) as "rand_score calibration seeds", not resolved since.
+- **Context:** the runner comment says `rand_score` uses "the same draws as `rand`: both take the design's cached
+  permutations". `cal_run_tasks()` builds a new Inference object per task, and the study's designs carry no seed
+  (replicates are seeded with the global `set.seed(cal_study_seed(...))`). Under 299ag (a) `seed = "auto"` is the
+  Inference seed, else the design seed, else one session draw per object, so the `rand` and `rand_score` objects of a
+  replicate now draw different seeds and different permutations (deterministic per replicate, but not shared).
+  `test-calibration-kk-clmm-score-randomization-procedure.R` ("a real replicate runs rand_score with rand's draws")
+  fails on it: the design's permutation cache holds 2 entries, not 1, and a fresh object's score p-value (0.0837) is
+  not the row's (0.0996). Each procedure's size is still estimated correctly on its own; only the pairing is lost.
+- **Options:**
+  - (a) Accept independent draws: fix the runner comment, and rewrite the test to check that each row's p-value is
+    reproducible (a fresh object under the same global seed gives it) instead of the shared cache. No study change.
+  - (b) Restore shared draws: the runner gives every task of a replicate one explicit seed (for example
+    `inf_obj$set_seed(<replicate seed>)` in `cal_run_tasks()`, or `edi_randomization(seed = ...)` for `rand` and
+    `rand_score`), so the two randomization p-values reuse one permutation set as before 299ag. Changes every seeded
+    procedure's stream in the study (new campaigns differ from earlier ones within Monte Carlo error).
+- **Recommendation (Claude):** (a) unless the paired comparison of `rand` and `rand_score` on identical draws is used
+  in the analysis; then (b), limited to the two randomization tasks.
+- **Ruling:** (a): accept independent draws for the calibration `rand_score` procedure (a consequence of the DECISION-v1.1.0-TODO-299ag seed rule); fix the runner comment and rewrite the test to check each procedure on its own, 2026-12-12, owner.
+- **Why:** No reason recorded (owner: "accept independent draws for rand_score").
+- **Rejected:** (b) restore shared draws with one explicit seed per replicate.
+
+
 <a id="DECISION-v1.1.0-TODO-299am"></a>
 ### DECISION-v1.1.0-TODO-299am: `InferenceIncidNewcombeRiskDiff` after DECISION-v1.1.0-TODO-299al: keep the jackknife-Wald and `supports("wald")` TRUE (as built), or refuse every `edi_wald()` and drop the `wald` capability?
 
@@ -3356,6 +3701,33 @@ The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
 - **Revisit if:** r* (modified signed root, v2.0.0-TODO-11) is implemented, which would give the likelihood family a corrected
   one-sided test; or one-sided confidence bounds are requested (not decided here).
 
+<a id="DECISION-v1.1.0-TODO-298b"></a>
+### DECISION-v1.1.0-TODO-298b: `get_summary()` beta_j rows under a coefficient-specific df (Bell-McCaffrey, Imbens-Kolesar, clusters): the treatment's df, the normal, or each coefficient's own df?
+
+- **TODO:** [v1.1.0-TODO-298](release_v1_1_0.md): **`get_summary()`: confidence intervals, public coefficient /
+  vcov accessors, and a treatment row that follows the stored switches.** Plan:
+  `../new_feature_plans/v1_1_0/unified_procedure_api.md` section 7 (TODO-8).
+- **Context:** under `edi_wald(se = "HC2")` the default df is the Bell-McCaffrey df of the treatment contrast
+  (`hc_meat_cpp(contrast = e_treatment)`); each coefficient has its own. The engine can return the df for another
+  contrast, but the cached sandwich fit keeps the treatment's only. Section 7 does not say what reference
+  distribution a beta_j row uses.
+- **Options:**
+  - (a) The treatment row's reference distribution for every row (as built), footnoted ("the reference distribution is
+    the treatment's"). Cheap, one table-wide rule; the covariate p-values / CIs are slightly off the exact BM value.
+  - (b) The normal for the covariate rows under a coefficient-specific df. Anti-conservative in small samples.
+  - (c) Each coefficient's own BM df: one `hc_meat_cpp()` call per coefficient (cheap), a new field on the sandwich
+    fit; exact, but the treatment row and the beta_j rows then use different dfs.
+- **Recommendation (agent, 2026-12-12):** (c) when the owner wants exact covariate inference (reviewers ask for
+  robust covariate tables); (a) otherwise.
+- **Raised:** 2026-12-12 by the agent building plan TODO-8; (a) was implemented first.
+- **Ruling:** (c), 2026-12-12, owner: each coefficient's own Bell-McCaffrey (and Imbens-Kolesar) df. Implemented the
+  same day: the sandwich fits carry `df_for_contrast()` (one `hc_meat_cpp()` call per coefficient, on demand), and
+  `edi_summary_beta_rows()` uses it; the treatment row keeps the treatment contrast's df. Test
+  `test-unified-api-summary-beta-rows-own-bell-mccaffrey-df.R`.
+- **Why:** No reason recorded.
+- **Rejected:** (a) the treatment's df for every row; (b) the normal for covariate rows (anti-conservative in small samples).
+- **Revisit if:** none recorded.
+
 <a id="DECISION-v1.1.0-TODO-295"></a>
 ### DECISION-v1.1.0-TODO-295: `InferenceAllSimpleMeanDiffPooledVar` undercoverage now documented as inherent: keep the 2 accepted rows (reworded to cite the documentation) and close the TODO?
 
@@ -3399,6 +3771,193 @@ The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
   for a documented property); (d) switch the default SE to HC2 / Welch (the class would become
   `InferenceAllSimpleAverageDiff` under another name).
 - **Revisit if:** the class's purpose changes (e.g. it is merged with `InferenceAllSimpleAverageDiff`).
+
+<a id="DECISION-v1.1.0-TODO-294x"></a>
+### DECISION-v1.1.0-TODO-294x: `InferenceSuite` printed table: it names each row's request (`wald`, `hc1`), not the resolved `se` / `df`; keep (resolved spec in `get_results()$procedure` and each row's `result`), or add the resolved `se` / `df` to the printed table?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich standard errors for every applicable inference
+  class.** Plan: `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-9 ("every result prints
+  its resolved `se` / `df`").
+- **Context:** the print audit of plan TODO-9 (2026-12-12). `print()` of an `edi_result` and `procedure_used()` show the
+  resolved spec (`edi_wald(se = "HC2", df = "bell_mccaffrey", ...)`), and `get_summary(procedure = )` shows it in its
+  `procedure` column. `print.EDIInferenceSuiteResults()` (and the live `screen = TRUE` table and the HTML report, which
+  share `run_all_inference_build_display_table()` and the fixed column-width caps) shows only the request name and the
+  numbers; the resolved spec is in the long results' `procedure` column (`$get_results()`) and in each row's `result`
+  (`print(result)` shows it, with the reference df). The suite's `se` row is always `compute_se(procedure = edi_wald())`
+  (the default SE), so under a request such as `hc1 = edi_wald(se = "HC1")` the printed `se` column is the HC2 SE (OLS)
+  or the classical SE (PooledVar) next to an HC1 p-value and interval (seen on the tier-1 fixture: SE 1.038 HC2 beside
+  the HC1 p-value 0.570).
+- **Options:**
+  - (a) Keep (as built): the printed table stays a numbers table; the docs point to `$get_results()$procedure` /
+    `print(row$result)` for the resolved spec.
+  - (b) Add a compact `se / df` display column (e.g. `HC2 / t(30.2)`) to the shared display table: changes the printed,
+    live and HTML tables and the column-width caps, and the print tests that pin them.
+  - (c) Keep the table and append a key under it, one line per (class, request) with its resolved `se` / `df`, as the
+    `cov_model` letter key does.
+  - Independently of (a)-(c): make the `se` row of a Wald request use that request's `se` (`edi_unified_se_spec_of()` of
+    its spec, as `get_summary(procedure = )` does), so the table's SE matches its p-value and interval.
+- **Recommendation (agent, 2026-12-12):** (c) plus the `se`-row fix: the resolved choice is visible without widening the
+  table, and the SE column agrees with the p-value / CI.
+- **Raised:** 2026-12-12 by the agent auditing plan TODO-9's print requirement; nothing changed in the suite.
+- **Ruling:** (c) plus the `se`-row fix, 2026-12-12, owner: "do (c) plus the SE-column fix". The `InferenceSuite`
+  printed table (and the live and HTML tables sharing its display builder) keeps its columns and gets a key under
+  it, one line per (class, request) with the resolved `se` / `df`, as the `cov_model` letter key does; and the `se`
+  row of a Wald request uses that request's own `se` (`edi_unified_se_spec_of()` of its spec), so the SE agrees with
+  the p-value and interval.
+- **Why:** the owner accepted the recommendation (the resolved choice is visible without widening the table; the SE
+  column matches the p-value / CI).
+- **Rejected:** (a) keep the table as is; (b) a new `se / df` column.
+- **Revisit if:** none recorded.
+
+<a id="DECISION-v1.1.0-TODO-294w"></a>
+### DECISION-v1.1.0-TODO-294w: The class's own Wald (`se = "class_default"`, or the jackknife SE, with `df = "class_default"`): record the reference df it used so its CI prints `reference: t(<df>)` / `normal`, or leave `df = "class_default"` as the printed resolved value?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich standard errors for every applicable inference
+  class.** Plan: `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-9.
+- **Context:** since 2026-12-12 `format.edi_result()` appends `reference: t(<df>)` (or `normal`) to an `edi_wald()`
+  result whose df is a rule, from the df the computation recorded (`attr(, "diagnostics")$df`, else the test
+  statistic's df). The sandwich types and an explicit df record it, so `bell_mccaffrey`, `residual` and `clusters`
+  print their number. The class's own Wald with `df = "class_default"` records no df: its p-value prints the reference
+  from its test statistic (`reference: t(37)` on the OLS fixture), but its interval prints only `df = "class_default"`.
+  That is the resolved value (the class's own reference), but the number is not shown. Recording it means adding
+  `df_type` / `df` to the diagnostics of the class-default branch of the Wald family's dispatch
+  (`unified_api_family_wald_asymp.R`) for every class; for some classes the own interval is not estimate +/- q * SE
+  (the design-conservative union of the count likelihood classes, the log-scale risk ratio), so "the df" needs a
+  per-class definition there.
+- **Options:**
+  - (a) Leave it (as built): `df = "class_default"` is printed; the number is on the p-value only.
+  - (b) Record the class's reference df (`private$cached_values$df`, Inf where the class uses the normal) in the
+    class-default and jackknife-Wald diagnostics, so the interval prints it too; classes whose interval has no single
+    t / normal reference record nothing and print as in (a).
+- **Recommendation (agent, 2026-12-12):** (b), after plan TODO-10 settles the dispatch: it completes "every result
+  prints its resolved df" for the classes that keep their own SE.
+- **Raised:** 2026-12-12 by the agent auditing plan TODO-9's print requirement; nothing changed in the dispatch.
+- **Ruling:** (b), 2026-12-12, owner: "294w do (b)". The class's own Wald (`se = "class_default"`) and the
+  jackknife Wald with `df = "class_default"` record the reference df they used (`df`, Inf for the normal) in their
+  diagnostics, so their intervals print `reference: t(<df>)` / `normal` like the p-value; classes whose own interval
+  has no single t / normal reference (e.g. the count-likelihood design-conservative union, the log-scale risk ratio)
+  record nothing and print as before.
+- **Why:** the owner accepted the recommendation (it completes "every result prints its resolved df", plan TODO-9).
+- **Rejected:** (a) leave it (number on the p-value only).
+- **Revisit if:** none recorded.
+
+<a id="DECISION-v1.1.0-TODO-294v"></a>
+### DECISION-v1.1.0-TODO-294v: Python parity of the robust SEs: keep `edi_wald()`'s `se` / `df` R-only (Python keeps its one HC2 kernel, documented), or bind the C++ sandwich engine (HC / CR types, Bell-McCaffrey / Imbens-Kolesar / G - 1 df) as a Python kernel?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich standard errors for every applicable inference
+  class.** Plan: `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` (TODO-9, "Python parity";
+  also test 6, TODO-13 and TODO-27).
+- **Context:** the plan asks for "Python parity for the classes exposed there" (test 6). Audit 2026-12-12: the Python
+  package `edi_kernels` exposes only raw model-fitting kernels (the `_core` functions, wrapped one-to-one in
+  `edi_kernels/__init__.py`). It has no inference classes, no `edi_wald()` or other procedure spec, and no `se`,
+  `df` or `nuisance` argument anywhere, so no class is "exposed there" and test 6 has nothing to run on. The only
+  robust-SE function is `ols_hc2_post_fit` (HC2 on unweighted OLS, coefficient / SE as `z_vals`, no df; 1 - h is
+  clamped at machine epsilon, so a leverage-1 unit gets a finite variance where R's `edi_wald(se = "HC2")` gives NA).
+  `gee_pairs_singletons` returns the GEE sandwich as its own `vcov`, with no type choice; the other kernels return
+  model-based variances. The shared engine (`R/EDI/src/robust_sandwich_engine.{h,cpp}`,
+  R's `hc_meat_cpp()`) is not in `python/cmake/edi_core_sources.cmake`; plan TODO-13 defers it "until a Python
+  binding for the engine is written". The Python bindings spec
+  (`../finished_features/v1_0_0/python_bindings_package_spec.md`) lists `robust_post_fit_speedups.cpp` among the files
+  "permanently out of scope" (data / design utility helpers), though `ols_hc2_post_fit` was later bound from it; its
+  Non-Goals bar re-deriving numerics in Python. On 2026-12-12 the `ols_hc2_post_fit` docstring (C++ binding and
+  `_core.pyi`) and `python/CHANGELOG.md` were updated to place it in R's vocabulary and to say the rest is R-only.
+- **Options:**
+  - (a) R-only for v1.1.0 (as documented today): the `se` / `df` / `nuisance` vocabulary is an R inference-layer
+    feature; Python keeps `ols_hc2_post_fit` and its docstring note; plan test 6 and TODO-9's "Python parity" close
+    as not applicable. No build change. Python users who want CR types or the Bell-McCaffrey df use `statsmodels`
+    or their own code.
+  - (b) Bind the engine in v1.1.0 as one kernel mirroring `hc_meat_cpp()` (scores, residuals, weighted design, bread,
+    `type`, cluster ids, contrast, `theta`, `df_type`, `unweighted_ols`): add `robust_sandwich_engine.cpp` to
+    `edi_core_sources.cmake`, move `ols_hc2_post_fit_result` onto the engine (TODO-13's "keep the two in step"
+    ends), document the HC0-HC5 / HC4m / CR0a-CR3 and df vocabulary in its docstring, and drive a Python parity test
+    from R-generated fixtures (test 6). Amends the bindings spec's out-of-scope list; needs a wheel rebuild and a
+    real Python version (not `.postN`).
+  - (c) Defer (b) to a later release as its own plan item, with (a)'s documentation in v1.1.0.
+- **Recommendation (agent, 2026-12-12):** (c): (a)'s docs now, and the engine binding as its own plan once tiers 3-4
+  settle the engine's inputs, so the Python signature is bound once. (b) if Python users need cluster-robust SEs in
+  v1.1.0.
+- **Raised:** 2026-12-12 by the agent on plan TODO-9's Python parity item; only docs changed.
+- **Ruling:** (a), 2026-12-12, owner: "do - (a) R-only for v1.1.0. The plan's Python parity test is marked not
+  applicable." The `se` / `df` / `nuisance` vocabulary stays an R inference-layer feature in v1.1.0; Python keeps
+  `ols_hc2_post_fit` with its 2026-12-12 docstring note; plan test 6 and TODO-9's "Python parity" are not applicable;
+  no build change.
+- **Why:** No reason recorded. (Context: Python exposes no inference classes, so nothing is "exposed there".)
+- **Rejected:** (b) bind the engine in v1.1.0; (c) defer (b) to its own plan (the agent's and Claude's recommendation).
+- **Revisit if:** the Python package gains an inference layer.
+
+<a id="DECISION-v1.1.0-TODO-294u"></a>
+### DECISION-v1.1.0-TODO-294u: `get_summary()` with no arguments prints the fitted model's own (model-based) table, while the default Wald SE is now HC2 / CR2 on tiers 1-2: keep, or make the summary's treatment row follow the default?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich standard errors for every applicable inference
+  class.** Plan: `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` (TODO-10).
+- **Context:** since plan TODO-10 (2026-12-12) `compute_se()`, `compute_ci()` and `compute_pval()` with no procedure
+  use `edi_wald()`, which on the 18 tier-1 / tier-2 classes resolves to HC2 (CR2 on cluster / KK-pair designs).
+  `get_summary()` called with no arguments does not go through the verbs: it prints the fitted model's own summary
+  (`summary(lm())` / `summary(glm())`, or the class's cached table), so on `InferenceContinOLS` it shows the
+  classical SE while `compute_se()` returns HC2. v1.0.7-TODO-137 made "the summary's treatment SE is the SE the Wald
+  CI uses" a rule for the zero-augmented and KK GLMM classes. `get_summary()` with any argument
+  (`edi_unified_summary()`) already uses the verbs and so the new default. TODO-10's text does not mention the summary.
+- **Options:**
+  - (a) Keep (as built): the no-argument summary is the fitted model's own table; the docs say its SEs are
+    model-based and that `get_summary(procedure = edi_wald())` gives the default SE. No other change.
+  - (b) Replace the treatment row's SE / statistic / p-value in the no-argument summary with the default Wald values
+    (HC2 / CR2), keeping the other rows model-based. Consistent with v1.0.7-TODO-137, but the printed table is then a
+    mix of two variance estimates.
+  - (c) Make the no-argument summary call `edi_unified_summary()` (every row from the verbs where they exist).
+    Changes the printed output of every class, not only tiers 1-2.
+- **Recommendation (agent, 2026-12-12):** (b) for consistency with v1.0.7-TODO-137, with a printed line naming the
+  SE type of the treatment row; (a) if the owner prefers the `lm` / `glm` table untouched.
+- **Raised:** 2026-12-12 by the agent implementing plan TODO-10; nothing changed in `get_summary()`.
+- **Ruling:** a new option (d), 2026-12-12, owner: "I think we should go with robust for get_summary." Asked which
+  form, the owner chose "All rows robust": the no-argument `get_summary()` table uses, for every coefficient row, the
+  same sandwich covariance as the default Wald (`se = "auto"`: HC2 on unit designs, CR2 on cluster / KK-pair designs
+  on the tier-1 / tier-2 classes, from `se_type_default` / `cr_type_default`), as Stata's table does after
+  `vce(robust)`. One variance estimate per table, and a header line names the SE type and df. Classes whose default is
+  still their own SE (tiers 3-4 before they ship, PooledVar) print their table as before.
+- **Why:** the owner's words: "This is the default in Stata." (Claude noted that Stata's `regress` defaults to the
+  classical SE and applies the robust (HC1) SE to every row only after `vce(robust)`; the stronger reason is that the
+  summary should agree with EDI's own default Wald.)
+- **Rejected:** (a) keep the model-based table; (b) only the treatment row robust (two variance estimates in one
+  table); (c) every row from the verbs via `edi_unified_summary()` (changes every class's output).
+- **Revisit if:** none recorded.
+
+<a id="DECISION-v1.1.0-TODO-294t"></a>
+### DECISION-v1.1.0-TODO-294t: `InferenceAllSimpleAverageDiff` default: HC2 + Bell-McCaffrey df (as built, the plan's tier-1 rule), or keep its own Welch interval (ruling 294's "unpooled Neyman: keep it")?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich standard errors for every applicable inference
+  class.** Plan: `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` (TODO-10).
+- **Context:** DECISION-v1.1.0-TODO-294 says classes "with their own robust SE (... unpooled / stratified Neyman ...)
+  keep it", while plan TODO-10 says "HC2 for tiers 1-2" with `InferenceAllSimpleMeanDiffPooledVar` as the one tier-1
+  exception, and lists `InferenceAllSimpleAverageDiff` in tier 1. On a unit design the class's own SE is the unpooled
+  (Neyman) variance, which equals HC2 exactly, so only the df differs: its own interval uses Welch's df, the ruled
+  tier-1 default the Bell-McCaffrey df (a homoskedastic working model). On the tier-1 test fixture (n = 40) the 95% CI
+  moves by about 0.07 at each end (p 0.588 to 0.585). On cluster and KK-pair designs the class's own SE ignores the
+  clustering and the new default is CR2 + Bell-McCaffrey, which differs much more (pair fixture: SE 0.383 to 0.221;
+  cluster fixture: 0.442 to 0.512).
+- **Options:**
+  - (a) HC2 + Bell-McCaffrey df on unit designs, CR2 + Bell-McCaffrey on cluster / pair designs (as built 2026-12-12,
+    following the plan's text and the edi_wald() docs draft). Same SE as before on unit designs; one df rule for every
+    tier-1 class; cluster designs get a cluster-robust SE.
+  - (b) Keep the class's own Welch interval everywhere (`se_type_default` "unpooled", resolving to
+    `"class_default"`): no change for this class; its unit-design df stays Welch's; on cluster designs it keeps an SE
+    that ignores clustering.
+  - (c) Own Welch interval on unit designs, CR2 + Bell-McCaffrey on cluster / pair designs (the registry supports this:
+    `se_type_default` "unpooled", `cr_type_default` "CR2b").
+- **Recommendation (agent, 2026-12-12):** (c): the ruling's "keep the Neyman SE" holds where that SE is right (units
+  independent), and clustered designs get the ruled tier-4 type. (a) is what is built, pending this ruling.
+- **Raised:** 2026-12-12 by the agent implementing plan TODO-10. Built as (a); switching to (b) or (c) is a one-line
+  registry change in `EDI_INFERENCE_ROBUST_SE_PROPERTIES` plus its pin in
+  `tests/testthat/test-robust-se-default-is-ruled-robust-type.R`.
+- **Ruling:** (c), 2026-12-12, owner: "record (c) as my ruling". `InferenceAllSimpleAverageDiff` keeps its own Welch
+  interval on unit designs (`se_type_default` "unpooled", resolving to `"class_default"`; the SE is the unpooled
+  Neyman variance, equal to HC2) and gets CR2 (`cr_type_default` "CR2b") with the Bell-McCaffrey df on cluster and
+  KK-pair designs.
+- **Why:** the owner accepted Claude's recommendation: Welch is what practitioners know (R's `t.test()` default) and
+  matches HC2 in the SE, so on unit designs only the df differs and by little (fixture CI ends move ~0.07); on
+  cluster / pair designs the class's own SE ignores the clustering, so the robust-by-default rule (294d) needs CR2.
+- **Rejected:** (a) HC2 + Bell-McCaffrey on unit designs too (one df rule for tier 1, but unfamiliar next to
+  `t.test()`); (b) Welch everywhere (a clustering-blind default SE on cluster designs).
+- **Revisit if:** none recorded.
 
 <a id="DECISION-v1.1.0-TODO-294s"></a>
 ### DECISION-v1.1.0-TODO-294s: Log-binomial at a boundary MLE: withhold the Wald fallback for the LR interval only (as built), or for every likelihood CI (score, gradient, Bartlett)?
@@ -5585,6 +6144,19 @@ a spec object").
 
 ## v1.0.7
 
+<a id="DECISION-v1.0.7-TODO-261"></a>
+### DECISION-v1.0.7-TODO-261: Lattice effects in the Wald convergence registry
+
+- **Ruling (2026-12-12, resolved under the request to complete TODO-261):** Retain the current Wald orders and document the limits of the smooth-model default.
+- **Evidence:** [Brown, Cai and DasGupta (2002), Theorem 2](https://doi.org/10.1214/aos/1015362189) gives an oscillating term of order `n^-1/2` in pointwise coverage for the one-sample binomial Wald interval at a fixed interior parameter. [Brown, Cai and DasGupta (2003)](https://www3.stat.sinica.edu.tw/statistica/j13n1/j13n12/j13n12.html) treat one-sample binomial, Poisson and negative-binomial means. [Decrouez and Hall (2013)](https://arxiv.org/abs/1309.7752) show that the lattice contribution for sums of sample means depends on sample-size ratios and lattice spans.
+- **Why:** A response-family label does not identify the lattice structure of an adjusted or studentized treatment contrast. The registry's order drives both calibration tolerances and help text. Apply a separate order only where evidence supports the specific statistic and design.
+
+<a id="DECISION-v1.0.7-TODO-259"></a>
+### DECISION-v1.0.7-TODO-259: Automatic calibration failure issues
+
+- **Ruling (2026-12-12, resolved under the request to complete TODO-259):** Drop automatic per-cell issue creation, updates and closure from the plan.
+- **Why:** The existing `Gate verdict` and published campaign triage report already surface confirmed failures. The archived `2026-11-15-e36c7710` campaign recorded 2,748 failing cells. One issue per cell would duplicate the report at that scale.
+
 <a id="DECISION-v1.0.7-TODO-229"></a>
 ### DECISION-v1.0.7-TODO-229: KK21 replay pairs are now explained: revisit DECISION-v1.1.0-TODO-300e (score randomization refused on KK21 replay designs)?
 
@@ -6256,6 +6828,32 @@ existing cost while qualifying the adaptive path.
 - **Evidence at the time:** first full run 2026-11-26: 161 trials, 2,371 cases; 450 explained NAs, 299 silent NAs, 107
   timed-out cases, 0 errors.
 
+<a id="DECISION-v1.0.7-TODO-64b"></a>
+### DECISION-v1.0.7-TODO-64b: Real Newcombe intervals for the KK risk difference: which combination method, and does DECISION-v1.0.7-TODO-22 wait for it?
+
+- **TODO:** [v1.1.0-TODO-303](release_v1_1_0.md#todo-303): **The KK "Newcombe" risk-difference class uses Wald variances.**
+- **Context:** the TODO was v1.0.7-TODO-64 until 2026-12-04. [DECISION-v1.0.7-TODO-64](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-64) (2026-12-04) ruled to implement
+  real Newcombe intervals and keep the name. Plan:
+  [`kk_newcombe_risk_diff_intervals.md`](../new_feature_plans/v1_1_0/kk_newcombe_risk_diff_intervals.md). Paired
+  Method 10 (pairs) and independent Method 10 (reservoir) each give an asymmetric interval, and there is no standard
+  inverse-variance combination of the two.
+- **Release:** ruled 2026-12-04 (owner): v1.1.0, recorded with [DECISION-v1.0.7-TODO-64](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-64).
+- **Choice 2, combination.** (a) Symmetric variance backed out of each interval's half-width, then today's Wald IVWC
+  (simplest; loses the asymmetry). (b) MOVER (Zou and Donner 2008) with weights from those backed-out variances, and
+  a p-value from inverting the interval (keeps the asymmetry; closed form; the same device Newcombe's independent
+  Method 10 uses). (c) Invert a stratified score test over the two parts (principled, consistent test and CI, but not
+  Newcombe and more work). (d) MOVER with weights by part size (no weight noise; less efficient).
+- **Choice 3.** Should [DECISION-v1.0.7-TODO-22](#DECISION-v1.0.7-TODO-22) (n = 50 Wald oversize; Agresti-Caffo vs
+  accept) wait for this plan's calibration step, which may supersede it? Resolved 2026-12-11: the v1.0.7
+  exceptions were accepted now. Choice 2 remains pending.
+- **Recommendation (Claude):** Choice 2 (b), with (a) and (d) as
+  comparison rows in the calibration step and (c) as the fallback; Choice 3 yes.
+- **Raised:** 2026-12-04, by Claude, writing the plan at the owner's request.
+- **Ruling:** 2026-12-12, owner: Choice 2 (b), MOVER (Zou and Donner 2008) with weights from the variances backed out of each part's 95% interval and a p-value that inverts the interval, "and ensure it's documented". Choice 3: DECISION-v1.0.7-TODO-22 does **not** wait for this plan's calibration step; it is ruled on its own.
+- **Why:** no reason recorded.
+- **Rejected:** Choice 2 (a) symmetric variance then Wald IVWC, (c) stratified score-test inversion, (d) MOVER with size weights; Choice 3 "wait for the calibration step".
+- **Done 2026-12-12 (Claude):** implemented, see v1.1.0-TODO-303.
+
 <a id="DECISION-v1.0.7-TODO-64"></a>
 ### DECISION-v1.0.7-TODO-64: KK "Newcombe" risk difference uses Wald variances: implement the Newcombe (Wilson-score) intervals, or rename the class?
 
@@ -6431,6 +7029,7 @@ existing cost while qualifying the adaptive path.
   v1.1.0-TODO-303 is settled.
 - **Ruling (2026-12-11, owner):** (e). Accept and document the measured n = 50 cells for v1.0.7. Keep the existing KK21stepwise size and coverage levels and add size-only rows for the measured treatment-only KK14 and KK21 cells. The Newcombe interval combination remains a separate v1.1.0 decision.
 - **Raised:** 2026-11-27, by the agent investigating v1.0.7-TODO-22.
+- **Note 2026-12-12 (Claude):** option (d) is now implemented as v1.1.0-TODO-303 (MOVER of the two Newcombe intervals; awaiting the owner's build). Null size at n = 50 on Claude's own DGP (400 reps, MCSE 0.011): KK14 0.068, KK21 0.083, KK21stepwise 0.070, against 0.130 / 0.138 / 0.118 for the old Wald pooling on the same datasets; n = 200: 0.053 / 0.053 / 0.087 (150 reps). Once it is built, the accepted n = 50 rows of this ruling should be re-measured: their levels may tighten.
 
 <a id="DECISION-v1.0.7-TODO-21"></a>
 ### DECISION-v1.0.7-TODO-21: Calibration fixes confirmed on fresh seeds by targeted runs (v1.0.7-TODO-21 / 23 / 169 / 220): prune v1.0.7-TODO-21's 4 accepted rows and tick the TODOs now, or wait for the next campaign?
@@ -7151,6 +7750,7 @@ existing cost while qualifying the adaptive path.
 - **Why:** Observed information is the standard for Wald SEs (Efron & Hinkley 1978) and matches glm / polr / clm; "fisher" stays the score-test default because TODO-201 showed it calibrates better.
 - **Rejected:** (a) letting the preference drive the Wald SE.
 
+- **Amended 2026-12-12 (owner) by [DECISION-v1.1.0-TODO-313b](#DECISION-v1.1.0-TODO-313b):** the Wald SE, p-value and CI use the observed information by default; `edi_wald(information = "fisher")` gives them from the expected information at the MLE on request (classes that offer it, class SE only). The score-test default is unchanged.
 <a id="DECISION-v1.0.6-TODO-215b"></a>
 ### DECISION-v1.0.6-TODO-215b: `InferenceOrdinalPartialProportionalOddsRegr` on the VGAM path: which Wald SE source?
 

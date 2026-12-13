@@ -88,19 +88,93 @@ test_that("beta regression L-BFGS reaches the betareg MLE on raw and large-scale
 	}
 })
 
-test_that("ZINB L-BFGS reaches the pscl::zeroinfl estimate on raw colon covariates", {
+test_that("ZINB reaches the pscl::zeroinfl likelihood on raw and rescaled colon covariates", {
 	skip_if_not_installed("survival")
 	skip_if_not_installed("pscl")
-	# Before the shared rule: treatment -0.21890 vs pscl -0.21258 (gap 6.3e-3); under it -0.21106 (gap
-	# 1.5e-3). The absolute tolerance 3e-3 sits between the two. The fit is still not at the MLE: its
-	# negative log-likelihood is 1252.196 vs 1250.054 for pscl and for this kernel on scale()d X.
-	# The large-scale zero-inflation covariate case (age x 1000 / + 1e5 in Xzi) is still wrong: v1.0.7-TODO-125.
-	z = colon_scaling_design("raw", drop_nodes = TRUE)
-	X = z$X
-	Xzi = X[, 1:3]
-	y = z$y_count
-	ref = unname(suppressWarnings(stats::coef(pscl::zeroinfl(y ~ X[, -1] | Xzi[, -1], dist = "negbin")))[2])
-	fit = fast_zinb_cpp(X, Xzi, y)
-	expect_true(isTRUE(fit$converged))
-	expect_lt(abs(fit$params[2] - ref), 3e-3)
+	# v1.0.7-TODO-125: the raw treatment coefficient was within 0.002 of
+	# pscl even though the objective missed by 2.14. Both stressed inputs
+	# move age in the inflation design as well as in the count design.
+	stable = colon_scaling_design("scaled", drop_nodes = TRUE)
+	X_ref = stable$X
+	Z_ref = X_ref[, 1:3]
+	y = stable$y_count
+	ref = suppressWarnings(pscl::zeroinfl(y ~ X_ref[, -1] | Z_ref[, -1], dist = "negbin"))
+	expect_true(ref$converged)
+	ref_nll = -as.numeric(stats::logLik(ref))
+	ref_coef = unname(ref$coefficients$count[2])
+	ref_se = sqrt(stats::vcov(ref)[2, 2])
+	for (variant in scaling_variants) {
+		X = colon_scaling_design(variant, drop_nodes = TRUE)$X
+		Z = X[, 1:3]
+		fit = fast_zinb_cpp(X, Z, y)
+		expect_true(fit$converged, info = variant)
+		# Allow iterative fitting error while detecting the earlier objective gaps of 2 to 18.
+		expect_lt(abs(fit$neg_loglik - ref_nll), 2e-4, label = paste(variant, "likelihood error"))
+		expect_lt(abs(fit$params[2] - ref_coef), 2e-4, label = paste(variant, "coefficient error"))
+		expect_true(fit$information_invertible, info = variant)
+		expect_lt(abs(sqrt(fit$vcov[2, 2]) - ref_se), 5e-4, label = paste(variant, "standard error difference"))
+		# Evaluate the fitted parameters on the actual input basis.
+		mu = exp(drop(X %*% fit$coefficients$cond))
+		inflation = stats::plogis(drop(Z %*% fit$coefficients$zi))
+		density = stats::dnbinom(y, size = exp(tail(fit$params, 1L)), mu = mu)
+		nll = -sum(log(ifelse(y == 0, inflation, 0) + (1 - inflation) * density))
+		expect_lt(abs(nll - fit$neg_loglik), 1e-7, label = paste(variant, "back-transformed likelihood error"))
+		if (variant == "plus1e5") {
+			# Pin the inflation age slope and use the original-scale warm start
+			# and information. The same optimum remains feasible.
+			index = ncol(X) + 3L
+			warm = fast_zinb_cpp(X, Z, y, fixed_idx = index, fixed_values = fit$params[index],
+				warm_start_params = fit$params, warm_start_fisher_info = fit$observed_information,
+				optimization_alg = "newton_raphson")
+			expect_true(warm$converged)
+			expect_identical(unname(warm$params[index]), unname(fit$params[index]))
+			expect_lt(abs(warm$neg_loglik - ref_nll), 2e-4)
+		}
+	}
+})
+
+test_that("hurdle NegBin fits the same binary likelihood when only the hurdle design is rescaled", {
+	skip_if_not_installed("survival")
+	data = colon_scaling_design("scaled", drop_nodes = TRUE)
+	X = data$X
+	y = data$y_count
+	positive = y > 0
+	reference_X = X[, 1:3]
+	ref = glm.fit(reference_X, positive, family = binomial(), control = glm.control(epsilon = 1e-12))
+	expect_true(ref$converged)
+	ref_info = crossprod(reference_X * sqrt(ref$fitted.values * (1 - ref$fitted.values)))
+	ref_vcov = solve(ref_info)
+	fit_count = fast_hurdle_negbin_with_var_cpp(X, y, reference_X)
+
+	for (variant in c("x1000", "plus1e5")) {
+		Z = colon_scaling_design(variant, drop_nodes = TRUE)$X[, 1:3]
+		# X_scaled = Z %*% map. The binomial reference is independently fitted in X_scaled.
+		map = diag(3)
+		map[1, 3] = -mean(Z[, 3]) / stats::sd(Z[, 3])
+		map[3, 3] = 1 / stats::sd(Z[, 3])
+		expected_vcov = map %*% ref_vcov %*% t(map)
+		fit = fast_hurdle_negbin_with_var_cpp(X, y, Z, j = 1L)
+		eta = drop(Z %*% fit$hurdle_b)
+		nll = -sum(plogis(ifelse(positive, eta, -eta), log.p = TRUE))
+		expect_true(fit$hurdle_converged, info = variant)
+		expect_lt(abs(nll - ref$deviance / 2), 1e-5)
+		expect_equal(eta, unname(ref$linear.predictors), tolerance = 1e-4)
+		expect_equal(fit$hurdle_vcov, expected_vcov, tolerance = 1e-4)
+		expect_equal(fit$hurdle_ssq_b_j, expected_vcov[1, 1], tolerance = 1e-4)
+		expect_equal(fit$hurdle_ssq_b_2, expected_vcov[2, 2], tolerance = 1e-4)
+		expect_equal(fit$hurdle_fisher_information,
+			crossprod(Z * sqrt(ref$fitted.values * (1 - ref$fitted.values))), tolerance = 1e-4)
+		expect_identical(fit$b, fit_count$b)
+		expect_identical(fit$theta_hat, fit_count$theta_hat)
+
+		if (variant == "plus1e5") {
+			point = EDI:::fast_hurdle_negbin_cpp(X, y, Z, estimate_only = TRUE)
+			expect_true(point$hurdle_converged)
+			expect_equal(point$hurdle_b, fit$hurdle_b, tolerance = 1e-8)
+			warm = fast_hurdle_negbin_with_var_cpp(X, y, Z, optimization_alg = "newton_raphson",
+				warm_start_hurdle_fisher_info = fit$hurdle_fisher_information)
+			expect_true(warm$hurdle_converged)
+			expect_equal(drop(Z %*% warm$hurdle_b), unname(ref$linear.predictors), tolerance = 1e-4)
+		}
+	}
 })

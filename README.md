@@ -166,6 +166,7 @@ inf = InferenceContinOLS$new(des)
 inf$compute_estimate()                     # covariate-adjusted treatment effect
 inf$compute_ci()                           # asymptotic 95% CI (the class's default procedure)
 inf$compute_pval(procedure = edi_randomization())  # exact randomization (design-based) test
+inf$get_summary()                          # treatment row plus intercept and covariate (beta_j) rows
 ```
 
 Every design and inference class follows this same shape; the examples below

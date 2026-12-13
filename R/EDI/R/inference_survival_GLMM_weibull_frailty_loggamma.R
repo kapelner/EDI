@@ -962,6 +962,7 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 	)
 )
 
+# Refs: v1.4.0-TODO-23; DECISION-v1.1.0-TODO-311c; DECISION-v1.1.0-TODO-300f
 #' One-Likelihood Clayton-Copula Weibull AFT Inference for KK Survival Designs
 #'
 #' Estimates a treatment log-time-ratio \eqn{\beta_T} for right-censored
@@ -1013,8 +1014,7 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 #' likelihood-ratio test (\code{edi_asymp(test = "lik_ratio")}) or its
 #' approximate Bartlett correction
 #' (\code{edi_asymp(test = "lik_ratio_bartlett_approx")}). A score test on the
-#' expected information is planned (v1.4.0-TODO-23;
-#' DECISION-v1.1.0-TODO-311c).
+#' expected information is planned for EDI v1.4.0 (see the EDI roadmap on GitHub).
 #'
 #' \strong{Treatment-only fits on matched designs.} Omitting prognostic
 #' covariates that the design balances can leave residual heterogeneity in
@@ -1067,7 +1067,7 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 #' serves every redraw and each redraw is a dot product; the test is exact under
 #' the sharp null of no effect. Opt-in (the default statistic is unchanged).
 #' At \code{delta != 0} it tests the log-time sharp null \eqn{Y_i(1) = Y_i(0) e^{\delta}}
-#' (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts: event and censoring times are
+#', the one the default randomization CI inverts: event and censoring times are
 #' shifted alike (the censoring indicators unchanged); right-censored data only, and the null fit is refit on the
 #' imputed control times \eqn{Y_i e^{-\delta W_i}}, which do not depend on the assignment either. Transformed
 #' responses are refused.

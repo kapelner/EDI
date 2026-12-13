@@ -1,3 +1,5 @@
+# edi_wald(se = "class_default") pins the class's own Wald SE here: since hc_sandwich_standard_errors_all_classes.md TODO-10 the default
+# edi_wald() is the ruled robust type (HC2 / CR2) on the tier-1 / tier-2 classes (DECISION-v1.1.0-TODO-294).
 # v1.0.7-TODO-6: InferenceIncidModifiedPoisson with `~1` returned NA
 # (model_fit_unavailable, no warning) at n = 10000 / 20000. The Poisson IRLS
 # kernel stops through its step-size rule (|step| < 1e-8) while |score| is still
@@ -23,7 +25,7 @@ test_that("modified Poisson ~1 at n = 20000 is estimable and matches glm + HC0 s
 	des = gen_incid_mp_large_n(20000L, 1L)
 	inf = InferenceIncidModifiedPoisson$new(des, model_formula = ~1)
 	est = inf$compute_estimate()
-	ci = edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
+	ci = edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = "class_default")))
 	priv = inf$.__enclos_env__$private
 
 	# The data set sits in the regime the bug hit: the returned fit's score norm

@@ -78,7 +78,8 @@ test_that("migrated simple mean-difference classes expose retained APIs only", {
 			"randomization_bootstrap_ci",
 			"bayesian_bootstrap",
 			"jackknife",
-			"wald"
+			"wald",
+			"asymptotic_inference"  # DECISION-v1.1.0-TODO-299am (d)
 		),
 		InferenceAllSimpleMeanDiffPooledVar = c(
 			"randomization_test",
@@ -88,7 +89,8 @@ test_that("migrated simple mean-difference classes expose retained APIs only", {
 			"randomization_bootstrap_ci",
 			"bayesian_bootstrap",
 			"jackknife",
-			"wald"
+			"wald",
+			"asymptotic_inference"  # DECISION-v1.1.0-TODO-299am (d)
 		),
 		InferenceAllKKMeanDiffIVWC = c(
 			"randomization_test",
@@ -99,6 +101,7 @@ test_that("migrated simple mean-difference classes expose retained APIs only", {
 			"bayesian_bootstrap",
 			"jackknife",
 			"wald",
+			"asymptotic_inference",  # DECISION-v1.1.0-TODO-299am (d)
 			"kk_passthrough",
 			"kk_compound"
 		)

@@ -9,6 +9,11 @@ using namespace Rcpp;
 
 // TODO-172: largest |p - alpha| accepted for a non-converged bound (see lrt_ci_nr_cpp).
 static const double LRT_CI_TOL_P_ACCEPT = 1e-4;
+// DECISION-v1.1.0-TODO-311h (owner addendum 2026-12-13): a collapsed bracket is a bound only if it sits on a
+// crossing of alpha, |p - alpha| <= the crossing tolerance `p_cross_tol` (at the returned bound in
+// pval_invert_ci_cpp(); for the iterate nearest alpha in lrt_ci_nr_cpp()). Both kernels take it from the R caller
+// (EDI_CI_INVERSION_CROSSING_TOL in inference_ext_ci_inversion.R: tight for deterministic p-values, a band for
+// Monte Carlo ones).
 
 // Internal result of evaluating p and dp/d(delta) at a single point.
 struct LrtEval {
@@ -90,6 +95,8 @@ static LrtEval eval_lrt(
 //' @param upper_seed    Initial upper-bound candidate, typically the Wald upper CI
 //' @param j             1-indexed position of the treatment coefficient in the
 //'   score vector
+//' @param p_cross_tol   Largest \eqn{|p - \alpha|} accepted for a bound whose bracket
+//'   collapsed without meeting \code{tol_p}
 //' @param max_bracket   Maximum exponential bracket search iterations (default 60)
 //' @param max_nr_iter   Maximum NR+bisection iterations per bound (default 25)
 //' @param tol_p         P-value convergence tolerance (default 1e-7)
@@ -114,6 +121,7 @@ NumericVector lrt_ci_nr_cpp(
 	double lower_seed,
 	double upper_seed,
 	int j,
+	double p_cross_tol,
 	int max_bracket = 60,
 	int max_nr_iter = 25,
 	double tol_p     = 1e-7,
@@ -222,7 +230,8 @@ NumericVector lrt_ci_nr_cpp(
 
 		if (converged_p) {
 			ci[dir_idx] = delta;
-		} else if (bracket_collapsed) {
+		} else if (bracket_collapsed && best_gap <= p_cross_tol) {
+			// DECISION-v1.1.0-TODO-311h: only a bracket that collapsed onto a crossing of alpha, not onto a jump in p.
 			ci[dir_idx] = (a + b) / 2.0;
 		} else if (best_gap <= LRT_CI_TOL_P_ACCEPT) {
 			ci[dir_idx] = best_delta;
@@ -243,6 +252,10 @@ NumericVector lrt_ci_nr_cpp(
 //' CI that inverts a scalar p-value function with no derivative available).
 //' The Wald bounds are tried first as bracket candidates before falling back
 //' to exponential search.  Bisection then polishes to \code{tol} in delta-space.
+//' A delta whose p-value is \code{NA} does not end the search: other points
+//' inside the bracket are tried. A bound is returned only where the bracket has
+//' collapsed onto a crossing of \code{alpha} (the p-value at the bound within
+//' \code{p_cross_tol} of \code{alpha}); otherwise that bound is \code{NA}.
 //'
 //' @param pval_fn     R function \code{delta -> double} two-sided p-value
 //' @param est         Point estimate of the treatment effect
@@ -251,6 +264,8 @@ NumericVector lrt_ci_nr_cpp(
 //' @param lower_seed  Wald lower CI bound (used as first bracket candidate;
 //'   pass \code{NA_real_} to skip)
 //' @param upper_seed  Wald upper CI bound (same)
+//' @param p_cross_tol Largest \eqn{|p - \alpha|} accepted at the bound of the collapsed
+//'   bracket: small for a deterministic p-value, a wider band for a Monte Carlo one.
 //' @param max_bracket Maximum exponential bracket search iterations (default 60)
 //' @param max_bisect  Maximum bisection iterations (default 60)
 //' @param tol         Bracket-width convergence tolerance in delta-space (default 1e-6)
@@ -266,11 +281,13 @@ NumericVector pval_invert_ci_cpp(
 	double step,
 	double lower_seed,
 	double upper_seed,
+	double p_cross_tol,
 	int max_bracket = 60,
 	int max_bisect  = 60,
 	double tol      = 1e-6
 ) {
 	NumericVector ci(2, R_NaReal);
+	if (!R_finite(p_cross_tol) || p_cross_tol < 0.0) Rcpp::stop("pval_invert_ci_cpp: p_cross_tol must be a finite nonnegative number");
 
 	// Evaluate p at the estimate once — used to guard degenerate cases
 	double p_est = R_NaReal;
@@ -324,17 +341,37 @@ NumericVector pval_invert_ci_cpp(
 
 		// Phase 2: bisection
 		// [a, b] bracket: p(a) > alpha, p(b) <= alpha
+		// DECISION-v1.1.0-TODO-311h: a delta whose p is NA (e.g. its null refit failed) no longer ends the search
+		// with the outer bracket end as the bound (which could sit where p is far below alpha): other interior
+		// points are tried, and the bound is returned only when the bracket has collapsed onto a crossing of alpha
+		// (p at the bound within p_cross_tol of alpha); otherwise it is NA (finalize_inverted_ci() then falls
+		// back or reports the interval unavailable).
+		double p_a = p_est;
+		double p_b = eval_p(b);  // the bracket search already evaluated it (the R side memoizes p-values)
+		bool collapsed = false, stuck = false;
 		for (int k = 0; k < max_bisect; ++k) {
 			double lo = std::min(a, b);
 			double hi = std::max(a, b);
-			if (hi - lo < tol) break;
+			if (hi - lo < tol) { collapsed = true; break; }
 			double mid = (lo + hi) / 2.0;
 			double p_mid = eval_p(mid);
-			if (!R_finite(p_mid)) break;
-			if (p_mid > alpha) a = mid; else b = mid;
+			if (!R_finite(p_mid)) {
+				const double fractions[] = {0.25, 0.75, 0.125, 0.875, 0.375, 0.625, 0.0625, 0.9375};
+				for (double f : fractions) {
+					const double cand = lo + f * (hi - lo);
+					const double p_cand = eval_p(cand);
+					if (R_finite(p_cand)) { mid = cand; p_mid = p_cand; break; }
+				}
+				if (!R_finite(p_mid)) { stuck = true; break; }
+			}
+			if (p_mid > alpha) { a = mid; p_a = p_mid; } else { b = mid; p_b = p_mid; }
 		}
-
-		ci[dir_idx] = b;
+		if (!collapsed && !stuck && std::abs(a - b) < tol) collapsed = true;
+		// The returned bound is b, so it is b's p-value that must sit at alpha. p at the inner end a is not required
+		// to: an isolated null refit that lands elsewhere can put a far-off p there one bisection step from a true
+		// root (InferenceCountNegBin LR on the golden count fixture: p 0.0646 at 1e-6 from p 0.049998).
+		const bool crosses = collapsed && R_finite(p_a) && R_finite(p_b) && (alpha - p_b) <= p_cross_tol;
+		ci[dir_idx] = crosses ? b : R_NaReal;
 	}
 
 	return ci;

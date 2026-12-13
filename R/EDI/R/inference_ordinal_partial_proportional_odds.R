@@ -773,7 +773,7 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 			#   the interval is explicitly marked non-estimable
 			#   (\code{c(NA, NA)}) when \code{private$harden} is \code{TRUE}, or
 			#   raises an error otherwise, rather than silently returning a
-			#   misleading result. Identical to \code{$compute_wald_confidence_interval()}.
+			#   misleading result. Identical to \code{$compute_ci(procedure = edi_wald())}.
 			# @param alpha Significance level for the interval.
 			#
 			# @return A confidence interval for the treatment effect.
@@ -796,10 +796,10 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 			},
 			# @description Computes a Wald-style two-sided p-value testing
 			#   \eqn{H_0: \beta_T = \code{delta}}, using the same model-based
-			#   standard error as \code{$compute_asymp_confidence_interval()}; if
+			#   standard error as \code{$compute_ci()}; if
 			#   unavailable, marked non-estimable (\code{NA}) or an error is
 			#   raised, per \code{private$harden} — see that method's
-			#   documentation. Identical to \code{$compute_wald_two_sided_pval()}.
+			#   documentation. Identical to \code{$compute_pval(procedure = edi_wald())}.
 			# @param delta Null treatment effect to test.
 			#
 			# @return A two-sided p-value.
@@ -814,7 +814,7 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 				}
 				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 			},
-			# @description Identical to \code{$compute_asymp_confidence_interval()};
+			# @description Identical to \code{$compute_ci()};
 			#   provided as an explicit alias for callers that want to name the
 			#   Wald method directly rather than via the generic "asymptotic"
 			#   dispatch.
@@ -838,7 +838,7 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 				}
 				private$compute_z_or_t_ci_from_s_and_df(alpha)
 			},
-			# @description Identical to \code{$compute_asymp_two_sided_pval()};
+			# @description Identical to \code{$compute_pval()};
 			#   provided as an explicit alias for callers that want to name the
 			#   Wald method directly rather than via the generic "asymptotic"
 			#   dispatch.

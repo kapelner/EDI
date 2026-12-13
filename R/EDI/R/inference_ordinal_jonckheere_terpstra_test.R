@@ -283,7 +283,7 @@ InferenceOrdinalJonckheereTerpstraTest = define_inference_class(
 		},
 		# @description Computes the asymptotic normal two-sided p-value, using the
 		#   same \eqn{Z}-approximation as \code{clinfun::jonckheere.test()}; see
-		#   class documentation and \code{$compute_exact_two_sided_pval_for_treatment_effect()}
+		#   class documentation and \code{$compute_pval(procedure = edi_exact())}
 		#   for the exact (non-approximate) alternative.
 		# @param delta The null treatment effect (default 0).
 		# @template return-asymp-two-sided-pval

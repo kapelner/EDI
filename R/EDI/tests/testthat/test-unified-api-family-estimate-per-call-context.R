@@ -335,7 +335,8 @@ test_that("a per-call estimand or estimate type never changes what later calls o
 	}
 	measure <- function(o) {
 		out <- list(
-			ci = num(o$compute_ci(procedure = edi_wald())),
+			# the class's own Wald (the default edi_wald() is HC2 since hc_sandwich_standard_errors_all_classes.md TODO-10)
+			ci = num(o$compute_ci(procedure = edi_wald(se = "class_default"))),
 			asymp_ci = num(edi_test_removed_method(o, "compute_asymp_confidence_interval")()),
 			wald_p = num(edi_test_removed_method(o, "compute_wald_two_sided_pval")()),
 			est = num(o$compute_estimate()))
@@ -354,7 +355,7 @@ test_that("a per-call estimand or estimate type never changes what later calls o
 		if (identical(cl, "InferenceCountPoisson")) expect_equal(ref$ci, c(-0.0403, 0.7280), tolerance = 1e-3)
 		for (pn in names(perturb)) for (conditional_first in c(TRUE, FALSE)) {
 			o <- clean()
-			if (conditional_first) invisible(num(o$compute_ci(procedure = edi_wald())))
+			if (conditional_first) invisible(num(o$compute_ci(procedure = edi_wald(se = "class_default"))))
 			invisible(num(perturb[[pn]](o)))
 			expect_identical(measure(o), ref, info = paste(cl, pn, if (conditional_first) "conditional first" else "perturb first"))
 			expect_identical(edi_test_get_estimand(o), "conditional")

@@ -1,5 +1,7 @@
 library(testthat)
 library(EDI)
+# edi_wald(se = "class_default") pins the class's own Wald SE here: since hc_sandwich_standard_errors_all_classes.md TODO-10 the default
+# edi_wald() is the ruled robust type (HC2 / CR2) on the tier-1 / tier-2 classes (DECISION-v1.1.0-TODO-294).
 skip_if_not_installed("sandwich")
 
 # InferenceIncidGCompRiskDiff / RiskRatio private effect helpers: standardized risks, RD, log RR, delta-method SEs from the
@@ -82,6 +84,6 @@ test_that("p-values: two-sided normal on (est - delta)/se for RD and (log RR - l
 test_that("RR inference requires a strictly positive null ratio; the class p-value/CI agree with the private helpers", {
 	expect_error(rr$p$compute_effect_pvalue(0), "delta must be strictly positive")
 	expect_error(rr$p$compute_effect_pvalue(-1), "delta must be strictly positive")
-	expect_equal(edi_result_strip(rd$inf$compute_pval(procedure = edi_wald())), rd$p$compute_effect_pvalue(NULL), tolerance = 1e-12)
-	expect_equal(unname(edi_result_strip(rr$inf$compute_ci(procedure = edi_wald()))), unname(rr$p$compute_effect_confidence_interval(0.05)), tolerance = 1e-12)
+	expect_equal(edi_result_strip(rd$inf$compute_pval(procedure = edi_wald(se = "class_default"))), rd$p$compute_effect_pvalue(NULL), tolerance = 1e-12)
+	expect_equal(unname(edi_result_strip(rr$inf$compute_ci(procedure = edi_wald(se = "class_default")))), unname(rr$p$compute_effect_confidence_interval(0.05)), tolerance = 1e-12)
 })

@@ -369,7 +369,7 @@ InferenceIncidRiskDiff = define_inference_class(
 		#   \eqn{(\hat\beta_T - \delta) / \hat s(\hat\beta_T)} (\eqn{\hat s} the
 		#   Huber-White sandwich SE) referred to a standard normal distribution
 		#   -- same \eqn{z}, not \eqn{t}, reference as
-		#   \code{$compute_asymp_confidence_interval()}, for the same reason
+		#   \code{$compute_ci()}, for the same reason
 		#   (no residual degrees of freedom are ever cached for this class).
 		# @param delta Null risk-difference value under \eqn{H_0} (default \code{0},
 		#   no treatment effect).

@@ -31,7 +31,7 @@ test_that("a non-positive or non-finite null delta is nonestimable with the shar
 	expect_error(inf$compute_pval(delta = -1, procedure = edi_subsampling(B = 20), control = edi_control(show_progress = FALSE)),
 		"does not support a nonzero delta", class = "edi_unsupported_procedure")
 	expect_error(inf$compute_pval(delta = NA_real_, procedure = edi_subsampling(B = 20), control = edi_control(show_progress = FALSE)),
-		"missing values")
+		"invalid `delta` = NA", fixed = TRUE, class = "edi_invalid_argument")  # Phase 4 review fix (5): validator refusal
 	for (d in c(0, -1, NA)) {
 		inf <- rr_fx()
 		pv <- suppressWarnings(inf$.__enclos_env__$private$compute_rr_subsampling_two_sided_pval(delta = d, B = 20, show_progress = FALSE))

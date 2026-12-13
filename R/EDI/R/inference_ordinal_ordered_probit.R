@@ -51,9 +51,6 @@ OrdinalOrderedProbitLikelihoodSource = list(
 		supports_likelihood_tests = function(){
 			TRUE
 		},
-		supports_fisher_information = function(){
-			TRUE
-		},
 		simulate_under_lik_null = function(spec, delta, null_fit){
 			ordinal_cumlink_simulate_under_lik_null(private, spec, null_fit, fast_ordinal_probit_regression_cpp, stats::pnorm)
 		},
@@ -205,7 +202,7 @@ InferenceOrdinalOrderedProbitRegr = define_inference_class(
 		"OrdinalOrderedProbitLikelihood"
 	),
 	metadata = list(likelihood_tier = "full", response_types = "ordinal"),
-	overrides = ordinal_likelihood_leaf_overrides(extra_after = "supports_fisher_information"),
+	overrides = ordinal_likelihood_leaf_overrides(extra_after = character()),
 	public = list(
 	),
 	private = list(

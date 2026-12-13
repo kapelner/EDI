@@ -61,8 +61,9 @@ edi_unified_validate_estimate_procedure = function(inf, proc, et, support, where
 # estimate_type argument) are thin wrappers over the same partition switch
 # (edi_estimate_context_set_stored()); Phase 4 deletes them (DECISION-v1.1.0-TODO-299b).
 
+# Refs: unified_procedure_api.md TODO-6
 #' The result-cache slots of `cached_values` that depend on the estimate type or the estimand:
-#' exactly the slots set_estimate_type() and set_estimand() dropped before TODO-6 (the resampling
+#' exactly the slots set_estimate_type() and set_estimand() dropped before the per-call estimate context (the resampling
 #' distributions, the randomization statistics, the reusable workers, which are clones carrying their
 #' context, the jackknife pieces and the typed estimate).
 #' @keywords internal
@@ -74,8 +75,9 @@ edi_estimate_context_slots = function() {
 		EDI_ESTIMAND_ONLY_CONTEXT_SLOTS, "typed_estimate")
 }
 
+# Refs: unified_procedure_api.md TODO-6
 #' The context slots that depend on the estimand only: the jackknife is always built from the raw
-#' estimate (set_estimate_type() kept them before TODO-6, set_estimand() dropped them), so a switch of
+#' estimate (set_estimate_type() kept them before the per-call estimate context, set_estimand() dropped them), so a switch of
 #' estimate type alone leaves them in place. The bias of a jackknife_bc estimate is then read from the
 #' same jackknife as the estimate (InferenceContinKKGLMM golden case d7af44231c775f64: a second,
 #' separate jackknife gave bias 0.0069 instead of 0.0181).
@@ -83,16 +85,18 @@ edi_estimate_context_slots = function() {
 #' @noRd
 EDI_ESTIMAND_ONLY_CONTEXT_SLOTS = c("jackknife_summary", "jack_distr_cache", "bayes_jack_distr_cache")
 
+# Refs: v1.1.0-TODO-299 Phase 4
 #' The estimate type in effect: the running call's, else "raw" (the stored switch and its setter were
-#' removed in v1.1.0-TODO-299 Phase 4).
+#' removed).
 #' @keywords internal
 #' @noRd
 edi_effective_estimate_type = function(private) {
 	private$estimate_context$estimate_type %||% "raw"
 }
 
+# Refs: v1.1.0-TODO-299 Phase 4
 #' The estimand in effect: the running call's, else "conditional" (the stored switch and set_estimand()
-#' were removed in v1.1.0-TODO-299 Phase 4).
+#' were removed).
 #' @keywords internal
 #' @noRd
 edi_effective_estimand = function(private) {
@@ -244,7 +248,8 @@ edi_with_estimate_context = function(private, estimate_type = NULL, estimand = N
 	fn()
 }
 
-#' The estimate of an explicit estimate type (DECISION-v1.1.0-TODO-5b (b)): the class's own
+# Refs: DECISION-v1.1.0-TODO-5b (b)
+#' The estimate of an explicit estimate type: the class's own
 #' estimate under "raw" (or while a correction is being built from the raw estimate), else the
 #' vocabulary's private method for the type (Phase 4 item R3), built from the raw estimate and cached in
 #' the context's typed_estimate slot. private$compute_current_typed_estimate() is this with the effective type;

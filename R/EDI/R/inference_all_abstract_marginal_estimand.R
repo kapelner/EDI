@@ -32,11 +32,12 @@ InferenceMarginalEstimand = R6::R6Class("InferenceMarginalEstimand",
 		}
 	),
 	private = list(
+		# Refs: v1.1.0-TODO-299 Phase 4 item R2
 		#' Canonicalizes a requested estimand value, rejecting anything the
 		#' estimand registry (EDI_ESTIMAND_SCHEMA, unified_api_estimand.R) does
 		#' not know -- unlike `get_supported_estimands_impl()` below
 		#' (host-overridable, varies by class), this recognizes syntax, not
-		#' per-class support. v1.1.0-TODO-299 Phase 4 item R2: no literal list.
+		#' per-class support (no literal list).
 		normalize_estimand = function(estimand){
 			if (length(estimand) != 1L) estimand = estimand[1L]
 			estimand = tolower(as.character(edi_estimand_name_of(estimand)))

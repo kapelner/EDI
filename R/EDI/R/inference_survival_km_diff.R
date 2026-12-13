@@ -1,3 +1,4 @@
+# Refs: DECISION-v1.1.0-TODO-307
 #' Kaplan-Meier Median-Difference Inference for Survival Responses
 #'
 #' Fits a non-parametric treatment-effect estimator for censored survival
@@ -35,7 +36,7 @@
 #' \code{alpha = 0.05}. At other levels the two can disagree markedly with small
 #' arms (Brookmeyer-Crowley limits are step functions of the level); use
 #' \code{edi_wald()} for a p-value dual to its interval at every level
-#' (DECISION-v1.1.0-TODO-307). For
+#' For
 #' \strong{left- or interval-censored} data, the point estimate instead comes
 #' from a Turnbull NPMLE median contrast (\code{interval::icfit()}, via
 #' \code{turnbull_npmle_stat_diff()}; exact events are folded in as degenerate
@@ -597,7 +598,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#   When a median is not reached the p-value is \code{NA} with an
 		#   \code{edi_km_median_not_reached_warning} on every call.
 		#   Every argument is passed to, and documented in,
-		#   \code{\link[EDI:InferenceRand]{InferenceRand}}\code{$compute_rand_two_sided_pval()}.
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}\code{$compute_pval(procedure = edi_randomization())}.
 		# @param r Number of randomization draws.
 		# @param delta Null shift of the treatment effect (on the log scale for survival).
 		# @param transform_responses Response transform; see \code{InferenceRand}.
@@ -745,7 +746,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 		# and the side-specific standard error of the MOVER interval: the 95\% MOVER
 		# half-width on the side of the estimate that \code{delta} lies on, divided by
 		# \eqn{z_{0.975}}. The test therefore agrees exactly with
-		# \code{$compute_asymp_confidence_interval(alpha = 0.05)} (its p-value is 0.05
+		# \code{$compute_ci()} (its p-value is 0.05
 		# at either bound). At other levels it is NOT the inverse of the confidence
 		# interval: each arm's Brookmeyer-Crowley limits are step functions of the level,
 		# so with small arms the gap can be large (about 24 per arm, alpha = 0.1: p at
@@ -854,8 +855,8 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}. Unreliable for a
 		#   median for the same reasons as the interval; when the result is \code{NA}
 		#   an \code{edi_km_jackknife_na_warning} gives the reason (see
-		#   \code{$compute_jackknife_wald_confidence_interval()}). Prefer
-		#   \code{$compute_bootstrap_two_sided_pval()}.
+		#   \code{$compute_ci(procedure = edi_wald(se = edi_jackknife()))}). Prefer
+		#   \code{$compute_pval(procedure = edi_bootstrap())}.
 		# @param delta Null treatment-effect value (difference in medians). Default 0.
 		# @param unit Deletion unit passed to the shared jackknife. Default
 		#   \code{"auto"}, which chooses a design-aware unit automatically; see

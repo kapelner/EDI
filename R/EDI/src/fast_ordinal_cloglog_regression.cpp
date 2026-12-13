@@ -226,6 +226,7 @@ List fast_ordinal_cloglog_regression_cpp(const Rcpp::NumericMatrix& X,
     return edi::to_rcpp_list(res);
 }
 
+// Refs: v1.0.7-TODO-148
 //' Fast Cumulative Ordinal Regression with a Complementary Log-Log Link, with Variance (C++)
 //'
 //' As \code{\link{fast_ordinal_cloglog_regression_cpp}} (see that page for the full
@@ -250,7 +251,7 @@ List fast_ordinal_cloglog_regression_cpp(const Rcpp::NumericMatrix& X,
 //' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 //' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
 //' @param maxit Maximum number of optimizer iterations (default 100).
-//' @param tol Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value, v1.0.7-TODO-148).
+//' @param tol Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value).
 //'
 //' @return A list with components \code{b}, \code{alpha}, \code{params}, \code{n_params},
 //'   \code{neg_loglik}, \code{converged}, \code{num_iter}, \code{hit_iteration_cap},

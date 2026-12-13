@@ -154,7 +154,7 @@ test_that("class-level refusals of the randomization CI, exact and asymptotic in
 	for (cls in c("InferenceSurvivalLogRank", "InferenceSurvivalGehanWilcox", "InferenceSurvivalKMDiff",
 			"InferenceSurvivalRestrictedMeanDiff", "InferenceSurvivalStratCoxPHRegr")) {
 		inf = suppressWarnings(get(cls)$new(d))
-		err = tryCatch(edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 21), control = edi_control(show_progress = FALSE))), error = function(e) e)
+		err = tryCatch(edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 40), control = edi_control(show_progress = FALSE))), error = function(e) e)
 		expect_s3_class(err, "edi_unsupported_procedure_error")
 		if (inherits(err, "edi_unsupported_procedure_error")) expect_identical(err$reason, reasons[[cls]]$randomization_ci$reason, info = cls)
 	}
@@ -210,7 +210,9 @@ test_that("no new hand-written 'not supported' stop() appears in the inference s
 		"Unsupported resampling scaling", "Reusable bootstrap workers are not implemented",
 		"Exact confidence intervals are not implemented for this exact", "Exact p-values are not implemented for this exact",
 		"does not support off-optimum", "edi_estimate_type_condition", "edi_unsupported_procedure_error",
-		"edi_raise_unsupported", "edi_stop_unsupported", "Internal error"), collapse = "|")
+		"edi_raise_unsupported", "edi_stop_unsupported", "Internal error",
+		# re-raising a registry refusal caught by a fallback handler (v1.1.0-TODO-300 score hooks, d94630d7): not a refusal
+		"inherits\\(e, \"edi_unsupported_procedure\"\\)\\) stop\\(e\\)"), collapse = "|")
 	hits = character()
 	for (f in list.files(r_dir, pattern = "^inference.*\\.R$", full.names = TRUE)) {
 		lines = readLines(f, warn = FALSE)

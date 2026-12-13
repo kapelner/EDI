@@ -4,6 +4,8 @@ library(EDI)
 # v1.1.0-TODO-299: each suite side runs the compute_pval() / compute_ci() verb with the sentinel's
 # spec; these doubles expose the verbs and record the spec and control they get. The class-support
 # registry entry (types, tests) is mocked through run_all_inference_object_support().
+# DECISION-v1.1.0-TODO-299am (d): the suite's "wald" sentinel (the asymptotic default) is gated on the
+# asymptotic_inference capability, which every class providing "wald" now also provides.
 
 verb_double <- function(capabilities, pval = function(spec) .5, ci = function(spec) c(-1, 1), calls = new.env()) {
   list(capabilities = function() capabilities,
@@ -21,7 +23,7 @@ test_that("suite sides run the sentinel's spec with progress off and the verb's 
   local_mocked_bindings(run_all_inference_object_support = function(inf_obj) list(bootstrap_ci_types = "percentile",
     bootstrap_pval_types = "studentized"), .package = "EDI")
   calls <- new.env()
-  inf <- verb_double(c("wald", "parametric_likelihood_bootstrap", "nonparametric_bootstrap"),
+  inf <- verb_double(c("wald", "asymptotic_inference", "parametric_likelihood_bootstrap", "nonparametric_bootstrap"),
     pval = function(spec) .25, ci = function(spec) c(-2, 3), calls = calls)
   res <- EDI:::run_all_inference_call_pval_for_method(inf, "wald")
   expect_identical(res[c("pval", "method")], list(pval = .25, method = "wald"))
@@ -54,19 +56,19 @@ test_that("suite sides run the sentinel's spec with progress off and the verb's 
 
 test_that("suite retains attempted methods and original failure diagnostics", {
   local_mocked_bindings(run_all_inference_object_support = function(inf_obj) NULL, .package = "EDI")
-  inf <- verb_double("wald", pval = function(spec) stop("p-value fixture failed"), ci = function(spec) stop("interval fixture failed"))
+  inf <- verb_double(c("wald", "asymptotic_inference"), pval = function(spec) stop("p-value fixture failed"), ci = function(spec) stop("interval fixture failed"))
   wald <- format(edi_wald())
   expect_equal(EDI:::run_all_inference_call_ci_for_method(inf, .05, "wald"),
     list(lower = NA_real_, upper = NA_real_, method = "wald", procedure = wald, error = "interval fixture failed"))
   expect_equal(EDI:::run_all_inference_call_pval_for_method(inf, "wald"),
     list(pval = NA_real_, method = "wald", procedure = wald, error = "p-value fixture failed"))
   for (interval in list(c(NA_real_, 1), c(-Inf, Inf), c(-1, 0, 1), NULL)) {
-    inf <- verb_double("wald", ci = function(spec) interval)
+    inf <- verb_double(c("wald", "asymptotic_inference"), ci = function(spec) interval)
     expect_equal(EDI:::run_all_inference_call_ci_for_method(inf, .05, "wald"),
       list(lower = NA_real_, upper = NA_real_, method = "wald", procedure = wald, error = "returned a non-finite interval"))
   }
   for (value in list(NA_real_, Inf, c(.1, .2), NULL)) {
-    inf <- verb_double("wald", pval = function(spec) value)
+    inf <- verb_double(c("wald", "asymptotic_inference"), pval = function(spec) value)
     expect_equal(EDI:::run_all_inference_call_pval_for_method(inf, "wald"),
       list(pval = NA_real_, method = "wald", procedure = wald, error = "returned a non-finite p-value"))
   }
@@ -91,7 +93,7 @@ test_that("unsupported suite requests never call alternative procedures", {
     expect_match(res$skipped, pattern)
   }
   for (method in c("wald", "lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx", "gradient")) {
-    pattern <- switch(method, wald = "does not offer wald", gradient = "gradient test is not supported", "no Bartlett correction")
+    pattern <- switch(method, wald = "does not offer asymptotic_inference", gradient = "gradient test is not supported", "no Bartlett correction")
     expect_skipped_side(EDI:::run_all_inference_call_ci_for_method(inf, .05, method), pattern)
     expect_skipped_side(EDI:::run_all_inference_call_pval_for_method(inf, method), pattern)
   }

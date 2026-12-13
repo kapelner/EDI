@@ -61,7 +61,8 @@ InferenceMixinKKPassThrough = list(
 			}
 		},
 		get_supported_information_preferences_impl = function(){
-			if (isTRUE(private$supports_likelihood_tests())) c("auto", "observed") else "auto"
+			# v1.1.0-TODO-313: derived from the registry's provenance, as in InferenceAsympLik
+			if (isTRUE(private$supports_likelihood_tests())) edi_information_preferences(edi_information_offers_fisher(class(self))) else "auto"
 		},
 		init_kk_passthrough = function(des_obj){
 			# Root-owned state is never redeclared by this component (fix_inference_

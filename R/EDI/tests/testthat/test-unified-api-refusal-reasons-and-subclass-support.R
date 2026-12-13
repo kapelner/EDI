@@ -17,7 +17,7 @@ test_that("a verb refusal carries the class's specific reason and keeps the regi
 	reasons = EDI:::EDI_INFERENCE_UNSUPPORTED_PROCEDURE_REASONS
 	for (cls in c("InferenceSurvivalLogRank", "InferenceSurvivalKMDiff")) {
 		inf = suppressWarnings(get(cls)$new(d, verbose = FALSE))
-		err = refusal_of(inf$compute_ci(procedure = edi_randomization(r = 21), control = edi_control(show_progress = FALSE)))
+		err = refusal_of(inf$compute_ci(procedure = edi_randomization(r = 40), control = edi_control(show_progress = FALSE)))
 		expect_s3_class(err, "edi_unsupported_procedure_error")
 		expect_identical(err$reason, reasons[[cls]]$randomization_ci$reason, info = cls)
 		expect_identical(err$registry_reason, "randomization_ci_not_supported", info = cls)

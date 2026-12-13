@@ -4,6 +4,9 @@
 # normal-equations OLS estimate and SE of the treatment coefficient.
 # Verified on commit 5cf7c37ab791 under pkgload::load_all(compile = FALSE): passed; executed 2 of 2
 # target lines (4.9 s).
+# Updated 2026-12-12 for v1.1.0-TODO-298 part 1: the returned table has two 95% Wald interval columns
+# after the four summary(lm) columns (t quantile on the fit's residual df); it holds the treatment row. A custom class has no
+# sandwich default, so DECISION-v1.1.0-TODO-294u leaves its printed summary (lm's own) unchanged.
 
 library(testthat)
 library(EDI)
@@ -57,5 +60,11 @@ test_that("get_summary prints the fitted model's own summary when a custom fit r
 	# Tolerance 1e-8: QR (lm) vs normal equations differ only by rounding.
 	expect_equal(unname(tab["treatment", "Estimate"]), b[2L, 1L], tolerance = 1e-8)
 	expect_equal(unname(tab["treatment", "Std. Error"]), se_w, tolerance = 1e-8)
-	expect_identical(colnames(tab), c("Estimate", "Std. Error", "t value", "Pr(>|t|)"))
+	expect_identical(colnames(tab), c("Estimate", "Std. Error", "t value", "Pr(>|t|)", "95% lower", "95% upper"))
+	expect_null(attr(tab, "se_header"))
+	# Reference 3: the returned treatment row is lm's w row plus estimate -/+ qt(0.975, n - 3) * SE.
+	ref_w <- summary(ref_fit)$coefficients["w", ]
+	q <- stats::qt(0.975, n - 3L)
+	expect_equal(unname(tab["treatment", 1:4]), unname(ref_w), tolerance = 1e-8)
+	expect_equal(unname(tab["treatment", 5:6]), unname(ref_w[1] + c(-1, 1) * q * ref_w[2]), tolerance = 1e-8)
 })

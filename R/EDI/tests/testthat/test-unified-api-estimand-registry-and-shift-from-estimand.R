@@ -209,6 +209,6 @@ test_that("DECISION-v1.1.0-TODO-299ah: ordinal delta != 0 and its randomization 
 	err = tryCatch(o$compute_pval(delta = 0.5, procedure = edi_randomization(r = 19)), error = function(e) e)
 	expect_s3_class(err, "edi_unsupported_procedure")
 	expect_identical(err$reason, "rand_shift_undefined_for_response_type")
-	err = tryCatch(o$compute_ci(procedure = edi_randomization(r = 19)), error = function(e) e)
+	err = tryCatch(o$compute_ci(procedure = edi_randomization(r = 40)), error = function(e) e)
 	expect_s3_class(err, "edi_unsupported_procedure")
 })

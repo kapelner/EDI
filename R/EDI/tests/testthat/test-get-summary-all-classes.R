@@ -20,7 +20,7 @@ gs_design = function(rt, y, n = 30L, seed = 114L) {
 gs_check_table = function(tab, label) {
 	expect_true(is.matrix(tab) && is.numeric(tab), info = label)
 	expect_gte(nrow(tab), 1L)
-	expect_equal(ncol(tab), 4L, info = label)
+	expect_equal(ncol(tab), 6L, info = label)  # v1.1.0-TODO-298 part 1: Estimate, SE, statistic, p-value + two Wald CI columns
 	expect_true("treatment" %in% rownames(tab) || nrow(tab) >= 1L, info = label)
 }
 
@@ -70,13 +70,16 @@ test_that("get_summary does not trigger the cluster-independence warning more th
 
 test_that("get_summary survives a missing SE without erroring", {
 	set.seed(4)
-	inf = InferenceContinOLS$new(gs_design("continuous", rnorm(30)))
+	# a class whose table shows its own SE (since DECISION-v1.1.0-TODO-294u the tier-1 / tier-2 classes' table shows the
+	# default sandwich SE, which does not read the cached class SE)
+	inf = InferenceAllSimpleMeanDiffPooledVar$new(gs_design("continuous", rnorm(30)))
 	inf$compute_estimate()
 	priv = inf$.__enclos_env__$private
 	priv$cached_values$s_beta_hat_T = NA_real_
 	out = capture.output(tab <- inf$get_summary())
-	expect_true(is.na(tab["treatment", 2]))
-	expect_true(is.finite(tab["treatment", 1]))
+	i = if ("treatment" %in% rownames(tab)) "treatment" else 1L
+	expect_true(is.na(tab[i, 2]))
+	expect_true(is.finite(tab[i, 1]))
 })
 
 test_that("get_summary sweep: every applicable class on cheap designs prints a table and never errors", {

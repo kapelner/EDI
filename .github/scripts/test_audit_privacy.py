@@ -179,8 +179,11 @@ class EndToEnd(unittest.TestCase):
                                         text=True).stdout, "")           # nothing applied
 
         # Second run: judged hits are not sent again, and the exposes verdict is still listed.
+        # Rotation is off here: with a 52-week cycle each unit re-reads in one week of the year, so
+        # on the wrong date a judged hit is (rightly) chosen again (2026-12-12: docs/notes.md:2#term2).
         out.write_text("")
-        with mock.patch.dict(os.environ, {pv.ENV: TERMS_RAW}), contextlib.redirect_stdout(log):
+        with mock.patch.dict(os.environ, {pv.ENV: TERMS_RAW}), contextlib.redirect_stdout(log), \
+                mock.patch.object(ac, "in_rotation", return_value=False):
             audit_run.main(args("prepare", "--no-harvest"))
         plan = json.loads((tmp / "work/plan.json").read_text())
         self.assertEqual(plan["chosen"], ["docs/[TERM #1].md (file path)#term1"])

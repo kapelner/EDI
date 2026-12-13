@@ -100,7 +100,9 @@ test_that("interior MLE: a failed LR inversion still returns the warned Wald fal
 	suppressWarnings(inf$compute_estimate())
 	priv = inf$.__enclos_env__$private
 	expect_identical(priv$cached_values$logbin_mle_n_on_boundary, 0L)
-	wald = as.numeric(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
+	# the fallback is the class's own Wald interval (the default edi_wald() is HC2 since
+	# hc_sandwich_standard_errors_all_classes.md TODO-10)
+	wald = as.numeric(edi_result_strip(inf$compute_ci(procedure = edi_wald(se = "class_default"))))
 	lrb_break_null_refit(inf)
 	got = lrb_collect(edi_result_strip(inf$compute_ci(procedure = edi_asymp(test = "lik_ratio"))))
 	expect_true(all(is.finite(got$value)))

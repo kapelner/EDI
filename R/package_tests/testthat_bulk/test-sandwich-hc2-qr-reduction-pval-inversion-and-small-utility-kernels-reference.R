@@ -74,14 +74,15 @@ test_that("qr_reduce_full_rank keeps a full-column-rank subset spanning every or
 })
 
 test_that("pval_invert_ci_cpp inverts a normal-shaped two-sided p-value to the closed-form interval, with or without Wald seeds", {
+	# p_cross_tol: the deterministic crossing tolerance (DECISION-v1.1.0-TODO-311h; EDI_CI_INVERSION_CROSSING_TOL)
 	pf <- function(d) 2 * pnorm(-abs(d - 0.5) / 0.2)
 	for (alpha in c(0.05, 0.2)) {
 		ref <- 0.5 + c(-1, 1) * qnorm(1 - alpha / 2) * 0.2
-		expect_equal(K("pval_invert_ci_cpp")(pf, 0.5, alpha, 0.1, NA_real_, NA_real_), ref, tolerance = 1e-5)
-		expect_equal(K("pval_invert_ci_cpp")(pf, 0.5, alpha, 0.1, ref[1] - 0.05, ref[2] + 0.05), ref, tolerance = 1e-5)
+		expect_equal(K("pval_invert_ci_cpp")(pf, 0.5, alpha, 0.1, NA_real_, NA_real_, p_cross_tol = 1e-3), ref, tolerance = 1e-5)
+		expect_equal(K("pval_invert_ci_cpp")(pf, 0.5, alpha, 0.1, ref[1] - 0.05, ref[2] + 0.05, p_cross_tol = 1e-3), ref, tolerance = 1e-5)
 	}
 	# A p-value that never falls below alpha cannot be bracketed.
-	expect_true(all(is.na(K("pval_invert_ci_cpp")(function(d) 0.9, 0.5, 0.05, 0.1, NA_real_, NA_real_, max_bracket = 5L))))
+	expect_true(all(is.na(K("pval_invert_ci_cpp")(function(d) 0.9, 0.5, 0.05, 0.1, NA_real_, NA_real_, p_cross_tol = 1e-3, max_bracket = 5L))))
 })
 
 test_that("count_unique_values counts distinct values per column (NA counted as a value); sample_mode returns a most frequent value", {

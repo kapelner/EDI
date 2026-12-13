@@ -290,7 +290,9 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 		},
 		# v1.1.0-TODO-294 TODO-4: the fit behind edi_wald(se = <"classical", HC, CR>): its C++ sandwich_parts and the
 		# treatment column, for the C++ sandwich engine (edi_unified_wald_glm_sandwich_fit(), helper_robust_sandwich.R).
-		# "classical" is the class's own model-based SE. DECISION-v1.1.0-TODO-294l: at a boundary MLE (some fitted
+		# DECISION-v1.1.0-TODO-311f (a): "classical" is summary(glm())'s inverse expected information (the fit's
+		# dispersion-1 bread X'WX), not the class SE (the observed information since DECISION-v1.1.0-TODO-311g).
+		# DECISION-v1.1.0-TODO-294l: at a boundary MLE (some fitted
 		# probability within 1e-6 of 0 or 1, the edi_binomial_mle_n_on_boundary() rule behind the class's boundary
 		# warning) every type is NA, as on InferenceIncidLogBinomial. DECISION-v1.1.0-TODO-294p (b): the same unadjusted
 		# exemption as the class's own Wald (edi_binomial_identity_wald_unavailable_at_boundary(), DECISION-v1.0.7-TODO-7b):
@@ -302,7 +304,7 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 			unadjusted = !is.null(mod) && !is.null(mod$X) && ncol(as.matrix(mod$X)) <= 2L
 			n_on = if (is.null(mod) || unadjusted) NA_integer_ else edi_binomial_mle_n_on_boundary(mod$X, mod$b, "identity")
 			if (length(n_on) == 1L && !is.na(n_on) && n_on > 0L) return(list(na_reason = "wald_mle_on_parameter_space_boundary"))
-			edi_wald_glm_parts_from_mod(private, private$cached_mod, classical_variance = edi_wald_glm_class_variance(private))
+			edi_wald_glm_parts_from_mod(private, private$cached_mod)
 		},
 		generate_mod = function(estimate_only = FALSE){
 			X_full = private$build_design_matrix()
@@ -375,6 +377,9 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 				# SE, not because the point estimate differs from conditional.
 				attempt[["fit"]]$X = attempt$X
 				attempt[["fit"]]$vcov = if (!is.null(attempt[["fit"]]$fisher_information)) tryCatch(solve(attempt[["fit"]]$fisher_information), error = function(e) NULL) else NULL
+				# DECISION-v1.1.0-TODO-311g: the class SE (and the marginal estimand's vcov) from the observed information
+				# at an interior MLE (edi_binomial_class_se_observed()); a boundary MLE keeps the IRLS values.
+				if (!estimate_only) attempt[["fit"]] = edi_binomial_class_se_observed(attempt[["fit"]], attempt$X, private$y, attempt[["fit"]]$j_treat, "identity")
 				edi_warn_binomial_mle_boundary_once(self, private, attempt$X, attempt[["fit"]]$b, "identity") # TODO-128: warning only, no numeric change
 			} else {
 				private$cached_values$likelihood_test_context = NULL
@@ -449,12 +454,13 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 #' The treatment-only model is exempt, for the class's own Wald and every
 #' \code{edi_wald(se = )} type alike: its boundary is an arm whose responses
 #' are all 0 or all 1. The Wald standard error is the
-#' inverse of the expected (Fisher) information \eqn{X^\top W X},
-#' \eqn{W = \mathrm{diag}\{1 / (\hat\mu_i (1 - \hat\mu_i))\}}, of the
-#' Fisher-scoring fit, as \code{glm()} reports for a non-canonical link; it is
-#' not the observed information, which the score test uses (a documented
-#' exception to the package's observed-information rule for Wald standard
-#' errors). The same standard error is used by every Wald interval and
+#' inverse of the observed information at the maximum-likelihood estimate (the
+#' negative Hessian of the log-likelihood), as for the package's other
+#' likelihood classes; \code{edi_wald(information = "fisher")} gives the
+#' expected (Fisher) information \eqn{X^\top W X},
+#' \eqn{W = \mathrm{diag}\{1 / (\hat\mu_i (1 - \hat\mu_i))\}}, which
+#' \code{glm()} reports. At a boundary MLE the standard error is still the
+#' inverse expected information of the Fisher-scoring fit. The same standard error is used by every Wald interval and
 #' p-value (\code{compute_ci()}/\code{compute_pval()} with \code{edi_wald()}) and by
 #' \code{InferenceSuite}'s \code{se} column. Validity requires the additive risk-difference
 #' model to be correctly specified over the covariate range actually observed
@@ -595,7 +601,7 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 			"compute_likelihood_test_two_sided_pval", "compute_score_two_sided_pval_impl",
 			"compute_gradient_two_sided_pval_impl", "compute_lik_ratio_two_sided_pval_impl",
 			"supports_bartlett_likelihood_ratio_approx", "get_bartlett_factor_approx",
-			"get_complexity_tier", "supports_fisher_information", "get_supported_estimands_impl"
+			"get_complexity_tier", "get_supported_estimands_impl"
 		)
 	),
 	public = list(
@@ -621,10 +627,8 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 	),
 	private = list(
 		# DECISION-v1.1.0-TODO-311b: the score test's "auto" information is the expected (Fisher)
-		# information (get_likelihood_test_spec()$fisher_information); Wald SEs are unchanged.
-		supports_fisher_information = function(){
-			TRUE
-		},
+		# information (get_likelihood_test_spec()$fisher_information); Wald SEs are unchanged. Offered
+		# through the registry's provenance (v1.1.0-TODO-313), not a supports_fisher_information() override.
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-4): the score randomization hook read by
 		# the shared compute_score_rand_pval(). Null fit: the constrained identity-link binomial regression of y on
 		# [1 | X] (no treatment column, the class's kernel); r_i = (y_i - mu_i) / (mu_i (1 - mu_i)) (C++
@@ -644,10 +648,9 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		# self$compute_estimate() first so the estimand-aware cache is always
 		# current regardless of call order.
 		# v1.0.6-TODO-161 (2): this is the same SE as the Wald CI / p-value of
-		# compute_asymp_*() (one source of truth): the conditional SE is the
-		# inverse expected information X'WX of the IRLS fit (glm()'s convention,
-		# owner decision 2026-11-19), not the observed information of the
-		# likelihood-test spec, which it used to return (0.5% to 13% apart).
+		# compute_asymp_*() (one source of truth). DECISION-v1.1.0-TODO-311g: the conditional SE is the inverse
+		# observed information at an interior MLE (edi_binomial_class_se_observed(), set in generate_mod()); the
+		# IRLS expected information X'WX at a boundary MLE.
 		get_standard_error = function(){
 			self$compute_estimate(estimate_only = FALSE)
 			private$cached_values$s_beta_hat_T

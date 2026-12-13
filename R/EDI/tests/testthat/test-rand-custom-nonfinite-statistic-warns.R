@@ -65,7 +65,7 @@ test_that("custom randomization p-values and intervals require at least ten draw
 	d = nonfinite_stat_fixture()
 	o = InferenceRandCustom$new(d, custom_randomization_statistic_function = function(y, w, dead) mean(y[w == 1]))
 	expect_error(o$compute_pval(procedure = edi_randomization(r = 9), control = edi_control(show_progress = FALSE)), "'r'.*>= 10")
-	expect_error(o$compute_ci(procedure = edi_randomization(r = 9), control = edi_control(show_progress = FALSE)), "'r'.*>= 10")
+	expect_error(o$compute_ci(alpha = 0.4, procedure = edi_randomization(r = 9), control = edi_control(show_progress = FALSE)), "'r'.*>= 10")
 	expect_true(is.finite(o$compute_pval(procedure = edi_randomization(r = 10), control = edi_control(show_progress = FALSE))))
 })
 

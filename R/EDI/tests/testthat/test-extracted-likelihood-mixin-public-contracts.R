@@ -90,7 +90,9 @@ test_that("public score CI falls back to the Wald interval when inversion cannot
 
 	# TODO-115: the substitution is deliberate but no longer silent (value unchanged).
 	expect_warning(ci <- inf$compute_ci(alpha = 0.1, procedure = edi_asymp(test = "score")), class = "edi_lik_test_wald_fallback")
-	wald_ci = inf$compute_ci(alpha = 0.1, procedure = edi_wald())
+	# the fallback is the class's own Wald interval (the default edi_wald() is HC2 since
+	# hc_sandwich_standard_errors_all_classes.md TODO-10)
+	wald_ci = inf$compute_ci(alpha = 0.1, procedure = edi_wald(se = "class_default"))
 
 	expect_true(all(is.finite(ci)))
 	expect_equal(as.numeric(ci), as.numeric(wald_ci), tolerance = 1e-12)

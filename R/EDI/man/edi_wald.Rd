@@ -83,36 +83,109 @@ edi_exact(type = "auto", pval_epsilon = "auto", combination = "auto")
 edi_jackknife(unit = "auto")
 }
 \arguments{
-\item{se}{Standard error: \code{"auto"} (today the class's own SE), \code{"class_default"} (the class's
-own SE), \code{"jackknife"} or an \code{edi_jackknife()} spec, \code{"bootstrap"}, \code{"classical"}
-(model-based), \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC4m"},
-\code{"HC5"}, or on cluster designs (cluster-randomized, or KK matched pairs) \code{"CR0a"} (alias
-\code{"CR0"}), \code{"CR0b"}, \code{"CR1"}, \code{"CR2a"}, \code{"CR2b"} (alias \code{"CR2"}),
-\code{"CR3"} (HC4, HC4m and HC5 are refused on cluster designs). The sandwich types are supported per class as
-the tiers of v1.1.0-TODO-294 ship them: since 2026-12-06 \code{InferenceContinOLS},
-\code{InferenceContinLin}, \code{InferenceIncidRiskDiff}, \code{InferenceAllSimpleAverageDiff} and
-\code{InferenceAllSimpleMeanDiffPooledVar}; other classes refuse them with the registry's reason.}
+\item{se}{Standard error. The vocabulary, one meaning per name in every class:
+\itemize{
+  \item \code{"auto"} (default): the class's default (robust wherever the
+    class can compute it), from the robust-SE registry. On a design without
+    clusters: \code{"HC2"} with the Bell-McCaffrey t reference (\code{df = "auto"}) on
+    \code{InferenceContinOLS}, \code{InferenceContinLin} and \code{InferenceIncidRiskDiff}; \code{"HC2"} on
+    the weighted hat matrix with the normal reference on \code{InferenceIncidLogRegr},
+    \code{InferenceIncidProbitRegr}, \code{InferenceIncidLogBinomial}, \code{InferenceIncidModifiedPoisson},
+    \code{InferenceIncidBinomialIdentityRiskDiff}, \code{InferenceCountPoisson},
+    \code{InferenceCountQuasiPoisson}, \code{InferenceCountRobustPoisson}, \code{InferenceCountNegBin},
+    \code{InferencePropFractionalLogit} and, through the delta method on their working fit,
+    \code{InferenceIncidGCompRiskDiff}, \code{InferenceIncidGCompRiskRatio} (log scale) and
+    \code{InferencePropGCompMeanDiff}. On a cluster design (a cluster-randomized design's clusters, or KK
+    matched pairs with reservoir subjects as singletons) all of these resolve to \code{"CR2b"}
+    (\code{"CR2"}) with the Bell-McCaffrey df. \code{InferenceAllSimpleAverageDiff} keeps its own Welch
+    interval (\code{"class_default"}; its unpooled SE is already HC2) on a design without clusters and
+    resolves to \code{"CR2b"} with the Bell-McCaffrey df on a cluster design.
+    \code{InferenceAllSimpleMeanDiffPooledVar} keeps its pooled SE: \code{"classical"} with the
+    \code{"residual"} t(n - p) reference, and its own Wald (\code{"class_default"}) on a cluster design.
+    Every other class resolves to its own SE (\code{"class_default"}) until a
+    robust type for it ships (planned for EDI v1.1.0; see the EDI roadmap on GitHub), so \code{"auto"} never names a type the class does not
+    support. \code{"auto"} is also \code{"class_default"} under a non-raw \code{estimate_type}, for an
+    estimand other than the conditional one, and with an explicit \code{information = "fisher"} or
+    \code{"observed"}. The resolved value is recorded in the result (\code{procedure_used()}), and the
+    no-argument \code{get_summary()} table uses the same default sandwich on every coefficient row.
+    For \code{summary(lm())} / \code{summary(glm())} numbers pass \code{se = "classical"}.
+  \item \code{"class_default"}: the class's own SE, with its own reference distribution. What it is depends
+    on the class: the model-based SE (\code{InferenceContinOLS}), an SE that is already robust (HC2 on
+    \code{InferenceContinLin}, HC0 on \code{InferenceIncidRiskDiff}), the unpooled Neyman SE with Welch's df
+    (\code{InferenceAllSimpleAverageDiff}), the pooled SE, the observed-information SE
+    (\code{InferenceIncidProbitRegr}), or a specialised estimator (e.g. \code{nid} for quantile regression,
+    DeLong, the pair jackknife, Kaplan-Meier). Each class's help page names its own SE in its "Wald standard
+    errors" section. It is the only SE on classes whose robust types have not shipped, and the only one on
+    which \code{information} can choose between the observed and the expected (Fisher) information.
+  \item \code{"classical"}: the model-based SE (\code{summary(lm())}'s \eqn{\hat\sigma^2 (X'X)^{-1}}{sigma-hat^2 (X'X)^(-1)},
+    \code{summary(glm())}'s dispersion-scaled inverse information).
+  \item \code{"HC0"}, \code{"HC1"} (Stata's \code{robust}), \code{"HC2"}, \code{"HC3"}, \code{"HC4"},
+    \code{"HC4m"}, \code{"HC5"}: heteroskedasticity-consistent sandwich types, matching
+    \code{sandwich::vcovHC(type = )} (on a GLM through the leverage of the weighted hat matrix). HC4, HC4m
+    and HC5 weight each unit by its own leverage and are refused on cluster designs.
+  \item On cluster designs only (a cluster-randomized design's clusters, or KK matched pairs with reservoir
+    subjects as singletons): \code{"CR0a"} (alias \code{"CR0"}), \code{"CR0b"} (CR0a times G/(G - 1)),
+    \code{"CR1"} (G/(G - 1) (n - 1)/(n - p), \code{sandwich::vcovCL(type = "HC1")} and clubSandwich's
+    \code{"CR1S"}), \code{"CR2a"} (the whitened \eqn{(I - H_{gg})^{-1/2}}{(I - H_gg)^(-1/2)} adjustment on the
+    \eqn{W^{1/2}}{W^(1/2)}-weighted rows), \code{"CR2b"} (alias \code{"CR2"}, clubSandwich's \code{"CR2"}; equal
+    to CR2a on a least-squares fit) and \code{"CR3"}. A cluster whose whole \eqn{I - H_{gg}}{I - H_gg} block is zero
+    contributes zero to CR2 / CR3.
+  \item \code{"jackknife"} or an \code{edi_jackknife()} spec: the class's jackknife SE, where the class has
+    a jackknife.
+  \item \code{"bootstrap"}: in the vocabulary, not accepted by any class's Wald procedure yet.
+}
+The sandwich types (\code{"classical"}, HC, CR) are supported per class, in tiers:
+tier 1 on the four least-squares classes above and \code{InferenceAllSimpleMeanDiffPooledVar};
+tier 2 on the ten GLM classes above and, through the delta method on their working fit,
+\code{InferenceIncidGCompRiskDiff}, \code{InferenceIncidGCompRiskRatio} (on the log scale) and
+\code{InferencePropGCompMeanDiff}. Other classes refuse them with the registry's reason. At a boundary MLE
+(some fitted probability at 0 or 1) every \code{"classical"}, HC and CR value of
+\code{InferenceIncidLogBinomial} and \code{InferenceIncidBinomialIdentityRiskDiff} is NA with reason
+\code{wald_mle_on_parameter_space_boundary}, except on an identity-binomial fit
+with the treatment as its only covariate. \code{se} changes only SE-based
+procedures: the Wald test and interval here and, through their own \code{se} argument, the studentized
+resampling statistics of \code{edi_bootstrap()} and \code{edi_rand_bootstrap()} (which accept
+\code{"class_default"} and the jackknife only, until the sandwich types are added there, planned for EDI v1.1.0 (see the EDI roadmap on GitHub);
+\code{"auto"} is \code{"class_default"} for their studentized types and \code{"not_applicable"}
+otherwise). \code{edi_randomization(statistic = "studentized")} is planned for EDI v1.1.0 (see the EDI roadmap on GitHub) and refused
+today; \code{edi_randomization()}'s \code{se} resolves to \code{"not_applicable"}. \code{se} does not
+change the likelihood-ratio, score and gradient tests (their variance is \code{edi_asymp(variance = )}) or
+the exact and rank tests.}
 
-\item{df}{Degrees of freedom of the reference t distribution: \code{"auto"} (follows \code{se}:
-\code{"class_default"} for the class's own SE, \code{"bell_mccaffrey"} for HC2 / CR2a / CR2b,
-\code{"clusters"} for the other CR types, \code{"residual"} for \code{"classical"} and the other HC types on
-a least-squares fit, else \code{"normal"}), \code{"class_default"}, \code{"bell_mccaffrey"}
-(Bell-McCaffrey / Satterthwaite under working independence), \code{"imbens_kolesar"} (unweighted
-least-squares fits), \code{"clusters"} (G - 1), \code{"residual"} (n - p), \code{"normal"}, or a positive
-number (\code{Inf} = normal). Illegal pairs are refused, naming both: \code{"class_default"} goes with the
-class's own SE and the jackknife SE only, the Bell-McCaffrey / Imbens-Kolesar df with HC2 / CR2a / CR2b only,
-\code{"clusters"} with a CR type only, \code{"residual"} with \code{"classical"} and the HC / CR types only.
+\item{df}{Degrees of freedom of the reference t distribution of the Wald test and interval:
+\itemize{
+  \item \code{"auto"} (default) follows the resolved \code{se}: \code{"class_default"} for the class's own
+    SE and the jackknife SE; \code{"bell_mccaffrey"} for HC2 on a least-squares (tier-1) fit and for CR2a /
+    CR2b; \code{"clusters"} for the other CR types; \code{"residual"} for \code{"classical"} and the other HC
+    types on a least-squares fit; else \code{"normal"} (so HC2 and the other HC types on a GLM use the
+    normal reference).
+  \item \code{"class_default"}: the class's own reference distribution.
+  \item \code{"bell_mccaffrey"}: the Bell-McCaffrey / Satterthwaite df under working independence (Bell and
+    McCaffrey 2002; Pustejovsky and Tipton 2018), matching \code{clubSandwich::coef_test(test =
+    "Satterthwaite")} and \code{dfadjust::dfadjustSE(IK = FALSE)}.
+  \item \code{"imbens_kolesar"}: Imbens and Kolesar's (2016) df under an estimated equicorrelated working
+    model (\code{dfadjust::dfadjustSE(IK = TRUE)}); least-squares fits only, and equal to
+    \code{"bell_mccaffrey"} for HC2.
+  \item \code{"clusters"}: t(G - 1), G the number of clusters (Cameron and Miller 2015).
+  \item \code{"residual"}: t(n - p), least-squares fits only.
+  \item \code{"normal"}, or a positive number (\code{Inf} = the normal): an explicit df.
+}
+The df rules are computed in C++, with the sandwich. Illegal pairs are refused, naming both:
+\code{"class_default"} goes with the class's own SE and the jackknife SE only; the Bell-McCaffrey /
+Imbens-Kolesar df with HC2 / CR2a / CR2b only; \code{"clusters"} with a CR type only; \code{"residual"}
+with \code{"classical"} and the HC / CR types only. Which rules a class offers at all is in its class
+support (\code{"residual"} and \code{"imbens_kolesar"} only on a least-squares fit).
 A number (including \code{Inf}) and \code{"normal"} go with every \code{se}: with \code{se = "class_default"}
 or the jackknife SE they replace the class's own reference distribution by a plain Wald one for that call,
 the interval estimate \eqn{\pm} q \eqn{\times} SE with q from t(df) (the normal for \code{Inf} /
-\code{"normal"}) and the p-value from the same distribution (DECISION-v1.1.0-TODO-294g). The estimate is
+\code{"normal"}) and the p-value from the same distribution. The estimate is
 \code{compute_estimate()}'s (the bias-corrected jackknife estimate for the jackknife SE, as in the
 jackknife-Wald) and the SE is \code{compute_se()}'s, which \code{df} does not change. On the
 g-computation risk-ratio classes (\code{InferenceIncidGCompRiskRatio}, \code{InferenceIncidKKGCompRiskRatio})
 the class's own SE with an explicit df is used on the log scale, as their own Wald interval is: the interval
 is \eqn{\exp(\log \widehat{RR} \pm q \cdot SE / \widehat{RR})} (it stays above 0) and the p-value tests
-\eqn{\log \widehat{RR} = \log \delta} (DECISION-v1.1.0-TODO-294j); with the jackknife SE they keep their own
-log-scale jackknife-Wald and the df changes only its quantile (DECISION-v1.1.0-TODO-294o). A class whose own SE is
+\eqn{\log \widehat{RR} = \log \delta}; with the jackknife SE they keep their own
+log-scale jackknife-Wald and the df changes only its quantile. A class whose own SE is
 not on the scale of its estimate refuses an explicit df with a reason naming that scale, and an explicit df
 with the class's own SE is refused under a non-raw \code{estimate_type}.
 \code{compute_se()} does not use \code{df}: for it any \code{df} the class offers resolves to
@@ -120,18 +193,39 @@ with the class's own SE is refused under a non-raw \code{estimate_type}.
 \code{df}.}
 
 \item{information}{\code{"auto"}, \code{"adaptive"} (1.0.x \code{information_preference = "auto"}),
-\code{"fisher"} or \code{"observed"}.}
+\code{"fisher"} or \code{"observed"}: the information matrix of the Wald SE, test and interval (class SE only)
+and of the score (Rao) test and score interval. The rules are class-registry data (\code{EDI_INFORMATION_POLICY}).
+The Wald SE, test and interval use the observed information at the full MLE by default
+(\code{"auto"} / \code{"observed"}; Efron and Hinkley 1978) and, with \code{"fisher"}, the expected (Fisher)
+information at the MLE, on the classes that offer it, with the class's own SE only (refused with a sandwich
+\code{se} and for a marginal estimand). The score test uses the information at the null fit (the treatment coefficient fixed at
+\code{delta}, the other parameters re-estimated) and the score interval at the null fit of every \code{delta} its
+search tries; there \code{"auto"} is the expected (Fisher) information (conditional on the covariates and the
+design, averaging over the outcome only) where the class's Fisher matrix is the
+expected information (or equals it everywhere, as for a canonical link), else the observed information (Rao 1948;
+the observed information at a null fit can give a negative statistic or an inconsistent test: Morgan, Palmer and
+Ridout 2007; Freedman 2007; Verbeke and Molenberghs 2007). \code{"fisher"} is offered only on those classes (the
+class registry's \code{information} values, derived from what each class's information matrices are). At a
+boundary (Kuhn-Tucker) fit of the log- and identity-binomial classes the face-restricted information is used. The
+likelihood-ratio and gradient tests do not use \code{information}. On a class whose Fisher and observed
+information are equal by theory (canonical links, a least-squares beta block) both are accepted and the result
+says so (\code{information_note} in its diagnostics).}
 
 \item{nuisance}{How a sandwich SE treats a nuisance parameter the class estimates separately from its
-coefficients (DECISION-v1.1.0-TODO-294f): \code{"held_fixed"} (default) holds it at its estimate, as
-\code{sandwich::vcovHC(MASS::glm.nb)} does, for every \code{se}; \code{"estimated"} gives the full
-M-estimator sandwich over the coefficients and the nuisance parameter (its per-unit scores and the inverse
-observed information over both), offered on \code{InferenceCountNegBin} (log theta) with \code{se = "HC0"}
-or \code{"HC1"} only. Its HC1 factor is n / (n - k) with k counting the nuisance parameter (k = the
-number of free coefficients + 1). Refused with the other HC types (they need the leverages of a hat
-matrix, which the full form does not have), the CR types, \code{"classical"}, \code{"class_default"}
-(so also \code{se = "auto"}), the jackknife, and on classes without such a parameter. Left out of the
-printed spec (\code{procedure_used()}) at its default.}
+coefficients:
+\itemize{
+  \item \code{"held_fixed"} (default, accepted on every class): the nuisance parameter is held at its
+    estimate for every \code{se}, as \code{sandwich::vcovHC(MASS::glm.nb)} does; the HC1 factor is
+    n / (n - p) with p the number of free coefficients.
+  \item \code{"estimated"}: the full M-estimator sandwich over the coefficients and the nuisance parameter
+    (its per-unit scores and the inverse observed information over both). Offered only on
+    \code{InferenceCountNegBin} (log theta), with \code{se = "HC0"} or \code{"HC1"} only; its HC1 factor
+    is n / (n - (p + 1)), counting log theta. Refused with the other HC types
+    (they need the leverages of a hat matrix, which the full form does not have), the CR types,
+    \code{"classical"}, \code{"class_default"}, the jackknife (and so with an \code{se = "auto"} that
+    resolves to one of these), and on classes without such a parameter.
+}
+Left out of the printed spec (\code{procedure_used()}) at its default.}
 
 \item{test}{Likelihood test: \code{"auto"}, \code{"score"}, \code{"gradient"}, \code{"lik_ratio"},
 the Bartlett variants, \code{"native"} (the class's own asymptotic test) or \code{"log_rank"}.}
@@ -157,13 +251,13 @@ native tests ignore it (it resolves to \code{"not_applicable"}) and refuse \code
 \item{statistic}{Parametric bootstrap statistic: \code{"lik_ratio"} or \code{"estimate"};
 randomization statistic: \code{"auto"}, \code{"estimate"}, \code{"score"}, \code{"studentized"}.
 \code{"auto"} is the score statistic wherever the class offers it for this verb and call, else the class's
-refit statistic (\code{"estimate"}, or the class's own statistic): DECISION-v1.1.0-TODO-300w (c). The refit
+refit statistic (\code{"estimate"}, or the class's own statistic). The refit
 statistic is used where the score would be refused: \code{type = "Zhang"}, a non-raw \code{estimate_type}, a
 nonzero \code{delta} or the CI on a class whose score has no shifted null (e.g. Cox), the hurdle classes' CI, a
 marginal estimand at a nonzero \code{delta}, a one-sided stereotype-logit p-value, replay designs (KK21 replay
 only at \code{delta = 0}) and supplied draws that carry pairings. The result's \code{procedure} names the
 statistic used. The
-studentized weak-null statistic is planned (v1.1.0-TODO-289) and no class offers it yet, so it is refused
+studentized weak-null statistic is planned for EDI v1.1.0 (see the EDI roadmap on GitHub) and no class offers it yet, so it is refused
 (\code{edi_unsupported_procedure}, reason \code{randomization_studentized_statistic_not_yet_available}).}
 
 \item{max_attempts_per_replicate}{Refit attempts per parametric-bootstrap replicate.}
@@ -222,8 +316,8 @@ hold more than one subject, the unit-level units give an \code{NA} SE whose \cod
 An object of class \code{edi_spec}.
 }
 \description{
-Each constructor names one procedure family and its tuning (unified_procedure_api.md §4 and §4a,
-v1.1.0-TODO-299). Every argument is validated against the package's family schema; whether a given
+Each constructor names one procedure family and its tuning.
+Every argument is validated against the package's family schema; whether a given
 inference class supports a value is checked against the class registry when the verb runs.
 \code{"auto"} values are resolved deterministically by the verb and recorded in the result (see
 \code{procedure_used()}).
@@ -243,8 +337,8 @@ inference class supports a value is checked against the class registry when the 
   \code{test_statistic()} of these p-values gives the statistic, its df and the signed root.
 
 \code{edi_randomization()} and \code{edi_rand_bootstrap()} take no shift argument
-  (DECISION-v1.1.0-TODO-299t (c); 1.0.x \code{transform_responses} is removed). Since
-  DECISION-v1.1.0-TODO-299ah the sharp-null shift follows the
+  (1.0.x \code{transform_responses} is removed). The
+  sharp-null shift follows the
   response type, as released 1.0.x and whatever the estimand: count and survival responses shift additively
   after the log transform (\eqn{y e^{\delta w}}{y exp(delta w)}, counts rounded, so the count null is
   approximate), proportions after the logit
@@ -262,7 +356,9 @@ inference class supports a value is checked against the class registry when the 
   1.0.x refusals; \code{delta = 0} p-values run everywhere. The verb's
   \code{delta} is on the shift's scale (a
   difference, log ratio or log odds ratio; null 0). The CI search's tuning (1.0.x
-  \code{ci_search_control}) is in \code{edi_control(numerics = edi_numerics())}.
+  \code{ci_search_control}) is in \code{edi_control(numerics = edi_numerics())}. The search's starting bracket
+  is the class's Wald (else asymptotic) interval at level \eqn{1 - \min(2\alpha, 0.99)}{1 - min(2 alpha, 0.99)};
+  the cap at 0.99 keeps that seed, and the Wald fallback interval, available for \code{alpha >= 0.5}.
 
 \code{edi_rand_bootstrap()} offers \code{alternative = "less"} / \code{"greater"} on
   \code{compute_pval()} for its signed types (percentile, smoothed, studentized: the single tail of

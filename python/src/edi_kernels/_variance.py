@@ -15,8 +15,9 @@ is a function of the returned information matrix (``XtWX``), ``b``, ``X`` and
   ``fast_ols_with_var_cpp``.
 * ``fast_logistic_regression``, ``fast_probit_regression``,
   ``fast_poisson_regression`` (``estimate_only=False``): ``vcov`` (inverse of
-  the Fisher information ``XtWX`` over the free coefficients) and ``ssq_b_2``,
-  as in the ``_with_var_cpp`` twins. The always-``nan`` keys are removed
+  the Fisher information ``XtWX`` over the free coefficients; for probit, of
+  the ``observed_information`` the C++ returns, DECISION-v1.1.0-TODO-311e) and
+  ``ssq_b_2``, as in the ``_with_var_cpp`` twins. The always-``nan`` keys are removed
   (``ssq_b_j``, ``dispersion`` and ``sigma2_hat`` for logistic/probit,
   ``dispersion`` for Poisson; ``ssq_b_2`` too when ``estimate_only=True``):
   read ``vcov[j - 1, j - 1]`` for R's ``ssq_b_j``.
@@ -69,9 +70,9 @@ def _ssq_b_2(vcov: np.ndarray, p: int) -> float:
     return float(vcov[1, 1]) if p >= 2 else float("nan")
 
 
-def _info(res: Mapping[str, Any], n_params: int) -> Optional[np.ndarray]:
-    """The returned ``XtWX`` when it is a usable ``n_params`` x ``n_params`` matrix, else None."""
-    info = res.get("XtWX")
+def _info(res: Mapping[str, Any], n_params: int, key: str = "XtWX") -> Optional[np.ndarray]:
+    """The returned ``key`` matrix when it is a usable ``n_params`` x ``n_params`` matrix, else None."""
+    info = res.get(key)
     if info is None:
         return None
     info = np.asarray(info, dtype=float)
@@ -98,14 +99,14 @@ def _ols(res: dict, a: Mapping[str, Any]) -> dict:
     return res
 
 
-def _glm(drop: tuple) -> Callable[[dict, Mapping[str, Any]], dict]:
+def _glm(drop: tuple, info_key: str = "XtWX") -> Callable[[dict, Mapping[str, Any]], dict]:
     def post(res: dict, a: Mapping[str, Any]) -> dict:
         for key in drop + ("ssq_b_2",):  # ssq_b_2 comes back nan from C++; refilled below
             res.pop(key, None)
         if a.get("estimate_only", False):
             return res
         p = np.asarray(a["X"]).shape[1]
-        info = _info(res, p)
+        info = _info(res, p, info_key)
         if info is None:
             return res
         vcov = _inverse_on_free(info, _free_idx(p, a.get("fixed_idx")), p)
@@ -137,7 +138,8 @@ _BINARY_DEAD = ("ssq_b_j", "dispersion", "sigma2_hat")
 POST: Mapping[str, Callable[[dict, Mapping[str, Any]], dict]] = {
     "fast_ols": _ols,
     "fast_logistic_regression": _glm(_BINARY_DEAD),
-    "fast_probit_regression": _glm(_BINARY_DEAD),
+    # DECISION-v1.1.0-TODO-311e: probit's vcov inverts the observed information, as R's does.
+    "fast_probit_regression": _glm(_BINARY_DEAD, "observed_information"),
     "fast_poisson_regression": _glm(("dispersion",)),
     "fast_neg_bin": _neg_bin,
 }

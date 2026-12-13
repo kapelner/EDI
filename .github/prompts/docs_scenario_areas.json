@@ -109,7 +109,7 @@
       "id": "python-kernels",
       "title": "The Python package edi_kernels (fast model-fitting kernels)",
       "task": "A Python user wants EDI's fitting kernels without R. Using only the installed edi_kernels package (help(), docstrings, the .pyi stub, the README in your context folder), fit an OLS, a logistic and a Cox-type or count model on simulated data with a binary treatment vector w, read off the treatment estimate and its standard error, and cross-check each against statsmodels / scipy / lifelines to 3 digits. Try the documented input layouts and options (intercept column or not, weights, w coding), and check how the kernels behave on edge cases the docs mention.",
-      "paths": ["python/src/**", "python/cpp/**", "python/CMakeLists.txt", "python/pyproject.toml", "python/README_PYPI.md",
+      "paths": ["python/src/**", "python/cpp/**", "python/CMakeLists.txt", "python/cmake/**", "python/pyproject.toml", "python/README_PYPI.md",
                 "@python_kernels", "R/EDI/vignettes/articles/edi-from-python.Rmd"],
       "articles": ["edi-from-python.Rmd"],
       "python": true

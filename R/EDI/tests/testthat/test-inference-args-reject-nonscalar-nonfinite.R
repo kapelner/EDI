@@ -192,7 +192,7 @@ test_that("randomization show_progress and na.rm must be a single TRUE/FALSE", {
 	inf = InferenceAllSimpleMeanDiffPooledVar$new(fx$bern_continuous, verbose = FALSE)
 	expect_error(inf$compute_pval(procedure = edi_randomization(r = 11L), control = edi_control(na.rm = NA, show_progress = FALSE)), "na.rm")
 	expect_error(inf$compute_pval(procedure = edi_randomization(r = 11L), control = edi_control(na.rm = c(TRUE, FALSE), show_progress = FALSE)), "na.rm")
-	expect_error(inf$compute_ci(procedure = edi_randomization(r = 11L), control = edi_control(show_progress = NA)), "show_progress")
+	expect_error(inf$compute_ci(procedure = edi_randomization(r = 40L), control = edi_control(show_progress = NA)), "show_progress")
 })
 
 test_that("InferenceRandCustom rejects a statistic that cannot take (y, w, dead)", {

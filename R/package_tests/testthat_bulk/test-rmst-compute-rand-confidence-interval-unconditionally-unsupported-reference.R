@@ -31,5 +31,5 @@ test_that("the error fires regardless of alpha or other arguments", {
 	for (a in c(0.01, 0.1, 0.5)) {
 		expect_error(inf$compute_ci(alpha = a, procedure = edi_randomization()), class = "edi_unsupported_procedure_error")
 	}
-	expect_error(inf$compute_ci(alpha = 0.05, procedure = edi_randomization(r = 10L), control = edi_control(show_progress = FALSE)), class = "edi_unsupported_procedure_error")
+	expect_error(inf$compute_ci(alpha = 0.05, procedure = edi_randomization(r = 40L), control = edi_control(show_progress = FALSE)), class = "edi_unsupported_procedure_error")
 })

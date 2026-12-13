@@ -72,7 +72,9 @@ test_that("compute_rand_bootstrap_confidence_interval(): ANY incidence-response 
 	des3$add_all_subject_responses(rbinom(n, 1, 0.5))
 	expect_error(
 		InferenceIncidRiskDiff$new(des3, verbose = FALSE)$compute_ci(procedure = edi_rand_bootstrap(B = 50), control = edi_control(show_progress = FALSE)),
-		"cannot run on a DesignSeqOneByOne"
+		# v1.1.0-TODO-299 Phase 4 review fix (2): incidence drops randomization_bootstrap_ci, refused for the response
+		# type before the sequential-design restriction is reached.
+		"a 0/1 response cannot be shifted", class = "edi_unsupported_procedure_error"
 	)
 })
 

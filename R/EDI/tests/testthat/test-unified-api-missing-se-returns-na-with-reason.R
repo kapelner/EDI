@@ -41,29 +41,32 @@ expect_na_with_reason = function(res, pattern, n = 1L) {
 	expect_match(reason, pattern)
 }
 
+# the class's own SE (forced by the fixture): edi_wald(se = "class_default"); the default edi_wald() is HC2 since
+# hc_sandwich_standard_errors_all_classes.md TODO-10
 test_that("a zero class SE gives NA with \"standard error is zero\" for compute_se, compute_pval and compute_ci", {
 	inf = missing_se_fixture(0)
-	expect_na_with_reason(quietly_na(inf$compute_se(procedure = edi_wald())), "^standard error is zero")
-	expect_na_with_reason(quietly_na(inf$compute_pval(procedure = edi_wald())), "^standard error is zero")
-	expect_na_with_reason(quietly_na(inf$compute_ci(procedure = edi_wald())), "^standard error is zero", n = 2L)
-	# the default procedure of the class is its Wald test, so "auto" follows the same rule
-	expect_na_with_reason(quietly_na(inf$compute_ci()), "^standard error is zero", n = 2L)
+	expect_na_with_reason(quietly_na(inf$compute_se(procedure = edi_wald(se = "class_default"))), "^standard error is zero")
+	expect_na_with_reason(quietly_na(inf$compute_pval(procedure = edi_wald(se = "class_default"))), "^standard error is zero")
+	expect_na_with_reason(quietly_na(inf$compute_ci(procedure = edi_wald(se = "class_default"))), "^standard error is zero", n = 2L)
+	# the default (HC2 on this OLS subclass since hc_sandwich_standard_errors_all_classes.md TODO-10) does not use the
+	# class's own SE, so the forced zero does not reach it
+	expect_true(all(is.finite(as.numeric(quietly_na(inf$compute_ci())))))
 })
 
 test_that("a non-finite class SE gives NA with \"standard error is not finite\"", {
 	inf = missing_se_fixture(Inf)
-	expect_na_with_reason(quietly_na(inf$compute_se(procedure = edi_wald())), "^standard error is not finite")
-	expect_na_with_reason(quietly_na(inf$compute_pval(procedure = edi_wald())), "^standard error is not finite")
-	expect_na_with_reason(quietly_na(inf$compute_ci(procedure = edi_wald(), alpha = 0.1)), "^standard error is not finite", n = 2L)
+	expect_na_with_reason(quietly_na(inf$compute_se(procedure = edi_wald(se = "class_default"))), "^standard error is not finite")
+	expect_na_with_reason(quietly_na(inf$compute_pval(procedure = edi_wald(se = "class_default"))), "^standard error is not finite")
+	expect_na_with_reason(quietly_na(inf$compute_ci(procedure = edi_wald(se = "class_default"), alpha = 0.1)), "^standard error is not finite", n = 2L)
 })
 
 test_that("a missing class SE gives NA with \"standard error is unavailable\", not the get_standard_error() error", {
 	inf = missing_se_fixture(NA_real_)
-	expect_na_with_reason(quietly_na(inf$compute_se(procedure = edi_wald())), "^standard error is unavailable")
-	expect_na_with_reason(quietly_na(inf$compute_pval(procedure = edi_wald())), "^standard error is unavailable")
-	expect_na_with_reason(quietly_na(inf$compute_ci(procedure = edi_wald())), "^standard error is unavailable", n = 2L)
+	expect_na_with_reason(quietly_na(inf$compute_se(procedure = edi_wald(se = "class_default"))), "^standard error is unavailable")
+	expect_na_with_reason(quietly_na(inf$compute_pval(procedure = edi_wald(se = "class_default"))), "^standard error is unavailable")
+	expect_na_with_reason(quietly_na(inf$compute_ci(procedure = edi_wald(se = "class_default"))), "^standard error is unavailable", n = 2L)
 	# a one-sided Wald p-value too
-	expect_na_with_reason(quietly_na(inf$compute_pval(procedure = edi_wald(), alternative = "greater")), "^standard error is unavailable")
+	expect_na_with_reason(quietly_na(inf$compute_pval(procedure = edi_wald(se = "class_default"), alternative = "greater")), "^standard error is unavailable")
 	# the estimate itself is unaffected
 	expect_true(is.finite(as.numeric(inf$compute_estimate(estimate_type = "raw"))))
 })
@@ -71,7 +74,7 @@ test_that("a missing class SE gives NA with \"standard error is unavailable\", n
 test_that("a usable SE leaves the result and its reason untouched", {
 	inf = InferenceContinOLS$new(missing_se_design(), verbose = FALSE)
 	inf$num_cores = 1L
-	for (res in list(inf$compute_se(procedure = edi_wald()), inf$compute_pval(procedure = edi_wald()), inf$compute_ci(procedure = edi_wald()))) {
+	for (res in list(inf$compute_se(procedure = edi_wald(se = "class_default")), inf$compute_pval(procedure = edi_wald(se = "class_default")), inf$compute_ci(procedure = edi_wald(se = "class_default")))) {
 		expect_true(all(is.finite(as.numeric(res))))
 		expect_null(attr(res, "nonestimable_reason", exact = TRUE))
 	}

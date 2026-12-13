@@ -107,7 +107,7 @@ test_that("capabilities drop the randomization CIs under a marginal estimand", {
 	expect_false(any(inf$supports(ci_caps)))
 	expect_true(all(inf$supports(c("randomization_test", "randomization_bootstrap"))))
 	expect_error(
-		inf$compute_ci(estimand = "marginal_mean_diff", procedure = edi_randomization(r = 19), control = edi_control(show_progress = FALSE)),
+		inf$compute_ci(estimand = "marginal_mean_diff", procedure = edi_randomization(r = 40), control = edi_control(show_progress = FALSE)),
 		class = "edi_rand_ci_estimand_scale_mismatch_refused"
 	)
 	edi_test_set_estimand(inf, "conditional")

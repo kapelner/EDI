@@ -98,7 +98,7 @@ BUILD_FILES = {"R/EDI/DESCRIPTION", "R/EDI/NAMESPACE", "R/EDI/configure", "R/EDI
                "R/EDI/src/Makevars", "R/EDI/src/Makevars.win"}
 R_HARNESS = {"R/benchmark/benchmark_model_fits.R", "R/benchmark/benchmark_sections.R"}
 PYTHON_HARNESS = "R/benchmark/benchmark_model_fits_python.py"
-PYTHON_BUILD = ("python/cpp/", "python/src/", "python/CMakeLists.txt", "python/pyproject.toml")
+PYTHON_BUILD = ("python/cpp/", "python/src/", "python/CMakeLists.txt", "python/cmake/", "python/pyproject.toml")
 
 
 def keyword_families(base):
@@ -178,10 +178,14 @@ def changed_files(base, head):
 
 
 def python_kernel_sources(head):
-    try:
-        text = git("show", f"{head}:python/CMakeLists.txt")
-    except subprocess.CalledProcessError:
-        return set()
+    # The kernel list moved from python/CMakeLists.txt into the file it includes (v1.0.7-TODO-12);
+    # read both, so a commit from before the move still parses.
+    text = ""
+    for path in ("python/CMakeLists.txt", "python/cmake/edi_core_sources.cmake"):
+        try:
+            text += git("show", f"{head}:{path}") + "\n"
+        except subprocess.CalledProcessError:
+            pass
     return set(re.findall(r"\$\{EDI_SRC_DIR\}/([A-Za-z0-9_]+\.cpp)", text))
 
 

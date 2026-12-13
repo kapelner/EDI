@@ -44,11 +44,14 @@ class ExternalLinkTests(unittest.TestCase):
                 self.assertEqual(warning, "")
                 self.assertEqual(calls, 1)
 
-    def test_persistent_server_error_still_blocks(self):
+    def test_persistent_server_error_warns_after_retry(self):
+        # 2026-11-30 (commit 9caa2d49): a 5xx says nothing about whether the page exists, so a
+        # second 5xx warns instead of blocking; 4xx still blocks (test_missing_pages_block_without_retry).
         error = self.http_error(503)
         result, warning, calls = self.check([error, error])
-        self.assertEqual(result, "HTTP 503")
-        self.assertEqual(warning, "")
+        self.assertIsNone(result)
+        self.assertIn("non-blocking", warning)
+        self.assertIn("HTTP 503", warning)
         self.assertEqual(calls, 2)
 
     def test_get_fallback_timeout_warns(self):

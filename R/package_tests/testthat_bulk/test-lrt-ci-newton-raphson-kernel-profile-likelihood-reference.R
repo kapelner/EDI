@@ -1,6 +1,7 @@
 library(testthat)
 library(EDI)
 
+# p_cross_tol: the deterministic crossing tolerance the R caller passes (DECISION-v1.1.0-TODO-311h; EDI_CI_INVERSION_CROSSING_TOL).
 # lrt_ci_nr_cpp(): likelihood-ratio confidence interval by bracket search + Newton-Raphson /
 # bisection, calling back into R for the constrained fit, negative log-likelihood and score.
 # Reference: the profile-likelihood interval of a logistic-regression treatment coefficient
@@ -27,7 +28,7 @@ fx <- function() {
 		nll_fn = function(fit) fit$nll, score_fn = function(fit) as.numeric(crossprod(X, y - fit$mu)))
 }
 lrt <- function(f, alpha = 0.05, lower = NA_real_, upper = NA_real_, ...) {
-	K("lrt_ci_nr_cpp")(f$fit_null, f$nll_fn, f$score_fn, f$est, f$full, alpha, 0.1, lower, upper, 2L, ...)
+	K("lrt_ci_nr_cpp")(f$fit_null, f$nll_fn, f$score_fn, f$est, f$full, alpha, 0.1, lower, upper, 2L, p_cross_tol = 1e-3, ...)
 }
 
 test_that("the interval equals the profile-likelihood interval, for several alphas", {
@@ -58,7 +59,7 @@ test_that("the constrained fit is called a modest number of times (Newton steps,
 test_that("an interval that cannot be bracketed (the LR never leaves zero) gives NA bounds", {
 	f <- fx()
 	flat <- function(delta) list(mu = fitted(f$g1), nll = f$full)         # the LR never leaves zero
-	expect_true(all(is.na(K("lrt_ci_nr_cpp")(flat, f$nll_fn, function(fit) c(0, 0, 0), f$est, f$full, 0.05, 0.1, NA_real_, NA_real_, 2L, 5L))))
+	expect_true(all(is.na(K("lrt_ci_nr_cpp")(flat, f$nll_fn, function(fit) c(0, 0, 0), f$est, f$full, 0.05, 0.1, NA_real_, NA_real_, 2L, p_cross_tol = 1e-3, max_bracket = 5L))))
 })
 
 test_that("an isolated failed midpoint refit does not discard the LR bracket", {
@@ -70,7 +71,7 @@ test_that("an isolated failed midpoint refit does not discard the LR bracket", {
 	actual <- K("lrt_ci_nr_cpp")(
 		fit_null, function(fit) fit$nll, function(fit) 0,
 		est = 0, full_negloglik = 0, alpha = 0.05, step = 1,
-		lower_seed = -2, upper_seed = 2, j = 1L
+		lower_seed = -2, upper_seed = 2, j = 1L, p_cross_tol = 1e-3
 	)
 	expect_equal(actual, exact, tolerance = 1e-5)
 })

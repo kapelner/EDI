@@ -1677,6 +1677,7 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 	)
 )
 
+# Refs: DECISION-v1.1.0-TODO-300f; DECISION-v1.1.0-TODO-300v
 #' KK Hurdle-Poisson Combined-Likelihood Inference for Count Responses
 #'
 #' Fits a two-part hurdle-Poisson model to a KK matching-on-the-fly count
@@ -1779,7 +1780,7 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 #' serves every redraw and each redraw is a dot product; the test is exact under
 #' the sharp null of no effect. Opt-in (the default statistic is unchanged).
 #' At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) = \mathrm{round}(Y_i(0) e^{\delta})}
-#' (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts: the null fit is refit on the
+#', the one the default randomization CI inverts: the null fit is refit on the
 #' imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units). This null is
 #' \strong{approximate}: rounding is not invertible and zero counts never move under a multiplicative shift, so
 #' with many zeros it is a poor model of a rate change. Transformed responses are refused.
@@ -1805,7 +1806,7 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 #' \strong{Score CI: refused.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} raises
 #' \code{edi_unsupported_procedure_error} (reason \code{rand_score_ci_hurdle_not_supported}): under the rounded log
 #' shift the count-part score interval undercovered (0.917 at moderate means) and often ran to the search radius on
-#' zero-heavy data (DECISION-v1.1.0-TODO-300v). The score p-value is still offered; for an interval use the default
+#' zero-heavy data. The score p-value is still offered; for an interval use the default
 #' randomization statistic or another procedure.
 #' @eval rd_small_sample_section("InferenceCountKKHurdlePoissonOneLik")
 #' @export
@@ -2563,6 +2564,7 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 	)
 )
 
+# Refs: DECISION-v1.1.0-TODO-300f
 #' One-Likelihood Conditional-Poisson Inference for KK Count Designs
 #'
 #' Estimates a treatment log-rate-ratio \eqn{\beta_T} for count outcomes
@@ -2644,7 +2646,7 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 #' assignment, so it serves every redraw and each redraw is a dot product; the
 #' test is exact under the sharp null of no effect. Opt-in (the default
 #' statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
-#' \mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' \mathrm{round}(Y_i(0) e^{\delta})}, the one the default randomization CI inverts:
 #' the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
 #' This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
 #' multiplicative shift, so with many zeros it is a poor model of a rate change. Transformed responses are

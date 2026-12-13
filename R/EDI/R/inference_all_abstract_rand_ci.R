@@ -30,6 +30,17 @@ inference_model_scale_randomization_transform_for = function(classes, capabiliti
 		any(c("InferencePropQuantileRegr", "InferencePropGCompMeanDiff", "InferenceCountHurdleNegBin") %in% classes)
 }
 
+# The Wald / asymptotic seed intervals that bracket the randomization CI search (and decide whether a Wald fallback
+# interval exists) are built at level 1 - min(2 * alpha, 0.99). Owner ruling 2026-12-12 ("the Wald seed use
+# min(2 * alpha, 0.99)"): through 1.0.x the seed level was alpha * 2, which is not a valid level for alpha >= 0.5: on
+# a class that validates alpha (InferenceContinOLS, InferenceCountPoisson, ...) the seed call failed there and the
+# Wald seed and fallback silently disappeared; on the others it gave a reversed interval (v1.1.0-TODO-299). Below alpha =
+# 0.495 the seed is unchanged (exactly alpha * 2). edi_rand_ci_seed_z() is the matching normal quantile, so a seed
+# interval's half-width divided by it is the SE guess (qnorm(1 - alpha) whenever the cap does not bind).
+EDI_RAND_CI_SEED_ALPHA_MAX = 0.99
+edi_rand_ci_seed_alpha = function(alpha) min(2 * alpha, EDI_RAND_CI_SEED_ALPHA_MAX)
+edi_rand_ci_seed_z = function(alpha) stats::qnorm(1 - edi_rand_ci_seed_alpha(alpha) / 2)
+
 #' Randomization-based Confidence Intervals
 #'
 #' Abstract class for randomization-based confidence interval inference.
@@ -232,8 +243,8 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 			if (!is.finite(est)) est = stats::median(obj_private$y, na.rm = TRUE)
 			if (!is.finite(est)) est = 0
 			se_guess = NA_real_
-			if (all(is.finite(wald_ci))) se_guess = max(abs(wald_ci - est)) / max(stats::qnorm(1 - alpha), .Machine$double.eps)
-			if (!is.finite(se_guess) && all(is.finite(asym_ci))) se_guess = max(abs(asym_ci - est)) / max(stats::qnorm(1 - alpha), .Machine$double.eps)
+			if (all(is.finite(wald_ci))) se_guess = max(abs(wald_ci - est)) / edi_rand_ci_seed_z(alpha)
+			if (!is.finite(se_guess) && all(is.finite(asym_ci))) se_guess = max(abs(asym_ci - est)) / edi_rand_ci_seed_z(alpha)
 			if (!is.finite(se_guess) || se_guess <= 0) se_guess = response_scale / sqrt(max(1, obj_private$n))
 			if (!is.finite(se_guess) || se_guess <= 0) se_guess = response_scale
 			# A class whose compute_estimate() is not on the additive-delta scale
@@ -303,8 +314,8 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 		},
 		# DECISION-v1.1.0-TODO-299r (owner 2026-12-06): the fallback interval returned when the randomization CI
 		# search fails is computed at the requested level 1 - alpha. Through 1.0.x it reused the search's seed
-		# interval, computed with alpha * 2 (a 90% interval for a 95% request). The seeds stay at alpha * 2: they
-		# only bracket the search.
+		# interval, computed with alpha * 2 (a 90% interval for a 95% request). The seeds stay at
+		# edi_rand_ci_seed_alpha(alpha) = min(2 * alpha, 0.99) (owner ruling 2026-12-12): they only bracket the search.
 		randomization_ci_fallback_at_level = function(inf_obj, source, alpha){
 			if (is.null(source) || is.na(source) || !is.function(inf_obj$.__enclos_env__$private$compute_asymp_confidence_interval_private)) return(c(NA_real_, NA_real_))
 			ci = tryCatch({
@@ -338,13 +349,13 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 			# calls inside are individually tryCatch-protected, so probing by
 			# method presence is safe for any class shape.
 			if (is.function(inf_obj$.__enclos_env__$private$compute_asymp_confidence_interval_private)) {
-				asym_ci = normalize_ci(tryCatch(inf_obj$.__enclos_env__$private$compute_asymp_confidence_interval_private(alpha = alpha * 2), error = function(e) c(NA_real_, NA_real_)))
+				asym_ci = normalize_ci(tryCatch(inf_obj$.__enclos_env__$private$compute_asymp_confidence_interval_private(alpha = edi_rand_ci_seed_alpha(alpha)), error = function(e) c(NA_real_, NA_real_)))
 				supported = tryCatch(inf_obj$.__enclos_env__$private$get_supported_testing_types_private(), error = function(e) character())
 				if ("wald" %in% supported) {
 					wald_ci = normalize_ci(tryCatch({
 						restore_tt = edi_with_wald_call_context(inf_obj$.__enclos_env__$private)
 						if (is.function(restore_tt)) on.exit(restore_tt(), add = TRUE)
-						inf_obj$.__enclos_env__$private$compute_asymp_confidence_interval_private(alpha = alpha * 2)
+						inf_obj$.__enclos_env__$private$compute_asymp_confidence_interval_private(alpha = edi_rand_ci_seed_alpha(alpha))
 					}, error = function(e) c(NA_real_, NA_real_)))
 				}
 			}
@@ -532,7 +543,7 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 		#   With \code{delta = 0} validation still runs and the responses are left as observed.
 		# @param na.rm Drop non-finite draws. They are always dropped (\code{na.rm = FALSE} does not keep
 		#   them); at least \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
-		#   required, otherwise \code{NA}. See \code{InferenceRand$compute_rand_two_sided_pval()}.
+		#   required, otherwise \code{NA}. See \code{InferenceRand$compute_pval(procedure = edi_randomization())}.
 		# @param show_progress Whether to show progress.
 		# @param permutations Optional pre-generated assignment draws.
 		#   \code{NULL} (the default) draws them from the design. Otherwise a list with
@@ -592,14 +603,14 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 		#   \code{[zero_one_logit_clamp, 1 - zero_one_logit_clamp]} before taking the logit,
 		#   so exact 0 and 1 values stay finite. Default \code{.Machine$double.eps}.
 		# @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"};
-		#   see \code{InferenceRand$compute_rand_two_sided_pval()}. Use \code{"greater"} for a
+		#   see \code{InferenceRand$compute_pval(procedure = edi_randomization())}. Use \code{"greater"} for a
 		#   non-negative, one-tailed-by-construction statistic (squared difference, chi-square).
 		#   The observed allocation counts as one of the \eqn{B} finite draws: two-sided is
 		#   \eqn{\min(1, 2(1 + \min(b_{\ge}, b_{\le}))/(1 + B))}{min(1, 2 (1 + min(b_ge, b_le)) / (1 + B))}
 		#   (doubled smaller tail, smallest value \eqn{2/(B + 1)}), one-sided
 		#   \eqn{(1 + b)/(1 + B)} (smallest \eqn{1/(B + 1)}); exact (size at most \eqn{\alpha},
 		#   Phipson and Smyth 2010) and never 0; the realized allocation is never counted twice
-		#   (see \code{InferenceRand$compute_rand_two_sided_pval()}). \code{type = "Zhang"} is an exact test that
+		#   (see \code{InferenceRand$compute_pval(procedure = edi_randomization())}). \code{type = "Zhang"} is an exact test that
 		#   does not use the draws.
 		# @return A two-sided p-value (a single-tail p-value when \code{alternative} is not \code{"two.sided"}).
 		compute_rand_two_sided_pval_private = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, args_for_type = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
@@ -1017,8 +1028,9 @@ inference_stop_rand_ci_scale_mismatch = function(inf, response_type, reason, pva
 	))
 }
 
+# Refs: v1.1.0-TODO-299
 #' The testing type "wald" as the call-scoped context of a worker object (the randomization CI's Wald seed
-#' and fallback intervals; v1.1.0-TODO-299). The class checks "wald" first (a Wald-only class too, whose
+#' and fallback intervals). The class checks "wald" first (a Wald-only class too, whose
 #' check_testing_type_private() accepts only "wald"), as the 1.0.x set_testing_type("wald") did. Returns the
 #' restore function of edi_enter_asymp_call_context(), or NULL when nothing was set.
 #' @keywords internal

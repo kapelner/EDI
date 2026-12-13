@@ -178,11 +178,12 @@ edi_fit_null_with_warm_retry = function(private, spec, cache_key, delta, start, 
 	res$fit
 }
 
+# Refs: DECISION-v1.0.7-TODO-234
 #' General guard: a likelihood test (score / gradient / LR /
 #' Bartlett) came back NA although the Wald result for the same estimate is
 #' finite. Emits a classed warning \code{edi_lik_test_unavailable_warning}
 #' (fields \code{testing_type}, \code{reason}) on every public call that returns
-#' the NA, at most once per call and testing type (DECISION-v1.0.7-TODO-234). Never changes any returned value; call it BEFORE
+#' the NA, at most once per call and testing type. Never changes any returned value; call it BEFORE
 #' \code{cache_nonestimable_se()}/\code{cache_nonestimable_estimate()}, which
 #' blank the Wald quantities.
 #'
@@ -237,9 +238,10 @@ edi_warn_lik_test_unavailable_once = function(self, private, testing_type, delta
 	invisible(TRUE)
 }
 
+# Refs: v1.0.7-TODO-138
 #' The reason quoted when a likelihood test returned NA and nothing recorded why.
 #'
-#' v1.0.7-TODO-138: the old fixed text ("no error message was recorded (the
+#' The old fixed text ("no error message was recorded (the
 #' null-restricted refit, score, or log-likelihood evaluation returned a
 #' non-finite or unusable value)") was quoted even when the real cause was that
 #' the class has no Bartlett factor of that kind at all, and it never mentioned
@@ -264,8 +266,9 @@ edi_lik_test_unrecorded_failure_reason = function(private, testing_type) {
 	"no specific failure was recorded: the null-restricted refit, the score, or the log-likelihood evaluation returned a non-finite or unusable value"
 }
 
+# Refs: v1.0.7-TODO-138
 #' Why a Bartlett-corrected likelihood-ratio test is unavailable on a class that
-#' does not implement that kind of factor (v1.0.7-TODO-138).
+#' does not implement that kind of factor.
 #'
 #' @keywords internal
 #' @noRd
@@ -339,6 +342,7 @@ edi_warn_ci_wald_fallback_once = function(self, private, testing_type, reason) {
 # entry per draw) replaces \code{is.finite(boot_distr)} for studentized draws,
 # which also need a finite positive standard error.
 #
+# Refs: DECISION-v1.0.7-TODO-234
 #'
 #' \code{compute_pval()} with \code{procedure = edi_bootstrap()} or
 #' \code{edi_bootstrap(weights = "bayesian")} defaults to
@@ -346,7 +350,7 @@ edi_warn_ci_wald_fallback_once = function(self, private, testing_type, reason) {
 #' while the matching confidence-interval methods always drop non-finite
 #' replicates. Emits a classed warning \code{edi_bootstrap_nonfinite_na_warning}
 #' (fields \code{n_nonfinite}, \code{n_total}) on every call that returns the NA,
-#' once per call (DECISION-v1.0.7-TODO-234), saying how many replicates were non-finite and that
+#' once per call, saying how many replicates were non-finite and that
 #' \code{na.rm = TRUE} would drop them. Never changes any returned value.
 #' Silent while a resampling operation is active.
 #'
@@ -1045,6 +1049,7 @@ edi_warn_procedure_na = function(self, private, procedure, reason, detail = NULL
 	invisible(TRUE)
 }
 
+# Refs: DECISION-v1.0.7-TODO-234
 #' The NA a Wald confidence interval or p-value returns when its standard
 #' error is unavailable
 #'
@@ -1053,8 +1058,8 @@ edi_warn_procedure_na = function(self, private, procedure, reason, detail = NULL
 #' classes used to substitute the nonparametric bootstrap). Records the reason
 #' under \code{procedure_failure_reason$wald} and warns on every public call that
 #' returns it, once per call (class \code{edi_wald_unavailable_warning}, also an
-#' \code{edi_procedure_na_warning}; silent inside resampling;
-#' DECISION-v1.0.7-TODO-234). Returns a named \code{c(NA, NA)} interval when
+#' \code{edi_procedure_na_warning}; silent inside resampling).
+#' Returns a named \code{c(NA, NA)} interval when
 #' \code{alpha} is given, else \code{NA_real_}.
 #'
 #' @keywords internal
@@ -1245,10 +1250,11 @@ edi_has_procedure_failure = function(private, procedure) {
 	is.list(pf) && !is.null(pf[[procedure]])
 }
 
+# Refs: v1.0.7-TODO-138
 #' Refuse a direct call to a Bartlett-corrected likelihood-ratio method the class does not implement.
 #'
-#' v1.0.7-TODO-138 made the public \code{compute_lik_ratio_bartlett_exact_*()} /
-#' \code{compute_lik_ratio_bartlett_approx_*()} methods refuse up front instead of running the shared
+#' The public \code{compute_lik_ratio_bartlett_exact_*()} /
+#' \code{compute_lik_ratio_bartlett_approx_*()} methods refuse up front (since v1.0.7) instead of running the shared
 #' machinery. Since the owner ruling of 2026-12-03 the refusal is an error of class
 #' \code{edi_unsupported_procedure_error} (also \code{edi_bartlett_unsupported}; fields \code{testing_type},
 #' \code{reason}); it used to be an \code{edi_bartlett_unsupported_warning} and \code{NA}.
@@ -1278,13 +1284,13 @@ edi_bartlett_unsupported_na = function(self, private, testing_type, len = 1L) {
 	))
 }
 
+# Refs: v1.0.7-TODO-138
 #' Whether a direct Bartlett method should be refused up front.
 #'
 #' TRUE when the class runs likelihood tests at all but has no factor of
 #' this kind, or when the class never offers this testing type (a Wald-only class). A class whose likelihood tests are switched off for this fit (for
 #' example Cox on left-/interval-censored data, \code{supports_likelihood_tests()}
-#' FALSE) keeps its own, more specific refusal, raised further down the call
-#' (v1.0.7-TODO-138).
+#' FALSE) keeps its own, more specific refusal, raised further down the call.
 #'
 #' @keywords internal
 #' @noRd
@@ -1305,15 +1311,16 @@ edi_bartlett_refuse_up_front = function(private, testing_type) {
 
 # ---- edi_wald(se = , df = ) on the tier-2 GLM classes (v1.1.0-TODO-294, hc_sandwich_standard_errors_all_classes.md TODO-4) ----
 
+# Refs: hc_sandwich_standard_errors_all_classes.md TODO-14
 #' The Wald parts of a GLM class's cached `_with_var` fit, for its private$wald_glm_parts() hook.
 #'
 #' `mod` is the fit the class's own estimate and SE come from (or a wrapper holding it as `mod$mod`);
-#' its `sandwich_parts` (built in C++ by the fitter, plan TODO-14) are evaluated at that fit. `j` is the
+#' its `sandwich_parts` (built in C++ by the fitter) are evaluated at that fit. `j` is the
 #' treatment column of the fitted X (default: the fit's `j_treat`, else the likelihood-test context's, else 2).
 #' `classical_variance` is the model-based variance "classical" reports (NULL: the treatment entry of the
 #' fit's dispersion-1 bread). A fit that recorded why its SE is NA (`se_na_reason`, e.g. separation) gives
 #' that reason for every sandwich type too. Returns NULL when there is no fit, or a list with
-#' `na_reason` when the fit has no `sandwich_parts` (an EDI build before plan TODO-14).
+#' `na_reason` when the fit has no `sandwich_parts` (an EDI build from before the fitters returned them).
 #' @keywords internal
 #' @noRd
 edi_wald_glm_parts_from_mod = function(private, mod, j = NULL, classical_variance = NULL) {
@@ -1338,14 +1345,15 @@ edi_wald_glm_class_variance = function(private) {
 	if (length(s) == 1L && is.finite(s) && s > 0) s^2 else NA_real_
 }
 
+# Refs: hc_sandwich_standard_errors_all_classes.md TODO-16; DECISION-v1.1.0-TODO-294k
 #' The G-computation classes' Wald parts: the logistic working fit's post-fit `sandwich_parts` and the
-#' delta-method gradient of the reported effect in the coefficients (plan TODO-16; `grad_rd`,
+#' delta-method gradient of the reported effect in the coefficients (`grad_rd`,
 #' `grad_log_rr` or `grad_md`), as cached by the class's last full fit (cached_values$gcomp_wald_fit).
 #' The risk ratio is propagated on the log scale (its class-default SE is RR x SE(log RR) and its interval
 #' is exp(log RR +/- q SE(log RR))). "classical" is the delta method on the working fit's model-based
 #' (inverse expected information) covariance: dispersion 1 for the two logistic classes, and for the
 #' fractional-logit working fit (effect "md", InferencePropGCompMeanDiff) scaled by its Pearson dispersion
-#' phi_hat, which the C++ post-fit returns as sandwich_parts$dispersion (DECISION-v1.1.0-TODO-294k; the
+#' phi_hat, which the C++ post-fit returns as sandwich_parts$dispersion (the
 #' convention of InferencePropFractionalLogit). A build whose post-fit lacks it gives "classical" NA with
 #' reason "gcomp_dispersion_unavailable" (the HC / CR types are unaffected).
 #' @keywords internal
@@ -1366,8 +1374,74 @@ edi_wald_gcomp_parts = function(private, effect = c("rd", "rr", "md")) {
 	out
 }
 
-#' The Wald estimate, SE and df of a tier-2 GLM class for one resolved `se` (plan design points 2 and 4,
-#' TODO-4): the class's private$wald_glm_parts() gives its fit's `sandwich_parts` (X as fitted, the IRLS
+# Refs: v1.1.0-TODO-314
+#' The Wald parts of a logistic GLM's marginal estimand, for InferenceIncidLogRegr's
+#' private$wald_glm_marginal_parts(): the class's own fit's `sandwich_parts`, with the delta-method gradient of the
+#' g-computation risk difference ("marginal_mean_diff") or log risk ratio ("marginal_ratio") in the coefficients as
+#' the contrast, and the estimand's point as the estimate. The gradient comes from the C++ post-fit the
+#' G-computation classes use (gcomp_logistic_post_fit_cpp(): grad_rd / grad_log_rr, treatment column 2 set to 1 and
+#' 0 for everyone, as the class's logistic_marginal_functional()), so every sandwich type propagates through the
+#' same delta method as InferenceIncidGCompRiskDiff / InferenceIncidGCompRiskRatio. The log risk ratio stays on the
+#' identity scale here: the class reports log(RR) as its estimate. `point` is the class's own marginal estimate;
+#' the C++ point must agree with it.
+#' @keywords internal
+#' @noRd
+edi_wald_logistic_marginal_parts = function(private, mod, estimand, point) {
+	base = edi_wald_glm_parts_from_mod(private, mod)
+	if (is.null(base) || !is.null(base$na_reason)) return(base)
+	X = mod$X
+	b = as.numeric(mod$b)
+	if (is.null(X) || ncol(as.matrix(X)) != length(b) || nrow(as.matrix(X)) != length(private$y) || !all(is.finite(b))) {
+		return(list(na_reason = "sandwich_design_unavailable"))
+	}
+	X = as.matrix(X); storage.mode(X) = "double"
+	post = tryCatch(gcomp_logistic_post_fit_cpp(X_fit = X, y = as.numeric(private$y), coef_hat = b,
+		mu_hat = as.numeric(stats::plogis(X %*% b)), j_treat = 2L), error = function(e) NULL)
+	if (is.null(post)) return(list(na_reason = "sandwich_marginal_gradient_unavailable"))
+	ratio = identical(estimand, "marginal_ratio")
+	g = as.numeric(if (ratio) post$grad_log_rr else post$grad_rd)
+	est = as.numeric(if (ratio) post$log_rr else post$rd)[1L]
+	if (!is.finite(est) || !all(is.finite(g))) return(list(na_reason = "sandwich_marginal_gradient_unavailable"))
+	if (!(is.finite(point) && abs(est - point) <= 1e-8 * max(1, abs(point)))) return(list(na_reason = "sandwich_fit_differs_from_class_fit"))
+	list(sandwich_parts = base$sandwich_parts, gradient = g, estimate = point, scale = "identity")
+}
+
+# Refs: v1.1.0-TODO-314; DECISION-v1.1.0-TODO-314
+#' The Wald parts of a log-link count GLM's "marginal_mean_diff", for
+#' the private$wald_glm_marginal_parts() hook of InferenceCountPoisson / InferenceCountQuasiPoisson (and any later
+#' log-link count class): the class's own fit's `sandwich_parts`, with the delta-method gradient of the
+#' g-computation mean difference mean(exp(X1 b)) - mean(exp(X0 b)) from the C++ kernel
+#' gcomp_log_link_marginal_mean_diff_cpp() as the contrast (treatment column 2 set to 1 and 0, as
+#' poisson_family_marginal_functional()). `point` is the class's own marginal estimate (the kernel's must agree);
+#' `classical_dispersion` scales the model-based "classical" covariance (1 for Poisson, the Pearson phi for
+#' quasi-Poisson, as the class's own marginal SE).
+#' @keywords internal
+#' @noRd
+edi_wald_log_link_marginal_parts = function(private, mod, estimand, point, classical_dispersion = 1) {
+	if (!identical(estimand, "marginal_mean_diff")) return(list(na_reason = "sandwich_marginal_estimand_unsupported"))
+	base = edi_wald_glm_parts_from_mod(private, mod)
+	if (is.null(base) || !is.null(base$na_reason)) return(base)
+	X = mod$X
+	b = as.numeric(mod$b)
+	if (is.null(X) || ncol(as.matrix(X)) != length(b) || nrow(as.matrix(X)) != length(private$y) || !all(is.finite(b))) {
+		return(list(na_reason = "sandwich_design_unavailable"))
+	}
+	X = as.matrix(X); storage.mode(X) = "double"
+	k = tryCatch(gcomp_log_link_marginal_mean_diff_cpp(X_fit = X, coef_hat = b, j_treat = 2L), error = function(e) NULL)
+	if (is.null(k)) return(list(na_reason = "sandwich_marginal_gradient_unavailable"))
+	g = as.numeric(k$grad_md)
+	est = as.numeric(k$md)[1L]
+	if (!is.finite(est) || !all(is.finite(g))) return(list(na_reason = "sandwich_marginal_gradient_unavailable"))
+	if (!(is.finite(point) && abs(est - point) <= 1e-8 * max(1, abs(point)))) return(list(na_reason = "sandwich_fit_differs_from_class_fit"))
+	out = list(sandwich_parts = base$sandwich_parts, gradient = g, estimate = point, scale = "identity")
+	phi = suppressWarnings(as.numeric(classical_dispersion)[1L])
+	if (length(phi) == 1L && is.finite(phi) && phi > 0) out$classical_dispersion = phi else out$classical_na_reason = "classical_dispersion_unavailable"
+	out
+}
+
+# Refs: hc_sandwich_standard_errors_all_classes.md design points 2 and 4, TODO-4
+#' The Wald estimate, SE and df of a tier-2 GLM class for one resolved `se`:
+#' the class's private$wald_glm_parts() gives its fit's `sandwich_parts` (X as fitted, the IRLS
 #' working weights, W^1/2 X, the whitened working residuals, the per-unit scores, V(mu) and the bread
 #' (X'WX)^-1) and the contrast (the treatment coefficient, or a G-computation class's delta-method
 #' gradient). The C++ engine hc_meat_cpp() forms the weighted-hat leverage (h_ii of
@@ -1376,9 +1450,14 @@ edi_wald_gcomp_parts = function(private, effect = c("rd", "rr", "md")) {
 #' edi_unified_wald_sandwich_fit(), which memoizes it per `se`.
 #' @keywords internal
 #' @noRd
-edi_unified_wald_glm_sandwich_fit = function(self, private, se, nuisance = "held_fixed") {
+edi_unified_wald_glm_sandwich_fit = function(self, private, se, nuisance = "held_fixed", estimand = NULL) {
 	na_fit = function(reason) list(estimate = NA_real_, se = NA_real_, na_reason = reason)
-	parts = if (!is.function(private$wald_glm_parts)) NULL else if (identical(nuisance, "held_fixed")) private$wald_glm_parts() else
+	# v1.1.0-TODO-314: a marginal estimand with a delta-method sandwich (EDI_UNIFIED_WALD_SANDWICH_ESTIMANDS "delta"):
+	# the class's private$wald_glm_marginal_parts(estimand) gives the same fit's sandwich_parts with the estimand's
+	# C++ gradient as the contrast and the marginal point as the estimate
+	parts = if (!is.null(estimand)) {
+		if (is.function(private$wald_glm_marginal_parts)) private$wald_glm_marginal_parts(estimand) else list(na_reason = "sandwich_marginal_parts_unavailable")
+	} else if (!is.function(private$wald_glm_parts)) NULL else if (identical(nuisance, "held_fixed")) private$wald_glm_parts() else
 		private$wald_glm_parts(nuisance = nuisance)
 	if (is.null(parts)) return(na_fit("sandwich_design_unavailable"))
 	if (!is.null(parts$na_reason)) return(na_fit(parts$na_reason))
@@ -1416,6 +1495,16 @@ edi_unified_wald_glm_sandwich_fit = function(self, private, se, nuisance = "held
 				theta = if (identical(se, "CR2b")) as.numeric(sp$variance) else NULL,
 				unweighted_ols = FALSE, warn = FALSE)
 			v = as.numeric(crossprod(g, h$vcov %*% g))
+			# the full covariance over the fitted parameters, for the beta_j rows of get_summary() (v1.1.0-TODO-298 part 3)
+			res$vcov = h$vcov
+			res$vcov_param_idx = idx
+			res$vcov_names = tryCatch(colnames(as.matrix(sp$X)), error = function(e) NULL)
+			# DECISION-v1.1.0-TODO-298b (c): each coefficient's own df, computed on demand by get_summary()
+			if (se %in% EDI_UNIFIED_WALD_BM_SE) res$df_for_contrast = function(cv) {
+				h2 = hc_meat_cpp(as.matrix(sp$scores), if (!is.null(sp$resid_whitened)) as.numeric(sp$resid_whitened), if (!is.null(sp$Xw)) as.matrix(sp$Xw), bread, se, cluster_ids = ids,
+					contrast = as.numeric(cv), theta = if (identical(se, "CR2b")) as.numeric(sp$variance) else NULL, unweighted_ols = FALSE, warn = FALSE)
+				list(df_bell_mccaffrey = h2$df_bell_mccaffrey, df_imbens_kolesar = NA_real_, df_clusters = h2$df_clusters)
+			}
 			res$na_reason = if (!is.na(h$na_reason)) h$na_reason else if (!(is.finite(v) && v > 0)) "sandwich_variance_unavailable" else NA_character_
 			res$df_bell_mccaffrey = h$df_bell_mccaffrey
 			res$df_imbens_kolesar = NA_real_
@@ -1462,8 +1551,9 @@ edi_unified_wald_log_scale_value = function(fit, dfv, verb, call, delta, diag) {
 		statistic = list(statistic = z, df = dfv, name = if (is.finite(dfv)) "t" else "z", reference = if (is.finite(dfv)) "t" else "normal"))
 }
 
-#' The NegBin class's Wald parts (DECISION-v1.1.0-TODO-294f): from fast_neg_bin_with_var_cpp()'s `sandwich_parts`
-#' (plan TODO-15), either theta held at its estimate (`nuisance = "held_fixed"`, the default: the beta-block pieces
+# Refs: DECISION-v1.1.0-TODO-294f; hc_sandwich_standard_errors_all_classes.md TODO-15
+#' The NegBin class's Wald parts: from fast_neg_bin_with_var_cpp()'s `sandwich_parts`
+#' either theta held at its estimate (`nuisance = "held_fixed"`, the default: the beta-block pieces
 #' Xw = W^1/2 X with W = mu / (1 + mu / theta), the whitened working residuals, bread_beta = (X'WX)^-1 over
 #' beta_param_idx and V(mu) = mu + mu^2 / theta, as sandwich::vcovHC(MASS::glm.nb)), or the full M-estimator in
 #' (beta, log theta) (`nuisance = "estimated"`: the per-unit scores and the inverse observed information over the free

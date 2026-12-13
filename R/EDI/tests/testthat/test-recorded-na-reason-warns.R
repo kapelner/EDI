@@ -21,9 +21,11 @@ blocked_cluster_count_113 = function(){
 
 test_that("Poisson asymptotic inference on a blocked-cluster design warns edi_unsupported_procedure instead of a silent NA", {
 	inf = InferenceCountPoisson$new(blocked_cluster_count_113())
-	expect_warning(ci <- inf$compute_ci(procedure = edi_wald()), class = "edi_unsupported_procedure")
+	# the gate is on the class's own (design-based) Wald; the default since hc_sandwich_standard_errors_all_classes.md
+	# TODO-10 is the CR2 sandwich by cluster, which has no such step
+	expect_warning(ci <- inf$compute_ci(procedure = edi_wald(se = "class_default")), class = "edi_unsupported_procedure")
 	expect_true(all(is.na(ci)))
-	expect_warning(p <- inf$compute_pval(procedure = edi_wald()), class = "edi_unsupported_procedure")
+	expect_warning(p <- inf$compute_pval(procedure = edi_wald(se = "class_default")), class = "edi_unsupported_procedure")
 	expect_true(is.na(p))
 	expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason$count_likelihood_asymp,
 		"count_likelihood_asymp_block_size_gt_one_not_supported")
@@ -35,7 +37,7 @@ test_that("Poisson asymptotic inference on a blocked-cluster design warns edi_un
 test_that("the gate is silent while a resampling operation is active", {
 	inf = InferenceCountPoisson$new(blocked_cluster_count_113())
 	inf$.__enclos_env__$private$active_resampling_operation = "rand"
-	expect_silent(p <- inf$compute_pval(procedure = edi_wald()))
+	expect_silent(p <- inf$compute_pval(procedure = edi_wald(se = "class_default")))
 	expect_true(is.na(p))
 })
 

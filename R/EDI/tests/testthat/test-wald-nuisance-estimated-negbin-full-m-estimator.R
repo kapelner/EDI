@@ -78,9 +78,10 @@ test_that("nuisance = \"estimated\" with HC0 / HC1 is the full M-estimator sandw
 	held = as.numeric(inf$compute_se(procedure = edi_wald(se = "HC0")))
 	expect_gt(abs(as.numeric(r0) / held - 1), 1e-6)
 
-	# resolved spec: df = "auto" is the normal; the diagnostics record the nuisance choice
+	# resolved spec: the diagnostics record the nuisance choice; r0 is a compute_se() result, which has no reference
+	# distribution, so its df resolves to "not_applicable" (v1.1.0-TODO-299 Phase 4 review fix (7))
 	expect_identical(procedure_used(r0)$args$nuisance, "estimated")
-	expect_identical(procedure_used(r0)$args$df, "normal")
+	expect_identical(procedure_used(r0)$args$df, "not_applicable")
 	expect_match(format(procedure_used(r0)), "nuisance = \"estimated\"", fixed = TRUE)
 	expect_identical(attr(r0, "diagnostics")$nuisance, "estimated")
 

@@ -1,4 +1,6 @@
 context("TODO-116: a procedure-specific failure must not clear the primary Wald estimate/SE")
+# edi_wald(se = "class_default") pins the class's own Wald SE here: since hc_sandwich_standard_errors_all_classes.md TODO-10 the default
+# edi_wald() is the ruled robust type (HC2 / CR2) on the tier-1 / tier-2 classes (DECISION-v1.1.0-TODO-294).
 
 fx_block_116 = function(n = 24L){
 	set.seed(2)
@@ -13,8 +15,8 @@ fx_block_116 = function(n = 24L){
 
 wald_state_116 = function(f){
 	list(
-		ci = unname(edi_result_strip(f$inf$compute_ci(procedure = edi_wald()))),
-		pval = edi_result_strip(f$inf$compute_pval(procedure = edi_wald())),
+		ci = unname(edi_result_strip(f$inf$compute_ci(procedure = edi_wald(se = "class_default")))),
+		pval = edi_result_strip(f$inf$compute_pval(procedure = edi_wald(se = "class_default"))),
 		se = f$p$cached_values$s_beta_hat_T,
 		est = f$p$cached_values$beta_hat_T
 	)
@@ -79,7 +81,7 @@ test_that("the count-likelihood block guard makes asymptotic outputs NA without 
 	# v1.1.0-TODO-299: the verbs memoize per object on the resolved call and the data; a stubbed private guard
 	# is not part of that key, so these calls opt out of the memo (cache_limit = 0).
 	nomemo = edi_control(cache_limit = 0L)
-	ci0 = edi_result_strip(inf$compute_ci(procedure = edi_wald(), control = nomemo))
+	ci0 = edi_result_strip(inf$compute_ci(procedure = edi_wald(se = "class_default"), control = nomemo))
 	se0 = p$cached_values$s_beta_hat_T
 	est0 = p$cached_values$beta_hat_T
 	expect_true(is.finite(se0))
@@ -93,12 +95,12 @@ test_that("the count-likelihood block guard makes asymptotic outputs NA without 
 	expect_identical(p$cached_values$s_beta_hat_T, se0)
 	expect_identical(p$cached_values$beta_hat_T, est0)
 	expect_true(is.na(p$get_standard_error()))
-	expect_true(all(is.na(inf$compute_ci(procedure = edi_wald(), control = nomemo))))
-	expect_true(is.na(inf$compute_pval(procedure = edi_wald(), control = nomemo)))
+	expect_true(all(is.na(inf$compute_ci(procedure = edi_wald(se = "class_default"), control = nomemo))))
+	expect_true(is.na(inf$compute_pval(procedure = edi_wald(se = "class_default"), control = nomemo)))
 	expect_false(inf$is_nonestimable("any"))
 	expect_identical(p$cached_values$s_beta_hat_T, se0)
 
 	# lifting the guard restores the original Wald interval
 	p$count_likelihood_block_asymp_unsupported = function() FALSE
-	expect_equal(edi_result_strip(inf$compute_ci(procedure = edi_wald(), control = nomemo)), ci0)
+	expect_equal(edi_result_strip(inf$compute_ci(procedure = edi_wald(se = "class_default"), control = nomemo)), ci0)
 })

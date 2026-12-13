@@ -179,9 +179,6 @@ InferenceOrdinalCloglogRegr = R6::R6Class("InferenceOrdinalCloglogRegr",
 		supports_likelihood_tests = function(){
 			TRUE
 		},
-		supports_fisher_information = function(){
-			TRUE
-		},
 		simulate_under_lik_null = function(spec, delta, null_fit){
 			params_null = as.numeric(null_fit$params)
 			# The cloglog kernel stores slopes with the opposite orientation from
@@ -452,7 +449,6 @@ InferenceOrdinalCloglogRegr = define_inference_class(
 			"compute_lik_ratio_two_sided_pval_impl",
 			"get_likelihood_test_spec",
 			"supports_likelihood_tests",
-			"supports_fisher_information",
 			"supports_lik_ratio_param_bootstrap",
 			"simulate_under_lik_null",
 			"extract_param_bootstrap_estimate_coef",

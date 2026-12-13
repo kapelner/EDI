@@ -296,6 +296,47 @@ public:
 	}
 };
 
+// The parameter maps include log sigma as an unchanged final coordinate.
+// Centering a fixed slope is safe if its scale stays one and the intercept is free.
+void scale_poisson_glmm_design(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                              const FixedParamSpec& fixed, Eigen::MatrixXd& design,
+                              Eigen::MatrixXd& to_original, Eigen::MatrixXd& to_fit) {
+	const int p = X.cols();
+	if (X.rows() < 2 || !X.allFinite()) return;
+	std::vector<bool> held(p + 1, false);
+	for (int i = 0; i < fixed.fixed_idx.size(); ++i) held[fixed.fixed_idx[i]] = true;
+	int intercept = -1;
+	for (int k = 0; k < p && intercept < 0; ++k) {
+		const double first = X(0, k);
+		if (first != 0.0 && (X.col(k).array() == first).all()) intercept = k;
+	}
+	const bool can_center = intercept >= 0 && !held[intercept];
+	for (int k = 0; k < p; ++k) {
+		if (k == intercept || (held[k] && !can_center)) continue;
+		const auto column = X.col(k).array();
+		const double mean = column.mean();
+		const double sd = (column - mean).matrix().stableNorm() / std::sqrt(X.rows() - 1.0);
+		if (!std::isfinite(sd) || sd <= 1e-12 * std::max(1.0, std::abs(mean))) continue;
+		const bool off_center = std::abs(mean) > 100.0 * std::max(1.0, sd);
+		if (!off_center && (held[k] || (sd >= 0.01 && sd <= 100.0))) continue;
+		if (design.size() == 0) {
+			design = X;
+			to_original = Eigen::MatrixXd::Identity(p + 1, p + 1);
+			to_fit = to_original;
+		}
+		const double center = can_center ? mean : 0.0;
+		const double scale = held[k] ? 1.0 : (can_center ? sd : std::hypot(sd, mean));
+		design.col(k).array() = (column - center) / scale;
+		to_original(k, k) = 1.0 / scale;
+		to_fit(k, k) = scale;
+		if (can_center) {
+			const double shift = center / X(0, intercept);
+			to_original(intercept, k) = -shift / scale;
+			to_fit(intercept, k) = shift;
+		}
+	}
+}
+
 } // namespace
 
 // Portable core: no Rcpp/R dependency, callable directly from a Python
@@ -337,7 +378,13 @@ edi::ResultMap fast_poisson_glmm_internal(
 		rw_ptr = &rw_vec;
 	}
 
-	PoissonGLMMData dat(X, y, gid_v, n_gh, rw_ptr);
+	const FixedParamSpec fixed_spec = make_fixed_param_spec(total, fixed_idx, fixed_values);
+	Eigen::MatrixXd scaled, to_original, to_fit;
+	scale_poisson_glmm_design(X, fixed_spec, scaled, to_original, to_fit);
+	const bool rescaled = scaled.size() != 0;
+	const Eigen::Ref<const Eigen::MatrixXd> X_fit = rescaled
+		? Eigen::Ref<const Eigen::MatrixXd>(scaled) : X;
+	PoissonGLMMData dat(X_fit, y, gid_v, n_gh, rw_ptr);
 
 	// Initialize
 	Eigen::VectorXd par(total);
@@ -350,16 +397,20 @@ edi::ResultMap fast_poisson_glmm_internal(
 		if (!sp.allFinite())
 			throw std::invalid_argument("warm_start_params must contain only finite values");
 		par = sp;
+		if (rescaled) par = (to_fit * apply_fixed_values(par, fixed_spec)).eval();
 	} else if (smart_cold_start) {
 		// Init: beta via OLS on log(y+0.5), log_sigma = -3
 		Eigen::VectorXd log_y_safe = (y.array() + 0.5).log().matrix();
-		Eigen::ColPivHouseholderQR<Eigen::MatrixXd> qr(X);
+		Eigen::ColPivHouseholderQR<Eigen::MatrixXd> qr(X_fit);
 		Eigen::VectorXd beta_init = qr.solve(log_y_safe);
 		par.head(p) = beta_init;
 	}
 
 	PoissonGLMMObjective obj(dat);
-	FixedParamSpec fixed_spec = make_fixed_param_spec(total, fixed_idx, fixed_values);
+	auto coefficients = [&]() -> Eigen::VectorXd {
+		if (!rescaled) return par.head(p);
+		return to_original.topLeftCorner(p, p) * par.head(p);
+	};
 
 	Eigen::MatrixXd info_start;
 	Eigen::MatrixXd* info_start_ptr = nullptr;
@@ -369,6 +420,7 @@ edi::ResultMap fast_poisson_glmm_internal(
 			throw std::invalid_argument("warm_start_fisher_info must be square with ncol(X) + 1 rows");
 		if (!info_start.allFinite())
 			throw std::invalid_argument("warm_start_fisher_info must contain only finite values");
+		if (rescaled) info_start = (to_original.transpose() * info_start * to_original).eval();
 		info_start_ptr = &info_start;
 	}
 
@@ -387,7 +439,7 @@ edi::ResultMap fast_poisson_glmm_internal(
 			// fixed-effects Poisson fit as another beta start; keep the existing
 			// cold start and log-sigma candidates, then select by the GLMM objective.
 			ModelResult glm_fit = fast_poisson_regression_internal(
-				X, y, rw_vec, std::nullopt, true, maxit, eps_g,
+				X_fit, y, rw_vec, std::nullopt, true, maxit, eps_g,
 				std::nullopt, std::nullopt, "irls", std::nullopt,
 				std::nullopt, true);
 			if (glm_fit.converged && glm_fit.b.size() == p && glm_fit.b.allFinite()) {
@@ -429,7 +481,7 @@ edi::ResultMap fast_poisson_glmm_internal(
 		gradient_norm = best_fit.gradient_norm;
 	} catch (...) {
 		return edi::ResultMap()
-			.set("b", par.head(p))
+			.set("b", coefficients())
 			.set("log_sigma", par[total - 1])
 			.set("ssq_b_T", std::numeric_limits<double>::quiet_NaN())
 			.set("converged", false)
@@ -441,7 +493,7 @@ edi::ResultMap fast_poisson_glmm_internal(
 	const double true_neg_ll = neg_ll - pen;
 	if (estimate_only) {
 		return edi::ResultMap()
-			.set("b", par.head(p))
+			.set("b", coefficients())
 			.set("log_sigma", par[total - 1])
 			.set("ssq_b_T", std::numeric_limits<double>::quiet_NaN())
 			.set("vcov", std::monostate{})
@@ -463,13 +515,20 @@ edi::ResultMap fast_poisson_glmm_internal(
 		Eigen::LDLT<Eigen::MatrixXd> ldlt(H_free);
 		if (ldlt.info() == Eigen::Success) {
 			Eigen::MatrixXd inv_free = ldlt.solve(Eigen::MatrixXd::Identity(H_free.rows(), H_free.cols()));
+			if (rescaled) {
+				// Back-transform the free block before padding fixed coordinates with NaN.
+				const auto& free = fixed_spec.free_idx;
+				const Eigen::MatrixXd map = subset_matrix(to_original, free, free);
+				inv_free = (map * inv_free * map.transpose()).eval();
+			}
 			vcov = expand_free_covariance(total, fixed_spec, inv_free, true);
-			if (vcov.allFinite() && j_T < p) ssq_b_T = vcov(j_T, j_T);
+			if (vcov.allFinite() && j_T >= 0 && j_T < p) ssq_b_T = vcov(j_T, j_T);
 		}
 	}
+	if (rescaled) information = (to_fit.transpose() * information * to_fit).eval();
 
 	return edi::ResultMap()
-		.set("b", par.head(p))
+		.set("b", coefficients())
 		.set("log_sigma", par[total - 1])
 		.set("ssq_b_T", ssq_b_T)
 		.set("vcov", vcov)

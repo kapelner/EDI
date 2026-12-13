@@ -1,3 +1,5 @@
+# edi_wald(se = "class_default") pins the class's own Wald SE here: since hc_sandwich_standard_errors_all_classes.md TODO-10 the default
+# edi_wald() is the ruled robust type (HC2 / CR2) on the tier-1 / tier-2 classes (DECISION-v1.1.0-TODO-294).
 test_that("Inference works for continuous", {
 	n <- 10
 	des <- DesignSeqOneByOneBernoulli$new(n = n, response_type = "continuous", verbose = FALSE)
@@ -40,8 +42,8 @@ test_that("Simple incidence proportion difference uses pooled-variance t inferen
 
 	inf <- InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)
 	est <- inf$compute_estimate()
-	ci <- edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
-	pval <- edi_result_strip(inf$compute_pval(procedure = edi_wald()))
+	ci <- edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = "class_default")))
+	pval <- edi_result_strip(inf$compute_pval(procedure = edi_wald(se = "class_default")))
 
 	y_t <- c(1, 1, 0, 1, 0)
 	y_c <- c(0, 1, 0, 0, 0)
@@ -73,7 +75,7 @@ test_that("Simple incidence proportion difference uses pooled-variance t inferen
 	inf_cont <- InferenceAllSimpleMeanDiffPooledVar$new(des_cont, verbose = FALSE)
 	est_cont <- inf_cont$compute_estimate()
 	expect_true(is.numeric(est_cont))
-	expect_true(is.finite(inf_cont$compute_pval(procedure = edi_wald())))
+	expect_true(is.finite(inf_cont$compute_pval(procedure = edi_wald(se = "class_default"))))
 })
 
 test_that("Simple mean difference pooled-variance inference matches pooled t.test", {
@@ -87,8 +89,8 @@ test_that("Simple mean difference pooled-variance inference matches pooled t.tes
 	inf <- InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)
 	tt <- stats::t.test(y[w == 1], y[w == 0], var.equal = TRUE)
 
-	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald())), tt$p.value, tolerance = 1e-12)
-	expect_equal(as.numeric(inf$compute_ci(procedure = edi_wald())), as.numeric(tt$conf.int), tolerance = 1e-12)
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald(se = "class_default"))), tt$p.value, tolerance = 1e-12)
+	expect_equal(as.numeric(inf$compute_ci(procedure = edi_wald(se = "class_default"))), as.numeric(tt$conf.int), tolerance = 1e-12)
 })
 
 test_that("CMH inference is gated to blocked incidence designs", {
@@ -104,8 +106,8 @@ test_that("CMH inference is gated to blocked incidence designs", {
 
 	inf <- InferenceIncidCMH$new(des, verbose = FALSE)
 	est <- inf$compute_estimate()
-	ci <- edi_result_strip(inf$compute_ci(procedure = edi_wald()))
-	pval <- inf$compute_pval(procedure = edi_wald())
+	ci <- edi_result_strip(inf$compute_ci(procedure = edi_wald(se = "class_default")))
+	pval <- inf$compute_pval(procedure = edi_wald(se = "class_default"))
 
 	y <- c(1, 0, 1, 0, 1, 1, 0, 0)
 	w <- c(1, 0, 1, 0, 1, 0, 1, 0)
@@ -417,7 +419,7 @@ test_that("G-computation risk-ratio intervals error when log-scale bounds overfl
 	priv$cached_values$gcomp_standardized_effects_inference_ready <- TRUE
 
 	expect_error(
-		inf$compute_ci(procedure = edi_wald()),
+		inf$compute_ci(procedure = edi_wald(se = "class_default")),
 		"could not compute a finite delta-method confidence interval"
 	)
 })
@@ -555,7 +557,7 @@ test_that("Inference works for ordinal partial proportional odds", {
 	inf_ppod <- InferenceOrdinalPartialProportionalOddsRegr$new(des, nonparallel = c("x"), verbose = FALSE)
 	est_ppod <- inf_ppod$compute_estimate()
 	expect_true(is.numeric(est_ppod))
-	pval_ppod <- inf_ppod$compute_pval(procedure = edi_wald())
+	pval_ppod <- inf_ppod$compute_pval(procedure = edi_wald(se = "class_default"))
 	expect_true(is.numeric(pval_ppod))
 	expect_false(inherits(inf_ppod, "InferenceOrdinalPartialProportionalOddsAbstract"))
 })
@@ -576,11 +578,11 @@ test_that("Inference works for incidence KK Newcombe IVWC", {
 	est <- inf$compute_estimate()
 	expect_true(is.numeric(est))
 	
-	ci <- inf$compute_ci(procedure = edi_wald())
+	ci <- inf$compute_ci(procedure = edi_wald(se = "class_default"))
 	expect_true(is.numeric(ci))
 	expect_length(ci, 2)
 	
-	pval <- inf$compute_pval(procedure = edi_wald())
+	pval <- inf$compute_pval(procedure = edi_wald(se = "class_default"))
 	expect_true(is.numeric(pval))
 })
 
@@ -618,14 +620,14 @@ test_that("ordinal hardening drops QR-ranked covariates only when enabled", {
 	adj_hardened <- InferenceOrdinalAdjCatLogitRegr$new(kk_des, verbose = FALSE, harden = TRUE)
 	adj_raw <- InferenceOrdinalAdjCatLogitRegr$new(kk_des, verbose = FALSE, harden = FALSE)
 	expect_true(is.finite(adj_hardened$compute_estimate()))
-	expect_true(is.finite(adj_hardened$compute_pval(procedure = edi_wald())))
-	expect_true(all(is.finite(adj_hardened$compute_ci(procedure = edi_wald()))))
+	expect_true(is.finite(adj_hardened$compute_pval(procedure = edi_wald(se = "class_default"))))
+	expect_true(all(is.finite(adj_hardened$compute_ci(procedure = edi_wald(se = "class_default")))))
 	# The unhardened fit keeps the QR-rank-deficient columns, so its coefficients are
 	# not identified and whether its SE/p-value/CI come out finite is arbitrary. Only
 	# assert that it runs and returns well-formed scalars; hardening is what
 	# guarantees finiteness (asserted above).
-	expect_true(is.numeric(adj_raw$compute_pval(procedure = edi_wald())) && length(adj_raw$compute_pval(procedure = edi_wald())) == 1L)
-	expect_length(adj_raw$compute_ci(procedure = edi_wald()), 2L)
+	expect_true(is.numeric(adj_raw$compute_pval(procedure = edi_wald(se = "class_default"))) && length(adj_raw$compute_pval(procedure = edi_wald(se = "class_default"))) == 1L)
+	expect_length(adj_raw$compute_ci(procedure = edi_wald(se = "class_default")), 2L)
 
 	# InferenceOrdinalKKCondAdjCatLogitRegr derives all of its information from
 	# within-stratum (matched-pair) discordance, so it needs a design that
@@ -666,11 +668,11 @@ test_that("ordinal hardening drops QR-ranked covariates only when enabled", {
 	kk_adj_hardened <- InferenceOrdinalKKCondAdjCatLogitRegr$new(bm_des, verbose = FALSE, harden = TRUE)
 	kk_adj_raw <- InferenceOrdinalKKCondAdjCatLogitRegr$new(bm_des, verbose = FALSE, harden = FALSE)
 	expect_true(is.finite(kk_adj_hardened$compute_estimate()))
-	expect_true(is.finite(kk_adj_hardened$compute_pval(procedure = edi_wald())))
-	expect_true(all(is.finite(kk_adj_hardened$compute_ci(procedure = edi_wald()))))
+	expect_true(is.finite(kk_adj_hardened$compute_pval(procedure = edi_wald(se = "class_default"))))
+	expect_true(all(is.finite(kk_adj_hardened$compute_ci(procedure = edi_wald(se = "class_default")))))
 	expect_false(is.finite(kk_adj_raw$compute_estimate()))
-	expect_false(is.finite(kk_adj_raw$compute_pval(procedure = edi_wald())))
-	expect_false(all(is.finite(kk_adj_raw$compute_ci(procedure = edi_wald()))))
+	expect_false(is.finite(kk_adj_raw$compute_pval(procedure = edi_wald(se = "class_default"))))
+	expect_false(all(is.finite(kk_adj_raw$compute_ci(procedure = edi_wald(se = "class_default")))))
 })
 
 test_that("bootstrap is rejected (not hung/miscomputed) for sequential count designs still on the exclusion list", {

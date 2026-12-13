@@ -5,7 +5,7 @@
 # lost every batch to it). It accepts workflow_dispatch, repository_dispatch, schedule and
 # workflow_run. A dispatch sent with GITHUB_TOKEN would run as github-actions[bot], which the
 # action's human-actor check refuses; a workflow_run keeps the pusher as the actor.
-# The path list must match python/CMakeLists.txt's kernel sources;
+# The path list must match the kernel sources in python/cmake/edi_core_sources.cmake;
 # .github/scripts/test_audit_rpy_parity.py checks that. The file name does not start with
 # `audit-`, so audit_status.py does not list it as an audit.
 
@@ -18,6 +18,7 @@ on:
       - "python/cpp/**"
       - "python/src/**"
       - "python/CMakeLists.txt"
+      - "python/cmake/**"
       - "R/EDI/src/fast_adjacent_category_logit.cpp"
       - "R/EDI/src/fast_beta_regression.cpp"
       - "R/EDI/src/fast_clogit_plus_glmm.cpp"

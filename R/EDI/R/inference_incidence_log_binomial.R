@@ -148,8 +148,8 @@ IncidenceLogBinomialLikelihoodSource = list(
 			TRUE
 		},
 		# v1.0.6-TODO-161 (2): the SE of the Wald CI / p-value of compute_asymp_*()
-		# (one source of truth), i.e. the inverse expected information X'WX of the
-		# IRLS fit (glm()'s convention, owner decision 2026-11-19). The inherited
+		# (one source of truth). DECISION-v1.1.0-TODO-311g: the inverse observed information at an interior MLE
+		# (edi_binomial_class_se_observed(), set in generate_mod(); it was the IRLS expected information). The inherited
 		# StandardModelCache method returned the observed information of the
 		# likelihood-test spec instead (1% to 11% apart), so compute_wald_*(),
 		# the Wald fallback, CI-inversion seeds and InferenceSuite's se column
@@ -400,13 +400,15 @@ IncidenceLogBinomialLikelihoodSource = list(
 		},
 		# v1.1.0-TODO-294 TODO-4: the fit behind edi_wald(se = <"classical", HC, CR>): its C++ sandwich_parts and the
 		# treatment column, for the C++ sandwich engine (edi_unified_wald_glm_sandwich_fit(), helper_robust_sandwich.R).
-		# "classical" is the class's own model-based SE. At a boundary MLE every type is NA, as the class's own Wald
+		# DECISION-v1.1.0-TODO-311f (a): "classical" is summary(glm())'s inverse expected information (the fit's
+		# dispersion-1 bread X'WX), not the class SE (the observed information since DECISION-v1.1.0-TODO-311g).
+		# At a boundary MLE every type is NA, as the class's own Wald
 		# (edi_log_binomial_wald_unavailable_at_boundary(), TODO-179).
 		wald_glm_parts = function(){
 			private$shared(estimate_only = FALSE)
 			n_on = private$cached_values$logbin_mle_n_on_boundary
 			if (length(n_on) == 1L && !is.na(n_on) && n_on > 0L) return(list(na_reason = "wald_mle_on_parameter_space_boundary"))
-			edi_wald_glm_parts_from_mod(private, private$cached_mod, classical_variance = edi_wald_glm_class_variance(private))
+			edi_wald_glm_parts_from_mod(private, private$cached_mod)
 		},
 		generate_mod = function(estimate_only = FALSE){
 			# v1.0.7-TODO-145: an arm with no events has an infinite log-risk-ratio
@@ -481,6 +483,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 				# TODO-179: the Wald p-value / CI read this (NA at a boundary MLE)
 				private$cached_values$logbin_mle_n_on_boundary = edi_binomial_mle_n_on_boundary(X_full, res$b, "log")
 				edi_warn_binomial_mle_boundary_once(self, private, X_full, res$b, "log") # TODO-128: warning only, no numeric change
+				if (!estimate_only) res = edi_binomial_class_se_observed(res, X_full, private$y, 2L, "log") # DECISION-v1.1.0-TODO-311g
 				return(res)
 			}
 
@@ -544,6 +547,8 @@ IncidenceLogBinomialLikelihoodSource = list(
 				# TODO-179: the Wald p-value / CI read this (NA at a boundary MLE)
 				private$cached_values$logbin_mle_n_on_boundary = edi_binomial_mle_n_on_boundary(attempt$X, attempt$fit$b, "log")
 				edi_warn_binomial_mle_boundary_once(self, private, attempt$X, attempt$fit$b, "log") # TODO-128: warning only, no numeric change
+				# DECISION-v1.1.0-TODO-311g: the class SE from the observed information at an interior MLE
+				if (!estimate_only) attempt$fit = edi_binomial_class_se_observed(attempt$fit, attempt$X, private$y, attempt$fit$j_treat, "log")
 			} else {
 				private$cached_values$likelihood_test_context = NULL
 				private$cached_values$logbin_mle_n_on_boundary = NULL
@@ -740,12 +745,12 @@ IncidenceLogBinomialLikelihoodSource = list(
 #' observed.
 #'
 #' \strong{Wald standard error.} The Wald standard error is the inverse of the
-#' expected (Fisher) information \eqn{X^\top W X},
-#' \eqn{W = \mathrm{diag}\{\hat\mu_i / (1 - \hat\mu_i)\}}, of the
-#' Fisher-scoring fit, as \code{glm()} reports for a non-canonical link; it is
-#' not the observed information, which the score test uses (a documented
-#' exception to the package's observed-information rule for Wald standard
-#' errors). The same standard error is used by every Wald interval and p-value
+#' observed information at the maximum-likelihood estimate (the negative
+#' Hessian of the log-likelihood), as for the package's other likelihood
+#' classes; \code{edi_wald(information = "fisher")} gives the expected (Fisher)
+#' information \eqn{X^\top W X},
+#' \eqn{W = \mathrm{diag}\{\hat\mu_i / (1 - \hat\mu_i)\}}, which
+#' \code{glm()} reports. The same standard error is used by every Wald interval and p-value
 #' (\code{compute_ci()}/\code{compute_pval()} with \code{edi_wald()}) and by
 #' \code{InferenceSuite}'s \code{se} column.
 #'
@@ -893,7 +898,7 @@ InferenceIncidLogBinomial = define_inference_class(
 			"compute_wald_confidence_interval_private",
 			"compute_wald_two_sided_pval_private",
 			"compute_treatment_estimate_during_randomization_inference",
-			"supports_likelihood_tests", "supports_fisher_information", "supports_reusable_bootstrap_worker",
+			"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
 			"generate_mod", "get_likelihood_test_spec",
 			"supports_lik_ratio_param_bootstrap", "simulate_under_lik_null",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
@@ -911,10 +916,8 @@ InferenceIncidLogBinomial = define_inference_class(
 	),
 	private = list(
 		# DECISION-v1.1.0-TODO-311b: the score test's "auto" information is the expected (Fisher)
-		# information (get_likelihood_test_spec()$fisher_information); Wald SEs are unchanged.
-		supports_fisher_information = function(){
-			TRUE
-		},
+		# information (get_likelihood_test_spec()$fisher_information); Wald SEs are unchanged. Offered
+		# through the registry's provenance (v1.1.0-TODO-313), not a supports_fisher_information() override.
 		# DECISION-v1.0.7-TODO-7a (b) (v1.0.7-TODO-7 part (b); hc_sandwich_standard_errors_all_classes.md TODO-26): read by
 		# finalize_inverted_ci() (inference_ext_ci_inversion.R) when a likelihood interval's root search fails. The LR
 		# search keeps its Wald seeds, but at a boundary MLE (cached_values$logbin_mle_n_on_boundary, the
@@ -1211,6 +1214,33 @@ edi_log_binomial_lik_test_score = function(X, y, b, j, private){
 		return(rep(NA_real_, length(b)))
 	}
 	kkt$score
+}
+
+# DECISION-v1.1.0-TODO-311g (owner 2026-12-12): the class (Wald) SE of InferenceIncidLogBinomial and
+# InferenceIncidBinomialIdentityRiskDiff is the observed information at the MLE, as for every other likelihood
+# class (Wald rule of DECISION-v1.0.6-TODO-215a / -313b); it used to be the IRLS fit's expected information
+# X'WX. The matrix is the spec's observed information (the C++ Hessian, or the analytic one where the
+# finite-difference stencil would cross the bound). At a boundary (Kuhn-Tucker) MLE the fit's own SE is kept, as
+# before (the boundary rules decide what the Wald result is there). `fit` gets ssq_b_j / ssq_b_2 (and, for the
+# identity link, vcov) from the inverse observed information; it is returned unchanged when the MLE is on the
+# boundary or the observed information is not usable. edi_wald(information = "fisher") still gives the expected
+# information, through the spec's Fisher hook.
+edi_binomial_class_se_observed = function(fit, X, y, j, link) {
+	b = as.numeric(fit$b)
+	if (is.null(fit) || length(b) != ncol(X) || !all(is.finite(b)) || length(j) != 1L || !is.finite(j)) return(fit)
+	is_log = identical(link, "log")
+	kkt = if (is_log) edi_log_binomial_kkt_terms(X, y, b, j) else edi_binomial_identity_kkt_terms(X, y, b, j)
+	if (!is.null(kkt) && (isTRUE(kkt$boundary) || !is.null(kkt$reason))) return(fit)
+	info = tryCatch(if (is_log) edi_log_binomial_lik_test_information(X, y, b, j) else edi_binomial_identity_lik_test_information(X, y, b, j),
+		error = function(e) NULL)
+	if (is.null(info) || any(!is.finite(info))) return(fit)
+	vcov = tryCatch(solve(info), error = function(e) NULL)
+	if (is.null(vcov) || any(!is.finite(vcov)) || !(vcov[j, j] > 0)) return(fit)
+	vcov = (vcov + t(vcov)) / 2
+	fit$ssq_b_j = vcov[j, j]
+	fit$ssq_b_2 = vcov[j, j]
+	if (!is_log) fit$vcov = vcov
+	fit
 }
 
 edi_log_binomial_lik_test_information = function(X, y, b, j){

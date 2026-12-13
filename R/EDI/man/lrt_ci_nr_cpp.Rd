@@ -15,6 +15,7 @@ lrt_ci_nr_cpp(
   lower_seed,
   upper_seed,
   j,
+  p_cross_tol,
   max_bracket = 60L,
   max_nr_iter = 25L,
   tol_p = 1e-07,
@@ -42,6 +43,9 @@ lrt_ci_nr_cpp(
 
 \item{j}{1-indexed position of the treatment coefficient in the
 score vector}
+
+\item{p_cross_tol}{Largest \eqn{|p - \alpha|} accepted for a bound whose bracket
+collapsed without meeting \code{tol_p}}
 
 \item{max_bracket}{Maximum exponential bracket search iterations (default 60)}
 

@@ -1,3 +1,4 @@
+# Refs: v1.1.0-TODO-272
 #' Pattern-1 file-split extension: quantile randomization confidence interval (Zhang combined)
 #'
 #' Provides \code{compute_ci(procedure = edi_randomization())} via Zhang's combined
@@ -8,8 +9,7 @@
 #' host class: it reaches \code{InferenceContinKKQuantileRegrIVWC} and
 #' \code{InferencePropKKQuantileRegrIVWC} as a dependency of the
 #' \code{KKQuantileRegrIVWC} component (the former single host,
-#' \code{InferenceAbstractQuantileRandCI}, had no subclasses and was deleted
-#' under v1.1.0-TODO-272).
+#' \code{InferenceAbstractQuantileRandCI}, had no subclasses and was deleted).
 #' The capability flag \code{private$quantile_rand_ci} is set to \code{TRUE}.
 #'
 #' @keywords internal

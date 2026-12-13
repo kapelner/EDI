@@ -22,13 +22,15 @@
 #' @noRd
 EDI_ESTIMAND_SCALES = c("additive", "ratio", "odds", "none")
 
-#' The randomization families' sharp-null shift for each scale (DECISION-v1.1.0-TODO-299t (c)): additive for
+# Refs: DECISION-v1.1.0-TODO-299t (c)
+#' The randomization families' sharp-null shift for each scale: additive for
 #' differences, multiplicative for ratios, logit for odds ratios. "none" has no shift.
 #' @keywords internal
 #' @noRd
 EDI_ESTIMAND_SCALE_SHIFT = c(additive = "additive", ratio = "multiplicative", odds = "logit")
 
-#' delta rules (DECISION-v1.1.0-TODO-299l): "real_line_shift" (any delta; null 0 is no effect) or
+# Refs: DECISION-v1.1.0-TODO-299l
+#' delta rules: "real_line_shift" (any delta; null 0 is no effect) or
 #' "zero_only" (the estimate is on a natural ratio scale, so only delta = 0, no effect, is offered).
 #' @keywords internal
 #' @noRd
@@ -188,7 +190,8 @@ edi_estimand_properties = function(class_names, estimand = "conditional") {
 		delta = pick("delta", "real_line_shift"), randomization_testable = isTRUE(info$randomization_testable))
 }
 
-#' The class-support fields DECISION-v1.1.0-TODO-299l reads, derived from the estimand registry for a class
+# Refs: DECISION-v1.1.0-TODO-299l
+#' The class-support fields the delta rules read, derived from the estimand registry for a class
 #' and its estimands (they are not declared): no_effect_by_estimand (the old methods' null on the
 #' estimate's scale, which the verb's delta = 0 maps to) and delta_shift_by_estimand (whether a nonzero
 #' delta is a real-line shift).
@@ -248,6 +251,7 @@ edi_estimand_supports_family = function(support, estimand, family, verb) {
 
 # ---- the estimand spec ---------------------------------------------------------------------------------
 
+# Refs: DECISION-v1.1.0-TODO-299t (c)
 #' Estimand specification for the unified inference verbs
 #'
 #' The \code{estimand} argument of \code{compute_estimate()}, \code{compute_se()}, \code{compute_pval()},
@@ -261,7 +265,7 @@ edi_estimand_supports_family = function(support, estimand, family, verb) {
 #' horizon, a quantile level, a subgroup level) will declare theirs.
 #'
 #' The estimand also sets the scale of the randomization families' sharp-null shift (additive for a
-#' difference, multiplicative for a ratio, logit for an odds ratio; DECISION-v1.1.0-TODO-299t (c)), so
+#' difference, multiplicative for a ratio, logit for an odds ratio), so
 #' \code{delta}, randomization p-values and interval bounds are on the estimate's scale. The resolved spec is
 #' part of every result's memo key and is printed by \code{print(procedure_used(result))}.
 #'
@@ -377,7 +381,8 @@ print.edi_estimand = function(x, ...) {
 
 # ---- the randomization families' sharp-null shift (DECISION-v1.1.0-TODO-299t (c)) ---------------------
 
-#' DECISION-v1.1.0-TODO-299ah (revised ruling 2026-12-07): the response types whose randomization sharp null has no
+# Refs: DECISION-v1.1.0-TODO-299ah (revised ruling 2026-12-07)
+#' The response types whose randomization sharp null has no
 #' shift, refused for delta != 0 p-values and the randomization / bootstrap-randomization intervals (reason
 #' rand_shift_undefined_for_response_type): ordinal (levels have no additive or transformed shift). Incidence keeps its
 #' 1.0.x refusals inside the implementations. delta = 0 p-values are unaffected.
@@ -385,8 +390,9 @@ print.edi_estimand = function(x, ...) {
 #' @noRd
 EDI_ESTIMAND_SHIFT_REFUSED_RESPONSE_TYPES = c("ordinal")
 
+# Refs: DECISION-v1.1.0-TODO-299ah (revised ruling 2026-12-07)
 #' The sharp-null shift of a randomization or bootstrap-randomization call on `inf` under `estimand` (a name
-#' or spec), DECISION-v1.1.0-TODO-299ah (revised ruling 2026-12-07): the response type's, as released 1.0.x and
+#' or spec): the response type's, as released 1.0.x and
 #' whatever the estimand's scale: count and survival shift additively after the log transform (multiplicative,
 #' counts rounded), proportion after the logit transform, continuous (and incidence) additively
 #' (edi_rand_auto_shift()); NA (refused when it would be used) on an ordinal response. Returns list(shift, derived,

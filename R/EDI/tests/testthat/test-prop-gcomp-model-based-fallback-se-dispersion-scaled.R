@@ -1,3 +1,5 @@
+# edi_wald(se = "class_default") pins the class's own Wald SE here: since hc_sandwich_standard_errors_all_classes.md TODO-10 the default
+# edi_wald() is the ruled robust type (HC2 / CR2) on the tier-1 / tier-2 classes (DECISION-v1.1.0-TODO-294).
 # v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md TODO-26; DECISION-v1.0.6-TODO-371 / DECISION-v1.0.7-TODO-7b)
 # DECISION-v1.0.6-TODO-371, covered by DECISION-v1.1.0-TODO-294k (v1.0.7-TODO-155): InferencePropGCompMeanDiff's own
 # model-based variance fallbacks ("model_based", "model_based_fd", "model_based_strong_clip",
@@ -30,7 +32,7 @@ test_that("the \"model_based\" fallback SE equals edi_wald(se = \"classical\") a
 	for (dk in c("unit", "cluster", "pair")) {
 		des = rse_glm_design("InferencePropGCompMeanDiff", dk)
 		inf = pgc_mb_new(des, "model_based")
-		s_own = as.numeric(suppressWarnings(inf$compute_se()))
+		s_own = as.numeric(suppressWarnings(inf$compute_se(procedure = edi_wald(se = "class_default"))))
 		s_classical = as.numeric(suppressWarnings(inf$compute_se(procedure = edi_wald(se = "classical"))))
 		expect_equal(s_own, s_classical, tolerance = 1e-10, info = dk)
 		ref = pgc_mb_quasi_reference(dk)
@@ -48,10 +50,10 @@ test_that("every model-based variant is dispersion-scaled with the same phi_hat"
 	des = rse_glm_design("InferencePropGCompMeanDiff", "unit")
 	s_classical = as.numeric(suppressWarnings(pgc_mb_new(des, "model_based")$compute_se(procedure = edi_wald(se = "classical"))))
 	# interior fixture: the strong clip (1e-4) is inactive, so the analytic strong-clip variant is the same number
-	expect_equal(as.numeric(suppressWarnings(pgc_mb_new(des, "model_based_strong_clip")$compute_se())), s_classical, tolerance = 1e-10)
+	expect_equal(as.numeric(suppressWarnings(pgc_mb_new(des, "model_based_strong_clip")$compute_se(procedure = edi_wald(se = "class_default")))), s_classical, tolerance = 1e-10)
 	# finite-difference gradients: central differences, error O(eps^(2/3))
-	expect_equal(as.numeric(suppressWarnings(pgc_mb_new(des, "model_based_fd")$compute_se())), s_classical, tolerance = 1e-6)
-	expect_equal(as.numeric(suppressWarnings(pgc_mb_new(des, "model_based_fd_strong_clip")$compute_se())), s_classical, tolerance = 1e-6)
+	expect_equal(as.numeric(suppressWarnings(pgc_mb_new(des, "model_based_fd")$compute_se(procedure = edi_wald(se = "class_default")))), s_classical, tolerance = 1e-6)
+	expect_equal(as.numeric(suppressWarnings(pgc_mb_new(des, "model_based_fd_strong_clip")$compute_se(procedure = edi_wald(se = "class_default")))), s_classical, tolerance = 1e-6)
 })
 
 test_that("the model-based fallback is no longer a multiple of the sandwich SE (v1.0.7-TODO-155)", {
@@ -60,8 +62,8 @@ test_that("the model-based fallback is no longer a multiple of the sandwich SE (
 	skip_without_gcomp_dispersion()
 	for (dk in c("unit", "cluster", "pair")) {
 		des = rse_glm_design("InferencePropGCompMeanDiff", dk)
-		s_mb = as.numeric(suppressWarnings(pgc_mb_new(des, "model_based")$compute_se()))
-		s_rob = as.numeric(suppressWarnings(pgc_mb_new(des)$compute_se()))
+		s_mb = as.numeric(suppressWarnings(pgc_mb_new(des, "model_based")$compute_se(procedure = edi_wald(se = "class_default"))))
+		s_rob = as.numeric(suppressWarnings(pgc_mb_new(des)$compute_se(procedure = edi_wald(se = "class_default"))))
 		# unscaled it was 2.7x to 3.5x the sandwich SE here
 		expect_lt(abs(log(s_mb / s_rob)), log(1.25), label = paste(dk, "model-based / sandwich SE ratio"))
 	}
@@ -79,7 +81,7 @@ test_that("the default robust-first cascade is unchanged: its SE is the HC0 delt
 		X1 = X; X1[, "w"] = 1; X0 = X; X0[, "w"] = 0
 		p1 = stats::plogis(as.numeric(X1 %*% b)); p0 = stats::plogis(as.numeric(X0 %*% b))
 		g = colMeans(X1 * (p1 * (1 - p1))) - colMeans(X0 * (p0 * (1 - p0)))
-		expect_equal(as.numeric(suppressWarnings(inf$compute_se())),
+		expect_equal(as.numeric(suppressWarnings(inf$compute_se(procedure = edi_wald(se = "class_default")))),
 			sqrt(as.numeric(crossprod(g, sandwich::sandwich(ref$fit) %*% g))), tolerance = 1e-7, info = dk)
 	}
 })

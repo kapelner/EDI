@@ -38,7 +38,7 @@ values matters, not their numeric coding.}
 
 \item{maxit}{Maximum number of optimizer iterations (default 100).}
 
-\item{tol}{Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value, v1.0.7-TODO-148).}
+\item{tol}{Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value).}
 }
 \value{
 The same list as \code{\link{fast_ordinal_cauchit_regression_cpp}} with

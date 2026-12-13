@@ -11,6 +11,7 @@ pval_invert_ci_cpp(
   step,
   lower_seed,
   upper_seed,
+  p_cross_tol,
   max_bracket = 60L,
   max_bisect = 60L,
   tol = 1e-06
@@ -30,6 +31,9 @@ pass \code{NA_real_} to skip)}
 
 \item{upper_seed}{Wald upper CI bound (same)}
 
+\item{p_cross_tol}{Largest \eqn{|p - \alpha|} accepted at the bound of the collapsed
+bracket: small for a deterministic p-value, a wider band for a Monte Carlo one.}
+
 \item{max_bracket}{Maximum exponential bracket search iterations (default 60)}
 
 \item{max_bisect}{Maximum bisection iterations (default 60)}
@@ -44,5 +48,9 @@ Used by \code{invert_test_pval_confidence_interval} (score CI and any other
 CI that inverts a scalar p-value function with no derivative available).
 The Wald bounds are tried first as bracket candidates before falling back
 to exponential search.  Bisection then polishes to \code{tol} in delta-space.
+A delta whose p-value is \code{NA} does not end the search: other points
+inside the bracket are tried. A bound is returned only where the bracket has
+collapsed onto a crossing of \code{alpha} (the p-value at the bound within
+\code{p_cross_tol} of \code{alpha}); otherwise that bound is \code{NA}.
 }
 \keyword{internal}

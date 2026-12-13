@@ -18,7 +18,7 @@ prop_beta_family_overrides = list(
 		"get_supported_testing_types_private",
 		"check_testing_type_private",
 		"compute_treatment_estimate_during_randomization_inference",
-		"supports_likelihood_tests", "supports_fisher_information", "supports_reusable_bootstrap_worker",
+		"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
 		"generate_mod", "get_likelihood_test_spec",
 		"supports_lik_ratio_param_bootstrap", "simulate_under_lik_null",
 		"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
@@ -42,6 +42,7 @@ prop_beta_family_get_supported_estimands_impl = function(){
 	c("conditional", "marginal_mean_diff")
 }
 
+# Refs: DECISION-v1.1.0-TODO-300f
 #' Beta Regression Inference for Proportion Responses
 #'
 #' Fits Ferrari and Cribari-Neto's (2004) beta regression for proportion
@@ -151,7 +152,7 @@ prop_beta_family_get_supported_estimands_impl = function(){
 #' assignment, so it serves every redraw and each redraw is a dot product; the
 #' test is exact under the sharp null of no effect. Opt-in (the default
 #' statistic is unchanged). At \code{delta != 0} it tests the logit-shift sharp null \eqn{\mathrm{logit}\, Y_i(1)
-#' = \mathrm{logit}\, Y_i(0) + \delta} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' = \mathrm{logit}\, Y_i(0) + \delta}, the one the default randomization CI inverts:
 #' the null fit is refit on the imputed control outcomes \eqn{\mathrm{expit}(\mathrm{logit}\, Y_i - \delta W_i)},
 #' which do not depend on the assignment either; refused when any response is exactly 0 or 1 (no logit).
 #' Transformed responses are refused.
@@ -465,10 +466,8 @@ InferencePropBetaRegr = define_inference_class(
 			TRUE
 		},
 		# DECISION-v1.1.0-TODO-306: the score test's "auto" information is the expected (Fisher)
-		# information (get_likelihood_test_spec()$fisher_information); Wald SEs stay observed.
-		supports_fisher_information = function(){
-			TRUE
-		},
+		# information (get_likelihood_test_spec()$fisher_information); Wald SEs stay observed. Offered
+		# through the registry's provenance (v1.1.0-TODO-313), not a supports_fisher_information() override.
 		simulate_under_lik_null = function(spec, delta, null_fit){
 			b_null = as.numeric(null_fit$b)
 			phi    = as.numeric(null_fit$phi)

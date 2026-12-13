@@ -1,5 +1,7 @@
 library(testthat)
 library(EDI)
+# edi_wald(se = "class_default") pins the class's own Wald SE here: since hc_sandwich_standard_errors_all_classes.md TODO-10 the default
+# edi_wald() is the ruled robust type (HC2 / CR2) on the tier-1 / tier-2 classes (DECISION-v1.1.0-TODO-294).
 
 # docs-claims audit, finding docs-claims-dccc6a08a (InferenceCountPoisson, R/EDI/R/inference_count_poisson.R):
 #   - initialize() does not fit; the fit is deferred to the first compute_estimate();
@@ -56,7 +58,7 @@ test_that("bootstrap and Bayesian-bootstrap intervals never consult the jackknif
 	expect_lt(diff(as.numeric(ci_b)), 10)
 	expect_lt(diff(as.numeric(ci_bb)), 10)
 	# the stub is live: the design-conservative Wald interval does pick it up
-	expect_equal(unname(edi_result_strip(f$inf$compute_ci(procedure = edi_wald()))), c(-50, 50))
+	expect_equal(unname(edi_result_strip(f$inf$compute_ci(procedure = edi_wald(se = "class_default")))), c(-50, 50))
 	expect_gt(jk_calls, 0L)
 })
 
