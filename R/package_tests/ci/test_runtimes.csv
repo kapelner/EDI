@@ -689,6 +689,7 @@ R/package_tests/testthat_bulk/test-kk-modified-poisson-set-failed-fit-cache-exac
 R/package_tests/testthat_bulk/test-kk-modified-poisson-weighted-refit-branches-and-coefficient-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk-newcombe-ivwc-compound-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk-newcombe-ivwc-no-match-structure-and-neither-component-usable-guards-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-kk-newcombe-risk-diff-mover-interval.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-kk-ols-ivwc-shared-satterthwaite-df-and-combination-branches-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk-ols-ivwc-weighted-passthrough-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk-ols-one-lik-fast-randomization-distr-reused-worker-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1548,6 +1549,7 @@ R/EDI/tests/testthat/test-brt-weibull-kernel-matches-reference.R,coverage,2.7,me
 R/EDI/tests/testthat/test-build-info.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-capability-tables.R,coverage,1.9,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-cct-combine-pvalues.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-ci-inversion-na-in-bracket-returns-root-or-na.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-ci-wald-fallback-warning.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-class-architecture-paired-overrides.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-clayton-logtheta-optimizer-bound.R,coverage,30,bootstrap
@@ -1818,6 +1820,7 @@ R/EDI/tests/testthat/test-rand-pvalue-observed-counts-as-one-draw.R,coverage,30,
 R/EDI/tests/testthat/test-rand-realized-allocation-not-a-reference-draw.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rand-seed-reproducibility.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rand-warm-start-anchoring-nonconcave.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-randomization-ci-wald-seed-at-large-alpha.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rank-deficient-column-reduction-shared-kernel.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-ratio-subsampling-degenerate-draws.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rcpp-fitting-equivalence.R,coverage,1.4,measured_with_30_percent_headroom
@@ -1855,6 +1858,7 @@ R/EDI/tests/testthat/test-robust-se-df-parity-glm.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-se-df-parity-linear.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-se-glm-per-call-selection-and-refusals.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-se-per-call-selection-and-refusals.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-robust-se-sandwich-marginal-estimand-consistency.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-se-tier1-class-default-unchanged.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-se-tier2-class-default-unchanged.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-survreg-jitter-rng.R,coverage,30,bootstrap
@@ -1926,6 +1930,7 @@ R/EDI/tests/testthat/test-unified-api-refusal-reasons-and-subclass-support.R,cov
 R/EDI/tests/testthat/test-unified-api-removed-methods-are-defunct-stubs.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-schema-and-registry-refusals.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-summary-beta-rows-bootstrap-same-resamples.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-unified-api-summary-beta-rows-own-bell-mccaffrey-df.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-summary-beta-rows-wald-sandwich-and-corrected.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-summary-se-uses-only-se-arguments.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-summary-treatment-row-matches-the-verbs.R,coverage,30,bootstrap
@@ -1941,6 +1946,7 @@ R/EDI/tests/testthat/test-utils.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-w-encoding.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-wald-ci-uses-class-se-and-nonestimable-reason.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-wald-explicit-df-with-class-or-jackknife-se.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-wald-information-fisher-on-request.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-wald-nuisance-estimated-negbin-full-m-estimator.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-wald-pval-nonzero-delta.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-wald-result-print-shows-resolved-se-df-and-nuisance.R,coverage,30,bootstrap
@@ -2668,6 +2674,7 @@ R/package_tests/testthat_bulk/test-kk-modified-poisson-set-failed-fit-cache-exac
 R/package_tests/testthat_bulk/test-kk-modified-poisson-weighted-refit-branches-and-coefficient-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-newcombe-ivwc-compound-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-newcombe-ivwc-no-match-structure-and-neither-component-usable-guards-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-kk-newcombe-risk-diff-mover-interval.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-ols-ivwc-shared-satterthwaite-df-and-combination-branches-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-ols-ivwc-weighted-passthrough-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-ols-one-lik-fast-randomization-distr-reused-worker-reference.R,coverage,240,bootstrap
