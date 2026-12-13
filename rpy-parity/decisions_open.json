@@ -1,4 +1,18 @@
 {
+ "rpy-parity-d7fc2cb78": {
+  "first_seen": "2026-12-13T00:53:37+00:00",
+  "key": "behaviour_mismatch",
+  "last_seen": "2026-12-13T00:53:37+00:00",
+  "text": "`python/cpp/bindings_binary.cpp::fast_probit_regression` (behaviour_mismatch): The docstring says the fit uses \"a numerically stable log-scale evaluation of Phi (matching R's pnorm(log.p=True) via an erfc-based identity for |eta| < 6, falling back to a wider-range series approximation beyond that)\". The kernel no longer has that branch. log_pnorm_lower/log_pnorm_upper call fast_log_pnorm directly (fast_probit_regression.cpp:19-31; the comment there says the erfc branch was removed because of a GCC miscompile). The IRLS path uses pnorm_fast/dnorm_fast, which clamp at |eta| >= 8, and does not use the log-space form at all. The R roxygen at fast_probit_regression.cpp:482-485 repeats the same stale text. Suggested: Reword the first paragraph of the docstring in both the binding and the R roxygen. L-BFGS uses fast_log_pnorm (tail-accurate log-CDF) for the objective, gradient and Hessian. IRLS uses pnorm_fast/dnorm_fast, which clamp at |eta| >= 8. The change spans three literal lines (391-393), so it needs a human edit.",
+  "unit": "python/cpp/bindings_binary.cpp::fast_probit_regression"
+ },
+ "rpy-parity-daa59cfcf": {
+  "first_seen": "2026-12-13T00:53:37+00:00",
+  "key": "other",
+  "last_seen": "2026-12-13T00:53:37+00:00",
+  "text": "`python/cpp/bindings_binary.cpp::<name>` (other): Python docstring (shared by fast_log_binomial_regression, fast_identity_binomial_regression and both _with_var variants): \"warm_start_weights : ndarray, optional\\n    Optional initial working weights for the first iteration.\" R roxygen for the unweighted export: \"warm_start_weights Ignored by this unweighted fit (accepted for symmetry with the weighted variant); a vector whose length is not nrow(X) is an error.\" In the kernel, `has_warm_start_weights = weighted && warm_start_weights.has_value()`, so the weights are only used when the Python `weights` argument is given. The _with_var variants have no weighted route, so for them the argument is always ignored. Suggested: Reword the warm_start_weights entry in both docstrings (full_doc and full_doc_with_var in bindings_binary.cpp). The _with_var text should say the argument is ignored (length-checked only). The main text should say it is used only when `weights` is supplied, and is otherwise ignored but must have length nrow(X). The current line appears twice in the file, so this needs a manual edit and not an automatic one.",
+  "unit": "python/cpp/bindings_binary.cpp::<name>"
+ },
  "rpy-parity-dbb3c1d61": {
   "first_seen": "2026-11-24T18:54:27+00:00",
   "key": "return_mismatch",
@@ -12,5 +26,26 @@
   "last_seen": "2026-12-06T06:38:29+00:00",
   "text": "`python/cpp/bindings_count.cpp::fast_zero_augmented_poisson_with_var` (behaviour_mismatch): The docstring says the result has \"the observed-information matrix (fisher_information / observed_information / information, all aliases), its negation (hessian), coefficients as a {\"cond\": ..., \"zi\": ...} split\". The kernel fast_zap_with_var_internal sets only params, vcov, information_invertible, converged, num_iter, hit_iteration_cap, neg_ll, fisher_information, gradient_norm and min_eigenvalue_information. edi::to_py_dict copies entries as they are. The wrapper's POST table in _variance.py has no entry for this kernel, so nothing adds the aliases. observed_information, information, hessian and the cond/zi split are never returned. R's fast_zero_augmented_poisson_cpp roxygen lists observed_information/fisher_information/information, information_type and hessian. Suggested: Either add the aliases (observed_information, information, hessian = -information, information_type) to fast_zap_with_var_internal, as R's list has them, or a _variance.POST hook for this kernel. Or cut the claims about aliases, hessian and the coefficients split from the docstring. The coefficients split is not in the R list either.",
   "unit": "python/cpp/bindings_count.cpp::fast_zero_augmented_poisson_with_var"
+ },
+ "rpy-parity-dd1de098e": {
+  "first_seen": "2026-12-13T00:53:37+00:00",
+  "key": "behaviour_mismatch",
+  "last_seen": "2026-12-13T00:53:37+00:00",
+  "text": "`python/cpp/bindings_binary.cpp::<name_with_var>` (behaviour_mismatch): Python docstring (shared by fast_log_binomial_regression, fast_identity_binomial_regression and both *_with_var variants): \"warm_start_weights : ndarray, optional / Optional initial working weights for the first iteration.\" The R roxygen for the unweighted exports says: \"warm_start_weights Ignored by this unweighted fit (accepted for symmetry with the weighted variant); a vector whose length is not nrow(X) is an error.\" The kernel confirms it: `has_warm_start_weights = weighted && warm_start_weights.has_value()`, so the value is only length-checked unless the fit is weighted. The *_with_var functions never take weights, so for them the argument is always ignored. The same text is also used for the weights-routed branch, where it is honoured, so the docstring is right only when `weights` is passed. Suggested: Reword the warm_start_weights entries in full_doc and full_doc_with_var. In full_doc, say it is used only when `weights` is supplied and otherwise only length-checked. In full_doc_with_var, say it is ignored and only length-checked. The identical lines occur twice in the file, so this needs a manual edit and cannot be a unique-match docstring fix.",
+  "unit": "python/cpp/bindings_binary.cpp::<name_with_var>"
+ },
+ "rpy-parity-ddd0c1d16": {
+  "first_seen": "2026-12-13T00:53:37+00:00",
+  "key": "return_mismatch",
+  "last_seen": "2026-12-13T00:53:37+00:00",
+  "text": "`python/cpp/bindings_glmm.cpp::fast_gaussian_lmm` (return_mismatch): The docstring documents only 'b' and has no Returns section. The kernel also returns params, ssq_b_T (V(1,1), the variance of the second coefficient on the beta scale), vcov (full (p+2)x(p+2); NaN if the Hessian is singular), neg_loglik, converged, niter, hit_iteration_cap, gradient_norm and fisher_information. It names the iteration count 'niter', where the sibling kernels (fast_cpoisson_combined, fast_truncated_negbin_count, probit) use 'num_iter'. With estimate_only=True the result has b, ssq_b_T=NaN and the diagnostics, but no 'params' (fast_gaussian_lmm.cpp:483-492). The docstring's \"skip variance-component calculations\" does not say this. Suggested: Add a Returns section listing these keys. Note that the key is 'niter', not 'num_iter'. Note that ssq_b_T and vcov are on the beta/log-sigma parameter scale. Decide whether to rename 'niter' to 'num_iter' for consistency on the R side as well.",
+  "unit": "python/cpp/bindings_glmm.cpp::fast_gaussian_lmm"
+ },
+ "rpy-parity-dfb559571": {
+  "first_seen": "2026-12-13T00:53:37+00:00",
+  "key": "return_mismatch",
+  "last_seen": "2026-12-13T00:53:37+00:00",
+  "text": "`python/cpp/bindings_count.cpp::fast_cpoisson_combined` (return_mismatch): The docstring has no Returns section and only mentions ssq_b_j. The kernel returns b, params, ssq_b_j, score, observed_information, fisher_information, information, information_type=\"fisher\", hessian, neg_loglik, neg_ll, loglik, converged, num_iter, hit_iteration_cap and gradient_norm. The R roxygen documents all of these (fast_cpoisson_combined.cpp:503-516). The Python `estimate_only` text says \"return only coefficients\", but the kernel (fast_cpoisson_combined.cpp:375-381) also returns converged, num_iter, hit_iteration_cap and gradient_norm. The Python warm_start_beta text omits the length-(p+1) [beta_T, beta_xs] form and the \"ignored if warm_start_params is supplied\" rule that R documents (fast_cpoisson_combined.cpp:498-500). Suggested: Add a Returns section matching the R @return. Fix the estimate_only wording. State the warm_start_beta length rules and its precedence relative to warm_start_params.",
+  "unit": "python/cpp/bindings_count.cpp::fast_cpoisson_combined"
  }
 }

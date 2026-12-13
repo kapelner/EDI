@@ -1,42 +1,42 @@
 {
  "issue_hash": "80c9ddd757022f70",
- "last_run": "2026-12-06T06:38:29+00:00",
- "open_pr": null,
+ "last_run": "2026-12-13T00:53:37+00:00",
+ "open_pr": 107,
  "units": {
   "python/cpp/bindings_binary.cpp::<name>": {
-   "audited_at": "2026-11-19T21:52:21+00:00",
-   "deps": "91c56882017522b1",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "54e490571d537a37",
    "hash": "2b4eac15d44dfa13",
-   "open_findings": 0,
-   "run": "44619847220"
+   "open_findings": 1,
+   "run": "49047171665"
   },
   "python/cpp/bindings_binary.cpp::<name_with_var>": {
-   "audited_at": "2026-11-19T21:52:21+00:00",
-   "deps": "91c56882017522b1",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "54e490571d537a37",
    "hash": "22704b019d197a76",
-   "open_findings": 0,
-   "run": "44619847220"
+   "open_findings": 1,
+   "run": "49047171665"
   },
   "python/cpp/bindings_binary.cpp::fast_logistic_regression": {
-   "audited_at": "2026-11-21T23:15:09+00:00",
-   "deps": "9ae49744295a7b22",
-   "hash": "8c9913c7a1550ae2",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "4cb3e152b015820c",
+   "hash": "845e01453443e4d8",
    "open_findings": 0,
-   "run": "44958897845"
+   "run": "49047171665"
   },
   "python/cpp/bindings_binary.cpp::fast_probit_regression": {
-   "audited_at": "2026-11-21T23:15:09+00:00",
-   "deps": "0d902403746b8811",
-   "hash": "a75da77eee112bc3",
-   "open_findings": 0,
-   "run": "44958897845"
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "205a1fe5eb365e73",
+   "hash": "2d6912c36adf79e8",
+   "open_findings": 1,
+   "run": "49047171665"
   },
   "python/cpp/bindings_continuous.cpp::fast_ols": {
-   "audited_at": "2026-11-19T12:25:34+00:00",
-   "deps": "5f9b812809a7fdc4",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "3d1f98718e43fac6",
    "hash": "86645ebb3903f884",
    "open_findings": 0,
-   "run": "44511206611"
+   "run": "49047171665"
   },
   "python/cpp/bindings_continuous.cpp::fast_robust_regression": {
    "audited_at": "2026-11-24T12:06:58+00:00",
@@ -46,11 +46,11 @@
    "run": "45390034622"
   },
   "python/cpp/bindings_continuous.cpp::ols_hc2_post_fit": {
-   "audited_at": "2026-11-17T10:19:35+00:00",
+   "audited_at": "2026-12-13T00:53:37+00:00",
    "deps": "5b9eb7d1b4a1cdf8",
-   "hash": "125746f5ba0827c6",
-   "open_findings": 0,
-   "run": "44048317273"
+   "hash": "d4542faa17d132e8",
+   "open_findings": 1,
+   "run": "49047171665"
   },
   "python/cpp/bindings_continuous.cpp::wilcox_hl_point_estimate": {
    "audited_at": "2026-11-17T19:51:03+00:00",
@@ -60,11 +60,11 @@
    "run": "44146490974"
   },
   "python/cpp/bindings_count.cpp::fast_cpoisson_combined": {
-   "audited_at": "2026-11-21T23:15:09+00:00",
-   "deps": "34b7ef4d2a28910b",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "292fe05ce95ee0f4",
    "hash": "072c0a196b369e35",
-   "open_findings": 0,
-   "run": "44958897845"
+   "open_findings": 1,
+   "run": "49047171665"
   },
   "python/cpp/bindings_count.cpp::fast_hurdle_negbin": {
    "audited_at": "2026-11-21T23:15:09+00:00",
@@ -74,25 +74,25 @@
    "run": "44958897845"
   },
   "python/cpp/bindings_count.cpp::fast_neg_bin": {
-   "audited_at": "2026-11-22T06:30:59+00:00",
+   "audited_at": "2026-12-13T00:53:37+00:00",
    "deps": "3eeff2544f74d940",
-   "hash": "2a8fa812e6bd8c7b",
+   "hash": "595bca08a72c9487",
    "open_findings": 0,
-   "run": "44993898397"
+   "run": "49047171665"
   },
   "python/cpp/bindings_count.cpp::fast_poisson_regression": {
-   "audited_at": "2026-11-19T21:29:41+00:00",
-   "deps": "221fd3e2f43bbc60",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "56f2dccf0ff4783f",
    "hash": "6e50c28d10098426",
    "open_findings": 0,
-   "run": "44616774904"
+   "run": "49047171665"
   },
   "python/cpp/bindings_count.cpp::fast_truncated_negbin_count": {
-   "audited_at": "2026-11-21T23:15:09+00:00",
-   "deps": "633f194c0fa9d01c",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "a8a08e0599ecd2d7",
    "hash": "b582bedcc2c9d2c5",
    "open_findings": 0,
-   "run": "44958897845"
+   "run": "49047171665"
   },
   "python/cpp/bindings_count.cpp::fast_zero_augmented_poisson": {
    "audited_at": "2026-11-24T00:26:06+00:00",
@@ -122,13 +122,6 @@
    "open_findings": 0,
    "run": "44958897845"
   },
-  "python/cpp/bindings_fast_math.cpp::dnorm_fast": {
-   "audited_at": "2026-11-21T14:33:02+00:00",
-   "deps": "72df2e09ca29d646",
-   "hash": "a745c06ab28bda6b",
-   "open_findings": 0,
-   "run": "44914349915"
-  },
   "python/cpp/bindings_fast_math.cpp::fast_atan": {
    "audited_at": "2026-11-17T10:19:35+00:00",
    "deps": "bf9fbfa24010fa9f",
@@ -137,11 +130,11 @@
    "run": "44048317273"
   },
   "python/cpp/bindings_fast_math.cpp::fast_digamma": {
-   "audited_at": "2026-11-17T19:51:03+00:00",
-   "deps": "8e3b361deaa47063",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "c68c468a1d54bff9",
    "hash": "ddbe7cd381dfe8e2",
    "open_findings": 0,
-   "run": "44146490974"
+   "run": "49047171665"
   },
   "python/cpp/bindings_fast_math.cpp::fast_dnbinom_mu": {
    "audited_at": "2026-11-17T19:51:03+00:00",
@@ -150,19 +143,26 @@
    "open_findings": 0,
    "run": "44146490974"
   },
-  "python/cpp/bindings_fast_math.cpp::fast_erfc": {
-   "audited_at": "2026-11-17T10:19:35+00:00",
-   "deps": "001c9058dba9f75b",
-   "hash": "ef9cde7f76630e76",
+  "python/cpp/bindings_fast_math.cpp::fast_dnorm": {
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "258c8745748d1f6d",
+   "hash": "fc37905311644e9e",
    "open_findings": 0,
-   "run": "44048317273"
+   "run": "49047171665"
+  },
+  "python/cpp/bindings_fast_math.cpp::fast_erfc": {
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "f2aa1c349e81e4b6",
+   "open_findings": 0,
+   "run": "49047171665"
   },
   "python/cpp/bindings_fast_math.cpp::fast_lbeta": {
-   "audited_at": "2026-11-17T10:19:35+00:00",
+   "audited_at": "2026-12-13T00:53:37+00:00",
    "deps": "608ad55f72d4a7d2",
-   "hash": "a5dc58d80deab41a",
+   "hash": "f7b7913184f974eb",
    "open_findings": 0,
-   "run": "44048317273"
+   "run": "49047171665"
   },
   "python/cpp/bindings_fast_math.cpp::fast_lgamma": {
    "audited_at": "2026-11-17T19:51:03+00:00",
@@ -186,46 +186,46 @@
    "run": "44914349915"
   },
   "python/cpp/bindings_fast_math.cpp::fast_log_pnorm": {
-   "audited_at": "2026-11-17T19:51:03+00:00",
-   "deps": "c68c468a1d54bff9",
-   "hash": "efda50f67d5933c7",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "94c88c9cdfab5438",
+   "hash": "040267dcd6106124",
    "open_findings": 0,
-   "run": "44146490974"
+   "run": "49047171665"
   },
   "python/cpp/bindings_fast_math.cpp::fast_pchisq_upper": {
-   "audited_at": "2026-11-17T19:51:03+00:00",
-   "deps": "7799bd3de931cb07",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "6b4917365d515995",
    "hash": "6fe57a735a15e48b",
    "open_findings": 0,
-   "run": "44146490974"
+   "run": "49047171665"
   },
   "python/cpp/bindings_fast_math.cpp::fast_pchisq_upper#2": {
-   "audited_at": "2026-11-17T10:19:35+00:00",
-   "deps": "7799bd3de931cb07",
-   "hash": "03c25df95e377a64",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "6b4917365d515995",
+   "hash": "99efbc63fbf4d413",
    "open_findings": 0,
-   "run": "44048317273"
+   "run": "49047171665"
+  },
+  "python/cpp/bindings_fast_math.cpp::fast_pnorm": {
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "780fa5b34de993e7",
+   "hash": "f0d8da56df65a600",
+   "open_findings": 0,
+   "run": "49047171665"
   },
   "python/cpp/bindings_fast_math.cpp::fast_qnorm": {
-   "audited_at": "2026-11-19T13:46:07+00:00",
-   "deps": "5d34a2545f7df2f4",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "c0e277459f5e7cda",
    "hash": "da6c8db01f562bb4",
    "open_findings": 0,
-   "run": "44535214364"
+   "run": "49047171665"
   },
   "python/cpp/bindings_fast_math.cpp::fast_trigamma": {
-   "audited_at": "2026-11-17T19:51:03+00:00",
-   "deps": "8e3b361deaa47063",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "c68c468a1d54bff9",
    "hash": "c6bacb223c0f2037",
    "open_findings": 0,
-   "run": "44146490974"
-  },
-  "python/cpp/bindings_fast_math.cpp::pnorm_fast": {
-   "audited_at": "2026-11-17T10:19:35+00:00",
-   "deps": "72df2e09ca29d646",
-   "hash": "7e37238946706db3",
-   "open_findings": 0,
-   "run": "44048317273"
+   "run": "49047171665"
   },
   "python/cpp/bindings_glmm.cpp::fast_clogit_plus_glmm": {
    "audited_at": "2026-11-22T06:30:59+00:00",
@@ -235,18 +235,18 @@
    "run": "44993898397"
   },
   "python/cpp/bindings_glmm.cpp::fast_gaussian_lmm": {
-   "audited_at": "2026-11-21T23:15:09+00:00",
-   "deps": "aa9240fb4557e99a",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "5418c19fe5993910",
    "hash": "1fea5d0c483e7d3a",
-   "open_findings": 0,
-   "run": "44958897845"
+   "open_findings": 1,
+   "run": "49047171665"
   },
   "python/cpp/bindings_glmm.cpp::fast_hurdle_poisson_glmm": {
-   "audited_at": "2026-11-21T14:33:02+00:00",
-   "deps": "364001a1969d78f1",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "e26f146b6c7f80d9",
    "hash": "dad88dd85d1fea0c",
    "open_findings": 0,
-   "run": "44914349915"
+   "run": "49047171665"
   },
   "python/cpp/bindings_glmm.cpp::fast_logistic_glmm": {
    "audited_at": "2026-11-21T23:15:09+00:00",
@@ -263,11 +263,11 @@
    "run": "44958897845"
   },
   "python/cpp/bindings_incidence.cpp::gee_pairs_singletons": {
-   "audited_at": "2026-11-17T19:54:37+00:00",
-   "deps": "a5b319fc8d0e346b",
-   "hash": "02910a65db203b4d",
-   "open_findings": 0,
-   "run": "44162316492"
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "6a01dd0008095735",
+   "hash": "5b39d6b7da08de30",
+   "open_findings": 1,
+   "run": "49047171665"
   },
   "python/cpp/bindings_incidence.cpp::mn_ci": {
    "audited_at": "2026-11-17T19:13:08+00:00",
@@ -284,11 +284,11 @@
    "run": "44143207023"
   },
   "python/cpp/bindings_incidence.cpp::newcombe_independent_ci": {
-   "audited_at": "2026-11-17T19:13:08+00:00",
+   "audited_at": "2026-12-13T00:53:37+00:00",
    "deps": "74f173ddc05cf6e3",
-   "hash": "d78470d1948e711d",
+   "hash": "4269786118611b69",
    "open_findings": 0,
-   "run": "44143207023"
+   "run": "49047171665"
   },
   "python/cpp/bindings_ordinal.cpp::fast_adjacent_category_logit": {
    "audited_at": "2026-11-22T23:36:53+00:00",
@@ -305,11 +305,11 @@
    "run": "45082895132"
   },
   "python/cpp/bindings_ordinal.cpp::fast_ordinal_cauchit_regression": {
-   "audited_at": "2026-11-21T23:15:09+00:00",
-   "deps": "6cdebb79188ce972",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "d6790bbe219d86d3",
    "hash": "330ad1a4ef43af9c",
    "open_findings": 0,
-   "run": "44958897845"
+   "run": "49047171665"
   },
   "python/cpp/bindings_ordinal.cpp::fast_ordinal_clmm": {
    "audited_at": "2026-11-24T00:26:06+00:00",
@@ -319,11 +319,11 @@
    "run": "45295608597"
   },
   "python/cpp/bindings_ordinal.cpp::fast_ordinal_cloglog_regression": {
-   "audited_at": "2026-11-21T23:15:09+00:00",
-   "deps": "351dac0c981920f7",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "8d928390c8eba897",
    "hash": "1b48fb32d83f067d",
    "open_findings": 0,
-   "run": "44958897845"
+   "run": "49047171665"
   },
   "python/cpp/bindings_ordinal.cpp::fast_ordinal_glmm": {
    "audited_at": "2026-11-24T00:26:06+00:00",
@@ -340,11 +340,11 @@
    "run": "44958897845"
   },
   "python/cpp/bindings_ordinal.cpp::fast_ordinal_regression": {
-   "audited_at": "2026-11-21T23:15:09+00:00",
-   "deps": "53142f85a7678259",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "d957d29c9702bd86",
    "hash": "2b78f86dc66fb045",
    "open_findings": 0,
-   "run": "44958897845"
+   "run": "49047171665"
   },
   "python/cpp/bindings_ordinal.cpp::fast_ridit_analysis": {
    "audited_at": "2026-11-17T19:13:08+00:00",
@@ -354,11 +354,11 @@
    "run": "44143207023"
   },
   "python/cpp/bindings_ordinal.cpp::fast_stereotype_logit": {
-   "audited_at": "2026-11-21T23:15:09+00:00",
-   "deps": "d825f48b2297e547",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "61fc8833a4b32819",
    "hash": "60fa1fa344acd8ac",
    "open_findings": 0,
-   "run": "44958897845"
+   "run": "49047171665"
   },
   "python/cpp/bindings_proportion.cpp::fast_beta_regression": {
    "audited_at": "2026-11-21T23:15:09+00:00",
@@ -368,11 +368,11 @@
    "run": "44958897845"
   },
   "python/cpp/bindings_proportion.cpp::fast_zero_one_inflated_beta": {
-   "audited_at": "2026-11-21T23:15:09+00:00",
-   "deps": "694715cf1e158326",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "12ea5e660eb57031",
    "hash": "4a4666afbe17eb19",
-   "open_findings": 0,
-   "run": "44958897845"
+   "open_findings": 1,
+   "run": "49047171665"
   },
   "python/cpp/bindings_survival.cpp::fast_clayton_weibull_aft_optim": {
    "audited_at": "2026-11-17T19:13:08+00:00",
@@ -382,11 +382,11 @@
    "run": "44143207023"
   },
   "python/cpp/bindings_survival.cpp::fast_coxph_regression": {
-   "audited_at": "2026-11-21T14:33:02+00:00",
-   "deps": "dfd768e7fa1d1f2a",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "daec23d26a878772",
    "hash": "c339681f7555f5d7",
    "open_findings": 0,
-   "run": "44914349915"
+   "run": "49047171665"
   },
   "python/cpp/bindings_survival.cpp::fast_dep_cens_transform_optim": {
    "audited_at": "2026-11-22T06:30:59+00:00",
@@ -410,11 +410,11 @@
    "run": "44511206611"
   },
   "python/cpp/bindings_survival.cpp::fast_stratified_coxph_regression": {
-   "audited_at": "2026-11-21T23:15:09+00:00",
-   "deps": "a1ffb196f6d7d7c5",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "aa87764568f5df26",
    "hash": "c5942669ab2f194f",
    "open_findings": 0,
-   "run": "44958897845"
+   "run": "49047171665"
   },
   "python/cpp/bindings_survival.cpp::fast_weibull_frailty": {
    "audited_at": "2026-11-21T23:15:09+00:00",
@@ -424,11 +424,11 @@
    "run": "44958897845"
   },
   "python/cpp/bindings_survival.cpp::fast_weibull_regression_general": {
-   "audited_at": "2026-11-22T06:30:59+00:00",
-   "deps": "86ce8e4d56aa73c2",
+   "audited_at": "2026-12-13T00:53:37+00:00",
+   "deps": "21b3e50bb053af83",
    "hash": "6893ec9e3e37ae29",
-   "open_findings": 0,
-   "run": "44993898397"
+   "open_findings": 1,
+   "run": "49047171665"
   },
   "python/cpp/bindings_survival.cpp::get_survival_stat_diff": {
    "audited_at": "2026-11-21T14:33:02+00:00",
