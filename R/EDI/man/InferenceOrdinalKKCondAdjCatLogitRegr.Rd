@@ -45,6 +45,66 @@ the lower-indexed unit is the higher one) and every other unit, reservoir
 units included, 0.
 }
 
+\section{Small-sample behaviour}{
+
+How fast the size (and coverage) error of each procedure is expected to vanish as the
+effective sample size \eqn{n_{eff}}{n_eff} grows, from EDI's convergence-rate registry
+(\code{inference_convergence_expectation()}). \emph{Exact} procedures are valid at every
+n by construction; the others are asymptotic, so a small-sample excess is expected, and
+its constant is not given by an order. The table is the expectation for a balanced
+complete-randomization design; it is not a measured size. Reference keys are explained
+under References.
+
+\tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
+\code{rand} \tab finite sample \tab exact \tab pairs + reservoir \tab regular \tab theory \tab [Fisher1935], [LehmannRomano2005] \cr
+\code{wald} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab pairs + reservoir \tab regular \tab assumed default \tab [Hall1992] \cr
+\code{jackknife} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab pairs + reservoir \tab regular \tab assumed default \tab [ShaoTu1995] \cr
+\code{bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab pairs + reservoir \tab regular \tab assumed default \tab [Hall1992] \cr
+\code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab pairs + reservoir \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
+\code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab pairs + reservoir \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
+
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+277 to 1,000 replicates per cell. Each entry is the median (and range) over the 4 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceOrdinalKKCondAdjCatLogitRegr")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.049 (0.036 to 0.053) \tab 0.048 (0.038 to 0.049) \tab - \tab - \cr
+\code{wald} \tab 0.000 (0.000 to 0.002) \tab 0.049 (0.036 to 0.054) \tab 1.000 (0.998 to 1.000) \tab 0.951 (0.946 to 0.964)}
+
+The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
+
+Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
+regular parametric model, and the cited works establish it for that case only. EDI has not
+derived it for this class.
+
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
+}
+
+\section{Wald standard errors}{
+
+What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use under
+\code{procedure = edi_wald(se = , df = )}; see \code{\link{edi_wald}} for the vocabulary and the
+se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
+
+\itemize{
+\item \strong{Robust-SE tier:} 4 (correlated units: cluster-level sandwich only). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) Units are correlated within KK pairs (or GEE clusters): a unit-level HC sandwich would ignore that correlation, so no HC type applies; the cluster-robust analogues do. Conditional adjacent-category logit: the pair x cut strata keep only discordant pairs, so each KK pair contributes at most one difference row (when its outcomes are adjacent) and the fit is a no-intercept logistic regression on independent pair rows. The model SE is the valid conditional-likelihood SE (not a stacked-row SE that ignores correlation). The robust version clusters by pair; with one row per pair the weighted hat matrix of the difference-row logistic gives 1 x 1 H_gg blocks, so CR0-CR3 apply (CR2/CR3 = HC2/HC3 on the pair rows). No subject-level HC type: a subject's contribution cannot be separated from its partner's.
+\item \strong{The class's own SE} (\code{se = "class_default"}): the model-based SE (inverse information, or the homoskedastic least-squares SE).
+\item \strong{Accepted \code{se}:} \code{"class_default"}, \code{"jackknife"}.
+\item \strong{Refused \code{se}:} \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"bootstrap"}. Also refused for now, although they apply to this class: \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}, until robust-SE tier 4 ships them (until then this class offers its own SE only).
+\item \strong{\code{se = "auto"}:} \code{"class_default"} (the class's own SE), with \code{df = "auto"} giving \code{"class_default"} (the class's own reference distribution), on every design.
+\item \strong{Accepted \code{df}:} \code{"class_default"}, \code{"normal"} or a positive number.
+}
+}
+
 \examples{
 \donttest{
 seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'ordinal')
@@ -63,6 +123,22 @@ Agresti, A. (2010). \emph{Analysis of Ordinal Categorical Data}
   with higher power and efficiency." \emph{Biometrics}, 70(2), 378-388,
   \doi{10.1111/biom.12148}, for the KK matching-on-the-fly design this
   class is built for.
+
+[Fisher1935] Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
+
+[LehmannRomano2005] Lehmann, E. L., and Romano, J. P. (2005). \emph{Testing Statistical Hypotheses} (3rd ed.). Springer.
+
+[Hall1992] Hall, P. (1992). \emph{The Bootstrap and Edgeworth Expansion}. Springer.
+
+[ShaoTu1995] Shao, J., and Tu, D. (1995). \emph{The Jackknife and Bootstrap}. Springer.
+
+[Rubin1981] Rubin, D. B. (1981). "The Bayesian Bootstrap." \emph{The Annals of Statistics}, 9(1), 130-134.
+
+[Lo1987] Lo, A. Y. (1987). "A Large Sample Study of the Bayesian Bootstrap." \emph{The Annals of Statistics}, 15(1), 360-375.
+
+[Kallus2018] Kallus, N. (2018). "Optimal a priori balance in the design of controlled experiments." \emph{Journal of the Royal Statistical Society: Series B}, 80(1), 85-112. Section 5 ("Algorithms for inference"), Algorithm 4.
+
+[CoxSnell1968] Cox, D. R., and Snell, E. J. (1968). "A General Definition of Residuals." \emph{Journal of the Royal Statistical Society: Series B}, 30(2), 248-265 (discussion 265-275).
 }
 \seealso{
 \code{\link[EDI:InferenceOrdinalAdjCatLogitRegr]{InferenceOrdinalAdjCatLogitRegr}}

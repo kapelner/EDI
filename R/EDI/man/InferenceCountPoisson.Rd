@@ -154,6 +154,87 @@ interval is for the log rate ratio \eqn{\delta} and is approximate, as the null 
 p-value is a step function of \eqn{\delta}).
 }
 
+\section{Small-sample behaviour}{
+
+How fast the size (and coverage) error of each procedure is expected to vanish as the
+effective sample size \eqn{n_{eff}}{n_eff} grows, from EDI's convergence-rate registry
+(\code{inference_convergence_expectation()}). \emph{Exact} procedures are valid at every
+n by construction; the others are asymptotic, so a small-sample excess is expected, and
+its constant is not given by an order. The table is the expectation for a balanced
+complete-randomization design; it is not a measured size. Reference keys are explained
+under References.
+
+\tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
+\code{rand} \tab finite sample \tab exact \tab subjects \tab regular \tab theory \tab [Fisher1935], [LehmannRomano2005] \cr
+\code{wald} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992] \cr
+\code{jackknife} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [ShaoTu1995] \cr
+\code{score} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [BarndorffNielsenCox1994] \cr
+\code{lik_ratio} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [BarndorffNielsenCox1994] \cr
+\code{gradient} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Terrell2002], [Lemonte2016] \cr
+\code{lik_ratio_bartlett_approx} \tab asymptotic \tab \eqn{O(n_{eff}^{-2})}{O(n_eff^-2)} \tab subjects \tab regular \tab assumed default \tab [Lawley1956], [BarndorffNielsenHall1988] \cr
+\code{lik_ratio_bartlett_exact} \tab asymptotic \tab \eqn{O(n_{eff}^{-2})}{O(n_eff^-2)} \tab subjects \tab regular \tab assumed default \tab [Lawley1956], [BarndorffNielsenHall1988] \cr
+\code{param_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-2})}{O(n_eff^-2)} \tab subjects \tab regular \tab assumed default \tab [Beran1988], [DiCiccioMartinStern2001], [Hall1992] \cr
+\code{param_boot_direct} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992] \cr
+\code{bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992] \cr
+\code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
+\code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
+
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+1,000 to 5,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceCountPoisson")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.050 (0.033 to 0.069) \tab 0.052 (0.036 to 0.072) \tab - \tab - \cr
+\code{wald} \tab 0.035 (0.011 to 0.108) \tab 0.049 (0.007 to 0.095) \tab 0.965 (0.892 to 0.989) \tab 0.951 (0.905 to 0.993) \cr
+\code{score} \tab 0.036 (0.011 to 0.109) \tab 0.049 (0.007 to 0.095) \tab 0.964 (0.891 to 0.989) \tab 0.951 (0.905 to 0.993) \cr
+\code{lik_ratio} \tab 0.036 (0.013 to 0.109) \tab 0.049 (0.007 to 0.096) \tab 0.964 (0.891 to 0.987) \tab 0.951 (0.904 to 0.993) \cr
+\code{gradient} \tab 0.037 (0.012 to 0.109) \tab 0.049 (0.007 to 0.096) \tab 0.963 (0.891 to 0.988) \tab 0.951 (0.904 to 0.993)}
+
+The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
+
+Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
+regular parametric model, and the cited works establish it for that case only. EDI has not
+derived it for this class.
+
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
+
+The procedure list is by declared capability; an object can still report a procedure
+(for example a Bartlett correction) as unavailable through \code{get_supported_values("asymp", "test")}.
+
+Design-specific differences from the table:
+\itemize{
+\item On any design with unequal allocation (\code{prob_T} not 0.5), for \code{wald}, \code{jackknife}, \code{score}, \code{lik_ratio}, \code{gradient}, \code{lik_ratio_bartlett_approx}, \code{lik_ratio_bartlett_exact}, \code{param_boot}, \code{param_boot_direct}, \code{bootstrap}, \code{bayes_boot}, \code{rand_bootstrap}: the effective n is the size of the smaller arm.
+\item On \code{DesignFixedBlockedCluster}, \code{DesignFixedCluster}, for \code{wald}, \code{jackknife}, \code{score}, \code{lik_ratio}, \code{gradient}, \code{lik_ratio_bartlett_approx}, \code{lik_ratio_bartlett_exact}, \code{param_boot}, \code{param_boot_direct}, \code{bootstrap}, \code{bayes_boot}, \code{rand_bootstrap}: the effective n is the number of clusters.
+}
+}
+
+\section{Wald standard errors}{
+
+What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use under
+\code{procedure = edi_wald(se = , df = )}; see \code{\link{edi_wald}} for the vocabulary and the
+se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
+
+\itemize{
+\item \strong{Robust-SE tier:} 2 (GLM with a weighted hat matrix). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) GLM: all seven HC types apply, using working residuals and the leverage of the weighted hat matrix (as sandwich::vcovHC.glm); CR0-CR3 on cluster designs.
+\item \strong{The class's own SE} (\code{se = "class_default"}): the model-based SE (inverse information, or the homoskedastic least-squares SE).
+\item \strong{Accepted \code{se}:} \code{"class_default"}, \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}, \code{"jackknife"}. The cluster-robust types (\code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}) need a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons). \code{"HC4"}, \code{"HC5"}, \code{"HC4m"} need a design without clusters.
+\item \strong{Refused \code{se}:} \code{"bootstrap"}.
+\item \strong{\code{se = "auto"}:} \code{"HC2"}, with \code{df = "auto"} giving \code{"normal"} on a design without clusters; \code{"CR2b"}, with \code{df = "auto"} giving \code{"bell_mccaffrey"} on a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons).
+Under an estimate type other than \code{"raw"}, or an estimand other than \code{"conditional"}, \code{"auto"} gives \code{"class_default"}.
+\item \strong{Accepted \code{df}:} \code{"class_default"}, \code{"bell_mccaffrey"}, \code{"clusters"}, \code{"normal"} or a positive number.
+With an explicit sandwich \code{se}, \code{df = "auto"} gives \code{"bell_mccaffrey"} for \code{"CR2a"}, \code{"CR2b"}; \code{"clusters"} for \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR3"}; \code{"normal"} for \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}.
+}
+}
+
 \section{Blocking designs}{
 
 On a blocking design
@@ -204,6 +285,36 @@ Wolter, K. M. (2007). \emph{Introduction to Variance Estimation}, 2nd ed.
   Springer, New York, ch. 4 "The Jackknife Method", Sec. 4.5 (stratified
   sampling), \doi{10.1007/978-0-387-35099-8}, for the stratified delete-1
   jackknife used on blocking designs.
+
+[Fisher1935] Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
+
+[LehmannRomano2005] Lehmann, E. L., and Romano, J. P. (2005). \emph{Testing Statistical Hypotheses} (3rd ed.). Springer.
+
+[Hall1992] Hall, P. (1992). \emph{The Bootstrap and Edgeworth Expansion}. Springer.
+
+[ShaoTu1995] Shao, J., and Tu, D. (1995). \emph{The Jackknife and Bootstrap}. Springer.
+
+[BarndorffNielsenCox1994] Barndorff-Nielsen, O. E., and Cox, D. R. (1994). \emph{Inference and Asymptotics}. Chapman and Hall.
+
+[Terrell2002] Terrell, G. R. (2002). "The gradient statistic." \emph{Computing Science and Statistics}, 34, 206-215.
+
+[Lemonte2016] Lemonte, A. J. (2016). \emph{The Gradient Test: Another Likelihood-Based Test}. Academic Press.
+
+[Lawley1956] Lawley, D. N. (1956). "A General Method for Approximating to the Distribution of Likelihood Ratio Criteria." \emph{Biometrika}, 43(3-4), 295-303.
+
+[BarndorffNielsenHall1988] Barndorff-Nielsen, O. E., and Hall, P. (1988). "On the Level-Error after Bartlett Adjustment of the Likelihood Ratio Statistic." \emph{Biometrika}, 75(2), 374-378.
+
+[Beran1988] Beran, R. (1988). "Prepivoting Test Statistics: A Bootstrap View of Asymptotic Refinements." \emph{Journal of the American Statistical Association}, 83(403), 687-697.
+
+[DiCiccioMartinStern2001] DiCiccio, T. J., Martin, M. A., and Stern, S. E. (2001). "Simple and Accurate One-Sided Inference from Signed Roots of Likelihood Ratios." \emph{Canadian Journal of Statistics}, 29(1), 67-76.
+
+[Rubin1981] Rubin, D. B. (1981). "The Bayesian Bootstrap." \emph{The Annals of Statistics}, 9(1), 130-134.
+
+[Lo1987] Lo, A. Y. (1987). "A Large Sample Study of the Bayesian Bootstrap." \emph{The Annals of Statistics}, 15(1), 360-375.
+
+[Kallus2018] Kallus, N. (2018). "Optimal a priori balance in the design of controlled experiments." \emph{Journal of the Royal Statistical Society: Series B}, 80(1), 85-112. Section 5 ("Algorithms for inference"), Algorithm 4.
+
+[CoxSnell1968] Cox, D. R., and Snell, E. J. (1968). "A General Definition of Residuals." \emph{Journal of the Royal Statistical Society: Series B}, 30(2), 248-265 (discussion 265-275).
 }
 \seealso{
 Comparable Python API:

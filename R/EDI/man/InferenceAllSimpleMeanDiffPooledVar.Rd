@@ -37,6 +37,75 @@ bootstrap) confidence intervals and p-values. Warm starts are disabled for
 this class, since the simple mean difference is a closed-form estimator
 (no iterative fit to warm-start).
 }
+\section{Small-sample behaviour}{
+
+How fast the size (and coverage) error of each procedure is expected to vanish as the
+effective sample size \eqn{n_{eff}}{n_eff} grows, from EDI's convergence-rate registry
+(\code{inference_convergence_expectation()}). \emph{Exact} procedures are valid at every
+n by construction; the others are asymptotic, so a small-sample excess is expected, and
+its constant is not given by an order. The table is the expectation for a balanced
+complete-randomization design; it is not a measured size. Reference keys are explained
+under References.
+
+\tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
+\code{rand} \tab finite sample \tab exact \tab subjects \tab regular \tab theory \tab [Fisher1935], [LehmannRomano2005] \cr
+\code{wald} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992] \cr
+\code{jackknife} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [ShaoTu1995] \cr
+\code{bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992] \cr
+\code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
+\code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
+
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+999 to 5,000 replicates per cell. Each entry is the median (and range) over the 330 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceAllSimpleMeanDiffPooledVar")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.050 (0.026 to 0.069) \tab 0.051 (0.036 to 0.072) \tab - \tab - \cr
+\code{wald} \tab 0.042 (0.000 to 0.082) \tab 0.040 (0.000 to 0.069) \tab 0.958 (0.918 to 1.000) \tab 0.960 (0.931 to 1.000)}
+
+The point estimate is unbiased under randomization (theory: [Neyman1923], [ImbensRubin2015]).
+
+Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
+regular parametric model, and the cited works establish it for that case only. EDI has not
+derived it for this class.
+
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
+
+Design-specific differences from the table:
+\itemize{
+\item On any design with unequal allocation (\code{prob_T} not 0.5), for \code{wald}, \code{jackknife}, \code{bootstrap}, \code{bayes_boot}, \code{rand_bootstrap}: the effective n is the size of the smaller arm.
+\item On \code{DesignFixedBinaryMatch}, \code{DesignFixedBlocking}, \code{DesignFixedGreedy}, \code{DesignFixedGreedyDOptimal}, \code{DesignFixedMatchingGreedyPairSwitching}, \code{DesignFixedOptimal}, \code{DesignFixedOptimalBlocks}, \code{DesignFixedRerandomization}, \code{DesignSeqOneByOneKK14}, \code{DesignSeqOneByOneKK21}, \code{DesignSeqOneByOneKK21stepwise}, \code{DesignSeqOneByOnePocockSimon}, \code{DesignSeqOneByOneSPBR}, for \code{wald}: the error order is \eqn{O(1)}{O(1)} (design mismatch; [BaiRomanoShaikh2021], [BugniCanayShaikh2018], [MaHuZhang2015], [LiDingRubin2018]).
+\item On \code{DesignFixedBlockedCluster}, \code{DesignFixedCluster}, for \code{wald}, \code{jackknife}, \code{bootstrap}, \code{bayes_boot}, \code{rand_bootstrap}: the effective n is the number of clusters.
+}
+}
+
+\section{Wald standard errors}{
+
+What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use under
+\code{procedure = edi_wald(se = , df = )}; see \code{\link{edi_wald}} for the vocabulary and the
+se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
+
+\itemize{
+\item \strong{Robust-SE tier:} 1 (linear model with an exact hat matrix). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) Linear model with an exact hat matrix: all seven HC types apply (HC2-HC5 use the leverage h_ii); CR0-CR3 on cluster designs. Its pooled variance is the classical OLS SE on the treatment indicator; HC2 would give the unpooled (Neyman) variance.
+\item \strong{The class's own SE} (\code{se = "class_default"}): the pooled two-sample variance.
+\item \strong{Accepted \code{se}:} \code{"class_default"}, \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}, \code{"jackknife"}. The cluster-robust types (\code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}) need a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons). \code{"HC4"}, \code{"HC5"}, \code{"HC4m"} need a design without clusters.
+\item \strong{Refused \code{se}:} \code{"bootstrap"}.
+\item \strong{\code{se = "auto"}:} \code{"classical"}, with \code{df = "auto"} giving \code{"residual"} on a design without clusters; \code{"class_default"} (the class's own SE), with \code{df = "auto"} giving \code{"class_default"} (the class's own reference distribution) on a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons).
+Under an estimate type other than \code{"raw"}, or an estimand other than \code{"conditional"}, \code{"auto"} gives \code{"class_default"}.
+\item \strong{Accepted \code{df}:} \code{"class_default"}, \code{"bell_mccaffrey"}, \code{"imbens_kolesar"}, \code{"clusters"}, \code{"residual"}, \code{"normal"} or a positive number.
+With an explicit sandwich \code{se}, \code{df = "auto"} gives \code{"bell_mccaffrey"} for \code{"HC2"}, \code{"CR2a"}, \code{"CR2b"}; \code{"clusters"} for \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR3"}; \code{"residual"} for \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}.
+}
+}
+
 \examples{
 set.seed(1)
 seq_des = DesignSeqOneByOneBernoulli$new(n = 20, response_type = 'continuous')
@@ -53,6 +122,32 @@ inf$compute_pval()
 Student [Gosset, W. S.] (1908). "The Probable Error of a Mean."
   \emph{Biometrika}, 6(1), 1-25, \doi{10.1093/biomet/6.1.1}, for the
   pooled-variance two-sample t-test used here.
+
+[Fisher1935] Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
+
+[LehmannRomano2005] Lehmann, E. L., and Romano, J. P. (2005). \emph{Testing Statistical Hypotheses} (3rd ed.). Springer.
+
+[Hall1992] Hall, P. (1992). \emph{The Bootstrap and Edgeworth Expansion}. Springer.
+
+[ShaoTu1995] Shao, J., and Tu, D. (1995). \emph{The Jackknife and Bootstrap}. Springer.
+
+[Rubin1981] Rubin, D. B. (1981). "The Bayesian Bootstrap." \emph{The Annals of Statistics}, 9(1), 130-134.
+
+[Lo1987] Lo, A. Y. (1987). "A Large Sample Study of the Bayesian Bootstrap." \emph{The Annals of Statistics}, 15(1), 360-375.
+
+[Kallus2018] Kallus, N. (2018). "Optimal a priori balance in the design of controlled experiments." \emph{Journal of the Royal Statistical Society: Series B}, 80(1), 85-112. Section 5 ("Algorithms for inference"), Algorithm 4.
+
+[BaiRomanoShaikh2021] Bai, Y., Romano, J. P., and Shaikh, A. M. (2021; in print 2022). "Inference in Experiments with Matched Pairs." \emph{Journal of the American Statistical Association}, 117(540), 1726-1737.
+
+[BugniCanayShaikh2018] Bugni, F. A., Canay, I. A., and Shaikh, A. M. (2018). "Inference under Covariate-Adaptive Randomization." \emph{Journal of the American Statistical Association}, 113(524), 1784-1796.
+
+[MaHuZhang2015] Ma, W., Hu, F., and Zhang, L. (2015). "Testing Hypotheses of Covariate-Adaptive Randomized Clinical Trials." \emph{Journal of the American Statistical Association}, 110(510), 669-680.
+
+[LiDingRubin2018] Li, X., Ding, P., and Rubin, D. B. (2018). "Asymptotic Theory of Rerandomization in Treatment-Control Experiments." \emph{Proceedings of the National Academy of Sciences}, 115(37), 9157-9162.
+
+[Neyman1923] Neyman, J. (1923, transl. 1990). "On the Application of Probability Theory to Agricultural Experiments." \emph{Statistical Science}, 5(4), 465-472.
+
+[ImbensRubin2015] Imbens, G. W., and Rubin, D. B. (2015). \emph{Causal Inference for Statistics, Social, and Biomedical Sciences}. Cambridge University Press.
 }
 \section{Super class}{
 \code{\link[EDI:Inference]{Inference}} -> \code{InferenceAllSimpleMeanDiffPooledVar}

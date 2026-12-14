@@ -113,6 +113,82 @@ toward the observed effect and the equal-tailed rule doubles the heavy tail. The
 after): Wald 0.043; subsampling 0.025 to 0.020, m-out-of-n 0.015 to 0.020. The ordinary bootstrap is the better resampling method for this estimand.
 }
 
+\section{Small-sample behaviour}{
+
+How fast the size (and coverage) error of each procedure is expected to vanish as the
+effective sample size \eqn{n_{eff}}{n_eff} grows, from EDI's convergence-rate registry
+(\code{inference_convergence_expectation()}). \emph{Exact} procedures are valid at every
+n by construction; the others are asymptotic, so a small-sample excess is expected, and
+its constant is not given by an order. The table is the expectation for a balanced
+complete-randomization design; it is not a measured size. Reference keys are explained
+under References.
+
+\tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
+\code{rand} \tab finite sample \tab exact \tab events \tab regular \tab theory \tab [Fisher1935], [LehmannRomano2005] \cr
+\code{wald} \tab asymptotic \tab unknown \tab events \tab boundary \tab unknown \tab [SelfLiang1987] \cr
+\code{jackknife} \tab asymptotic \tab unknown \tab events \tab boundary \tab unknown \tab [SelfLiang1987] \cr
+\code{score} \tab asymptotic \tab unknown \tab events \tab boundary \tab unknown \tab [SelfLiang1987] \cr
+\code{lik_ratio} \tab asymptotic \tab unknown \tab events \tab boundary \tab unknown \tab [SelfLiang1987] \cr
+\code{gradient} \tab asymptotic \tab unknown \tab events \tab boundary \tab unknown \tab [SelfLiang1987] \cr
+\code{lik_ratio_bartlett_approx} \tab asymptotic \tab unknown \tab events \tab boundary \tab unknown \tab [SelfLiang1987] \cr
+\code{lik_ratio_bartlett_exact} \tab asymptotic \tab unknown \tab events \tab boundary \tab unknown \tab [SelfLiang1987] \cr
+\code{param_boot} \tab asymptotic \tab unknown \tab events \tab boundary \tab unknown \tab [SelfLiang1987] \cr
+\code{param_boot_direct} \tab asymptotic \tab unknown \tab events \tab boundary \tab unknown \tab [SelfLiang1987] \cr
+\code{bootstrap} \tab asymptotic \tab unknown \tab events \tab boundary \tab unknown \tab [SelfLiang1987] \cr
+\code{bayes_boot} \tab asymptotic \tab unknown \tab events \tab boundary \tab unknown \tab [SelfLiang1987] \cr
+\code{rand_bootstrap} \tab asymptotic \tab unknown \tab events \tab boundary \tab unknown \tab [SelfLiang1987]}
+
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+299 to 5,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceIncidLogBinomial")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{wald} \tab 0.045 (0.014 to 0.081) \tab 0.043 (0.022 to 0.058) \tab 0.955 (0.919 to 0.986) \tab 0.957 (0.942 to 0.978) \cr
+\code{score} \tab 0.081 (0.036 to 0.139) \tab 0.057 (0.024 to 0.087) \tab 0.923 (0.877 to 0.964) \tab 0.944 (0.915 to 0.976) \cr
+\code{lik_ratio} \tab 0.059 (0.026 to 0.081) \tab 0.052 (0.026 to 0.065) \tab 0.939 (0.919 to 0.974) \tab 0.948 (0.935 to 0.974) \cr
+\code{gradient} \tab 0.057 (0.033 to 0.073) \tab 0.050 (0.025 to 0.062) \tab 0.946 (0.927 to 0.967) \tab 0.950 (0.939 to 0.975)}
+
+The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
+
+Rows with order \emph{unknown}: no rate is known for this class and procedure, so none is
+claimed; the cited works describe the non-standard limit, not a rate. Expect a small-sample
+excess of unquantified size.
+
+Regularity \emph{boundary}: the maximum-likelihood estimate can sit on the boundary of the parameter space, where the usual chi-square and normal limits fail.
+
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
+
+The procedure list is by declared capability; an object can still report a procedure
+(for example a Bartlett correction) as unavailable through \code{get_supported_values("asymp", "test")}.
+}
+
+\section{Wald standard errors}{
+
+What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use under
+\code{procedure = edi_wald(se = , df = )}; see \code{\link{edi_wald}} for the vocabulary and the
+se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
+
+\itemize{
+\item \strong{Robust-SE tier:} 2 (GLM with a weighted hat matrix). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) GLM: all seven HC types apply, using working residuals and the leverage of the weighted hat matrix (as sandwich::vcovHC.glm); CR0-CR3 on cluster designs. Its own SE ("class_default") inverts the observed information; "classical" is summary(glm())'s inverse expected information X'WX. At a boundary MLE (some fitted p = 1) every Wald SE type is NA, as the class's own Wald.
+\item \strong{The class's own SE} (\code{se = "class_default"}): the model-based SE (inverse information, or the homoskedastic least-squares SE).
+\item \strong{Accepted \code{se}:} \code{"class_default"}, \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}, \code{"jackknife"}. The cluster-robust types (\code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}) need a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons). \code{"HC4"}, \code{"HC5"}, \code{"HC4m"} need a design without clusters.
+\item \strong{Refused \code{se}:} \code{"bootstrap"}.
+\item \strong{\code{se = "auto"}:} \code{"HC2"}, with \code{df = "auto"} giving \code{"normal"} on a design without clusters; \code{"CR2b"}, with \code{df = "auto"} giving \code{"bell_mccaffrey"} on a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons).
+Under an estimate type other than \code{"raw"}, or an estimand other than \code{"conditional"}, \code{"auto"} gives \code{"class_default"}.
+\item \strong{Accepted \code{df}:} \code{"class_default"}, \code{"bell_mccaffrey"}, \code{"clusters"}, \code{"normal"} or a positive number.
+With an explicit sandwich \code{se}, \code{df = "auto"} gives \code{"bell_mccaffrey"} for \code{"CR2a"}, \code{"CR2b"}; \code{"clusters"} for \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR3"}; \code{"normal"} for \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}.
+}
+}
+
 \section{Score randomization test}{
 
 \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
@@ -180,6 +256,14 @@ inf$compute_estimate()
 McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
   Linear Models} (2nd ed.). Chapman and Hall/CRC, for the binomial GLM
   family and log-link relative-risk parameterization.
+
+[Fisher1935] Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
+
+[LehmannRomano2005] Lehmann, E. L., and Romano, J. P. (2005). \emph{Testing Statistical Hypotheses} (3rd ed.). Springer.
+
+[SelfLiang1987] Self, S. G., and Liang, K.-Y. (1987). "Asymptotic Properties of Maximum Likelihood Estimators and Likelihood Ratio Tests under Nonstandard Conditions." \emph{Journal of the American Statistical Association}, 82(398), 605-610.
+
+[CoxSnell1968] Cox, D. R., and Snell, E. J. (1968). "A General Definition of Residuals." \emph{Journal of the Royal Statistical Society: Series B}, 30(2), 248-265 (discussion 265-275).
 }
 \seealso{
 \code{\link[EDI:InferenceIncidLogRegr]{InferenceIncidLogRegr}}

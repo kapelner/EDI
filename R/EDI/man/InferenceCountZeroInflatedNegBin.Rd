@@ -146,6 +146,86 @@ interval is for the log rate ratio \eqn{\delta} and is approximate, as the null 
 p-value is a step function of \eqn{\delta}).
 }
 
+\section{Small-sample behaviour}{
+
+How fast the size (and coverage) error of each procedure is expected to vanish as the
+effective sample size \eqn{n_{eff}}{n_eff} grows, from EDI's convergence-rate registry
+(\code{inference_convergence_expectation()}). \emph{Exact} procedures are valid at every
+n by construction; the others are asymptotic, so a small-sample excess is expected, and
+its constant is not given by an order. The table is the expectation for a balanced
+complete-randomization design; it is not a measured size. Reference keys are explained
+under References.
+
+\tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
+\code{rand} \tab finite sample \tab exact \tab subjects \tab regular \tab theory \tab [Fisher1935], [LehmannRomano2005] \cr
+\code{wald} \tab asymptotic \tab unknown \tab subjects \tab mixture \tab unknown \tab [SelfLiang1987] \cr
+\code{score} \tab asymptotic \tab unknown \tab subjects \tab mixture \tab unknown \tab [SelfLiang1987] \cr
+\code{lik_ratio} \tab asymptotic \tab unknown \tab subjects \tab mixture \tab unknown \tab [SelfLiang1987] \cr
+\code{gradient} \tab asymptotic \tab unknown \tab subjects \tab mixture \tab unknown \tab [SelfLiang1987] \cr
+\code{lik_ratio_bartlett_approx} \tab asymptotic \tab unknown \tab subjects \tab mixture \tab unknown \tab [SelfLiang1987] \cr
+\code{lik_ratio_bartlett_exact} \tab asymptotic \tab unknown \tab subjects \tab mixture \tab unknown \tab [SelfLiang1987] \cr
+\code{param_boot} \tab asymptotic \tab unknown \tab subjects \tab mixture \tab unknown \tab [SelfLiang1987] \cr
+\code{param_boot_direct} \tab asymptotic \tab unknown \tab subjects \tab mixture \tab unknown \tab [SelfLiang1987] \cr
+\code{bootstrap} \tab asymptotic \tab unknown \tab subjects \tab mixture \tab unknown \tab [SelfLiang1987] \cr
+\code{bayes_boot} \tab asymptotic \tab unknown \tab subjects \tab mixture \tab unknown \tab [SelfLiang1987] \cr
+\code{rand_bootstrap} \tab asymptotic \tab unknown \tab subjects \tab mixture \tab unknown \tab [SelfLiang1987]}
+
+Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
+Monte Carlo estimates under no treatment effect,
+995 to 5,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
+(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
+test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
+measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
+\code{get_inference_procedure_validity(design, "InferenceCountZeroInflatedNegBin")$measured}.
+
+\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
+\code{rand} \tab 0.080 (0.062 to 0.098) \tab 0.067 (0.043 to 0.092) \tab - \tab - \cr
+\code{wald} \tab 0.131 (0.067 to 0.182) \tab 0.053 (0.043 to 0.071) \tab 0.869 (0.818 to 0.933) \tab 0.947 (0.929 to 0.957) \cr
+\code{score} \tab 0.168 (0.099 to 0.218) \tab 0.056 (0.046 to 0.074) \tab 0.838 (0.799 to 0.899) \tab 0.944 (0.926 to 0.954) \cr
+\code{lik_ratio} \tab 0.109 (0.058 to 0.149) \tab 0.053 (0.043 to 0.070) \tab 0.902 (0.867 to 0.942) \tab 0.947 (0.930 to 0.957) \cr
+\code{gradient} \tab 0.099 (0.043 to 0.154) \tab 0.052 (0.043 to 0.069) \tab 0.906 (0.853 to 0.957) \tab 0.948 (0.931 to 0.958)}
+
+The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
+
+Rows with order \emph{unknown}: no rate is known for this class and procedure, so none is
+claimed; the cited works describe the non-standard limit, not a rate. Expect a small-sample
+excess of unquantified size.
+
+Regularity \emph{mixture}: the mixing probability can sit on the boundary and the information can be singular.
+
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
+
+The procedure list is by declared capability; an object can still report a procedure
+(for example a Bartlett correction) as unavailable through \code{get_supported_values("asymp", "test")}.
+
+Design-specific differences from the table:
+\itemize{
+\item On any design with unequal allocation (\code{prob_T} not 0.5), for \code{wald}, \code{score}, \code{lik_ratio}, \code{gradient}, \code{lik_ratio_bartlett_approx}, \code{lik_ratio_bartlett_exact}, \code{param_boot}, \code{param_boot_direct}, \code{bootstrap}, \code{bayes_boot}, \code{rand_bootstrap}: the effective n is the size of the smaller arm.
+\item On \code{DesignFixedBlockedCluster}, \code{DesignFixedCluster}, for \code{wald}, \code{score}, \code{lik_ratio}, \code{gradient}, \code{lik_ratio_bartlett_approx}, \code{lik_ratio_bartlett_exact}, \code{param_boot}, \code{param_boot_direct}, \code{bootstrap}, \code{bayes_boot}, \code{rand_bootstrap}: the effective n is the number of clusters.
+}
+}
+
+\section{Wald standard errors}{
+
+What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use under
+\code{procedure = edi_wald(se = , df = )}; see \code{\link{edi_wald}} for the vocabulary and the
+se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
+
+\itemize{
+\item \strong{Robust-SE tier:} 3 (likelihood or M-estimator without a hat matrix). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) Likelihood model with no hat matrix: only HC0 (score sandwich) and HC1 (x n/(n-p)) apply; HC2-HC5 need a leverage h_ii, which this model does not define. CR0-CR1 on cluster designs. Its sandwich is attempted but handles only Poisson scores, so it silently falls back to the model covariance today.
+\item \strong{The class's own SE} (\code{se = "class_default"}): the model-based SE (inverse information, or the homoskedastic least-squares SE).
+\item \strong{Accepted \code{se}:} \code{"class_default"}.
+\item \strong{Refused \code{se}:} \code{"classical"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}, \code{"jackknife"}, \code{"bootstrap"}. Also refused for now, although they apply to this class: \code{"HC0"}, \code{"HC1"}, \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, until robust-SE tier 3 ships them (until then this class offers its own SE only).
+\item \strong{\code{se = "auto"}:} \code{"class_default"} (the class's own SE), with \code{df = "auto"} giving \code{"class_default"} (the class's own reference distribution), on every design.
+\item \strong{Accepted \code{df}:} \code{"class_default"}, \code{"normal"} or a positive number.
+}
+}
+
 \section{Blocking designs}{
 
 On a blocking design
@@ -192,6 +272,14 @@ Lambert, D. (1992). "Zero-Inflated Poisson Regression, with an
   Application to Defects in Manufacturing." \emph{Technometrics}, 34(1),
   1-14, \doi{10.2307/1269547}, for the zero-inflated count-model
   framework.
+
+[Fisher1935] Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
+
+[LehmannRomano2005] Lehmann, E. L., and Romano, J. P. (2005). \emph{Testing Statistical Hypotheses} (3rd ed.). Springer.
+
+[SelfLiang1987] Self, S. G., and Liang, K.-Y. (1987). "Asymptotic Properties of Maximum Likelihood Estimators and Likelihood Ratio Tests under Nonstandard Conditions." \emph{Journal of the American Statistical Association}, 82(398), 605-610.
+
+[CoxSnell1968] Cox, D. R., and Snell, E. J. (1968). "A General Definition of Residuals." \emph{Journal of the Royal Statistical Society: Series B}, 30(2), 248-265 (discussion 265-275).
 }
 \seealso{
 \code{\link[EDI:InferenceCountNegBin]{InferenceCountNegBin}} for
