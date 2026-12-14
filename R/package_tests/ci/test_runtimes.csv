@@ -1748,6 +1748,7 @@ R/EDI/tests/testthat/test-mixture-submodel-formulas.R,coverage,1,measured_with_3
 R/EDI/tests/testthat/test-mle-km-summary-table.R,coverage,1.7,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-model-matrix-cache-covariate-invalidation.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-na-result-warns-on-every-call.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-native-fit-failure-is-nonestimable-without-r-fallback.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-negbin-distinct-y-hessian.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-negbin-expected-trigamma-recurrence.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-negbin-gemv-gradient.R,coverage,1,measured_with_30_percent_headroom
