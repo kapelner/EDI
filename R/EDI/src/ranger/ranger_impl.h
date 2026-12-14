@@ -89,10 +89,10 @@ inline void check_finite_features(const double* x, std::size_t len) {
 
 inline std::unique_ptr<ranger::Forest> make_forest(int treetype) {
 	if (treetype == ranger::TREE_CLASSIFICATION) {
-		return std::unique_ptr<ranger::Forest>(new ranger::ForestClassification());
+		return std::make_unique<ranger::ForestClassification>();
 	}
 	if (treetype == ranger::TREE_REGRESSION) {
-		return std::unique_ptr<ranger::Forest>(new ranger::ForestRegression());
+		return std::make_unique<ranger::ForestRegression>();
 	}
 	throw std::runtime_error("only regression and classification forests are supported.");
 }
@@ -107,8 +107,8 @@ TrainResult train_forest(const TrainSettings& s, const double* x, std::size_t n,
 	}
 	detail::check_finite_features(x, n * p);
 	std::unique_ptr<ranger::Forest> forest = detail::make_forest(s.treetype);
-	std::unique_ptr<ranger::Data> data(new ranger::Data(std::vector<double>(x, x + n * p),
-		std::vector<double>(y, y + n), n, p));
+	std::unique_ptr<ranger::Data> data = std::make_unique<ranger::Data>(std::vector<double>(x, x + n * p),
+		std::vector<double>(y, y + n), n, p);
 
 	forest->init(std::move(data), s.mtry, s.num_trees, s.seed, s.num_threads, s.min_node_size, s.min_bucket,
 		false /* prediction_mode */, s.replace, s.sample_fraction, s.max_depth);
@@ -156,8 +156,8 @@ std::vector<double> predict_forest(const ForestModel& fm, const double* x, std::
 	detail::check_finite_features(x, n * p);
 	std::unique_ptr<ranger::Forest> forest = detail::make_forest(fm.treetype);
 	// The response is never read in prediction mode.
-	std::unique_ptr<ranger::Data> data(new ranger::Data(std::vector<double>(x, x + n * p),
-		std::vector<double>(n, 0.0), n, p));
+	std::unique_ptr<ranger::Data> data = std::make_unique<ranger::Data>(std::vector<double>(x, x + n * p),
+		std::vector<double>(n, 0.0), n, p);
 
 	// The values predict.ranger.forest() passes in prediction mode.
 	forest->init(std::move(data), 0, static_cast<ranger::uint>(fm.num_trees), seed, num_threads, 0, 0,
