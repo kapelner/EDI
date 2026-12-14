@@ -5899,7 +5899,6 @@
 "public_api","pocock_simon_redraw_w_cpp","function","pocock_simon_redraw_w_cpp","","","5","TRUE","FALSE","FALSE","TRUE","focused_testthat","testthat","","","",""
 "public_api","procedure_used","function","procedure_used","","","1","FALSE","FALSE","FALSE","TRUE","focused_testthat","testthat","","","",""
 "public_api","resampled_draws","function","resampled_draws","","","1","FALSE","FALSE","TRUE","TRUE","multiple_sources","multiple","","","",""
-"public_api","robust_negbinreg","function","robust_negbinreg","","","2","TRUE","FALSE","FALSE","TRUE","focused_testthat","testthat","","","",""
 "public_api","robust_survreg","function","robust_survreg","","","5","TRUE","FALSE","FALSE","TRUE","focused_testthat","testthat","","","",""
 "public_api","robust_survreg_with_surv_object","function","robust_survreg_with_surv_object","","","5","TRUE","FALSE","FALSE","TRUE","focused_testthat","testthat","","","",""
 "public_api","sample_mode","function","sample_mode","","","1","FALSE","FALSE","FALSE","TRUE","focused_testthat","testthat","","","",""
