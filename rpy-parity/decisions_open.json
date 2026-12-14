@@ -1,23 +1,16 @@
 {
- "rpy-parity-d39157c10": {
-  "first_seen": "2026-12-13T01:11:52+00:00",
-  "key": "behaviour_mismatch",
-  "last_seen": "2026-12-13T01:11:52+00:00",
-  "text": "`python/cpp/bindings_binary.cpp::<name>` (behaviour_mismatch): The shared docstring says \"warm_start_weights : Optional initial working weights for the first iteration.\" for all four functions. In the kernel, warm_start_weights is used only by the weighted fit (`has_warm_start_weights = weighted && warm_start_weights.has_value()`). It is only length-checked in the unweighted fit. The `*_with_var` bindings always use the unweighted fit, so it has no effect there. R's roxygen says: \"Ignored by this unweighted fit (accepted for symmetry with the ...\". Suggested: Say in the docstring that warm_start_weights is used only when `weights` is given, and is ignored by the unweighted fit and by the *_with_var functions, as R documents. The same literal line appears in both parameter lists (lines 102 and 135), so old_text is not unique and a human needs to edit it.",
+ "rpy-parity-d220738d5": {
+  "first_seen": "2026-12-14T03:14:09+00:00",
+  "key": "docstring",
+  "last_seen": "2026-12-14T03:14:09+00:00",
+  "text": "`python/cpp/bindings_binary.cpp::<name>` (docstring): The shared Python docstring says \"warm_start_weights : ndarray, optional / Optional initial working weights for the first iteration.\" It gives this text for the unweighted fit (weights=None) and for both *_with_var functions. The R kernel ignores warm_start_weights in those unweighted fits. The R roxygen for fast_log_binomial_regression_cpp, its _with_var_cpp, and the identity-link equivalents says \"Ignored by this unweighted fit (accepted for symmetry with the ...\". The kernel confirms it: `has_warm_start_weights = weighted && warm_start_weights.has_value()` (R/EDI/src/fast_log_binomial_regression.cpp:650). Only the weighted path (weights given) uses the argument. It is still length-checked against n in every path. Suggested: Reword both warm_start_weights entries (lines 101-102 and 134-135) so they say the argument is used only when `weights` is given (weighted fit) and is otherwise ignored apart from the length check. The with_var docstring should say it is always ignored. The two lines are identical, so an automatic docstring edit would not match exactly once. A human should edit them.",
   "unit": "python/cpp/bindings_binary.cpp::<name>"
  },
- "rpy-parity-dbd6daf89": {
-  "first_seen": "2026-12-06T06:38:29+00:00",
-  "key": "behaviour_mismatch",
-  "last_seen": "2026-12-13T01:11:52+00:00",
-  "text": "`python/cpp/bindings_count.cpp::fast_zero_augmented_poisson_with_var` (behaviour_mismatch): The docstring says the function \"Returns additionally the joint covariance matrix (vcov), the observed-information matrix (fisher_information / observed_information / information, all aliases), its negation (hessian), coefficients as a {\\\"cond\\\": ..., \\\"zi\\\": ...} split, and information_invertible\". The binding calls fast_zap_with_var_internal, which sets only params, vcov, information_invertible, converged, num_iter, hit_iteration_cap, neg_ll, fisher_information, gradient_norm and min_eigenvalue_information. observed_information, information, hessian, coefficients (and neg_loglik, information_type) are set only in the R export fast_zero_augmented_poisson_cpp, not in the shared internal function the binding uses. Suggested: Either add the aliases and the coefficients split to fast_zap_with_var_internal (as R's export does at lines 641-660), or correct the docstring to list only the fields the binding returns (fisher_information, not the other aliases, no hessian or coefficients). It touches several docstring lines, so a human should pick which side changes.",
-  "unit": "python/cpp/bindings_count.cpp::fast_zero_augmented_poisson_with_var"
- },
- "rpy-parity-ddc02a0dc": {
-  "first_seen": "2026-12-13T01:11:52+00:00",
+ "rpy-parity-dbb3c1d61": {
+  "first_seen": "2026-12-14T03:14:09+00:00",
   "key": "return_mismatch",
-  "last_seen": "2026-12-13T01:11:52+00:00",
-  "text": "`python/cpp/bindings_ordinal.cpp::fast_adjacent_category_logit` (return_mismatch): R's fast_adjacent_category_logit_cpp sets b, alpha, params, neg_loglik, converged, num_iter, hit_iteration_cap, gradient_norm and min_eigenvalue_information. The Python binding returns the same fields except min_eigenvalue_information. Every other field is returned. The Python docstring has no Returns section. Suggested: Add out[\"min_eigenvalue_information\"] = fit.min_eigenvalue_information to the Python dict so it matches the R export. Alternatively, document the omission. Optionally add a Returns section listing the fields. The Python robust-regression binding already returns this field.",
-  "unit": "python/cpp/bindings_ordinal.cpp::fast_adjacent_category_logit"
+  "last_seen": "2026-12-14T03:14:09+00:00",
+  "text": "`python/cpp/bindings_count.cpp::fast_zero_augmented_poisson_with_var` (return_mismatch): The docstring says the dict returns 'the observed-information matrix (fisher_information / observed_information / information, all aliases), its negation (hessian), coefficients as a {\"cond\": ..., \"zi\": ...} split'. The binding returns edi::to_py_dict(fast_zap_with_var_internal(...)) unchanged. That kernel sets only params, vcov, information_invertible, converged, num_iter, hit_iteration_cap, neg_ll, fisher_information, gradient_norm and min_eigenvalue_information. edi_kernels/_variance.py has no POST entry for this kernel, so the Python wrapper adds nothing. The keys observed_information, information, hessian and coefficients are never set. The likelihood is under 'neg_ll', while the sibling fast_zero_augmented_poisson (and the test at python/tests/test_fast_zero_augmented_poisson.py:98) uses 'neg_loglik'. The docstring does not mention 'neg_ll', gradient_norm or min_eigenvalue_information. Suggested: A human should choose a side. Either (a) have the kernel or the binding add the documented aliases (observed_information, information, hessian, coefficients) and a neg_loglik key matching the point-estimate binding, or (b) rewrite the docstring to list the keys actually returned (params, vcov, information_invertible, converged, num_iter, hit_iteration_cap, neg_ll, fisher_information, gradient_norm, min_eigenvalue_information). The R-side sibling fast_zero_augmented_poisson_cpp should be checked for the same key names. A single-literal docstring edit cannot fix this, because the claim spans four literal lines.",
+  "unit": "python/cpp/bindings_count.cpp::fast_zero_augmented_poisson_with_var"
  }
 }
