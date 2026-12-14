@@ -27,10 +27,17 @@ private:
     int m_n;
     int m_p;
     int m_K;
+    // Optional per-row weights (v1.1.0-TODO-320): nullptr = unweighted. The weighted
+    // log-likelihood is sum_i w_i l_i; a zero-weight row is skipped (it contributes
+    // nothing, and its y may lie outside the positive-weight category set). With
+    // w == nullptr every factor below is exactly 1.0, so the unweighted objective,
+    // gradient and Hessian are bit-identical to the pre-weights kernel.
+    const double* m_w;
 
 public:
-    AdjacentCategoryLogitNegLogLik(const Eigen::Ref<const MatrixXd>& X, const std::vector<int>& y, int K) :
-        m_X(X), m_y(y), m_n(X.rows()), m_p(X.cols()), m_K(K) {}
+    AdjacentCategoryLogitNegLogLik(const Eigen::Ref<const MatrixXd>& X, const std::vector<int>& y, int K,
+                                   const double* w = nullptr) :
+        m_X(X), m_y(y), m_n(X.rows()), m_p(X.cols()), m_K(K), m_w(w) {}
 
     double operator()(const VectorXd& params, VectorXd& grad) const {
         const int n_alpha = m_K - 1;
@@ -56,6 +63,8 @@ public:
         std::vector<double> cdf(n_alpha);
 
         for (int i = 0; i < m_n; ++i) {
+            const double wi = m_w ? m_w[i] : 1.0;
+            if (wi == 0.0) continue;
             const double eta = (m_p > 0) ? m_X.row(i).dot(beta) : 0.0;
 
             log_unnorm[n_alpha] = 0.0;
@@ -76,7 +85,7 @@ public:
             for (int k = 0; k < m_K; ++k) prob[k] /= sum_exp;
 
             const int y_i = m_y[i];
-            neg_ll -= (log_unnorm[y_i - 1] - log_total);
+            neg_ll -= wi * (log_unnorm[y_i - 1] - log_total);
 
             // CDF and E[Y] in one pass
             double running_cdf = 0.0, ey = 0.0;
@@ -87,11 +96,11 @@ public:
 
             // Alpha gradient: split at y_i to avoid branch inside hot inner loop
             const int thresh = y_i - 1;
-            for (int j = 0;      j < thresh;  ++j) grad[j] += cdf[j];
-            for (int j = thresh; j < n_alpha; ++j) grad[j] -= (1.0 - cdf[j]);
+            for (int j = 0;      j < thresh;  ++j) grad[j] += wi * cdf[j];
+            for (int j = thresh; j < n_alpha; ++j) grad[j] -= wi * (1.0 - cdf[j]);
 
             if (m_p > 0)
-                grad.tail(m_p).noalias() -= m_X.row(i).transpose() * (static_cast<double>(y_i) - ey);
+                grad.tail(m_p).noalias() -= m_X.row(i).transpose() * (wi * (static_cast<double>(y_i) - ey));
         }
 
         return neg_ll;
@@ -114,6 +123,8 @@ public:
         double* H_data = hess.data();
 
         for (int i = 0; i < m_n; ++i) {
+            const double wi = m_w ? m_w[i] : 1.0;
+            if (wi == 0.0) continue;
             const double eta = (m_p > 0) ? m_X.row(i).dot(beta) : 0.0;
 
             log_unnorm[n_alpha] = 0.0;
@@ -140,12 +151,12 @@ public:
                     prefix_first_moment[k] = running_first_moment;
                 }
             }
-            const double var_y = std::max(0.0, ey2 - ey * ey);
+            const double var_y = wi * std::max(0.0, ey2 - ey * ey);
 
             // Alpha-alpha block: val = cdf[j] * (1 - cdf[k])  (since k >= j => cdf[j]=min)
             for (int j = 0; j < n_alpha; ++j) {
                 for (int k = j; k < n_alpha; ++k) {
-                    const double val = cdf[j] * (1.0 - cdf[k]);
+                    const double val = wi * cdf[j] * (1.0 - cdf[k]);
                     hess(j, k) += val;
                     if (j != k) hess(k, j) += val;
                 }
@@ -154,7 +165,7 @@ public:
             if (m_p > 0) {
                 const double* xi = m_X.data() + i;
                 for (int j = 0; j < n_alpha; ++j) {
-                    const double cov_ind_y = prefix_first_moment[j] - ey * cdf[j];
+                    const double cov_ind_y = wi * (prefix_first_moment[j] - ey * cdf[j]);
                     for (int b = 0; b < m_p; ++b) {
                         const double val = cov_ind_y * xi[b * m_n];
                         H_data[j + (n_alpha + b) * total_p] += val;
@@ -202,6 +213,33 @@ std::vector<int> map_y_to_1K(const Eigen::Ref<const VectorXd>& y, const std::vec
     return y_mapped;
 }
 
+// v1.1.0-TODO-320: checks optional row weights (length n, finite, >= 0, at least one
+// positive). Zero weights are allowed: those rows contribute nothing.
+static void adjacent_category_check_weights(const std::optional<Eigen::VectorXd>& weights, Eigen::Index n) {
+	if (!weights.has_value()) return;
+	const Eigen::VectorXd& w = *weights;
+	if (w.size() != n) throw std::invalid_argument("weights must have one entry per row of X");
+	bool any_positive = false;
+	for (Eigen::Index i = 0; i < w.size(); ++i) {
+		if (!std::isfinite(w[i]) || w[i] < 0.0) throw std::invalid_argument("weights must be finite and nonnegative");
+		if (w[i] > 0.0) any_positive = true;
+	}
+	if (!any_positive) throw std::invalid_argument("weights must include at least one positive entry");
+}
+
+// Category levels of y among the rows that carry weight (all rows when unweighted), so a
+// category observed only on zero-weight rows does not add an unidentified intercept and
+// zero-weight rows are equivalent to dropping them.
+std::vector<double> get_levels_weighted(const Eigen::Ref<const VectorXd>& y, const std::optional<Eigen::VectorXd>& weights) {
+	if (!weights.has_value()) return get_levels(y);
+	std::vector<double> levels;
+	levels.reserve(y.size());
+	for (Eigen::Index i = 0; i < y.size(); ++i) if ((*weights)[i] > 0.0) levels.push_back(y[i]);
+	std::sort(levels.begin(), levels.end());
+	levels.erase(std::unique(levels.begin(), levels.end()), levels.end());
+	return levels;
+}
+
 LikelihoodFitResult fast_adjacent_category_logit_internal(
 		const Eigen::Ref<const Eigen::MatrixXd>& X,
 		const std::vector<int>& y_mapped,
@@ -214,8 +252,13 @@ LikelihoodFitResult fast_adjacent_category_logit_internal(
 		std::string optimization_alg = "lbfgs",
 		std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt,
 		std::optional<Eigen::VectorXd> warm_start_params = std::nullopt,
-		std::optional<Eigen::VectorXd> warm_start_beta = std::nullopt) {
-	AdjacentCategoryLogitNegLogLik fun(X, y_mapped, K);
+		std::optional<Eigen::VectorXd> warm_start_beta = std::nullopt,
+		std::optional<Eigen::VectorXd> weights = std::nullopt) {
+	// weights (v1.1.0-TODO-320): optional per-row weights; std::nullopt is the unweighted
+	// fit, unchanged. y_mapped must then be coded on the positive-weight levels
+	// (get_levels_weighted()); zero-weight rows are skipped by the likelihood.
+	adjacent_category_check_weights(weights, X.rows());
+	AdjacentCategoryLogitNegLogLik fun(X, y_mapped, K, weights.has_value() ? weights->data() : nullptr);
 
 	int n_alpha = K - 1;
 	int p = X.cols();
@@ -236,7 +279,17 @@ LikelihoodFitResult fast_adjacent_category_logit_internal(
 		// Smart warm_start_params: OLS on y_mapped
 		Eigen::VectorXd y_double(y_mapped.size());
 		for(size_t i=0; i<y_mapped.size(); ++i) y_double[i] = (double)y_mapped[i];
-		params.tail(p) = ols_smart_cold_start_beta(X, y_double);
+		if (weights.has_value()) {
+			// Weighted OLS (rows scaled by sqrt(w)), so integer weights give the same start
+			// as replicating rows; zero-weight rows drop out.
+			const Eigen::VectorXd sw = weights->array().sqrt().matrix();
+			for (Eigen::Index i = 0; i < y_double.size(); ++i) if ((*weights)[i] == 0.0) y_double[i] = 0.0;
+			Eigen::MatrixXd X_w = sw.asDiagonal() * X;
+			Eigen::VectorXd y_w = sw.cwiseProduct(y_double);
+			params.tail(p) = ols_smart_cold_start_beta(X_w, y_w);
+		} else {
+			params.tail(p) = ols_smart_cold_start_beta(X, y_double);
+		}
 	}
 
 	FixedParamSpec fixed_spec = make_fixed_param_spec(n_par, fixed_idx, fixed_values);
@@ -256,36 +309,40 @@ LikelihoodFitResult fast_adjacent_category_logit_internal(
 
 #ifndef EDI_CORE_ONLY
 // [[Rcpp::export]]
-Eigen::VectorXd get_adjacent_category_logit_score_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, const Eigen::Map<Eigen::VectorXd>& params) {
+Eigen::VectorXd get_adjacent_category_logit_score_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, const Eigen::Map<Eigen::VectorXd>& params, Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
     NumericVector y_r_coerced(y);
     if (X.rows() != y_r_coerced.size()) Rcpp::stop("y length must equal nrow(X)");
     Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
-    const auto levels = get_levels(y_vec_coerced);
+    const std::optional<Eigen::VectorXd> w_opt = nullable_to_optional<Eigen::VectorXd>(weights);
+    try { adjacent_category_check_weights(w_opt, X.rows()); } catch (const std::invalid_argument& e) { Rcpp::stop(e.what()); }
+    const auto levels = get_levels_weighted(y_vec_coerced, w_opt);
     const Eigen::Index categories = levels.size();
     if (categories < 2) Rcpp::stop("y must contain at least two categories");
     if (params.size() != X.cols() + categories - 1) {
         Rcpp::stop("params length must equal ncol(X) plus the number of category intercepts");
     }
     std::vector<int> y_mapped = map_y_to_1K(y_vec_coerced, levels);
-    AdjacentCategoryLogitNegLogLik fun(X, y_mapped, levels.size());
+    AdjacentCategoryLogitNegLogLik fun(X, y_mapped, levels.size(), w_opt.has_value() ? w_opt->data() : nullptr);
     VectorXd grad(params.size());
     fun(params, grad);
     return -grad;
 }
 
 // [[Rcpp::export]]
-Eigen::MatrixXd get_adjacent_category_logit_hessian_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, const Eigen::Map<Eigen::VectorXd>& params) {
+Eigen::MatrixXd get_adjacent_category_logit_hessian_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, const Eigen::Map<Eigen::VectorXd>& params, Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
     NumericVector y_r_coerced(y);
     if (X.rows() != y_r_coerced.size()) Rcpp::stop("y length must equal nrow(X)");
     Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
-    const auto levels = get_levels(y_vec_coerced);
+    const std::optional<Eigen::VectorXd> w_opt = nullable_to_optional<Eigen::VectorXd>(weights);
+    try { adjacent_category_check_weights(w_opt, X.rows()); } catch (const std::invalid_argument& e) { Rcpp::stop(e.what()); }
+    const auto levels = get_levels_weighted(y_vec_coerced, w_opt);
     const Eigen::Index categories = levels.size();
     if (categories < 2) Rcpp::stop("y must contain at least two categories");
     if (params.size() != X.cols() + categories - 1) {
         Rcpp::stop("params length must equal ncol(X) plus the number of category intercepts");
     }
     std::vector<int> y_mapped = map_y_to_1K(y_vec_coerced, levels);
-    AdjacentCategoryLogitNegLogLik fun(X, y_mapped, levels.size());
+    AdjacentCategoryLogitNegLogLik fun(X, y_mapped, levels.size(), w_opt.has_value() ? w_opt->data() : nullptr);
     return -fun.hessian(params);
 }
 
@@ -297,10 +354,13 @@ static LikelihoodFitResult fit_adjacent_category_logit_from_r(
     Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info,
     Rcpp::Nullable<Rcpp::NumericVector> warm_start_params,
     Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta,
+    const std::optional<Eigen::VectorXd>& weights,
     int& K, std::vector<int>& y_mapped) {
     NumericVector y_r(y);
     Eigen::Map<const Eigen::VectorXd> y_vec(y_r.begin(), y_r.size());
-    const auto levels = get_levels(y_vec);
+    if (y_r.size() != X.rows()) stop("y length must equal nrow(X)");
+    try { adjacent_category_check_weights(weights, X.rows()); } catch (const std::invalid_argument& e) { stop(e.what()); }
+    const auto levels = get_levels_weighted(y_vec, weights);
     K = levels.size();
     if (K < 2) {
         stop("Adjacent-category logits require at least two observed outcome categories.");
@@ -313,7 +373,8 @@ static LikelihoodFitResult fit_adjacent_category_logit_from_r(
         optimization_alg,
         nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
         nullable_to_optional<Eigen::VectorXd>(warm_start_params),
-        nullable_to_optional<Eigen::VectorXd>(warm_start_beta));
+        nullable_to_optional<Eigen::VectorXd>(warm_start_beta),
+        weights);
 }
 
 //' Fast Adjacent-Category Logit Regression, Direct MLE (C++ Backend)
@@ -401,6 +462,12 @@ static LikelihoodFitResult fit_adjacent_category_logit_from_r(
 //' @param warm_start_beta Optional starting values for just the covariate
 //'   coefficients \eqn{\beta} (cut intercepts \eqn{\alpha} are still initialized
 //'   separately). If provided, \code{smart_cold_start} is ignored.
+//' @param weights Optional nonnegative row weights, one per row of \code{X}. The fit then
+//'   maximizes the weighted log-likelihood \eqn{\sum_i w_i \log \Pr(Y_i = y_i)}, with the
+//'   score and information weighted the same way, so integer weights give the fit on the
+//'   correspondingly replicated rows. Rows with weight zero contribute nothing and are
+//'   equivalent to dropping them (the categories are those observed on positive-weight
+//'   rows). \code{NULL} (default) is the unweighted fit.
 //' @return A list with components \code{b} (the shared covariate coefficients
 //'   \eqn{\hat\beta}, length \code{p}), \code{alpha} (the \code{K - 1} estimated
 //'   cut intercepts \eqn{\hat\alpha_k}), \code{params} (the full
@@ -415,12 +482,12 @@ static LikelihoodFitResult fit_adjacent_category_logit_from_r(
 //' @export
 //' @keywords internal
 // [[Rcpp::export]]
-List fast_adjacent_category_logit_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, int maxit = 100, double tol = 1e-8, bool smart_cold_start = true, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = "lbfgs", Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> warm_start_params = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue) {
+List fast_adjacent_category_logit_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, int maxit = 100, double tol = 1e-8, bool smart_cold_start = true, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = "lbfgs", Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> warm_start_params = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
     int K;
     std::vector<int> y_mapped;
     const auto fit = fit_adjacent_category_logit_from_r(X, y, maxit, tol, smart_cold_start,
         fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info,
-        warm_start_params, warm_start_beta, K, y_mapped);
+        warm_start_params, warm_start_beta, nullable_to_optional<Eigen::VectorXd>(weights), K, y_mapped);
 
     return edi::to_rcpp_list(edi::ResultMap()
         .set("b", fit.params.tail(X.cols()))
@@ -494,17 +561,19 @@ List fast_adjacent_category_logit_with_var_cpp( const Eigen::Map<Eigen::MatrixXd
 		std::string optimization_alg = "lbfgs",
 		Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
 		Rcpp::Nullable<Rcpp::NumericVector> warm_start_params = R_NilValue,
-		Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue) {
+		Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,
+		Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
     int K;
     std::vector<int> y_mapped;
+    const std::optional<Eigen::VectorXd> w_opt = nullable_to_optional<Eigen::VectorXd>(weights);
     const auto fit = fit_adjacent_category_logit_from_r(X, y, maxit, tol, smart_cold_start,
         fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info,
-        warm_start_params, warm_start_beta, K, y_mapped);
+        warm_start_params, warm_start_beta, w_opt, K, y_mapped);
     const int n_alpha = K - 1;
     const int p = X.cols();
     const int n_par = n_alpha + p;
 
-    AdjacentCategoryLogitNegLogLik fun(X, y_mapped, K);
+    AdjacentCategoryLogitNegLogLik fun(X, y_mapped, K, w_opt.has_value() ? w_opt->data() : nullptr);
     FixedParamSpec fixed_spec = make_fixed_param_spec(
         n_par,
         nullable_to_optional<Eigen::VectorXi>(fixed_idx),

@@ -57,6 +57,7 @@ kk21_stepwise_logistic_reference <- function(X, y, treatment) {
 }
 
 kk21_weibull_weight_reference <- function(x, time, event) {
+	skip_if_not_installed("survival")
 	fit <- survival::survreg(survival::Surv(time, event) ~ x, dist = "weibull")
 	abs(unname(summary(fit)$table["x", "z"]))
 }

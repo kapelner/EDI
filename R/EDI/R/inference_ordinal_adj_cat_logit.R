@@ -25,24 +25,21 @@ InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 				assertNoCensoring(private$any_censoring)
 			}
 		},
-		# @description Recomputes the ordinal treatment estimate under
-		#   subject/block bootstrap weights, used by the Bayesian bootstrap and
-		#   related weighted-resampling machinery; see
+		# @description Recomputes the adjacent-category logit treatment estimate
+		#   under subject/block bootstrap weights, used by the Bayesian bootstrap
+		#   and related weighted-resampling machinery; see
 		#   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
-		#   Rather than refitting the full adjacent-category logit model with
-		#   weights, this uses a cheaper \strong{surrogate} fit
-		#   (\code{weighted_ordinal_bootstrap_surrogate_fit(..., method =
-		#   "logistic")}) on the (possibly rank-reduced, reusing
-		#   \code{private$best_Xmm_colnames} from a prior full fit if available)
-		#   design matrix. Always leaves the standard error and degrees of freedom
-		#   unavailable (\code{NA}) regardless of \code{estimate_only} — this
-		#   surrogate path never computes a variance.
+		#   Refits this class's own adjacent-category logit model by weighted
+		#   maximum likelihood (\code{fast_adjacent_category_logit_cpp(weights = )})
+		#   on the design columns the full fit kept, started from the full fit's
+		#   parameters. A failed or unconverged weighted fit is non-estimable
+		#   (\code{NA}); no other model is substituted. Always leaves the standard
+		#   error and degrees of freedom unavailable (\code{NA}).
 		# @param subject_or_block_weights Numeric vector. Row weights for bootstrap.
 		# @param estimate_only Present for interface parity; this method never
 		#   computes variance components regardless of its value.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
-			ordinal_surrogate_estimate_with_bootstrap_weights(private, subject_or_block_weights,
-				method = "logistic", colnames_field = "best_Xmm_colnames")
+			adj_cat_weighted_bootstrap_estimate(self, private, subject_or_block_weights)
 		}
 	),
 	private = list(
@@ -53,11 +50,16 @@ InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 		# (ordinal_null_unit_scores_cpp("adjacent_category")).
 		rand_score_residuals = function() ordinal_rand_score_cached(private, "adjacent_category",
 			function() ordinal_rand_score_adjcat_contratio(private, "adjacent_category")),
-		# The weighted hook below is not estimator-preserving. Keep every public
-		# Bayesian-bootstrap entry point disabled until the native weighted
-		# adjacent-category backend plan is complete.
-		supports_bayesian_bootstrap = function() FALSE,
+		# v1.1.0-TODO-320 (DECISION-v1.1.0-TODO-320 (a)): the weighted hook refits this
+		# class's own adjacent-category model with the native weighted kernel, so the
+		# Bayesian bootstrap is offered again (it was disabled while the hook fitted a
+		# cumulative-logit surrogate; confirmation pending, DECISION-v1.1.0-TODO-320c).
+		supports_bayesian_bootstrap = function() TRUE,
 		best_Xmm_colnames = NULL,
+		# The full fit's parameters and kept design columns, for the weighted
+		# (bootstrap) refit's start and design. Not in cached_values: the weighted-refit
+		# isolation wrapper rolls cached_values back after each draw.
+		weighted_refit_anchor = NULL,
 		# Declared explicitly (2026-08-21 fix) so the harvested
 		# OrdinalAdjacentCategoryLikelihood component's owns_state can
 		# re-declare it too, surviving the eager-component NULL-dropping bug
@@ -175,6 +177,7 @@ InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 			if (!is.null(attempt$fit)){
 				private$set_fit_warm_start(attempt$fit$params, "params", fisher = attempt$fit$fisher_information)
 				private$best_Xmm_colnames = setdiff(colnames(attempt$X), "treatment")
+				private$weighted_refit_anchor = list(params = as.numeric(attempt$fit$params), X_colnames = colnames(attempt$X))
 				if (!estimate_only) {
 					n_alpha = length(attempt$fit$params) - ncol(attempt$X)
 					private$cached_values$likelihood_test_context = list(
@@ -188,6 +191,7 @@ InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 				}
 				list(b = c(0, attempt$fit$b[1]), ssq_b_2 = attempt$fit$ssq_b_j)
 			} else {
+				private$weighted_refit_anchor = NULL
 				private$cached_values$likelihood_test_context = NULL
 				NULL
 			}
@@ -303,6 +307,57 @@ InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 
 	OrdinalAdjacentCategoryLikelihoodSource = inference_component_source_parts(InferenceOrdinalAdjCatLogitRegr)
 
+# v1.1.0-TODO-320 (DECISION-v1.1.0-TODO-320 (a)): the weighted (Bayesian- / nonparametric-bootstrap)
+# replicate refits the class's own adjacent-category logit model by weighted maximum likelihood with the
+# native kernel (fast_adjacent_category_logit_cpp(weights = )), on the design columns the full fit kept,
+# started from the full fit's parameters (a cold start when a category has no positive-weight row, since
+# the parameter count then changes). The estimand is the full fit's: the treatment coefficient, column 1.
+# Before, this hook fitted a proportional-odds MASS::polr surrogate (weighted_ordinal_bootstrap_surrogate_fit()),
+# a different model. No fallback (DECISION-v1.1.0-TODO-321): a failed or unconverged weighted fit is
+# non-estimable, reason "adj_cat_weighted_fit_failed".
+#' @keywords internal
+#' @noRd
+adj_cat_weighted_bootstrap_estimate = function(self, private, subject_or_block_weights){
+	row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
+	fail = function(){
+		private$cache_nonestimable_estimate("adj_cat_weighted_fit_failed")
+		private$cached_values$df = NA_real_
+		NA_real_
+	}
+	if (is.null(private$weighted_refit_anchor)) self$compute_estimate(estimate_only = TRUE)
+	anchor = private$weighted_refit_anchor
+	if (is.null(anchor)) return(fail())
+	X_full = private$build_design_matrix()
+	if (!all(anchor$X_colnames %in% colnames(X_full))) return(fail())
+	X_fit = X_full[, anchor$X_colnames, drop = FALSE]
+	y = as.numeric(private$y)
+	positive = is.finite(row_weights) & row_weights > 0
+	if (!any(positive) || length(unique(y[positive])) < 2L) return(fail())
+	same_levels = length(unique(y[positive])) == length(unique(y))
+	res = tryCatch(
+		ordinal_fit_scaled(fast_adjacent_category_logit_cpp, linpred_sign = -1, X_fit, y,
+			warm_start_params = if (same_levels) anchor$params else NULL,
+			weights = row_weights
+		),
+		error = function(e) NULL
+	)
+	classification = edi_classify_fit(res, j_treat = 1L,
+		policy = edi_fit_usability_policy(
+			max_abs_treatment_coef = private$max_abs_reasonable_coef,
+			information_required = FALSE,
+			check_information_dimension = FALSE
+		),
+		require_variance = FALSE, require_information_pd = FALSE,
+		optimizer = "adjacent_category_logit_weighted")
+	if (!isTRUE(classification$usable)) return(fail())
+	private$cached_values$beta_hat_T = as.numeric(res$b[1L])
+	private$cached_values$s_beta_hat_T = NA_real_
+	private$cached_values$df = NA_real_
+	private$cached_values$summary_table = NULL
+	private$clear_nonestimable_state()
+	private$cached_values$beta_hat_T
+}
+
 #' Adjacent Category Logit Regression Inference for Ordinal Responses
 #'
 #' Fits an adjacent-category logit regression for ordinal responses (via
@@ -313,11 +368,8 @@ InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 #' (\code{likelihood_tier = "full"}) supporting score, gradient, and
 #' likelihood-ratio tests, plus parametric likelihood-ratio bootstrap
 #' calibration, in addition to Wald and resampling-based inference.
-#' Bayesian-bootstrap inference is temporarily unavailable because the current
-#' non-uniform weighted hook fits a cumulative-logit surrogate rather than the
-#' adjacent-category likelihood. It will remain disabled until the native
-#' weighted adjacent-category backend described in the package implementation
-#' plan lands.
+#' Bayesian-bootstrap draws refit this adjacent-category logit model by weighted
+#' maximum likelihood (see \code{compute_estimate_with_bootstrap_weights()}).
 #'
 #' @examples
 #' \donttest{
@@ -414,17 +466,21 @@ NULL
 #'   subject/block resampling weights, used by the nonparametric- and
 #'   Bayesian-bootstrap machinery; see
 #'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
-#'   Rather than refitting the full adjacent-category model with weights, this uses
-#'   a cheaper weighted ordinal-logistic surrogate fit
-#'   (\code{weighted_ordinal_bootstrap_surrogate_fit(..., method = "logistic")}) on
-#'   the design columns kept by a prior full fit, when available. No standard
-#'   error is computed (the standard error and degrees of freedom are always
-#'   \code{NA}); if the surrogate fit fails the estimate is \code{NA}.
+#'   Refits this class's own adjacent-category logit model by weighted maximum
+#'   likelihood (\code{\link{fast_adjacent_category_logit_cpp}} with
+#'   \code{weights}: each row's log-likelihood, score and information multiplied
+#'   by its weight; rows with weight zero drop out) on the design columns the full
+#'   fit kept, started from the full fit's parameters. The estimate is the same
+#'   treatment coefficient as \code{compute_estimate()}. No standard error is
+#'   computed (the standard error and degrees of freedom are always \code{NA}). A
+#'   weighted fit that fails or does not converge gives \code{NA}, recorded as
+#'   non-estimable; no other model is substituted.
 #' @param subject_or_block_weights Numeric vector of resampling weights, one per
 #'   subject or resampling block.
 #' @param estimate_only Accepted for interface compatibility; no standard error is
 #'   computed.
-#' @return The weighted treatment coefficient, or \code{NA_real_} on failure.
+#' @return The weighted treatment coefficient, or \code{NA_real_} when the weighted
+#'   fit fails or does not converge.
 NULL
 
 # DECISION-v1.1.0-TODO-272h: this class's constructor comes from a component or abstract

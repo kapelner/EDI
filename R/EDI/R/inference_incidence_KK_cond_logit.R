@@ -918,18 +918,26 @@ IncidKKCondLogitIVWCSource = list(
 			if (is.null(private$cached_values$KKstats)) private$compute_basic_match_data()
 			KKstats = private$cached_values$KKstats
 			if (is.null(KKstats)) return(NA_real_)
+			# Weighted logistic MLE of coefficient j on the positive-weight rows, with the
+			# inverse weighted Fisher information as its variance (no dispersion). It runs on
+			# EDI's native weighted kernel; stats::glm.fit(quasibinomial) is gone. A part that
+			# fails (separated rows, a fit that is not converged, singular or ill-conditioned
+			# information) returns NULL and kk_ivwc_pool_halves() pools what is left. The
+			# separation check comes first: glm.fit reported converged at huge coefficients
+			# on separated draws, and an absolute-gradient stop can do the same. tol = 1e-10
+			# (kernel default 1e-8) puts the coefficient within ~1e-8 of the exact MLE on
+			# well-conditioned draws, about 1e-9 standard errors on any draw.
 			weighted_logit = function(X, y, wts, j){
 				ok = is.finite(wts) & wts > 0
 				if (sum(ok) <= ncol(X)) return(NULL)
-				fit = tryCatch(
-					suppressWarnings(stats::glm.fit(X[ok, , drop = FALSE], y[ok], weights = wts[ok], family = stats::quasibinomial())),
-					error = function(e) NULL
-				)
-				if (is.null(fit) || !isTRUE(fit$converged) || anyNA(fit$coefficients) || fit$rank < ncol(X)) return(NULL)
-				V = tryCatch(chol2inv(fit$qr$qr[seq_len(fit$rank), seq_len(fit$rank), drop = FALSE]), error = function(e) NULL)
-				if (is.null(V)) return(NULL)
-				jj = match(j, fit$qr$pivot)
-				list(beta = as.numeric(fit$coefficients[j]), ssq = as.numeric(V[jj, jj]))
+				X = X[ok, , drop = FALSE]
+				y = y[ok]
+				wts = wts[ok]
+				if (isTRUE(edi_binary_data_separated(X, y))) return(NULL)
+				mod = tryCatch(fast_logistic_regression_weighted_cpp(X, as.numeric(y), wts, tol = 1e-10), error = function(e) NULL)
+				cls = edi_classify_fit(mod, j, require_variance = TRUE)
+				if (!isTRUE(cls$usable)) return(NULL)
+				list(beta = as.numeric(mod$b[j]), ssq = as.numeric(cls$variance))
 			}
 			beta_m = NA_real_; ssq_m = NA_real_
 			if (KKstats$m > 0) {

@@ -4,18 +4,13 @@ library(EDI)
 # InferenceCountKKGLMM's private compute_weighted_glmm_bootstrap_estimate() (inference_count_KK_
 # combined.R) had no test reference anywhere despite compute_estimate_with_bootstrap_weights() (its
 # only caller) being explicitly documented as the mechanism in the class's own roxygen. It dispatches
-# a fast Rcpp Poisson-GLMM weighted refit, with a two-stage fallback: on non-convergence or an
-# unreasonably extreme coefficient, it retries via glmm_predictors_df_candidates() + glmmTMB.
+# a native Poisson-GLMM weighted refit (fast_poisson_glmm_cpp with row_weights). Since v1.1.0-TODO-321 a
+# failed native fit (non-convergence, error, or an unreasonably extreme coefficient) is nonestimable
+# (NA, reason "kk_poisson_glmm_weighted_fit_failed"); glmmTMB is never run in its place.
 #   1. With a genuinely weighted refit matches an independently re-derived call to
-#      fast_poisson_glmm_cpp() with the same construction (dispatch-wiring check, since no simple
-#      external reference package reproduces this exact internal Rcpp Poisson-GLMM parametrization).
-#   2. All-zero (or otherwise unusable) row weights return NA_real_.
-#   3. When the Rcpp fit fails to converge (or errors), the glmmTMB fallback path engages and
-#      produces a finite result.
-#   4. When the Rcpp fit converges but with too-extreme a coefficient (> max_abs_reasonable_coef),
-#      the same glmmTMB fallback engages instead of returning the extreme value.
-#   5. When BOTH the Rcpp fit and every glmmTMB fallback candidate fail, the result is NA_real_.
-#   6. (The glmmTMB-only engine branch was removed by DECISION-v1.1.0-TODO-321.)
+#      fast_poisson_glmm_cpp() with the same construction.
+#   2. All-zero row weights return NA_real_ (reason "kk_poisson_glmm_weighted_no_rows").
+#   3. A failed or extreme native fit returns NA_real_ with the reason set.
 
 kk_glmm_count_fixture <- function(seed, n = 40L) {
 	set.seed(seed)
@@ -57,27 +52,20 @@ test_that("all-zero row weights return NA_real_", {
 	expect_true(is.na(res))
 })
 
-test_that("when the Rcpp fit fails to converge, the glmmTMB fallback path engages and produces a finite result", {
+test_that("when the native fit fails, the draw is nonestimable with a reason (no glmmTMB refit)", {
 	priv <- kk_glmm_count_fixture(4L)
 	local_mocked_bindings(fast_poisson_glmm_cpp = function(...) NULL, .package = "EDI")
 	res <- priv$compute_weighted_glmm_bootstrap_estimate(rep(1, priv$n))
-	expect_true(is.finite(res))
+	expect_true(is.na(res))
+	expect_identical(priv$cached_values$nonestimable_reason, "kk_poisson_glmm_weighted_fit_failed")
+	expect_false(exists("fit_weighted_glmm_on_data", envir = priv, inherits = FALSE))
 })
 
-test_that("when the Rcpp fit converges but with too-extreme a coefficient, the glmmTMB fallback engages instead of the extreme value", {
+test_that("when the native fit converges with too-extreme a coefficient, the draw is nonestimable, not the extreme value", {
 	priv <- kk_glmm_count_fixture(5L)
 	expect_equal(priv$max_abs_reasonable_coef, 10000)
 	local_mocked_bindings(fast_poisson_glmm_cpp = function(X, ...) list(converged = TRUE, b = c(0, 1e6)), .package = "EDI")
 	res <- priv$compute_weighted_glmm_bootstrap_estimate(rep(1, priv$n))
-	expect_true(is.finite(res))
-	expect_lt(abs(res), 1e6)
-})
-
-test_that("when both the Rcpp fit and every glmmTMB fallback candidate fail, the result is NA_real_", {
-	priv <- kk_glmm_count_fixture(6L)
-	local_mocked_bindings(fast_poisson_glmm_cpp = function(...) NULL, .package = "EDI")
-	unlockBinding(".is_usable_glmm_fit", priv)
-	priv$.is_usable_glmm_fit <- function(mod, se) FALSE
-	res <- priv$compute_weighted_glmm_bootstrap_estimate(rep(1, priv$n))
 	expect_true(is.na(res))
+	expect_identical(priv$cached_values$nonestimable_reason, "kk_poisson_glmm_weighted_fit_failed")
 })

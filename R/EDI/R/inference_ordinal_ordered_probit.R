@@ -655,7 +655,7 @@ ordinal_rand_score_null_X = function(private) {
 	X = X0[, -1L, drop = FALSE]
 	if (ncol(X) > 0L) {
 		m = colMeans(X)
-		s = apply(X, 2L, stats::sd)
+		s = apply(X, 2L, edi_sd)
 		s[!is.finite(s) | s < 1e-12] = 1
 		X = sweep(sweep(X, 2L, m, "-"), 2L, s, "/")
 	}

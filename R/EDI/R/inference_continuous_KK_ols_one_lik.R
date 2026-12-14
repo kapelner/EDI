@@ -76,8 +76,8 @@ ContinKKOLSOneLikLikelihoodSource = list(
 		#'   and the reused nonparametric-bootstrap worker path. Weights are expanded from
 		#'   subject/block level to the matched-pair and reservoir row level via
 		#'   \code{kk_pair_and_reservoir_bootstrap_weights()}, then fits weighted OLS on
-		#'   the same stacked design as \code{compute_estimate()}. Full-rank draws use
-		#'   the native OLS kernel; \code{stats::lm.wfit()} is the compatibility fallback.
+		#'   the same stacked design as \code{compute_estimate()}, by
+		#'   the native least-squares kernel, which returns \code{NA} for aliased columns.
 		#'   If the weights are effectively constant (no resampling
 		#'   variation), falls back to the unweighted \code{compute_estimate()} result rather than
 		#'   refitting. Non-finite or non-positive weighted rows are dropped before fitting; if no
@@ -187,7 +187,7 @@ ContinKKOLSOneLikLikelihoodSource = list(
 			y_sim    = private$simulate_param_boot_gaussian_y(mu, sig2)
 			if (is.null(y_sim)) return(NULL)
 			if (n <= ncol(X_fit)) return(NULL)
-			lm_boot  = tryCatch(stats::lm.fit(X_fit, y_sim), error = function(e) NULL)
+			lm_boot  = tryCatch(edi_lm_fit(X_fit, y_sim), error = function(e) NULL)
 			if (is.null(lm_boot)) return(NULL)
 			b_boot   = as.numeric(stats::coef(lm_boot))
 			if (length(b_boot) < j || !is.finite(b_boot[j])) return(NULL)
@@ -277,7 +277,7 @@ ContinKKOLSOneLikLikelihoodSource = list(
 		},
 		fit_ols = function(X, y, j_treat, estimate_only = FALSE){
 			if (nrow(X) <= ncol(X)) return(NULL)
-			fit = tryCatch(stats::lm.fit(X, y), error = function(e) NULL)
+			fit = tryCatch(edi_lm_fit(X, y), error = function(e) NULL)
 			if (is.null(fit) || length(stats::coef(fit)) < j_treat || !is.finite(stats::coef(fit)[j_treat])){
 				return(NULL)
 			}
@@ -384,23 +384,8 @@ ContinKKOLSOneLikLikelihoodSource = list(
 			reduced = private$reduce_design_matrix_once(X_comb, j_treat, cache_key = "kk_ols_combined_reduced_design_weighted")
 			X_comb = reduced$X
 			j_treat = reduced$j_treat
-			sqrt_w = sqrt(w_comb)
-			X_weighted = X_comb * sqrt_w
-			y_weighted = as.numeric(y_comb * sqrt_w)
-			beta_native = tryCatch({
-				if (ncol(X_weighted) > 0L && qr(X_weighted)$rank == ncol(X_weighted)) {
-					fit_native = fast_ols_cpp(X_weighted, y_weighted)
-					beta = as.numeric(fit_native$b)
-					if (length(beta) == ncol(X_comb) && all(is.finite(beta))) beta else NULL
-				} else {
-					NULL
-				}
-			}, error = function(e) NULL)
-			fit = if (!is.null(beta_native)) {
-				list(coefficients = beta_native)
-			} else {
-				tryCatch(stats::lm.wfit(x = X_comb, y = y_comb, w = w_comb), error = function(e) NULL)
-			}
+			# Native weighted least squares (edi_lm_fit, owner decision 2026-12-14).
+			fit = tryCatch(edi_lm_fit(X_comb, y_comb, w_comb), error = function(e) NULL)
 			coef_vec = if (is.null(fit)) NULL else as.numeric(fit$coefficients)
 			if (is.null(coef_vec) || length(coef_vec) < j_treat || !is.finite(coef_vec[j_treat])) {
 				return(if (estimate_only) NA_real_ else list(beta = NA_real_, se = NA_real_))
@@ -486,7 +471,7 @@ ContinKKOLSOneLikLikelihoodSource = list(
 #' implicit unit treatment column and covariate differences \eqn{X_{d}}), and
 #' \eqn{n_R} reservoir rows (raw covariates plus a treatment/matching-status
 #' indicator column). The stacked regression is fit by ordinary least squares
-#' (\code{\link[stats]{lm.fit}}), and \eqn{\hat\beta_T} is the coefficient on
+#' (EDI's native least-squares kernel), and \eqn{\hat\beta_T} is the coefficient on
 #' the treatment/matched-difference column, i.e. an additive mean-difference
 #' estimand on the outcome's natural scale. If only matched pairs exist,
 #' \code{j_treat = 1}; if only reservoir data exist, \code{j_treat = 2}; if

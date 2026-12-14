@@ -71,7 +71,11 @@ static ScoreInfoResult cpoisson_combined_score_info_cpp_impl(
 	const Eigen::Ref<const Eigen::VectorXd>& w_r,
 	const Eigen::Ref<const Eigen::MatrixXd>& X_r,
 	const Eigen::Ref<const Eigen::VectorXd>& params,
-	bool want_info = true  // false: score only (info left as an empty matrix)
+	bool want_info = true,  // false: score only (info left as an empty matrix)
+	// Optional case weights (length nd and nR). nullptr = unweighted; the
+	// unweighted arithmetic is then exactly the pre-weights code path.
+	const Eigen::VectorXd* pair_w = nullptr,
+	const Eigen::VectorXd* res_w = nullptr
 ) {
 	const int nd = (int)yT_v.size();
 	const int nR = (int)y_r.size();
@@ -91,6 +95,10 @@ static ScoreInfoResult cpoisson_combined_score_info_cpp_impl(
 	ArrayXd p_k_arr = plogis_array(eta_p.array());
 	ArrayXd w_p_arr = n_k_v.array() * p_k_arr * (1.0 - p_k_arr);
 	VectorXd score_p = (yT_v.array() - n_k_v.array() * p_k_arr).matrix();
+	if (pair_w != nullptr) {
+		w_p_arr *= pair_w->array();
+		score_p.array() *= pair_w->array();
+	}
 	score[1] += score_p.sum();
 	if (p > 0) score.tail(p).noalias() += X_diff_v.transpose() * score_p;
 
@@ -109,6 +117,12 @@ static ScoreInfoResult cpoisson_combined_score_info_cpp_impl(
 	if (p > 0) eta_r.noalias() += X_r * beta_xs;
 	VectorXd mu_r = eta_r.array().exp();
 	VectorXd score_r = y_r - mu_r;
+	if (res_w != nullptr) {
+		// The reservoir information weights are res_w * mu; score_r is already
+		// formed from the unweighted mu, so mu_r can carry the weight from here.
+		score_r.array() *= res_w->array();
+		mu_r.array() *= res_w->array();
+	}
 	score[0] += score_r.sum();
 	score[1] += score_r.dot(w_r);
 	if (p > 0) score.tail(p).noalias() += X_r.transpose() * score_r;
@@ -141,7 +155,9 @@ static double cpoisson_combined_neg_loglik_cpp_impl(
 	const Eigen::Ref<const Eigen::VectorXd>& y_r,
 	const Eigen::Ref<const Eigen::VectorXd>& w_r,
 	const Eigen::Ref<const Eigen::MatrixXd>& X_r,
-	const Eigen::Ref<const Eigen::VectorXd>& params
+	const Eigen::Ref<const Eigen::VectorXd>& params,
+	const Eigen::VectorXd* pair_w = nullptr,  // optional case weights, as in the score/info impl
+	const Eigen::VectorXd* res_w = nullptr
 ) {
 	const int nd = (int)yT_v.size();
 	const int nR = (int)y_r.size();
@@ -153,17 +169,79 @@ static double cpoisson_combined_neg_loglik_cpp_impl(
 
 	VectorXd eta_p = VectorXd::Constant(nd, beta_T);
 	if (p > 0) eta_p.noalias() += X_diff_v * beta_xs;
-	double loglik =
-		(yT_v.array() * eta_p.array() - n_k_v.array() * log1pexp_array(eta_p.array())).sum();
+	if (pair_w == nullptr && res_w == nullptr) {
+		double loglik =
+			(yT_v.array() * eta_p.array() - n_k_v.array() * log1pexp_array(eta_p.array())).sum();
+
+		VectorXd eta_r = VectorXd::Constant(nR, beta_0) + beta_T * w_r;
+		if (p > 0) eta_r.noalias() += X_r * beta_xs;
+		loglik += (y_r.array() * eta_r.array() - eta_r.array().exp()).sum();
+		for (int i = 0; i < nR; ++i) {
+			loglik -= fast_lgamma(y_r[i] + 1.0);
+		}
+		return -loglik;
+	}
+	// Weighted: each pair / reservoir record's log-likelihood term times its weight.
+	ArrayXd ll_p = yT_v.array() * eta_p.array() - n_k_v.array() * log1pexp_array(eta_p.array());
+	if (pair_w != nullptr) ll_p *= pair_w->array();
+	double loglik = ll_p.sum();
 
 	VectorXd eta_r = VectorXd::Constant(nR, beta_0) + beta_T * w_r;
 	if (p > 0) eta_r.noalias() += X_r * beta_xs;
-	loglik += (y_r.array() * eta_r.array() - eta_r.array().exp()).sum();
+	ArrayXd ll_r = y_r.array() * eta_r.array() - eta_r.array().exp();
 	for (int i = 0; i < nR; ++i) {
-		loglik -= fast_lgamma(y_r[i] + 1.0);
+		ll_r[i] -= fast_lgamma(y_r[i] + 1.0);
 	}
+	if (res_w != nullptr) ll_r *= res_w->array();
+	loglik += ll_r.sum();
 	return -loglik;
 }
+
+namespace {
+
+// Weighted combined objective for the shared optimizer (optimize_fixed_likelihood):
+// value = weighted negative log-likelihood, gradient = -weighted score, hessian =
+// weighted Fisher information (equal to the observed information for both
+// canonical-link components).
+class CPoissonCombinedWeightedNegLogLik {
+public:
+	CPoissonCombinedWeightedNegLogLik(
+		const Eigen::Ref<const Eigen::VectorXd>& yT_v,
+		const Eigen::Ref<const Eigen::VectorXd>& n_k_v,
+		const Eigen::Ref<const Eigen::MatrixXd>& X_diff_v,
+		const Eigen::Ref<const Eigen::VectorXd>& y_r,
+		const Eigen::Ref<const Eigen::VectorXd>& w_r,
+		const Eigen::Ref<const Eigen::MatrixXd>& X_r,
+		const Eigen::VectorXd& pair_w,
+		const Eigen::VectorXd& res_w)
+		: m_yT_v(yT_v), m_n_k_v(n_k_v), m_X_diff_v(X_diff_v), m_y_r(y_r), m_w_r(w_r), m_X_r(X_r),
+		  m_pair_w(pair_w), m_res_w(res_w) {}
+
+	double operator()(const Eigen::VectorXd& params, Eigen::VectorXd& grad) {
+		ScoreInfoResult si = cpoisson_combined_score_info_cpp_impl(
+			m_yT_v, m_n_k_v, m_X_diff_v, m_y_r, m_w_r, m_X_r, params, false, &m_pair_w, &m_res_w);
+		grad = -si.score;
+		return cpoisson_combined_neg_loglik_cpp_impl(
+			m_yT_v, m_n_k_v, m_X_diff_v, m_y_r, m_w_r, m_X_r, params, &m_pair_w, &m_res_w);
+	}
+
+	Eigen::MatrixXd hessian(const Eigen::VectorXd& params) {
+		return cpoisson_combined_score_info_cpp_impl(
+			m_yT_v, m_n_k_v, m_X_diff_v, m_y_r, m_w_r, m_X_r, params, true, &m_pair_w, &m_res_w).info;
+	}
+
+private:
+	const Eigen::Ref<const Eigen::VectorXd> m_yT_v;
+	const Eigen::Ref<const Eigen::VectorXd> m_n_k_v;
+	const Eigen::Ref<const Eigen::MatrixXd> m_X_diff_v;
+	const Eigen::Ref<const Eigen::VectorXd> m_y_r;
+	const Eigen::Ref<const Eigen::VectorXd> m_w_r;
+	const Eigen::Ref<const Eigen::MatrixXd> m_X_r;
+	const Eigen::VectorXd& m_pair_w;
+	const Eigen::VectorXd& m_res_w;
+};
+
+}  // namespace
 
 #ifndef EDI_CORE_ONLY
 //' Combined Conditional-Poisson/Poisson Score, Standalone (C++)
@@ -412,6 +490,121 @@ edi::ResultMap fast_cpoisson_combined_internal(
 		.set("gradient_norm", last_grad_norm);
 }
 
+// Case-weighted combined fit (KK conditional-Poisson one-likelihood bootstrap
+// refits). `weights` has length nd + nR: the first nd entries weight the pair
+// records, the last nR the reservoir records; each record's log-likelihood
+// term is multiplied by its weight. Minimised with EDI's shared optimizer
+// (optimize_fixed_likelihood(): damped Newton on the analytic weighted
+// information, then L-BFGS when Newton does not converge; or L-BFGS alone).
+// The unweighted fast_cpoisson_combined_internal() above is left untouched so
+// unweighted results stay bit-identical. No fallback engine: a failed or
+// non-converged optimization is reported through `converged` and the caller
+// decides (the R class returns NA with a nonestimable reason).
+edi::ResultMap fast_cpoisson_combined_weighted_internal(
+	const Eigen::Ref<const Eigen::VectorXd>& yT_v,
+	const Eigen::Ref<const Eigen::VectorXd>& n_k_v,
+	const Eigen::Ref<const Eigen::MatrixXd>& X_diff_v,
+	const Eigen::Ref<const Eigen::VectorXd>& y_r,
+	const Eigen::Ref<const Eigen::VectorXd>& w_r,
+	const Eigen::Ref<const Eigen::MatrixXd>& X_r,
+	const Eigen::Ref<const Eigen::VectorXd>& weights,
+	int    maxit = 100,
+	double tol   = 1e-8,
+	std::optional<Eigen::VectorXi> fixed_idx = std::nullopt,
+	std::optional<Eigen::VectorXd> fixed_values = std::nullopt,
+	std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt,
+	std::optional<Eigen::VectorXd> warm_start_params = std::nullopt,
+	std::optional<Eigen::VectorXd> warm_start_beta = std::nullopt,
+	bool estimate_only = false,
+	const std::string& optimization_alg = "newton_raphson"
+) {
+	const int nd = (int)yT_v.size();
+	const int nR = (int)y_r.size();
+	const int p  = (int)X_diff_v.cols();
+	const int np = p + 2;
+	if ((int)weights.size() != nd + nR)
+		throw std::invalid_argument("weights must have length length(yT_v) + length(y_r) (pair weights, then reservoir weights)");
+	if (!weights.allFinite() || (weights.array() < 0.0).any())
+		throw std::invalid_argument("weights must be finite and non-negative");
+	if (warm_start_beta.has_value() && warm_start_beta->size() != np && warm_start_beta->size() != p + 1)
+		throw std::invalid_argument("warm_start_beta must have length p + 1 or p + 2");
+	const Eigen::VectorXd pair_w = weights.head(nd);
+	const Eigen::VectorXd res_w = weights.tail(nR);
+
+	VectorXd params = VectorXd::Zero(np);
+	if (warm_start_params.has_value()) {
+		params = *warm_start_params;
+		if (params.size() != np) throw std::invalid_argument("warm_start_params size mismatch");
+	} else if (warm_start_beta.has_value()) {
+		VectorXd sb = *warm_start_beta;
+		if (sb.size() == np) {
+			params = sb;
+		} else {
+			params.tail(p + 1) = sb;
+		}
+	} else if (nR > 0) {
+		const double sw = res_w.sum();
+		const double ybar = (sw > 0.0) ? res_w.dot(y_r) / sw : y_r.mean();
+		params[0] = std::log(std::max(1.0, ybar));
+	}
+
+	Eigen::MatrixXd H_start;
+	const Eigen::MatrixXd* h_ptr = nullptr;
+	if (warm_start_fisher_info.has_value()) {
+		H_start = *warm_start_fisher_info;
+		if (H_start.rows() != np || H_start.cols() != np) throw std::invalid_argument("warm_start_fisher_info must be a (p+2) x (p+2) matrix");
+		h_ptr = &H_start;
+	}
+
+	FixedParamSpec fixed_spec = make_fixed_param_spec(np, fixed_idx, fixed_values);
+	CPoissonCombinedWeightedNegLogLik fun(yT_v, n_k_v, X_diff_v, y_r, w_r, X_r, pair_w, res_w);
+	LikelihoodFitResult fit = optimize_fixed_likelihood(fun, params, fixed_spec, maxit, tol,
+		optimization_alg, "newton_raphson", 0, h_ptr);
+	params = fit.params;
+	const bool finite_params = params.allFinite();
+	const bool converged = fit.converged && finite_params;
+	const bool hit_iteration_cap = fit.hit_iteration_cap && !converged;
+
+	if (estimate_only || !finite_params) {
+		return edi::ResultMap()
+			.set("b", params)
+			.set("params", params)
+			.set("converged", converged)
+			.set("num_iter", fit.niter)
+			.set("hit_iteration_cap", hit_iteration_cap)
+			.set("gradient_norm", fit.gradient_norm)
+			.set("neg_loglik", fit.value)
+			.set("neg_ll", fit.value)
+			.set("loglik", std::isfinite(fit.value) ? -fit.value : std::numeric_limits<double>::quiet_NaN());
+	}
+
+	ScoreInfoResult final_si = cpoisson_combined_score_info_cpp_impl(yT_v, n_k_v, X_diff_v, y_r, w_r, X_r, params, true, &pair_w, &res_w);
+	MatrixXd info_free = subset_matrix(final_si.info, fixed_spec.free_idx, fixed_spec.free_idx);
+	int free_2 = -1;
+	for (int jj = 0; jj < (int)fixed_spec.free_idx.size(); ++jj)
+		if (fixed_spec.free_idx[jj] == 1) { free_2 = jj + 1; break; }
+	double ssq_b_j = (free_2 > 0) ? compute_diagonal_inverse_entry(info_free, free_2) : std::numeric_limits<double>::quiet_NaN();
+	double neg_loglik = cpoisson_combined_neg_loglik_cpp_impl(yT_v, n_k_v, X_diff_v, y_r, w_r, X_r, params, &pair_w, &res_w);
+	Eigen::MatrixXd neg_info = -final_si.info;
+	return edi::ResultMap()
+		.set("b", params)
+		.set("params", params)
+		.set("ssq_b_j", ssq_b_j)
+		.set("score", final_si.score)
+		.set("observed_information", final_si.info)
+		.set("fisher_information", final_si.info)
+		.set("information", final_si.info)
+		.set("information_type", std::string("fisher"))
+		.set("hessian", neg_info)
+		.set("neg_loglik", neg_loglik)
+		.set("neg_ll", neg_loglik)
+		.set("loglik", std::isfinite(neg_loglik) ? -neg_loglik : std::numeric_limits<double>::quiet_NaN())
+		.set("converged", converged)
+		.set("num_iter", fit.niter)
+		.set("hit_iteration_cap", hit_iteration_cap)
+		.set("gradient_norm", fit.gradient_norm);
+}
+
 #ifndef EDI_CORE_ONLY
 //' Fast Combined Conditional-Poisson + Poisson Regression for KK Matched-Pair/
 //' Reservoir Designs, with Variance (C++ Backend)
@@ -500,6 +693,17 @@ edi::ResultMap fast_cpoisson_combined_internal(
 //'   initialized separately. Ignored if \code{warm_start_params} is supplied.
 //' @param estimate_only Logical; if \code{TRUE}, skip score/information/variance
 //'   computation after optimization (see Details).
+//' @param weights Optional non-negative case weights, \code{NULL} (the default)
+//'   for the unweighted fit. A numeric vector of length
+//'   \code{length(yT_v_r) + length(y_r_r)}: the pair weights first, then the
+//'   reservoir weights; each record's log-likelihood term is multiplied by its
+//'   weight (as in a Bayesian-bootstrap refit). A weighted fit is minimised by
+//'   EDI's shared likelihood optimizer (damped Newton on the weighted Fisher
+//'   information, then L-BFGS if Newton does not converge) instead of the
+//'   unweighted Newton loop; \code{maxit}, \code{tol}, the fixed parameters and
+//'   the warm starts apply in the same way, and the returned score,
+//'   information, variance and log-likelihood are the weighted ones. With
+//'   \code{weights = NULL} the result is exactly the unweighted fit.
 //' @return A list with components \code{b}/\code{params} (the fitted
 //'   \code{c(beta_0, beta_T, beta_xs)} vector), \code{converged} (logical),
 //'   \code{num_iter} (Newton iterations run), \code{hit_iteration_cap} (logical;
@@ -538,7 +742,8 @@ List fast_cpoisson_combined_with_var_cpp(
 	Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
 	Rcpp::Nullable<Rcpp::NumericVector> warm_start_params = R_NilValue,
 	Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,
-	bool estimate_only = false
+	bool estimate_only = false,
+	Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue
 ) {
 	Eigen::Map<const Eigen::VectorXd> yT_v(yT_v_r.begin(), yT_v_r.size());
 	Eigen::Map<const Eigen::VectorXd> n_k_v(n_k_v_r.begin(), n_k_v_r.size());
@@ -547,6 +752,18 @@ List fast_cpoisson_combined_with_var_cpp(
 	Eigen::Map<const Eigen::VectorXd> w_r(w_r_r.begin(), w_r_r.size());
 	Eigen::Map<const Eigen::MatrixXd> X_r(X_r_r.begin(), X_r_r.rows(), X_r_r.cols());
 
+	if (weights.isNotNull()) {
+		const Eigen::VectorXd weights_v = Rcpp::as<Eigen::VectorXd>(Rcpp::NumericVector(weights));
+		edi::ResultMap res_w = fast_cpoisson_combined_weighted_internal(
+			yT_v, n_k_v, X_diff_v, y_r, w_r, X_r, weights_v, maxit, tol,
+			nullable_to_optional<Eigen::VectorXi>(fixed_idx),
+			nullable_to_optional<Eigen::VectorXd>(fixed_values),
+			nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
+			nullable_to_optional<Eigen::VectorXd>(warm_start_params),
+			nullable_to_optional<Eigen::VectorXd>(warm_start_beta),
+			estimate_only);
+		return edi::to_rcpp_list(res_w);
+	}
 	edi::ResultMap res = fast_cpoisson_combined_internal(
 		yT_v, n_k_v, X_diff_v, y_r, w_r, X_r, maxit, tol,
 		nullable_to_optional<Eigen::VectorXi>(fixed_idx),
@@ -556,5 +773,22 @@ List fast_cpoisson_combined_with_var_cpp(
 		nullable_to_optional<Eigen::VectorXd>(warm_start_beta),
 		estimate_only);
 	return edi::to_rcpp_list(res);
+}
+
+// Link bridge: the previous 14-argument signature (no `weights`), so an
+// RcppExports.cpp generated before `weights` was added still links. Not an
+// Rcpp export; forwards to the unweighted path. Safe to delete once
+// Rcpp::compileAttributes() has regenerated RcppExports.cpp.
+List fast_cpoisson_combined_with_var_cpp(
+	const NumericVector& yT_v_r, const NumericVector& n_k_v_r, const NumericMatrix& X_diff_v_r,
+	const NumericVector& y_r_r, const NumericVector& w_r_r, const NumericMatrix& X_r_r,
+	int maxit, double tol,
+	Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values,
+	Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, Rcpp::Nullable<Rcpp::NumericVector> warm_start_params,
+	Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta, bool estimate_only
+) {
+	return fast_cpoisson_combined_with_var_cpp(yT_v_r, n_k_v_r, X_diff_v_r, y_r_r, w_r_r, X_r_r, maxit, tol,
+		fixed_idx, fixed_values, warm_start_fisher_info, warm_start_params, warm_start_beta, estimate_only,
+		Rcpp::Nullable<Rcpp::NumericVector>(R_NilValue));
 }
 #endif // EDI_CORE_ONLY

@@ -62,17 +62,13 @@ KK_CLMM_N_GH = 60L
 #' depend on the assignment).
 #'
 #' In Bayesian-bootstrap CLMM refits, the two observations in a matched pair
-#' share a draw weight. The current weighted backend applies that weight to
-#' each observation likelihood inside the random-effect integral. The
-#' resulting objective can give different estimates from weighting the
-#' pair's integrated log-likelihood.
-#'
-#' The \pkg{ordinal} package's \code{clmm()} (used by the weighted
-#' Bayesian-bootstrap refits) fits the log-log
-#' model when asked for \code{link = "cloglog"} and vice versa (observed in
-#' \pkg{ordinal} 2026.7.26; \code{clm()} is correct). EDI detects this once per
-#' session with a small probe and passes \code{clmm()} the link name that fits
-#' the complementary log-log model.
+#' share a draw weight. The weighted refit is EDI's native CLMM kernel with case
+#' weights, which applies that weight to each observation's log-likelihood term
+#' inside the random-effect integral (the weighting of
+#' \code{ordinal::clmm(weights = )}; an integer weight equals replicating the row
+#' within its pair). The resulting objective can give different estimates from
+#' weighting the pair's integrated log-likelihood. A weighted refit that fails is
+#' nonestimable (\code{NA}); no other fitter is substituted.
 #'
 #' @keywords internal
 InferenceAbstractKKOrdinalCLMM = define_inference_class(
@@ -302,17 +298,41 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 			list(fit = retry, reason = NULL)
 		},
 		clmm_link = function() stop(class(self)[1], " must implement clmm_link()"),
+		# v1.1.0-TODO-321: the weighted refit is the native CLMM kernel with case weights (each row's
+		# conditional log-likelihood term inside its pair's integral times its weight, the weighting of
+		# ordinal::clmm(weights = )), fit exactly as the unweighted fit (same link, KK_CLMM_N_GH-node rule,
+		# fixed-effects warm start, eps_g and stationarity acceptance with its Newton retry). A failed fit
+		# is nonestimable (silent inside resampling); ordinal::clmm is never run in its place.
 		compute_weighted_clmm_estimate = function(row_weights, estimate_only = FALSE){
-			fit = weighted_ordinal_random_intercept_fit(
-				y = private$y,
-				predictors_df = private$clmm_predictors_df(),
-				group_id = private$clmm_group_id(),
-				row_weights = row_weights,
-				link = private$clmm_link(),
-				nAGQ = 20L,
-				estimate_only = estimate_only
+			nonestimable = function(reason){
+				private$cache_nonestimable_estimate(reason)
+				list(beta_hat_T = NA_real_, ssq_b_j = NA_real_)
+			}
+			rows = kk_ordinal_weighted_refit_rows(private$y, private$clmm_X_for_rcpp(), private$clmm_group_id(), row_weights)
+			if (is.null(rows)) return(nonestimable("kk_clmm_weighted_too_few_levels"))
+			if (rows$K > 20L) return(nonestimable("kk_clmm_too_many_levels"))
+			n_alpha = rows$K - 1L
+			call_args = list(
+				X             = rows$X,
+				y             = rows$y,
+				group_id      = rows$group_id,
+				K             = rows$K,
+				j_T           = 0L,
+				link          = private$clmm_link(),
+				estimate_only = estimate_only,
+				warm_start_params = private$clmm_warm_start(rows$X, rows$y, n_alpha),
+				eps_g         = private$clmm_eps_g,
+				n_gh          = KK_CLMM_N_GH,
+				weights       = rows$weights
 			)
-			list(beta_hat_T = fit$beta, ssq_b_j = fit$variance)
+			fit = tryCatch(do.call(fast_ordinal_clmm_cpp, call_args), error = function(e) NULL)
+			fit = private$clmm_accept_fit(fit, call_args)$fit
+			beta_hat_T = if (is.null(fit)) NA_real_ else as.numeric(fit$b[1L])
+			if (!is.finite(beta_hat_T) || abs(beta_hat_T) > private$max_abs_reasonable_coef) {
+				return(nonestimable("kk_clmm_weighted_fit_failed"))
+			}
+			private$clear_nonestimable_state()
+			list(beta_hat_T = beta_hat_T, ssq_b_j = if (estimate_only) NA_real_ else as.numeric(fit$ssq_b_T))
 		},
 		clmm_predictors_df = function(){
 			full_X = private$create_design_matrix()

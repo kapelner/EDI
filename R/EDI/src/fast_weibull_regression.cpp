@@ -8,6 +8,7 @@
 #include <RcppEigen.h>
 #include <Rmath.h>
 #endif
+#include "edi_distributions.h"
 #include <map>
 #ifdef _OPENMP
 #include <omp.h>
@@ -555,6 +556,138 @@ void edi_weibull_newton_polish(Fun& fun, LikelihoodFitResult& fit, const FixedPa
     }
 }
 
+// Error distribution of a location-scale AFT model log(T) = X beta + sigma W.
+enum class EdiAFTErrorDist { extreme_value, gaussian, logistic };
+
+// Exact/right-censored location-scale AFT negative log-likelihood in
+// survival::survreg's parameterization: parameters [beta, log(sigma)], W
+// standard minimum extreme value (dist = "weibull"), standard normal
+// ("lognormal") or standard logistic ("loglogistic"). Each event contributes
+// log f0(z) - log(sigma) - log(t) (the -log(t) Jacobian of the log
+// transform, which survreg's reported loglik includes), each censored row
+// log S0(z), z = (log(t) - x'beta) / sigma. Writing l(z) for a row's log f0 or
+// log S0 and l', l'' for its z-derivatives, dz/dbeta = -x / sigma and
+// dz/dlog(sigma) = -z give the analytic score and observed information below:
+//   d(-ll)/dbeta          = sum (l' / sigma) x
+//   d(-ll)/dlog(sigma)    = sum (l' z + delta)
+//   d2(-ll)/dbeta dbeta'  = sum (-l'' / sigma^2) x x'
+//   d2(-ll)/dbeta dlog(s) = sum (-(l'' z + l') / sigma) x
+//   d2(-ll)/dlog(s)^2     = sum (-(l'' z^2 + l' z)).
+// The extreme-value case is the same likelihood as WeibullAFTLikelihood.
+class EdiLocationScaleAFTLikelihood {
+private:
+    const Eigen::Ref<const Eigen::VectorXd> m_y;
+    const Eigen::Ref<const Eigen::VectorXd> m_dead;
+    const Eigen::Ref<const Eigen::MatrixXd> m_X;
+    const EdiAFTErrorDist m_dist;
+    const int m_n;
+    const int m_p;
+    const Eigen::VectorXd m_log_y;
+    Eigen::VectorXd m_eta;
+    Eigen::VectorXd m_z;
+    Eigen::VectorXd m_d1;
+    Eigen::VectorXd m_d2;
+
+    static double softplus(double z) {  // log(1 + exp(z)) without overflow
+        return z > 0.0 ? z + std::log1p(std::exp(-z)) : std::log1p(std::exp(z));
+    }
+
+    // Row log-likelihood term l(z) and its first two z-derivatives.
+    double row_terms(double z, bool event, double& d1, double& d2) const {
+        switch (m_dist) {
+        case EdiAFTErrorDist::extreme_value: {
+            const double ez = std::exp(std::min(z, 700.0));
+            d2 = -ez;
+            if (event) { d1 = 1.0 - ez; return z - ez; }
+            d1 = -ez;
+            return -ez;
+        }
+        case EdiAFTErrorDist::gaussian: {
+            if (event) {
+                d1 = -z;
+                d2 = -1.0;
+                return -0.5 * z * z - 0.918938533204672741780329736406;  // log(sqrt(2 pi))
+            }
+            const double log_s = edi_pnorm(z, false, true);
+            const double lambda = std::exp(edi_dnorm(z, true) - log_s);  // inverse Mills ratio
+            d1 = -lambda;
+            d2 = -lambda * (lambda - z);
+            return log_s;
+        }
+        case EdiAFTErrorDist::logistic:
+        default: {
+            const double F = z >= 0.0 ? 1.0 / (1.0 + std::exp(-z)) : std::exp(z) / (1.0 + std::exp(z));
+            const double Fbar = z >= 0.0 ? std::exp(-z) / (1.0 + std::exp(-z)) : 1.0 / (1.0 + std::exp(z));
+            const double sp = softplus(z);
+            if (event) {
+                d1 = Fbar - F;
+                d2 = -2.0 * F * Fbar;
+                return z - 2.0 * sp;
+            }
+            d1 = -F;
+            d2 = -F * Fbar;
+            return -sp;
+        }
+        }
+    }
+
+    // Fills m_z, m_d1, m_d2 at params; returns the log-likelihood.
+    double evaluate(const Eigen::VectorXd& params) {
+        const double log_sigma = params[m_p];
+        const double sigma = std::exp(log_sigma);
+        m_eta.noalias() = m_X * params.head(m_p);
+        double ll = 0.0;
+        for (int i = 0; i < m_n; ++i) {
+            const bool event = m_dead[i] > 0.5;
+            m_z[i] = (m_log_y[i] - m_eta[i]) / sigma;
+            double d1 = 0.0, d2 = 0.0;
+            ll += row_terms(m_z[i], event, d1, d2);
+            if (event) ll -= log_sigma + m_log_y[i];
+            m_d1[i] = d1;
+            m_d2[i] = d2;
+        }
+        return ll;
+    }
+
+public:
+    EdiLocationScaleAFTLikelihood(const Eigen::Ref<const Eigen::VectorXd>& y,
+                                  const Eigen::Ref<const Eigen::VectorXd>& dead,
+                                  const Eigen::Ref<const Eigen::MatrixXd>& X,
+                                  EdiAFTErrorDist dist) :
+        m_y(y), m_dead(dead), m_X(X), m_dist(dist), m_n(y.size()), m_p(X.cols()),
+        m_log_y(y.array().log().matrix()), m_eta(m_n), m_z(m_n), m_d1(m_n), m_d2(m_n) {}
+
+    double operator()(const Eigen::VectorXd& params, Eigen::VectorXd& grad) {
+        const double ll = evaluate(params);
+        const double sigma = std::exp(params[m_p]);
+        grad.setZero();
+        grad.head(m_p).noalias() = m_X.transpose() * (m_d1 / sigma);
+        grad[m_p] = (m_d1.array() * m_z.array() + m_dead.array()).sum();
+        return -ll;
+    }
+
+    Eigen::MatrixXd hessian(const Eigen::VectorXd& params) {
+        evaluate(params);
+        const double sigma = std::exp(params[m_p]);
+        const int total_p = params.size();
+        Eigen::MatrixXd H = Eigen::MatrixXd::Zero(total_p, total_p);
+        const Eigen::VectorXd beta_weights = (-m_d2.array() / (sigma * sigma)).matrix();
+        const Eigen::VectorXd cross_weights = (-(m_d2.array() * m_z.array() + m_d1.array()) / sigma).matrix();
+        H.topLeftCorner(m_p, m_p).noalias() = m_X.transpose() * beta_weights.asDiagonal() * m_X;
+        H.topRightCorner(m_p, 1).noalias() = m_X.transpose() * cross_weights;
+        H(m_p, m_p) = -(m_d2.array() * m_z.array().square() + m_d1.array() * m_z.array()).sum();
+        H.bottomLeftCorner(1, m_p) = H.topRightCorner(m_p, 1).transpose();
+        return H;
+    }
+};
+
+inline EdiAFTErrorDist edi_aft_error_dist_from_name(const std::string& dist) {
+    if (dist == "weibull") return EdiAFTErrorDist::extreme_value;
+    if (dist == "lognormal") return EdiAFTErrorDist::gaussian;
+    if (dist == "loglogistic") return EdiAFTErrorDist::logistic;
+    throw std::invalid_argument("dist must be one of \"weibull\", \"lognormal\" or \"loglogistic\".");
+}
+
 } // namespace
 
 template <typename WeibullLikelihood>
@@ -641,6 +774,55 @@ edi::ResultMap fast_weibull_regression_internal(
         X, fixed_spec, warm_start_params, maxit, tol, optimization_alg, warm_start_fisher_info);
 
     return weibull_aft_fit_result(fun, fit, fixed_spec, p, estimate_only);
+}
+
+// Portable core: exact/right-censored location-scale AFT fit (Weibull,
+// lognormal or log-logistic errors) in survival::survreg's parameterization,
+// [beta on the columns of X, log(sigma)]. X carries its own intercept column.
+// Cold start: OLS of log(y) on X, sigma from the event rows' residual SD
+// (clamped to [0.01, 10]); damped Newton then L-BFGS on the shared optimizer
+// (on standardized columns when X is badly scaled, see
+// make_weibull_column_scaling), then full Newton steps to a score norm below
+// `tol`. vcov is the inverse observed information, survreg's default
+// (non-robust) variance. Same result fields as fast_weibull_regression_internal.
+edi::ResultMap fast_location_scale_aft_regression_internal(
+    const Eigen::Ref<const Eigen::MatrixXd>& X,
+    const Eigen::Ref<const Eigen::VectorXd>& y,
+    const Eigen::Ref<const Eigen::VectorXd>& dead,
+    const std::string& dist,
+    int maxit = 100,
+    double tol = 1e-8
+) {
+    const int n = (int)X.rows();
+    const int p = (int)X.cols();
+    if (y.size() != n || dead.size() != n) throw std::invalid_argument("y and dead must have one entry per row of X.");
+    if (!y.allFinite() || !(y.array() > 0.0).all()) throw std::invalid_argument("y must be finite and positive.");
+    const EdiAFTErrorDist err = edi_aft_error_dist_from_name(dist);
+    FixedParamSpec fixed_spec = make_fixed_param_spec(p + 1);
+    EdiLocationScaleAFTLikelihood fun(y, dead, X, err);
+    const Eigen::VectorXd log_y = y.array().log().matrix();
+
+    LikelihoodFitResult fit = fit_weibull_aft_with_column_scaling(
+        fun,
+        [&](const Eigen::MatrixXd& Xs) { return EdiLocationScaleAFTLikelihood(y, dead, Xs, err); },
+        [&](const Eigen::MatrixXd& Xfit) {
+            Eigen::VectorXd params = Eigen::VectorXd::Zero(p + 1);
+            double sse = 0.0, n_events = 0.0;
+            if (p > 0) {
+                Eigen::ColPivHouseholderQR<Eigen::MatrixXd> qr(Xfit);
+                if (qr.rank() == p) {
+                    params.head(p) = qr.solve(log_y);
+                    const Eigen::VectorXd r = log_y - Xfit * params.head(p);
+                    for (int i = 0; i < n; ++i) if (dead[i] > 0.5) { sse += r[i] * r[i]; n_events += 1.0; }
+                }
+            }
+            const double s = n_events > p ? std::sqrt(sse / (n_events - p)) : 1.0;
+            params[p] = std::log(std::max(0.01, std::min(10.0, (std::isfinite(s) && s > 0.0) ? s : 1.0)));
+            return params;
+        },
+        X, fixed_spec, std::nullopt, maxit, tol, "newton_raphson", std::nullopt);
+    edi_weibull_newton_polish(fun, fit, fixed_spec, tol);
+    return weibull_aft_fit_result(fun, fit, fixed_spec, p, false);
 }
 
 #ifndef EDI_CORE_ONLY
@@ -817,6 +999,29 @@ List fast_weibull_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X,
         nullable_to_optional<Eigen::VectorXd>(fixed_values),
         optimization_alg,
         nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info)));
+}
+
+// Fast location-scale AFT regression, R entry point of
+// fast_location_scale_aft_regression_internal() above (internal, not exported):
+// exact/right-censored fit with Weibull, lognormal or log-logistic errors in
+// survival::survreg's parameterization, log(T) = X beta + sigma W. X includes
+// the intercept column; dead is 1 = event, 0 = right-censored; dist is
+// "weibull", "lognormal" or "loglogistic". Returns params ([beta, log(sigma)]),
+// loglik (with the -log(t) term of each event, as survreg reports it),
+// neg_loglik, converged, vcov (inverse observed information),
+// observed_information, score and the optimizer diagnostics.
+// [[Rcpp::export]]
+List fast_location_scale_aft_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X,
+                                            SEXP y,
+                                            SEXP dead,
+                                            std::string dist = "lognormal",
+                                            int maxit = 100,
+                                            double tol = 1e-8) {
+    NumericVector y_r(y);
+    NumericVector dead_r(dead);
+    Eigen::Map<const Eigen::VectorXd> y_vec(y_r.begin(), y_r.size());
+    Eigen::Map<const Eigen::VectorXd> dead_vec(dead_r.begin(), dead_r.size());
+    return edi::to_rcpp_list(fast_location_scale_aft_regression_internal(X, y_vec, dead_vec, dist, maxit, tol));
 }
 #endif // EDI_CORE_ONLY
 

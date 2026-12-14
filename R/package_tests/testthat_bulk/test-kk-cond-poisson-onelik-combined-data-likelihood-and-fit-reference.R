@@ -2,8 +2,7 @@ library(testthat)
 library(EDI)
 
 # InferenceCountKKCondPoissonOneLik: the combined data builder (treated / control pairs become
-# binomial-conditional records, reservoir subjects stay Poisson), the weighted combined
-# negative log-likelihood and score against numerical derivatives and closed forms, the compiled
+# binomial-conditional records, reservoir subjects stay Poisson), the compiled
 # combined fit against an independent optim() of the same likelihood, and unit-weight consistency
 # of the weighted estimator.
 
@@ -53,40 +52,21 @@ test_that("with no covariates the difference matrix has no columns; with no pair
 	expect_equal(none$reservoir_idx, seq_len(f$n))
 })
 
-test_that("weighted negative log-likelihood: conditional binomial pairs + Poisson reservoir, closed form", {
-	f <- cp_fx(); d <- with_unit_weights(f$dat)
-	par <- c(0.3, 0.25, 0.15)
-	eta_p <- par[2] + drop(d$X_diff_v %*% par[3])
-	ref_pairs <- sum(dbinom(d$yT_v, d$n_k_v, plogis(eta_p), log = TRUE))
-	eta_r <- par[1] + par[2] * d$w_r + drop(d$X_r %*% par[3])
-	ref_res <- sum(dpois(d$y_r, exp(eta_r), log = TRUE))
-	# The pairs term drops the constant log-choose(n_k, y_T).
-	const <- sum(lchoose(d$n_k_v, d$yT_v))
-	expect_equal(-f$p$weighted_cpoisson_neg_loglik(par, d), ref_pairs - const + ref_res, tolerance = 1e-10)
-	# Weights multiply each record's contribution.
-	d2 <- d; d2$pair_weights <- rep(2, length(d$yT_v)); d2$reservoir_weights <- rep(0.5, length(d$y_r))
-	expect_equal(-f$p$weighted_cpoisson_neg_loglik(par, d2), 2 * (ref_pairs - const) + 0.5 * ref_res, tolerance = 1e-10)
-})
-
-test_that("score equals the numerical gradient of the log-likelihood, with and without weights", {
-	skip_if_not_installed("numDeriv")
-	f <- cp_fx(); d <- with_unit_weights(f$dat)
-	nl <- function(b, dat) f$p$weighted_cpoisson_neg_loglik(b, dat)
-	par <- c(0.3, 0.25, 0.15)
-	expect_equal(f$p$weighted_cpoisson_score(par, d), -numDeriv::grad(nl, par, dat = d), tolerance = 1e-5)
-	set.seed(1); d$pair_weights <- runif(length(d$yT_v), 0.2, 2); d$reservoir_weights <- runif(length(d$y_r), 0.2, 2)
-	expect_equal(f$p$weighted_cpoisson_score(par, d), -numDeriv::grad(nl, par, dat = d), tolerance = 1e-5)
-	# Pairs carry no information about the intercept.
-	pairs_only <- d; pairs_only$reservoir_weights <- numeric(0)
-	expect_equal(f$p$weighted_cpoisson_score(par, pairs_only)[1], 0)
-})
+# The weighted R likelihood / score closures were removed when the bootstrap refit moved to the native
+# kernel; their closed-form and numerical-gradient checks now live, on a verbatim copy, in
+# test-kk-cond-poisson-onelik-weighted-bootstrap-refit-native.R. The independent reference below is a
+# plain R combined log-likelihood.
+cp_ref_neg_loglik <- function(b, d) {
+	eta_p <- b[2] + drop(d$X_diff_v %*% b[-(1:2)])
+	eta_r <- b[1] + b[2] * d$w_r + drop(d$X_r %*% b[-(1:2)])
+	-(sum(d$yT_v * eta_p - d$n_k_v * log1p(exp(eta_p))) + sum(dpois(d$y_r, exp(eta_r), log = TRUE)))
+}
 
 test_that("the compiled combined fit maximises the same likelihood (independent optim)", {
 	f <- cp_fx(); d <- with_unit_weights(f$dat)
 	fit <- f$p$fit_combined_cpoisson(f$dat)
 	skip_if(is.null(fit), "combined fit returned NULL")
-	opt <- optim(c(0, 0, 0), function(b) f$p$weighted_cpoisson_neg_loglik(b, d), gr = function(b) -f$p$weighted_cpoisson_score(b, d),
-		method = "BFGS", control = list(reltol = 1e-14, maxit = 1000))
+	opt <- optim(c(0, 0, 0), function(b) cp_ref_neg_loglik(b, d), method = "BFGS", control = list(reltol = 1e-14, maxit = 1000))
 	expect_equal(as.numeric(fit$b[1:3]), opt$par, tolerance = 5e-3)
 	expect_equal(f$inf$compute_estimate(), opt$par[2], tolerance = 5e-3)
 	expect_gt(fit$ssq_b_j, 0)

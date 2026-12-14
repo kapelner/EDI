@@ -430,7 +430,7 @@ DesignSeqOneByOneKK21 = R6::R6Class("DesignSeqOneByOneKK21",
 																    private$t,
 																    private$num_boot
 																  )
-								min_weighted_dsqd_cutoff_sq = stats::quantile(bootstrapped_weighted_sqd_distances, private$compute_lambda())
+								min_weighted_dsqd_cutoff_sq = edi_quantile(bootstrapped_weighted_sqd_distances, private$compute_lambda(), names = TRUE)
 								#5) Now, does the minimum make the cut?
 								if (length(weighted_sqd_distances[min_weighted_sqd_dist_index]) > 1 || length(min_weighted_dsqd_cutoff_sq) > 1){
 									min_weighted_sqd_dist_index = min_weighted_sqd_dist_index[1] #if there's a tie, just take the first one
@@ -600,7 +600,7 @@ DesignSeqOneByOneKK21 = R6::R6Class("DesignSeqOneByOneKK21",
 						plan[[t]] = list(branch = 0L)
 						next
 					}
-					S_xs = var(asd$X_prev)
+					S_xs = edi_var(asd$X_prev)
 					reg_eps = sqrt(.Machine$double.eps) * max(mean(diag(S_xs)), .Machine$double.eps)
 					S_xs_inv = solve(S_xs + diag(reg_eps, asd$rank_prev), tol = .Machine$double.xmin)
 					F_crit = qf(private$compute_lambda(), asd$rank_prev, t - asd$rank_prev)
@@ -780,38 +780,20 @@ DesignSeqOneByOneKK21 = R6::R6Class("DesignSeqOneByOneKK21",
 			private$compute_weight_KK21_continuous(xs_to_date, kk21_speedup_proportion_logit(ys_to_date), deaths_to_date, j)
 		},
 		compute_weight_KK21_survival = function(xs_to_date, ys_to_date, deaths_to_date, j){
-			surv_obj = survival::Surv(ys_to_date, deaths_to_date)
 			#sometimes the weibull is unstable... so try other distributions... this doesn't matter since we are just trying to get weights
-			#and we are not relying on the model assumptions
+			#and we are not relying on the model assumptions. Each fit is EDI's native AFT kernel (NULL = failed fit).
 			for (dist in c("weibull", "lognormal", "loglogistic")){
-				surv_regr_mod = robust_survreg_with_surv_object(surv_obj, xs_to_date[, j], dist = dist, jitter_seed = private$seed)
-				if (is.null(surv_regr_mod)){
+				weight = kk21_aft_first_covariate_abs_z(ys_to_date, deaths_to_date, xs_to_date[, j], dist = dist)
+				if (is.null(weight)){
 					next
 				}
-				summary_surv_regr_mod = suppressWarnings(summary(surv_regr_mod)$table)
-				if (any(is.nan(summary_surv_regr_mod))){
-					next
-				}
-				weight = ifelse(nrow(summary_surv_regr_mod) >= 2, abs(summary_surv_regr_mod[2, 3]), NA)
-				#1 - summary(weibull_regr_mod)$table[2, 4]
-				if (!is.na(weight)){ #sometimes these glm's blow up and we don't really care that much
+				if (!is.na(weight)){ #sometimes these fits blow up and we don't really care that much
 					return(weight)
 				}
 			}
 			#if that didn't work, default to OLS and log the survival times... again... this doesn't matter since we are just trying to get weights
 			#and we are not relying on the model assumptions being true, this ignores censoring
 			private$compute_weight_KK21_continuous(xs_to_date, log(ys_to_date), deaths_to_date, j)
-		},
-		compute_weight_KK21_ordinal = function(xs_to_date, ys_to_date, deaths_to_date, j){
-			#sometimes the ordinal regression is unstable...
-			tryCatch({
-				ordinal_mod = suppressWarnings(MASS::polr(factor(y) ~ x, data = data.frame(x = xs_to_date[, j], y = ys_to_date), Hess = TRUE))
-				summary_ordinal_mod = stats::coef(summary(ordinal_mod))
-				return(ifelse(nrow(summary_ordinal_mod) >= 1, abs(summary_ordinal_mod[1, 3]), .Machine$double.eps))
-			}, error = function(e){})
-			#if that didn't work, default to OLS; a covariate with no usable signal (e.g. constant response) gets the minimal weight
-			weight = private$compute_weight_KK21_continuous(xs_to_date, ys_to_date, deaths_to_date, j)
-			if (!is.finite(weight)) .Machine$double.eps else weight
 		}
 	)
 )

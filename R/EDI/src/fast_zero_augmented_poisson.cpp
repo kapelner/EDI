@@ -30,6 +30,10 @@ private:
     const int m_p_cond;
     const int m_p_zi;
     const bool m_is_hurdle;
+    // v1.1.0-TODO-321: optional case weights (nullptr = unit weights). Each row's
+    // log-likelihood, score and Hessian contribution is multiplied by its weight
+    // (glmmTMB's `weights =` convention); zero-weight rows are skipped.
+    const Eigen::VectorXd* m_wt;
     // Preallocated scratch vectors — avoid heap allocation on every operator() call.
     // operator() is non-const so no mutable needed; optimizer holds functor by non-const ref.
     Eigen::VectorXd m_eta_cond, m_eta_zi, m_w_cond, m_w_zi;
@@ -38,9 +42,11 @@ public:
     ZeroAugmentedPoisson(const Eigen::Ref<const Eigen::VectorXd>& y,
                          const Eigen::Ref<const Eigen::MatrixXd>& X,
                          const Eigen::Ref<const Eigen::MatrixXd>& Xzi,
-                         bool is_hurdle) :
+                         bool is_hurdle,
+                         const Eigen::VectorXd* weights = nullptr) :
         m_y(y), m_X(X), m_Xzi(Xzi), m_n(X.rows()),
         m_p_cond(X.cols()), m_p_zi(Xzi.cols()), m_is_hurdle(is_hurdle),
+        m_wt((weights != nullptr && weights->size() == X.rows()) ? weights : nullptr),
         m_eta_cond(m_n), m_eta_zi(m_n), m_w_cond(m_n), m_w_zi(m_n) {}
 
     double operator()(const Eigen::VectorXd& params, Eigen::VectorXd& grad) {
@@ -52,6 +58,9 @@ public:
         m_w_zi.setZero();
 
         for (int i = 0; i < m_n; ++i) {
+            const double wi = (m_wt != nullptr) ? (*m_wt)[i] : 1.0;
+            if (wi == 0.0) continue;
+            const double neg_ll_before = neg_ll;
             const double eta_c = std::min(m_eta_cond[i], 700.0);
             const double eta_z = std::max(std::min(m_eta_zi[i], 700.0), -700.0);
             const double lam   = std::exp(eta_c);
@@ -92,6 +101,11 @@ public:
                     m_w_cond[i] = -(m_y[i] - lam);
                 }
             }
+            if (wi != 1.0) {
+                neg_ll = neg_ll_before + wi * (neg_ll - neg_ll_before);
+                m_w_zi[i]   *= wi;
+                m_w_cond[i] *= wi;
+            }
         }
 
         grad.resize(m_p_cond + m_p_zi);
@@ -111,6 +125,8 @@ public:
 
         double* H_data = H.data();
         for (int i = 0; i < m_n; ++i) {
+            const double wi = (m_wt != nullptr) ? (*m_wt)[i] : 1.0;
+            if (wi == 0.0) continue;
             double eta_c = std::min(eta_cond[i], 700.0);
             double lambda = std::exp(eta_c);
             double eta_z = std::max(std::min(eta_zi[i], 700.0), -700.0);
@@ -120,6 +136,8 @@ public:
             const double* xzi = m_Xzi.data() + i;  // xzi[j * m_n] == Xzi(i,j)
 
             const auto add_diagonal_blocks = [&](double h_cc, double h_zz) {
+                h_cc *= wi;
+                h_zz *= wi;
                 // cond-cond block (upper triangle)
                 for (int c = 0; c < m_p_cond; ++c) {
                     const double s = h_cc * xci[c * m_n];
@@ -137,14 +155,14 @@ public:
             if (m_is_hurdle) {
                 // zi-zi block (upper triangle): rows/cols m_p_cond..total_p-1
                 for (int c = 0; c < m_p_zi; ++c) {
-                    const double s = pi_prime * xzi[c * m_n];
+                    const double s = wi * pi_prime * xzi[c * m_n];
                     for (int r = 0; r <= c; ++r)
                         H_data[(m_p_cond + r) + (m_p_cond + c) * total_p] += s * xzi[r * m_n];
                 }
                 if (m_y[i] > 0) {
                     double exp_ml = std::exp(-lambda);
                     double denom = std::max(1.0 - exp_ml, 1e-15);
-                    double h_cond = lambda * (denom - lambda * exp_ml) / (denom * denom);
+                    double h_cond = wi * lambda * (denom - lambda * exp_ml) / (denom * denom);
                     // cond-cond block (upper triangle): rows/cols 0..m_p_cond-1
                     for (int c = 0; c < m_p_cond; ++c) {
                         const double s = h_cond * xci[c * m_n];
@@ -171,7 +189,7 @@ public:
                     // cond-zi cross block (full, not symmetric)
                     for (int c = 0; c < m_p_zi; ++c)
                         for (int r = 0; r < m_p_cond; ++r)
-                            H_data[r + (m_p_cond + c) * total_p] += h_cz * xci[r * m_n] * xzi[c * m_n];
+                            H_data[r + (m_p_cond + c) * total_p] += wi * h_cz * xci[r * m_n] * xzi[c * m_n];
                 } else {
                     add_diagonal_blocks(lambda, pi_prime);
                 }
@@ -194,6 +212,8 @@ public:
 
         double* H_data = H.data();
         for (int i = 0; i < m_n; ++i) {
+            const double wi = (m_wt != nullptr) ? (*m_wt)[i] : 1.0;
+            if (wi == 0.0) continue;
             double eta_c = std::min(eta_cond[i], 700.0);
             double lambda = std::exp(eta_c);
             double eta_z = std::max(std::min(eta_zi[i], 700.0), -700.0);
@@ -204,7 +224,7 @@ public:
 
             if (m_is_hurdle) {
                 for (int c = 0; c < m_p_zi; ++c) {
-                    const double s = pi_prime * xzi[c * m_n];
+                    const double s = wi * pi_prime * xzi[c * m_n];
                     for (int r = 0; r <= c; ++r)
                         H_data[(m_p_cond + r) + (m_p_cond + c) * total_p] += s * xzi[r * m_n];
                 }
@@ -214,7 +234,7 @@ public:
                 double h_cond = lambda * (denom - lambda * exp_ml) / (denom * denom);
                 double p_positive = 1.0 - pi;
                 for (int c = 0; c < m_p_cond; ++c) {
-                    const double s = p_positive * h_cond * xci[c * m_n];
+                    const double s = wi * p_positive * h_cond * xci[c * m_n];
                     for (int r = 0; r <= c; ++r)
                         H_data[r + c * total_p] += s * xci[r * m_n];
                 }
@@ -233,9 +253,9 @@ public:
                 double h0_zz = q_z * q_z / (q0 * q0) - q_zz / q0;
                 double h0_cz = q_c * q_z / (q0 * q0) - q_zc / q0;
 
-                double h_cc = q0 * h0_cc + p_positive * lambda;
-                double h_zz = q0 * h0_zz + p_positive * pi_prime;
-                double h_cz = q0 * h0_cz;
+                double h_cc = wi * (q0 * h0_cc + p_positive * lambda);
+                double h_zz = wi * (q0 * h0_zz + p_positive * pi_prime);
+                double h_cz = wi * (q0 * h0_cz);
 
                 for (int c = 0; c < m_p_cond; ++c) {
                     const double s = h_cc * xci[c * m_n];
@@ -261,10 +281,13 @@ public:
 
 } // namespace
 
-LikelihoodFitResult fast_zap_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,
+// v1.1.0-TODO-321: case-weighted fit (weights == nullptr is the unweighted fit). The
+// unweighted fast_zap_internal below keeps its signature (the Python binding declares it).
+LikelihoodFitResult fast_zap_weighted_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,
                                       const Eigen::Ref<const Eigen::VectorXd>& y,
                                       const Eigen::Ref<const Eigen::MatrixXd>& Xzi,
                                       bool is_hurdle,
+                                      const Eigen::VectorXd* weights,
                                       std::optional<Eigen::VectorXd> warm_start_params = std::nullopt,
                                       bool smart_cold_start = true,
                                       int maxit = 1000,
@@ -290,7 +313,7 @@ LikelihoodFitResult fast_zap_internal(const Eigen::Ref<const Eigen::MatrixXd>& X
     }
     FixedParamSpec fixed_spec = make_fixed_param_spec(total_p, fixed_idx, fixed_values);
 
-    ZeroAugmentedPoisson fun(y, X, Xzi, is_hurdle);
+    ZeroAugmentedPoisson fun(y, X, Xzi, is_hurdle, weights);
     Eigen::MatrixXd H_start;
     const Eigen::MatrixXd* h_ptr = nullptr;
     if (warm_start_fisher_info.has_value()) {
@@ -303,6 +326,22 @@ LikelihoodFitResult fast_zap_internal(const Eigen::Ref<const Eigen::MatrixXd>& X
     }
 
     return optimize_fixed_likelihood(fun, params, fixed_spec, maxit, tol, optimization_alg, "lbfgs", 0, h_ptr);
+}
+
+LikelihoodFitResult fast_zap_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                                      const Eigen::Ref<const Eigen::VectorXd>& y,
+                                      const Eigen::Ref<const Eigen::MatrixXd>& Xzi,
+                                      bool is_hurdle,
+                                      std::optional<Eigen::VectorXd> warm_start_params = std::nullopt,
+                                      bool smart_cold_start = true,
+                                      int maxit = 1000,
+                                      double tol = 1e-8,
+                                      std::optional<Eigen::VectorXi> fixed_idx = std::nullopt,
+                                      std::optional<Eigen::VectorXd> fixed_values = std::nullopt,
+                                      std::string optimization_alg = "lbfgs",
+                                      std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt) {
+    return fast_zap_weighted_internal(X, y, Xzi, is_hurdle, nullptr, warm_start_params, smart_cold_start, maxit, tol,
+        fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info);
 }
 
 // Portable (EDI_CORE_ONLY-safe) sibling of fast_zero_augmented_poisson_cpp
@@ -491,6 +530,10 @@ Eigen::MatrixXd get_zero_augmented_poisson_hessian_cpp(const Eigen::Map<Eigen::M
 //' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 //' @param optimization_alg Optimization algorithm (default \code{"lbfgs"}).
 //' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
+//' @param weights Optional nonnegative case weights, one per row (\code{NULL}, the
+//'   default, is the unweighted fit). Each row's log-likelihood, score and
+//'   information contribution is multiplied by its weight, so integer weights equal
+//'   row replication; zero-weight rows drop out.
 //'
 //' @return On optimizer failure (an internal exception, never an R error), and
 //'   regardless of \code{estimate_only}: a list with \code{converged = FALSE},
@@ -530,13 +573,8 @@ List fast_zero_augmented_poisson_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
 		Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,
 		Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,
 		std::string optimization_alg = "lbfgs",
-		Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue) {
-
-    
-
-    
-
-    
+		Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
+		Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
 
     zap_check_kernel_inputs(y, X.rows(), Xzi.rows(), "fast_zero_augmented_poisson_cpp");
     // See fast_logistic_regression_with_var_cpp for why y is coerced here
@@ -548,6 +586,15 @@ List fast_zero_augmented_poisson_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
             Rcpp::stop("fast_zero_augmented_poisson_cpp: y must contain only finite nonnegative counts");
         }
     }
+    // v1.1.0-TODO-321: optional case weights (finite, nonnegative, positive sum).
+    std::optional<Eigen::VectorXd> weights_opt = nullable_to_optional<Eigen::VectorXd>(weights);
+    if (weights_opt.has_value()) {
+        if (weights_opt->size() != X.rows())
+            Rcpp::stop("fast_zero_augmented_poisson_cpp: weights must have one entry per row of X");
+        if (!weights_opt->allFinite() || (weights_opt->array() < 0.0).any() || weights_opt->sum() <= 0.0)
+            Rcpp::stop("fast_zero_augmented_poisson_cpp: weights must be finite, nonnegative and have a positive sum");
+    }
+    const Eigen::VectorXd* weights_ptr = weights_opt.has_value() ? &(*weights_opt) : nullptr;
     int p_cond = X.cols();
     int p_zi = Xzi.cols();
     int total_p = p_cond + p_zi;
@@ -569,7 +616,7 @@ List fast_zero_augmented_poisson_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
             if (mean_y > 0.0) params[0] = std::log(mean_y);
         }
         params = apply_fixed_values(params, fixed_spec);
-        ZeroAugmentedPoisson diagnostic_fun(y_vec, X, Xzi, is_hurdle);
+        ZeroAugmentedPoisson diagnostic_fun(y_vec, X, Xzi, is_hurdle, weights_ptr);
         Eigen::VectorXd gradient(total_p);
         const double neg_loglik = diagnostic_fun(params, gradient);
         const Eigen::MatrixXd information = diagnostic_fun.hessian(params);
@@ -600,8 +647,8 @@ List fast_zero_augmented_poisson_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
 
     LikelihoodFitResult fit;
     try {
-        fit = fast_zap_internal(
-            X, y_vec, Xzi, is_hurdle,
+        fit = fast_zap_weighted_internal(
+            X, y_vec, Xzi, is_hurdle, weights_ptr,
             nullable_to_optional<Eigen::VectorXd>(warm_start_params),
             smart_cold_start, maxit, tol,
             nullable_to_optional<Eigen::VectorXi>(fixed_idx),
@@ -616,7 +663,7 @@ List fast_zero_augmented_poisson_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
         return failed_fit_result(std::string("unknown native exception"));
     }
     Eigen::VectorXd params = fit.params;
-    ZeroAugmentedPoisson fun(y_vec, X, Xzi, is_hurdle);
+    ZeroAugmentedPoisson fun(y_vec, X, Xzi, is_hurdle, weights_ptr);
 
     if (estimate_only) {
         return edi::to_rcpp_list(edi::ResultMap()

@@ -220,7 +220,7 @@ EDI_CONVERGENCE_OVERRIDES = local({
 		"InferenceSurvivalGLMMWeibullFrailtyNormalIVWC", "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik",
 		"InferenceSurvivalKKLWACoxPHIVWC", "InferenceSurvivalKKLWACoxPHOneLik",
 		"InferenceSurvivalKKStratCoxPHIVWC", "InferenceSurvivalKKStratCoxPHOneLik",
-		"InferenceSurvivalKKWeibullMarginal", "InferenceSurvivalLogRank",
+		"InferenceSurvivalKKRankRegrOneLik", "InferenceSurvivalKKWeibullMarginal", "InferenceSurvivalLogRank",
 		"InferenceSurvivalStratCoxPHRegr", "InferenceSurvivalWeibullRegr")
 	hurdle_nonzero = c("InferenceCountHurdleNegBin", "InferenceCountHurdlePoisson",
 		"InferenceCountKKHurdlePoissonIVWC", "InferenceCountKKHurdlePoissonOneLik")

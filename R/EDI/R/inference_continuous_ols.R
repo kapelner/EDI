@@ -170,7 +170,7 @@ InferenceContinOLS = define_inference_class(
 			private$cached_values$beta_hat_T
 		},
 		#' @description Refits the OLS model with subject/block-level weights applied
-		#'   to a weighted least-squares fit (\code{stats::lm.wfit}) — Bayesian-bootstrap
+		#'   to a weighted least-squares fit (EDI's native kernel) — Bayesian-bootstrap
 		#'   or nonparametric-bootstrap draw weights, expanded to row level via
 		#'   \code{private$expand_subject_or_block_weights_to_row_weights()} — and
 		#'   returns the reweighted estimate \eqn{\hat\beta_T^{(w)}}. When
@@ -313,7 +313,7 @@ InferenceContinOLS = define_inference_class(
 					cbind(1, w_f, Xc[draw$i_b, , drop = FALSE])
 				}
 				coefs = tryCatch(
-					qr.coef(qr(M_b), cbind(y_raw[draw$i_b], w_obs[draw$i_b])),
+					edi_lm_fit(M_b, cbind(y_raw[draw$i_b], w_obs[draw$i_b]))$coefficients,
 					error = function(e) NULL
 				)
 				if (is.null(coefs) || anyNA(coefs[2L, ])) next
@@ -536,35 +536,10 @@ weighted_linear_bootstrap_estimate = function(private, X_fit, j_treat, row_weigh
 	w_eff = as.numeric(row_weights[keep])
 	X_sub = X_fit[keep, , drop = FALSE]
 	y_sub = as.numeric(private$y[keep])
-	# Positive weights preserve rank under sqrt-weight scaling. Use the
-	# existing native OLS solve for full-rank draws; retain lm.wfit's alias
-	# behavior and retry path whenever the native route is inapplicable.
-	sqrt_w = sqrt(w_eff)
-	X_weighted = X_sub * sqrt_w
-	y_weighted = y_sub * sqrt_w
-	beta_native = tryCatch({
-		if (ncol(X_weighted) > 0L && qr(X_weighted)$rank == ncol(X_weighted)) {
-			fit_native = fast_ols_cpp(X_weighted, y_weighted)
-			beta = as.numeric(fit_native$b)
-			if (length(beta) == ncol(X_sub) && all(is.finite(beta))) beta else NULL
-		} else {
-			NULL
-		}
-	}, error = function(e) NULL)
-	fit = NULL
-	if (is.null(beta_native)) {
-		fit = tryCatch(
-			stats::lm.wfit(x = X_sub, y = y_sub, w = w_eff),
-			error = function(e) NULL
-		)
-	}
-	coef_hat = if (!is.null(beta_native)) {
-		beta_native
-	} else if (!is.null(fit)) {
-		as.numeric(stats::coef(fit))
-	} else {
-		numeric(0)
-	}
+	# Native weighted least squares (edi_lm_fit, owner decision 2026-12-14):
+	# aliased columns come back NA as lm.wfit's did.
+	fit = tryCatch(edi_lm_fit(X_sub, y_sub, w_eff), error = function(e) NULL)
+	coef_hat = if (!is.null(fit)) as.numeric(fit$coefficients) else numeric(0)
 	if (length(coef_hat) < j_treat || !is.finite(coef_hat[j_treat])) {
 		private$cached_values$beta_hat_T = NA_real_
 		private$cached_values$s_beta_hat_T = NA_real_
@@ -575,7 +550,7 @@ weighted_linear_bootstrap_estimate = function(private, X_fit, j_treat, row_weigh
 	if (!estimate_only) {
 		df = sum(keep) - length(coef_hat)
 		se = if (df > 0L) {
-			residuals = if (!is.null(beta_native)) y_sub - as_response(X_sub %*% beta_native) else fit$residuals
+			residuals = fit$residuals
 			sigma2_w = sum(w_eff * residuals^2) / df
 			var_j = tryCatch(solve(crossprod(X_sub * sqrt(w_eff)))[j_treat, j_treat], error = function(e) NA_real_)
 			if (is.finite(var_j) && var_j > 0) sqrt(sigma2_w * var_j) else NA_real_
@@ -589,7 +564,52 @@ weighted_linear_bootstrap_estimate = function(private, X_fit, j_treat, row_weigh
 	private$cached_values$beta_hat_T
 }
 
-linear_lm_coefficients = function(X, y) stats::lm.fit(X, y)$coefficients
+#' Native least-squares fit, a drop-in for stats::lm.fit() / stats::lm.wfit()
+#'
+#' Owner decision 2026-12-14: package code never calls \code{lm.fit} /
+#' \code{lm.wfit}; this wrapper of \code{edi_lm_fit_cpp()} (src/fast_ols.cpp)
+#' solves the normal equations by Cholesky and reproduces lm.fit's rank rule:
+#' columns are taken left to right, and a column whose norm left after
+#' projection onto the kept columns is below 1e-7 times its own norm is aliased
+#' (coefficient \code{NA}), so the first columns of a collinear set are kept.
+#' When the Cholesky factor leaves any doubt (a remaining-norm ratio below 1e-5,
+#' or a column-normalized condition number too large for the ratios to be
+#' trusted), the aliased set and the coefficients come from an exact port of
+#' lm.fit's LINPACK QR (dqrdc2). Full-rank coefficients can differ from lm.fit's by about
+#' \code{kappa(X)^2 * 1e-16}, a difference the owner accepted.
+#'
+#' @param x Numeric design matrix (n x p).
+#' @param y Numeric response vector, or an n x m matrix of responses.
+#' @param w Optional nonnegative weights (as \code{lm.wfit}): rows with zero
+#'   weight are left out of the fit and of \code{df.residual}.
+#' @return A list with \code{coefficients} (named like lm.fit's, \code{NA}
+#'   for aliased columns; a p x m matrix when \code{y} is a matrix),
+#'   unweighted \code{residuals} and \code{fitted.values} for every row,
+#'   \code{rank}, \code{pivot} (kept columns first, as \code{qr()$pivot}),
+#'   \code{df.residual} and \code{used_qr} (whether the QR path decided the rank).
+#' @keywords internal
+#' @noRd
+edi_lm_fit = function(x, y, w = NULL){
+	if (!is.matrix(x)) x = as.matrix(x)
+	if (!is.double(x)) storage.mode(x) = "double"
+	y_is_matrix = is.matrix(y)
+	if (!is.double(y)) {
+		if (y_is_matrix) storage.mode(y) = "double" else y = as.numeric(y)
+	}
+	res = edi_lm_fit_cpp(x, y, w)
+	cn = colnames(x)
+	if (y_is_matrix) {
+		dim(res$coefficients) = c(ncol(x), ncol(y))
+		dimnames(res$coefficients) = list(if (is.null(cn)) paste0("x", seq_len(ncol(x))) else cn, colnames(y))
+		dim(res$residuals) = dim(y)
+		dim(res$fitted.values) = dim(y)
+	} else if (!is.null(cn)) {
+		names(res$coefficients) = cn
+	}
+	res
+}
+
+linear_lm_coefficients = function(X, y) edi_lm_fit(X, y)$coefficients
 
 linear_native_coefficients = function(X, y) fast_ols_cpp(X, y)$b
 

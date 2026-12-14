@@ -73,12 +73,13 @@ test_that("native unbounded-likelihood check keeps the former verdicts (r = p) a
 	}
 	# r < p, the feasible set shrinks to one point: one censored row at x = 0 and dead rows at x = -1, 1 pin the
 	# slope from both sides. eps > 0 pushes the right one above every line through the censored point by eps / 2
-	# at best; tol = 1e-7 * max(1, |b|).
+	# at best; tol = 1e-7 * max(1, |b|). Past the boundary the event model fires instead: its two rows are fit
+	# exactly (r = p) with intercept eps / 2 >= the censored log-time 0.
 	Xb = rbind(c(1, 0), c(1, -1), c(1, 1))
 	expected = c(`0` = "censoring", `1e-09` = "censoring", `1e-07` = "censoring", `1.9e-07` = "censoring",
-		`2.1e-07` = "none", `1e-06` = "none", `-1e-06` = "censoring")
+		`2.1e-07` = "event", `1e-06` = "event", `-1e-06` = "censoring")
 	for (eps in as.numeric(names(expected))) {
-		expect_identical(.dc_verdict(Xb, c(0, -1, 1 + eps), c(0, 1, 1)), expected[[as.character(eps)]], info = eps)
+		expect_identical(.dc_verdict(Xb, c(0, -1, 1 + eps), c(0, 1, 1)), expected[[as.character(eps)]], info = format(eps))
 	}
 })
 

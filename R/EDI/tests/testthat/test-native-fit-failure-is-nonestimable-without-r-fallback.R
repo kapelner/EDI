@@ -82,6 +82,7 @@ test_that("StratCoxPH with strata keeps a stratified model when the covariate fi
 })
 
 test_that("StratCoxPH without any stratification variable fits the unstratified model (that is the model)", {
+	skip_if_not_installed("survival")
 	set.seed(9)
 	n = 60L
 	des = DesignFixedBernoulli$new(n = n, response_type = "survival", verbose = FALSE)
@@ -254,5 +255,124 @@ test_that("standard Weibull AFT helper: C++ only (warm, cold and Newton attempts
 	}, .package = "EDI")
 	expect_null(EDI:::.fit_standard_weibull_aft_from_matrix(y, d, X, starts = list(c(1, 0.4, 0.3, 0))))
 	expect_identical(algs, c("lbfgs", "lbfgs", "newton_raphson"))
+	expect_identical(calls$n, 0L)
+})
+
+test_that("Weibull start values: the native fit, else the zero start; never survival::survreg", {
+	skip_if_not_installed("survival")
+	set.seed(11)
+	n = 60
+	w = stats::rbinom(n, 1, 0.5)
+	t = stats::rweibull(n, shape = 1.5, scale = exp(1 + 0.4 * w))
+	cz = stats::rexp(n, 0.1)
+	y = pmin(t, cz)
+	d = as.integer(t <= cz)
+	X = cbind(w = w)
+	calls = count_calls("survreg", "survival")
+	st = EDI:::.weibull_aft_native_start(y, d, X)
+	ref = survival::survreg(survival::Surv(y, d) ~ w, dist = "weibull")
+	expect_equal(unname(st$beta), unname(stats::coef(ref)), tolerance = 1e-3)
+	local_mocked_bindings(fast_weibull_regression_cpp = function(...) list(converged = FALSE), .package = "EDI")
+	zero = EDI:::.weibull_aft_native_start(y, d, X)
+	expect_equal(unname(zero$beta), c(0, 0))
+	expect_equal(zero$log_sigma, 0)
+	expect_identical(calls$n, 1L) # only the reference survreg() above
+	expect_false(exists(".extract_survreg_start", envir = asNamespace("EDI"), inherits = FALSE))
+})
+
+# v1.1.0-TODO-321 (second pass): the weighted robust refits and the beta-regression fits.
+
+# A weighted refit's cached results are rolled back after the call; its own outcome is kept in
+# private$last_weighted_refit.
+fallback_weighted_reason = function(inf) inf$.__enclos_env__$private$last_weighted_refit$nonestimable_reason
+
+fallback_bb_draw = function(inf) {
+	p = inf$.__enclos_env__$private
+	draw = p$bayesian_bootstrap_sample_weights()
+	p$current_bayesian_bootstrap_context = draw$context
+	draw$subject_or_block_weights
+}
+
+test_that("RobustRegr Bayesian-bootstrap draw: a failed native weighted fit is nonestimable, never MASS::rlm", {
+	skip_if_not_installed("MASS")
+	set.seed(12)
+	n = 60
+	des = DesignFixedBernoulli$new(n = n, response_type = "continuous", verbose = FALSE)
+	X = data.frame(x1 = stats::rnorm(n))
+	des$add_all_subjects_to_experiment(X)
+	des$assign_w_to_all_subjects()
+	des$add_all_subject_responses(0.5 * des$get_w() + X$x1 + stats::rt(n, 3))
+	inf = InferenceContinRobustRegr$new(des, verbose = FALSE)
+	wts = fallback_bb_draw(inf)
+	expect_true(is.finite(inf$compute_estimate_with_bootstrap_weights(wts, estimate_only = TRUE)))
+	calls = count_calls("rlm", "MASS")
+	local_mocked_bindings(fast_robust_regression_cpp = function(...) stop("forced native failure"), .package = "EDI")
+	expect_true(is.na(inf$compute_estimate_with_bootstrap_weights(wts, estimate_only = TRUE)))
+	expect_identical(fallback_weighted_reason(inf), "robust_weighted_fit_failed")
+	expect_identical(calls$n, 0L)
+})
+
+test_that("KK robust OneLik Bayesian-bootstrap draw: a failed native weighted fit is nonestimable, never MASS::rlm or least squares", {
+	skip_if_not_installed("MASS")
+	set.seed(13)
+	n = 60
+	des = DesignSeqOneByOneKK14$new(n = n, response_type = "continuous", verbose = FALSE)
+	X = data.frame(x1 = stats::rnorm(n))
+	for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
+	add_all_subject_responses_seq(des, 0.5 * des$get_w() + X$x1 + stats::rt(n, 3))
+	inf = InferenceContinKKRobustRegrOneLik$new(des, verbose = FALSE)
+	suppressWarnings(inf$compute_estimate())
+	wts = fallback_bb_draw(inf)
+	expect_true(is.finite(inf$compute_estimate_with_bootstrap_weights(wts, estimate_only = TRUE)))
+	calls = count_calls("rlm", "MASS")
+	lm_calls = count_calls("lm.wfit", "stats")
+	local_mocked_bindings(fast_robust_regression_cpp = function(...) stop("forced native failure"), .package = "EDI")
+	expect_true(is.na(inf$compute_estimate_with_bootstrap_weights(wts, estimate_only = TRUE)))
+	expect_identical(fallback_weighted_reason(inf), "kk_robust_weighted_fit_failed")
+	expect_identical(calls$n, 0L)
+	expect_identical(lm_calls$n, 0L)
+})
+
+test_that("fast_beta_regression(_with_var): a failed native fit warns and returns NA, never betareg or OLS on logit(y)", {
+	skip_if_not_installed("betareg")
+	set.seed(14)
+	X = cbind(1, stats::rnorm(80))
+	y = stats::plogis(0.3 + 0.5 * X[, 2] + stats::rnorm(80, sd = 0.4))
+	calls = count_calls("betareg", "betareg")
+	ols_calls = 0L
+	local_mocked_bindings(
+		fast_beta_regression_cpp = function(...) stop("forced native failure"),
+		fast_beta_regression_with_var_cpp = function(...) stop("forced native failure"),
+		fast_ols_cpp = function(...) { ols_calls <<- ols_calls + 1L; stop("not expected") },
+		fast_ols_with_var_cpp = function(...) { ols_calls <<- ols_calls + 1L; stop("not expected") },
+		.package = "EDI")
+	expect_warning(f1 <- fast_beta_regression(X, y), "not estimable")
+	expect_true(all(is.na(f1$b)) && length(f1$b) == 2L && is.na(f1$phi))
+	expect_warning(f2 <- fast_beta_regression_with_var(X, y), "fast_beta_regression_with_var_cpp failed")
+	expect_true(all(is.na(c(f2$b, f2$phi, f2$ssq_b_j, f2$ssq_b_2))))
+	expect_identical(calls$n, 0L)
+	expect_identical(ols_calls, 0L)
+})
+
+test_that("ZOIB Bayesian-bootstrap draw: the interior beta part is the native weighted kernel; failure is nonestimable, never betareg", {
+	skip_if_not_installed("betareg")
+	set.seed(15)
+	n = 120
+	des = DesignFixedBernoulli$new(n = n, response_type = "proportion", verbose = FALSE)
+	X = data.frame(x1 = stats::rnorm(n))
+	des$add_all_subjects_to_experiment(X)
+	des$assign_w_to_all_subjects()
+	y = stats::plogis(0.2 + 0.4 * des$get_w() + 0.5 * X$x1 + stats::rnorm(n, sd = 0.6))
+	y[sample.int(n, 10)] = 0
+	y[sample.int(n, 8)] = 1
+	des$add_all_subject_responses(y)
+	inf = InferencePropZeroOneInflatedBetaRegr$new(des, verbose = FALSE)
+	suppressWarnings(inf$compute_estimate())
+	wts = fallback_bb_draw(inf)
+	calls = count_calls("betareg", "betareg")
+	expect_true(is.finite(inf$compute_estimate_with_bootstrap_weights(wts, estimate_only = TRUE)))
+	local_mocked_bindings(fast_beta_regression_weighted_cpp = function(...) stop("forced native failure"), .package = "EDI")
+	expect_true(is.na(inf$compute_estimate_with_bootstrap_weights(wts, estimate_only = TRUE)))
+	expect_identical(fallback_weighted_reason(inf), "zoib_weighted_beta_fit_failed")
 	expect_identical(calls$n, 0L)
 })

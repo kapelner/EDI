@@ -237,10 +237,10 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 			asym_ci = normalize_ci(seed_cis$asym_ci)
 			if (!is.finite(est) && all(is.finite(wald_ci))) est = mean(wald_ci)
 			if (!is.finite(est) && all(is.finite(asym_ci))) est = mean(asym_ci)
-			response_scale = stats::sd(obj_private$y, na.rm = TRUE)
-			if (!is.finite(response_scale) || response_scale <= 0) response_scale = stats::IQR(obj_private$y, na.rm = TRUE) / 1.349
+			response_scale = edi_sd(obj_private$y, na.rm = TRUE)
+			if (!is.finite(response_scale) || response_scale <= 0) response_scale = edi_iqr(obj_private$y, na.rm = TRUE) / 1.349
 			if (!is.finite(response_scale) || response_scale <= 0) response_scale = 1
-			if (!is.finite(est)) est = stats::median(obj_private$y, na.rm = TRUE)
+			if (!is.finite(est)) est = edi_median(obj_private$y, na.rm = TRUE)
 			if (!is.finite(est)) est = 0
 			se_guess = NA_real_
 			if (all(is.finite(wald_ci))) se_guess = max(abs(wald_ci - est)) / edi_rand_ci_seed_z(alpha)

@@ -17,7 +17,7 @@
 
 # 1. EDI's Suggests (R/EDI/DESCRIPTION)
 install.packages(c(
-	"anticlust", "blockTools", "clinfun", "coin", "dplyr", "mirai", "aftgee",
+	"anticlust", "blockTools", "clinfun", "coin", "dplyr", "mirai",
 	"betareg", "copula", "doParallel", "ggplot2", "fixest", "gamlss.dist",
 	"geepack", "glmmTMB", "icenReg", "interval", "jsonlite",
 	"knitr", "lme4", "multgee", "nbpMatching", "nlme", "nnet", "optmatch",

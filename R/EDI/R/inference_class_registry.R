@@ -1283,6 +1283,7 @@ EDI_INFERENCE_CLASSES_USING_COVARIATES = c(
 	"InferenceSurvivalDepCensTransformRegr", "InferenceSurvivalKKLWACoxPHIVWC",
 	"InferenceSurvivalKKLWACoxPHOneLik", "InferenceSurvivalKKStratCoxPHIVWC",
 	"InferenceSurvivalKKStratCoxPHOneLik", "InferenceSurvivalKKRankRegrIVWC",
+	"InferenceSurvivalKKRankRegrOneLik",
 	"InferenceSurvivalKKWeibullMarginal", "InferenceSurvivalGLMMWeibullFrailtyNormalIVWC",
 	"InferenceSurvivalGLMMWeibullFrailtyNormalOneLik", "InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC",
 	"InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik"
@@ -1295,7 +1296,7 @@ infer_inference_adjusts_for_covariates = function(name) {
 }
 
 # `likelihood_concave`, audited 2026-11-16 by tracing each concrete class's fit
-# path to the objective it optimizes (the fast_*_cpp kernel, or lm.fit/glm.fit/
+# path to the objective it optimizes (the fast_*_cpp kernel, or edi_lm_fit/glm.fit/
 # quantreg::rq). The source table for the kernels is
 # new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md, "The finding".
 #
@@ -1313,7 +1314,7 @@ infer_inference_adjusts_for_covariates = function(name) {
 # equations, not an objective). Every "full" and "partial" class must appear in
 # exactly one list (tests/testthat/test-inference-likelihood-concave-registry.R).
 EDI_INFERENCE_CLASSES_CONCAVE_LIKELIHOOD = c(
-	# Gaussian linear model, one sigma (fast_ols_cpp / lm.fit).
+	# Gaussian linear model, one sigma (fast_ols_cpp / edi_lm_fit).
 	"InferenceContinOLS", "InferenceContinLin",
 	"InferenceContinKKOLSIVWC", "InferenceContinKKOLSOneLik",
 	# (The KK quantile-regression OneLik classes were listed here while the registry took
@@ -1410,7 +1411,6 @@ EDI_INFERENCE_REQUIRED_PACKAGES = list(
 	InferencePropKKQuantileRegrIVWC = "quantreg",
 	InferencePropKKQuantileRegrOneLik = "quantreg",
 	InferenceOrdinalKKGEE = "multgee",
-	InferenceSurvivalKKRankRegrIVWC = "aftgee",
 	InferenceBaiAdjustedTKK14 = "nbpMatching",
 	InferenceBaiAdjustedTKK21 = "nbpMatching"
 )
@@ -2229,6 +2229,9 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 			paste(kk_note, "M-estimator sandwich today; the pair-cluster version is CR0-CR1.")),
 		InferenceSurvivalKKWeibullMarginal = robust_se_props("classical", character(), character(), cr01,
 			paste(kk_note, "Marginal Weibull over pairs: the robust version is a pair-cluster score sandwich (CR0-CR1).")),
+		# v1.2.0-TODO-281.
+		InferenceSurvivalKKRankRegrOneLik = robust_se_props("CR0", character(), character(), cr01,
+			paste(kk_note, "Induced-smoothed Gehan rank regression: the SE today is already the pair-cluster CR0 sandwich A^{-1} B A^{-1} (B sums the U-statistic influence contributions per pair, reservoir subjects as singleton clusters, no G/(G-1) factor). An estimating equation with no hat matrix, so CR0-CR1.")),
 		# Settled 2026-12-03 (v1.1.0-TODO-294 TODO-1). The stacked strata are pair x cut, and clogit_helper()
 		# keeps only discordant 2-row strata, so each KK pair yields at most one row (only when its two
 		# outcomes are adjacent) and reservoir singletons yield none. The fit is a no-intercept logistic
@@ -2646,6 +2649,7 @@ EDI_INFERENCE_ESTIMAND_TAGS = list(
 	InferenceSurvivalKKLWACoxPHIVWC = "log_hazard_ratio",
 	InferenceSurvivalKKLWACoxPHOneLik = "log_hazard_ratio",
 	InferenceSurvivalKKRankRegrIVWC = "gehan_wilcoxon_statistic",
+	InferenceSurvivalKKRankRegrOneLik = "log_time_ratio",
 	InferenceSurvivalKKStratCoxPHIVWC = "log_hazard_ratio",
 	InferenceSurvivalKKStratCoxPHOneLik = "log_hazard_ratio",
 	InferenceSurvivalGLMMWeibullFrailtyNormalIVWC = "log_time_ratio",
@@ -3017,6 +3021,14 @@ infer_inference_direct_components = function(name) {
 			"Jackknife",
 			"Wald",
 			"SurvivalKKRankRegrIVWC"
+		),
+		InferenceSurvivalKKRankRegrOneLik = c(
+			"RandomizationCI",
+			"RandomizationBootstrapCI",
+			"BayesianBootstrap",
+			"Jackknife",
+			"Wald",
+			"SurvivalKKRankRegrOneLik"
 		),
 		InferenceSurvivalKKLWACoxPHIVWC = c(
 			"RandomizationCI",

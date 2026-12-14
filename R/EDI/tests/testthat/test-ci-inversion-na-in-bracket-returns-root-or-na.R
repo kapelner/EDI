@@ -53,7 +53,11 @@ test_that("the crossing tolerance: tight for a deterministic p-value, a band for
 	ci_mc = pval_invert_ci_cpp(f_mc, est = 0, alpha = 0.05, step = 0.15, lower_seed = NA_real_, upper_seed = NA_real_, p_cross_tol = loose)
 	expect_true(all(is.finite(ci_mc)))
 	expect_equal(abs(ci_mc), rep(stats::qnorm(0.975) * 0.1, 2), tolerance = 0.1)
-	expect_true(all(is.na(pval_invert_ci_cpp(f_mc, est = 0, alpha = 0.05, step = 0.15, lower_seed = NA_real_, upper_seed = NA_real_, p_cross_tol = tight))))
+	# Run with method = "bisection" (DECISION-v1.1.0-TODO-17w): whether the collapsed bracket lands where the jittered p
+	# is within the tight tolerance depends on the search path. Brent, the default since v1.1.0-TODO-17w, happens to
+	# stop on one of f_mc's many genuine local crossings of alpha (0.1898), which the tight tolerance rightly accepts.
+	expect_true(all(is.na(pval_invert_ci_cpp(f_mc, est = 0, alpha = 0.05, step = 0.15, lower_seed = NA_real_, upper_seed = NA_real_, p_cross_tol = tight,
+		method = "bisection"))))
 })
 
 test_that("identity-binomial score CI on the golden incidence fixture ends at the true root", {

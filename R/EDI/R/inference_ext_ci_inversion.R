@@ -140,17 +140,22 @@ InferenceExtCIInversion = list(
 			# falls back to the Wald CI or non-estimable instead of reporting a
 			# zero-width "confidence interval".
 
+			p_cross_tol = edi_ci_inversion_crossing_tol("gradient", alpha) # DECISION-v1.1.0-TODO-311h
+			max_bracket = edi_ci_inversion_max_bracket(private, step)
 			ci_vals = tryCatch(
-				pval_invert_ci_cpp(
-					pval_fn    = pval_fn,
-					est        = est,
-					alpha      = alpha,
-					step       = step,
-					lower_seed = lower_seed,
-					upper_seed = upper_seed,
-					p_cross_tol = edi_ci_inversion_crossing_tol("gradient", alpha), # DECISION-v1.1.0-TODO-311h
-					max_bracket = edi_ci_inversion_max_bracket(private, step)
-				),
+				edi_ci_inversion_cold_check(private,
+					pval_invert_ci_cpp(
+						pval_fn    = pval_fn,
+						est        = est,
+						alpha      = alpha,
+						step       = step,
+						lower_seed = lower_seed,
+						upper_seed = upper_seed,
+						p_cross_tol = p_cross_tol,
+						max_bracket = max_bracket
+					),
+					pval_fn = pval_fn, testing_type = "gradient", est = est, alpha = alpha, step = step,
+					p_cross_tol = p_cross_tol, max_bracket = max_bracket), # DECISION-v1.1.0-TODO-17w
 				error = function(e) {
 					edi_note_lik_test_failure(private, "gradient", paste0("CI root search failed: ", conditionMessage(e)), overwrite = FALSE)
 					edi_record_procedure_failure(self, private, "gradient_ci_inversion_failed", stage = "se") # TODO-116 (2026-10-22)
@@ -301,6 +306,60 @@ edi_ci_inversion_crossing_tol = function(testing_type, alpha) {
 	if (is_mc) EDI_CI_INVERSION_CROSSING_TOL$monte_carlo_rel * alpha else EDI_CI_INVERSION_CROSSING_TOL$deterministic
 }
 
+# DECISION-v1.1.0-TODO-17w (owner 2026-12-14, option (c)): the p-values a CI inversion evaluates come from warm-started
+# null refits, each started from the previous delta's fit. On a flat likelihood ridge a refit started far away can land
+# on the wrong solution and report p ~ alpha where the true p is not (InferenceCountZeroInflatedNegBin gradient CI:
+# warm p ~ 0.05 at -0.7173, cold p 0.040, true root -0.6967), and the root search accepts it. Each returned bound is
+# therefore re-checked with one cold refit (no warm start, not read from or left in the memo).
+
+# p at `delta` from a cold null refit: warm starts off, and the memoized entry for (testing_type, delta) moved aside
+# for the call and restored afterwards, so neither the memo nor the warm-start chain is read or changed.
+edi_cold_lik_test_pval = function(private, pval_fn, testing_type, delta) {
+	old_ws = private$null_fit_warm_start_enabled
+	saved = private$get_likelihood_test_eval_entry(testing_type, delta)
+	private$set_likelihood_test_eval_entry(testing_type, delta, NULL)
+	on.exit({
+		private$null_fit_warm_start_enabled = old_ws
+		private$set_likelihood_test_eval_entry(testing_type, delta, saved)
+	}, add = TRUE)
+	private$null_fit_warm_start_enabled = FALSE
+	p = tryCatch(as.numeric(pval_fn(delta))[1L], error = function(e) NA_real_)
+	if (length(p) == 1L) p else NA_real_
+}
+
+# Accept each finite bound of `ci_vals` whose cold p is within p_cross_tol of alpha (one extra refit per bound). A
+# bound that fails is searched again on its side with cold p-values only (pval_invert_ci_cpp() with the other side
+# disabled, starting from the bound itself when its cold p is at or below alpha); that search's own crossing check
+# then accepts the new bound or returns NA. A cold refit that fails outright (NA p) cannot judge the bound, so the bound
+# is kept. Monte Carlo p-values (approximate Bartlett) are not re-checked: one cold evaluation is a full bootstrap and
+# their crossing band already absorbs jitter of this size.
+edi_ci_inversion_cold_check = function(private, ci_vals, pval_fn, testing_type, est, alpha, step, p_cross_tol, max_bracket) {
+	if (length(ci_vals) != 2L || testing_type %in% EDI_UNIFIED_BARTLETT_MC_TESTS) return(ci_vals)
+	ci = as.numeric(ci_vals)
+	if (all(is.finite(ci)) && ci[1L] == ci[2L]) return(ci_vals) # the "rejects at its own estimate" sentinel
+	cold = function(d) edi_cold_lik_test_pval(private, pval_fn, testing_type, d)
+	for (k in 1:2) {
+		bound = ci[k]
+		if (!is.finite(bound)) next
+		p_bound = cold(bound)
+		if (!is.finite(p_bound) || abs(p_bound - alpha) <= p_cross_tol) next
+		direction = if (k == 1L) -1 else 1
+		p_est = tryCatch(as.numeric(pval_fn(est))[1L], error = function(e) NA_real_) # memoized
+		side_fn = function(d) {
+			if (identical(d, est)) return(p_est)
+			if ((d - est) * direction <= 0) return(NA_real_) # the other side is not searched again
+			if (identical(d, bound)) return(p_bound)
+			cold(d)
+		}
+		seed = if (p_bound <= alpha) bound else NA_real_
+		redo = tryCatch(as.numeric(pval_invert_ci_cpp(side_fn, est = est, alpha = alpha, step = step,
+			lower_seed = if (k == 1L) seed else NA_real_, upper_seed = if (k == 2L) seed else NA_real_,
+			p_cross_tol = p_cross_tol, max_bracket = max_bracket)), error = function(e) c(NA_real_, NA_real_))
+		ci[k] = if (length(redo) == 2L) redo[k] else NA_real_
+	}
+	ci
+}
+
 edi_ci_inversion_max_bracket = function(private, step) {
 	if (!identical(edi_call_likelihood_test_variance(private), "robust")) return(60L)
 	cap = private$likelihood_ci_max_abs %||% 10
@@ -362,6 +421,10 @@ edi_invert_test_pval_confidence_interval = function(self, private, alpha, testin
 			return(edi_na_ci(alpha))
 		}
 
+		# DECISION-v1.1.0-TODO-311h: tight for a deterministic p-value, a band for a Monte Carlo one; the Wald
+		# p-value inverted without a likelihood spec is deterministic
+		p_cross_tol = edi_ci_inversion_crossing_tol(if (is.null(spec)) "wald" else testing_type, alpha)
+		max_bracket = edi_ci_inversion_max_bracket(private, step)
 		ci_vals = pval_invert_ci_cpp(
 			pval_fn    = pval_fn,
 			est        = est,
@@ -369,11 +432,15 @@ edi_invert_test_pval_confidence_interval = function(self, private, alpha, testin
 			step       = step,
 			lower_seed = lower_seed,
 			upper_seed = upper_seed,
-			# DECISION-v1.1.0-TODO-311h: tight for a deterministic p-value, a band for a Monte Carlo one; the Wald
-			# p-value inverted without a likelihood spec is deterministic
-			p_cross_tol = edi_ci_inversion_crossing_tol(if (is.null(spec)) "wald" else testing_type, alpha),
-			max_bracket = edi_ci_inversion_max_bracket(private, step)
+			p_cross_tol = p_cross_tol,
+			max_bracket = max_bracket
 		)
+		# DECISION-v1.1.0-TODO-17w: re-check each bound with a cold null refit (likelihood-backed p-values only; a Wald
+		# p-value has no refit)
+		if (!is.null(spec) && testing_type %in% c(EDI_LIKELIHOOD_SIGNED_ROOT_TESTING_TYPES, EDI_LIKELIHOOD_BARTLETT_TESTING_TYPES)) {
+			ci_vals = edi_ci_inversion_cold_check(private, ci_vals, pval_fn = pval_fn, testing_type = testing_type, est = est,
+				alpha = alpha, step = step, p_cross_tol = p_cross_tol, max_bracket = max_bracket)
+		}
 
 		private$finalize_inverted_ci(ci_vals, alpha, est, wald_ci, "test_inversion_confidence_interval_unavailable", testing_type = testing_type_for_note,
 			procedure = edi_lik_test_procedure(testing_type) %||% edi_lik_test_procedure(failure_testing_type))

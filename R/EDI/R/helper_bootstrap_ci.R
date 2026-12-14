@@ -72,7 +72,7 @@ bootstrap_studentized_pivots = function(theta, se, est, se_hat, min_number_usabl
 	if (!length(se_pos) || !is.finite(se_hat) || se_hat <= 0) {
 		stop("Studentized bootstrap requires finite positive standard errors.")
 	}
-	se_ref = stats::median(se_pos)
+	se_ref = edi_median(se_pos)
 	se_floor = max(.Machine$double.eps, 1e-6 * as.numeric(se_hat), 1e-6 * as.numeric(se_ref))
 	ok = is.finite(theta) & is.finite(se) & se > se_floor
 	pivots = (theta[ok] - est) / se[ok]

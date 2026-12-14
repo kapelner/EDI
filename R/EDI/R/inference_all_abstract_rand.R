@@ -537,7 +537,7 @@ rand_score_confidence_interval = function(self, private, alpha = 0.05, r = 501, 
 	if (maps_to_mean_difference) {
 		l1 = y_shift_scale[w == 1]; l0 = y_shift_scale[w == 0]
 		est = mean(l1) - mean(l0)
-		se0 = sqrt(stats::var(l1) / length(l1) + stats::var(l0) / length(l0))
+		se0 = sqrt(edi_var(l1) / length(l1) + edi_var(l0) / length(l0))
 		seed_ci = est + c(-1, 1) * edi_rand_ci_seed_z(alpha) * se0
 	} else {
 		est = suppressWarnings(tryCatch(as.numeric(self$compute_estimate())[1L], error = function(e) NA_real_))
@@ -546,7 +546,7 @@ rand_score_confidence_interval = function(self, private, alpha = 0.05, r = 501, 
 		} else NULL
 		seed_ci = if (!is.null(seeds) && all(is.finite(seeds$wald_ci))) seeds$wald_ci else if (!is.null(seeds)) seeds$asym_ci else c(NA_real_, NA_real_)
 	}
-	scale = stats::sd(y_shift_scale, na.rm = TRUE)
+	scale = edi_sd(y_shift_scale, na.rm = TRUE)
 	if (!is.finite(scale) || scale <= 0) scale = 1
 	if (!is.finite(est)) est = if (all(is.finite(seed_ci))) mean(seed_ci) else 0
 	# the seed interval is at level 1 - edi_rand_ci_seed_alpha(alpha) (owner ruling 2026-12-12), hence its own quantile
@@ -1323,25 +1323,24 @@ InferenceRand = R6::R6Class("InferenceRand",
 				} else {
 					matrix(numeric(0), nrow = nrow(w_mat), ncol = 0L)
 				}
-			Z = cbind(1, X_covars)
-			qr_Z = qr(Z)
-			w_res = qr.resid(qr_Z, w_mat)
-			w_obs_res = as.numeric(qr.resid(qr_Z, as.numeric(private$w)))
-			denom = colSums(w_res * w_res)
-			numer = colSums(w_res * w_obs_res)
-			n_t = colSums(w_mat == 1)
-			largest_qr_diag = if (qr_Z$rank > 0L) {
-				max(abs(diag(qr_Z$qr)[seq_len(qr_Z$rank)]))
-			} else {
-				0
+				Z = cbind(1, X_covars)
+				storage.mode(Z) = "double"
+				storage.mode(w_mat) = "double"
+				# One native call factors Z once (R's qr() rank rule, dqrdc2 tol 1e-7)
+				# and returns, per permutation column, <resid(w_b), resid(w_obs)>,
+				# <resid(w_b), resid(w_b)>, n_t and ||w_b||^2, plus the largest
+				# |diag(R)| over the rank kept columns.
+				cp = edi_qr_resid_crossprods_cpp(Z, w_mat, as.numeric(private$w))
+				denom = cp$denom
+				numer = cp$numer
+				n_t = cp$n_treated
+				rank_scale = pmax(cp$largest_qr_diag, sqrt(cp$col_sq_norm))
+				valid = n_t > 0L & n_t < nrow(w_mat) & is.finite(denom) &
+					sqrt(pmax(0, denom)) > 1e-7 * rank_scale
+				slopes = rep(NA_real_, ncol(w_mat))
+				slopes[valid] = 1 - numer[valid] / denom[valid]
+				return(slopes)
 			}
-			rank_scale = pmax(largest_qr_diag, sqrt(colSums(w_mat * w_mat)))
-			valid = n_t > 0L & n_t < nrow(w_mat) & is.finite(denom) &
-				sqrt(pmax(0, denom)) > 1e-7 * rank_scale
-			slopes = rep(NA_real_, ncol(w_mat))
-			slopes[valid] = 1 - numer[valid] / denom[valid]
-			return(slopes)
-		}
 			if ("InferenceContinKKOLSOneLik" %in% class_names) {
 				if (length(t0s) != ncol(w_mat)) return(NULL)
 				t1 = tryCatch(private$approximate_randomization_distribution_beta_hat_T_private(

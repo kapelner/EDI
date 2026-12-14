@@ -53,7 +53,7 @@ EDI_MIXIN_CONTRACTS = list(
 			"cache_nonestimable_estimate", "clear_nonestimable_state",
 			"compute_z_or_t_ci_from_s_and_df", "compute_z_or_t_two_sided_pval_from_s_and_df",
 			"create_design_matrix", "expand_subject_or_block_weights_to_row_weights",
-			"fit_with_hardened_qr_column_dropping", "glmm_family", "glmm_response_type",
+			"glmm_response_type",
 			"shared"
 		),
 		private_state = c("any_censoring", "cached_values", "harden", "n", "w", "y")
@@ -859,9 +859,9 @@ EDI_COMPONENT_SPECS = list(
 			"compute_asymp_two_sided_pval_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"compute_basic_match_data", "compute_fast_randomization_distr",
-			"build_model_matrix", "shared", "build_glmm_formula",
+			"build_model_matrix", "shared",
 			"fit_hurdle_for_matched_pairs", "fit_hurdle_for_matched_pairs_rcpp",
-			"fit_hurdle_for_matched_pairs_glmm_tmb", "fit_poisson_for_reservoir",
+			"fit_poisson_for_reservoir",
  "supports_likelihood_tests",
 			"max_abs_reasonable_coef"
 		),
@@ -1259,8 +1259,7 @@ EDI_COMPONENT_SPECS = list(
 			"build_combined_cpoisson_data", "reduce_combined_covariates",
 			"set_failed_combined_cache", "try_combined_fit", "try_pairs_only",
 			"try_reservoir_only", "fit_combined_cpoisson",
-			"compute_weighted_combined_estimate", "weighted_cpoisson_neg_loglik",
-			"weighted_cpoisson_score",
+			"compute_weighted_combined_estimate",
 			"supports_likelihood_tests", "shared_combined_cpoisson", "shared",
 			"simulate_under_lik_null", "get_likelihood_test_spec"
 		),
@@ -1431,9 +1430,35 @@ EDI_COMPONENT_SPECS = list(
 			"compute_basic_match_data", "aft_design_candidates",
 			"extract_term_estimate", "extract_term_se", "shared",
  "get_standard_error",
-			"aftsrr_for_matched_pairs", "aftsrr_for_reservoir",
+			"rank_fit_part", "rank_fit_for_matched_pairs", "rank_fit_for_reservoir",
 			"best_X_colnames_matched", "best_X_colnames_reservoir",
 			"max_abs_reasonable_coef", "compute_weighted_estimate_ivwc"
+		),
+		provides_capabilities = character(),
+		allowed_likelihood_tiers = "none",
+		declare_body_references_optional = TRUE
+	),
+	# v1.2.0-TODO-281: one induced-smoothed Gehan estimating equation over every subject (pairs as
+	# clusters in the sandwich), on the native kernel fast_gehan_aft_regression_cpp().
+	SurvivalKKRankRegrOneLik = list(
+		status = "active",
+		load_policy = "lazy",
+		source_name = "SurvivalKKRankRegrOneLikSource",
+		file = "inference_survival_KK_rank_regr_one_lik.R",
+		dependencies = "KKPassThrough",
+		owns_state = "max_abs_reasonable_coef",
+		provides_public_methods = c(
+			"initialize", "compute_estimate", "compute_estimate_with_bootstrap_weights"
+		),
+		provides_private_methods = c(
+			"compute_asymp_two_sided_pval_private",
+			"compute_asymp_confidence_interval_private",
+			"compute_basic_match_data", "treatment_arms_have_events",
+			"supports_likelihood_tests", "get_cluster_ids", "rank_regr_design",
+			"rank_regr_num_threads", "fit_rank_regr_onelik", "shared",
+			"get_standard_error", "get_degrees_of_freedom",
+			"compute_treatment_estimate_during_randomization_inference",
+			"max_abs_reasonable_coef"
 		),
 		provides_capabilities = character(),
 		allowed_likelihood_tiers = "none",
@@ -1451,8 +1476,8 @@ EDI_COMPONENT_SPECS = list(
 			"kk_survival_rank_extract_term_estimate",
 			"kk_survival_rank_extract_term_se",
 			"kk_survival_rank_shared",
-			"kk_survival_rank_aftsrr_for_matched_pairs",
-			"kk_survival_rank_aftsrr_for_reservoir"
+			"kk_survival_rank_fit_for_matched_pairs",
+			"kk_survival_rank_fit_for_reservoir"
 		),
 		provides_capabilities = character(),
 		allowed_likelihood_tiers = c("none", "partial"),
@@ -1571,8 +1596,6 @@ EDI_COMPONENT_SPECS = list(
 					"safe_zero_augmented_vcov_se",
 					"get_complexity_tier",
 					"build_component_matrix",
-					"build_component_frame",
-					"build_formula_from_matrix",
 					"zero_augmented_sandwich_se",
 					"zero_augmented_poisson_sandwich_vcov_full",
 					"zero_augmented_poisson_mean_from_theta",
@@ -1581,8 +1604,8 @@ EDI_COMPONENT_SPECS = list(
 					"hurdle_poisson_neg_loglik",
 					"zero_augmented_failed_fit_diagnostics",
 					"fit_hurdle_poisson_components_independently",
+					"fit_zero_augmented_weighted_native",
 					"compute_treatment_estimate_during_randomization_inference",
-					"za_family",
 					"zero_inflation_is_unidentified",
 					"zero_inflation_fixed_args",
 					"za_description",
@@ -1590,7 +1613,6 @@ EDI_COMPONENT_SPECS = list(
 					"supports_robust_likelihood_tests",
 					"get_likelihood_test_spec",
 					"predictors_df",
-					"fit_zero_augmented_model",
 					"generate_mod",
 					"supports_lik_ratio_param_bootstrap",
 					"supports_lik_ratio_param_bootstrap_confidence_interval",
@@ -2438,9 +2460,8 @@ EDI_COMPONENT_SPECS = list(
 			"compute_asymp_confidence_interval_private",
 			"max_abs_reasonable_coef", "kk_glmm_engine",
 			"is_a_glmm_family", "init_kk_glmm_shared", "glmm_predictors_df",
-			"glmm_predictors_df_candidates", "get_standard_error",
-			"get_degrees_of_freedom",			"fit_glmm_on_data", "fit_weighted_glmm_on_data",
-			"compute_weighted_glmm_bootstrap_estimate", ".is_usable_glmm_fit"
+			"get_standard_error", "get_degrees_of_freedom",
+			"compute_weighted_glmm_bootstrap_estimate"
 		),
 		requires_state = c("any_censoring", "cached_values", "harden", "n", "y", "m", "optimization_alg"),
 		requires_public_methods = c("num_cores"),
@@ -2450,7 +2471,7 @@ EDI_COMPONENT_SPECS = list(
 			"compute_standard_error_from_information_matrix",
 			"compute_z_or_t_ci_from_s_and_df", "compute_z_or_t_two_sided_pval_from_s_and_df",
 			"create_design_matrix", "expand_subject_or_block_weights_to_row_weights",
-			"fit_with_hardened_qr_column_dropping", "glmm_family", "glmm_response_type",
+			"glmm_response_type",
 			"shared"
 		),
 		optional_public_methods = character(),

@@ -13,7 +13,7 @@ ruling, the reasons and the date added; the TODO's pointer line becomes `  - Dec
 newest first, and within a release, TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-12-14.
+Last updated 2026-12-15.
 
 ## Summary
 
@@ -28,7 +28,6 @@ Last updated 2026-12-14.
 | [DECISION-v1.3.0-TODO-5j](#DECISION-v1.3.0-TODO-5j) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm no C++ change in v1.3.0 (computability checks use the R-side redraw cache; no per-redraw failure reasons)? |
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
 | [DECISION-v1.2.0-TODO-286](#DECISION-v1.2.0-TODO-286) | [v1.2.0-TODO-286](release_v1_2_0.md) | K-way hold-out in `DesignFixedOptimalBlocks`: exact native Ward (identical blocks), or drop the Ward step for the centroid heuristic (blocks change when n mod B != 0)? |
-| [DECISION-v1.1.0-TODO-320](#DECISION-v1.1.0-TODO-320) | [v1.1.0-TODO-320](release_v1_1_0.md) | Bayesian-bootstrap weighted refits that fit a different model or engine from the point estimate: fix, document, or refuse? |
 | [DECISION-v1.1.0-TODO-319](#DECISION-v1.1.0-TODO-319) | [v1.1.0-TODO-319](release_v1_1_0.md) | `optimization_alg` on the classes that ignore it: wire it up, reject it, warn, or document? |
 | [DECISION-v1.1.0-TODO-318c](#DECISION-v1.1.0-TODO-318c) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson: what should `use_rcpp = FALSE` do? |
 | [DECISION-v1.1.0-TODO-318b](#DECISION-v1.1.0-TODO-318b) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson: add a guard for separated / flat matched likelihoods that the count guards miss? |
@@ -225,29 +224,6 @@ Last updated 2026-12-14.
 
 
 
-
-<a id="DECISION-v1.1.0-TODO-320"></a>
-### DECISION-v1.1.0-TODO-320: Bayesian-bootstrap weighted refits that fit a different model or engine from the point estimate: fix, document, or refuse?
-
-- **TODO:** [v1.1.0-TODO-320](release_v1_1_0.md): **Bayesian-bootstrap weighted refits should refit the class's own model**
-- **Context:** From the 2026-12-14 optimizer audit (`../audits/inference_optimizer_audit.md`, findings 6 and 8):
-  - `InferenceOrdinalAdjCatLogitRegr`, `InferenceOrdinalStereotypeLogitRegr` and
-    `InferenceOrdinalKKCondAdjCatLogitRegr` refit a proportional-odds `MASS::polr` surrogate on each weighted draw
-    (`weighted_ordinal_bootstrap_surrogate_fit`, `globals.R`), not their own model. Cauchit, cloglog and probit use
-    polr with the matching link; that one is the same model, and v1.1.0-TODO-202 already plans to move it to native
-    kernels.
-  - The four zero-augmented count classes and `InferenceCountHurdleNegBin` use glmmTMB for the weighted refit even
-    with `use_rcpp = TRUE`.
-  - `InferenceCountKKCondPoissonOneLik` uses `stats::optim` BFGS for it.
-- **Options:**
-  - (a) Give each class a weighted refit of its own model with its own native kernel (extend v1.1.0-TODO-202 to
-    adjacent-category, stereotype and KK conditional adjacent-category; add weights to the zero-augmented and
-    KKCondPoisson kernels).
-  - (b) Keep the surrogates, and document per class that the Bayesian bootstrap resamples a working model.
-  - (c) Refuse the Bayesian bootstrap on the three surrogate classes until (a) is done.
-- **Recommendation (Claude):** (a), with (b) as the interim documentation. A bootstrap of a different estimator does
-  not estimate this estimator's sampling distribution.
-- **Raised:** 2026-12-14 by Claude (optimizer audit).
 
 <a id="DECISION-v1.1.0-TODO-319"></a>
 ### DECISION-v1.1.0-TODO-319: `optimization_alg` on the classes that ignore it: wire it up, reject it, warn, or document?

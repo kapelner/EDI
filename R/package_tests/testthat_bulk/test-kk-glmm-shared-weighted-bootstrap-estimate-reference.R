@@ -1,23 +1,11 @@
 library(testthat)
 library(EDI)
 
-# inference_mixin_kk_glmm_shared.R's DEFAULT compute_weighted_glmm_bootstrap_estimate() (used by
-# InferenceContinKKGLMM/InferenceOrdinalKKGLMM -- distinct from InferenceCountKKGLMM's own Rcpp-fast-
-# path override closed last iteration, test-kk-glmm-count-weighted-bootstrap-estimate-reference.R,
-# which has no `estimate_only` branching and never reaches this glmmTMB-only implementation at all)
-# had no test reference anywhere. Unlike the Count override, this shared default has NO fast Rcpp
-# path -- it always cascades through glmm_predictors_df_candidates() + fit_weighted_glmm_on_data() +
-# glmmTMB, and its estimate_only = FALSE branch additionally extracts a standard error from
-# summary(mod), a code path the Count override doesn't have at all.
-#   1. estimate_only = TRUE returns a bare numeric beta matching an independent weighted
-#      glmmTMB(y ~ w + X + (1|grp), weights = ...) fit exactly.
-#   2. estimate_only = FALSE returns list(beta, se), both matching the same independent glmmTMB fit's
-#      fixef()/summary() exactly.
-#   3. When every candidate fails .is_usable_glmm_fit(), estimate_only = TRUE returns NA_real_ and
-#      estimate_only = FALSE returns list(beta = NA_real_, se = NA_real_).
-#   4. When the first candidate is unusable but a later one succeeds, the cascade falls through to
-#      it (verified via a call-count probe on .is_usable_glmm_fit()), landing on the same value a
-#      direct call with only the usable candidate would give.
+# inference_mixin_kk_glmm_shared.R's DEFAULT compute_weighted_glmm_bootstrap_estimate(). Before
+# v1.1.0-TODO-321 it refit the weighted GLMM with glmmTMB (a cascade over
+# glmm_predictors_df_candidates() / fit_weighted_glmm_on_data() / .is_usable_glmm_fit()), reached by
+# InferenceContinKKGLMM when its native weighted LMM failed. Those helpers are gone: the default is now
+# nonestimable (NA with reason "kk_glmm_weighted_refit_unavailable") and never calls glmmTMB.
 
 kk_glmm_contin_fixture <- function(seed, n = 30L) {
 	set.seed(seed)
@@ -28,72 +16,25 @@ kk_glmm_contin_fixture <- function(seed, n = 30L) {
 	inf$.__enclos_env__$private
 }
 
-glmm_weighted_group_id <- function(priv) {
-	m_vec <- priv$m
-	if (is.null(m_vec)) m_vec <- rep(NA_integer_, priv$n)
-	m_vec[is.na(m_vec)] <- 0L
-	group_id <- m_vec
-	reservoir_idx <- which(group_id == 0L)
-	if (length(reservoir_idx) > 0L) group_id[reservoir_idx] <- max(group_id) + seq_along(reservoir_idx)
-	group_id
-}
-
-test_that("estimate_only = TRUE returns a bare numeric beta matching an independent weighted glmmTMB fit exactly", {
-	priv <- kk_glmm_contin_fixture(1L)
-	set.seed(2L); row_weights <- runif(priv$n, 0.3, 2)
-	res <- priv$compute_weighted_glmm_bootstrap_estimate(row_weights, estimate_only = TRUE)
-
-	pdf0 <- priv$glmm_predictors_df()
-	dat <- data.frame(y = as.numeric(priv$y), pdf0, grp = factor(glmm_weighted_group_id(priv)), wt = row_weights)
-	ref <- glmmTMB::glmmTMB(y ~ w + x1 + (1 | grp), weights = wt, data = dat)
-	expect_equal(res, unname(glmmTMB::fixef(ref)$cond["w"]), tolerance = 1e-6)
-})
-
-test_that("estimate_only = FALSE returns list(beta, se), both matching the same independent glmmTMB fit exactly", {
-	priv <- kk_glmm_contin_fixture(3L)
-	set.seed(4L); row_weights <- runif(priv$n, 0.3, 2)
-	res <- priv$compute_weighted_glmm_bootstrap_estimate(row_weights, estimate_only = FALSE)
-
-	pdf0 <- priv$glmm_predictors_df()
-	dat <- data.frame(y = as.numeric(priv$y), pdf0, grp = factor(glmm_weighted_group_id(priv)), wt = row_weights)
-	ref <- glmmTMB::glmmTMB(y ~ w + x1 + (1 | grp), weights = wt, data = dat)
-	ref_ct <- summary(ref)$coefficients$cond
-	expect_equal(res$beta, unname(glmmTMB::fixef(ref)$cond["w"]), tolerance = 1e-6)
-	expect_equal(res$se, unname(ref_ct["w", "Std. Error"]), tolerance = 1e-6)
-})
-
-test_that("when every candidate fails .is_usable_glmm_fit(), the result is NA (bare NA_real_ or list(NA, NA))", {
+test_that("the default weighted refit is nonestimable (bare NA or list(NA, NA)) with a reason, and never calls glmmTMB", {
 	priv <- kk_glmm_contin_fixture(5L)
-	unlockBinding(".is_usable_glmm_fit", priv)
-	priv$.is_usable_glmm_fit <- function(mod, se) FALSE
-
+	glmm_calls <- 0L
+	if (requireNamespace("glmmTMB", quietly = TRUE)) {
+		suppressMessages(trace("glmmTMB", where = asNamespace("glmmTMB"), print = FALSE,
+			tracer = quote(assign("glmm_calls", get("glmm_calls", envir = globalenv()) + 1L, envir = globalenv()))))
+		assign("glmm_calls", 0L, envir = globalenv())
+		on.exit({ suppressMessages(untrace("glmmTMB", where = asNamespace("glmmTMB"))); rm("glmm_calls", envir = globalenv()) }, add = TRUE)
+	}
 	res_e <- priv$compute_weighted_glmm_bootstrap_estimate(rep(1, priv$n), estimate_only = TRUE)
 	expect_true(is.na(res_e))
-
+	expect_identical(priv$cached_values$nonestimable_reason, "kk_glmm_weighted_refit_unavailable")
 	res_f <- priv$compute_weighted_glmm_bootstrap_estimate(rep(1, priv$n), estimate_only = FALSE)
 	expect_true(is.na(res_f$beta))
 	expect_true(is.na(res_f$se))
-})
-
-test_that("when the first candidate is unusable but a later one succeeds, the cascade falls through to it", {
-	priv <- kk_glmm_contin_fixture(6L)
-	direct_res <- priv$compute_weighted_glmm_bootstrap_estimate(rep(1, priv$n), estimate_only = TRUE)
-
-	pdf0 <- priv$glmm_predictors_df()
-	unlockBinding("glmm_predictors_df_candidates", priv)
-	priv$glmm_predictors_df_candidates <- function() list(pdf0, pdf0)
-
-	call_count <- 0L
-	orig_usable <- priv$.is_usable_glmm_fit
-	unlockBinding(".is_usable_glmm_fit", priv)
-	priv$.is_usable_glmm_fit <- function(mod, se) {
-		call_count <<- call_count + 1L
-		if (call_count == 1L) return(FALSE)                                        # force the first candidate to be rejected
-		orig_usable(mod, se)
+	if (exists("glmm_calls", envir = globalenv())) expect_identical(get("glmm_calls", envir = globalenv()), 0L)
+	for (gone in c("glmm_predictors_df_candidates", "fit_glmm_on_data", "fit_weighted_glmm_on_data", ".is_usable_glmm_fit")) {
+		expect_false(exists(gone, envir = priv, inherits = FALSE), info = gone)
 	}
-	res <- priv$compute_weighted_glmm_bootstrap_estimate(rep(1, priv$n), estimate_only = TRUE)
-	expect_equal(call_count, 2L)
-	expect_equal(res, direct_res, tolerance = 1e-10)
 })
 
 test_that("ordinal KK GLMM weighted refits retain the random intercept", {

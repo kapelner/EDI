@@ -237,7 +237,6 @@ InferenceCountHurdlePoisson = define_inference_class(
 		# reject a true null about 17% of the time at 5% when prognostic covariates are left
 		# out (v1.1.0-TODO-174, DECISION-v1.1.0-TODO-174, owner 2026-11-26).
 		likelihood_test_variance_default = "robust",
-		za_family = function() glmmTMB::truncated_poisson(link = "log"),
 		za_description = function() "Hurdle Poisson",
 		get_supported_estimands_impl = function(){
 			c("conditional", "marginal_mean_diff", "marginal_ratio")
@@ -333,6 +332,14 @@ InferenceCountHurdlePoisson = define_inference_class(
 #' \code{edi_hurdle_count_mle_not_finite_warning} (a subclass of
 #' \code{edi_procedure_na_warning}); randomization and bootstrap refits whose data
 #' keep that pattern are \code{NA} too.
+#'
+#' \strong{Unconverged count part.} When the count-part optimizer does not
+#' converge, its coefficients are not the maximum likelihood estimate, so the
+#' estimate and its standard error are \code{NA} (reason
+#' \code{"hurdle_negbin_not_converged"}, with one
+#' \code{edi_nonestimable_estimate_warning}); the treatment-only model is not
+#' tried in its place. Bootstrap refits and randomization redraws apply the same
+#' rule to their own fits.
 #'
 #' \strong{Separated hurdle part.} When the logistic hurdle (zero vs. positive)
 #' part is separated (a fitted probability of a zero is numerically 0 or 1, or
@@ -480,26 +487,23 @@ InferenceCountHurdleNegBin = define_inference_class(
 		#' @description Refits the hurdle negative-binomial model with subject/
 		#'   block-level weights (Bayesian-bootstrap or nonparametric-bootstrap draw
 		#'   weights, expanded to row level via
-		#'   \code{private$expand_subject_or_block_weights_to_row_weights()}) via
-		#'   \pkg{glmmTMB}'s \code{glmmTMB(family = truncated_nbinom2())} (not the
-		#'   package's internal C++ solver, which has no weighted variant for this
-		#'   model), and returns the reweighted conditional-count log-rate-ratio
-		#'   estimate \eqn{\hat\beta_T^{(w)}}. Requires the \pkg{glmmTMB} package;
-		#'   errors if unavailable. No standard error is computed
-		#'   (\code{s_beta_hat_T} is always \code{NA}). A fit that fails, or whose
-		#'   fitted treatment coefficient is missing or non-finite, is cached as
-		#'   nonestimable and returns \code{NA}.
+		#'   \code{private$expand_subject_or_block_weights_to_row_weights()}) with
+		#'   EDI's native case-weighted hurdle negative-binomial kernel
+		#'   (\code{fast_hurdle_negbin_cpp(weights = )}: each row's log-likelihood,
+		#'   score and information contribution multiplied by its weight; zero-weight
+		#'   rows drop out), and returns the reweighted conditional-count
+		#'   log-rate-ratio estimate \eqn{\hat\beta_T^{(w)}}. No standard error is
+		#'   computed (\code{s_beta_hat_T} is always \code{NA}). A fit that fails,
+		#'   does not converge, or whose treatment coefficient is non-finite is cached
+		#'   as nonestimable (reason \code{"hurdle_negbin_weighted_fit_failed"}) and
+		#'   returns \code{NA}; no other fitter is substituted.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
 		#' @return The reweighted treatment log-rate-ratio estimate from the count submodel, a numeric
 		#'   scalar, or \code{NA_real_} when the weighted design is unusable, the count treatment effect is not
-		#'   identified or has no finite maximum-likelihood value, or the weighted \pkg{glmmTMB} fit fails (the
-		#'   reason is cached as nonestimable). Errors if \pkg{glmmTMB} is not installed. No standard error is
-		#'   computed.
+		#'   identified or has no finite maximum-likelihood value, or the weighted native fit fails (the
+		#'   reason is cached as nonestimable). No standard error is computed.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
-			if (!check_package_installed("glmmTMB")) {
-				stop(class(self)[1], " weighted bootstrap estimation requires package 'glmmTMB'.")
-			}
 			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
 			X_fit = private$build_component_matrix(private$model_formula, private$best_X_colnames, treatment_name = "w")
 			X_hurdle = private$build_component_matrix(private$model_formula_hurdle, private$best_hurdle_X_colnames, treatment_name = "w")
@@ -521,35 +525,33 @@ InferenceCountHurdleNegBin = define_inference_class(
 				private$cache_nonestimable_estimate("hurdle_negbin_count_mle_not_finite")
 				return(NA_real_)
 			}
-			dat = private$build_hurdle_frame(X_fit, X_hurdle)
+			# v1.1.0-TODO-321: EDI's native case-weighted hurdle NB kernel (glmmTMB's
+			# `weights =` likelihood); a failed fit is nonestimable, never refit by glmmTMB.
+			keep = is.finite(row_weights) & row_weights > 0
 			mod = tryCatch(
-				suppressWarnings(suppressMessages(
-					glmmTMB::glmmTMB(
-						private$build_formula_from_matrix(X_fit, response = "y"),
-						ziformula = private$build_formula_from_matrix(X_hurdle, response = NULL),
-						family = glmmTMB::truncated_nbinom2(link = "log"),
-						data = dat,
-						weights = row_weights,
-						# One TMB thread: a thread-split likelihood sum changes the fit with
-						# set_num_cores() (v1.0.6-TODO-26); EDI parallelizes the replicates itself.
-						control = glmmTMB::glmmTMBControl(parallel = 1L)
-					)
+				suppressWarnings(fast_hurdle_negbin_cpp(
+					X_fit[keep, , drop = FALSE], as.numeric(private$y)[keep],
+					X_hurdle = X_hurdle[keep, , drop = FALSE],
+					smart_cold_start = private$smart_cold_start_default,
+					optimization_alg = private$optimization_alg %||% "lbfgs",
+					estimate_only = TRUE,
+					weights = row_weights[keep]
 				)),
 				error = function(e) NULL
 			)
-			if (is.null(mod)) {
-				private$cache_nonestimable_estimate("hurdle_negbin_weighted_fit_unavailable")
+			b = if (is.null(mod)) NULL else as.numeric(mod$b)
+			# Unconverged is a failed fit, also at the Poisson limit: on the stress set such points had a
+			# weighted count-part negative log-likelihood 3-7 units above the optimum.
+			if (is.null(mod) || !isTRUE(mod$converged) || length(b) < 2L || !all(is.finite(b))) {
+				private$cache_nonestimable_estimate("hurdle_negbin_weighted_fit_failed")
 				return(NA_real_)
 			}
-			cond_coef = tryCatch(glmmTMB::fixef(mod)$cond, error = function(e) NULL)
-			if (is.null(cond_coef) || !("w" %in% names(cond_coef)) || !is.finite(cond_coef["w"])) {
-				private$cache_nonestimable_estimate("hurdle_negbin_weighted_treatment_missing")
-				return(NA_real_)
-			}
+			cond_coef = stats::setNames(b, colnames(X_fit))
+			names(cond_coef)[2L] = "w"
 			private$clear_nonestimable_state()
 			private$cached_mod = mod
 			private$cached_values$count_likelihood_context = NULL
-			private$cached_values$beta_hat_T = as.numeric(cond_coef["w"])
+			private$cached_values$beta_hat_T = as.numeric(cond_coef[2L])
 			private$cached_values$s_beta_hat_T = NA_real_
 			private$cached_values$df = NA_real_
 			private$cached_values$full_coefficients = cond_coef
@@ -605,7 +607,9 @@ InferenceCountHurdleNegBin = define_inference_class(
 				),
 				error = function(e) NULL
 			)
-			if (is.null(mod)) return(NA_real_)
+			# DECISION-v1.1.0-TODO-321e: an unconverged redraw fit gives no statistic, as in the
+			# point-estimate fit (and the zero-augmented Poisson classes' randomization statistic).
+			if (is.null(mod) || !isTRUE(mod$converged)) return(NA_real_)
 			b = as.numeric(mod$b)
 			if (length(b) < 2L || !is.finite(b[2L])) return(NA_real_)
 			log_th = log(as.numeric(mod$theta_hat))
@@ -618,28 +622,6 @@ InferenceCountHurdleNegBin = define_inference_class(
 		cached_vc_params = NULL,
 		model_formula_hurdle = NULL,
 		best_hurdle_X_colnames = NULL,
-		build_hurdle_frame = function(X_cond, X_hurdle){
-			dat = data.frame(y = private$y, w = private$w)
-			if (ncol(X_cond) > 2L) {
-				Xc = as.data.frame(X_cond[, -c(1, 2), drop = FALSE])
-				names(Xc) = make.names(colnames(X_cond)[-c(1, 2)], unique = TRUE)
-				dat = cbind(dat, Xc)
-			}
-			if (ncol(X_hurdle) > 2L) {
-				Xh = as.data.frame(X_hurdle[, -c(1, 2), drop = FALSE])
-				names(Xh) = make.names(colnames(X_hurdle)[-c(1, 2)], unique = TRUE)
-				for (nm in names(Xh)) {
-					if (!nm %in% names(dat)) dat[[nm]] = Xh[[nm]]
-				}
-			}
-			dat
-		},
-		build_formula_from_matrix = function(X_fit, response = "y"){
-			vars = colnames(X_fit)[-1]
-			rhs = if (!length(vars)) "1" else paste(vars, collapse = " + ")
-			if (is.null(response)) return(stats::as.formula(paste("~", rhs)))
-			stats::as.formula(paste(response, "~", rhs))
-		},
 		build_component_matrix = function(model_formula, selected_colnames = NULL, treatment_name = "treatment"){
 			edi_build_component_matrix(private, model_formula, selected_colnames, treatment_name)
 		},
@@ -688,6 +670,14 @@ InferenceCountHurdleNegBin = define_inference_class(
 			if (is.null(mod)) return(NULL)
 			b = as.numeric(mod$b)
 			if (length(b) != ncol(X_f) || any(!is.finite(b))) return(NULL)
+			# DECISION-v1.1.0-TODO-321e: an unconverged count-part fit is not the MLE, so the unweighted
+			# fit rejects it as the weighted refit does (compute_estimate_with_bootstrap_weights()).
+			# generate_mod() reports it nonestimable without trying the treatment-only model.
+			cls = edi_classify_fit(mod, j_t, policy = hurdle_negbin_fit_policy(), require_information_pd = FALSE)
+			if (!isTRUE(cls$usable)) {
+				if (identical(cls$reason, "not_converged")) return(list(failed_reason = "hurdle_negbin_not_converged"))
+				return(NULL)
+			}
 			if (!estimate_only) mod = hurdle_negbin_poisson_limit_information(mod, X_f, private$y, j_t)
 			ssq = if (estimate_only) NA_real_ else as.numeric(mod$ssq_b_j)
 			if (!estimate_only && (!is.finite(ssq) || ssq < 0)) return(NULL)
@@ -825,6 +815,9 @@ InferenceCountHurdleNegBin = define_inference_class(
 			)
 		},
 		generate_mod = function(estimate_only = FALSE){
+			# Set again below only by a usable fit: a failed refit must not leave an earlier fit's context
+			# for get_likelihood_test_spec().
+			private$cached_values$count_likelihood_context = NULL
 			X_full = private$build_component_matrix(private$model_formula, treatment_name = "treatment")
 			reduced = private$reduce_design_matrix_preserving_treatment(X_full)
 			X_fit = reduced$X
@@ -876,6 +869,16 @@ InferenceCountHurdleNegBin = define_inference_class(
 			fit = if (identified) {
 				private$try_hurdle_negbin_fit(X_fit, X_hurdle, j_treat, estimate_only = estimate_only)
 			} else NULL
+			# DECISION-v1.1.0-TODO-321e: an unconverged fit (full or treatment-only) is nonestimable.
+			hurdle_negbin_unconverged = function(fit){
+				if (is.null(fit$failed_reason)) return(FALSE)
+				edi_cache_nonestimable_estimate_and_warn(self, private, fit$failed_reason,
+					detail = paste0("The count part of the hurdle negative binomial model did not converge, so its ",
+						"treatment estimate is not the maximum likelihood estimate. Inference built on this estimate ",
+						"(standard error, confidence interval, p-value) is NA as well."))
+				TRUE
+			}
+			if (hurdle_negbin_unconverged(fit)) return(NULL)
 			if (private$harden && is.null(fit) && ncol(X_fit) > 2L){
 				X_treat_only = X_fit[, 1:2, drop = FALSE]
 				X_hurdle_treat_only = X_hurdle[, 1:2, drop = FALSE]
@@ -884,6 +887,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 					private$try_hurdle_negbin_fit(X_treat_only, X_hurdle_treat_only, 2L, estimate_only = estimate_only)
 				} else NULL
 				reduced = list(X = X_treat_only, keep = 1:2, j_treat = 2L)
+				if (hurdle_negbin_unconverged(fit)) return(NULL)
 			}
 			if (is.null(fit)){
 				# v1.0.7-TODO-235: name the cause (the positive counts do not identify the count-part
@@ -1187,6 +1191,14 @@ hurdle_negbin_summary_table = function(fit, X_full, keep) {
 # kNegBinPoissonBoundaryLogTheta in src/_negbin_boundary_convergence.h: from theta = 1e4 on, a
 # negative-binomial dispersion is treated as at its Poisson limit.
 HURDLE_NEGBIN_POISSON_BOUNDARY_LOG_THETA = log(1e4)
+
+# DECISION-v1.1.0-TODO-321e: the acceptance rule for the unweighted hurdle NB fit, the same as the weighted
+# refit's: the count part converged and every coefficient is finite. No iteration-cap, gradient or information
+# check: the information is judged later (hurdle_negbin_poisson_limit_information(), ssq_b_j), and a fit
+# accepted at the Poisson limit can report hit_iteration_cap.
+hurdle_negbin_fit_policy = function() edi_fit_usability_policy(require_iteration_cap_clear = FALSE,
+	require_finite_gradient = FALSE, information_required = FALSE, check_information_dimension = FALSE,
+	information_fields = character(0), variance_fields = character(0), variance_from_information = FALSE)
 
 # v1.0.6-TODO-232: the zero-truncated negative-binomial count part of a hurdle fit on
 # Poisson-like counts can stop at an enormous theta (1e7 to 1e15, depending on the platform's

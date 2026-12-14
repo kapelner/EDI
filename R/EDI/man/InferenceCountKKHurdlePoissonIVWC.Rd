@@ -187,11 +187,13 @@ weights; replacing them with placeholders would change the estimate.}
 \subsection{\code{InferenceCountKKHurdlePoissonIVWC$compute_estimate_with_bootstrap_weights()}}{
   Recomputes the class-specific treatment estimate for a bootstrap sample; see
   \code{\link[EDI:InferenceNonParamBootstrap]{InferenceNonParamBootstrap}}.
-  Combines a weighted matched-pair fit (\pkg{glmmTMB}, which natively
-  supports observation weights -- no unweighted-Rcpp shortcut is
-  available for the weighted matched-pair case) and a weighted
-  reservoir fit (\code{fast_poisson_regression_weighted_cpp()}) the
-  same inverse-variance way as \code{$compute_estimate()}.
+  Combines a weighted matched-pair hurdle-Poisson GLMM fit (EDI's native
+  kernel \code{fast_hurdle_poisson_glmm_cpp()} with case weights: each
+  pair's integrated log-likelihood is multiplied by its weight) and a
+  weighted reservoir fit (\code{fast_poisson_regression_weighted_cpp()})
+  the same inverse-variance way as \code{$compute_estimate()}. When
+  neither component can be fit the draw is nonestimable (\code{NA}, with
+  a recorded reason); no other fitter is substituted.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceCountKKHurdlePoissonIVWC$compute_estimate_with_bootstrap_weights(

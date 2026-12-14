@@ -3559,7 +3559,7 @@ run_all_inference_plot_ci_forest = function(results_table, alpha) {
 			for (i in which(finite_ci)) {
 				others = width_axis[finite_ci][-match(i, which(finite_ci))]
 				w_mean = mean(others)
-				w_sd = stats::sd(others)
+				w_sd = edi_sd(others)
 				if (length(others) >= 2L && is.finite(w_sd) && w_sd > 0 && width_axis[i] > w_mean + 2 * w_sd) {
 					is_width_outlier[i] = TRUE
 				}

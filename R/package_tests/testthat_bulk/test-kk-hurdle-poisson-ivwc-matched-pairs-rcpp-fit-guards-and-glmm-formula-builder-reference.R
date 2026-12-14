@@ -9,9 +9,8 @@ library(EDI)
 # has its own dedicated equivalence test (R/EDI/tests/testthat/test-glmm-cpp-equivalence.R) but nothing
 # exercises THIS wrapper's own gating logic: not-converged/error -> NA, a too-extreme beta -> NA, and a
 # non-finite/non-positive/too-extreme ssq_b_T -> NA. Reached by mocking fast_hurdle_poisson_glmm_cpp() directly via with_mocked_
-# bindings(.package = "EDI"), independent of any real GLMM fit. build_glmm_formula() is a small, pure,
-# untested string-building helper (fixed covariate terms plus a "(1 | pair_group)" random-intercept
-# term) exercised directly with hand-built data frames.
+# bindings(.package = "EDI"), independent of any real GLMM fit. (build_glmm_formula() served only the
+# glmmTMB weighted matched-pair fit, removed by v1.1.0-TODO-321; the weighted fit is the native kernel.)
 
 fx <- function(seed = 1L, n = 20L) {
 	set.seed(seed)
@@ -27,18 +26,6 @@ fx <- function(seed = 1L, n = 20L) {
 X_fit <- matrix(c(1, 0, 1, 1), 2, 2)  # toy 2-row design matrix, column 1 is treatment
 y_fit <- c(1, 2)
 group_id <- c(1, 1)
-
-test_that("build_glmm_formula(): a single treatment column becomes 'y ~ w + (1 | pair_group)'", {
-	priv <- fx(1L)
-	dat <- data.frame(y = 1:3, w = c(1, 0, 1), pair_group = factor(c(1, 1, 2)))
-	expect_equal(priv$build_glmm_formula(dat), y ~ w + (1 | pair_group))
-})
-
-test_that("build_glmm_formula(): additional covariates are all included as fixed terms, in column order, before the random-intercept term", {
-	priv <- fx(2L)
-	dat <- data.frame(y = 1:3, w = c(1, 0, 1), x1 = c(0.1, 0.2, 0.3), x2 = c(1, 2, 3), pair_group = factor(c(1, 1, 2)))
-	expect_equal(priv$build_glmm_formula(dat), y ~ w + x1 + x2 + (1 | pair_group))
-})
 
 test_that("fit_hurdle_for_matched_pairs_rcpp(): a kernel error or non-converged fit gives NA beta/se", {
 	priv <- fx(3L)

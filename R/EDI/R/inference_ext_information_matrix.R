@@ -109,21 +109,18 @@ InferenceExtInformationMatrix = list(
 				!is.finite(j) || j < 1L || j > nrow(information)) {
 				return(NA_real_)
 			}
-			if (nrow(information) == 1L) {
-				val = as.numeric(information[1L, 1L])
-				return(if (is.finite(val) && val > 0) 1 / val else NA_real_)
+			# Finiteness, the qr()-rank precheck (dqrdc2, tol 1e-7) and the solve all
+			# happen natively: LDLT when the matrix is positive definite, else a
+			# partial-pivoting LU (R's solve() algorithm). No other engine is tried:
+			# a failure is NA, with the native reason attached.
+			storage.mode(information) = "double"
+			res = edi_inverse_information_diagonal_entry_cpp(information, as.integer(j))
+			out = as.numeric(res$value)
+			if (!is.finite(out)) {
+				out = NA_real_
+				attr(out, "reason") = res$reason
 			}
-			if (any(!is.finite(information)) || qr(information)$rank < nrow(information)) return(NA_real_)
-			res = tryCatch(eigen_compute_single_entry_on_diagonal_of_inverse_matrix_cpp(information, as.integer(j)), error = function(e) NA_real_)
-			if (is.finite(res) && res > 0) return(res)
-
-			vcov = tryCatch(solve(information), error = function(e) NULL)
-			if (is.null(vcov) || any(!is.finite(vcov))) {
-				vcov = tryCatch(qr.solve(information, diag(nrow(information))), error = function(e) NULL)
-			}
-			if (is.null(vcov) || any(!is.finite(vcov))) return(NA_real_)
-			vcov = (vcov + t(vcov)) / 2
-			as.numeric(vcov[j, j])
+			out
 		},
 
 		# Wald standard error of coefficient j from an information matrix at the

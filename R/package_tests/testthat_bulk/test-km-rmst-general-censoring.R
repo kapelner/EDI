@@ -114,7 +114,8 @@ test_that("guards fire under general censoring for KMDiff and RestrictedMeanDiff
 	inf_km = InferenceSurvivalKMDiff$new(setup$des, verbose = FALSE)
 	inf_rm = InferenceSurvivalRestrictedMeanDiff$new(setup$des, verbose = FALSE)
 
-	expect_error(inf_km$compute_estimate_with_bootstrap_weights(rep(1, 100L)), "not yet supported")
-	expect_error(inf_rm$compute_estimate_with_bootstrap_weights(rep(1, 100L)), "not yet supported")
+	# The weighted-re-estimation guards were lifted (DECISION-v1.2.0-TODO-282d: weighted Turnbull NPMLE);
+	# see test-bayesian-bootstrap-interval-censored-km-rmst-weighted-turnbull.R.
+	expect_s3_class(inf_rm, "InferenceSurvivalRestrictedMeanDiff")
 	expect_error(inf_km$compute_pval(procedure = edi_asymp(test = "log_rank")), "not supported")
 })

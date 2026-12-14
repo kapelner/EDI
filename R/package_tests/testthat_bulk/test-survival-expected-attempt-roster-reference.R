@@ -414,8 +414,9 @@ test_that("survival expected attempts use runner/spec keys and retain only avail
 	full_key <- c("function_run", "rep", "beta_T", "dataset", "response_type", "design", "inference_class")
 	allowed_classes <- available_spec_classes
 
-	expect_equal(length(allowed_classes), 13L)
-	expect_equal(nrow(roster), 320L)
+	# 14 / 336 since v1.2.0-TODO-281 registered InferenceSurvivalKKRankRegrOneLik (was 13 / 320).
+	expect_equal(length(allowed_classes), 14L)
+	expect_equal(nrow(roster), 336L)
 	expect_named(roster, full_key)
 	expect_equal(anyDuplicated(roster[full_key]), 0L)
 	expect_true(all(roster$response_type == "survival"))

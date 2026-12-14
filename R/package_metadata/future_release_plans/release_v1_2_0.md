@@ -1951,6 +1951,20 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
     Wald CI is checked in a 1,000-replicate simulation. IVWC results move only by the documented engine difference.
   - Done when: the kernel and the OneLik class ship with tests and docs, the IVWC class runs on the kernel, `aftgee`
     is no longer a dependency, and NEWS notes the new class and the IVWC engine change.
+  - Progress 2026-12-14 (built, uncommitted, needs the owner's rebuild):
+    - **Kernel:** `src/survival_gehan_aft.h` (EDI_CORE_ONLY) with the wrapper `fast_gehan_aft_regression_cpp` in
+      `fast_gehan_wilcox.cpp`. aftsrr's exact smoothing (identity Gamma, r_ij = ||x_i - x_j|| / sqrt(G)), damped Newton on
+      the convex smoothed loss, clustered sandwich, `fixed_idx`, case weights, results identical at any thread count.
+    - **Agreement with aftsrr:** point estimates within 1.3e-15 of aftsrr (tol 1e-12) on 36 golden cases. The
+      sandwich / ISMB SE ratio is 0.94-1.04 (within Monte Carlo error once the O(1/n) term is added at n = 50).
+    - **Coverage:** Wald coverage 94.0% (kernel, n = 100 and 300, 1,000 reps) and 95.7% (full class, n = 100, 300 reps).
+    - **New class:** `InferenceSurvivalKKRankRegrOneLik` registered everywhere. It offers Wald, randomization and the
+      bootstraps, not the score randomization statistic.
+    - **IVWC:** moved to the kernel with sandwich SEs. Its old matched-part ISMB SEs did not respect the pairs, because
+      aftsrr assumes contiguous cluster ids.
+    - **Dependencies:** aftgee is removed. The public class count becomes 89.
+    - **Open owner points:** Wald-only testing types; the randomization offering; the non-scale-equivariant identity
+      smoothing matrix; zero-weight clusters still counting in G; the IVWC estimand tag still "gehan_wilcoxon_statistic".
 - [ ] TODO-282 (added 2026-12-14, Claude, owner request): **Native interval-censored survival: Turnbull NPMLE,
   interval-censored rank tests and the semiparametric PH fit, replacing `interval` and `icenReg`.**
   - Users: interval / left-censored data (`y_L` / `y_R`) in `InferenceSurvivalKMDiff`, `InferenceSurvivalRestrictedMeanDiff`,
@@ -2078,3 +2092,90 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
     n mod B != 0 (ties and duplicated rows included; Ward ties must merge in hclust's order). Option b: the new rule's
     blocks documented, within-block distance compared to the current rule on fixtures, NEWS states the change.
   - Done when: the K-way path calls no `stats::hclust` / `cutree` / `dist`, and the chosen option's check passes.
+
+- [ ] TODO-287 (added 2026-12-14, Claude, owner request): **Native BLAS thread pinning, replacing `RhpcBLASctl`.**
+  - Today `set_package_threads()` (`R/EDI/R/globals.R` ~L2039-2058), which `.onLoad` runs with 1 and every
+    `set_num_cores(N)` runs with N, calls `RhpcBLASctl::blas_get_num_procs()` and, unless BLAS is already at 1 thread,
+    `RhpcBLASctl::blas_set_num_threads(1L)`, then `RhpcBLASctl::omp_set_num_threads(num_cores)`, all inside
+    `try(silent = TRUE)`. The BLAS pin is the only call that does work: the `OPENBLAS_NUM_THREADS`-style env vars set
+    just above it are read only when the BLAS library loads, so a multithreaded OpenBLAS/MKL keeps nproc threads
+    without it. The OpenMP call is redundant with `set_omp_num_threads_cpp()`, called a line earlier.
+  - Add `set_blas_num_threads_cpp(n)` and `get_blas_num_threads_cpp()` to `R/EDI/src/omp_control.cpp` (~60-80 lines).
+    Unix: `dlsym(RTLD_DEFAULT, ...)` for `openblas_set_num_threads` / `openblas_get_num_threads`,
+    `MKL_Set_Num_Threads` / `mkl_set_num_threads` / `MKL_Get_Max_Threads`, and optionally BLIS's
+    `bli_thread_set_num_threads`. Windows (`#ifdef _WIN32`): `GetProcAddress(GetModuleHandleA("Rblas.dll"), ...)`
+    for the OpenBLAS names, since Windows users install OpenBLAS by replacing `Rblas.dll`. macOS Accelerate has no
+    runtime setter (it reads `VECLIB_MAXIMUM_THREADS` only at load), so the call does nothing there, as RhpcBLASctl
+    does now. If no symbol is found, return without error.
+  - Keep the read-before-set guard: on OpenBLAS-pthreads, calling the setter after `fork()` (even with 1) brings
+    back the full OpenBLAS thread pool, whose busy-spinning workers trip CRAN's CPU/elapsed > 2.5x check.
+  - In `set_package_threads()`, replace the `RhpcBLASctl::` block with the two new calls and drop the redundant
+    `omp_set_num_threads`. Remove `RhpcBLASctl` from DESCRIPTION Imports; rerun `compileAttributes()`. Update the three
+    test/probe files that use it (`test-set-package-threads-caching-and-env-contract.R`,
+    `test-package-onload-onattach-defaults-and-startup-message-reference.R`, `ci/accelerate_thread_probe.R`) to use
+    the new getter, or to check for RhpcBLASctl before using it as a cross-check. If a CI job still needs RhpcBLASctl
+    as a test-only reference, keep it in its `install.packages` lists; otherwise remove it.
+  - Linking: on Linux `dlsym` resolves through R's own libc/libdl, so no `Makevars` change is expected; add `-ldl`
+    only if an old-glibc platform fails to link.
+  - Check: after `set_package_threads(1L)`, the new getter and `RhpcBLASctl::blas_get_num_procs()` (as a test-only
+    reference) agree on MKL (owner's machine, oneAPI MKL), OpenBLAS (Ubuntu CI with `libopenblas`), reference BLAS and
+    Accelerate (setter is a no-op). Repeated `set_num_cores()` calls after a fork do not call the setter again (the
+    caching contract test). Windows with an OpenBLAS `Rblas.dll` is not covered by CI; say so in the PR.
+  - Risk: the vendor symbol table is maintained by us now (RhpcBLASctl maintains it today); a renamed symbol means no
+    pin and no error, which is what happens today when the `try()` swallows a failure.
+  - Done when: no `RhpcBLASctl::` call remains in `R/EDI/R`, it is gone from DESCRIPTION, the checks above pass, and
+    NEWS notes the dependency removal.
+- [ ] TODO-289 (added 2026-12-15, Claude, owner request): **Remove `MASS::polr` from the ordinal Bayesian-bootstrap
+  refits: native weighted kernels for `weighted_ordinal_bootstrap_surrogate_fit()`.**
+  - Today `weighted_ordinal_bootstrap_surrogate_fit()` (`R/EDI/R/globals.R` ~L173-240) fits `MASS::polr` on every
+    weighted draw (warm-started, retried cold), and if that fails it falls back to a weighted least-squares fit of the
+    category codes, `fit_type = "weighted_lm_surrogate"`. Seven classes call it from their weighted-estimate path:
+    `InferenceOrdinalOrderedProbitRegr`, `InferenceOrdinalCauchitRegr`, `InferenceOrdinalCloglogRegr`,
+    `InferenceOrdinalStereotypeLogitRegr`, `InferenceOrdinalAdjCatLogitRegr`, `InferenceOrdinalKKCondAdjCatLogitRegr`
+    and `InferenceOrdinalPartialPropOdds` (last step of its VGAM -> clm -> polr cascade, which v1.2.0-TODO-283 replaces).
+  - Builds on two open v1.1.0 items:
+    - v1.1.0-TODO-202 plans weighted native kernels for the logistic, probit and cloglog surrogates. It keeps polr
+      for cauchit and as the failure fallback. This TODO goes further: no polr at all.
+    - v1.1.0-TODO-320 asks whether AdjCat, stereotype and KK conditional adjacent-category should refit their own
+      model instead of a proportional-odds surrogate. That choice stays with
+      [DECISION-v1.1.0-TODO-320](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-320). Under option (a), these classes
+      use their own kernels with weights added (`fast_adjacent_category_logit_cpp`, `fast_stereotype_logit_cpp`). Under
+      (b) or (c), the surrogate stays a cumulative-logit fit, now native.
+  - Work:
+    - Add a trailing optional `weights` argument (NULL = today's unweighted results, bit-identical) to
+      `fast_ordinal_probit_regression_cpp`, `fast_ordinal_cloglog_regression_cpp` and
+      `fast_ordinal_cauchit_regression_cpp`, plus their `*_internal` cores. `fast_ordinal_regression_weighted_cpp`
+      (logit) already exists. Cauchit is nonconcave: use the multistart / smart cold start its unweighted fit
+      already uses.
+    - Route the surrogate through these kernels, warm-started from the class's full-data fit. Mind the cloglog sign
+      convention (catalog F18, `linpred_sign = 1`) and polr's `alpha_j - beta'x` threshold convention.
+    - Delete the polr call and the weighted least-squares fallback: that fallback fits a different model, the kind
+      removed under v1.1.0-TODO-321. A failed or unconverged native fit returns NA with a nonestimable reason.
+  - Golden tests against `MASS::polr` (Suggests, tests only):
+    - coefficients within 1e-6 relative, on Dirichlet weights with zeros;
+    - n in {50, 200, 1000}, K in {3, 5}, p in {1, 5}, all four links;
+    - integer weights equal row replication;
+    - draws where polr fails or stops early compared on log-likelihood.
+  - Benchmark per-draw time against polr (expected well above v1.1.0-TODO-202's 1.5x bar).
+  - Python: the `*_internal` prototypes gain an optional weights vector; the bindings need it only for weighted use.
+  - Done when: no `MASS::polr` call remains in `weighted_ordinal_bootstrap_surrogate_fit()`, the tests above pass,
+    and NEWS notes it. With v1.2.0-TODO-283 (partial proportional odds) done and the dead KK21 ordinal-weight
+    methods deleted (2026-12-15), `MASS` leaves Imports. Closing this also closes v1.1.0-TODO-202.
+
+- [x] TODO-288 (added 2026-12-14, Claude, owner request; done the same day): **Native random-forest covariate imputation:
+  vendored ranger core plus a port of missRanger's loop, replacing `missRanger` / `missForest`.**
+  - The ranger 0.18.0 C++ core (MIT, Marvin N. Wright) is vendored under `R/EDI/src/ranger/`, pruned to bare bones per
+    the owner. 8,131 lines (11,671 for the whole R-free core) became 2,333 lines in 17 files, keeping regression and
+    classification forests, variance / gini splits, bootstrap / subsampling, OOB error, prediction, node-array storage,
+    per-tree seeding and threads. It is compiled through `imputation_helpers.cpp` as `.inl` files, with no Makevars
+    change, and is bit-identical to the ranger package on 144 / 144 configurations.
+  - `edi_missranger()` / `edi_missranger_predict()` (`R/EDI/R/helper_forest_imputation.R`) port missRanger 2.6.1,
+    including the incremental predict mode. The internal `rng = "r_compat"` mode is bit-identical to missRanger, and
+    the default EDI-native seeding is thread-count invariant and leaves `.Random.seed` untouched.
+  - missRanger / missForest were removed from Imports. Needs RcppExports regeneration and an owner rebuild.
+  - Decided 2026-12-14 (owner): drop the missForest fallback, accept that seeded designs with missing covariates move under the
+    native seeding, and accept the pruned core's seed-0 error and thread-exception rethrow; see
+    [DECISION-v1.2.0-TODO-288a](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-288a).
+  - Decided 2026-12-14 (owner): export `edi_missranger()` / `edi_missranger_predict()` as a documented public imputer; see [DECISION-v1.2.0-TODO-288b](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-288b).
+  - Left: regenerate the comprehensive-test / package-test CSV rows built on datasets with missing covariates (they
+    drift under the native seeding).

@@ -57,17 +57,13 @@ replay designs are refused (their weights regress on \code{w}, so their pairs
 depend on the assignment).
 
 In Bayesian-bootstrap CLMM refits, the two observations in a matched pair
-share a draw weight. The current weighted backend applies that weight to
-each observation likelihood inside the random-effect integral. The
-resulting objective can give different estimates from weighting the
-pair's integrated log-likelihood.
-
-The \pkg{ordinal} package's \code{clmm()} (used by the weighted
-Bayesian-bootstrap refits) fits the log-log
-model when asked for \code{link = "cloglog"} and vice versa (observed in
-\pkg{ordinal} 2026.7.26; \code{clm()} is correct). EDI detects this once per
-session with a small probe and passes \code{clmm()} the link name that fits
-the complementary log-log model.
+share a draw weight. The weighted refit is EDI's native CLMM kernel with case
+weights, which applies that weight to each observation's log-likelihood term
+inside the random-effect integral (the weighting of
+\code{ordinal::clmm(weights = )}; an integer weight equals replicating the row
+within its pair). The resulting objective can give different estimates from
+weighting the pair's integrated log-likelihood. A weighted refit that fails is
+nonestimable (\code{NA}); no other fitter is substituted.
 }
 \keyword{internal}
 \section{Super class}{

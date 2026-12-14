@@ -507,10 +507,12 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 		#'   marginal likelihood (Bayesian-bootstrap or nonparametric-bootstrap
 		#'   draw weights, expanded from subject/block level to individual rows via
 		#'   \code{private$expand_subject_or_block_weights_to_row_weights()}). The
-		#'   weighted refit uses \pkg{ordinal}'s cumulative-logit CLMM with 20-point
-		#'   adaptive Gauss-Hermite quadrature,
-		#'   preserving the conditional treatment-coefficient estimand reported by
-		#'   the unweighted fit. When weights are effectively constant, this
+		#'   weighted refit is the same native cumulative-logit random-intercept fit
+		#'   (20-point Gauss-Hermite quadrature) as the unweighted one, with each row's
+		#'   conditional log-likelihood term multiplied by its weight, so it keeps the
+		#'   conditional treatment-coefficient estimand reported by the unweighted fit.
+		#'   A failed weighted fit is nonestimable (\code{NA}, reason
+		#'   \code{"kk_glmm_weighted_fit_failed"}); no other fitter is substituted. When weights are effectively constant, this
 		#'   collapses to the unweighted \code{compute_estimate()} call (returns
 		#'   \code{df = Inf} to signal a degenerate/skipped bootstrap replicate
 		#'   rather than refitting). Rows with non-finite or non-positive weight, or
@@ -532,15 +534,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 					return(private$cached_values$beta_hat_T)
 				}
 			}
-			result = weighted_ordinal_random_intercept_fit(
-				y = private$y,
-				predictors_df = private$glmm_predictors_df(),
-				group_id = private$glmm_group_id(),
-				row_weights = row_weights,
-				link = "logit",
-				nAGQ = 20L,
-				estimate_only = estimate_only
-			)
+			result = private$weighted_ordinal_glmm_fit(row_weights, estimate_only = estimate_only)
 			private$cached_values$beta_hat_T = result$beta
 			private$cached_values$s_beta_hat_T = result$se
 			private$cached_values$df = Inf
@@ -553,9 +547,65 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 		# scores, the cumulative-logit random-intercept GLMM on the null design (kk_ordinal_glmm_rand_score_residuals()).
 		rand_score_residuals = function() count_rand_score_cached(private, "kk_ordinal_glmm", function() kk_ordinal_glmm_rand_score_residuals(private)),
 		glmm_response_type  = function() "ordinal",
-		# Required by the KK GLMM mixin contract; never called (the ordinal fits are native, and the
-		# weighted refits use weighted_ordinal_random_intercept_fit()).
-		glmm_family = function() stop("Ordinal KK GLMM has no glmmTMB family.", call. = FALSE),
+		# v1.1.0-TODO-321: the Bayesian-bootstrap refit is the native kernel of shared_rcpp() with case
+		# weights (fast_ordinal_glmm_cpp(weights = ): each row's conditional log-likelihood term inside its
+		# pair's integral times its weight, the weighting of ordinal::clmm(weights = )), with the same
+		# fixed-effects warm start, eps_g and acceptance rules. A failed fit is nonestimable (silent inside
+		# resampling); ordinal::clmm is never run in its place.
+		weighted_ordinal_glmm_fit = function(row_weights, estimate_only = FALSE){
+			nonestimable = function(reason){
+				private$cache_nonestimable_estimate(reason)
+				list(beta = NA_real_, se = NA_real_)
+			}
+			X_all = if (ncol(as.matrix(private$get_X())) > 0) {
+				as.matrix(private$glmm_predictors_df())
+			} else {
+				matrix(private$w, ncol = 1L, dimnames = list(NULL, "w"))
+			}
+			rows = kk_ordinal_weighted_refit_rows(private$y, X_all, kk_glmm_group_ids(private$m, private$n), row_weights)
+			if (is.null(rows)) return(nonestimable("kk_glmm_weighted_too_few_levels"))
+			n_alpha = rows$K - 1L
+			start = tryCatch({
+				nore = fast_ordinal_regression_cpp(rows$X, as.numeric(rows$y) - 1L)
+				alpha_direct = as.numeric(nore$alpha)
+				alpha_par = numeric(n_alpha)
+				if (n_alpha >= 1L) alpha_par[1L] = alpha_direct[1L]
+				if (n_alpha >= 2L) {
+					for (k in 2L:n_alpha) {
+						diff_k = alpha_direct[k] - alpha_direct[k - 1L]
+						alpha_par[k] = if (diff_k > 0) log(diff_k) else 0.0
+					}
+				}
+				c(alpha_par, as.numeric(nore$b), -3.0)
+			}, error = function(e) NULL)
+			if (!is.null(start) && !all(is.finite(start))) start = NULL
+			fit = tryCatch(
+				fast_ordinal_glmm_cpp(
+					X          = rows$X,
+					y          = rows$y,
+					group_id   = rows$group_id,
+					K          = rows$K,
+					j_T        = 0L,
+					smart_cold_start = private$smart_cold_start_default,
+					estimate_only = estimate_only,
+					warm_start_params = start,
+					eps_g      = 1e-6,
+					optimization_alg = private$optimization_alg,
+					weights    = rows$weights
+				),
+				error = function(e) NULL
+			)
+			beta_hat_T = if (is.null(fit)) NA_real_ else as.numeric(fit$b[1L])
+			if (is.null(fit) || !isTRUE(fit$converged) || !isFALSE(fit$hit_iteration_cap) ||
+				!is.finite(as.numeric(fit$gradient_norm)[1L]) || !is.finite(beta_hat_T) ||
+				abs(beta_hat_T) > private$max_abs_reasonable_coef ||
+				isTRUE(is.finite(fit$log_sigma) && fit$log_sigma >= 8.0 - 1e-4)) {
+				return(nonestimable("kk_glmm_weighted_fit_failed"))
+			}
+			private$clear_nonestimable_state()
+			ssq = as.numeric(fit$ssq_b_T)[1L]
+			list(beta = beta_hat_T, se = if (!estimate_only && is.finite(ssq) && ssq > 0) sqrt(ssq) else NA_real_)
+		},
 		glmm_group_id = function(){
 			group_id = private$m
 			if (is.null(group_id)) group_id = rep(NA_integer_, private$n)

@@ -27,8 +27,9 @@ zhang_combine_exact_pvals = function(p_M, p_R, m, nRT, nRC, method){
 				stats::pchisq(-2 * (base::log(p_M) + base::log(p_R)), df = 4, lower.tail = FALSE)
 			},
 			Stouffer = {
-				z_M = stats::qnorm(1 - p_M / 2)
-				z_R = stats::qnorm(1 - p_R / 2)
+				# Upper-tail form: exact for tiny p, where 1 - p / 2 rounds to 1 (owner decision 2026-12-14, same as the C++).
+				z_M = stats::qnorm(p_M / 2, lower.tail = FALSE)
+				z_R = stats::qnorm(p_R / 2, lower.tail = FALSE)
 				z_combined = (z_M + z_R) / base::sqrt(2)
 				2 * stats::pnorm(-base::abs(z_combined))
 			},
@@ -61,7 +62,7 @@ zhang_combine_exact_pvals_vec = function(p_M, p_R, m, nRT, nRC, method){
 		pR = p_R[both]
 		out[both] = switch(method,
 			Fisher = stats::pchisq(-2 * (base::log(pM) + base::log(pR)), df = 4, lower.tail = FALSE),
-			Stouffer = 2 * stats::pnorm(-base::abs((stats::qnorm(1 - pM / 2) + stats::qnorm(1 - pR / 2)) / base::sqrt(2))),
+			Stouffer = 2 * stats::pnorm(-base::abs((stats::qnorm(pM / 2, lower.tail = FALSE) + stats::qnorm(pR / 2, lower.tail = FALSE)) / base::sqrt(2))),
 			min_p = 1 - (1 - base::pmin(pM, pR))^2,
 			stop("unknown combination method: ", method)
 		)
@@ -594,7 +595,7 @@ zhang_combined_statistic = function(p_M, p_R, exact_stats, method, one_sided){
 	switch(method,
 		Fisher = list(statistic = -2 * (base::log(p_M) + base::log(p_R)), df = 4, name = "chisq", components = comps),
 		Stouffer = list(statistic = if (one_sided) (stats::qnorm(1 - p_M) + stats::qnorm(1 - p_R)) / base::sqrt(2)
-			else (stats::qnorm(1 - p_M / 2) + stats::qnorm(1 - p_R / 2)) / base::sqrt(2), df = Inf, name = "z", components = comps),
+			else (stats::qnorm(p_M / 2, lower.tail = FALSE) + stats::qnorm(p_R / 2, lower.tail = FALSE)) / base::sqrt(2), df = Inf, name = "z", components = comps),
 		min_p = list(statistic = base::min(p_M, p_R), df = NA_real_, name = "min_pval", components = comps))
 }
 

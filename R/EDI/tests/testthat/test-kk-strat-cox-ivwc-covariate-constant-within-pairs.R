@@ -73,6 +73,7 @@ test_that("KK StratCox IVWC: slow-path refit equals the reusable worker on a dra
 })
 
 test_that("KK StratCox IVWC full-data fit keeps the matched pairs when a covariate is constant within them", {
+	skip_if_not_installed("survival")
 	inf = InferenceSurvivalKKStratCoxPHIVWC$new(kk_strat_cox_rare_covariate_design(), verbose = FALSE)
 	p = inf$.__enclos_env__$private
 	K = p$compute_basic_match_data()

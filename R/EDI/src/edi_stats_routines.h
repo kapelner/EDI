@@ -16,12 +16,10 @@
 // Several pieces are line-by-line ports of R's own C code, so the results agree
 // with R to the last bit or nearly so (R is GPL (>= 2); EDI is GPL-3, which is
 // compatible; the ported routines keep their original attribution):
-//   * stirlerr(), bd0(), dbinom_raw(), pow1p()        R src/nmath/{stirlerr,bd0,dbinom}.c
-//     (Catherine Loader's saddle-point binomial density, as revised by R Core)
+//   * stirlerr(), bd0(), dbinom_raw(), dbinom(), pnorm(), dnorm(), qnorm(): NOT ported here; they forward to
+//     EDI's single implementation in edi_distributions.h (Loader 2000; Cody 1969/1993; Wichura 1988, AS 241)
 //   * lgammacor(), chebyshev_eval(), lbeta(), choose() R src/nmath/{lgammacor,chebyshev,lbeta,choose}.c
 //     (W. Fullerton's SLATEC routines as translated in R)
-//   * pnorm_both()                                    R src/nmath/pnorm.c (W. J. Cody, 1993, ACM TOMS 715 / Cody 1969)
-//   * qnorm()                                         R src/nmath/qnorm.c (Wichura 1988, AS 241)
 //   * zeroin2()                                       R src/library/stats/src/zeroin.c (Brent's
 //     method as in netlib's C zeroin, used by stats::uniroot)
 //   * cwilcox()/pwilcox()/qwilcox(),
@@ -53,6 +51,8 @@
 #include <limits>
 #include <numeric>
 #include <vector>
+
+#include "edi_distributions.h"  // stirlerr, bd0, dbinom_raw, pnorm, dnorm, qnorm
 
 // Floating-point contraction (fused multiply-add). Two kinds of code live here:
 //  * line-by-line ports of R's C sources (nmath, zeroin, rank, the Wilcoxon
@@ -221,172 +221,21 @@ inline double fprec(double x, double digits) {
 }
 
 // ---------------------------------------------------------------------------
-// Loader's binomial density (R src/nmath/stirlerr.c, bd0.c, dbinom.c)
+// Loader's binomial density: shared with the rest of EDI via edi_distributions.h
 // ---------------------------------------------------------------------------
+// stirlerr(), bd0() and dbinom_raw() used to be private ports of R's nmath here; they now forward to the single
+// implementation in edi_distributions.h (Loader 2000), which matches R's dbinom to ~1e-15 relative on the log
+// scale (see that header and test-edi-native-distribution-functions-match-r-nmath.R).
 
-// stirlerr(n) = log(n!) - log( sqrt(2*pi*n)*(n/e)^n ).
-// Exact port for n >= 1 and for half-integers; for non-half-integer n < 1 R
-// uses lgamma1p(n), here std::lgamma(1 + n) (not reached by the binomial and
-// beta routines below, whose arguments are integers or >= 1).
-inline double stirlerr(double n) {
-    const double S0 = 0.083333333333333333333;
-    const double S1 = 0.00277777777777777777778;
-    const double S2 = 0.00079365079365079365079365;
-    const double S3 = 0.000595238095238095238095238;
-    const double S4 = 0.0008417508417508417508417508;
-    const double S5 = 0.0019175269175269175269175262;
-    const double S6 = 0.0064102564102564102564102561;
-    const double S7 = 0.029550653594771241830065352;
-    const double S8 = 0.17964437236883057316493850;
-    const double S9 = 1.3924322169059011164274315;
-    const double S10 = 13.402864044168391994478957;
-    const double S11 = 156.84828462600201730636509;
-    const double S12 = 2193.1033333333333333333333;
-    const double S13 = 36108.771253724989357173269;
-    const double S14 = 691472.26885131306710839498;
-    const double S15 = 15238221.539407416192283370;
-    const double S16 = 382900751.39141414141414141;
-    static const double sferr_halves[31] = {
-        0.0,
-        0.1534264097200273452913848,
-        0.0810614667953272582196702,
-        0.0548141210519176538961390,
-        0.0413406959554092940938221,
-        0.03316287351993628748511048,
-        0.02767792568499833914878929,
-        0.02374616365629749597132920,
-        0.02079067210376509311152277,
-        0.01848845053267318523077934,
-        0.01664469118982119216319487,
-        0.01513497322191737887351255,
-        0.01387612882307074799874573,
-        0.01281046524292022692424986,
-        0.01189670994589177009505572,
-        0.01110455975820691732662991,
-        0.010411265261972096497478567,
-        0.009799416126158803298389475,
-        0.009255462182712732917728637,
-        0.008768700134139385462952823,
-        0.008330563433362871256469318,
-        0.007934114564314020547248100,
-        0.007573675487951840794972024,
-        0.007244554301320383179543912,
-        0.006942840107209529865664152,
-        0.006665247032707682442354394,
-        0.006408994188004207068439631,
-        0.006171712263039457647532867,
-        0.005951370112758847735624416,
-        0.005746216513010115682023589,
-        0.005554733551962801371038690
-    };
-    double nn;
-    if (n <= 23.5) {
-        nn = n + n;
-        if (n <= 15. && (nn == static_cast<int>(nn))) return sferr_halves[static_cast<int>(nn)];
-        if (n <= 5.25) {
-            if (n >= 1.) {
-                const double l_n = std::log(n);
-                return std::lgamma(n) + n * (1 - l_n) + std::ldexp(l_n - kLn2Pi, -1);
-            } else {
-                return std::lgamma(1.0 + n) - (n + 0.5) * std::log(n) + n - kLnSqrt2Pi;
-            }
-        }
-        nn = n * n;
-        if (n > 12.8) return (S0-(S1-(S2-(S3-(S4-(S5 -S6/nn)/nn)/nn)/nn)/nn)/nn)/n;
-        if (n > 12.3) return (S0-(S1-(S2-(S3-(S4-(S5-(S6 -S7/nn)/nn)/nn)/nn)/nn)/nn)/nn)/n;
-        if (n > 8.9) return (S0-(S1-(S2-(S3-(S4-(S5-(S6-(S7 -S8/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/n;
-        if (n > 7.3) return (S0-(S1-(S2-(S3-(S4-(S5-(S6-(S7-(S8-(S9-S10/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/n;
-        if (n > 6.6) return (S0-(S1-(S2-(S3-(S4-(S5-(S6-(S7-(S8-(S9-(S10-(S11-S12/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/n;
-        if (n > 6.1) return (S0-(S1-(S2-(S3-(S4-(S5-(S6-(S7-(S8-(S9-(S10-(S11-(S12-(S13-S14/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/n;
-        return (S0-(S1-(S2-(S3-(S4-(S5-(S6-(S7-(S8-(S9-(S10-(S11-(S12-(S13-(S14-(S15-S16/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/nn)/n;
-    } else {
-        nn = n * n;
-        if (n > 15.7e6) return S0 / n;
-        if (n > 6180) return (S0 - S1 / nn) / n;
-        if (n > 205) return (S0 - (S1 - S2 / nn) / nn) / n;
-        if (n > 86) return (S0 - (S1 - (S2 - S3 / nn) / nn) / nn) / n;
-        if (n > 27) return (S0 - (S1 - (S2 - (S3 - S4 / nn) / nn) / nn) / nn) / n;
-        return (S0 - (S1 - (S2 - (S3 - (S4 - S5 / nn) / nn) / nn) / nn) / nn) / n;
-    }
-}
-
-// bd0(x, np) = x log(x/np) + np - x, computed stably.
-inline double bd0(double x, double np) {
-    if (!std::isfinite(x) || !std::isfinite(np) || np == 0.0) return kNaN;
-    if (std::fabs(x - np) < 0.1 * (x + np)) {
-        const double d = x - np;
-        double v = d / (x + np);
-        if ((d != 0.0) && (v == 0.0)) {
-            const double x_ = std::ldexp(x, -2), n_ = std::ldexp(np, -2);
-            v = (x_ - n_) / (x_ + n_);
-        }
-        double s = std::ldexp(d, -1) * v;
-        if (std::fabs(std::ldexp(s, 1)) < DBL_MIN) return std::ldexp(s, 1);
-        double ej = x * v;
-        v *= v;
-        for (int j = 1; j < 1000; j++) {
-            ej *= v;
-            const double s_ = s;
-            s += ej / ((j << 1) + 1);
-            if (s == s_) return std::ldexp(s, 1);
-        }
-    }
-    const double lg_x_n = std::isfinite(x / np) ? std::log(x / np) : (std::log(x) - std::log(np));
-    return (x > np) ? x * (lg_x_n - 1.) + np : x * lg_x_n + np - x;
-}
-
-// (1 + x)^y accurately for small |x| (R src/nmath/dbinom.c).
-inline double pow1p(double x, double y) {
-    if (std::isnan(y)) return (x == 0) ? 1. : y;
-    if (0 <= y && y == std::trunc(y) && y <= 4.) {
-        switch (static_cast<int>(y)) {
-        case 0: return 1;
-        case 1: return x + 1.;
-        case 2: return x * (x + 2.) + 1.;
-        case 3: return x * (x * (x + 3.) + 3.) + 1.;
-        case 4: return x * (x * (x * (x + 4.) + 6.) + 4.) + 1.;
-        }
-    }
-    volatile double xp1 = x + 1., x_ = xp1 - 1.;
-    if (x_ == x || std::fabs(x) > 0.5 || std::isnan(x)) return std::pow(xp1, y);
-    return std::exp(y * std::log1p(x));
-}
-
-// dbinom_raw(x, n, p, q, log): binomial density with p and q = 1 - p given
-// separately; does not check integrality (also used for the beta density).
+inline double stirlerr(double n) { return edi_dist_detail::stirlerr(n); }
+inline double bd0(double x, double np) { return edi_dist_detail::bd0(x, np); }
 inline double dbinom_raw(double x, double n, double p, double q, bool give_log) {
-    const double d0 = give_log ? -kInf : 0.;
-    const double d1 = give_log ? 0. : 1.;
-    if (p == 0) return (x == 0) ? d1 : d0;
-    if (q == 0) return (x == n) ? d1 : d0;
-    if (x == 0) {
-        if (n == 0) return d1;
-        if (p > q) return give_log ? n * std::log(q) : std::pow(q, n);
-        else return give_log ? n * std::log1p(-p) : pow1p(-p, n);
-    }
-    if (x == n) {
-        if (p > q) return give_log ? n * std::log1p(-q) : pow1p(-q, n);
-        else return give_log ? n * std::log(p) : std::pow(p, n);
-    }
-    if (x < 0 || x > n) return d0;
-    if (!std::isfinite(n)) {
-        if (std::isfinite(x)) return d0;
-        else n = DBL_MAX;
-    }
-    const double lc = stirlerr(n) - stirlerr(x) - stirlerr(n - x) - bd0(x, n * p) - bd0(n - x, n * q);
-    const double lf = kLn2Pi + std::log(x) + std::log1p(-x / n);
-    return give_log ? (lc - 0.5 * lf) : std::exp(lc - 0.5 * lf);
+    return edi_dist_detail::dbinom_raw(x, n, p, q, give_log);
 }
-
-// stats::dbinom(x, n, p, log) for integer-valued x, n (R src/nmath/dbinom.c).
+// stats::dbinom(x, n, p, log) for integer-valued x, n.
 inline double dbinom(double x, double n, double p, bool give_log) {
     if (std::isnan(x) || std::isnan(n) || std::isnan(p)) return x + n + p;
-    if (p < 0 || p > 1 || n < 0 || r_nonint(n)) return kNaN;
-    if (r_nonint(x)) return give_log ? -kInf : 0.;
-    if (x < 0 || !std::isfinite(x)) return give_log ? -kInf : 0.;
-    n = std::nearbyint(n);
-    x = std::nearbyint(x);
-    return dbinom_raw(x, n, p, 1 - p, give_log);
+    return edi_dbinom(x, n, p, give_log);
 }
 
 // ---------------------------------------------------------------------------
@@ -815,17 +664,46 @@ inline int quantile(const double* x_in, std::size_t n_in, const double* probs, s
         if (p_ok[k] && (probs[k] < -eps || probs[k] > 1 + eps)) return 3;
         pr[k] = p_ok[k] ? std::max(0.0, std::min(1.0, probs[k])) : probs[k];
     }
-    std::sort(x.begin(), x.end());
     const double n = static_cast<double>(x.size());
     const std::ptrdiff_t ni = static_cast<std::ptrdiff_t>(x.size());
     auto floorF = [fuzz](double v) { return std::floor(v * (1 + fuzz)); };
     // 1-based access with R's out-of-range -> NA
+    // Two passes, like R's sort(x, partial = ...): the first records which order
+    // statistics are read, those are then selected with nth_element, the second
+    // pass computes the quantiles (identical values to a full sort).
+    bool recording = true;
+    std::vector<std::size_t> needed;
+    auto read = [&](std::ptrdiff_t i0) -> double { // 0-based order statistic
+        if (recording) { needed.push_back(static_cast<std::size_t>(i0)); return 0.0; }
+        return x[static_cast<std::size_t>(i0)];
+    };
     auto at = [&](double idx1) -> double {
         const std::ptrdiff_t i = static_cast<std::ptrdiff_t>(idx1);
-        return (i >= 1 && i <= ni) ? x[static_cast<std::size_t>(i - 1)] : kNaN;
+        return (i >= 1 && i <= ni) ? read(i - 1) : kNaN;
     };
+    for (int pass = 0; pass < 2; pass++) {
+    if (pass == 1) {
+        std::sort(needed.begin(), needed.end());
+        needed.erase(std::unique(needed.begin(), needed.end()), needed.end());
+        // Recursive multi-select: place the middle requested order statistic,
+        // then recurse into the disjoint halves (O(n log m) instead of one
+        // pass over the remaining tail per requested index).
+        struct MultiSelect {
+            static void run(std::vector<double>& v, std::size_t lo, std::size_t hi,
+                            const std::size_t* kb, const std::size_t* ke) {
+                if (kb >= ke || lo >= hi) return;
+                const std::size_t* km = kb + (ke - kb) / 2;
+                std::nth_element(v.begin() + static_cast<std::ptrdiff_t>(lo), v.begin() + static_cast<std::ptrdiff_t>(*km),
+                                 v.begin() + static_cast<std::ptrdiff_t>(hi));
+                run(v, lo, *km, kb, km);
+                run(v, *km + 1, hi, km + 1, ke);
+            }
+        };
+        MultiSelect::run(x, 0, x.size(), needed.data(), needed.data() + needed.size());
+        recording = false;
+    }
     for (std::size_t k = 0; k < np; k++) {
-        if (!p_ok[k]) { out[k] = pr[k]; continue; }
+        if (!p_ok[k]) { if (!recording) out[k] = pr[k]; continue; }
         const double p = pr[k];
         if (type == 7) {
             const double index = 1 + std::max(n - 1, 0.0) * p;
@@ -837,7 +715,7 @@ inline int quantile(const double* x_in, std::size_t n_in, const double* probs, s
                 const double h = index - lo;
                 qs = (1 - h) * qs + h * xhi;
             }
-            out[k] = qs;
+            if (!recording) out[k] = qs;
             continue;
         }
         double j, h;
@@ -866,9 +744,9 @@ inline int quantile(const double* x_in, std::size_t n_in, const double* probs, s
         auto padded = [&](double idx1) -> double {
             const std::ptrdiff_t i = static_cast<std::ptrdiff_t>(idx1);
             if (ni == 0) return kNaN;
-            if (i == 1 || i == 2) return x.front();
-            if (i == ni + 3 || i == ni + 4) return x.back();
-            if (i >= 3 && i <= ni + 2) return x[static_cast<std::size_t>(i - 3)];
+            if (i == 1 || i == 2) return read(0);
+            if (i == ni + 3 || i == ni + 4) return read(ni - 1);
+            if (i >= 3 && i <= ni + 2) return read(i - 3);
             return kNaN;
         };
         const double xa = padded(j + 2), xb = padded(j + 3);
@@ -877,7 +755,8 @@ inline int quantile(const double* x_in, std::size_t n_in, const double* probs, s
         const bool other = (0 < h) && (h < 1) && (xa != xb);
         const bool other_na = std::isnan(xa) || std::isnan(xb);
         if (other || ((0 < h) && (h < 1) && other_na)) qs = (1 - h) * xa + h * xb;
-        out[k] = qs;
+        if (!recording) out[k] = qs;
+    }
     }
     return 0;
 }
@@ -889,195 +768,11 @@ EDI_STATS_R_ARITH_END
 // Normal distribution (R src/nmath/pnorm.c, qnorm.c, dnorm.c), non-log scale
 // ---------------------------------------------------------------------------
 
-// Cody's algorithm (ACM TOMS 715) as implemented in R's pnorm_both().
-// i_tail: 0 lower, 1 upper, 2 both.
-inline void pnorm_both(double x, double* cum, double* ccum, int i_tail) {
-    static const double a[5] = {
-        2.2352520354606839287, 161.02823106855587881, 1067.6894854603709582,
-        18154.981253343561249, 0.065682337918207449113
-    };
-    static const double b[4] = {
-        47.20258190468824187, 976.09855173777669322, 10260.932208618978205,
-        45507.789335026729956
-    };
-    static const double c[9] = {
-        0.39894151208813466764, 8.8831497943883759412, 93.506656132177855979,
-        597.27027639480026226, 2494.5375852903726711, 6848.1904505362823326,
-        11602.651437647350124, 9842.7148383839780218, 1.0765576773720192317e-8
-    };
-    static const double d[8] = {
-        22.266688044328115691, 235.38790178262499861, 1519.377599407554805,
-        6485.558298266760755, 18615.571640885098091, 34900.952721145977266,
-        38912.003286093271411, 19685.429676859990727
-    };
-    static const double p[6] = {
-        0.21589853405795699, 0.1274011611602473639, 0.022235277870649807,
-        0.001421619193227893466, 2.9112874951168792e-5, 0.02307344176494017303
-    };
-    static const double q[5] = {
-        1.28426009614491121, 0.468238212480865118, 0.0659881378689285515,
-        0.00378239633202758244, 7.29751555083966205e-5
-    };
-    double xden, xnum, temp, del, xsq, y;
-    if (std::isnan(x)) { *cum = *ccum = x; return; }
-    const double eps = DBL_EPSILON * 0.5;
-    const bool lower = i_tail != 1, upper = i_tail != 0;
-    y = std::fabs(x);
-    auto do_del = [&](double X) {
-        xsq = std::ldexp(std::trunc(std::ldexp(X, 4)), -4);
-        del = (X - xsq) * (X + xsq);
-        *cum = std::exp(-xsq * std::ldexp(xsq, -1)) * std::exp(-std::ldexp(del, -1)) * temp;
-        *ccum = 1.0 - *cum;
-    };
-    auto swap_tail = [&]() {
-        if (x > 0.) {
-            temp = *cum;
-            if (lower) *cum = *ccum;
-            *ccum = temp;
-        }
-    };
-    if (y <= 0.67448975) {
-        if (y > eps) {
-            xsq = x * x;
-            xnum = a[4] * xsq;
-            xden = xsq;
-            for (int i = 0; i < 3; ++i) {
-                xnum = (xnum + a[i]) * xsq;
-                xden = (xden + b[i]) * xsq;
-            }
-        } else {
-            xnum = xden = 0.0;
-        }
-        temp = x * (xnum + a[3]) / (xden + b[3]);
-        if (lower) *cum = 0.5 + temp;
-        if (upper) *ccum = 0.5 - temp;
-    } else if (y <= kSqrt32) {
-        xnum = c[8] * y;
-        xden = y;
-        for (int i = 0; i < 7; ++i) {
-            xnum = (xnum + c[i]) * y;
-            xden = (xden + d[i]) * y;
-        }
-        temp = (xnum + c[7]) / (xden + d[7]);
-        do_del(y);
-        swap_tail();
-    } else if ((lower && -38.4674 < x && x < 8.2924) || (upper && -8.2924 < x && x < 38.4674)) {
-        xsq = 1.0 / (x * x);
-        xnum = p[5] * xsq;
-        xden = xsq;
-        for (int i = 0; i < 4; ++i) {
-            xnum = (xnum + p[i]) * xsq;
-            xden = (xden + q[i]) * xsq;
-        }
-        temp = xsq * (xnum + p[4]) / (xden + q[4]);
-        temp = (kInvSqrt2Pi - temp) / y;
-        do_del(x);
-        swap_tail();
-    } else {
-        if (x > 0) { *cum = 1.; *ccum = 0.; }
-        else { *cum = 0.; *ccum = 1.; }
-    }
-}
-
-inline double pnorm(double x, bool lower_tail = true) {
-    if (std::isnan(x)) return x;
-    if (!std::isfinite(x)) return (x < 0) ? (lower_tail ? 0. : 1.) : (lower_tail ? 1. : 0.);
-    double p, cp;
-    pnorm_both(x, &p, &cp, lower_tail ? 0 : 1);
-    return lower_tail ? p : cp;
-}
-
-inline double dnorm(double x) {
-    if (std::isnan(x)) return x;
-    if (!std::isfinite(x)) return 0.;
-    x = std::fabs(x);
-    if (x >= 2 * std::sqrt(DBL_MAX)) return 0.;
-    if (x < 5) return kInvSqrt2Pi * std::exp(-0.5 * x * x);
-    if (x > std::sqrt(-2 * kLn2 * (DBL_MIN_EXP + 1 - DBL_MANT_DIG))) return 0.;
-    const double x1 = std::ldexp(std::nearbyint(std::ldexp(x, 16)), -16);
-    const double x2 = x - x1;
-    return kInvSqrt2Pi * (std::exp(-0.5 * x1 * x1) * std::exp((-0.5 * x2 - x1) * x2));
-}
-
-// Wichura's AS 241 as implemented in R's qnorm() (non-log p).
-inline double qnorm(double p, bool lower_tail = true) {
-    if (std::isnan(p)) return p;
-    if (p < 0 || p > 1) return kNaN;
-    if (p == 0) return lower_tail ? -kInf : kInf;
-    if (p == 1) return lower_tail ? kInf : -kInf;
-    const double p_ = lower_tail ? p : (0.5 - p + 0.5);
-    const double q = p_ - 0.5;
-    double r, val;
-    if (std::fabs(q) <= .425) {
-        r = .180625 - q * q;
-        val = q * (((((((r * 2509.0809287301226727 +
-                       33430.575583588128105) * r + 67265.770927008700853) * r +
-                     45921.953931549871457) * r + 13731.693765509461125) * r +
-                   1971.5909503065514427) * r + 133.14166789178437745) * r +
-                 3.387132872796366608)
-            / (((((((r * 5226.495278852854561 +
-                     28729.085735721942674) * r + 39307.89580009271061) * r +
-                   21213.794301586595867) * r + 5394.1960214247511077) * r +
-                 687.1870074920579083) * r + 42.313330701600911252) * r + 1.);
-        return val;
-    }
-    const double cval = lower_tail ? (0.5 - p + 0.5) : p; // R_DT_CIv(p)
-    const double lp = std::log((q > 0) ? cval : p_);
-    r = std::sqrt(-lp);
-    if (r <= 5.) {
-        r += -1.6;
-        val = (((((((r * 7.7454501427834140764e-4 +
-                   .0227238449892691845833) * r + .24178072517745061177) *
-                 r + 1.27045825245236838258) * r +
-                3.64784832476320460504) * r + 5.7694972214606914055) *
-              r + 4.6303378461565452959) * r +
-             1.42343711074968357734)
-            / (((((((r *
-                     1.05075007164441684324e-9 + 5.475938084995344946e-4) *
-                    r + .0151986665636164571966) * r +
-                   .14810397642748007459) * r + .68976733498510000455) *
-                 r + 1.6763848301838038494) * r +
-                2.05319162663775882187) * r + 1.);
-    } else if (r <= 27) {
-        r += -5.;
-        val = (((((((r * 2.01033439929228813265e-7 +
-                   2.71155556874348757815e-5) * r +
-                  .0012426609473880784386) * r + .026532189526576123093) *
-                r + .29656057182850489123) * r +
-               1.7848265399172913358) * r + 5.4637849111641143699) *
-             r + 6.6579046435011037772)
-            / (((((((r *
-                     2.04426310338993978564e-15 + 1.4215117583164458887e-7) *
-                    r + 1.8463183175100546818e-5) * r +
-                   7.868691311456132591e-4) * r + .0148753612908506148525)
-                 * r + .13692988092273580531) * r +
-                .59983220655588793769) * r + 1.);
-    } else {
-        if (r >= 6.4e8) {
-            val = r * kSqrt2;
-        } else {
-            const double s2 = -std::ldexp(lp, 1);
-            double x2 = s2 - std::log(k2Pi * s2);
-            if (r < 36000.) {
-                x2 = s2 - std::log(k2Pi * x2) - 2. / (2. + x2);
-                if (r < 840.) {
-                    x2 = s2 - std::log(k2Pi * x2) + 2 * std::log1p(-(1 - 1 / (4 + x2)) / (2. + x2));
-                    if (r < 109.) {
-                        x2 = s2 - std::log(k2Pi * x2) +
-                            2 * std::log1p(-(1 - (1 - 5 / (6 + x2)) / (4. + x2)) / (2. + x2));
-                        if (r < 55.) {
-                            x2 = s2 - std::log(k2Pi * x2) +
-                                2 * std::log1p(-(1 - (1 - (5 - 9 / (8. + x2)) / (6. + x2)) / (4. + x2)) / (2. + x2));
-                        }
-                    }
-                }
-            }
-            val = std::sqrt(x2);
-        }
-    }
-    if (q < 0.0) val = -val;
-    return val;
-}
+// pnorm / dnorm / qnorm forward to edi_distributions.h (Cody's pnorm, Loader's split dnorm, Wichura's AS 241),
+// EDI's single full-precision implementation of each.
+inline double pnorm(double x, bool lower_tail = true) { return edi_pnorm(x, lower_tail); }
+inline double dnorm(double x) { return edi_dnorm(x); }
+inline double qnorm(double p, bool lower_tail = true) { return edi_qnorm(p, lower_tail); }
 
 // ---------------------------------------------------------------------------
 // Brent root finder as in R's uniroot() (R src/library/stats/src/zeroin.c)

@@ -4,10 +4,18 @@
 #' a KK matching-on-the-fly design. The model adjusts for the treatment indicator
 #' and, optionally, all recorded covariates.
 #'
+#' Each part (the matched pairs, clustered by pair, and the reservoir) is fitted by
+#' the induced-smoothed Gehan estimating equations of the accelerated failure time
+#' model in native code (the estimator of \code{aftgee::aftsrr()}), with a
+#' closed-form sandwich variance, and the two log time ratios are pooled by
+#' inverse-variance weighting. See
+#' \code{\link[EDI:InferenceSurvivalKKRankRegrOneLik]{InferenceSurvivalKKRankRegrOneLik}}
+#' for one estimating equation over every subject.
+#'
 #' \strong{Legacy class.} Not fully tested in \code{comprehensive_tests.R}.
 #'
 #' @examples
-#' if (requireNamespace("aftgee", quietly = TRUE)) {
+#' \donttest{
 #' set.seed(1)
 #' n = 20
 #' seq_des = DesignSeqOneByOneKK14$new(n = n, response_type = 'survival')

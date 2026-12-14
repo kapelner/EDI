@@ -500,9 +500,9 @@ InferenceRandBootstrapCI = R6::R6Class("InferenceRandBootstrapCI",
 			if (!is.finite(est)) {
 				return(missing_ci("rand_bootstrap_ci_estimate_unavailable"))
 			}
-			se_guess = stats::sd(t0s_finite)
-			response_scale = stats::sd(private$y, na.rm = TRUE)
-			if (!is.finite(response_scale) || response_scale <= 0) response_scale = stats::IQR(private$y, na.rm = TRUE) / 1.349
+			se_guess = edi_sd(t0s_finite)
+			response_scale = edi_sd(private$y, na.rm = TRUE)
+			if (!is.finite(response_scale) || response_scale <= 0) response_scale = edi_iqr(private$y, na.rm = TRUE) / 1.349
 			if (!is.finite(response_scale) || response_scale <= 0) response_scale = 1
 			if (!is.finite(se_guess) || se_guess <= 0) se_guess = response_scale / sqrt(max(1, private$n))
 			max_radius = max(25 * se_guess, 6 * response_scale, 1)

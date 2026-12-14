@@ -19,7 +19,7 @@ design matrix stacks two blocks: \eqn{m} matched-pair difference rows
 implicit unit treatment column and covariate differences \eqn{X_{d}}), and
 \eqn{n_R} reservoir rows (raw covariates plus a treatment/matching-status
 indicator column). The stacked regression is fit by ordinary least squares
-(\code{\link[stats]{lm.fit}}), and \eqn{\hat\beta_T} is the coefficient on
+(EDI's native least-squares kernel), and \eqn{\hat\beta_T} is the coefficient on
 the treatment/matched-difference column, i.e. an additive mean-difference
 estimand on the outcome's natural scale. If only matched pairs exist,
 \code{j_treat = 1}; if only reservoir data exist, \code{j_treat = 2}; if
@@ -378,8 +378,8 @@ internally during bootstrap/randomization resampling for speed).}
   and the reused nonparametric-bootstrap worker path. Weights are expanded from
   subject/block level to the matched-pair and reservoir row level via
   \code{kk_pair_and_reservoir_bootstrap_weights()}, then fits weighted OLS on
-  the same stacked design as \code{compute_estimate()}. Full-rank draws use
-  the native OLS kernel; \code{stats::lm.wfit()} is the compatibility fallback.
+  the same stacked design as \code{compute_estimate()}, by
+  the native least-squares kernel, which returns \code{NA} for aliased columns.
   If the weights are effectively constant (no resampling
   variation), falls back to the unweighted \code{compute_estimate()} result rather than
   refitting. Non-finite or non-positive weighted rows are dropped before fitting; if no

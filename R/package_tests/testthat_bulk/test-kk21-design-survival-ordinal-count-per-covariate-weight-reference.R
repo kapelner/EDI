@@ -2,10 +2,13 @@ library(testthat)
 library(EDI)
 
 # Continuation of test-kk21-design-generic-per-covariate-weight-reference.R:
-# DesignSeqOneByOneKK21's private compute_weight_KK21_survival, _ordinal and the
-# count speedup/fallback path had no direct references. Each is checked against
-# an independent from-scratch survreg / polr / lm t-statistic for every
-# covariate column j.
+# DesignSeqOneByOneKK21's private compute_weight_KK21_survival and the count
+# speedup/fallback path had no direct references. Each is checked against an
+# independent from-scratch survreg / lm t-statistic for every covariate column j.
+# (The per-covariate compute_weight_KK21_ordinal, a dead MASS::polr fallback,
+# was deleted with its tests; ordinal weights go through the native kernels in
+# compute_weights(), tested in
+# test-kk21-design-compute-weights-ordinal-use-speedup-branch-reference.R.)
 
 kk21_private <- function(response_type, ...) {
 	EDI:::DesignSeqOneByOneKK21$new(n = 6L, response_type = response_type, ...)$.__enclos_env__$private
@@ -17,6 +20,7 @@ kk21_covariates <- function(n = 60L, seed = 5L) {
 }
 
 test_that("compute_weight_KK21_survival matches an independent weibull survreg |z| for each covariate", {
+	skip_if_not(exists("fast_location_scale_aft_regression_cpp", envir = asNamespace("EDI")), "EDI build predates fast_location_scale_aft_regression_cpp (needs a rebuild)")
 	x <- kk21_covariates()
 	n <- nrow(x)
 	set.seed(6)
@@ -31,27 +35,6 @@ test_that("compute_weight_KK21_survival matches an independent weibull survreg |
 	expect_false(isTRUE(all.equal(
 		priv$compute_weight_KK21_survival(x, ys, ds, 1), priv$compute_weight_KK21_survival(x, ys, ds, 2)
 	)))
-})
-
-test_that("compute_weight_KK21_ordinal matches an independent MASS::polr |t| for each covariate", {
-	x <- kk21_covariates()
-	n <- nrow(x)
-	set.seed(7)
-	yo <- as.integer(cut(0.7 * x[, 1] + rnorm(n), breaks = c(-Inf, -0.5, 0.5, Inf), labels = FALSE))
-	priv <- kk21_private("ordinal")
-	for (j in 1:2) {
-		m <- suppressWarnings(MASS::polr(factor(yo) ~ x[, j], Hess = TRUE))
-		ref <- abs(coef(summary(m))[1, 3])
-		expect_equal(priv$compute_weight_KK21_ordinal(x, yo, rep(1, n), j), ref, tolerance = 1e-6, info = j)
-	}
-})
-
-test_that("compute_weight_KK21_ordinal on a constant response falls back to the minimal finite weight", {
-	x <- kk21_covariates()
-	priv <- kk21_private("ordinal")
-	w <- priv$compute_weight_KK21_ordinal(x, rep(2L, nrow(x)), rep(1, nrow(x)), 1)
-	expect_length(w, 1L)
-	expect_equal(w, .Machine$double.eps)
 })
 
 test_that("compute_weight_KK21_count's speedup path equals the OLS |t| on log(y + 1)", {

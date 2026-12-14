@@ -375,9 +375,12 @@ def track_decisions(audit, items, prev, covered, plan_units, cited, dismissed, s
         old = prev.get(did) or {}
         cur[did] = {"unit": it.get("unit"), "key": it.get("key"), "text": it["text"],
                     "first_seen": old.get("first_seen", stamp), "last_seen": stamp}
+    # A unit and key this run reported were checked this run: an old id for them that was not
+    # reported again (a "-2" twin from a since-fixed collision) is resolved, not carried.
+    reported = {(r["unit"], r["key"]) for r in cur.values() if r.get("unit") is not None}
     for did, rec in prev.items():
         u = rec.get("unit")
-        if did in cur or u is None or u in covered:
+        if did in cur or u is None or u in covered or (u, rec.get("key")) in reported:
             continue
         if u in plan_units or keep_unlisted:
             cur[did] = {**rec, "carried": True}

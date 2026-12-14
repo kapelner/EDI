@@ -140,7 +140,7 @@ DESIGN_BLOCKING_STRUCTURE_PUBLIC = list(
 							variable = col_name,
 							level = NA_character_,
 							mean_or_pct = mean(col_data, na.rm = TRUE),
-							sd = stats::sd(col_data, na.rm = TRUE)
+							sd = edi_sd(col_data, na.rm = TRUE)
 						)
 					} else {
 						counts = table(col_data, useNA = "no")
@@ -238,7 +238,7 @@ DESIGN_BLOCKING_STRUCTURE_PRIVATE = list(
 				vec = private$Xraw[[col]]
 				if (is.numeric(vec) && !(categorical_ok && is_few_level_integer(vec))) {
 					probs = seq(0, 1, length.out = num_bins + 1)
-					breaks = unique(stats::quantile(vec, probs = probs, na.rm = TRUE))
+					breaks = unique(edi_quantile(vec, probs = probs, na.rm = TRUE))
 					s = if (length(breaks) > 1) as.character(cut(vec, breaks = breaks, include.lowest = TRUE)) else as.character(vec)
 				} else {
 					s = as.character(vec)

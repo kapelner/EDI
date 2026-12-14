@@ -25,7 +25,7 @@ canonical_component_names = function() {
 		"SimpleMeanDifference", "SimpleMeanDifferencePooledVar",
 		"KKMeanDifferenceIVWC", "SimpleWilcox", "KKWilcoxIVWC", "KKNewcombeRiskDiffIVWC", "CountKKHurdlePoissonIVWC",
 		"ContinKKRobustRegrIVWC", "ContinKKOLSIVWC", "ContinKKOLSOneLikLikelihood",
-		"ContinKKRobustRegrOneLik", "SurvivalKKRankRegrIVWC",
+		"ContinKKRobustRegrOneLik", "SurvivalKKRankRegrIVWC", "SurvivalKKRankRegrOneLik",
 		"BaiAdjustedT", "SurvivalKKStratCoxIVWC", "IncidKKCondLogitIVWC",
 		"KKQuantileRegrIVWC", "KKQuantileRegrOneLik", "CountKKHurdlePoissonOneLikLikelihood",
 		"CountKKCondPoissonOneLikLikelihood", "IncidKKCondLogitOneLikLikelihood",

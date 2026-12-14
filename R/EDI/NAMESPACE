@@ -16,6 +16,7 @@ S3method(print,EDILocalMachineTuning)
 S3method(print,edi_control)
 S3method(print,edi_estimand)
 S3method(print,edi_fit)
+S3method(print,edi_missranger)
 S3method(print,edi_numerics)
 S3method(print,edi_result)
 S3method(print,edi_spec)
@@ -147,6 +148,7 @@ export(InferenceSurvivalGehanWilcox)
 export(InferenceSurvivalKKLWACoxPHIVWC)
 export(InferenceSurvivalKKLWACoxPHOneLik)
 export(InferenceSurvivalKKRankRegrIVWC)
+export(InferenceSurvivalKKRankRegrOneLik)
 export(InferenceSurvivalKKStratCoxPHIVWC)
 export(InferenceSurvivalKKStratCoxPHOneLik)
 export(InferenceSurvivalKKWeibullMarginal)
@@ -173,6 +175,8 @@ export(edi_control)
 export(edi_estimand)
 export(edi_exact)
 export(edi_jackknife)
+export(edi_missranger)
+export(edi_missranger_predict)
 export(edi_ml)
 export(edi_numerics)
 export(edi_param_bootstrap)
@@ -295,8 +299,6 @@ export(pocock_simon_assign_cpp)
 export(pocock_simon_redraw_w_cpp)
 export(procedure_used)
 export(resampled_draws)
-export(robust_survreg)
-export(robust_survreg_with_surv_object)
 export(sample_mode)
 export(set_cold_start_dispatch_policy)
 export(set_num_cores)
@@ -314,44 +316,17 @@ import(Rcpp)
 import(checkmate)
 import(data.table)
 import(methods)
-importFrom(MASS,negative.binomial)
 importFrom(digest,digest)
 importFrom(graphics,hist)
 importFrom(stats,
-  IQR,
-  as.formula,
-  binom.test,
   coef,
-  cor,
-  fisher.test,
-  formula,
-  glm.control,
-  glm.fit,
-  lsfit,
-  make.link,
-  median,
   model.matrix,
-  nlminb,
-  pchisq,
   pnorm,
-  pt,
   qf,
-  qnorm,
-  qt,
-  quantile,
   rbinom,
   rnorm,
   runif,
-  sd,
-  setNames,
-  var,
-  vcov
-)
-importFrom(survival,
-  Surv,
-  survdiff,
-  survfit,
-  survreg.control
+  setNames
 )
 importFrom(utils,
   packageVersion,

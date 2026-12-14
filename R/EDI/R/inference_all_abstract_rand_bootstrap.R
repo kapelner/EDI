@@ -271,7 +271,7 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 			n_int = as.integer(private$n)
 			y = as.numeric(private$y)
 			if (identical(private$des_obj_priv_int$response_type, "survival")) y = log(y[is.finite(y) & y > 0])
-			sd_y = stats::sd(y, na.rm = TRUE)
+			sd_y = edi_sd(y, na.rm = TRUE)
 			if (!is.finite(sd_y) || sd_y <= 0) sd_y = 1.0
 			sd_y / sqrt(n_int)
 		},

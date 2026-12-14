@@ -83,9 +83,39 @@ inline double log_sum_exp_and_weights(const Eigen::VectorXd& x, Eigen::VectorXd&
     return m + std::log(S);
 }
 
+// DECISION-v1.1.0-TODO-321c: case weights in every native random-effect kernel multiply each
+// cluster's integrated log-likelihood, w_g * log int prod_i f(y_gi | u) phi(u) du (outside the
+// integral), so an integer weight equals replicating the whole cluster and a zero weight equals
+// dropping it. (glmmTMB and ordinal::clmm instead raise each row's density to its weight inside the
+// integral; the two agree only when the random-effect variance is zero.) Kernels take row-level
+// weights; the one rule mapping them to cluster weights, shared by all of them: rows of weight 0 are
+// removed first, and a cluster's weight is the MEAN of its remaining rows' weights. Every EDI caller
+// passes weights that are constant within a cluster (Bayesian-bootstrap weights are drawn per
+// matched pair and per reservoir singleton, each its own cluster), where the mean is that common
+// weight. `w_sorted` holds the kept rows' weights in the sorted (cluster-contiguous) row order.
+inline std::vector<double> cluster_case_weights(const double* w_sorted,
+                                                const std::vector<int>& grp_start,
+                                                const std::vector<int>& grp_size) {
+    std::vector<double> out(grp_start.size(), 0.0);
+    for (std::size_t g = 0; g < grp_start.size(); ++g) {
+        double acc = 0.0;
+        for (int r = 0; r < grp_size[g]; ++r) acc += w_sorted[grp_start[g] + r];
+        out[g] = grp_size[g] > 0 ? acc / grp_size[g] : 0.0;
+    }
+    return out;
+}
+
 struct GLMMData {
     Eigen::MatrixXd X_s;
     Eigen::VectorXd y_s;
+    // Optional case weights (DECISION-v1.1.0-TODO-321c): each cluster's integrated log-likelihood
+    // is multiplied by its cluster weight, w_g * log int prod_i f(y_gi | u) phi(u) du (outside the
+    // integral), so integer weights equal replicating whole clusters. Row weights map to cluster
+    // weights by cluster_case_weights() below: zero-weight rows are dropped and a cluster's weight is
+    // the mean of its remaining rows' weights. grp_w is empty (and `weighted` false) when unweighted,
+    // which keeps the unweighted objective bit-identical.
+    std::vector<double> grp_w;
+    bool weighted = false;
     std::vector<int> grp_start, grp_size;
     int n, p, G;
     GHRule gh;
@@ -94,12 +124,23 @@ struct GLMMData {
     GLMMData(const Eigen::MatrixXd& X, 
              const Eigen::VectorXd& y, 
              const std::vector<int>& gid,
-             int n_gh, double max_abs_log_sigma_)
+             int n_gh, double max_abs_log_sigma_,
+             const Eigen::VectorXd* row_weights = nullptr)
         : n(X.rows()), p(X.cols()), gh(gauss_hermite_rule(n_gh)), max_abs_log_sigma(max_abs_log_sigma_) {
         
         std::vector<int> ord(n);
         std::iota(ord.begin(), ord.end(), 0);
         std::stable_sort(ord.begin(), ord.end(), [&](int a, int b){ return gid[a] < gid[b]; });
+        weighted = row_weights != nullptr && row_weights->size() == n;
+        std::vector<double> w_sorted;
+        if (weighted) {
+            // Zero-weight rows leave the fit (a zero-weight cluster == dropping the cluster).
+            ord.erase(std::remove_if(ord.begin(), ord.end(),
+                [&](int i){ return !((*row_weights)[i] > 0.0); }), ord.end());
+            n = static_cast<int>(ord.size());
+            w_sorted.resize(n);
+            for (int i = 0; i < n; ++i) w_sorted[i] = (*row_weights)[ord[i]];
+        }
 
         X_s.resize(n, p);
         y_s.resize(n);
@@ -119,6 +160,7 @@ struct GLMMData {
             }
         }
         G = static_cast<int>(grp_start.size());
+        if (weighted) grp_w = cluster_case_weights(w_sorted.data(), grp_start, grp_size);
     }
 };
 
@@ -205,7 +247,7 @@ public:
             }
             const double ll_g = log_sum_exp(log_terms);
             if (!std::isfinite(ll_g)) return 1e100;
-            total_ll += ll_g;
+            total_ll += dat.weighted ? dat.grp_w[gi] * ll_g : ll_g;
         }
         return -total_ll + pen;
     }
@@ -251,11 +293,13 @@ public:
 
             Eigen::VectorXd pk_vec(nn);
             const double ll_g = log_sum_exp_and_weights(log_terms, pk_vec);
-            total_nll -= ll_g;
+            // The cluster weight scales the cluster's whole log-likelihood, hence its score.
+            const double wg = dat.weighted ? dat.grp_w[gi] : 1.0;
+            total_nll -= dat.weighted ? wg * ll_g : ll_g;
 
             for (int k = 0; k < nn; ++k) {
-                const double pk = pk_vec[k];
-                if (pk < 1e-15) continue;
+                if (pk_vec[k] < 1e-15) continue;
+                const double pk = dat.weighted ? wg * pk_vec[k] : pk_vec[k];
 
                 const Eigen::VectorXd dLi_db = Xg.transpose() * dL_de_nodes.col(k);
                 grad.head(nm) -= pk * dL_dp_sum_nodes.col(k);

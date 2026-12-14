@@ -10,14 +10,10 @@ edi_package_version = function(){
   edi_env$package_version
 }
 
-# Column names used via non-standard evaluation, not real objects; R CMD check's
-# static analysis can't see that, so they are declared here.
-# `id`: .kk_rank_regr_aftsrr_seeded() passes `id = id` to aftgee::aftsrr(),
-# which resolves it as the cluster column dat$id. (.wgt__ / .cluster__ went
-# with the survival::survreg() weighted Weibull refit, v1.1.0-TODO-320.)
-# `wt__` likewise: the Bayesian-bootstrap case-weight column passed as `weights = wt__`
-# (v1.0.6-TODO-158), resolved by aftgee::aftsrr() against `data = dat`.
-utils::globalVariables(c("id", "wt__"))
+# (`id` / `wt__`, the aftgee::aftsrr() cluster and case-weight columns resolved by NSE, were
+# declared here until the rank-regression classes moved to EDI's native Gehan kernel,
+# v1.2.0-TODO-281; .wgt__ / .cluster__ went with the survival::survreg() weighted Weibull refit,
+# v1.1.0-TODO-320.)
 
 # `i`, `j`, `tvar`, `y`, `w` are ompr MILP modeling-DSL symbols used via NSE
 # inside `ompr::add_variable()`/`ompr::add_constraint()`/`ompr::sum_expr()`
@@ -241,7 +237,7 @@ weighted_ordinal_bootstrap_surrogate_fit = function(X, y, row_weights, method = 
   }
   X_lm = cbind(`(Intercept)` = 1, X_fit)
   lm_fit = tryCatch(
-    stats::lm.wfit(x = X_lm, y = as.numeric(y_fit), w = w_fit),
+    edi_lm_fit(X_lm, as.numeric(y_fit), w_fit),
     error = function(e) NULL
   )
   coef_lm = if (is.null(lm_fit)) NULL else as.numeric(lm_fit$coefficients)
@@ -396,7 +392,7 @@ cox_surrogate_estimable_columns = function(X, strata = NULL, treatment_col = 1L,
   Xc = if (is.null(strata)) {
     sweep(X, 2L, colMeans(X))
   } else {
-    X - apply(X, 2L, function(col) stats::ave(col, strata))
+    X - apply(X, 2L, function(col) edi_ave(col, strata))
   }
   qr_x = qr(Xc, tol = tol)
   keep = sort(qr_x$pivot[seq_len(qr_x$rank)])

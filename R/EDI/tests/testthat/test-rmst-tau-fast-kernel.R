@@ -13,6 +13,7 @@ skip_if(!("rmst_tau" %in% names(formals(kernel_fn))),
 	"cpp patch 05 (rmst_tau argument) is not built into the installed kernel")
 
 ref_rmst_area = function(y, dead, tau){
+	skip_if_not_installed("survival")
 	fit = survival::survfit(survival::Surv(y, dead) ~ 1)
 	tt = c(0, fit$time); ss = c(1, fit$surv)
 	area = 0

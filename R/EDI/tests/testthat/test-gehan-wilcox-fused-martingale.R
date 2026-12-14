@@ -41,6 +41,7 @@ canonical_gehan_wilcox <- function(d) {
 }
 
 test_that("gehan-wilcox score and var_score match survival::survdiff(rho=1)", {
+    skip_if_not_installed("survival")
     d   <- make_surv_data(120L, seed = 1L)
     res <- EDI:::fast_gehan_wilcox_stats_cpp(d$w, d$y, d$dead)
     ref <- canonical_gehan_wilcox(d)
@@ -49,6 +50,7 @@ test_that("gehan-wilcox score and var_score match survival::survdiff(rho=1)", {
 })
 
 test_that("gehan-wilcox beta_hat and se_beta_hat match canonical Peto-Prentice weighted martingale residuals", {
+    skip_if_not_installed("survival")
     d   <- make_surv_data(150L, seed = 2L)
     res <- EDI:::fast_gehan_wilcox_stats_cpp(d$w, d$y, d$dead)
     ref <- canonical_gehan_wilcox(d)
@@ -66,6 +68,7 @@ test_that("gehan-wilcox handles all-dead and no-ties data correctly", {
 })
 
 test_that("gehan-wilcox output matches across multiple seeds", {
+    skip_if_not_installed("survival")
     for (seed in c(10L, 20L, 30L, 40L)) {
         d   <- make_surv_data(200L, seed = seed)
         res <- EDI:::fast_gehan_wilcox_stats_cpp(d$w, d$y, d$dead)
@@ -78,6 +81,7 @@ test_that("gehan-wilcox output matches across multiple seeds", {
 })
 
 test_that("InferenceSurvivalGehanWilcox estimate/pval match canonical survival:: calls end-to-end", {
+    skip_if_not_installed("survival")
     set.seed(7L)
     n <- 60L
     seq_des <- DesignSeqOneByOneBernoulli$new(n = n, response_type = "survival", verbose = FALSE)

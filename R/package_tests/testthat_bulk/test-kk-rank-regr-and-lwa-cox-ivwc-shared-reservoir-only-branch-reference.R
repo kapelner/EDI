@@ -16,13 +16,13 @@ library(EDI)
 # established for these two files.
 
 set_mocks_rank <- function(priv, beta_m, ssq_m, beta_r, ssq_r) {
-	unlockBinding("aftsrr_for_matched_pairs", priv)
-	priv$aftsrr_for_matched_pairs <- function(estimate_only = FALSE) {
+	unlockBinding("rank_fit_for_matched_pairs", priv)
+	priv$rank_fit_for_matched_pairs <- function(estimate_only = FALSE) {
 		priv$cached_values$beta_T_matched <- beta_m
 		priv$cached_values$ssq_beta_T_matched <- ssq_m
 	}
-	unlockBinding("aftsrr_for_reservoir", priv)
-	priv$aftsrr_for_reservoir <- function(estimate_only = FALSE) {
+	unlockBinding("rank_fit_for_reservoir", priv)
+	priv$rank_fit_for_reservoir <- function(estimate_only = FALSE) {
 		priv$cached_values$beta_T_reservoir <- beta_r
 		priv$cached_values$ssq_beta_T_reservoir <- ssq_r
 	}

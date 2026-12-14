@@ -9,6 +9,9 @@ library(EDI)
 # design seed, else a fixed constant -- plus the fitted data), so results
 # duplicate across calls and fresh objects, the caller's .Random.seed is left
 # alone, and replicate refits do not depend on the core count.
+# v1.2.0-TODO-281: both rank-regression classes now run on EDI's native Gehan kernel with a closed-form
+# sandwich variance: no multiplier bootstrap and no R RNG, so the estimate and Wald interval no longer
+# depend on the seed at all. The same checks run for InferenceSurvivalKKRankRegrOneLik.
 
 make_kk_rank_regr_seq_design = function(){
 	set.seed(3)
@@ -38,8 +41,8 @@ make_kk_rank_regr_match_design = function(n = 40L){
 	des
 }
 
-kk_rank_regr_run = function(des, seed, caller_seed, calls, cores = 1L){
-	inf = InferenceSurvivalKKRankRegrIVWC$new(des, verbose = FALSE)
+kk_rank_regr_run = function(des, seed, caller_seed, calls, cores = 1L, cls = "InferenceSurvivalKKRankRegrIVWC"){
+	inf = get(cls)$new(des, verbose = FALSE)
 	if (!is.null(seed)) inf$set_seed(seed)
 	inf$num_cores = cores
 	# cores > 1 forks a worker pool that EDI caches for the whole session; stop
@@ -53,7 +56,7 @@ kk_rank_regr_run = function(des, seed, caller_seed, calls, cores = 1L){
 }
 
 test_that("KKRankRegrIVWC: seeded estimate, SE, randomization p-value and CI duplicate across fresh objects and leave the caller's RNG alone", {
-	skip_if_not_installed("aftgee")
+	skip_if_no_gehan_aft_kernel()
 	skip_on_cran()
 	des = make_kk_rank_regr_seq_design()
 	calls = list(
@@ -69,13 +72,13 @@ test_that("KKRankRegrIVWC: seeded estimate, SE, randomization p-value and CI dup
 	expect_true(is.finite(a$est))
 	expect_true(all(is.finite(a$ci)))
 	expect_identical(a[c("est", "ci", "rand_p", "rand_ci")], b[c("est", "ci", "rand_p", "rand_ci")])
-	# the ISMB draws follow the seed: a different seed gives different IVWC weights
+	# the closed-form sandwich draws nothing: a different seed gives the same estimate and Wald CI
 	d = kk_rank_regr_run(des, 6L, 1L, calls[c("est", "ci")])
-	expect_false(identical(a$ci, d$ci))
+	expect_identical(a[c("est", "ci")], d[c("est", "ci")])
 })
 
 test_that("KKRankRegrIVWC: unseeded estimate and SE are deterministic and do not advance the caller's RNG", {
-	skip_if_not_installed("aftgee")
+	skip_if_no_gehan_aft_kernel()
 	des = make_kk_rank_regr_seq_design()
 	calls = list(
 		est = function(inf) inf$compute_estimate(),
@@ -97,7 +100,7 @@ kk_rank_regr_boot_calls = list(
 )
 
 test_that("KKRankRegrIVWC: seeded bootstrap duplicates across fresh objects, leaves the caller's RNG alone and does not depend on the core count", {
-	skip_if_not_installed("aftgee")
+	skip_if_no_gehan_aft_kernel()
 	skip_on_cran()
 	des = make_kk_rank_regr_match_design()
 	calls = kk_rank_regr_boot_calls
@@ -110,7 +113,7 @@ test_that("KKRankRegrIVWC: seeded bootstrap duplicates across fresh objects, lea
 })
 
 test_that("KKRankRegrIVWC: the seeded bootstrap does not depend on the core count", {
-	skip_if_not_installed("aftgee")
+	skip_if_no_gehan_aft_kernel()
 	skip_on_cran()
 	# cores = 2L spawns real parallel workers, so this needs the shared guard.
 	skip_if_prepush_no_parallel()
@@ -119,5 +122,39 @@ test_that("KKRankRegrIVWC: the seeded bootstrap does not depend on the core coun
 	a = kk_rank_regr_run(des, 5L, 1L, calls)
 	c2 = kk_rank_regr_run(des, 5L, 1L, calls, cores = 2L)
 	expect_true(c2$untouched)
+	expect_identical(a[c("ci", "boot", "boot_ci")], c2[c("ci", "boot", "boot_ci")])
+})
+
+test_that("KKRankRegrOneLik: estimate, Wald CI and randomization p-value are seed-free in the fit, duplicate across fresh objects and leave the caller's RNG alone", {
+	skip_if_no_gehan_aft_kernel()
+	skip_on_cran()
+	des = make_kk_rank_regr_seq_design()
+	calls = list(
+		est = function(inf) inf$compute_estimate(),
+		ci = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_wald())),
+		rand_p = function(inf) edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 15), control = edi_control(show_progress = FALSE)))
+	)
+	a = kk_rank_regr_run(des, 5L, 1L, calls, cls = "InferenceSurvivalKKRankRegrOneLik")
+	b = kk_rank_regr_run(des, 5L, 2L, calls, cls = "InferenceSurvivalKKRankRegrOneLik")
+	expect_true(a$untouched)
+	expect_true(b$untouched)
+	expect_true(is.finite(a$est))
+	expect_true(all(is.finite(a$ci)))
+	expect_identical(a[c("est", "ci", "rand_p")], b[c("est", "ci", "rand_p")])
+	d = kk_rank_regr_run(des, NULL, 3L, calls[c("est", "ci")], cls = "InferenceSurvivalKKRankRegrOneLik")
+	expect_identical(a[c("est", "ci")], d[c("est", "ci")])
+})
+
+test_that("KKRankRegrOneLik: the seeded bootstrap duplicates across fresh objects and does not depend on the core count", {
+	skip_if_no_gehan_aft_kernel()
+	skip_on_cran()
+	des = make_kk_rank_regr_match_design()
+	a = kk_rank_regr_run(des, 5L, 1L, kk_rank_regr_boot_calls, cls = "InferenceSurvivalKKRankRegrOneLik")
+	b = kk_rank_regr_run(des, 5L, 2L, kk_rank_regr_boot_calls, cls = "InferenceSurvivalKKRankRegrOneLik")
+	expect_true(a$untouched)
+	expect_true(any(is.finite(a$boot)))
+	expect_identical(a[c("ci", "boot", "boot_ci")], b[c("ci", "boot", "boot_ci")])
+	skip_if_prepush_no_parallel()
+	c2 = kk_rank_regr_run(des, 5L, 1L, kk_rank_regr_boot_calls, cores = 2L, cls = "InferenceSurvivalKKRankRegrOneLik")
 	expect_identical(a[c("ci", "boot", "boot_ci")], c2[c("ci", "boot", "boot_ci")])
 })

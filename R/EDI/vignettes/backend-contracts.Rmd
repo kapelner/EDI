@@ -142,7 +142,7 @@ Python `dict`, so the *available* fields differ by function, but their
 
 | Field | Meaning |
 | --- | --- |
-| `converged` | Logical; whether the optimizer's stopping criterion was met before `maxit` was reached. `FALSE` does not necessarily mean the returned coefficients are useless — it means the convergence tolerance was not certified met, so downstream code should decide whether to trust, retry (e.g. `robust_survreg`'s random-restart loop), or reject the fit. |
+| `converged` | Logical; whether the optimizer's stopping criterion was met before `maxit` was reached. `FALSE` does not necessarily mean the returned coefficients are useless — it means the convergence tolerance was not certified met, so downstream code should decide whether to trust, retry (e.g. from another starting point), or reject the fit. |
 | `iterations` | Integer count of optimizer iterations actually taken. |
 | `gradient_norm` | The norm of the score/gradient at the returned parameter vector — a continuous convergence diagnostic independent of the boolean `converged` flag; useful for distinguishing "essentially converged, tolerance was just slightly too tight" from "genuinely still moving." |
 | `neg_loglik` / `neg_ll` / `loglik` | The negative log-likelihood at the fit (`neg_loglik`/`neg_ll` are aliases for the same quantity — both are populated so callers used to either naming convention find it) and, where included, `loglik = -neg_loglik` computed only when finite (`NA`/omitted otherwise) as a convenience so callers don't need to negate it themselves. |

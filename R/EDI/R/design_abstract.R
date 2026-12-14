@@ -1438,9 +1438,9 @@ assert_overwritten_w_always = function(w, t){
 
 # v1.0.7-TODO-237: the "impute" step of covariate_impute_if_necessary_and_then_create_model_matrix().
 # A fixed design, or a sequential design built with sequential_imputation = "full", makes the historical
-# call: the chained forest imputation (edi_missranger(), a native port of missRanger) on all t current rows,
+# call: the chained forest imputation (.edi_missranger_impl(), a native port of missRanger) on all t current rows,
 # every time. A sequential design with "incremental" (the default since the owner ruling of 2026-11-27) keeps
-# the forests of its last full fit and imputes only the newly arrived rows from them (edi_missranger_predict(),
+# the forests of its last full fit and imputes only the newly arrived rows from them (.edi_missranger_predict_impl(),
 # the port of missRanger's predict method), keeping the earlier rows' imputed values; it refits
 # in full once t has grown by imputation_refit_proportion since the last full fit, or whenever the earlier
 # rows, the columns or the new rows' levels differ from what the forests were fit on. Only subjects 1..t
@@ -1451,7 +1451,7 @@ edi_sequential_missranger = function(self, private, impute_seed) {
 	rng = if (identical(private$imputation_rng, "r_compat")) "r_compat" else "edi"
 	if (!incremental) {
 		private$seq_imputation_state = NULL
-		return(as.data.table(edi_missranger(private$Ximp, num_threads = self$num_cores, rng = rng, base_seed = impute_seed)))
+		return(as.data.table(.edi_missranger_impl(private$Ximp, num_threads = self$num_cores, rng = rng, base_seed = impute_seed)))
 	}
 	Xin = private$Ximp
 	t_now = NROW(Xin)
@@ -1461,7 +1461,7 @@ edi_sequential_missranger = function(self, private, impute_seed) {
 			isTRUE(all.equal(as.data.frame(Xin[seq_len(st$t)]), st$Xin_prev, check.attributes = FALSE))) {
 		new_rows = as.data.frame(Xin[(st$t + 1L):t_now])
 		imp_new = tryCatch(
-			edi_missranger_predict(st$fit, newdata = new_rows, seed = impute_seed, num_threads = self$num_cores, rng = rng),
+			.edi_missranger_predict_impl(st$fit, newdata = new_rows, seed = impute_seed, num_threads = self$num_cores, rng = rng),
 			error = function(e) NULL
 		)
 		if (!is.null(imp_new) && NROW(imp_new) == NROW(new_rows) && !anyNA(imp_new)) {
@@ -1472,7 +1472,7 @@ edi_sequential_missranger = function(self, private, impute_seed) {
 		}
 	}
 	private$seq_imputation_state = NULL
-	fit = edi_missranger(Xin, num_threads = self$num_cores, keep_forests = TRUE, rng = rng, base_seed = impute_seed)
+	fit = .edi_missranger_impl(Xin, num_threads = self$num_cores, keep_forests = TRUE, rng = rng, base_seed = impute_seed)
 	out = as.data.table(fit$data)
 	private$seq_imputation_state = list(t = t_now, t_fit = t_now, names = names(Xin),
 		Xin_prev = as.data.frame(Xin), Ximp = copy(out), fit = fit)

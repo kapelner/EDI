@@ -342,7 +342,7 @@ raise an error.}
   \strong{all} of those fail, tries a weighted proportional-odds
   surrogate (\code{MASS::polr} with a logistic link). If that fails,
   it fits weighted least squares on the numeric category codes
-  (\code{stats::lm.wfit}). All weighted paths return \code{NA} for
+  (EDI's native kernel). All weighted paths return \code{NA} for
   the standard error (\code{s_beta_hat_T}), regardless of \code{estimate_only}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}

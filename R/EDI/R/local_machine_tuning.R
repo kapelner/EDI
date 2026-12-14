@@ -184,8 +184,8 @@ edi_tuning_machine_looks_busy = function(load_ratio_threshold = 0.5, calib_cv_th
 		for (j in seq_len(calib_batch)) calib_op()
 		(clock() - t0) / calib_batch
 	}, numeric(1))
-	med = stats::median(calib_times)
-	calib_cv = if (is.finite(med) && med > 0) stats::IQR(calib_times) / med else NA_real_
+	med = edi_median(calib_times)
+	calib_cv = if (is.finite(med) && med > 0) edi_iqr(calib_times) / med else NA_real_
 
 	reasons = character(0)
 	if (is.finite(load_ratio) && load_ratio > load_ratio_threshold) {

@@ -385,3 +385,106 @@ double kk_quantile_weighted_iqr_cpp(NumericVector x, NumericVector weights) {
                                                     static_cast<std::size_t>(x.size()));
     return std::isnan(r) ? NA_REAL : r;
 }
+
+// BEGIN edi_summary_stats exports
+// Native stats::var / sd / cov / cor (Pearson) / median / mad / weighted.mean
+// and ave(FUN = mean) (internal; see edi_summary_stats.h for the algorithms and
+// sources). The R wrappers edi_var(), edi_sd(), edi_cov(), edi_cor(),
+// edi_median(), edi_mad(), edi_weighted_mean() and edi_ave() in
+// R/helper_math.R validate arguments, restore attributes and raise R's
+// messages.
+#include "edi_summary_stats.h"
+
+// var(x, na.rm) of a numeric vector (dim and names ignored).
+// [[Rcpp::export]]
+double edi_var_cpp(NumericVector x, bool na_rm) {
+    return edi_stats::sumstats::var(x.begin(), x.size(), na_rm);
+}
+
+// sd(x, na.rm) = sqrt(var(x, na.rm)).
+// [[Rcpp::export]]
+double edi_sd_cpp(NumericVector x, bool na_rm) {
+    return edi_stats::sumstats::sd(x.begin(), x.size(), na_rm);
+}
+
+// cov(x, y, use) / cor(x, y, use), Pearson, for numeric vectors / matrices
+// (data frames are converted by the R wrapper). use is the pmatch() code of
+// c("all.obs", "complete.obs", "pairwise.complete.obs", "everything",
+// "na.or.complete"). Returns what stats::cov / cor return (a matrix with the
+// column names as dimnames when x or y is a matrix); attribute "sd_0" = TRUE
+// when cor() met a zero standard deviation (the wrapper warns and drops it).
+// [[Rcpp::export]]
+NumericVector edi_cov_cpp(SEXP x, SEXP y, int use, bool cor) {
+    const NumericVector xv(x);
+    const bool x_mat = Rf_isMatrix(x);
+    const int n = x_mat ? Rf_nrows(x) : static_cast<int>(Rf_xlength(x));
+    const int ncx = x_mat ? Rf_ncols(x) : 1;
+    int ncy = ncx;
+    bool ansmat = x_mat;
+    NumericVector yv;
+    const double* yp = nullptr;
+    if (!Rf_isNull(y)) {
+        yv = NumericVector(y);
+        yp = yv.begin();
+        if (Rf_isMatrix(y)) {
+            if (Rf_nrows(y) != n) Rcpp::stop("incompatible dimensions");
+            ncy = Rf_ncols(y);
+            ansmat = true;
+        } else {
+            if (Rf_xlength(y) != n) Rcpp::stop("incompatible dimensions");
+            ncy = 1;
+        }
+    }
+    NumericVector ans(static_cast<R_xlen_t>(ncx) * ncy);
+    bool sd_0 = false;
+    const int st = edi_stats::sumstats::cov_cor(xv.begin(), n, ncx, yp, ncy, use, cor, ans.begin(), &sd_0);
+    if (st == edi_stats::sumstats::kCovMissingObs) Rcpp::stop("missing observations in cov/cor");
+    if (st == edi_stats::sumstats::kCovNoComplete) Rcpp::stop("no complete element pairs");
+    if (st == edi_stats::sumstats::kCovEmpty) Rcpp::stop("'x' is empty");
+    if (st == edi_stats::sumstats::kCovInvalidUse) Rcpp::stop("invalid 'use' (computational method)");
+    if (ansmat) {
+        ans.attr("dim") = IntegerVector::create(ncx, ncy);
+        auto colnames_of = [](SEXP m) -> SEXP {
+            if (!Rf_isMatrix(m)) return R_NilValue;
+            SEXP dn = Rf_getAttrib(m, R_DimNamesSymbol);
+            return (Rf_isNull(dn) || Rf_xlength(dn) < 2) ? R_NilValue : VECTOR_ELT(dn, 1);
+        };
+        SEXP xn = colnames_of(x);
+        SEXP yn = Rf_isNull(y) ? xn : colnames_of(y);
+        if (!Rf_isNull(xn) || !Rf_isNull(yn)) ans.attr("dimnames") = List::create(xn, yn);
+    }
+    if (sd_0) ans.attr("sd_0") = true;
+    return ans;
+}
+
+// median(x, na.rm) of a numeric vector (NA when R returns x[NA_integer_]).
+// [[Rcpp::export]]
+double edi_median_cpp(NumericVector x, bool na_rm) {
+    return edi_stats::sumstats::median(x.begin(), x.size(), na_rm);
+}
+
+// mad(x, center, constant, na.rm) with low = high = FALSE; has_center = FALSE
+// uses the default center = median(x).
+// [[Rcpp::export]]
+double edi_mad_cpp(NumericVector x, bool has_center, double center, double constant, bool na_rm) {
+    return edi_stats::sumstats::mad(x.begin(), x.size(), has_center, center, constant, na_rm);
+}
+
+// weighted.mean(x, w, na.rm); w = NULL is the missing-w case.
+// [[Rcpp::export]]
+double edi_weighted_mean_cpp(NumericVector x, SEXP w, bool na_rm) {
+    if (Rf_isNull(w)) return edi_stats::sumstats::weighted_mean(x.begin(), nullptr, x.size(), na_rm);
+    NumericVector wv(w);
+    if (wv.size() != x.size()) Rcpp::stop("'x' and 'w' must have the same length");
+    return edi_stats::sumstats::weighted_mean(x.begin(), wv.begin(), x.size(), na_rm);
+}
+
+// ave(x, g) with FUN = mean; g holds group codes 1..n_groups (NA = no group).
+// [[Rcpp::export]]
+NumericVector edi_ave_mean_cpp(NumericVector x, IntegerVector g, int n_groups) {
+    if (g.size() != x.size()) Rcpp::stop("x and g must have the same length");
+    NumericVector out(x.size());
+    edi_stats::sumstats::ave_mean(x.begin(), g.begin(), x.size(), n_groups, out.begin());
+    return out;
+}
+// END edi_summary_stats exports

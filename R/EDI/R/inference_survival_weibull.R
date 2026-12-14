@@ -46,7 +46,7 @@ weibull_fit_standardized_retry = function(fit_X, X, failed_res, fixed_idx = NULL
 	p = ncol(X)
 	if (is.null(p) || p < 1L || nrow(X) < 2L || !all(is.finite(X))) return(failed_res)
 	fixed = if (is.null(fixed_idx)) integer(0) else as.integer(fixed_idx)
-	col_sd = apply(X, 2L, stats::sd)
+	col_sd = apply(X, 2L, edi_sd)
 	is_const = !is.finite(col_sd) | col_sd <= 0
 	int_j = which(is_const & abs(X[1L, ]) > 0)
 	int_j = setdiff(int_j, fixed)

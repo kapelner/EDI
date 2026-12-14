@@ -1185,9 +1185,9 @@ edi_summary_beta_rows = function(self, private, alpha, sp, et, cn, corrected = N
 	ref = if (length(ref) == 1L) rep(ref, k) else unname(ref)
 	q = ifelse(is.finite(ref), stats::qt(1 - alpha / 2, df = ifelse(is.finite(ref), ref, 1)), stats::qnorm(1 - alpha / 2))
 	if (!is.null(boot)) {
-		se = apply(boot, 2L, stats::sd)
-		lo = apply(boot, 2L, stats::quantile, probs = alpha / 2, names = FALSE, type = 8)
-		hi = apply(boot, 2L, stats::quantile, probs = 1 - alpha / 2, names = FALSE, type = 8)
+		se = apply(boot, 2L, edi_sd)
+		lo = apply(boot, 2L, edi_quantile, probs = alpha / 2, names = FALSE, type = 8)
+		hi = apply(boot, 2L, edi_quantile, probs = 1 - alpha / 2, names = FALSE, type = 8)
 		p = rep(NA_real_, k)
 	} else {
 		lo = est - q * se

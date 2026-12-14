@@ -47,11 +47,15 @@ test_that("Wald p-values test a nonzero delta, the same way with assertions on o
 		InferenceSurvivalKKStratCoxPHIVWC = function() InferenceSurvivalKKStratCoxPHIVWC$new(wald_delta_kk_design("survival")),
 		InferenceSurvivalKKLWACoxPHIVWC = function() InferenceSurvivalKKLWACoxPHIVWC$new(wald_delta_kk_design("survival")),
 		InferenceSurvivalKKRankRegrIVWC = function() InferenceSurvivalKKRankRegrIVWC$new(wald_delta_kk_design("survival")),
+		InferenceSurvivalKKRankRegrOneLik = function() InferenceSurvivalKKRankRegrOneLik$new(wald_delta_kk_design("survival")),
 		InferenceContinKKOLSIVWC = function() InferenceContinKKOLSIVWC$new(wald_delta_kk_design("continuous")),
 		InferenceAllKKWilcoxIVWC = function() InferenceAllKKWilcoxIVWC$new(wald_delta_kk_design("continuous")),
 		InferenceSurvivalRestrictedMeanDiff = function() InferenceSurvivalRestrictedMeanDiff$new(wald_delta_bern_design("survival"))
 	)
 	for (nm in names(cases)) {
+		# The rank-regression classes need the native Gehan kernel (helper-gehan-aft-native-kernel.R).
+		if (grepl("KKRankRegr", nm, fixed = TRUE) &&
+			!gehan_aft_kernel_available()) next
 		inf = suppressWarnings(cases[[nm]]())
 		p0 = suppressWarnings(inf$compute_pval(delta = 0, procedure = edi_wald()))
 		skip_case = !is.finite(p0)

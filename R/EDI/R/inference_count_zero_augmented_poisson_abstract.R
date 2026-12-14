@@ -1,6 +1,6 @@
 # Internal base class for non-KK zero-inflated and hurdle Poisson regression
-# models fit by EDI's native C++ fitters (\pkg{glmmTMB} only for the weighted
-# bootstrap refits). The reported treatment effect is the
+# models fit by EDI's native C++ fitters (the weighted bootstrap refits too,
+# v1.1.0-TODO-321). The reported treatment effect is the
 # treatment coefficient from the conditional count component, on the log-rate
 # scale, \strong{conditional on the response coming from the count process, not
 # the structural/excess-zero mechanism}: it is not, and should not be read as,
@@ -75,23 +75,23 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#'   zero-inflated negative binomial, or hurdle Poisson, according to the
 		#'   class) with subject/block-level weights (Bayesian-bootstrap or
 		#'   nonparametric-bootstrap draw weights, expanded to row level via
-		#'   \code{private$expand_subject_or_block_weights_to_row_weights()}) via
-		#'   \pkg{glmmTMB}, and returns the reweighted count-part treatment
-		#'   coefficient (the log rate ratio). Requires the \pkg{glmmTMB} package;
-		#'   errors if unavailable. Unless \code{estimate_only} is \code{TRUE}, the
-		#'   model-based standard error of the weighted treatment coefficient is
-		#'   cached for the studentized Bayesian-bootstrap variants. A weighted
-		#'   design that is unusable, has an unidentified or non-finite count-part
-		#'   treatment effect, or whose fit fails or lacks a treatment coefficient
-		#'   is cached as nonestimable and returns \code{NA}.
+		#'   \code{private$expand_subject_or_block_weights_to_row_weights()}) with
+		#'   EDI's native kernels (each row's log-likelihood, score and information
+		#'   contribution multiplied by its weight; zero-weight rows drop out), and
+		#'   returns the reweighted count-part treatment coefficient (the log rate
+		#'   ratio). Unless \code{estimate_only} is \code{TRUE}, the model-based
+		#'   (observed-information) standard error of the weighted treatment
+		#'   coefficient is cached for the studentized Bayesian-bootstrap variants. A
+		#'   weighted design that is unusable, has an unidentified or non-finite
+		#'   count-part treatment effect, or whose native fit fails or does not
+		#'   converge is cached as nonestimable (reason
+		#'   \code{"zero_augmented_poisson_weighted_fit_failed"} for a failed fit) and
+		#'   returns \code{NA}; no other fitter is substituted.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If \code{TRUE}, skip the standard-error extraction and
 		#'   compute only the weighted point estimate.
 		#' @return The reweighted count-part treatment coefficient, or \code{NA_real_}.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
-			if (!check_package_installed("glmmTMB")) {
-				stop(class(self)[1], " weighted bootstrap estimation requires package 'glmmTMB'.")
-			}
 			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
 			X_fit = private$build_component_matrix(private$model_formula, private$best_X_colnames, treatment_name = "w")
 			if (is.null(X_fit)) {
@@ -118,35 +118,21 @@ ZeroAugmentedCountLikelihoodSource = list(
 				private$cache_nonestimable_estimate("hurdle_count_mle_not_finite")
 				return(NA_real_)
 			}
-			dat = private$build_component_frame(X_fit, Xzi_fit)
-			mod = private$fit_zero_augmented_model(dat, X_fit, Xzi_fit, weights = row_weights)
-			if (is.null(mod)) {
-				private$cache_nonestimable_estimate("zero_augmented_poisson_weighted_fit_unavailable")
+			# v1.1.0-TODO-321: the weighted refit is EDI's native case-weighted kernel
+			# (glmmTMB's `weights =` likelihood); a failed fit is nonestimable, never
+			# refit by glmmTMB.
+			fit = private$fit_zero_augmented_weighted_native(X_fit, Xzi_fit, row_weights, estimate_only = estimate_only)
+			if (is.null(fit)) {
+				private$cache_nonestimable_estimate("zero_augmented_poisson_weighted_fit_failed")
 				return(NA_real_)
 			}
-			cond_coef = tryCatch(glmmTMB::fixef(mod)$cond, error = function(e) NULL)
-			if (is.null(cond_coef) || !("w" %in% names(cond_coef)) || !is.finite(cond_coef["w"])) {
-				private$cache_nonestimable_estimate("zero_augmented_poisson_weighted_treatment_missing")
-				return(NA_real_)
-			}
+			cond_coef = stats::setNames(as.numeric(fit$params[seq_len(ncol(X_fit))]), colnames(X_fit))
+			names(cond_coef)[2L] = "w"
 			private$clear_nonestimable_state()
-			private$cached_mod = mod
+			private$cached_mod = fit
 			private$cached_values$likelihood_test_context = NULL
-			private$cached_values$beta_hat_T = as.numeric(cond_coef["w"])
-			# Fixed 2026-09-07: glmmTMB::glmmTMB() is called with no
-			# se=FALSE/sdreport=FALSE override, so it already computes its
-			# full sdreport (Hessian-based vcov) for this weighted fit -- the
-			# unweighted sibling path further below (generate_mod(),
-			# ~line 1353-1354) already extracts the SE this exact way from the
-			# identical kind of fit; this weighted path just never did,
-			# starving the Bayesian-bootstrap studentized/BCa variants of a
-			# per-replicate SE.
-			se = NA_real_
-			if (!estimate_only) {
-				coef_table = tryCatch(summary(mod)$coefficients$cond, error = function(e) NULL)
-				se = if (!is.null(coef_table) && ("w" %in% rownames(coef_table))) as.numeric(coef_table["w", "Std. Error"]) else NA_real_
-			}
-			private$cached_values$s_beta_hat_T = if (is.finite(se) && se > 0) se else NA_real_
+			private$cached_values$beta_hat_T = as.numeric(cond_coef[2L])
+			private$cached_values$s_beta_hat_T = if (is.finite(fit$se_treatment) && fit$se_treatment > 0) fit$se_treatment else NA_real_
 			private$cached_values$df = NA_real_
 			private$cached_values$full_coefficients = cond_coef
 			private$cached_values$beta_hat_T
@@ -425,28 +411,6 @@ ZeroAugmentedCountLikelihoodSource = list(
 				colnames(X_fit)[1:2] = c("(Intercept)", treatment_name)
 				X_fit
 			}
-		},
-		build_component_frame = function(X_cond, Xzi){
-			dat = data.frame(y = private$y, w = private$w)
-			if (ncol(X_cond) > 2L) {
-				Xc = as.data.frame(X_cond[, -c(1, 2), drop = FALSE])
-				names(Xc) = make.names(colnames(X_cond)[-c(1, 2)], unique = TRUE)
-				dat = cbind(dat, Xc)
-			}
-			if (ncol(Xzi) > 2L) {
-				Xz = as.data.frame(Xzi[, -c(1, 2), drop = FALSE])
-				names(Xz) = make.names(colnames(Xzi)[-c(1, 2)], unique = TRUE)
-				for (nm in names(Xz)) {
-					if (!nm %in% names(dat)) dat[[nm]] = Xz[[nm]]
-				}
-			}
-			dat
-		},
-		build_formula_from_matrix = function(X_fit, response = "y"){
-			vars = colnames(X_fit)[-1]
-			rhs = if (!length(vars)) "1" else paste(vars, collapse = " + ")
-			if (is.null(response)) return(stats::as.formula(paste("~", rhs)))
-			stats::as.formula(paste(response, "~", rhs))
 		},
 		# 2026-08-23 (marginal_estimand_report.md TODO-5): factored out of
 		# zero_augmented_sandwich_se() (which used to compute the full
@@ -835,7 +799,6 @@ ZeroAugmentedCountLikelihoodSource = list(
 					)))
 			}
 		},
-		za_family = function() stop(class(self)[1], " must implement za_family()."),
 		# TRUE for a zero-inflated MIXTURE (not a hurdle: there zeros come only from
 		# the binary part, the likelihood factorizes and the count part keeps a finite
 		# MLE) whose effective response -- rows with positive weight -- has no zeros.
@@ -1044,32 +1007,105 @@ ZeroAugmentedCountLikelihoodSource = list(
 				data.frame(w = private$w)
 			}
 		},
-		fit_zero_augmented_model = function(dat, X_fit, Xzi_fit, weights = NULL){
-			formula_cond = private$build_formula_from_matrix(X_fit)
-			formula_zi = private$build_formula_from_matrix(Xzi_fit, response = NULL)
-			# Resampled data with no zeros (positive weight): glmmTMB's own
-			# non-inflated model (ziformula = ~0), i.e. the Poisson / NB fit -- see
-			# zero_inflation_fixed_args().
-			if (private$zero_inflation_is_unidentified(private$y, weights)) {
-				formula_zi = ~0
-				private$cached_values$zero_inflation_fallback = TRUE
-			}
-			# One TMB thread: a thread-split likelihood sum changes the fit with
-			# set_num_cores() (v1.0.6-TODO-28); EDI parallelizes the replicates itself.
-			glmm_control = glmmTMB::glmmTMBControl(parallel = 1L)
-			tryCatch(
-				suppressWarnings(suppressMessages(
-					glmmTMB::glmmTMB(
-						formula_cond,
-						ziformula = formula_zi,
-						family = private$za_family(),
-						data = dat,
-						weights = weights,
-						control = glmm_control
+		# v1.1.0-TODO-321: case-weighted native fit for the bootstrap refits (replaces
+		# the glmmTMB weighted fit). Rows with zero weight are dropped; the ZIP / hurdle
+		# fit goes through fast_zero_augmented_poisson_cpp_guarded() and the ZINB fit
+		# through fast_zinb_cpp_guarded(), the same multi-start guards as the unweighted
+		# fit, with the weights passed to the kernel. A zero-inflated mixture whose
+		# positive-weight rows have no zeros gets the non-inflated fit (zero part fixed
+		# at the boundary, as zero_inflation_fixed_args() does inside resampling).
+		# Returns the fit with $params and $se_treatment (NA unless !estimate_only), or
+		# NULL when the fit errors, does not converge, or has a non-finite treatment
+		# coefficient.
+		fit_zero_augmented_weighted_native = function(X_fit, Xzi_fit, weights, estimate_only = TRUE){
+			weights = as.numeric(weights)
+			keep = is.finite(weights) & weights > 0
+			if (!any(keep)) return(NULL)
+			X_k = X_fit[keep, , drop = FALSE]
+			Xzi_k = Xzi_fit[keep, , drop = FALSE]
+			y_k = as.numeric(private$y)[keep]
+			w_k = weights[keep]
+			desc = private$za_description()
+			is_zinb = identical(desc, "Zero-Inflated Negative Binomial")
+			is_hurdle = identical(desc, "Hurdle Poisson")
+			zi_fix = private$zero_inflation_fixed_args(y_k, ncol(X_k), ncol(Xzi_k))
+			private$cached_values$zero_inflation_fallback = if (!is.null(zi_fix)) TRUE else NULL
+			n_params = ncol(X_k) + ncol(Xzi_k) + as.integer(is_zinb)
+			ws_args = private$get_backend_warm_start_args(n_params)
+			fit = tryCatch(
+				if (is_zinb) {
+					fast_zinb_cpp_guarded(
+						X = X_k, y = y_k, Xzi = Xzi_k,
+						warm_start_params = ws_args$start_params,
+						warm_start_fisher_info = ws_args$warm_start_fisher_info,
+						smart_cold_start = private$smart_cold_start_default,
+						estimate_only = estimate_only, optimization_alg = private$optimization_alg,
+						fixed_idx = zi_fix$idx, fixed_values = zi_fix$values,
+						weights = w_k
 					)
-				)),
+				} else {
+					fast_zero_augmented_poisson_cpp_guarded(
+						X_k, y_k, Xzi_k,
+						is_hurdle = is_hurdle,
+						warm_start_params = ws_args$start_params,
+						warm_start_fisher_info = ws_args$warm_start_fisher_info,
+						smart_cold_start = private$smart_cold_start_default,
+						estimate_only = estimate_only, optimization_alg = private$optimization_alg,
+						fixed_idx = zi_fix$idx, fixed_values = zi_fix$values,
+						weights = w_k
+					)
+				},
 				error = function(e) NULL
 			)
+			# The warm start (the full-data fit) or the class's optimizer can leave a reweighted ZIP / ZINB
+			# fit at a worse local maximum that the guards do not flag (stress set: weighted negative
+			# log-likelihood 36.9 vs 30.6). For the mixtures, also fit from the cold start with the class's
+			# optimizer and with L-BFGS, and keep the highest weighted likelihood.
+			if (!is_hurdle) {
+				weighted_nll = function(f) {
+					if (is.null(f) || !isTRUE(f$converged)) return(Inf)
+					v = if (is_zinb) zinb_neg_loglik_r(f$params, X_k, Xzi_k, y_k, zi_off = isTRUE(f$zero_inflation_at_boundary), weights = w_k)
+						else zip_neg_loglik_r(f$params, X_k, Xzi_k, y_k, weights = w_k)
+					if (is.finite(v)) v else Inf
+				}
+				best = weighted_nll(fit)
+				for (alg in unique(c(private$optimization_alg %||% "lbfgs", "lbfgs"))) {
+					cold = tryCatch(
+						if (is_zinb) {
+							fast_zinb_cpp_guarded(X = X_k, y = y_k, Xzi = Xzi_k,
+								smart_cold_start = private$smart_cold_start_default,
+								estimate_only = estimate_only, optimization_alg = alg,
+								fixed_idx = zi_fix$idx, fixed_values = zi_fix$values, weights = w_k)
+						} else {
+							fast_zero_augmented_poisson_cpp_guarded(X_k, y_k, Xzi_k, is_hurdle = FALSE,
+								smart_cold_start = private$smart_cold_start_default,
+								estimate_only = estimate_only, optimization_alg = alg,
+								fixed_idx = zi_fix$idx, fixed_values = zi_fix$values, weights = w_k)
+						},
+						error = function(e) NULL
+					)
+					v = weighted_nll(cold)
+					if (v < best - 1e-8) {
+						fit = cold
+						best = v
+					}
+				}
+			}
+			if (is.null(fit) || !isTRUE(fit$converged)) return(NULL)
+			params = as.numeric(fit$params)
+			if (length(params) < 2L || !is.finite(params[2L])) return(NULL)
+			fit$se_treatment = NA_real_
+			if (!estimate_only) {
+				vc = fit$vcov
+				if (is.null(vc)) {
+					info = fit$observed_information %||% fit$information %||% fit$fisher_information
+					vc = if (is.matrix(info)) tryCatch(solve(info), error = function(e) NULL) else NULL
+				}
+				if (is.matrix(vc) && nrow(vc) >= 2L && is.finite(vc[2L, 2L]) && vc[2L, 2L] > 0) {
+					fit$se_treatment = sqrt(vc[2L, 2L])
+				}
+			}
+			fit
 		},
 			generate_mod = function(estimate_only = FALSE){
 				private$cached_values$likelihood_test_context = NULL
@@ -2072,19 +2108,20 @@ edi_zero_augmented_drop_aliased_count_cols = function(self, private, X_fit, weig
 # fast_zinb_cpp() fits (its estimate_only results carry no neg_loglik). params =
 # c(beta_count, beta_zero, log_theta), the C++ layout; zi_off = TRUE evaluates the
 # zero-inflation-off limit (pi = 0), which is what a "NegBinNoZI" boundary fit stands for.
-zinb_neg_loglik_r = function(params, X, Xzi, y, zi_off = FALSE) {
+zinb_neg_loglik_r = function(params, X, Xzi, y, zi_off = FALSE, weights = NULL) {
+	if (is.null(weights)) weights = rep(1, length(y)) # v1.1.0-TODO-321: case weights
 	p = ncol(X); pz = ncol(Xzi)
 	params = as.numeric(params)
 	if (length(params) != p + pz + 1L || any(!is.finite(params))) return(NA_real_)
 	mu = exp(drop(X %*% params[seq_len(p)]))
 	theta = exp(params[p + pz + 1L])
 	ll_nb = stats::dnbinom(y, size = theta, mu = mu, log = TRUE)
-	if (isTRUE(zi_off)) return(-sum(ll_nb))
+	if (isTRUE(zi_off)) return(-sum(weights * ll_nb))
 	eta_z = drop(Xzi %*% params[p + seq_len(pz)])
 	log_pi = stats::plogis(eta_z, log.p = TRUE)
 	log_1mpi = stats::plogis(eta_z, lower.tail = FALSE, log.p = TRUE)
 	ll = ifelse(y == 0, pmax(log_pi, log_1mpi + ll_nb) + log1p(exp(-abs(log_pi - (log_1mpi + ll_nb)))), log_1mpi + ll_nb)
-	-sum(ll)
+	-sum(weights * ll)
 }
 
 # v1.0.6-TODO-163 (2026-11-19; found under v1.1.0-TODO-217): fast_zinb_cpp() with a guard against a wrong
@@ -2126,7 +2163,7 @@ fast_zinb_cpp_guarded = function(...) {
 	if (!any(y == 0) || any(as.integer(args$fixed_idx) %in% (p + seq_len(pz)))) return(fit)
 	fit_nll = function(f) {
 		if (is.null(f) || !isTRUE(f$converged)) return(Inf)
-		v = zinb_neg_loglik_r(f$params, X, Xzi, y, zi_off = isTRUE(f$zero_inflation_at_boundary))
+		v = zinb_neg_loglik_r(f$params, X, Xzi, y, zi_off = isTRUE(f$zero_inflation_at_boundary), weights = args$weights)
 		if (is.finite(v)) v else Inf
 	}
 	params = as.numeric(fit$params)
@@ -2298,8 +2335,9 @@ zero_augmented_poisson_score_contributions = function(params, X, Xzi, y, is_hurd
 
 # Negative log-likelihood of a zero-inflated Poisson mixture (not hurdle) at
 # params = c(beta_count, gamma_zero), computed stably on the log scale.
-zip_neg_loglik_r = function(params, X, Xzi, y) {
+zip_neg_loglik_r = function(params, X, Xzi, y, weights = NULL) {
 	if (is.null(X) || is.null(Xzi)) return(NA_real_)
+	if (is.null(weights)) weights = rep(1, length(y)) # v1.1.0-TODO-321: case weights
 	p = ncol(X); pz = ncol(Xzi)
 	params = as.numeric(params)
 	if (length(params) != p + pz || any(!is.finite(params))) return(NA_real_)
@@ -2310,7 +2348,7 @@ zip_neg_loglik_r = function(params, X, Xzi, y) {
 	log_1mpi = stats::plogis(eta_z, lower.tail = FALSE, log.p = TRUE)
 	a = log_pi; b = log_1mpi + ll_pois
 	ll = ifelse(y == 0, pmax(a, b) + log1p(exp(-abs(a - b))), b)
-	-sum(ll)
+	-sum(weights * ll)
 }
 
 # pscl::zeroinfl()'s default starting values (dist = "poisson", EM = FALSE),
@@ -2345,24 +2383,27 @@ zero_augmented_pscl_start = function(X, y, Xzi) {
 # GLM-type parts (no local maxima), so it gets the warm-start guard only.
 fast_zero_augmented_poisson_cpp_guarded = function(X, y, Xzi, is_hurdle = FALSE, warm_start_params = NULL,
 		warm_start_fisher_info = NULL, smart_cold_start = TRUE, estimate_only = FALSE,
-		optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL) {
+		optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, weights = NULL) {
 	edi_check_count_kernel_inputs("fast_zero_augmented_poisson_cpp", X, y, Xzi)
 	y = as.numeric(y)
 	if (!is.null(warm_start_params) && zero_augmented_warm_start_on_ridge(Xzi, warm_start_params, ncol(X))) {
 		warm_start_params = NULL
 		warm_start_fisher_info = NULL
 	}
-	fit_from = function(start, fisher, smart, alg) fast_zero_augmented_poisson_cpp(
-		X, y, Xzi,
-		is_hurdle = is_hurdle,
-		warm_start_params = start,
-		warm_start_fisher_info = fisher,
-		smart_cold_start = smart,
-		estimate_only = estimate_only, optimization_alg = alg,
-		fixed_idx = fixed_idx, fixed_values = fixed_values
-	)
+	fit_from = function(start, fisher, smart, alg) {
+		kernel_args = list(X, y, Xzi,
+			is_hurdle = is_hurdle,
+			warm_start_params = start,
+			warm_start_fisher_info = fisher,
+			smart_cold_start = smart,
+			estimate_only = estimate_only, optimization_alg = alg,
+			fixed_idx = fixed_idx, fixed_values = fixed_values)
+		# v1.1.0-TODO-321: case weights only when given, so the unweighted call is unchanged.
+		if (!is.null(weights)) kernel_args$weights = as.numeric(weights)
+		do.call(fast_zero_augmented_poisson_cpp, kernel_args)
+	}
 	fit = fit_from(warm_start_params, warm_start_fisher_info, smart_cold_start, optimization_alg)
-	if (isTRUE(is_hurdle) || !isTRUE(fit$converged) || !any(y == 0)) return(fit)
+	if (isTRUE(is_hurdle) || !isTRUE(fit$converged) || !any(y == 0 & (if (is.null(weights)) TRUE else weights > 0))) return(fit)
 	n_cond = ncol(X)
 	if (any(as.integer(fixed_idx) %in% (n_cond + seq_len(ncol(Xzi))))) return(fit)
 	start = zero_augmented_pscl_start(X, y, Xzi)
@@ -2375,12 +2416,12 @@ fast_zero_augmented_poisson_cpp_guarded = function(X, y, Xzi, is_hurdle = FALSE,
 	iz = n_cond + seq_len(ncol(Xzi))
 	sharpened[iz] = ZERO_AUGMENTED_SHARPENED_START_SCALE * start[iz]
 	best = fit
-	v_best = zip_neg_loglik_r(fit$params, X, Xzi, y)
+	v_best = zip_neg_loglik_r(fit$params, X, Xzi, y, weights = weights)
 	candidates = list(pscl_start_lbfgs = start, pscl_start_sharpened_lbfgs = sharpened)
 	for (nm in names(candidates)) {
 		alt = tryCatch(fit_from(candidates[[nm]], NULL, FALSE, "lbfgs"), error = function(e) NULL)
 		if (is.null(alt) || !isTRUE(alt$converged)) next
-		v_alt = zip_neg_loglik_r(alt$params, X, Xzi, y)
+		v_alt = zip_neg_loglik_r(alt$params, X, Xzi, y, weights = weights)
 		if (is.finite(v_alt) && (!is.finite(v_best) || v_alt < v_best - 1e-6)) {
 			alt$start_candidate = nm
 			best = alt

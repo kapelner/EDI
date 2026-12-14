@@ -16,6 +16,7 @@ make_surv_data <- function(n, seed) {
 }
 
 test_that("logrank score and var_score match survival::survdiff", {
+    skip_if_not_installed("survival")
     d <- make_surv_data(120L, seed = 1L)
     res <- EDI:::fast_logrank_stats_cpp(d$w, d$y, d$dead)
 
@@ -26,6 +27,7 @@ test_that("logrank score and var_score match survival::survdiff", {
 })
 
 test_that("logrank beta_hat and se_beta_hat match coxph martingale residuals", {
+    skip_if_not_installed("survival")
     d <- make_surv_data(150L, seed = 2L)
     res <- EDI:::fast_logrank_stats_cpp(d$w, d$y, d$dead)
 
@@ -55,6 +57,7 @@ test_that("logrank handles all-dead and no-ties data correctly", {
 })
 
 test_that("logrank output matches across multiple seeds", {
+    skip_if_not_installed("survival")
     for (seed in c(10L, 20L, 30L, 40L)) {
         d   <- make_surv_data(200L, seed = seed)
         res <- EDI:::fast_logrank_stats_cpp(d$w, d$y, d$dead)

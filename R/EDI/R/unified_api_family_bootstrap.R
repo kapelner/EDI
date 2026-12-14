@@ -270,7 +270,7 @@ edi_register_unified_family("bootstrap",
 			if (!identical(ctx$verb, "se")) return(edi_unified_bootstrap_dispatch_captured(ctx))
 			d = ctx$draws %||% stop("the bootstrap distribution could not be computed")
 			fin = d[is.finite(d)]
-			list(value = if (length(fin) >= 2L) stats::sd(fin) else NA_real_, diagnostics = list(usable_replicates = length(fin)))
+			list(value = if (length(fin) >= 2L) edi_sd(fin) else NA_real_, diagnostics = list(usable_replicates = length(fin)))
 		},
 		# The draws of compute_se() (its value is their SD); a p-value or interval returns the draws its
 		# own computation recorded (dispatch above). The plan is also what the coordinator's legacy lazy

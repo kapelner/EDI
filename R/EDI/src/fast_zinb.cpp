@@ -35,6 +35,11 @@ class ZeroInflatedNegBin {
     const Eigen::Ref<const Eigen::MatrixXd> m_Xc;
     const Eigen::Ref<const Eigen::MatrixXd> m_Xz;
     const int m_n, m_pc, m_pz;
+    // v1.1.0-TODO-321: optional case weights (nullptr = unit weights). Each row's
+    // log-likelihood and score is multiplied by its weight (glmmTMB's `weights =`
+    // convention); the Hessians here are numerical, so they follow. Zero-weight
+    // rows are skipped.
+    const Eigen::VectorXd* m_wt;
 
     // Precomputed at construction from fixed data y.
     // m_y_slot[i]: index into m_distinct_y for obs i (or -1 if y_i == 0).
@@ -57,9 +62,11 @@ class ZeroInflatedNegBin {
 public:
     ZeroInflatedNegBin(const Eigen::Ref<const Eigen::VectorXd>& y,
                        const Eigen::Ref<const Eigen::MatrixXd>& Xc,
-                       const Eigen::Ref<const Eigen::MatrixXd>& Xz)
+                       const Eigen::Ref<const Eigen::MatrixXd>& Xz,
+                       const Eigen::VectorXd* weights = nullptr)
         : m_y(y), m_Xc(Xc), m_Xz(Xz),
           m_n(y.size()), m_pc(Xc.cols()), m_pz(Xz.cols()),
+          m_wt((weights != nullptr && weights->size() == y.size()) ? weights : nullptr),
           m_y_slot(y.size(), -1),
           m_eta_c(m_n), m_eta_z(m_n), m_w_c(m_n), m_w_z(m_n),
           m_mu(m_n), m_logden(m_n), m_p(m_n), m_lse(m_n), m_phi(m_n), m_ld0(m_n)
@@ -120,6 +127,9 @@ public:
         m_w_z.setZero();
 
         for (int i = 0; i < m_n; ++i) {
+            const double wi = (m_wt != nullptr) ? (*m_wt)[i] : 1.0;
+            if (wi == 0.0) continue;
+            const double nll_before = nll, dlt_before = d_log_theta;
             const double yi        = m_y[i];
             const double ec        = m_eta_c[i];
             const double mu        = m_mu[i];
@@ -151,6 +161,12 @@ public:
 
                 d_log_theta -= (m_digamma_yptheta[slot] - digamma_theta + log_theta - log_denom + 1.0 - (yi + theta) / denom) * theta;
             }
+            if (wi != 1.0) {
+                nll = nll_before + wi * (nll - nll_before);
+                d_log_theta = dlt_before + wi * (d_log_theta - dlt_before);
+                m_w_c[i] *= wi;
+                m_w_z[i] *= wi;
+            }
         }
 
         grad.head(m_pc).noalias()          = m_Xc.transpose() * m_w_c;
@@ -162,6 +178,8 @@ public:
     Eigen::MatrixXd hessian(const Eigen::VectorXd& par) {
         return numerical_hessian(*this, par);
     }
+
+    const Eigen::VectorXd* weights() const { return m_wt; }
 
     // Evaluate the exact theta -> infinity (Poisson) limit without ever
     // forming the enormous theta values that make the NegBin expression
@@ -188,6 +206,9 @@ public:
         };
 
         for (int i = 0; i < m_n; ++i) {
+            const double wi = (m_wt != nullptr) ? (*m_wt)[i] : 1.0;
+            if (wi == 0.0) continue;
+            const double nll_before = nll;
             const double ec = eta_c[i];
             const double ez = eta_z[i];
             if (!std::isfinite(ec) || !std::isfinite(ez)) return false;
@@ -213,6 +234,11 @@ public:
                 // Poisson count score and zero-inflation score.
                 w_c[i] = mu - yi;
                 w_z[i] = pi;
+            }
+            if (wi != 1.0) {
+                nll = nll_before + wi * (nll - nll_before);
+                w_c[i] *= wi;
+                w_z[i] *= wi;
             }
             if (!std::isfinite(nll) || !std::isfinite(w_c[i]) || !std::isfinite(w_z[i])) return false;
         }
@@ -276,10 +302,13 @@ class NegBinNoZiLikelihood {
     const Eigen::Ref<const Eigen::VectorXd> m_y;
     const Eigen::Ref<const Eigen::MatrixXd> m_Xc;
     const int m_n, m_pc;
+    const Eigen::VectorXd* m_wt;  // v1.1.0-TODO-321: optional case weights (nullptr = unit)
 public:
     NegBinNoZiLikelihood(const Eigen::Ref<const Eigen::VectorXd>& y,
-                          const Eigen::Ref<const Eigen::MatrixXd>& Xc)
-        : m_y(y), m_Xc(Xc), m_n(static_cast<int>(y.size())), m_pc(static_cast<int>(Xc.cols())) {}
+                          const Eigen::Ref<const Eigen::MatrixXd>& Xc,
+                          const Eigen::VectorXd* weights = nullptr)
+        : m_y(y), m_Xc(Xc), m_n(static_cast<int>(y.size())), m_pc(static_cast<int>(Xc.cols())),
+          m_wt((weights != nullptr && weights->size() == y.size()) ? weights : nullptr) {}
 
     double operator()(const Eigen::VectorXd& par, Eigen::VectorXd& grad) {
         if (par.size() != m_pc + 1) {
@@ -296,14 +325,16 @@ public:
         double d_log_theta = 0.0;
         Eigen::VectorXd w_c(m_n);
         for (int i = 0; i < m_n; ++i) {
+            const double wi = (m_wt != nullptr) ? (*m_wt)[i] : 1.0;
+            if (wi == 0.0) { w_c[i] = 0.0; continue; }
             const double yi        = m_y[i];
             const double mu        = std::exp(eta[i]);
             const double denom     = theta + mu;
             const double log_denom = std::log(denom);
-            nll -= std::lgamma(yi + theta) - lgamma_theta - std::lgamma(yi + 1.0)
-                 + theta * (log_theta - log_denom) + yi * (eta[i] - log_denom);
-            w_c[i] = -(yi - mu * (yi + theta) / denom);
-            d_log_theta -= (fast_digamma(yi + theta) - digamma_theta + log_theta - log_denom + 1.0 - (yi + theta) / denom) * theta;
+            nll -= wi * (std::lgamma(yi + theta) - lgamma_theta - std::lgamma(yi + 1.0)
+                 + theta * (log_theta - log_denom) + yi * (eta[i] - log_denom));
+            w_c[i] = -wi * (yi - mu * (yi + theta) / denom);
+            d_log_theta -= wi * (fast_digamma(yi + theta) - digamma_theta + log_theta - log_denom + 1.0 - (yi + theta) / denom) * theta;
         }
         grad.resize(m_pc + 1);
         grad.head(m_pc).noalias() = m_Xc.transpose() * w_c;
@@ -487,7 +518,7 @@ bool fit_zinb_zi_boundary_fallback(
         for (int i = 0; i < reduced_n; ++i) reduced_spec.free_idx[i] = i;
     }
 
-    NegBinNoZiLikelihood reduced(y_vec, Xc);
+    NegBinNoZiLikelihood reduced(y_vec, Xc, obj.weights());
     LikelihoodFitResult reduced_fit = optimize_fixed_likelihood(
         reduced, start, reduced_spec, maxit, tol, optimization_alg, "lbfgs", 0, nullptr);
 #ifndef EDI_CORE_ONLY
@@ -757,44 +788,20 @@ void finish_scaled_zinb(ZeroInflatedNegBin& obj, const FixedParamSpec& fixed, in
     fit.params = free_obj.expand(fit.params);
 }
 
-LikelihoodFitResult fit_zinb(const Eigen::Ref<const Eigen::MatrixXd>& original_count,
-                            const Eigen::Ref<const Eigen::MatrixXd>& original_zi,
-                            const Eigen::Ref<const Eigen::VectorXd>& y_vec,
-                            const std::optional<Eigen::VectorXd>& warm_start_params,
-                            int maxit, double tol, const FixedParamSpec& fixed_spec,
-                            const std::string& optimization_alg, bool smart_cold_start,
-                            const std::optional<Eigen::MatrixXd>& warm_start_fisher_info,
-                            ZinbScaling& scaling) {
-    const int n_par = original_count.cols() + original_zi.cols() + 1;
-    require_square_matrix(warm_start_fisher_info, n_par, "warm_start_fisher_info");
-    scaling.count_design = scale_zinb_block(original_count, 0, n_par, fixed_spec, scaling);
-    scaling.zi_design = scale_zinb_block(original_zi, original_count.cols(), n_par, fixed_spec, scaling);
-    const Eigen::Ref<const Eigen::MatrixXd> Xc = scaling.count_design.size()
-        ? Eigen::Ref<const Eigen::MatrixXd>(scaling.count_design) : original_count;
-    const Eigen::Ref<const Eigen::MatrixXd> Xz = scaling.zi_design.size()
-        ? Eigen::Ref<const Eigen::MatrixXd>(scaling.zi_design) : original_zi;
-    ZeroInflatedNegBin obj(y_vec, Xc, Xz);
-    Eigen::VectorXd par = Eigen::VectorXd::Zero(n_par);
-
-    if (warm_start_params.has_value()) {
-        par = *warm_start_params;
-        if (par.size() != n_par) throw std::invalid_argument("warm_start_params must have length equal to the number of model parameters");
-        if (scaling.active()) par = (scaling.to_fit * apply_fixed_values(par, fixed_spec)).eval();
-    } else if (smart_cold_start) {
-        if (Xc.cols() > 0) par[0] = std::log(std::max(y_vec.mean(), 1e-8));
-    }
-
-    Eigen::MatrixXd info;
-    const Eigen::MatrixXd* info_ptr = nullptr;
-    if (warm_start_fisher_info.has_value()) {
-        info = *warm_start_fisher_info;
-        if (scaling.active()) info = (scaling.to_original.transpose() * info * scaling.to_original).eval();
-        info_ptr = &info;
-    }
-
+// One fit from `par`: the optimizer, then the boundary acceptance and
+// reduced-model fallbacks, in their original order.
+LikelihoodFitResult run_zinb_fit_from(ZeroInflatedNegBin& obj,
+                                      const Eigen::Ref<const Eigen::MatrixXd>& Xc,
+                                      const Eigen::Ref<const Eigen::MatrixXd>& Xz,
+                                      const Eigen::Ref<const Eigen::VectorXd>& y_vec,
+                                      const Eigen::VectorXd& par,
+                                      const FixedParamSpec& fixed_spec, int maxit, double tol,
+                                      const std::string& optimization_alg,
+                                      const Eigen::MatrixXd* info_ptr, bool scaled) {
+    const int n_par = static_cast<int>(par.size());
     LikelihoodFitResult fit = optimize_fixed_likelihood(
         obj, par, fixed_spec, maxit, tol, optimization_alg, "lbfgs", 0, info_ptr);
-    if (scaling.active()) finish_scaled_zinb(obj, fixed_spec, maxit, tol, fit);
+    if (scaled) finish_scaled_zinb(obj, fixed_spec, maxit, tol, fit);
 #ifndef EDI_CORE_ONLY
     if (zinb_debug_enabled()) {
         Rcpp::Rcout << "DEBUG primary fit: converged=" << fit.converged
@@ -839,6 +846,150 @@ LikelihoodFitResult fit_zinb(const Eigen::Ref<const Eigen::MatrixXd>& original_c
                     << " params=" << fit.params.transpose() << std::endl;
     }
 #endif
+    return fit;
+}
+
+// DECISION-v1.1.0-TODO-321f: moment estimate of log(theta) given fitted
+// count means mu and zero-inflation probabilities pi.  Under ZINB,
+// Var(y) = (1 - pi) mu (1 + pi mu) + (1 - pi) mu^2 / theta, so theta is the
+// (weighted) sum of (1 - pi) mu^2 over the excess of the squared residuals
+// beyond the ZIP variance.  Clamped to a moderate range: the value only seeds
+// the optimizer away from the theta -> infinity boundary.
+double zinb_moment_log_theta(const Eigen::Ref<const Eigen::VectorXd>& y_vec,
+                             const Eigen::VectorXd& mu, const Eigen::VectorXd& pi,
+                             const Eigen::VectorXd* weights) {
+    double excess = 0.0, scale = 0.0;
+    for (int i = 0; i < y_vec.size(); ++i) {
+        const double wi = (weights != nullptr) ? (*weights)[i] : 1.0;
+        if (wi == 0.0) continue;
+        const double q = 1.0 - pi[i];
+        const double resid = y_vec[i] - q * mu[i];
+        excess += wi * (resid * resid - q * mu[i] * (1.0 + pi[i] * mu[i]));
+        scale += wi * q * mu[i] * mu[i];
+    }
+    const double lo = std::log(0.1), hi = std::log(50.0);
+    if (!std::isfinite(excess) || !std::isfinite(scale) || !(scale > 0.0)) return 0.0;
+    if (!(excess > 0.0)) return hi;
+    return std::min(hi, std::max(lo, std::log(scale / excess)));
+}
+
+// DECISION-v1.1.0-TODO-321f: starts inside the full ZINB model (finite theta),
+// in the fitted basis, for a fit that ended at the ZIP limit:
+//   1. the ZIP-limit coefficients with a moment estimate of theta;
+//   2. a negative-binomial start: small zero-inflation (pi = 0.05 for every
+//      row), the count intercept at log(mean y) and theta by moments.
+// Column 0 of each design is the intercept (build_component_matrix() on the R
+// side); fixed coordinates are reset by the optimizer.
+std::vector<Eigen::VectorXd> zinb_full_model_starts(ZeroInflatedNegBin& obj,
+                                                    const Eigen::Ref<const Eigen::MatrixXd>& Xc,
+                                                    const Eigen::Ref<const Eigen::MatrixXd>& Xz,
+                                                    const Eigen::Ref<const Eigen::VectorXd>& y_vec,
+                                                    const Eigen::VectorXd& zip_limit_params) {
+    const int p_cond = static_cast<int>(Xc.cols()), p_zi = static_cast<int>(Xz.cols());
+    const int n_par = p_cond + p_zi + 1;
+    const Eigen::VectorXd* weights = obj.weights();
+    std::vector<Eigen::VectorXd> starts;
+    if (p_cond == 0 || p_zi == 0 || y_vec.size() == 0) return starts;
+
+    Eigen::VectorXd mu = (Xc * zip_limit_params.head(p_cond)).array().min(700.0).exp().matrix();
+    Eigen::VectorXd pi = (1.0 / (1.0 + (-(Xz * zip_limit_params.segment(p_cond, p_zi)).array()).exp())).matrix();
+    if (mu.allFinite() && pi.allFinite()) {
+        Eigen::VectorXd start = zip_limit_params;
+        start[n_par - 1] = zinb_moment_log_theta(y_vec, mu, pi, weights);
+        starts.push_back(start);
+    }
+
+    double sw = 0.0, swy = 0.0;
+    for (int i = 0; i < y_vec.size(); ++i) {
+        const double wi = (weights != nullptr) ? (*weights)[i] : 1.0;
+        sw += wi; swy += wi * y_vec[i];
+    }
+    const double ybar = (sw > 0.0) ? swy / sw : 0.0;
+    if (ybar > 0.0 && std::isfinite(ybar)) {
+        const double pi0 = 0.05;
+        Eigen::VectorXd start = Eigen::VectorXd::Zero(n_par);
+        start[0] = std::log(ybar / (1.0 - pi0));
+        start[p_cond] = std::log(pi0 / (1.0 - pi0));
+        const Eigen::VectorXd mu0 = Eigen::VectorXd::Constant(y_vec.size(), ybar / (1.0 - pi0));
+        const Eigen::VectorXd pi_0 = Eigen::VectorXd::Constant(y_vec.size(), pi0);
+        start[n_par - 1] = zinb_moment_log_theta(y_vec, mu0, pi_0, weights);
+        starts.push_back(start);
+    }
+    return starts;
+}
+
+// DECISION-v1.1.0-TODO-321f: a restart replaces the incumbent only when it is
+// a converged, finite fit whose negative log-likelihood is lower by more than
+// a rounding-level margin (or the incumbent itself did not converge).  Ties
+// keep the incumbent, so results are unchanged when both starts agree.
+bool zinb_restart_wins(const LikelihoodFitResult& alt, const LikelihoodFitResult& incumbent, int n_par) {
+    if (!alt.converged || alt.params.size() != n_par || !alt.params.allFinite() || !std::isfinite(alt.value))
+        return false;
+    if (!incumbent.converged || !std::isfinite(incumbent.value)) return true;
+    const double margin = 1e-8 * std::max(1.0, std::fabs(incumbent.value));
+    return alt.value < incumbent.value - margin;
+}
+
+LikelihoodFitResult fit_zinb(const Eigen::Ref<const Eigen::MatrixXd>& original_count,
+                            const Eigen::Ref<const Eigen::MatrixXd>& original_zi,
+                            const Eigen::Ref<const Eigen::VectorXd>& y_vec,
+                            const std::optional<Eigen::VectorXd>& warm_start_params,
+                            int maxit, double tol, const FixedParamSpec& fixed_spec,
+                            const std::string& optimization_alg, bool smart_cold_start,
+                            const std::optional<Eigen::MatrixXd>& warm_start_fisher_info,
+                            ZinbScaling& scaling,
+                            const Eigen::VectorXd* weights = nullptr) {
+    const int n_par = original_count.cols() + original_zi.cols() + 1;
+    require_square_matrix(warm_start_fisher_info, n_par, "warm_start_fisher_info");
+    scaling.count_design = scale_zinb_block(original_count, 0, n_par, fixed_spec, scaling);
+    scaling.zi_design = scale_zinb_block(original_zi, original_count.cols(), n_par, fixed_spec, scaling);
+    const Eigen::Ref<const Eigen::MatrixXd> Xc = scaling.count_design.size()
+        ? Eigen::Ref<const Eigen::MatrixXd>(scaling.count_design) : original_count;
+    const Eigen::Ref<const Eigen::MatrixXd> Xz = scaling.zi_design.size()
+        ? Eigen::Ref<const Eigen::MatrixXd>(scaling.zi_design) : original_zi;
+    ZeroInflatedNegBin obj(y_vec, Xc, Xz, weights);
+    Eigen::VectorXd par = Eigen::VectorXd::Zero(n_par);
+
+    if (warm_start_params.has_value()) {
+        par = *warm_start_params;
+        if (par.size() != n_par) throw std::invalid_argument("warm_start_params must have length equal to the number of model parameters");
+        if (scaling.active()) par = (scaling.to_fit * apply_fixed_values(par, fixed_spec)).eval();
+    } else if (smart_cold_start) {
+        if (Xc.cols() > 0) par[0] = std::log(std::max(y_vec.mean(), 1e-8));
+    }
+
+    Eigen::MatrixXd info;
+    const Eigen::MatrixXd* info_ptr = nullptr;
+    if (warm_start_fisher_info.has_value()) {
+        info = *warm_start_fisher_info;
+        if (scaling.active()) info = (scaling.to_original.transpose() * info * scaling.to_original).eval();
+        info_ptr = &info;
+    }
+
+    LikelihoodFitResult fit = run_zinb_fit_from(obj, Xc, Xz, y_vec, par, fixed_spec, maxit, tol,
+                                                optimization_alg, info_ptr, scaling.active());
+    // DECISION-v1.1.0-TODO-321f: a fit that ends at the ZIP limit (theta ->
+    // infinity) may be a worse local optimum than a finite-theta ZINB fit. Only
+    // in that case, also fit from full-ZINB starts and keep the higher
+    // likelihood; a tie keeps the ZIP-limit fit.
+    const int dispersion_index = n_par - 1;
+    if (negbin_parameter_is_free(fixed_spec, dispersion_index) &&
+        fit.params.size() == n_par && fit.params.allFinite() &&
+        fit.params[dispersion_index] >= kNegBinPoissonBoundaryLogTheta) {
+        const std::vector<Eigen::VectorXd> starts = zinb_full_model_starts(obj, Xc, Xz, y_vec, fit.params);
+        for (const Eigen::VectorXd& start : starts) {
+            LikelihoodFitResult alt = run_zinb_fit_from(obj, Xc, Xz, y_vec, start, fixed_spec, maxit, tol,
+                                                        optimization_alg, nullptr, scaling.active());
+#ifndef EDI_CORE_ONLY
+            if (zinb_debug_enabled()) {
+                Rcpp::Rcout << "DEBUG full-ZINB restart: converged=" << alt.converged
+                            << " value=" << alt.value << " incumbent=" << fit.value
+                            << " params=" << alt.params.transpose() << std::endl;
+            }
+#endif
+            if (zinb_restart_wins(alt, fit, n_par)) fit = std::move(alt);
+        }
+    }
     return fit;
 }
 
@@ -905,7 +1056,8 @@ ZinbInformation zinb_information(const Eigen::Ref<const Eigen::MatrixXd>& origin
                                  const Eigen::Ref<const Eigen::MatrixXd>& original_zi,
                                  const Eigen::Ref<const Eigen::VectorXd>& y,
                                  const LikelihoodFitResult& fit, const FixedParamSpec& fixed,
-                                 const ZinbScaling& scaling, bool with_score) {
+                                 const ZinbScaling& scaling, bool with_score,
+                                 const Eigen::VectorXd* weights = nullptr) {
     const Eigen::Ref<const Eigen::MatrixXd> Xc = scaling.count_design.size()
         ? Eigen::Ref<const Eigen::MatrixXd>(scaling.count_design) : original_count;
     const Eigen::Ref<const Eigen::MatrixXd> Xz = scaling.zi_design.size()
@@ -913,7 +1065,7 @@ ZinbInformation zinb_information(const Eigen::Ref<const Eigen::MatrixXd>& origin
     const int p_cond = Xc.cols(), p_zi = Xz.cols();
     const int dispersion = p_cond + p_zi;
     const int n_par = dispersion + 1;
-    ZeroInflatedNegBin obj(y, Xc, Xz);
+    ZeroInflatedNegBin obj(y, Xc, Xz, weights);
     ZinbInformation out;
     if (fit.reduced_model == "ZIP") {
         ZipLimitLikelihood zip(obj, dispersion);
@@ -1039,6 +1191,9 @@ edi::ResultMap fast_zinb_with_var_internal(const Eigen::Ref<const Eigen::MatrixX
 //' @param smart_cold_start Logical. If TRUE, use a heuristic initial guess.
 //' @param warm_start_fisher_info Optional initial Fisher Information matrix.
 //' @param estimate_only Logical. If TRUE, skip variance computation and return only coefficients.
+//' @param weights Optional nonnegative case weights, one per observation (\code{NULL}, the
+//'   default, is the unweighted fit). Each observation's log-likelihood and score is
+//'   multiplied by its weight, so integer weights equal row replication.
 //' @return A list containing coefficients, convergence status, and, when
 //'   \code{estimate_only = FALSE}, \code{information_invertible}. A singular or
 //'   non-finite free information block sets that field to \code{FALSE} and
@@ -1054,9 +1209,19 @@ List fast_zinb_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen:
                    std::string optimization_alg = "lbfgs",
                    bool smart_cold_start = true,
                    Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
-                   bool estimate_only = false) {
+                   bool estimate_only = false,
+                   Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
     NumericVector y_r(y);
     Eigen::Map<const Eigen::VectorXd> y_vec(y_r.begin(), y_r.size());
+    // v1.1.0-TODO-321: optional case weights (finite, nonnegative, positive sum).
+    std::optional<Eigen::VectorXd> weights_opt = nullable_to_optional<Eigen::VectorXd>(weights);
+    if (weights_opt.has_value()) {
+        if (weights_opt->size() != y_vec.size())
+            Rcpp::stop("fast_zinb_cpp: weights must have one entry per element of y");
+        if (!weights_opt->allFinite() || (weights_opt->array() < 0.0).any() || weights_opt->sum() <= 0.0)
+            Rcpp::stop("fast_zinb_cpp: weights must be finite, nonnegative and have a positive sum");
+    }
+    const Eigen::VectorXd* weights_ptr = weights_opt.has_value() ? &(*weights_opt) : nullptr;
 
     const int p_cond = X.cols();
     const int p_zi = Xzi.cols();
@@ -1067,7 +1232,7 @@ List fast_zinb_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen:
     const LikelihoodFitResult fit = fit_zinb(
         X, Xzi, y_vec, nullable_to_optional<Eigen::VectorXd>(warm_start_params),
         maxit, tol, fixed, optimization_alg, smart_cold_start,
-        nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info), scaling);
+        nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info), scaling, weights_ptr);
     const Eigen::VectorXd params = zinb_original_params(fit, fixed, scaling);
     if (estimate_only) {
         List out = edi::to_rcpp_list(edi::ResultMap()
@@ -1087,7 +1252,7 @@ List fast_zinb_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen:
         return out;
     }
 
-    const ZinbInformation info = zinb_information(X, Xzi, y_vec, fit, fixed, scaling, true);
+    const ZinbInformation info = zinb_information(X, Xzi, y_vec, fit, fixed, scaling, true, weights_ptr);
     Rcpp::List out = make_uniform_likelihood_fit_result(
         params, fit.value, fit.converged, info.score, info.hessian, false);
     if (scaling.active() || !info.invertible || fit.dispersion_at_poisson_boundary || fit.zero_inflation_at_boundary) {

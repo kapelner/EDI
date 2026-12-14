@@ -162,7 +162,7 @@ rd_ss_measured_lines = function(class_name, procs, tab = rd_ss_measured_table())
 	ns = sort(unique(rows$n)); n_show = unique(c(min(ns), max(ns)))
 	f3 = function(x) formatC(x, format = "f", digits = 3L)
 	summ = function(x) if (!length(x)) "-" else if (length(x) == 1L) f3(x) else
-		sprintf("%s (%s to %s)", f3(stats::median(x)), f3(min(x)), f3(max(x)))
+		sprintf("%s (%s to %s)", f3(edi_median(x)), f3(min(x)), f3(max(x)))
 	cell = function(x) paste(x, collapse = " \\tab ")
 	lines = character(0L)
 	for (p in intersect(procs, unique(rows$procedure))) {

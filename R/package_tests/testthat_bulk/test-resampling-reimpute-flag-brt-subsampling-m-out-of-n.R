@@ -103,8 +103,8 @@ test_that("every class's BRT, m-out-of-n and subsampling methods accept reimpute
 
 reimpute_ext_count_imputations = function(expr) {
 	calls = 0L
-	real = getFromNamespace("edi_missranger", "EDI")
-	testthat::local_mocked_bindings(edi_missranger = function(...) { calls <<- calls + 1L; real(...) }, .package = "EDI")
+	real = getFromNamespace(".edi_missranger_impl", "EDI")
+	testthat::local_mocked_bindings(`.edi_missranger_impl` = function(...) { calls <<- calls + 1L; real(...) }, .package = "EDI")
 	force(expr)
 	calls
 }

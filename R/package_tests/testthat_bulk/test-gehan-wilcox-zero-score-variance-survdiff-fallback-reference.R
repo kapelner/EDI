@@ -8,7 +8,10 @@
 library(testthat)
 library(EDI)
 
-test_that("Gehan-Wilcoxon p-value falls back to survdiff(rho = 1) when the score variance is zero", {
+# Owner decision 2026-12-14: when only one arm has expected events (survdiff()'s chi-square 0 on 0 df,
+# which reports p = 1) the test is undefined; the p-value is NA with reason
+# "gehan_wilcox_one_arm_expected_events" and an edi_rank_test_unavailable_warning (was pinned to p = 1).
+test_that("Gehan-Wilcoxon p-value is NA with a reason when only one arm has expected events (zero score variance)", {
 		n = 8L
 		des = DesignSeqOneByOneBernoulli$new(n = n, response_type = "survival", verbose = FALSE)
 		for (i in seq_len(n)) {
@@ -18,7 +21,8 @@ test_that("Gehan-Wilcoxon p-value falls back to survdiff(rho = 1) when the score
 		des$overwrite_all_subject_assignments(w)
 		# Every control subject is censored (times 1-4) before the first treated death
 		# (times 5-8), so only treated subjects are at risk at each event time: every
-		# survdiff variance increment d * p * (1 - p) * (n - d) / (n - 1) has p = 1 and is 0.
+		# variance increment d * p * (1 - p) * (n - d) / (n - 1) has p = 1 and is 0, and the
+		# control arm has no expected events.
 		y = c(1, 5, 2, 6, 3, 7, 4, 8)
 		dead = as.integer(w == 1)
 		y_exact = ifelse(dead == 1, y, NA_real_)
@@ -26,11 +30,16 @@ test_that("Gehan-Wilcoxon p-value falls back to survdiff(rho = 1) when the score
 		y_R = ifelse(dead == 1, NA_real_, Inf)
 		des$add_all_subject_responses(y_exact, y_L, y_R)
 		inf = InferenceSurvivalGehanWilcox$new(des)
-		pv = edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "native")))
-		# The fused kernel reports the zero variance as NA, which selects the fallback.
+		expect_warning(
+			pv <- edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "native"))),
+			"Only one arm had expected events", class = "edi_rank_test_unavailable_warning"
+		)
+		expect_true(is.na(pv))
+		# The fused kernel reports the zero variance as NA.
 		expect_true(is.na(inf$.__enclos_env__$private$cached_values$gw_var))
-		# Reference: survival's own Peto-Prentice (rho = 1) test on the same data.
-		ref = survival::survdiff(survival::Surv(y, dead) ~ w, rho = 1)$pvalue
-		# Same survival computation on identical inputs: exact up to rounding.
-		expect_equal(pv, ref, tolerance = 1e-12)
+		expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason$rank_test, "gehan_wilcox_one_arm_expected_events")
+		# survival's own Peto-Prentice (rho = 1) test on the same data reports chi-square 0 on 0 df.
+		ref = survival::survdiff(survival::Surv(y, dead) ~ w, rho = 1)
+		expect_equal(ref$chisq, 0)
+		expect_equal(sum(ref$exp > 0), 1L)
 })

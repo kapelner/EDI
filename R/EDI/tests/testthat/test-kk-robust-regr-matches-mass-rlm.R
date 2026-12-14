@@ -64,7 +64,7 @@ test_that("InferenceContinKKRobustRegrIVWC: the native M component fits match MA
 	expect_equal(fit$beta, ref[["beta"]], tolerance = 1e-4)
 })
 
-test_that("InferenceContinKKRobustRegrOneLik: the bootstrap-weighted estimate matches its MASS::rlm tier", {
+test_that("InferenceContinKKRobustRegrOneLik: the bootstrap-weighted native estimate matches a weighted MASS::rlm fit", {
 	skip_if_not_installed("MASS")
 	des <- make_kk_robust_design()
 	n <- des$get_n()
@@ -72,17 +72,26 @@ test_that("InferenceContinKKRobustRegrOneLik: the bootstrap-weighted estimate ma
 	boot_ctx <- list(row_to_unit = seq_len(n), unit_group_id = rep(1L, n), n_units = n)
 	inf$.__enclos_env__$private$current_bayesian_bootstrap_context <- boot_ctx
 	set.seed(1)
-	weights <- runif(n, 0.5, 1.5)
-	est_fast <- inf$compute_estimate_with_bootstrap_weights(weights, estimate_only = TRUE)
-	expect_true(is.finite(est_fast))
-	# The weighted refit's MASS::rlm tier (reached when the C++ kernel fails) on the same draw.
-	est_ref <- testthat::with_mocked_bindings(
+	# Dirichlet-type weights with a few zeros (dropped rows)
+	weights <- stats::rexp(n)
+	weights[c(5L, 17L, 90L)] <- 0
+	seen <- new.env()
+	real <- get("fast_robust_regression_cpp", asNamespace("EDI"))
+	est_fast <- testthat::with_mocked_bindings(
 		inf$compute_estimate_with_bootstrap_weights(weights, estimate_only = TRUE),
-		fast_robust_regression_cpp = function(...) stop("forced C++ failure"),
+		fast_robust_regression_cpp = function(X, y, ...) { seen$X <- X; seen$y <- y; real(X, y, ...) },
 		.package = "EDI"
 	)
-	expect_true(is.finite(est_ref))
-	expect_equal(est_fast, est_ref, tolerance = 3e-2)
+	expect_true(is.finite(est_fast))
+	# The stacked design: pair rows have (0, 1, ...) in their first two columns and reservoir rows
+	# (1, w, ...), so sqrt(weight) is the first nonzero of the two transformed columns.
+	sw <- ifelse(seen$X[, 1] != 0, seen$X[, 1], seen$X[, 2])
+	X_comb <- seen$X / sw
+	y_comb <- seen$y / sw
+	ref <- suppressWarnings(MASS::rlm(x = X_comb, y = y_comb, weights = sw^2, method = "M", maxit = 20L, acc = 1e-4))
+	# Same estimator (MASS::rlm's wt.method = "inv.var" is the sqrt(weight) transform); the two stop at
+	# different points of the same 1e-4 relative tolerance.
+	expect_equal(est_fast, unname(stats::coef(ref)[2L]), tolerance = 1e-3)
 })
 
 test_that("InferenceContinRobustRegr (non-KK): the bootstrap-weighted estimate matches a weighted MASS::rlm fit", {

@@ -368,7 +368,7 @@ KKQuantileRegrIVWCSource = list(
 		# kk_quantile_weighted_iqr(), which equals stats::IQR() at uniform weights.
 		iqr_se = function(x, n, weights = NULL){
 			if (n < 2) return(NA_real_)
-			iqr = if (is.null(weights)) stats::IQR(x) else kk_quantile_weighted_iqr(x, weights)
+			iqr = if (is.null(weights)) edi_iqr(x) else kk_quantile_weighted_iqr(x, weights)
 			if (!is.finite(iqr) || iqr <= 0) return(NA_real_)
 			iqr / (2 * stats::qnorm(0.75)) / sqrt(n)
 		},

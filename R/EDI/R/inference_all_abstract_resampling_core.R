@@ -99,7 +99,7 @@ InferenceResamplingCore = R6::R6Class("InferenceResamplingCore",
 			max_abs = as.numeric(max_abs)[1L]
 			if (!is.finite(max_abs) || max_abs <= 0) max_abs = EDI_SEPARATION_THRESHOLD
 			if (any(abs(theta) > max_abs)) return(TRUE)
-			scale_ref = max(1, abs(as.numeric(est)[1L]), stats::median(abs(theta)), na.rm = TRUE)
+			scale_ref = max(1, abs(as.numeric(est)[1L]), edi_median(abs(theta)), na.rm = TRUE)
 			if (!is.finite(scale_ref) || scale_ref <= 0) scale_ref = 1
 			theta_width = diff(edi_quantile(theta, probs = c(0.025, 0.975), names = FALSE, type = 8))
 			is.finite(theta_width) && theta_width > max_abs * scale_ref

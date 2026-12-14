@@ -877,6 +877,40 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 		paste(x[!drop], collapse = "|")
 	}, character(1L), USE.NAMES = FALSE)
 	expect_identical(todo321_n, 24L, info = "DECISION-v1.1.0-TODO-321")
+	# v1.1.0-TODO-321 (second pass, 2026-12-14): the KK GLMM weighted (bootstrap) refits are native only, so their
+	# glmmTMB helpers were removed: the KKGLMM mixin's glmm_predictors_df_candidates, fit_glmm_on_data,
+	# fit_weighted_glmm_on_data, .is_usable_glmm_fit and the hosts' glmm_family hook (3 classes x 5), and the KK
+	# hurdle-Poisson IVWC's fit_hurdle_for_matched_pairs_glmm_tmb / build_glmm_formula. Reviewed removal, 17 rows.
+	todo321b_gone <- c("glmm_predictors_df_candidates", "fit_glmm_on_data", "fit_weighted_glmm_on_data",
+		".is_usable_glmm_fit", "glmm_family", "fit_hurdle_for_matched_pairs_glmm_tmb", "build_glmm_formula")
+	todo321b_n <- 0L
+	baseline$private_methods <- vapply(baseline$private_methods, function(p) {
+		x <- strsplit(p, "|", fixed = TRUE)[[1L]]
+		drop <- sub("@.*$", "", x) %in% todo321b_gone
+		todo321b_n <<- todo321b_n + sum(drop)
+		paste(x[!drop], collapse = "|")
+	}, character(1L), USE.NAMES = FALSE)
+	expect_identical(todo321b_n, 17L, info = "v1.1.0-TODO-321 KK GLMM glmmTMB helpers")
+	# v1.2.0-TODO-281 (2026-12-14): the KK rank regression moved from aftgee::aftsrr() to EDI's native Gehan kernel.
+	# (1) InferenceSurvivalKKRankRegrIVWC: aftsrr_for_matched_pairs() / aftsrr_for_reservoir() became
+	#     rank_fit_for_matched_pairs() / rank_fit_for_reservoir() over a shared rank_fit_part(), on the class's own
+	#     host. 2 rows out, 3 in.
+	# (2) the new class InferenceSurvivalKKRankRegrOneLik: one row, composed exactly as
+	#     InferenceSurvivalKKWeibullMarginal with its leaf component SurvivalKKRankRegrOneLik; it is not in the
+	#     frozen baseline, so it is checked here and then set aside.
+	rr_cls <- "InferenceSurvivalKKRankRegrIVWC"
+	rr_row <- which(baseline$class == rr_cls)
+	rr <- strsplit(baseline$private_methods[[rr_row]], "|", fixed = TRUE)[[1L]]
+	rr_gone <- paste0(c("aftsrr_for_matched_pairs", "aftsrr_for_reservoir"), "@", rr_cls)
+	expect_true(all(rr_gone %in% rr))
+	rr_added <- paste0(c("rank_fit_part", "rank_fit_for_matched_pairs", "rank_fit_for_reservoir"), "@", rr_cls)
+	baseline$private_methods[[rr_row]] <- paste(sort(unique(c(setdiff(rr, rr_gone), rr_added))), collapse = "|")
+	onelik_row <- which(actual$class == "InferenceSurvivalKKRankRegrOneLik")
+	expect_length(onelik_row, 1L)
+	wm_components <- strsplit(actual$components[[which(actual$class == "InferenceSurvivalKKWeibullMarginal")]], "|", fixed = TRUE)[[1L]]
+	expect_identical(strsplit(actual$components[[onelik_row]], "|", fixed = TRUE)[[1L]],
+		sub("^SurvivalKKWeibullMarginal$", "SurvivalKKRankRegrOneLik", wm_components))
+	actual <- actual[-onelik_row, , drop = FALSE]
 	rownames(actual) <- rownames(baseline) <- NULL
 	expect_identical(nrow(actual), 106L)
 	expect_identical(actual$class, baseline$class)

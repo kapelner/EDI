@@ -17,7 +17,7 @@ ridit_delong_se = function(y, w, reference = "control"){
 	}
 	v10 = cdf_mid(y_c)[match(y_t, cats)]
 	v01 = 1 - cdf_mid(y_t)[match(y_c, cats)]
-	se = sqrt(stats::var(v10) / n_t + stats::var(v01) / n_c)
+	se = sqrt(edi_var(v10) / n_t + edi_var(v01) / n_c)
 	if (identical(reference, "pooled")) se = se * n_c / (n_t + n_c)
 	se
 }

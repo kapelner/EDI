@@ -175,7 +175,8 @@ std::vector<CoxWorkspace> make_cox_workspaces(const std::vector<CoxData>& strata
     return workspaces;
 };
 
-double compute_cox_ll_grad_hess_fast(
+template<bool use_mapped_updates>
+double compute_cox_ll_grad_hess(
         const CoxData& data,
         const std::vector<double>& beta,
         Eigen::VectorXd& grad,
@@ -214,15 +215,25 @@ double compute_cox_ll_grad_hess_fast(
             
             S0 += wi;
             double* r_x_exp_ptr = workspace.S1.data();
-            for (int q = 0; q < p; ++q) {
-                r_x_exp_ptr[q] += wi * xi[q];
+            if constexpr (use_mapped_updates) {
+                Eigen::Map<Eigen::ArrayXd> target(r_x_exp_ptr, p);
+                target += wi * Eigen::Map<const Eigen::ArrayXd>(xi, p);
+            } else {
+                for (int q = 0; q < p; ++q) {
+                    r_x_exp_ptr[q] += wi * xi[q];
+                }
             }
             if (!estimate_only) {
                 double* r_xx_exp_ptr = workspace.S2.data();
                 for (int q1 = 0; q1 < p; ++q1) {
                     double w_xi_q1 = wi * xi[q1];
-                    for (int q2 = q1; q2 < p; ++q2) {
-                        r_xx_exp_ptr[q2 + q1 * p] += w_xi_q1 * xi[q2];
+                    if constexpr (use_mapped_updates) {
+                        Eigen::Map<Eigen::ArrayXd> target(r_xx_exp_ptr + q1 * p + q1, p - q1);
+                        target += w_xi_q1 * Eigen::Map<const Eigen::ArrayXd>(xi + q1, p - q1);
+                    } else {
+                        for (int q2 = q1; q2 < p; ++q2) {
+                            r_xx_exp_ptr[q2 + q1 * p] += w_xi_q1 * xi[q2];
+                        }
                     }
                 }
             }
@@ -238,8 +249,13 @@ double compute_cox_ll_grad_hess_fast(
                 const double cw = data.weight(id);
                 sum_eta_dk += cw * workspace.eta[id];
                 const double* xi = data.row(id);
-                for (int q = 0; q < p; ++q) {
-                    sum_x_dk_ptr[q] += cw * xi[q];
+                if constexpr (use_mapped_updates) {
+                    Eigen::Map<Eigen::ArrayXd> target(sum_x_dk_ptr, p);
+                    target += cw * Eigen::Map<const Eigen::ArrayXd>(xi, p);
+                } else {
+                    for (int q = 0; q < p; ++q) {
+                        sum_x_dk_ptr[q] += cw * xi[q];
+                    }
                 }
             }
         }
@@ -267,6 +283,23 @@ double compute_cox_ll_grad_hess_fast(
     }
 
     return neg_ll;
+}
+
+double compute_cox_ll_grad_hess_fast(
+        const CoxData& data,
+        const std::vector<double>& beta,
+        Eigen::VectorXd& grad,
+        Eigen::MatrixXd& hess,
+        bool estimate_only,
+        CoxWorkspace& workspace
+) {
+#if defined(EIGEN_VECTORIZE_SSE2) && !defined(EIGEN_VECTORIZE_AVX)
+    // The mapped SSE updates pay off on wider designs. AVX favors the original loops.
+    if (data.p >= 16) {
+        return compute_cox_ll_grad_hess<true>(data, beta, grad, hess, estimate_only, workspace);
+    }
+#endif
+    return compute_cox_ll_grad_hess<false>(data, beta, grad, hess, estimate_only, workspace);
 }
 
 struct CoxFitResult {

@@ -98,7 +98,7 @@ InferenceIncidRiskDiff = define_inference_class(
 				if (!is.null(private$cached_values$beta_hat_T)) return(private$cached_values$beta_hat_T)
 				if (isFALSE(private$harden)) {
 					X = private$build_design_matrix()
-					fit = stats::lm.fit(x = X, y = as.numeric(private$y))
+					fit = edi_lm_fit(X, as.numeric(private$y))
 					b = stats::coef(fit)
 					j = 2L
 					private$cached_values$beta_hat_T = if (length(b) >= j && is.finite(b[j])) {
@@ -115,9 +115,9 @@ InferenceIncidRiskDiff = define_inference_class(
 		#'   under subject/block resampling weights (nonparametric-bootstrap replicate
 		#'   weights or Bayesian-bootstrap Dirichlet weights, both expanded to row
 		#'   weights via \code{expand_subject_or_block_weights_to_row_weights()}) and
-		#'   returns the re-estimated treatment coefficient. Full-rank draws use the
-		#'   native OLS kernel, with \code{stats::lm.wfit()} as the compatibility
-		#'   fallback. Rows with non-finite or non-positive
+		#'   returns the re-estimated treatment coefficient, fit by EDI's native
+		#'   least-squares kernel (\code{NA} for aliased columns). Rows with
+		#'   non-finite or non-positive
 		#'   weight are excluded; if too few positive-weight rows remain to identify
 		#'   the design, the replicate estimate is \code{NA_real_}.
 		#' @param subject_or_block_weights Numeric weights, one per subject or per
@@ -140,23 +140,8 @@ InferenceIncidRiskDiff = define_inference_class(
 					X_sub = X_fit[ok, , drop = FALSE]
 					y_sub = as.numeric(private$y[ok])
 					w_sub = as.numeric(w_fit[ok])
-					sqrt_w = sqrt(w_sub)
-					X_weighted = X_sub * sqrt_w
-					y_weighted = y_sub * sqrt_w
-					beta_native = tryCatch({
-						if (ncol(X_weighted) > 0L && qr(X_weighted)$rank == ncol(X_weighted)) {
-							fit_native = fast_ols_cpp(X_weighted, y_weighted)
-							beta = as.numeric(fit_native$b)
-							if (length(beta) == ncol(X_sub) && all(is.finite(beta))) beta else NULL
-						} else {
-							NULL
-						}
-					}, error = function(e) NULL)
-					if (!is.null(beta_native)) {
-						list(coefficients = beta_native)
-					} else {
-						stats::lm.wfit(x = X_sub, y = y_sub, w = w_sub)
-					}
+					# Native weighted least squares (edi_lm_fit, owner decision 2026-12-14).
+					edi_lm_fit(X_sub, y_sub, w_sub)
 				},
 				fit_ok = function(mod, X_fit, keep){
 					j_treat = match(2L, keep)
@@ -274,7 +259,7 @@ InferenceIncidRiskDiff = define_inference_class(
 				fit_fun = function(X_fit, keep){
 					j_treat = which(keep == 2L)
 					if (estimate_only) {
-						res = stats::lm.fit(x = X_fit, y = as.numeric(private$y))
+						res = edi_lm_fit(X_fit, as.numeric(private$y))
 						b = as.numeric(stats::coef(res))
 						list(b = b, beta_hat_T = as.numeric(b[j_treat]), ssq_b_j = NA_real_, j_treat = j_treat)
 					} else {

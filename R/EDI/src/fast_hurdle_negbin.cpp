@@ -309,10 +309,15 @@ private:
 	std::vector<double> m_lgamma_yptheta;   // preallocated; filled per operator() call
 	std::vector<double> m_digamma_yptheta;  // preallocated; filled per operator() and hessian()
 	std::vector<double> m_trigamma_yptheta; // preallocated; filled per hessian() call
+	// v1.1.0-TODO-321: optional case weights (empty = unit weights). Each row's
+	// log-likelihood, score and Hessian contribution is multiplied by its weight
+	// (glmmTMB's `weights =` convention).
+	const VectorXd m_wt;
 
 public:
-	TruncatedNegBinCount(const MatrixXd& X, const VectorXi& y)
-		: m_X(X), m_y(y), m_n((int)X.rows()), m_p((int)X.cols()), m_y_slot(X.rows(), -1)
+	TruncatedNegBinCount(const MatrixXd& X, const VectorXi& y, const VectorXd& weights = VectorXd())
+		: m_X(X), m_y(y), m_n((int)X.rows()), m_p((int)X.cols()), m_y_slot(X.rows(), -1),
+		  m_wt(weights.size() == X.rows() ? weights : VectorXd())
 	{
 		std::unordered_map<int, int> seen;
 		for (int i = 0; i < m_n; ++i) {
@@ -357,6 +362,9 @@ public:
 		double score_log_theta = 0.0;
 
 		for (int i = 0; i < m_n; ++i) {
+			const double wi = m_wt.size() ? m_wt[i] : 1.0;
+			if (wi == 0.0) continue;
+			const double neg_ll_before = neg_ll, score_before = score_log_theta;
 			const double mu_i = mu[i];
 			const double yi = m_distinct_y[m_y_slot[i]];
 			const int slot = m_y_slot[i];
@@ -387,6 +395,11 @@ public:
 				1.0 - (yi + theta) / denom;
 			const double dlogp0_dr = log_r - log_denom + 1.0 - theta / denom;
 			score_log_theta += theta * (dlogf_dr + (p0 * dlogp0_dr) / trunc_denom);
+			if (wi != 1.0) {
+				neg_ll = neg_ll_before + wi * (neg_ll - neg_ll_before);
+				score_log_theta = score_before + wi * (score_log_theta - score_before);
+				eta_score[i] *= wi;
+			}
 		}
 
 		grad.resize(m_p + 1);
@@ -419,6 +432,8 @@ public:
 		Eigen::Map<Eigen::ArrayXd>(m_trigamma_yptheta.data(), nd) = fast_trigamma_vec(ypt_arr);
 
 		for (int i = 0; i < m_n; ++i) {
+			const double wi = m_wt.size() ? m_wt[i] : 1.0;
+			if (wi == 0.0) continue;
 			const double mu_i = std::max(std::exp(eta[i]), 1e-10);
 			const double yi = m_distinct_y[m_y_slot[i]];
 			const int slot = m_y_slot[i];
@@ -438,13 +453,13 @@ public:
 				- (yi + r) * r * mu_i / denom_sq
 				- r * r * mu_i * p0 / (denom_sq * q0)
 				+ c_eta * c_eta * p0 / (q0 * q0);
-			beta_weights[i] = -d_score_eta_d_eta;
+			beta_weights[i] = -wi * d_score_eta_d_eta;
 
 			const double d_score_eta_d_log_r =
 				r * mu_i * (yi - mu_i) / denom_sq
 				- r * mu_i * mu_i * p0 / (denom_sq * q0)
 				- r * r * mu_i * p0 * dlogp0_dr / (denom * q0 * q0);
-			cross_weights[i] = -d_score_eta_d_log_r;
+			cross_weights[i] = -wi * d_score_eta_d_log_r;
 
 			const double dlogf_dr =
 				m_digamma_yptheta[slot] - digamma_r +
@@ -462,7 +477,7 @@ public:
 					p0 * dlogp0_dr * dlogp0_dr / (q0 * q0) +
 					p0_over_q0 * d2logp0_dr2
 				);
-			H(m_p, m_p) -= d_score_log_r_d_log_r;
+			H(m_p, m_p) -= wi * d_score_log_r_d_log_r;
 		}
 
 		H.topLeftCorner(m_p, m_p).noalias() = weighted_crossprod(m_X, beta_weights);
@@ -493,6 +508,8 @@ public:
 		double h_rr = 0.0;
 
 		for (int i = 0; i < m_n; ++i) {
+			const double wi = m_wt.size() ? m_wt[i] : 1.0;
+			if (wi == 0.0) continue;
 			const double mu_i = std::max(std::exp(eta[i]), 1e-10);
 			// Series weights (unchanged): zero-truncated NB probabilities.
 			const double p0_series = std::pow(r / (r + mu_i), r);
@@ -530,18 +547,18 @@ public:
 			const double p0_over_q0 = p0 / q0;
 
 			// -d score_eta / d eta = (y + r) r mu / denom^2 + r^2 mu p0 / (denom^2 q0) - c_eta^2 p0 / q0^2
-			beta_weights[i] = (s_y + r * cum) * r * mu_i / denom_sq +
-				cum * (r * r * mu_i * p0 / (denom_sq * q0) - c_eta * c_eta * p0 / (q0 * q0));
+			beta_weights[i] = wi * ((s_y + r * cum) * r * mu_i / denom_sq +
+				cum * (r * r * mu_i * p0 / (denom_sq * q0) - c_eta * c_eta * p0 / (q0 * q0)));
 			// -d score_eta / d log r
-			cross_weights[i] = -(
+			cross_weights[i] = -wi * (
 				r * mu_i * (s_y - mu_i * cum) / denom_sq -
 				cum * (r * mu_i * mu_i * p0 / (denom_sq * q0) + r * r * mu_i * p0 * dlogp0_dr / (denom * q0 * q0))
 			);
 			const double d2logp0_dr2 = 1.0 / r - 1.0 / denom - mu_i / denom_sq;
 			const double e_dlogf_dr = s_dig - cum * digamma_r + cum * (log_r - log_denom + 1.0) - (s_y + r * cum) / denom;
 			const double e_d2logf_dr2 = s_trig - cum * trigamma_r + cum * (1.0 / r - 1.0 / denom) + (s_y - mu_i * cum) / denom_sq;
-			h_rr -= r * (e_dlogf_dr + cum * p0_over_q0 * dlogp0_dr) +
-				r * r * (e_d2logf_dr2 + cum * (p0 * dlogp0_dr * dlogp0_dr / (q0 * q0) + p0_over_q0 * d2logp0_dr2));
+			h_rr -= wi * (r * (e_dlogf_dr + cum * p0_over_q0 * dlogp0_dr) +
+				r * r * (e_d2logf_dr2 + cum * (p0 * dlogp0_dr * dlogp0_dr / (q0 * q0) + p0_over_q0 * d2logp0_dr2)));
 		}
 
 		H.topLeftCorner(m_p, m_p).noalias() = weighted_crossprod(m_X, beta_weights);
@@ -582,7 +599,10 @@ static edi::ResultMap build_positive_hurdle_negbin_data(const Eigen::Ref<const M
 // same call instead of round-tripping through an R list and potentially
 // re-fitting the hurdle logistic regression a second time, as the original
 // R-facing fast_hurdle_negbin_with_var_cpp did.
-edi::ResultMap fast_hurdle_negbin_internal(
+// v1.1.0-TODO-321: case-weighted hurdle NB (weights == nullptr is the unweighted fit;
+// zero-weight rows drop out of both parts). fast_hurdle_negbin_internal below keeps
+// its signature (the Python binding declares it).
+edi::ResultMap fast_hurdle_negbin_weighted_internal(
 	const Eigen::Ref<const Eigen::MatrixXd>& X,
 	const Eigen::Ref<const Eigen::VectorXd>& y,
 	const Eigen::Ref<const Eigen::MatrixXd>& X_hurdle,
@@ -596,9 +616,12 @@ edi::ResultMap fast_hurdle_negbin_internal(
 	std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt,
 	std::optional<Eigen::MatrixXd> warm_start_hurdle_fisher_info = std::nullopt,
 	bool estimate_only = false,
-	int j = 2
+	int j = 2,
+	const Eigen::VectorXd* weights = nullptr
 ) {
 	const int n = (int)X.rows();
+	if (weights != nullptr && weights->size() != n) weights = nullptr;
+	auto row_weight = [&](int i) { return weights != nullptr ? (*weights)[i] : 1.0; };
 	const int p = (int)X.cols();
 	const int p_hurdle = (int)X_hurdle.cols();
 	if (warm_start_params.has_value()) {
@@ -617,11 +640,15 @@ edi::ResultMap fast_hurdle_negbin_internal(
 	FixedParamSpec count_fixed_spec = make_fixed_param_spec(p + 1, fixed_idx, fixed_values);
 
 	VectorXd y_pos_ind = (y.array() > 0.0).cast<double>();
+	// Variation among the rows that carry weight.
+	double pos_w = 0.0, zero_w = 0.0;
+	for (int i = 0; i < n; ++i) (y_pos_ind[i] > 0.0 ? pos_w : zero_w) += row_weight(i);
 	Eigen::VectorXd hurdle_b = Eigen::VectorXd::Constant(p_hurdle, std::numeric_limits<double>::quiet_NaN());
 	Eigen::MatrixXd hurdle_XtWX;
 	Eigen::MatrixXd hurdle_vcov;
 	bool hurdle_converged = false;
-	const bool hurdle_has_variation = y_pos_ind.size() > 0 && y_pos_ind.minCoeff() < y_pos_ind.maxCoeff();
+	const bool hurdle_has_variation = weights != nullptr ? (pos_w > 0.0 && zero_w > 0.0)
+		: (y_pos_ind.size() > 0 && y_pos_ind.minCoeff() < y_pos_ind.maxCoeff());
 
 	if (hurdle_has_variation) {
 		// Fit the binary part on a well-conditioned basis. Centering requires
@@ -665,7 +692,7 @@ edi::ResultMap fast_hurdle_negbin_internal(
 				(to_original.transpose() * *warm_start_hurdle_fisher_info * to_original).eval();
 		}
 		ModelResult hurdle_res = fast_logistic_regression_internal(
-			hurdle_design, y_pos_ind, Eigen::VectorXd(),
+			hurdle_design, y_pos_ind, weights != nullptr ? Eigen::VectorXd(*weights) : Eigen::VectorXd(),
 			std::nullopt, true, 100, 1e-8, std::nullopt, std::nullopt, alg, std::nullopt,
 			warm_start_hurdle_fisher_info,
 			estimate_only);
@@ -686,7 +713,7 @@ edi::ResultMap fast_hurdle_negbin_internal(
 
 	std::vector<int> pos_rows;
 	for (int i = 0; i < n; ++i) {
-		if (y[i] > 0.0) pos_rows.push_back(i);
+		if (y[i] > 0.0 && row_weight(i) > 0.0) pos_rows.push_back(i);
 	}
 
 	auto add_hurdle_variance = [&](edi::ResultMap& rm) {
@@ -733,10 +760,12 @@ edi::ResultMap fast_hurdle_negbin_internal(
 
 	MatrixXd X_pos((int)pos_rows.size(), p);
 	VectorXi y_pos((int)pos_rows.size());
+	VectorXd w_pos = weights != nullptr ? VectorXd((int)pos_rows.size()) : VectorXd();
 	for (size_t k = 0; k < pos_rows.size(); ++k) {
 		const int i = pos_rows[k];
 		X_pos.row(k) = X.row(i);
 		y_pos[k] = static_cast<int>(y[i]);
+		if (weights != nullptr) w_pos[k] = (*weights)[i];
 	}
 
 	std::vector<VectorXd> start_candidates = make_truncated_negbin_candidate_starts(X_pos, y_pos);
@@ -748,7 +777,7 @@ edi::ResultMap fast_hurdle_negbin_internal(
 		params[p] = std::log(1.0);
 	}
 
-	TruncatedNegBinCount fun(X_pos, y_pos);
+	TruncatedNegBinCount fun(X_pos, y_pos, w_pos);
 
 	Eigen::MatrixXd info_start;
 	const Eigen::MatrixXd* info_start_ptr = nullptr;
@@ -845,6 +874,27 @@ edi::ResultMap fast_hurdle_negbin_internal(
 	add_hurdle_variance(rm);
 
 	return rm;
+}
+
+edi::ResultMap fast_hurdle_negbin_internal(
+	const Eigen::Ref<const Eigen::MatrixXd>& X,
+	const Eigen::Ref<const Eigen::VectorXd>& y,
+	const Eigen::Ref<const Eigen::MatrixXd>& X_hurdle,
+	std::optional<Eigen::VectorXd> warm_start_params = std::nullopt,
+	bool smart_cold_start = true,
+	int maxit = 1000,
+	double tol = 1e-8,
+	std::optional<Eigen::VectorXi> fixed_idx = std::nullopt,
+	std::optional<Eigen::VectorXd> fixed_values = std::nullopt,
+	std::string optimization_alg = "lbfgs",
+	std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt,
+	std::optional<Eigen::MatrixXd> warm_start_hurdle_fisher_info = std::nullopt,
+	bool estimate_only = false,
+	int j = 2
+) {
+	return fast_hurdle_negbin_weighted_internal(X, y, X_hurdle, warm_start_params, smart_cold_start, maxit, tol,
+		fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, warm_start_hurdle_fisher_info,
+		estimate_only, j, nullptr);
 }
 
 // Portable core for the count-only truncated negative binomial fit (no
@@ -1056,18 +1106,19 @@ Eigen::MatrixXd get_hurdle_negbin_count_hessian_cpp(const Eigen::Map<Eigen::Matr
 }
 
 // [[Rcpp::export]]
-List fast_hurdle_negbin_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::MatrixXd>& X_hurdle_r, Rcpp::Nullable<Rcpp::NumericVector> warm_start_params = R_NilValue, bool smart_cold_start = true, int maxit = 1000, double tol = 1e-8, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = "lbfgs", Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_hurdle_fisher_info = R_NilValue, bool estimate_only = false) {
+List fast_hurdle_negbin_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::MatrixXd>& X_hurdle_r, Rcpp::Nullable<Rcpp::NumericVector> warm_start_params = R_NilValue, bool smart_cold_start = true, int maxit = 1000, double tol = 1e-8, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = "lbfgs", Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_hurdle_fisher_info = R_NilValue, bool estimate_only = false, Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
 	hnb_check_kernel_inputs(y_r, X_r.rows(), X_hurdle_r.rows(), "fast_hurdle_negbin_cpp");
 	NumericVector y_r_r_coerced(y_r); Eigen::Map<const Eigen::VectorXd> y_r_vec_coerced(y_r_r_coerced.begin(), y_r_r_coerced.size());
+	// v1.1.0-TODO-321: optional case weights (finite, nonnegative, positive sum).
+	std::optional<Eigen::VectorXd> weights_opt = nullable_to_optional<Eigen::VectorXd>(weights);
+	if (weights_opt.has_value()) {
+		if (weights_opt->size() != X_r.rows())
+			Rcpp::stop("fast_hurdle_negbin_cpp: weights must have one entry per row of X");
+		if (!weights_opt->allFinite() || (weights_opt->array() < 0.0).any() || weights_opt->sum() <= 0.0)
+			Rcpp::stop("fast_hurdle_negbin_cpp: weights must be finite, nonnegative and have a positive sum");
+	}
 
-
-	
-
-	
-
-	
-
-	edi::ResultMap res = fast_hurdle_negbin_internal(
+	edi::ResultMap res = fast_hurdle_negbin_weighted_internal(
 		X_r, y_r_vec_coerced, X_hurdle_r,
 		nullable_to_optional<Eigen::VectorXd>(warm_start_params),
 		smart_cold_start, maxit, tol,
@@ -1077,7 +1128,8 @@ List fast_hurdle_negbin_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, co
 		nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
 		nullable_to_optional<Eigen::MatrixXd>(warm_start_hurdle_fisher_info),
 		estimate_only,
-		2);
+		2,
+		weights_opt.has_value() ? &(*weights_opt) : nullptr);
 
 	const bool* conv = res.get_if<bool>("converged");
 	const std::string* fmsg = res.get_if<std::string>("failure_message");

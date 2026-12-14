@@ -63,7 +63,7 @@ survival_kk_rank_regr_maybe_dropped_labels = c(
 )
 
 test_that("InferenceSurvivalKKRankRegrIVWC migration produces identical outputs", {
-	skip_if_not_installed("aftgee")
+	skip_if_no_gehan_aft_kernel()
 	Legacy = make_survival_kk_rank_regr_legacy_generator()
 	des = survival_kk_rank_regr_golden_design()
 	legacy = Legacy$new(des)

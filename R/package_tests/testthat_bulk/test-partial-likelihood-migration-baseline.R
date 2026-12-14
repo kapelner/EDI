@@ -440,8 +440,8 @@ test_that("LWA Cox and survival rank-regression components expose extracted help
 			"kk_survival_rank_extract_term_estimate",
 			"kk_survival_rank_extract_term_se",
 			"kk_survival_rank_shared",
-			"kk_survival_rank_aftsrr_for_matched_pairs",
-			"kk_survival_rank_aftsrr_for_reservoir"
+			"kk_survival_rank_fit_for_matched_pairs",
+			"kk_survival_rank_fit_for_reservoir"
 		)
 	)
 })

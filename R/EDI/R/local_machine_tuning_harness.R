@@ -199,10 +199,10 @@ edi_tuning_interleaved_ab = function(fn_a, fn_b, reps = 5L) {
 	list(
 		times_a = times_a,
 		times_b = times_b,
-		median_a = stats::median(times_a),
-		median_b = stats::median(times_b),
-		iqr_a = stats::IQR(times_a),
-		iqr_b = stats::IQR(times_b),
+		median_a = edi_median(times_a),
+		median_b = edi_median(times_b),
+		iqr_a = edi_iqr(times_a),
+		iqr_b = edi_iqr(times_b),
 		# results_a/results_b: each fn_*()'s return value per replicate, in
 		# call order. Most axes (cold/warm start) don't need these -- only
 		# axes that must gate on more than timing (e.g. the optimizer axis's
@@ -279,10 +279,10 @@ edi_tuning_blocked_ab = function(fn_a, fn_b, reps = 5L, a_first = TRUE, setup_a 
 	list(
 		times_a = block_a$times,
 		times_b = block_b$times,
-		median_a = stats::median(block_a$times),
-		median_b = stats::median(block_b$times),
-		iqr_a = stats::IQR(block_a$times),
-		iqr_b = stats::IQR(block_b$times),
+		median_a = edi_median(block_a$times),
+		median_b = edi_median(block_b$times),
+		iqr_a = edi_iqr(block_a$times),
+		iqr_b = edi_iqr(block_b$times),
 		results_a = block_a$results,
 		results_b = block_b$results
 	)
@@ -318,9 +318,9 @@ edi_tuning_accept_candidate = function(baseline_times, candidate_times,
 	checkmate::assertNumber(min_rel_improvement, lower = 0, finite = TRUE)
 	checkmate::assertNumber(iqr_multiplier, lower = 0, finite = TRUE)
 
-	median_baseline = stats::median(baseline_times)
-	median_candidate = stats::median(candidate_times)
-	iqr_candidate = stats::IQR(candidate_times)
+	median_baseline = edi_median(baseline_times)
+	median_candidate = edi_median(candidate_times)
+	iqr_candidate = edi_iqr(candidate_times)
 	abs_improvement = median_baseline - median_candidate
 	rel_improvement = if (median_baseline > 0) abs_improvement / median_baseline else 0
 	noise_margin = iqr_multiplier * iqr_candidate

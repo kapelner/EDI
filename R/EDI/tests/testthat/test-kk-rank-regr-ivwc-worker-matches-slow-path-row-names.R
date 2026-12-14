@@ -4,7 +4,8 @@
 # (a rare covariate dropped) had character row names in the slow subset refit and automatic
 # ones in the reusable worker. The two paths then drew different ISMB multipliers from the
 # same data (matched variance 0.144 vs 0.097, estimate off by 0.28 on draw 4 below). The seed
-# now ignores row names.
+# now ignores row names. Since v1.2.0-TODO-281 the fits run on EDI's native Gehan kernel with a
+# closed-form sandwich (no multipliers, no seed), and the worker / slow-path agreement still holds.
 
 kk_rr_rare_design = function(seed = 3L, n = 80L){
 	set.seed(seed)
@@ -19,19 +20,8 @@ kk_rr_rare_design = function(seed = 3L, n = 80L){
 	des
 }
 
-test_that("the aftsrr seed depends on the data's values, not its row names", {
-	dat = data.frame(y = c(1, 2, 3), dead = c(1, 0, 1), w = c(0, 1, 1))
-	dat_named = dat
-	rownames(dat_named) = c("12", "12.1", "40")
-	s = .kk_rank_regr_aftsrr_seed(NULL, "matched", "f", dat)
-	expect_identical(.kk_rank_regr_aftsrr_seed(NULL, "matched", "f", dat_named), s)
-	dat_changed = dat
-	dat_changed$y[1] = 1.5
-	expect_false(identical(.kk_rank_regr_aftsrr_seed(NULL, "matched", "f", dat_changed), s))
-})
-
 test_that("KK RankRegr IVWC: reusable worker equals the slow-path refit on rare-covariate bootstrap draws", {
-	skip_if_not_installed("aftgee")
+	skip_if_no_gehan_aft_kernel()
 	inf = InferenceSurvivalKKRankRegrIVWC$new(kk_rr_rare_design(), verbose = FALSE)
 	inf$num_cores = 1L
 	p = inf$.__enclos_env__$private

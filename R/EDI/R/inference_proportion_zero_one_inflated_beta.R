@@ -235,20 +235,21 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		#'       interior) on the zero/one design matrix, with the interior as the
 		#'       reference category: the same softmax parameterization the joint fit
 		#'       uses;
-		#'     \item a weighted \code{betareg::betareg()} fit on the interior rows
-		#'       \eqn{0 < y < 1} only. If \pkg{betareg} is not installed, the fit
-		#'       errors, or its treatment coefficient is not finite, it falls back to
-		#'       a weighted least-squares fit (\code{stats::lm.wfit}) of
-		#'       \eqn{\mathrm{logit}(y)} on the interior rows.
+		#'     \item a weighted beta regression on the interior rows \eqn{0 < y < 1}
+		#'       only (EDI's native kernel,
+		#'       \code{\link{fast_beta_regression_weighted_cpp}}; each row's
+		#'       log-likelihood is multiplied by its weight). When that fit fails or
+		#'       its treatment coefficient is not finite, the draw is nonestimable
+		#'       (\code{NA}, reason \code{"zoib_weighted_beta_fit_failed"}); no other
+		#'       fitter is substituted.
 		#'   }
 		#'   Under the default conditional estimand it returns the treatment
 		#'   coefficient of that interior-row fit, a log-odds-ratio
 		#'   \eqn{\hat\beta_T^{(w)}}. Under \code{estimand = "marginal_mean_diff"} it
 		#'   returns the g-computation marginal mean difference built from the
 		#'   reweighted fits (when the multinomial fit succeeds). With unit weights
-		#'   and the \pkg{betareg} interior fit, this reproduces (to optimizer
-		#'   tolerance) the joint MLE that \code{compute_estimate()} returns; the
-		#'   least-squares fallback does not.
+		#'   this reproduces (to optimizer tolerance) the joint MLE that
+		#'   \code{compute_estimate()} returns.
 		#'   No standard error is computed; returns \code{NA_real_} when there are
 		#'   no interior rows or every fit fails.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
@@ -284,47 +285,45 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 			X_mid = X[is_mid, , drop = FALSE]
 			y_mid = sanitize_beta_response(y[is_mid])
 			w_mid = row_weights[is_mid]
-			beta_fit = tryCatch({
-				if (check_package_installed("betareg")) {
-					df_mid = as.data.frame(X_mid[, -1, drop = FALSE])
-					df_mid$y = y_mid
-					# No `start` (v1.0.7-TODO-55): betareg >= 3.2-6 needs the full parameter
-					# vector there, and a bare list(phi = 10) made every replicate fail.
-					suppressWarnings(
-						betareg::betareg(
-							y ~ .,
-							data = df_mid,
-							weights = w_mid
-						)
-					)
-				} else {
-					NULL
-				}
-			}, error = function(e) NULL)
-			if (!is.null(beta_fit)) {
-				coef_vec = stats::coef(beta_fit)[colnames(X_mid)]
-				beta_hat = coef_vec[2L]
-			}
-			if (is.null(beta_fit) || !is.finite(beta_hat)) {
-				lm_fit = tryCatch(
-					stats::lm.wfit(x = X_mid, y = logit(y_mid), w = w_mid),
+			# v1.1.0-TODO-321: the interior-row beta part is EDI's native weighted beta regression (each row's
+			# log-likelihood times its weight); a failed fit is nonestimable, never refit by betareg or by
+			# weighted least squares on logit(y).
+			beta_fit = if (sum(w_mid) > 0) tryCatch(
+				fast_beta_regression_weighted_cpp(
+					X = X_mid,
+					y = y_mid,
+					weights = w_mid,
+					smart_cold_start = isTRUE(private$smart_cold_start_default %||% TRUE),
+					estimate_only = TRUE,
+					# Newton-Raphson: the L-BFGS path can report convergence with a gradient norm near 0.1, about
+					# 2e-4 short of the weighted MLE that betareg (the engine this replaced) reaches.
+					optimization_alg = "newton_raphson"
+				),
+				error = function(e) NULL
+			) else NULL
+			# The kernel can report convergence with a gradient norm near 0.01-0.1 on small, flat weighted
+			# problems (up to 3e-3 from the MLE); restart Newton from its own answer (at most 3 times) while
+			# the gradient is above 1e-7, keeping a restart only when the weighted likelihood does not drop.
+			for (k in seq_len(3L)) {
+				if (is.null(beta_fit) || !isTRUE(beta_fit$gradient_norm > 1e-7)) break
+				polished = tryCatch(
+					fast_beta_regression_weighted_cpp(
+						X = X_mid, y = y_mid, weights = w_mid,
+						warm_start_beta = as.numeric(beta_fit$coefficients), start_phi = as.numeric(beta_fit$phi),
+						estimate_only = TRUE, optimization_alg = "newton_raphson"
+					),
 					error = function(e) NULL
 				)
-				if (is.null(lm_fit) || length(lm_fit$coefficients) < 2L) {
-					private$cached_values$beta_hat_T = NA_real_
-					private$cached_values$s_beta_hat_T = NA_real_
-					private$cached_values$df = NA_real_
-					return(NA_real_)
-				}
-				coef_vec = as.numeric(lm_fit$coefficients)
-				beta_hat = coef_vec[2L]
+				if (is.null(polished) || !isTRUE(polished$neg_loglik <= beta_fit$neg_loglik + 1e-12)) break
+				beta_fit = polished
 			}
-			if (!is.finite(beta_hat)) {
-				private$cached_values$beta_hat_T = NA_real_
-				private$cached_values$s_beta_hat_T = NA_real_
-				private$cached_values$df = NA_real_
+			coef_vec = if (is.null(beta_fit)) NULL else stats::setNames(as.numeric(beta_fit$coefficients), colnames(X_mid))
+			beta_hat = if (length(coef_vec) >= 2L) coef_vec[[2L]] else NA_real_
+			if (is.null(beta_fit) || !isTRUE(beta_fit$converged) || !all(is.finite(coef_vec)) || !is.finite(beta_hat)) {
+				private$cache_nonestimable_estimate("zoib_weighted_beta_fit_failed")
 				return(NA_real_)
 			}
+			private$clear_nonestimable_state()
 			private$cached_values$beta_hat_T = as.numeric(beta_hat)
 			private$cached_values$s_beta_hat_T = NA_real_
 			private$cached_values$df = NA_real_
@@ -335,7 +334,7 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 			# 2026-08-23 (marginal_estimand_report.md TODO-4): under a marginal
 			# estimand, overwrite the point estimate with the g-computation mean
 			# difference computed from these same reweighted submodel fits
-			# (b_beta from beta_fit/lm_fit above, b_zero/b_one from zero_fit/
+			# (b_beta from beta_fit above, b_zero/b_one from zero_fit/
 			# one_fit) -- point estimate only, no SE (bootstrap/randomization
 			# never read s_beta_hat_T from a weighted-fit call; the outer
 			# resampling loop supplies its own variability).
@@ -558,7 +557,7 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 			if (k < 3L || nrow(M) < 2L || any(M[, 1L] != 1)) return(T_map)
 			for (j in 3:k) {
 				m_j = mean(M[, j])
-				s_j = stats::sd(M[, j])
+				s_j = edi_sd(M[, j])
 				if (!is.finite(s_j) || s_j <= 0) next
 				T_map[j, j] = 1 / s_j
 				T_map[1L, j] = -m_j / s_j

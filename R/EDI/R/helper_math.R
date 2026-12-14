@@ -151,19 +151,181 @@ edi_binom_test = function(x, n, p = 0.5, alternative = c("two.sided", "less", "g
 	), class = "htest")
 }
 
-# stats::quantile(x, probs, na.rm, names = FALSE, type) for numeric x.
+# stats::quantile(x, probs, na.rm, names, type, digits) for numeric x. The
+# default here is names = FALSE; names = TRUE labels the values as
+# stats::quantile does ("25%", ...).
 #
 #' @keywords internal
 #' @noRd
-edi_quantile = function(x, probs = seq(0, 1, 0.25), na.rm = FALSE, names = FALSE, type = 7L){
-	if (!isFALSE(names)) stop("edi_quantile() supports names = FALSE only")
+edi_quantile = function(x, probs = seq(0, 1, 0.25), na.rm = FALSE, names = FALSE, type = 7L, digits = 7){
 	if (length(type) != 1L || is.na(type) || !is.numeric(type) || !any(type == 1:9))
 		stop("'type' must be an integer in 1..9")
 	x = as.numeric(x)
 	out = edi_quantile_cpp(x, as.numeric(probs), as.integer(type), isTRUE(na.rm))
 	# R indexes an empty x and gets NA_real_ (not NaN) for every finite prob
 	if (length(out) && !any(!is.na(x))) out[!is.na(probs)] = NA_real_
+	if (isTRUE(names) && length(probs)) {
+		# stats:::format_perc(probs, digits = digits)
+		p100 = 100 * probs
+		nm = paste0(if (length(p100) < 100) formatC(p100, format = "fg", width = 1, digits = digits)
+			else format(p100, trim = TRUE, digits = digits), "%")
+		nm[is.na(p100)] = ""
+		names(out) = nm
+	}
 	out
+}
+
+# ---------------------------------------------------------------------------
+# Native replacements for stats::var(), sd(), cov(), cor() (Pearson),
+# median(), IQR(), mad(), weighted.mean() and ave(FUN = mean). The numerics are
+# C++ (src/edi_summary_stats.h, exported from src/fast_math_utils.cpp); results
+# are bit-identical to the stats functions (golden tests:
+# R/package_tests/testthat_bulk/test-native-summary-statistics-match-stats.R).
+# ---------------------------------------------------------------------------
+
+EDI_VAR_FACTOR_MSG = "Calling var(x) on a factor x is defunct.\n  Use something like 'all(duplicated(x)[-1L])' to test for a constant vector."
+
+# stats::sd(x, na.rm).
+#
+#' @keywords internal
+#' @noRd
+edi_sd = function(x, na.rm = FALSE){
+	if (is.factor(x)) stop(EDI_VAR_FACTOR_MSG)
+	edi_sd_cpp(x, na.rm)
+}
+
+# stats::var(x, y, na.rm, use): a vector x gives a number, a matrix or data
+# frame the covariance matrix.
+#
+#' @keywords internal
+#' @noRd
+edi_var = function(x, y = NULL, na.rm = FALSE, use){
+	if (missing(use)) {
+		if (is.null(y) && is.atomic(x) && !is.factor(x)) {
+			if (is.null(dim(x))) return(edi_var_cpp(x, na.rm))
+			if (is.matrix(x)) return(edi_cov_cpp(x, NULL, if (na.rm) 5L else 4L, FALSE))
+		}
+		use = if (na.rm) "na.or.complete" else "everything"
+	}
+	edi_cov_cor(x, y, use, FALSE)
+}
+
+# stats::cov(x, y, use) with method = "pearson".
+#
+#' @keywords internal
+#' @noRd
+edi_cov = function(x, y = NULL, use = "everything"){
+	edi_cov_cor(x, y, use, FALSE)
+}
+
+# stats::cor(x, y, use) with method = "pearson".
+#
+#' @keywords internal
+#' @noRd
+edi_cor = function(x, y = NULL, use = "everything"){
+	if (is.null(y) && is.matrix(x) && is.numeric(x) && identical(use, "everything")) {
+		ans = edi_cov_cpp(x, NULL, 4L, TRUE)
+	} else {
+		if (is.data.frame(x)) x = as.matrix(x)
+		if (!is.matrix(x) && is.null(y)) stop("supply both 'x' and 'y' or a matrix-like 'x'")
+		if (!(is.numeric(x) || is.logical(x))) stop("'x' must be numeric")
+		if (!is.null(y) && !is.data.frame(y) && !(is.numeric(y) || is.logical(y))) stop("'y' must be numeric")
+		ans = edi_cov_cor(x, y, use, TRUE, warn = FALSE)
+	}
+	if (!is.null(attr(ans, "sd_0"))) {
+		attr(ans, "sd_0") = NULL
+		warning("the standard deviation is zero")
+	}
+	ans
+}
+
+#' @keywords internal
+#' @noRd
+edi_cov_cor = function(x, y, use, cor, warn = TRUE){
+	na_method = pmatch(use, c("all.obs", "complete.obs", "pairwise.complete.obs", "everything", "na.or.complete"))
+	if (is.na(na_method)) stop("invalid 'use' argument")
+	if (is.data.frame(x)) x = as.matrix(x)
+	if (is.data.frame(y)) y = as.matrix(y)
+	if (is.null(x)) stop("'x' is NULL")
+	if (is.factor(x) || is.factor(y)) stop(EDI_VAR_FACTOR_MSG)
+	ans = edi_cov_cpp(x, y, na_method, cor)
+	if (warn && !is.null(attr(ans, "sd_0"))) {
+		attr(ans, "sd_0") = NULL
+		warning("the standard deviation is zero")
+	}
+	ans
+}
+
+# stats::median(x, na.rm) for numeric (double, integer or logical) x: integer
+# and logical x give an integer / logical result for odd n, as in R.
+#
+#' @keywords internal
+#' @noRd
+edi_median = function(x, na.rm = FALSE){
+	if (is.double(x)) return(edi_median_cpp(x, na.rm))
+	if (is.factor(x) || is.data.frame(x)) stop("need numeric data")
+	if (!(is.integer(x) || is.logical(x))) return(edi_median_cpp(as.double(x), na.rm))
+	m = edi_median_cpp(x, na.rm)
+	n_ok = if (na.rm) sum(!is.na(x)) else length(x)
+	if (is.na(m)) return(x[NA_integer_])
+	if (n_ok %% 2L == 1L) return(as.vector(m, typeof(x)))
+	m
+}
+
+# stats::IQR(x, na.rm, type).
+#
+#' @keywords internal
+#' @noRd
+edi_iqr = function(x, na.rm = FALSE, type = 7){
+	q = edi_quantile(as.numeric(x), c(0.25, 0.75), na.rm = na.rm, names = FALSE, type = type)
+	q[2L] - q[1L]
+}
+
+# stats::mad(x, center, constant, na.rm, low, high).
+#
+#' @keywords internal
+#' @noRd
+edi_mad = function(x, center, constant = 1.4826, na.rm = FALSE, low = FALSE, high = FALSE){
+	if (!(low || high)) {
+		if (missing(center)) return(edi_mad_cpp(x, FALSE, 0, constant, na.rm))
+		return(edi_mad_cpp(x, TRUE, center, constant, na.rm))
+	}
+	if (na.rm) x = x[!is.na(x)]
+	if (missing(center)) center = edi_median(x)
+	n = length(x)
+	if (n %% 2 == 0) {
+		if (low && high) stop("'low' and 'high' cannot be both TRUE")
+		n2 = n %/% 2 + as.integer(high)
+		return(constant * sort(abs(x - center), partial = n2)[n2])
+	}
+	constant * edi_median(abs(x - center))
+}
+
+# stats::weighted.mean(x, w, na.rm) for numeric x and w.
+#
+#' @keywords internal
+#' @noRd
+edi_weighted_mean = function(x, w, na.rm = FALSE){
+	if (missing(w)) return(edi_weighted_mean_cpp(x, NULL, na.rm))
+	if (length(w) != length(x)) stop("'x' and 'w' must have the same length")
+	edi_weighted_mean_cpp(x, w, na.rm)
+}
+
+# stats::ave(x, ...) with FUN = mean: each element replaced by the mean of its
+# group (groups = interaction(..., drop = TRUE); NA groups keep x).
+#
+#' @keywords internal
+#' @noRd
+edi_ave = function(x, ...){
+	if (...length() == 0L) {
+		x[] = mean(x)
+		return(x)
+	}
+	f = if (...length() == 1L && !is.list(..1)) as.factor(..1) else interaction(..., drop = TRUE)
+	codes = as.integer(f)
+	if (!any(!is.na(codes))) return(x)
+	x[] = edi_ave_mean_cpp(x, codes, nlevels(f))
+	x
 }
 
 # stats::wilcox.test(x, y, alternative, mu, paired, exact, correct, conf.int,

@@ -40,18 +40,6 @@ test_that("survival fit helpers reject uninformative and mismatched inputs", {
   # .fit_dep_cens_transform_model() was deleted as dead code (v1.1.0-TODO-321).
 })
 
-test_that("robust survival regression handles collinear predictors", {
-  skip_if_not_installed("survival")
-  set.seed(20260918)
-  n <- 45L
-  x <- rnorm(n)
-  y <- exp(1 + 0.3 * x + rnorm(n, sd = 0.35))
-  dead <- rep(c(1, 1, 0), length.out = n)
-  fit <- robust_survreg(y, dead, cbind(x = x, duplicate = x), num_max_iter = 2)
-  expect_s3_class(fit, "survreg")
-  expect_true(all(is.finite(coef(fit))))
-})
-
 test_that("lean GLM summary preserves coefficient inference", {
   fit <- glm(am ~ wt + hp, data = mtcars, family = binomial())
   lean <- EDI:::summary_glm_lean(fit)

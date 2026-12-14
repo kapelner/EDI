@@ -269,14 +269,14 @@ drop_highly_correlated_cols = function(M, threshold = 0.99){
 	if (ncol(M) <= 1) return(list(M = M, js = js))
 	# Drop zero-variance (constant) columns first so they don't produce NA
 	# correlations that could accidentally flag the treatment column for removal
-	const_cols = which(apply(M, 2, var) == 0)
+	const_cols = which(apply(M, 2, edi_var) == 0)
 	if (length(const_cols) > 0) {
 		M = M[, -const_cols, drop = FALSE]
 		js = js[-const_cols]
 		if (ncol(M) <= 1) return(list(M = M, js = js))
 	}
 	repeat {
-		R = suppressWarnings(stats::cor(M))
+		R = suppressWarnings(edi_cor(M))
 		pairs = which(abs(R) > threshold, arr.ind = TRUE)
 		pairs = pairs[pairs[, 1] < pairs[, 2], , drop = FALSE]
 		if (nrow(pairs) == 0) break
@@ -385,7 +385,7 @@ edi_standardize_badly_scaled_covariates = function(df, keep = "w"){
 		x = df[[nm]]
 		if (!is.numeric(x) || anyNA(x) || any(!is.finite(x)) || length(x) < 2L) next
 		m = mean(x)
-		s = stats::sd(x)
+		s = edi_sd(x)
 		if (!(s > 0)) next
 		if (s > 100 || s < 0.01 || abs(m) > 100 * max(1, s)) df[[nm]] = (x - m) / s
 	}

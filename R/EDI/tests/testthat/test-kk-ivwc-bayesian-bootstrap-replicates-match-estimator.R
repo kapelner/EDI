@@ -104,13 +104,14 @@ test_that("KK StratCox IVWC: the Bayesian-bootstrap CI is no longer [0, 0]", {
 	expect_gt(ci[2], quiet_bb(inf$compute_estimate()))
 })
 
-test_that("KK RankRegr IVWC: Bayesian-bootstrap replicates are weighted aftsrr refits", {
-	skip_if_not_installed("aftgee")
+test_that("KK RankRegr IVWC: Bayesian-bootstrap replicates are weighted rank refits", {
+	skip_if_no_gehan_aft_kernel()
 	inf = InferenceSurvivalKKRankRegrIVWC$new(kk_bb_design("survival", seed = 1L, n = 60L), verbose = FALSE)
 	inf$num_cores = 1L
-	# The ISMB variances are a seeded multiplier bootstrap whose seed hashes the data,
-	# weights included, so a near-uniform replicate moves the IVW weights slightly.
-	expect_near_uniform_replicate_is_estimate(inf, tolerance = 0.05)
+	# The component variances are closed-form sandwiches (v1.2.0-TODO-281; they were seeded
+	# ISMB multiplier bootstraps, which needed tolerance 0.05 here), so a near-uniform
+	# replicate reproduces the estimate.
+	expect_near_uniform_replicate_is_estimate(inf)
 	est = quiet_bb(inf$compute_estimate())
 	# v1.1.0-TODO-299: explicit seed; equals the 1.0.x method with set_seed(5L) exactly.
 	bb = quiet_bb(resampled_draws(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 8, seed = 5L),

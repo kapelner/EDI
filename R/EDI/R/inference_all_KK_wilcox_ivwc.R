@@ -308,7 +308,7 @@ KKWilcoxIVWCSource = list(
 			# fast_wilcox_hl.cpp, which is used for the fast bootstrap distribution.
 			se_sq = if (m_pairs >= 2L) {
 				walsh = unlist(lapply(seq_len(m_pairs), function(i) (diffs[i] + diffs[i:m_pairs]) / 2))
-				var(walsh) * (2 * pi / 3) / m_pairs
+				edi_var(walsh) * (2 * pi / 3) / m_pairs
 			} else NA_real_
 			private$cached_values$beta_T_matched     = if (length(beta) == 1L && is.finite(beta)) beta else NA_real_
 			private$cached_values$ssq_beta_T_matched = if (is.finite(se_sq) && se_sq > 0) se_sq else NA_real_
@@ -330,7 +330,7 @@ KKWilcoxIVWCSource = list(
 			se_sq = if (length(yT) >= 2L && length(yC) >= 2L) {
 				n_t = length(yT)
 				n_c = length(yC)
-				var(as.vector(outer(yT, yC, FUN = "-"))) * pi * (n_t + n_c) / (6 * n_t * n_c)
+				edi_var(as.vector(outer(yT, yC, FUN = "-"))) * pi * (n_t + n_c) / (6 * n_t * n_c)
 			} else NA_real_
 			private$cached_values$beta_T_reservoir     = if (length(beta) == 1L && is.finite(beta)) beta else NA_real_
 			private$cached_values$ssq_beta_T_reservoir = if (is.finite(se_sq) && se_sq > 0) se_sq else NA_real_

@@ -394,20 +394,21 @@ paths.}
       interior) on the zero/one design matrix, with the interior as the
       reference category: the same softmax parameterization the joint fit
       uses;
-    \item a weighted \code{betareg::betareg()} fit on the interior rows
-      \eqn{0 < y < 1} only. If \pkg{betareg} is not installed, the fit
-      errors, or its treatment coefficient is not finite, it falls back to
-      a weighted least-squares fit (\code{stats::lm.wfit}) of
-      \eqn{\mathrm{logit}(y)} on the interior rows.
+    \item a weighted beta regression on the interior rows \eqn{0 < y < 1}
+      only (EDI's native kernel,
+      \code{\link{fast_beta_regression_weighted_cpp}}; each row's
+      log-likelihood is multiplied by its weight). When that fit fails or
+      its treatment coefficient is not finite, the draw is nonestimable
+      (\code{NA}, reason \code{"zoib_weighted_beta_fit_failed"}); no other
+      fitter is substituted.
   }
   Under the default conditional estimand it returns the treatment
   coefficient of that interior-row fit, a log-odds-ratio
   \eqn{\hat\beta_T^{(w)}}. Under \code{estimand = "marginal_mean_diff"} it
   returns the g-computation marginal mean difference built from the
   reweighted fits (when the multinomial fit succeeds). With unit weights
-  and the \pkg{betareg} interior fit, this reproduces (to optimizer
-  tolerance) the joint MLE that \code{compute_estimate()} returns; the
-  least-squares fallback does not.
+  this reproduces (to optimizer tolerance) the joint MLE that
+  \code{compute_estimate()} returns.
   No standard error is computed; returns \code{NA_real_} when there are
   no interior rows or every fit fails.
   \subsection{Usage}{

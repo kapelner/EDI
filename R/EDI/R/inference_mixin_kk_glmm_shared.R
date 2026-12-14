@@ -8,40 +8,10 @@
 #' \code{private$init_kk_glmm_shared(des_obj)} from its \code{initialize}
 #' after \code{super$initialize(...)}.  Each daughter is responsible for
 #' providing its own \code{shared()} dispatcher that calls its Rcpp path.
-#' The glmmTMB helpers left here serve only the weighted (bootstrap) refits.
+#' Weighted (bootstrap) refits are the host's native kernels; nothing here calls glmmTMB.
 #'
 #' @keywords internal
 #' @noRd
-# 2026-09-25: extracted from the mixin's private$compute_weighted_glmm_bootstrap_estimate
-# closure so InferenceCountKKGLMM/InferenceCountKKCombined can alias it under a `_generic`
-# name (reachable after their own same-named override shadows it -- no callSuper()/super$
-# under this flattened component-composition model) WITHOUT splicing raw
-# `InferenceMixinKKGLMMShared$private$...` -- the static cleanup guardrail
-# (test-static-cleanup-guardrails.R) bans that pattern outside define_inference_class()
-# itself. `private` is an explicit parameter here (the real instance's private env, passed
-# through by both the mixin's own thin wrapper below and any daughter's `_generic` alias),
-# not lexical R6 scoping, so the body is otherwise unchanged.
-kk_glmm_shared_compute_weighted_glmm_bootstrap_estimate = function(private, row_weights, estimate_only = TRUE){
-	for (predictors_df in private$glmm_predictors_df_candidates()) {
-		mod = private$fit_weighted_glmm_on_data(predictors_df, row_weights = row_weights, se = !estimate_only)
-		if (!private$.is_usable_glmm_fit(mod, se = FALSE)) next
-		beta = tryCatch(glmmTMB::fixef(mod)$cond, error = function(e) NULL)
-		if (!is.null(beta) && "w" %in% names(beta) && is.finite(beta["w"])) {
-			beta_val = as.numeric(beta["w"])
-			if (estimate_only) return(beta_val)
-			se = tryCatch({
-				ct = summary(mod)$coefficients$cond
-				if (!is.null(ct) && "w" %in% rownames(ct)) {
-					se_val = suppressWarnings(as.numeric(ct["w", "Std. Error"]))
-					if (is.finite(se_val) && se_val > 0) se_val else NA_real_
-				} else NA_real_
-			}, error = function(e) NA_real_)
-			return(list(beta = beta_val, se = se))
-		}
-	}
-	if (estimate_only) NA_real_ else list(beta = NA_real_, se = NA_real_)
-}
-
 InferenceMixinKKGLMMShared = list(
 	public = list(
 		compute_estimate = function(estimate_only = FALSE){
@@ -104,36 +74,11 @@ InferenceMixinKKGLMMShared = list(
 		# Univariate subclasses override this to return data.frame(w = private$w).
 		glmm_predictors_df = function(){
 			df = as.data.frame(private$create_design_matrix()[, -1, drop = FALSE])
-			# create_design_matrix uses "treatment"; glmmTMB path expects "w"
+			# create_design_matrix uses "treatment"; the ordinal weighted refit expects "w"
 			if ("treatment" %in% colnames(df))
 				colnames(df)[colnames(df) == "treatment"] = "w"
 			# v1.0.7-TODO-53: badly scaled covariates are standardized (beta_T unchanged).
 			edi_standardize_badly_scaled_covariates(df, keep = "w")
-		},
-		glmm_predictors_df_candidates = function(){
-			predictors_df = private$glmm_predictors_df()
-			if (!private$harden || is.null(predictors_df) || ncol(predictors_df) <= 1L){
-				return(list(predictors_df))
-			}
-			X_full = as.matrix(predictors_df)
-			attempt = private$fit_with_hardened_qr_column_dropping(
-				X_full = X_full,
-				required_cols = match("w", colnames(X_full)),
-				fit_fun = function(X_fit){
-					private$fit_glmm_on_data(as.data.frame(X_fit), se = TRUE)
-				},
-				fit_ok = function(mod, X_fit, keep){
-					private$.is_usable_glmm_fit(mod, se = TRUE)
-				}
-			)
-			if (is.null(attempt$fit)) return(list(data.frame(w = predictors_df$w)))
-			candidates = list(as.data.frame(attempt$X))
-			if (ncol(attempt$X) > 1L){
-				if (!("w" %in% unlist(lapply(candidates, colnames), use.names = FALSE))){
-					candidates[[length(candidates) + 1L]] = data.frame(w = predictors_df$w)
-				}
-			}
-			candidates
 		},
 		# v1.0.6-TODO-161 (2): the SE of the Wald CI / p-value of compute_asymp_*()
 		# (one source of truth). It used to come from the likelihood-test spec's
@@ -150,99 +95,12 @@ InferenceMixinKKGLMMShared = list(
 			private$shared(estimate_only = FALSE)
 			private$cached_values$df
 		},
-		fit_glmm_on_data = function(predictors_df, se = TRUE){
-			m_vec = private$m
-			if (is.null(m_vec)) m_vec = rep(NA_integer_, private$n)
-			m_vec[is.na(m_vec)] = 0L
-			group_id = m_vec
-			reservoir_idx = which(group_id == 0L)
-			if (length(reservoir_idx) > 0L)
-				group_id[reservoir_idx] = max(group_id) + seq_along(reservoir_idx)
-			if (!check_package_installed("glmmTMB")){
-				return(NULL)
-			}
-			glmm_control = glmmTMB::glmmTMBControl(parallel = 1L) # one TMB thread: core-count invariance (v1.0.6-TODO-26)
-			y_dat = private$y
-			if (identical(private$glmm_response_type(), "ordinal")) {
-				y_dat = ordered(y_dat, levels = sort(unique(y_dat)))
-			}
-			dat = data.frame(y = y_dat, predictors_df, group_id = factor(group_id))
-			fixed_terms = setdiff(colnames(dat), c("y", "group_id"))
-			glmm_formula = stats::as.formula(paste("y ~", paste(c(fixed_terms, "(1 | group_id)"), collapse = " + ")))
-			tryCatch({
-				utils::capture.output(mod <- suppressMessages(suppressWarnings(
-					glmmTMB::glmmTMB(
-						glmm_formula,
-						family  = private$glmm_family(),
-						data    = dat,
-						control = glmm_control,
-						se      = se
-					)
-				)))
-				mod
-			}, error = function(e) {
-				message(paste("GLMM FIT ERROR:", e$message))
-				NULL
-			})
-		},
-		fit_weighted_glmm_on_data = function(predictors_df, row_weights, se = FALSE){
-			if (!check_package_installed("glmmTMB")){
-				return(NULL)
-			}
-			m_vec = private$m
-			if (is.null(m_vec)) m_vec = rep(NA_integer_, private$n)
-			m_vec[is.na(m_vec)] = 0L
-			group_id = m_vec
-			reservoir_idx = which(group_id == 0L)
-			if (length(reservoir_idx) > 0L) {
-				group_id[reservoir_idx] = max(group_id) + seq_along(reservoir_idx)
-			}
-			ok = is.finite(row_weights) & row_weights > 0
-			if (identical(private$glmm_response_type(), "ordinal")) {
-				ok = ok & is.finite(private$y)
-			} else {
-				ok = ok & is.finite(as.numeric(private$y))
-			}
-			if (!any(ok)) return(NULL)
-			y_dat = private$y
-			if (identical(private$glmm_response_type(), "ordinal")) {
-				y_dat = ordered(y_dat, levels = sort(unique(y_dat[ok])))
-			}
-			dat = data.frame(
-				y = y_dat[ok],
-				predictors_df[ok, , drop = FALSE],
-				group_id = factor(group_id[ok]),
-				.bootstrap_weight__ = as.numeric(row_weights[ok])
-			)
-			fixed_terms = setdiff(colnames(dat), c("y", "group_id", ".bootstrap_weight__"))
-			glmm_formula = stats::as.formula(paste("y ~", paste(c(fixed_terms, "(1 | group_id)"), collapse = " + ")))
-			glmm_control = glmmTMB::glmmTMBControl(parallel = 1L) # one TMB thread: core-count invariance (v1.0.6-TODO-26)
-			tryCatch({
-				utils::capture.output(mod <- suppressMessages(suppressWarnings(
-					glmmTMB::glmmTMB(
-						glmm_formula,
-						family = private$glmm_family(),
-						data = dat,
-						weights = .bootstrap_weight__,
-						control = glmm_control,
-						se = se
-					)
-				)))
-				mod
-			}, error = function(e) NULL)
-		},
+		# v1.1.0-TODO-321: the default weighted refit for a host without a native weighted kernel is
+		# nonestimable (no glmmTMB refit). InferenceCountKKCombined overrides it with its native weighted
+		# Poisson GLMM; InferenceContinKKGLMM and InferenceOrdinalKKGLMM override the public weighted method.
 		compute_weighted_glmm_bootstrap_estimate = function(row_weights, estimate_only = TRUE){
-			kk_glmm_shared_compute_weighted_glmm_bootstrap_estimate(private, row_weights, estimate_only)
-		},
-		.is_usable_glmm_fit = function(mod, se){
-			if (is.null(mod)) return(FALSE)
-			beta = tryCatch(glmmTMB::fixef(mod)$cond, error = function(e) NULL)
-			if (is.null(beta) || !("w" %in% names(beta)) || !is.finite(beta["w"])) return(FALSE)
-			if (!se) return(TRUE)
-			coef_table = tryCatch(summary(mod)$coefficients$cond, error = function(e) NULL)
-			if (is.null(coef_table) || !("w" %in% rownames(coef_table)) || !("Std. Error" %in% colnames(coef_table))) return(FALSE)
-			se_w = suppressWarnings(as.numeric(coef_table["w", "Std. Error"]))
-			is.finite(se_w) && se_w > 0
+			private$cache_nonestimable_estimate("kk_glmm_weighted_refit_unavailable")
+			if (estimate_only) NA_real_ else list(beta = NA_real_, se = NA_real_)
 		},
 		compute_asymp_confidence_interval_private = function(alpha = 0.05){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
@@ -328,7 +186,7 @@ kk_mixed_rand_score_null_X = function(private, rows = NULL, intercept = TRUE) {
 	X0 = count_rand_score_null_design(private, X_cov, rows)
 	if (ncol(X0) > 1L) for (j in 2:ncol(X0)) {
 		v = X0[, j]
-		s = stats::sd(v)
+		s = edi_sd(v)
 		X0[, j] = if (is.finite(s) && s > 0) (v - mean(v)) / s else v - mean(v)
 	}
 	if (!intercept) X0 = X0[, -1L, drop = FALSE]

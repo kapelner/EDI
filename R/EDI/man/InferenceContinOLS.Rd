@@ -357,7 +357,7 @@ may be redrawn when the drawn sample fails validity screening. Default \code{50L
 \if{latex}{\out{\hypertarget{method-InferenceContinOLS-compute_estimate_with_bootstrap_weights}{}}}
 \subsection{\code{InferenceContinOLS$compute_estimate_with_bootstrap_weights()}}{
   Refits the OLS model with subject/block-level weights applied
-  to a weighted least-squares fit (\code{stats::lm.wfit}) — Bayesian-bootstrap
+  to a weighted least-squares fit (EDI's native kernel) — Bayesian-bootstrap
   or nonparametric-bootstrap draw weights, expanded to row level via
   \code{private$expand_subject_or_block_weights_to_row_weights()} — and
   returns the reweighted estimate \eqn{\hat\beta_T^{(w)}}. When

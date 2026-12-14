@@ -36,14 +36,10 @@ warm-start curvature information for the optimizer.}
 A list containing the following components:
 \item{b}{A numeric vector of the estimated beta regression coefficients \eqn{\hat\beta}
   (on the logit-of-mean scale: \code{plogis(X \%*\% b)} gives the fitted mean
-  \eqn{\hat\mu}), from whichever stage of the fallback chain (see Details)
-  ultimately succeeded.}
-\item{phi}{The estimated precision parameter \eqn{\hat\phi} (only present when the
-  C++ backend or the \pkg{betareg} fallback succeeds; absent from the final
-  OLS-on-\code{logit(y)} fallback, which has no precision parameter).}
+  \eqn{\hat\mu}); all \code{NA} when the fit fails (see Details).}
+\item{phi}{The estimated precision parameter \eqn{\hat\phi}; \code{NA} when the fit fails.}
 \item{fisher_information}{The working-weights Fisher information matrix from the
-  C++ backend (see \code{\link{fast_beta_regression_cpp}}); only present when that
-  backend succeeds.}
+  C++ backend (see \code{\link{fast_beta_regression_cpp}}); \code{NULL} when the fit fails.}
 }
 \description{
 Fits the beta regression model of Ferrari and Cribari-Neto (2004) for a
@@ -51,22 +47,15 @@ continuous response strictly in \eqn{(0, 1)}, with mean linked to the covariates
 via the logit link and a single (constant) precision parameter \eqn{\phi}. See
 \code{\link{fast_beta_regression_cpp}} for the full model equation, parameter
 layout, and optimizer contract implemented by the C++ backend this function
-wraps; this page documents only the R-level fallback chain and response-scale
+wraps; this page documents only the failure behaviour and response-scale
 conventions.
 }
 \details{
-\strong{Fallback chain.} The primary implementation uses the C++ backend
-(\code{\link{fast_beta_regression_cpp}}). If that errors, the
-function falls back to \pkg{betareg}, which is listed in Suggests and is not
-installed automatically with \pkg{EDI}. If \pkg{betareg} is also unavailable (or
-itself fails), a final fallback of OLS on \code{logit(y)} is used — this last
-resort is always available (no external dependency) but does not respect the beta
-distribution's mean-variance relationship or estimate \eqn{\phi} at all, so its
-coefficients should be treated as an approximate, non-model-based summary rather
-than a true beta-regression fit. Install \pkg{betareg} manually to
-enable the intermediate fallback. A \code{warning()} is issued whenever a fallback
-stage is used, naming which stage and the triggering error, so callers can detect
-when the primary fit failed even though a result was still returned.
+\strong{Failure.} The fit is EDI's own C++ backend
+(\code{\link{fast_beta_regression_cpp}}) only. If it errors, a warning naming the
+error is issued and the coefficients and precision are returned as \code{NA}; no
+other fitter (such as \pkg{betareg} or least squares on \code{logit(y)}) is
+substituted, so callers can detect the failure with \code{anyNA(fit$b)}.
 }
 \examples{
 X = cbind(1, matrix(rnorm(400), 100, 4)) # first column is the intercept

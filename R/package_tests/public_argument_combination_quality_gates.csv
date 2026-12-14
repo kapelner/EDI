@@ -1,4 +1,5 @@
 "gate","severity","target","arg","value_expr","detail","exempted"
+"multi_arg_without_combination_coverage","report","InferenceAllSimpleMeanDiffPooledVar::compute_ci","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","DesignFixedBernoulli::add_one_subject_response","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","DesignFixedBernoulli::transform_y","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","DesignFixedBinaryMatch::add_all_subject_responses","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
@@ -102,6 +103,8 @@
 "multi_arg_without_combination_coverage","hard_later","InferenceContinRobustRegr::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceCountHurdleNegBin::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceCountKKGLMM::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","hard_later","InferenceCountKKHurdlePoissonIVWC::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","hard_later","InferenceCountKKHurdlePoissonOneLik::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceIncidCMH::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceIncidGCompRiskDiff::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceIncidGCompRiskRatio::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
@@ -122,6 +125,7 @@
 "multi_arg_without_combination_coverage","hard_later","InferenceSurvivalDepCensTransformRegr::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceSurvivalKKLWACoxPHIVWC::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceSurvivalKKLWACoxPHOneLik::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","hard_later","InferenceSurvivalStratCoxPHRegr::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceSurvivalWeibullRegr::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","ObservationalDesign::add_all_subject_responses","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","ObservationalDesign::add_one_subject_response","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
@@ -176,7 +180,11 @@
 "multi_arg_without_combination_coverage","report","get_weibull_regression_general_score_cpp","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","DesignFixediBCRD::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","DesignFixedMatchingGreedyPairSwitching::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceAllSimpleMeanDiffPooledVar::compute_ci","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceCountZeroInflatedPoisson::compute_pval","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceCountZeroInflatedPoisson::compute_se","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","hard_later","InferenceAllSimpleMeanDiffPooledVar::compute_estimate_with_bootstrap_weights","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceAllSimpleMeanDiffPooledVar::compute_pval","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceAllSimpleMeanDiffPooledVar::compute_se","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceAllSimpleMeanDiffPooledVar::duplicate","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceAllSimpleMeanDiffPooledVar::get_subsampling_sensitivity","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceAllSimpleMeanDiffPooledVar::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
@@ -184,7 +192,6 @@
 "multi_arg_without_combination_coverage","hard_later","InferenceAllSimpleMeanDiffPooledVar::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceAllSimpleMeanDiffPooledVar::select_optimal_b_subsampling","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceAllSimpleMeanDiffPooledVar::select_optimal_m_out_of_n_bootstrap","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceAllSimpleMeanDiffPooledVar::set_optimization_alg","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","DesignFixedOptimal::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceAllSimpleWilcox::get_supported_values","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceBaiAdjustedTKK14::get_supported_values","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
@@ -193,6 +200,8 @@
 "multi_arg_without_combination_coverage","report","InferenceContinKKGLMM::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","DesignSeqOneByOneAtkinson::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceContinKKOLSOneLik::compute_ci","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceContinKKOLSOneLik::get_subsampling_sensitivity","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceContinKKOLSOneLik::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceContinKKOLSOneLik::get_supported_values","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceIncidGCompRiskDiff::compute_estimate_with_bootstrap_weights","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceContinKKOLSOneLik::select_optimal_b_subsampling","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
@@ -416,11 +425,8 @@
 "multi_arg_without_combination_coverage","hard_later","InferenceAllSimpleAverageDiff::select_optimal_m_out_of_n_bootstrap","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceAllSimpleAverageDiff::set_optimization_alg","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceCountZeroInflatedPoisson::compute_estimate_with_bootstrap_weights","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceCountZeroInflatedPoisson::compute_pval","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceCountZeroInflatedPoisson::compute_se","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","hard_later","InferenceAllSimpleMeanDiffPooledVar::compute_estimate_with_bootstrap_weights","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceAllSimpleMeanDiffPooledVar::compute_pval","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceAllSimpleMeanDiffPooledVar::compute_se","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceOrdinalCauchitRegr::get_supported_values","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceCountZeroInflatedPoisson::duplicate","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceCountZeroInflatedPoisson::get_subsampling_sensitivity","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceCountZeroInflatedPoisson::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceCountZeroInflatedPoisson::get_supported_values","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
@@ -428,6 +434,7 @@
 "multi_arg_without_combination_coverage","report","InferenceCountZeroInflatedPoisson::select_optimal_b_subsampling","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceCountZeroInflatedPoisson::select_optimal_m_out_of_n_bootstrap","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceCountZeroInflatedPoisson::set_optimization_alg","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceAllSimpleMeanDiffPooledVar::set_optimization_alg","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceAllSimpleWilcox::compute_ci","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceAllSimpleWilcox::compute_pval","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceAllSimpleWilcox::compute_se","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
@@ -494,8 +501,6 @@
 "multi_arg_without_combination_coverage","report","InferenceContinKKOLSOneLik::compute_pval","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceContinKKOLSOneLik::compute_se","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceContinKKOLSOneLik::duplicate","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceContinKKOLSOneLik::get_subsampling_sensitivity","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceContinKKOLSOneLik::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceIncidGCompRiskDiff::compute_ci","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceIncidGCompRiskDiff::compute_pval","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceIncidGCompRiskDiff::compute_se","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
@@ -633,7 +638,7 @@
 "multi_arg_without_combination_coverage","report","InferenceCountKKHurdlePoissonIVWC::get_subsampling_sensitivity","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceIncidMiettinenNurminenRiskDiff::compute_ci","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceCountKKHurdlePoissonIVWC::get_supported_values","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","hard_later","InferenceCountKKHurdlePoissonIVWC::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceIncidMiettinenNurminenRiskDiff::compute_se","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceIncidMiettinenNurminenRiskDiff::duplicate","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceCountKKHurdlePoissonIVWC::select_optimal_m_out_of_n_bootstrap","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceCountKKHurdlePoissonIVWC::set_optimization_alg","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
@@ -645,7 +650,6 @@
 "multi_arg_without_combination_coverage","report","InferenceCountKKHurdlePoissonOneLik::get_subsampling_sensitivity","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceCountKKHurdlePoissonOneLik::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceCountKKHurdlePoissonOneLik::get_supported_values","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","hard_later","InferenceCountKKHurdlePoissonOneLik::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceCountKKHurdlePoissonOneLik::select_optimal_b_subsampling","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceCountKKHurdlePoissonOneLik::select_optimal_m_out_of_n_bootstrap","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceCountKKHurdlePoissonOneLik::set_optimization_alg","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
@@ -728,8 +732,7 @@
 "multi_arg_without_combination_coverage","hard_later","InferenceCountZeroInflatedNegBin::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceCountZeroInflatedNegBin::select_optimal_m_out_of_n_bootstrap","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceCountZeroInflatedPoisson::compute_ci","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceOrdinalCauchitRegr::get_supported_values","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceCountZeroInflatedPoisson::duplicate","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","hard_later","InferenceOrdinalCauchitRegr::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceOrdinalCauchitRegr::select_optimal_b_subsampling","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceOrdinalCauchitRegr::select_optimal_m_out_of_n_bootstrap","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceOrdinalCauchitRegr::set_optimization_alg","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
@@ -804,6 +807,8 @@
 "multi_arg_without_combination_coverage","report","InferenceIncidExtendedRobins::select_optimal_b_subsampling","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceIncidExtendedRobins::select_optimal_m_out_of_n_bootstrap","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceIncidExtendedRobins::set_optimization_alg","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","hard_later","InferenceOrdinalKKCLMMCloglog::compute_estimate_with_bootstrap_weights","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceOrdinalKKCLMMCloglog::compute_pval","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceOrdinalKKCLMMCloglog::compute_se","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceOrdinalKKCLMMCloglog::duplicate","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceOrdinalKKCLMMCloglog::get_subsampling_sensitivity","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
@@ -964,7 +969,7 @@
 "multi_arg_without_combination_coverage","report","InferenceIncidLogRegr::set_optimization_alg","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceIncidMiettinenNurminenRiskDiff::compute_estimate_with_bootstrap_weights","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceIncidMiettinenNurminenRiskDiff::compute_pval","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceIncidMiettinenNurminenRiskDiff::compute_se","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferencePropGCompMeanDiff::duplicate","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceIncidMiettinenNurminenRiskDiff::get_subsampling_sensitivity","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceIncidMiettinenNurminenRiskDiff::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceIncidMiettinenNurminenRiskDiff::get_supported_values","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
@@ -1049,14 +1054,14 @@
 "multi_arg_without_combination_coverage","report","InferenceOrdinalCauchitRegr::duplicate","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceOrdinalCauchitRegr::get_subsampling_sensitivity","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceOrdinalCauchitRegr::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","hard_later","InferenceOrdinalCauchitRegr::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","hard_later","InferenceSurvivalGehanWilcox::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","hard_later","InferenceSurvivalKKLWACoxPHOneLik::select_optimal_m_out_of_n_bootstrap","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceSurvivalKKLWACoxPHOneLik::set_optimization_alg","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalCoxPHRegr::compute_ci","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceSurvivalCoxPHRegr::compute_estimate_with_bootstrap_weights","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalCoxPHRegr::compute_pval","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalCoxPHRegr::compute_se","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalCoxPHRegr::duplicate","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceSurvivalCoxPHRegr::get_subsampling_sensitivity","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceSurvivalCoxPHRegr::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceOrdinalCloglogRegr::get_subsampling_sensitivity","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceOrdinalCloglogRegr::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceOrdinalCloglogRegr::get_supported_values","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
@@ -1123,8 +1128,9 @@
 "multi_arg_without_combination_coverage","hard_later","InferenceOrdinalKKCLMMCauchit::select_optimal_m_out_of_n_bootstrap","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceOrdinalKKCLMMCauchit::set_optimization_alg","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceOrdinalKKCLMMCloglog::compute_ci","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","hard_later","InferenceOrdinalKKCLMMCloglog::compute_estimate_with_bootstrap_weights","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceOrdinalKKCLMMCloglog::compute_pval","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik::compute_pval","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik::compute_se","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik::duplicate","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik::get_subsampling_sensitivity","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalKKRankRegrIVWC::get_supported_values","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
@@ -1276,7 +1282,6 @@
 "multi_arg_without_combination_coverage","hard_later","InferencePropGCompMeanDiff::compute_estimate_with_bootstrap_weights","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferencePropGCompMeanDiff::compute_pval","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferencePropGCompMeanDiff::compute_se","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferencePropGCompMeanDiff::duplicate","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferencePropGCompMeanDiff::get_subsampling_sensitivity","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferencePropGCompMeanDiff::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferencePropGCompMeanDiff::get_supported_values","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
@@ -1359,13 +1364,10 @@
 "multi_arg_without_combination_coverage","report","InferenceSurvivalKKLWACoxPHOneLik::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceRandCustom::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceRandCustom::set_optimization_alg","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","hard_later","InferenceSurvivalGehanWilcox::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","hard_later","InferenceSurvivalKKLWACoxPHOneLik::select_optimal_m_out_of_n_bootstrap","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceSurvivalKKLWACoxPHOneLik::set_optimization_alg","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalLogRank::duplicate","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalKKWeibullMarginal::duplicate","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceSurvivalKMDiff::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceSurvivalKKWeibullMarginal::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceSurvivalCoxPHRegr::get_subsampling_sensitivity","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceSurvivalCoxPHRegr::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalCoxPHRegr::get_supported_values","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalCoxPHRegr::select_optimal_b_subsampling","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceSurvivalCoxPHRegr::select_optimal_m_out_of_n_bootstrap","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
@@ -1428,9 +1430,7 @@
 "multi_arg_without_combination_coverage","report","InferenceSurvivalGLMMWeibullFrailtyNormalIVWC::set_optimization_alg","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik::compute_ci","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik::compute_estimate_with_bootstrap_weights","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik::compute_pval","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik::compute_se","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik::duplicate","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceSurvivalStratCoxPHRegr::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","pocock_simon_redraw_w_cpp","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalStratCoxPHRegr::select_optimal_b_subsampling","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceSurvivalStratCoxPHRegr::select_optimal_m_out_of_n_bootstrap","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
@@ -1438,38 +1438,36 @@
 "multi_arg_without_combination_coverage","report","InferenceSurvivalWeibullRegr::compute_ci","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalWeibullRegr::compute_pval","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","SimulationFrameworkReport::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","hard_later","InferenceSurvivalStratCoxPHRegr::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","ObservationalDesign::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceSurvivalWeibullRegr::compute_estimate_with_bootstrap_weights","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","robust_survreg_with_surv_object","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","summary_glm_lean","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","robust_survreg","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","hard_later","InferenceSurvivalKMDiff::compute_estimate_with_bootstrap_weights","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceSurvivalLogRank::compute_se","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","transform_cont_y_based_on_response_type","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","pocock_simon_assign_and_update_cpp","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","pocock_simon_assign_cpp","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceSurvivalRestrictedMeanDiff::select_optimal_b_subsampling","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalKMDiff::select_optimal_b_subsampling","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalKKWeibullMarginal::select_optimal_b_subsampling","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalKMDiff::set_optimization_alg","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","hard_later","InferenceSurvivalKMDiff::compute_estimate_with_bootstrap_weights","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceSurvivalLogRank::compute_se","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","transform_cont_y_based_on_response_type","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceSurvivalKMDiff::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceSurvivalKKWeibullMarginal::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceSurvivalRestrictedMeanDiff::select_optimal_b_subsampling","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","hard_later","InferenceSurvivalLogRank::select_optimal_m_out_of_n_bootstrap","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","hard_later","InferenceSurvivalKMDiff::select_optimal_m_out_of_n_bootstrap","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalLogRank::compute_ci","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","hard_later","InferenceSurvivalLogRank::compute_estimate_with_bootstrap_weights","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalLogRank::compute_pval","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalRestrictedMeanDiff::duplicate","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalWeibullRegr::duplicate","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalRestrictedMeanDiff::get_subsampling_sensitivity","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","pocock_simon_assign_and_update_cpp","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","pocock_simon_assign_cpp","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","hard_later","InferenceSurvivalRestrictedMeanDiff::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","hard_later","InferenceSurvivalKMDiff::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceSurvivalRestrictedMeanDiff::set_optimization_alg","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalRestrictedMeanDiff::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalLogRank::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalRestrictedMeanDiff::get_supported_values","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","hard_later","InferenceSurvivalRestrictedMeanDiff::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","hard_later","InferenceSurvivalKMDiff::initialize","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","hard_later","InferenceSurvivalLogRank::select_optimal_m_out_of_n_bootstrap","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","hard_later","InferenceSurvivalKMDiff::select_optimal_m_out_of_n_bootstrap","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceSurvivalStratCoxPHRegr::get_summary","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceSurvivalRestrictedMeanDiff::set_optimization_alg","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
-"multi_arg_without_combination_coverage","report","InferenceSurvivalRestrictedMeanDiff::compute_ci","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "multi_arg_without_combination_coverage","report","InferenceSurvivalStratCoxPHRegr::duplicate","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
+"multi_arg_without_combination_coverage","report","InferenceSurvivalRestrictedMeanDiff::compute_ci","","","Public API has multiple configurable arguments and no generated legal-combination case.",FALSE
 "registry_value_never_selected","report","compute_ci::compute_ci","alpha","0.01","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","compute_ci::compute_ci","alpha","0.10","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","compute_ci::compute_ci","alpha","0.05","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
@@ -2307,6 +2305,8 @@
 "registry_value_never_selected","report","InferenceContinKKGLMM::initialize","use_gls_fast_path","FALSE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceContinKKGLMM::initialize","use_gls_fast_path_bootstrap","TRUE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceContinKKGLMM::initialize","use_gls_fast_path_bootstrap","FALSE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","InferenceContinKKGLMM::initialize","use_rcpp","TRUE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","InferenceContinKKGLMM::initialize","use_rcpp","FALSE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceContinKKOLSIVWC::initialize","model_formula","~ .","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceContinKKOLSIVWC::initialize","model_formula","NULL","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceContinKKOLSIVWC::initialize","model_formula","~ x1","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
@@ -2329,6 +2329,8 @@
 "registry_value_never_selected","report","InferenceContinKKRobustRegrIVWC::initialize","model_formula","~ 1","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceContinKKRobustRegrIVWC::initialize","start_with_ols","TRUE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceContinKKRobustRegrIVWC::initialize","start_with_ols","FALSE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","InferenceContinKKRobustRegrIVWC::initialize","use_rcpp","TRUE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","InferenceContinKKRobustRegrIVWC::initialize","use_rcpp","FALSE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceContinKKRobustRegrOneLik::initialize","acc","0.5","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceContinKKRobustRegrOneLik::initialize","acc","0.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002225074","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceContinKKRobustRegrOneLik::initialize","acc","1","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
@@ -2343,6 +2345,8 @@
 "registry_value_never_selected","report","InferenceContinKKRobustRegrOneLik::initialize","model_formula","~ 1","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceContinKKRobustRegrOneLik::initialize","start_with_ols","TRUE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceContinKKRobustRegrOneLik::initialize","start_with_ols","FALSE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","InferenceContinKKRobustRegrOneLik::initialize","use_rcpp","TRUE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","InferenceContinKKRobustRegrOneLik::initialize","use_rcpp","FALSE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceContinLin::initialize","model_formula","~ .","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceContinLin::initialize","model_formula","NULL","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceContinLin::initialize","model_formula","~ x1","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
@@ -2364,6 +2368,8 @@
 "registry_value_never_selected","report","InferenceContinRobustRegr::initialize","model_formula","NULL","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceContinRobustRegr::initialize","model_formula","~ x1","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceContinRobustRegr::initialize","model_formula","~ 1","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","InferenceContinRobustRegr::initialize","use_rcpp","TRUE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","InferenceContinRobustRegr::initialize","use_rcpp","FALSE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceCountHurdleNegBin::initialize","model_formula_hurdle","~ .","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceCountHurdleNegBin::initialize","model_formula_hurdle","NULL","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceCountHurdleNegBin::initialize","model_formula_hurdle","~ x1","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
@@ -2372,6 +2378,12 @@
 "registry_value_never_selected","report","InferenceCountKKGLMM::initialize","model_formula","NULL","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceCountKKGLMM::initialize","model_formula","~ x1","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceCountKKGLMM::initialize","model_formula","~ 1","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","InferenceCountKKGLMM::initialize","use_rcpp","TRUE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","InferenceCountKKGLMM::initialize","use_rcpp","FALSE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","InferenceCountKKHurdlePoissonIVWC::initialize","use_rcpp","TRUE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","InferenceCountKKHurdlePoissonIVWC::initialize","use_rcpp","FALSE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","InferenceCountKKHurdlePoissonOneLik::initialize","use_rcpp","TRUE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","InferenceCountKKHurdlePoissonOneLik::initialize","use_rcpp","FALSE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceIncidCMH::initialize","se_est_num_vectors","5L","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceIncidCMH::initialize","se_est_num_vectors","5000L","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceIncidCMH::initialize","se_est_num_vectors","1L","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
@@ -2403,6 +2415,8 @@
 "registry_value_never_selected","report","InferenceOrdinalKKGLMM::initialize","model_formula","NULL","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceOrdinalKKGLMM::initialize","model_formula","~ x1","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceOrdinalKKGLMM::initialize","model_formula","~ 1","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","InferenceOrdinalKKGLMM::initialize","use_rcpp","TRUE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","InferenceOrdinalKKGLMM::initialize","use_rcpp","FALSE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceOrdinalPartialProportionalOddsRegr::benchmark_asymp_two_sided_pval_breakdown","delta","0.5","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceOrdinalPartialProportionalOddsRegr::benchmark_asymp_two_sided_pval_breakdown","delta","-0.5","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceOrdinalPartialProportionalOddsRegr::benchmark_asymp_two_sided_pval_breakdown","delta","0","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
@@ -2475,6 +2489,8 @@
 "registry_value_never_selected","report","InferenceSurvivalCoxPHRegr::initialize","model_formula","NULL","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceSurvivalCoxPHRegr::initialize","model_formula","~ x1","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceSurvivalCoxPHRegr::initialize","model_formula","~ 1","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","InferenceSurvivalCoxPHRegr::initialize","use_rcpp","TRUE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","InferenceSurvivalCoxPHRegr::initialize","use_rcpp","FALSE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceSurvivalDepCensTransformRegr::initialize","model_formula","~ .","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceSurvivalDepCensTransformRegr::initialize","model_formula","NULL","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceSurvivalDepCensTransformRegr::initialize","model_formula","~ x1","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
@@ -2487,6 +2503,8 @@
 "registry_value_never_selected","report","InferenceSurvivalKKLWACoxPHOneLik::initialize","model_formula","NULL","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceSurvivalKKLWACoxPHOneLik::initialize","model_formula","~ x1","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceSurvivalKKLWACoxPHOneLik::initialize","model_formula","~ 1","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","InferenceSurvivalStratCoxPHRegr::initialize","use_rcpp","TRUE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","InferenceSurvivalStratCoxPHRegr::initialize","use_rcpp","FALSE","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceSurvivalWeibullRegr::initialize","model_formula","~ .","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceSurvivalWeibullRegr::initialize","model_formula","NULL","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","InferenceSurvivalWeibullRegr::initialize","model_formula","~ x1","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE

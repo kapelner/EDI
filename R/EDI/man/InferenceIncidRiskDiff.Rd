@@ -296,9 +296,9 @@ simulation/randomization callers that never request inference).}
   under subject/block resampling weights (nonparametric-bootstrap replicate
   weights or Bayesian-bootstrap Dirichlet weights, both expanded to row
   weights via \code{expand_subject_or_block_weights_to_row_weights()}) and
-  returns the re-estimated treatment coefficient. Full-rank draws use the
-  native OLS kernel, with \code{stats::lm.wfit()} as the compatibility
-  fallback. Rows with non-finite or non-positive
+  returns the re-estimated treatment coefficient, fit by EDI's native
+  least-squares kernel (\code{NA} for aliased columns). Rows with
+  non-finite or non-positive
   weight are excluded; if too few positive-weight rows remain to identify
   the design, the replicate estimate is \code{NA_real_}.
   \subsection{Usage}{

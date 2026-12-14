@@ -167,6 +167,8 @@ test_that("general censoring: weighted re-estimation refits the weighted Turnbul
   des <- general_censoring_design()
   inf <- InferenceSurvivalRestrictedMeanDiff$new(des, verbose = FALSE)
   est <- InferenceSurvivalRestrictedMeanDiff$new(des, verbose = FALSE)$compute_estimate()
+  p <- inf$.__enclos_env__$private
+  p$current_bayesian_bootstrap_context <- p$build_bayesian_bootstrap_context()
   expect_identical(inf$compute_estimate_with_bootstrap_weights(rep(1, des$get_n())), est)
   inf <- InferenceSurvivalRestrictedMeanDiff$new(des, verbose = FALSE)
 

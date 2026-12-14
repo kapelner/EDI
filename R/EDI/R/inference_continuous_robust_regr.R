@@ -127,8 +127,9 @@ InferenceContinRobustRegr = define_inference_class(
 		#'   \code{wt.method = "inv.var"} weighting exactly by pre-multiplying
 		#'   \code{X} and \code{y} by \eqn{\sqrt{\text{weight}}} and running
 		#'   unweighted M-estimation on the transformed data via the C++ backend
-		#'   (rather than adding native weight support to that backend); if that
-		#'   fit fails, \code{MASS::rlm} is run with the \code{weights}. This variant never populates a standard error or
+		#'   (rather than adding native weight support to that backend). If that
+		#'   fit fails, the draw is nonestimable (\code{NA}, reason
+		#'   \code{"robust_weighted_fit_failed"}); no other fitter is substituted. This variant never populates a standard error or
 		#'   degrees of freedom (both left \code{NA}) — it is estimate-only by
 		#'   construction, matching the \code{estimate_only} default of the fast
 		#'   path it always uses internally.
@@ -164,33 +165,15 @@ InferenceContinRobustRegr = define_inference_class(
 			coef_vec = if (!is.null(fit_cpp)) as.numeric(fit_cpp$coefficients) else NULL
 			if (!is.null(coef_vec) && length(coef_vec) >= 2L && is.finite(coef_vec[2L])) {
 				private$set_fit_warm_start(coef_vec, "beta")
+				private$clear_nonestimable_state()
 				private$cached_values$beta_hat_T = coef_vec[2L]
 				private$cached_values$s_beta_hat_T = NA_real_
 				private$cached_values$df = NA_real_
 				return(private$cached_values$beta_hat_T)
 			}
-			warm_start_beta = private$get_fit_warm_start_for_length("beta", ncol(X_fit))
-			fit = tryCatch(
-				suppressWarnings(MASS::rlm(
-					x = X_fit,
-					y = as.numeric(private$y),
-					weights = row_weights,
-					method = private$rlm_method,
-					init = if (is.null(warm_start_beta)) "ls" else warm_start_beta
-				)),
-				error = function(e) NULL
-			)
-			if (is.null(fit) || is.null(stats::coef(fit)) || length(stats::coef(fit)) < 2L || !is.finite(stats::coef(fit)[2L])) {
-				private$cached_values$beta_hat_T = NA_real_
-				private$cached_values$s_beta_hat_T = NA_real_
-				private$cached_values$df = NA_real_
-				return(NA_real_)
-			}
-			private$set_fit_warm_start(as.numeric(stats::coef(fit)), "beta")
-			private$cached_values$beta_hat_T = as.numeric(stats::coef(fit)[2L])
-			private$cached_values$s_beta_hat_T = NA_real_
-			private$cached_values$df = NA_real_
-			private$cached_values$beta_hat_T
+			# v1.1.0-TODO-321: a failed native weighted fit is nonestimable; MASS::rlm is never run.
+			private$set_failed_fit_cache("robust_weighted_fit_failed")
+			NA_real_
 		}
 	),
 	private = list(
@@ -356,7 +339,7 @@ InferenceContinRobustRegr = define_inference_class(
 			# A perfect/constant-response fit collapses the SE to ~0 (e.g. 1e-17), which
 			# would give a zero-width CI with a finite p. The SE is in the response's
 			# units, so the floor is relative to sd(y) (absolute when y is constant).
-			y_sd = stats::sd(as.numeric(private$y))
+			y_sd = edi_sd(as.numeric(private$y))
 			se_floor = sqrt(.Machine$double.eps) * (if (is.finite(y_sd) && y_sd > 0) y_sd else 1)
 			se_now = private$cached_values$s_beta_hat_T
 			if (is.finite(se_now) && se_now <= se_floor) {

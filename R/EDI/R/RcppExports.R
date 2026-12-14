@@ -206,12 +206,12 @@ exchangeable_resampling_draws_cpp <- function(units, strata_ids_sexp, unit_kind_
     .Call(`_EDI_exchangeable_resampling_draws_cpp`, units, strata_ids_sexp, unit_kind_sexp, m_vec_full_sexp, B, size, replace, stratified, preserve_order, unit_type, size_label)
 }
 
-get_adjacent_category_logit_score_cpp <- function(X, y, params) {
-    .Call(`_EDI_get_adjacent_category_logit_score_cpp`, X, y, params)
+get_adjacent_category_logit_score_cpp <- function(X, y, params, weights = NULL) {
+    .Call(`_EDI_get_adjacent_category_logit_score_cpp`, X, y, params, weights)
 }
 
-get_adjacent_category_logit_hessian_cpp <- function(X, y, params) {
-    .Call(`_EDI_get_adjacent_category_logit_hessian_cpp`, X, y, params)
+get_adjacent_category_logit_hessian_cpp <- function(X, y, params, weights = NULL) {
+    .Call(`_EDI_get_adjacent_category_logit_hessian_cpp`, X, y, params, weights)
 }
 
 #' Fast Adjacent-Category Logit Regression, Direct MLE (C++ Backend)
@@ -299,6 +299,12 @@ get_adjacent_category_logit_hessian_cpp <- function(X, y, params) {
 #' @param warm_start_beta Optional starting values for just the covariate
 #'   coefficients \eqn{\beta} (cut intercepts \eqn{\alpha} are still initialized
 #'   separately). If provided, \code{smart_cold_start} is ignored.
+#' @param weights Optional nonnegative row weights, one per row of \code{X}. The fit then
+#'   maximizes the weighted log-likelihood \eqn{\sum_i w_i \log \Pr(Y_i = y_i)}, with the
+#'   score and information weighted the same way, so integer weights give the fit on the
+#'   correspondingly replicated rows. Rows with weight zero contribute nothing and are
+#'   equivalent to dropping them (the categories are those observed on positive-weight
+#'   rows). \code{NULL} (default) is the unweighted fit.
 #' @return A list with components \code{b} (the shared covariate coefficients
 #'   \eqn{\hat\beta}, length \code{p}), \code{alpha} (the \code{K - 1} estimated
 #'   cut intercepts \eqn{\hat\alpha_k}), \code{params} (the full
@@ -312,8 +318,8 @@ get_adjacent_category_logit_hessian_cpp <- function(X, y, params) {
 #'   orientation.
 #' @export
 #' @keywords internal
-fast_adjacent_category_logit_cpp <- function(X, y, maxit = 100L, tol = 1e-8, smart_cold_start = TRUE, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, warm_start_params = NULL, warm_start_beta = NULL) {
-    .Call(`_EDI_fast_adjacent_category_logit_cpp`, X, y, maxit, tol, smart_cold_start, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, warm_start_params, warm_start_beta)
+fast_adjacent_category_logit_cpp <- function(X, y, maxit = 100L, tol = 1e-8, smart_cold_start = TRUE, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, warm_start_params = NULL, warm_start_beta = NULL, weights = NULL) {
+    .Call(`_EDI_fast_adjacent_category_logit_cpp`, X, y, maxit, tol, smart_cold_start, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, warm_start_params, warm_start_beta, weights)
 }
 
 #' Fast Adjacent-Category Logit Regression with Variance, Direct MLE (C++ Backend)
@@ -365,8 +371,8 @@ fast_adjacent_category_logit_cpp <- function(X, y, maxit = 100L, tol = 1e-8, sma
 #'   variant and the full model/parameterization documentation.
 #' @export
 #' @keywords internal
-fast_adjacent_category_logit_with_var_cpp <- function(X, y, maxit = 100L, tol = 1e-8, smart_cold_start = TRUE, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, warm_start_params = NULL, warm_start_beta = NULL) {
-    .Call(`_EDI_fast_adjacent_category_logit_with_var_cpp`, X, y, maxit, tol, smart_cold_start, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, warm_start_params, warm_start_beta)
+fast_adjacent_category_logit_with_var_cpp <- function(X, y, maxit = 100L, tol = 1e-8, smart_cold_start = TRUE, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, warm_start_params = NULL, warm_start_beta = NULL, weights = NULL) {
+    .Call(`_EDI_fast_adjacent_category_logit_with_var_cpp`, X, y, maxit, tol, smart_cold_start, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, warm_start_params, warm_start_beta, weights)
 }
 
 compute_adj_cat_logit_distr_parallel_cpp <- function(X, y, w_mat, delta, num_cores) {
@@ -1127,6 +1133,17 @@ get_cpoisson_combined_hessian_cpp <- function(yT_v_r, n_k_v_r, X_diff_v_r, y_r_r
 #'   initialized separately. Ignored if \code{warm_start_params} is supplied.
 #' @param estimate_only Logical; if \code{TRUE}, skip score/information/variance
 #'   computation after optimization (see Details).
+#' @param weights Optional non-negative case weights, \code{NULL} (the default)
+#'   for the unweighted fit. A numeric vector of length
+#'   \code{length(yT_v_r) + length(y_r_r)}: the pair weights first, then the
+#'   reservoir weights; each record's log-likelihood term is multiplied by its
+#'   weight (as in a Bayesian-bootstrap refit). A weighted fit is minimised by
+#'   EDI's shared likelihood optimizer (damped Newton on the weighted Fisher
+#'   information, then L-BFGS if Newton does not converge) instead of the
+#'   unweighted Newton loop; \code{maxit}, \code{tol}, the fixed parameters and
+#'   the warm starts apply in the same way, and the returned score,
+#'   information, variance and log-likelihood are the weighted ones. With
+#'   \code{weights = NULL} the result is exactly the unweighted fit.
 #' @return A list with components \code{b}/\code{params} (the fitted
 #'   \code{c(beta_0, beta_T, beta_xs)} vector), \code{converged} (logical),
 #'   \code{num_iter} (Newton iterations run), \code{hit_iteration_cap} (logical;
@@ -1150,8 +1167,8 @@ get_cpoisson_combined_hessian_cpp <- function(yT_v_r, n_k_v_r, X_diff_v_r, y_r_r
 #'   (not the combined pair+reservoir model implemented here).
 #' @export
 #' @keywords internal
-fast_cpoisson_combined_with_var_cpp <- function(yT_v_r, n_k_v_r, X_diff_v_r, y_r_r, w_r_r, X_r_r, maxit = 100L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, warm_start_params = NULL, warm_start_beta = NULL, estimate_only = FALSE) {
-    .Call(`_EDI_fast_cpoisson_combined_with_var_cpp`, yT_v_r, n_k_v_r, X_diff_v_r, y_r_r, w_r_r, X_r_r, maxit, tol, fixed_idx, fixed_values, warm_start_fisher_info, warm_start_params, warm_start_beta, estimate_only)
+fast_cpoisson_combined_with_var_cpp <- function(yT_v_r, n_k_v_r, X_diff_v_r, y_r_r, w_r_r, X_r_r, maxit = 100L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, warm_start_params = NULL, warm_start_beta = NULL, estimate_only = FALSE, weights = NULL) {
+    .Call(`_EDI_fast_cpoisson_combined_with_var_cpp`, yT_v_r, n_k_v_r, X_diff_v_r, y_r_r, w_r_r, X_r_r, maxit, tol, fixed_idx, fixed_values, warm_start_fisher_info, warm_start_params, warm_start_beta, estimate_only, weights)
 }
 
 fast_gaussian_lmm_cpp <- function(X_r, y_r, group_id_r, warm_start_params = NULL, warm_start_beta = NULL, estimate_only = FALSE, maxit = 300L, eps_g = 1e-6, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, weights = NULL) {
@@ -1182,6 +1199,37 @@ fast_gehan_wilcox_stats_cpp <- function(w, y_r, dead) {
     .Call(`_EDI_fast_gehan_wilcox_stats_cpp`, w, y_r, dead)
 }
 
+#' @title Induced-Smoothed Gehan Rank Regression for the AFT Model (C++)
+#' @description Solves the induced-smoothed Gehan estimating equations of the accelerated failure
+#'   time model (Brown & Wang 2007; Jin, Lin, Wei & Ying 2003) by damped Newton on the convex
+#'   smoothed Gehan loss, with case weights, cluster ids and fixed coordinates, and returns the
+#'   closed-form sandwich variance (cluster-summed U-statistic influence contributions). The
+#'   smoothing is \code{aftgee::aftsrr()}'s default (identity smoothing matrix, bandwidth
+#'   \eqn{\|x_i - x_j\| / \sqrt{G}} with \eqn{G} the number of clusters). See
+#'   \code{src/survival_gehan_aft.h}.
+#' @param X Numeric matrix of predictors without an intercept column.
+#' @param y Positive survival times.
+#' @param dead Event indicators (1 event, 0 censored).
+#' @param weights Optional nonnegative case weights.
+#' @param cluster Optional integer cluster ids (each row its own cluster when \code{NULL}).
+#' @param warm_start Optional starting coefficients (length \code{ncol(X)}).
+#' @param fixed_idx Optional one-based indices of coefficients held fixed.
+#' @param fixed_values Values of the fixed coefficients.
+#' @param estimate_only If \code{TRUE}, skip the sandwich variance.
+#' @param maxit Maximum Newton iterations.
+#' @param tol Convergence tolerance on the Newton step (relative to \code{1 + max|b|}).
+#' @param num_threads OpenMP threads (results do not depend on it).
+#' @param second_order_meat If \code{TRUE}, also return the second-order multiplier term.
+#' @return A list: \code{b}, \code{converged}, \code{num_iter}, \code{hit_iteration_cap},
+#'   \code{gradient_norm}, \code{objective}, \code{score}, \code{information} (the Jacobian of the
+#'   estimating function), \code{min_eigenvalue_information}, \code{n_clusters}, \code{n_events},
+#'   \code{message}; unless \code{estimate_only}: \code{meat}, \code{cluster_scores} and
+#'   \code{vcov} (\code{NULL} when fixed coordinates are given or the Jacobian is singular).
+#' @keywords internal
+fast_gehan_aft_regression_cpp <- function(X, y, dead, weights = NULL, cluster = NULL, warm_start = NULL, fixed_idx = NULL, fixed_values = NULL, estimate_only = FALSE, maxit = 100L, tol = 1e-10, num_threads = 1L, second_order_meat = FALSE) {
+    .Call(`_EDI_fast_gehan_aft_regression_cpp`, X, y, dead, weights, cluster, warm_start, fixed_idx, fixed_values, estimate_only, maxit, tol, num_threads, second_order_meat)
+}
+
 get_hurdle_negbin_count_score_cpp <- function(X_r, y_r, params) {
     .Call(`_EDI_get_hurdle_negbin_count_score_cpp`, X_r, y_r, params)
 }
@@ -1190,8 +1238,8 @@ get_hurdle_negbin_count_hessian_cpp <- function(X_r, y_r, params) {
     .Call(`_EDI_get_hurdle_negbin_count_hessian_cpp`, X_r, y_r, params)
 }
 
-fast_hurdle_negbin_cpp <- function(X_r, y_r, X_hurdle_r, warm_start_params = NULL, smart_cold_start = TRUE, maxit = 1000L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, warm_start_hurdle_fisher_info = NULL, estimate_only = FALSE) {
-    .Call(`_EDI_fast_hurdle_negbin_cpp`, X_r, y_r, X_hurdle_r, warm_start_params, smart_cold_start, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, warm_start_hurdle_fisher_info, estimate_only)
+fast_hurdle_negbin_cpp <- function(X_r, y_r, X_hurdle_r, warm_start_params = NULL, smart_cold_start = TRUE, maxit = 1000L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, warm_start_hurdle_fisher_info = NULL, estimate_only = FALSE, weights = NULL) {
+    .Call(`_EDI_fast_hurdle_negbin_cpp`, X_r, y_r, X_hurdle_r, warm_start_params, smart_cold_start, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, warm_start_hurdle_fisher_info, estimate_only, weights)
 }
 
 #' Fast Hurdle Negative-Binomial Regression, with Variance (C++ Backend)
@@ -1320,8 +1368,8 @@ get_hurdle_poisson_glmm_weighted_neg_loglik_cpp <- function(X_r, y_r, group_id_r
     .Call(`_EDI_get_hurdle_poisson_glmm_weighted_neg_loglik_cpp`, X_r, y_r, group_id_r, weights_r, params, n_gh)
 }
 
-fast_hurdle_poisson_glmm_cpp <- function(X_r, y_r, group_id_r, j_T, warm_start_params = NULL, smart_cold_start = TRUE, estimate_only = FALSE, n_gh = 7L, maxit = 300L, eps_g = 1e-6, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL) {
-    .Call(`_EDI_fast_hurdle_poisson_glmm_cpp`, X_r, y_r, group_id_r, j_T, warm_start_params, smart_cold_start, estimate_only, n_gh, maxit, eps_g, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info)
+fast_hurdle_poisson_glmm_cpp <- function(X_r, y_r, group_id_r, j_T, warm_start_params = NULL, smart_cold_start = TRUE, estimate_only = FALSE, n_gh = 7L, maxit = 300L, eps_g = 1e-6, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, row_weights = NULL) {
+    .Call(`_EDI_fast_hurdle_poisson_glmm_cpp`, X_r, y_r, group_id_r, j_T, warm_start_params, smart_cold_start, estimate_only, n_gh, maxit, eps_g, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, row_weights)
 }
 
 fast_kk_combined_hurdle_poisson_cpp <- function(X_matched, y_matched, group_id, X_reservoir, y_reservoir, j_T, weights_matched = NULL, weights_reservoir = NULL, start = NULL, estimate_only = FALSE, optimization_alg = "lbfgs", maxit = 300L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, n_gh = 7L) {
@@ -2338,6 +2386,34 @@ kk_quantile_weighted_iqr_cpp <- function(x, weights) {
     .Call(`_EDI_kk_quantile_weighted_iqr_cpp`, x, weights)
 }
 
+edi_var_cpp <- function(x, na_rm) {
+    .Call(`_EDI_edi_var_cpp`, x, na_rm)
+}
+
+edi_sd_cpp <- function(x, na_rm) {
+    .Call(`_EDI_edi_sd_cpp`, x, na_rm)
+}
+
+edi_cov_cpp <- function(x, y, use, cor) {
+    .Call(`_EDI_edi_cov_cpp`, x, y, use, cor)
+}
+
+edi_median_cpp <- function(x, na_rm) {
+    .Call(`_EDI_edi_median_cpp`, x, na_rm)
+}
+
+edi_mad_cpp <- function(x, has_center, center, constant, na_rm) {
+    .Call(`_EDI_edi_mad_cpp`, x, has_center, center, constant, na_rm)
+}
+
+edi_weighted_mean_cpp <- function(x, w, na_rm) {
+    .Call(`_EDI_edi_weighted_mean_cpp`, x, w, na_rm)
+}
+
+edi_ave_mean_cpp <- function(x, g, n_groups) {
+    .Call(`_EDI_edi_ave_mean_cpp`, x, g, n_groups)
+}
+
 matrix_rank_cpp <- function(A_r, tol = 1e-7) {
     .Call(`_EDI_matrix_rank_cpp`, A_r, tol)
 }
@@ -2543,6 +2619,22 @@ ols_null_unit_scores_cpp <- function(X_null, y) {
     .Call(`_EDI_ols_null_unit_scores_cpp`, X_null, y)
 }
 
+edi_lm_fit_cpp <- function(X, Y, w = NULL) {
+    .Call(`_EDI_edi_lm_fit_cpp`, X, Y, w)
+}
+
+edi_null_space_cpp <- function(M) {
+    .Call(`_EDI_edi_null_space_cpp`, M)
+}
+
+edi_qr_resid_crossprods_cpp <- function(Z, W, y) {
+    .Call(`_EDI_edi_qr_resid_crossprods_cpp`, Z, W, y)
+}
+
+edi_inverse_information_diagonal_entry_cpp <- function(M, j) {
+    .Call(`_EDI_edi_inverse_information_diagonal_entry_cpp`, M, j)
+}
+
 fast_atan_cauchit_cpp <- function(x) {
     .Call(`_EDI_fast_atan_cauchit_cpp`, x)
 }
@@ -2687,8 +2779,8 @@ fast_ordinal_clmm_unit_scores_cpp <- function(X, y, group_id, K, j_T, params, li
     .Call(`_EDI_fast_ordinal_clmm_unit_scores_cpp`, X, y, group_id, K, j_T, params, link, n_gh, max_abs_log_sigma)
 }
 
-fast_ordinal_clmm_cpp <- function(X, y, group_id, K, j_T, link = "logit", estimate_only = FALSE, n_gh = 20L, max_abs_log_sigma = 8.0, maxit = 300L, eps_g = 1e-6, warm_start_params = NULL, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, variance_multistart = TRUE) {
-    .Call(`_EDI_fast_ordinal_clmm_cpp`, X, y, group_id, K, j_T, link, estimate_only, n_gh, max_abs_log_sigma, maxit, eps_g, warm_start_params, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, variance_multistart)
+fast_ordinal_clmm_cpp <- function(X, y, group_id, K, j_T, link = "logit", estimate_only = FALSE, n_gh = 20L, max_abs_log_sigma = 8.0, maxit = 300L, eps_g = 1e-6, warm_start_params = NULL, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, variance_multistart = TRUE, weights = NULL) {
+    .Call(`_EDI_fast_ordinal_clmm_cpp`, X, y, group_id, K, j_T, link, estimate_only, n_gh, max_abs_log_sigma, maxit, eps_g, warm_start_params, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, variance_multistart, weights)
 }
 
 fast_cloglog_link_eval_cpp <- function(x) {
@@ -2921,6 +3013,10 @@ get_ordinal_glmm_neg_loglik_cpp <- function(X, y, group_id, params, K, n_gh = 20
 #' @param fixed_idx Optional 1-indexed positions (into the reparameterized parameter vector) to hold fixed.
 #' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 #' @param warm_start_fisher_info Optional initial curvature matrix for the first optimizer iteration.
+#' @param weights Optional nonnegative case weights, one per row of \code{X} (\code{NULL}, the default,
+#'   is unweighted). Each weight multiplies its row's conditional log-likelihood term inside its
+#'   group's integral, so an integer weight equals replicating the row within its group (the
+#'   weighting of \code{ordinal::clmm(weights = )}). Used by the Bayesian-bootstrap refits.
 #'
 #' @return A list with components \code{b} (\eqn{\hat\beta}), \code{alpha} (the \eqn{K-1}
 #'   cutpoints, recovered from the reparameterization), \code{params} (the full fitted
@@ -2936,8 +3032,8 @@ get_ordinal_glmm_neg_loglik_cpp <- function(X, y, group_id, params, K, n_gh = 20
 #'   besides \code{b}/\code{alpha}/\code{params}/\code{log_sigma}/\code{num_iter} and the flag fields are \code{NA}).
 #' @export
 #' @keywords internal
-fast_ordinal_glmm_cpp <- function(X, y, group_id, K, j_T, smart_cold_start = TRUE, estimate_only = FALSE, n_gh = 20L, max_abs_log_sigma = 8.0, maxit = 300L, eps_g = 1e-6, warm_start_params = NULL, warm_start_beta = NULL, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL) {
-    .Call(`_EDI_fast_ordinal_glmm_cpp`, X, y, group_id, K, j_T, smart_cold_start, estimate_only, n_gh, max_abs_log_sigma, maxit, eps_g, warm_start_params, warm_start_beta, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info)
+fast_ordinal_glmm_cpp <- function(X, y, group_id, K, j_T, smart_cold_start = TRUE, estimate_only = FALSE, n_gh = 20L, max_abs_log_sigma = 8.0, maxit = 300L, eps_g = 1e-6, warm_start_params = NULL, warm_start_beta = NULL, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, weights = NULL) {
+    .Call(`_EDI_fast_ordinal_glmm_cpp`, X, y, group_id, K, j_T, smart_cold_start, estimate_only, n_gh, max_abs_log_sigma, maxit, eps_g, warm_start_params, warm_start_beta, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, weights)
 }
 
 get_ordinal_probit_regression_score_cpp <- function(X, y, params, fixed_idx = NULL, fixed_values = NULL) {
@@ -4301,6 +4397,10 @@ fast_weibull_regression_cpp <- function(X, y, dead, warm_start_params = NULL, sm
     .Call(`_EDI_fast_weibull_regression_cpp`, X, y, dead, warm_start_params, smart_cold_start, estimate_only, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, weights, cluster)
 }
 
+fast_location_scale_aft_regression_cpp <- function(X, y, dead, dist = "lognormal", maxit = 100L, tol = 1e-8) {
+    .Call(`_EDI_fast_location_scale_aft_regression_cpp`, X, y, dead, dist, maxit, tol)
+}
+
 #' @title Compute Weibull Regression Score (General Censoring)
 #' @description Score vector for the Weibull AFT log-likelihood extended to
 #'   left-, right-, and interval-censored responses. Each subject is either exact
@@ -4484,6 +4584,10 @@ get_zero_augmented_poisson_hessian_cpp <- function(X, y, Xzi, params, is_hurdle)
 #' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 #' @param optimization_alg Optimization algorithm (default \code{"lbfgs"}).
 #' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
+#' @param weights Optional nonnegative case weights, one per row (\code{NULL}, the
+#'   default, is the unweighted fit). Each row's log-likelihood, score and
+#'   information contribution is multiplied by its weight, so integer weights equal
+#'   row replication; zero-weight rows drop out.
 #'
 #' @return On optimizer failure (an internal exception, never an R error), and
 #'   regardless of \code{estimate_only}: a list with \code{converged = FALSE},
@@ -4510,8 +4614,8 @@ get_zero_augmented_poisson_hessian_cpp <- function(X, y, Xzi, params, is_hurdle)
 #'   contains \code{NaN} in its free-parameter block.
 #' @export
 #' @keywords internal
-fast_zero_augmented_poisson_cpp <- function(X, y, Xzi, is_hurdle, warm_start_params = NULL, smart_cold_start = TRUE, estimate_only = FALSE, maxit = 1000L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL) {
-    .Call(`_EDI_fast_zero_augmented_poisson_cpp`, X, y, Xzi, is_hurdle, warm_start_params, smart_cold_start, estimate_only, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info)
+fast_zero_augmented_poisson_cpp <- function(X, y, Xzi, is_hurdle, warm_start_params = NULL, smart_cold_start = TRUE, estimate_only = FALSE, maxit = 1000L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, weights = NULL) {
+    .Call(`_EDI_fast_zero_augmented_poisson_cpp`, X, y, Xzi, is_hurdle, warm_start_params, smart_cold_start, estimate_only, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, weights)
 }
 
 get_zero_one_inflated_beta_score_cpp <- function(X, X_zero_one, y, params) {
@@ -4608,14 +4712,17 @@ fast_zero_one_inflated_beta_cpp <- function(X, X_zero_one, y, warm_start_params 
 #' @param smart_cold_start Logical. If TRUE, use a heuristic initial guess.
 #' @param warm_start_fisher_info Optional initial Fisher Information matrix.
 #' @param estimate_only Logical. If TRUE, skip variance computation and return only coefficients.
+#' @param weights Optional nonnegative case weights, one per observation (\code{NULL}, the
+#'   default, is the unweighted fit). Each observation's log-likelihood and score is
+#'   multiplied by its weight, so integer weights equal row replication.
 #' @return A list containing coefficients, convergence status, and, when
 #'   \code{estimate_only = FALSE}, \code{information_invertible}. A singular or
 #'   non-finite free information block sets that field to \code{FALSE} and
 #'   returns a \code{NaN} free-parameter covariance block.
 #' @export
 #' @keywords internal
-fast_zinb_cpp <- function(X, Xzi, y, warm_start_params = NULL, maxit = 1000L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", smart_cold_start = TRUE, warm_start_fisher_info = NULL, estimate_only = FALSE) {
-    .Call(`_EDI_fast_zinb_cpp`, X, Xzi, y, warm_start_params, maxit, tol, fixed_idx, fixed_values, optimization_alg, smart_cold_start, warm_start_fisher_info, estimate_only)
+fast_zinb_cpp <- function(X, Xzi, y, warm_start_params = NULL, maxit = 1000L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", smart_cold_start = TRUE, warm_start_fisher_info = NULL, estimate_only = FALSE, weights = NULL) {
+    .Call(`_EDI_fast_zinb_cpp`, X, Xzi, y, warm_start_params, maxit, tol, fixed_idx, fixed_values, optimization_alg, smart_cold_start, warm_start_fisher_info, estimate_only, weights)
 }
 
 #' Fast G-Computation (Standardization) Point Estimate for a Logit-Link Model (C++)

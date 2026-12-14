@@ -380,7 +380,7 @@ SimpleWilcoxSource = list(
 			private$cached_values$likelihood_test_context = list(
 				X = cbind(1, private$w),
 				j = 2L,
-				full_fit = list(b = c(mean(private$y - beta_hl * private$w), beta_hl), vt = var(yT), vc = var(yC))
+				full_fit = list(b = c(mean(private$y - beta_hl * private$w), beta_hl), vt = edi_var(yT), vc = edi_var(yC))
 			)
 		},
 		supports_lik_ratio_param_bootstrap = function() FALSE,

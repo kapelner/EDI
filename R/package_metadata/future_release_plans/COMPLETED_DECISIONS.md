@@ -12,7 +12,7 @@ added. Before reopening or re-arguing a choice, check this file. Order: releases
 TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-12-13.
+Last updated 2026-12-15.
 
 ## Summary
 
@@ -45,6 +45,8 @@ Last updated 2026-12-13.
 | [DECISION-v1.3.0-TODO-5b](#DECISION-v1.3.0-TODO-5b) | [v1.3.0-TODO-5](release_v1_3_0.md) | multiple testing: Holm-adjust the p-value checks within each (class × formula cell), compare each adjusted p with the check's own cutoffs; magnitude checks unadjusted | 2026-11-29 |
 | [DECISION-v1.3.0-TODO-5a](#DECISION-v1.3.0-TODO-5a) | [v1.3.0-TODO-5](release_v1_3_0.md) | thresholds overridden only on the diagnostics run (`ModelDiagnostics$new(..., thresholds =)`, check-wide plus per-class keys); no global option; defaults in plan §2A (p-value checks 0.10 / 0.05) | 2026-11-27 |
 | [DECISION-v1.3.0-TODO-5](#DECISION-v1.3.0-TODO-5) | [v1.3.0-TODO-5](release_v1_3_0.md) | hybrid registry (shared check lists, per-class field, resolved per class); typed result row; Incidence GLM pilot approved; SolverDiagnostics' ok/warning/failure/NA scale; every threshold user-settable | 2026-11-27 |
+| [DECISION-v1.2.0-TODO-288b](#DECISION-v1.2.0-TODO-288b) | [v1.2.0-TODO-288](release_v1_2_0.md) | export `edi_missranger()` / `edi_missranger_predict()` as a documented public imputer; the vignette uses it | 2026-12-14 |
+| [DECISION-v1.2.0-TODO-288a](#DECISION-v1.2.0-TODO-288a) | [v1.2.0-TODO-288](release_v1_2_0.md) | native forest imputation: no missForest fallback; seeded missing-covariate designs move; seed-0 error and thread-exception rethrow accepted | 2026-12-14 |
 | [DECISION-v1.2.0-TODO-284a](#DECISION-v1.2.0-TODO-284a) | [v1.2.0-TODO-284](release_v1_2_0.md) | keep user-pluggable Gurobi / CPLEX for the exact MILPs, via a solver callback with no added dependencies | 2026-12-14 |
 | [DECISION-v1.2.0-TODO-282f](#DECISION-v1.2.0-TODO-282f) | [v1.2.0-TODO-282](release_v1_2_0.md) | accept | 2026-12-14 |
 | [DECISION-v1.2.0-TODO-282e](#DECISION-v1.2.0-TODO-282e) | [v1.2.0-TODO-282](release_v1_2_0.md) | fix | 2026-12-14 |
@@ -59,8 +61,15 @@ Last updated 2026-12-13.
 | [DECISION-v1.2.0-TODO-207](#DECISION-v1.2.0-TODO-207) | [v1.2.0-TODO-207](release_v1_2_0.md) | randomization p-values: (b+1)/(B+1) per tail, two-sided doubled and capped at 1 | 2026-11-23 |
 | [DECISION-v1.2.0-TODO-36](#DECISION-v1.2.0-TODO-36) | [v1.2.0-TODO-36](release_v1_2_0.md) | calibration campaigns on free GitHub-hosted runners only | undated |
 | [DECISION-v1.2.0-TODO-31](#DECISION-v1.2.0-TODO-31) | [v1.2.0-TODO-31](release_v1_2_0.md) | D1 (b): also accept Eigen-typed source strings (additive); Eigen-only deferred to v2.0.0-TODO-7b | 2026-10-13 |
+| [DECISION-v1.1.0-TODO-321h](#DECISION-v1.1.0-TODO-321h) | [v1.1.0-TODO-321](release_v1_1_0.md) | references pinned to removed packages' weighted values: re-pin to native, keep a separate package golden at a realistic tolerance | 2026-12-15 |
+| [DECISION-v1.1.0-TODO-321g](#DECISION-v1.1.0-TODO-321g) | [v1.1.0-TODO-321](release_v1_1_0.md) | tighten the weighted beta kernel's convergence test for every caller, and delete PropBetaRegr's logit-OLS fallback | 2026-12-15 |
+| [DECISION-v1.1.0-TODO-321f](#DECISION-v1.1.0-TODO-321f) | [v1.1.0-TODO-321](release_v1_1_0.md) | ZINB kernel: don't accept the ZIP-limit solution without also fitting from a full-ZINB start and keeping the higher likelihood | 2026-12-15 |
+| [DECISION-v1.1.0-TODO-321e](#DECISION-v1.1.0-TODO-321e) | [v1.1.0-TODO-321](release_v1_1_0.md) | `InferenceCountHurdleNegBin`: the unweighted fit also rejects unconverged kernel fits (NA with a reason), as the weighted refit does | 2026-12-15 |
+| [DECISION-v1.1.0-TODO-321d](#DECISION-v1.1.0-TODO-321d) | [v1.1.0-TODO-321](release_v1_1_0.md) | keep the fixed-variance (sigma^2 = 0) boundary refit for the KK hurdle-Poisson IVWC fit, weighted and unweighted | 2026-12-15 |
+| [DECISION-v1.1.0-TODO-321c](#DECISION-v1.1.0-TODO-321c) | [v1.1.0-TODO-321](release_v1_1_0.md) | GLMM case weights multiply each cluster's integrated log-likelihood (outside the integral), in every mixed-model kernel | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-321b](#DECISION-v1.1.0-TODO-321b) | [v1.1.0-TODO-321](release_v1_1_0.md) | StratCox: no unstratified fallback; nonestimable when the stratified fits fail | 2026-12-14 |
 | [DECISION-v1.1.0-TODO-321](#DECISION-v1.1.0-TODO-321) | [v1.1.0-TODO-321](release_v1_1_0.md) | remove `use_rcpp` and the R engines from every class, no deprecation; packages stay in Suggests only for golden tests | 2026-12-14 |
+| [DECISION-v1.1.0-TODO-320](#DECISION-v1.1.0-TODO-320) | [v1.1.0-TODO-320](release_v1_1_0.md) | (a) each class refits its own model under weights with its own native kernel (AdjCat, stereotype, KK conditional adjacent-category) | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-316a](#DECISION-v1.1.0-TODO-316a) | [v1.1.0-TODO-316](release_v1_1_0.md) | add descriptive own-SE names; keep the generic request permanently as `se = "native"` (`"class_default"` a deprecated alias) | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-314](#DECISION-v1.1.0-TODO-314) | [v1.1.0-TODO-314](release_v1_1_0.md) | compute the Poisson-family marginal-mean-difference sandwich with a new C++ gradient kernel | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-313b](#DECISION-v1.1.0-TODO-313b) | [v1.1.0-TODO-313](release_v1_1_0.md) | (a) `edi_wald(information = "fisher")` gives the Fisher-at-MLE Wald SE / CI / p-value as an opt-in; observed stays the default; amends 215a | 2026-12-12 |
@@ -214,6 +223,7 @@ Last updated 2026-12-13.
 | [DECISION-v1.1.0-TODO-158](#DECISION-v1.1.0-TODO-158) | [v1.1.0-TODO-158](release_v1_1_0.md) | observational classes get the `Fixed` prefix; old names deprecated for one release | 2026-10-25 |
 | [DECISION-v1.1.0-TODO-61](#DECISION-v1.1.0-TODO-61) | [v1.1.0-TODO-61](release_v1_1_0.md) | Cox ties: Efron default, Breslow available | 2026-10-19 |
 | [DECISION-v1.1.0-TODO-48](#DECISION-v1.1.0-TODO-48) | [v1.1.0-TODO-48](release_v1_1_0.md) | portable build by default everywhere; `EDI_PORTABLE=0` opt-in | 2026-10-14 |
+| [DECISION-v1.1.0-TODO-17w](#DECISION-v1.1.0-TODO-17w) | [v1.1.0-TODO-17w](release_v1_1_0.md) | after the CI root search, re-check each final bound with one cold-start refit (fixes warm-start-fooled bounds such as ZINB) | 2026-12-14 |
 | [DECISION-v1.1.0-TODO-15c](#DECISION-v1.1.0-TODO-15c) | [v1.1.0-TODO-15c](release_v1_1_0.md) | full hard `dead` -> `uncensored` rename, no compat alias | 2026-08-19 |
 | [DECISION-v1.1.0-TODO-5i](#DECISION-v1.1.0-TODO-5i) | [v1.1.0-TODO-5](release_v1_1_0.md) | (c) per-call `fit` argument on every verb taking a spec (`edi_ml()` default, `edi_firth()`, later median-BR / ridge / L1); not an estimate_type | 2026-12-06 |
 | [DECISION-v1.1.0-TODO-5h](#DECISION-v1.1.0-TODO-5h) | [v1.1.0-TODO-5](release_v1_1_0.md), [v1.1.0-TODO-299](release_v1_1_0.md) | (d) unified four-verb API (`compute_estimate` / `compute_se` / `compute_pval` / `compute_ci`) with procedure specs, smart defaults and registry-driven checks; revises 5a / 5b | 2026-12-04 |
@@ -923,6 +933,51 @@ Last updated 2026-12-13.
 
 ## v1.2.0
 
+<a id="DECISION-v1.2.0-TODO-288b"></a>
+### DECISION-v1.2.0-TODO-288b: Missing-covariates vignette: how to show imputing with the outcome (`impute_with_y`) now that missRanger is gone?
+
+- **TODO:** [v1.2.0-TODO-288](release_v1_2_0.md): **Native random-forest covariate imputation**
+- **Context:** `vignettes/articles/missing-covariates.Rmd` runs a 200-trial simulation comparing four analyses: complete
+  data, the design's own `"impute"`, `"drop_column"`, and `impute_with_y`, which imputes the covariates with the outcome
+  y included as a predictor. The last arm is the instructive one, showing what happens when the outcome leaks into the
+  imputation. The design cannot do it, because it imputes before y exists. That arm used `missRanger()` directly; after
+  the port it calls the internal `EDI:::edi_missranger(..., base_seed = 1L)`. Calling an internal function with `:::`
+  in a vignette is poor form for a CRAN package. The other three vignettes (`running-a-sequential-trial`,
+  `analyzing-an-existing-experiment`, `case-study`) only mention the algorithm in prose and need nothing.
+- **Options on the table:**
+  - (a) Export `edi_missranger()` (and `edi_missranger_predict()`) as a documented public imputation utility; the
+    vignette calls `edi_missranger()`.
+  - (b) Keep it internal, and give the vignette a small documented public wrapper, e.g. `impute_covariates(X, extra =
+    y)`, exposing only what the vignette needs.
+  - (c) Drop the `impute_with_y` arm from the simulation and explain the outcome-leakage point in prose.
+  - (d) Keep `missRanger` in Suggests just for this vignette arm. This breaks the rule that Suggests is for golden
+    tests only.
+- **Ruling:** (a) export `edi_missranger()` and `edi_missranger_predict()` as a documented public imputer. The test-only
+  R-compatible seeding mode stays internal. 2026-12-14, owner.
+- **Why:** it is already written, tested, thread-safe and seedable, and is useful to users analysing existing data
+  (Claude's recommendation, accepted).
+- **Rejected:** (b) a narrower wrapper, (c) dropping the `impute_with_y` arm, (d) keeping missRanger in Suggests.
+- **Raised:** 2026-12-14, by Claude (ranger / missRanger port).
+
+<a id="DECISION-v1.2.0-TODO-288a"></a>
+### DECISION-v1.2.0-TODO-288a: Native forest imputation: fallback, seeded results, and the pruned core's behaviour changes
+
+- **TODO:** [v1.2.0-TODO-288](release_v1_2_0.md): **Native random-forest covariate imputation**
+- **Questions:**
+  1. Keep a fallback to missForest when imputation fails?
+  2. Accept that seeded designs with missing covariates get different imputations (and therefore assignments) under
+     EDI-native seeding?
+  3. Accept the pruned ranger core's changes: seed 0 is an error (upstream silently uses `std::random_device`), and an
+     exception in a worker thread is rethrown after the join instead of terminating R. Neither has a user-interrupt check
+     while trees grow.
+- **Ruling:** (1) drop the missForest fallback, so imputation errors propagate with `.Random.seed` restored; (2) accept;
+  (3) accept. 2026-12-14, owner ("drop the missForest fallback; accept that seeded designs with missing covariates move; accept
+  the seed-0 and thread-error changes").
+- **Why:** the owner's words; no silent fallback to another engine.
+- **Consequence:** comprehensive-test / package-test CSV rows built on datasets with missing covariates drift and must be
+  regenerated.
+- **Raised:** 2026-12-14, by Claude (ranger / missRanger port).
+
 <a id="DECISION-v1.2.0-TODO-284a"></a>
 ### DECISION-v1.2.0-TODO-284a: After moving the exact MILPs to vendored HiGHS, can users still plug in Gurobi / CPLEX?
 
@@ -1184,6 +1239,107 @@ Last updated 2026-12-13.
 
 ## v1.1.0
 
+<a id="DECISION-v1.1.0-TODO-321h"></a>
+### DECISION-v1.1.0-TODO-321h: reference tests pinned to glmmTMB / `clmm` weighted values: re-pin or loosen?
+
+- **TODO:** [v1.1.0-TODO-321](release_v1_1_0.md): **Remove the silent R / external-package fallbacks**
+- **Context:** After glmmTMB / `clmm` were removed from the weighted refits (2026-12-15), four bulk reference tests
+  still pin values those packages computed, at about 1e-3 (hurdle-Poisson IVWC weighted bootstrap) and about 1e-6
+  (three ordinal weighted references). Native and package results differ by about 1e-5 to 1e-2: quadrature and
+  optimizer differences, and since DECISION-v1.1.0-TODO-321c a different weighting convention.
+- **Options on the table:** (a) re-pin to the native values and keep a separate golden against the package at a
+  realistic tolerance; (b) loosen the existing tolerances.
+- **Ruling:** (a), 2026-12-15, owner. Where the weighting convention now differs (non-uniform weights), the package
+  comparison uses uniform weights or integer-weight replication.
+- **Why:** No reason recorded.
+- **Rejected:** (b).
+
+<a id="DECISION-v1.1.0-TODO-321g"></a>
+### DECISION-v1.1.0-TODO-321g: weighted beta kernel's loose `converged` flag, and PropBetaRegr's logit-OLS fallback
+
+- **TODO:** [v1.1.0-TODO-321](release_v1_1_0.md): **Remove the silent R / external-package fallbacks**
+- **Context:**
+  - `fast_beta_regression_weighted_cpp` reports `converged` with gradient norms of 0.007-0.1, up to about 3e-3 from
+    the MLE. The ZOIB weighted refit works around it with a Newton polish (within 7.5e-8 of `betareg`), but
+    `InferencePropBetaRegr`'s weighted path still uses the loose flag.
+  - That path also falls back to a weighted least-squares fit of logit(y), a different model.
+- **Options on the table:** (a) tighten the kernel's convergence test, so every caller benefits, and delete the
+  logit-OLS fallback (failure gives NA with a reason); (b) polish only in the callers; (c) leave both.
+- **Ruling:** (a), both parts, 2026-12-15, owner.
+- **Why:** No reason recorded.
+- **Rejected:** (b), (c).
+
+<a id="DECISION-v1.1.0-TODO-321f"></a>
+### DECISION-v1.1.0-TODO-321f: ZINB kernel: fix the ZIP-limit acceptance that can stop at a worse optimum?
+
+- **TODO:** [v1.1.0-TODO-321](release_v1_1_0.md): **Remove the silent R / external-package fallbacks**
+- **Context:** In the glmmTMB-removal stress (2026-12-15, 180 weighted draws), the ZINB kernel's rule that accepts
+  the ZIP-limit solution (zero-inflation part -> 0) picked an optimum 0.14 log-likelihood units below the best one
+  on 1 draw. The kernel can return a non-global optimum without saying so.
+- **Options on the table:** (a) also fit from a full-ZINB start and keep the higher likelihood (small extra cost);
+  (b) leave it.
+- **Ruling:** (a), 2026-12-15, owner.
+- **Why:** No reason recorded.
+- **Rejected:** (b).
+
+<a id="DECISION-v1.1.0-TODO-321e"></a>
+### DECISION-v1.1.0-TODO-321e: `InferenceCountHurdleNegBin`: should the unweighted fit reject unconverged kernel fits, as the new weighted refit does?
+
+- **TODO:** [v1.1.0-TODO-321](release_v1_1_0.md): **Remove the silent R / external-package fallbacks**
+- **Context:** When glmmTMB was removed (2026-12-15), the new native weighted refit started rejecting unconverged
+  `fast_hurdle_negbin_cpp` fits (NA with `hurdle_negbin_weighted_fit_failed`). The unweighted point-estimate fit
+  still accepts unconverged kernel fits, so the two paths apply different rules.
+- **Options on the table:** (a) the unweighted fit rejects unconverged fits too; (b) leave the unweighted fit as it
+  is.
+- **Ruling:** (a), 2026-12-15, owner.
+- **Why:** No reason recorded. (Claude's reasoning: an unconverged fit is not the MLE, and the point estimate and its
+  bootstrap should follow one rule.)
+- **Rejected:** (b).
+- **Consequence:** some datasets whose unweighted fit did not converge now report NA with a reason instead of an
+  unconverged estimate. Count how many on the test fixtures and the calibration grid.
+
+<a id="DECISION-v1.1.0-TODO-321d"></a>
+### DECISION-v1.1.0-TODO-321d: KK hurdle-Poisson IVWC: keep the fixed-variance boundary refit when the pair variance goes to zero?
+
+- **TODO:** [v1.1.0-TODO-321](release_v1_1_0.md): **Remove the silent R / external-package fallbacks**
+- **Context:**
+  - The KK hurdle-Poisson IVWC class used glmmTMB for every weighted refit. With glmmTMB removed (2026-12-15), the
+    native GLMM fit was NA on about 14% of Bayesian-bootstrap draws, all with the pair variance at the boundary
+    (sigma^2 -> 0).
+  - The agent added a refit with sigma^2 fixed at 0, which is the hurdle-Poisson model without a pair effect. In
+    diagnostics it recovered 24 of 24 such draws.
+  - The refit also applies to the unweighted point estimate, so some datasets that gave NA now give a finite estimate.
+- **Options on the table:** (a) keep the boundary refit, weighted and unweighted; (b) weighted refits only; (c) remove
+  it and report nonestimable at the boundary.
+- **Ruling:** (a), 2026-12-15, owner.
+- **Why:** "since sigma^2 = 0 is a valid estimate" (owner). The fixed-variance fit is the maximum-likelihood estimate
+  on the boundary of the same model, not a different model, so it is not a fallback in the DECISION-v1.1.0-TODO-321
+  sense.
+- **Rejected:** (b) weighted only; (c) nonestimable at the boundary.
+- **Follow-up:** rerun the full hurdle-Poisson IVWC stress (Bayesian-bootstrap NA rate, estimate agreement) with
+  the refit in place once the owner's rebuild loads.
+
+<a id="DECISION-v1.1.0-TODO-321c"></a>
+### DECISION-v1.1.0-TODO-321c: GLMM case weights: inside or outside the random-effect integral?
+
+- **TODO:** [v1.1.0-TODO-321](release_v1_1_0.md): **Remove the silent R / external-package fallbacks**
+- **Context:** Removing the glmmTMB / `ordinal::clmm` weighted-refit fallbacks (2026-12-15) gave the native GLMM kernels
+  case weights, in two incompatible ways:
+  - **Outside the integral:** each cluster's integrated log-likelihood is multiplied by its weight,
+    `w_g * log ∫ Π_i f(y_gi | u) φ(u) du`. Integer weights equal replicating clusters. The new hurdle-Poisson GLMM
+    weights (`fast_hurdle_poisson_glmm_cpp`, `row_weights`) do this.
+  - **Inside the integral:** each row's density is raised to its weight before integrating,
+    `log ∫ Π_i f(y_gi | u)^{w_gi} φ(u) du`. This is what glmmTMB and `clmm` do. The native Poisson GLMM and the
+    ordinal CLMM / GLMM kernels did this, to match those packages.
+- **Options on the table:** (a) outside the integral everywhere; (b) inside the integral everywhere (package
+  convention); (c) leave the kernels inconsistent.
+- **Ruling:** (a), 2026-12-15, owner: outside the integral, in every mixed-model kernel that takes case weights.
+- **Why:** No reason recorded. (Claude's reasoning: a bootstrap weight means "this cluster appears w times", which is
+  replication of the cluster's integrated likelihood, not a power of each row's density.)
+- **Rejected:** (b) the glmmTMB / `clmm` convention; (c) leaving them inconsistent.
+- **Consequence:** weighted golden tests against glmmTMB / `clmm` no longer apply under non-uniform weights. They are
+  replaced by integer-weight-equals-cluster-replication tests; unweighted goldens stay.
+
 <a id="DECISION-v1.1.0-TODO-321b"></a>
 ### DECISION-v1.1.0-TODO-321b: `InferenceSurvivalStratCoxPHRegr`: keep the C++ fallback from the stratified to an unstratified Cox model (a different model), or report nonestimable?
 
@@ -1241,6 +1397,35 @@ Last updated 2026-12-13.
 - **Rejected:** (a) keep all as reference engines; (c) keep the same-model engines; a one-release deprecation.
 - **Consequence:** a breaking API change. Passing `use_rcpp` now errors as an unused argument. NEWS must say so.
 - **Raised:** 2026-12-14 by Claude (owner question on fallbacks).
+
+<a id="DECISION-v1.1.0-TODO-320"></a>
+### DECISION-v1.1.0-TODO-320: Bayesian-bootstrap weighted refits that fit a different model or engine from the point estimate: fix, document, or refuse?
+
+- **TODO:** [v1.1.0-TODO-320](release_v1_1_0.md): **Bayesian-bootstrap weighted refits should refit the class's own model**
+- **Context:** From the 2026-12-14 optimizer audit (`../audits/inference_optimizer_audit.md`, findings 6 and 8):
+  - `InferenceOrdinalAdjCatLogitRegr`, `InferenceOrdinalStereotypeLogitRegr` and
+    `InferenceOrdinalKKCondAdjCatLogitRegr` refit a proportional-odds `MASS::polr` surrogate on each weighted draw
+    (`weighted_ordinal_bootstrap_surrogate_fit`, `globals.R`), not their own model. Cauchit, cloglog and probit use
+    polr with the matching link; that one is the same model, and v1.1.0-TODO-202 already plans to move it to native
+    kernels.
+  - The four zero-augmented count classes and `InferenceCountHurdleNegBin` use glmmTMB for the weighted refit even
+    with `use_rcpp = TRUE`.
+  - `InferenceCountKKCondPoissonOneLik` uses `stats::optim` BFGS for it.
+- **Options on the table:**
+  - (a) Give each class a weighted refit of its own model with its own native kernel (extend v1.1.0-TODO-202 to
+    adjacent-category, stereotype and KK conditional adjacent-category; add weights to the zero-augmented and
+    KKCondPoisson kernels).
+  - (b) Keep the surrogates, and document per class that the Bayesian bootstrap resamples a working model.
+  - (c) Refuse the Bayesian bootstrap on the three surrogate classes until (a) is done.
+- **Recommendation (Claude):** (a), with (b) as the interim documentation. A bootstrap of a different estimator does
+  not estimate this estimator's sampling distribution.
+- **Raised:** 2026-12-14 by Claude (optimizer audit).
+- **Ruling:** (a), 2026-12-15, owner: each class refits its own model under weights with its own native kernel. Add
+  a weights argument to `fast_adjacent_category_logit_cpp` and `fast_stereotype_logit_cpp`; the KK class reuses the
+  adjacent-category kernel on its expanded data.
+- **Why:** No reason recorded. (Claude's recommendation: a bootstrap of a different estimator does not estimate this
+  estimator's sampling distribution.)
+- **Rejected:** (b) document the working model; (c) refuse the Bayesian bootstrap on the three classes.
 
 <a id="DECISION-v1.1.0-TODO-316a"></a>
 ### DECISION-v1.1.0-TODO-316a: Descriptive names for each class's own SE: deprecate the generic `se = "class_default"`, or keep a generic request alongside the names?
@@ -5936,6 +6121,21 @@ in 1.0.x. The 14 duplicate `compute_asymp_confidence_interval` overrides go with
 - **Ruling:** (a) portable build by default for every install, with `EDI_PORTABLE=0` as the opt-in tuned build (implemented in the source tree), 2026-10-14, owner
 - **Why:** No reason recorded in the release file; see the plan's D1 section (the float "tolerance" level still covers opt-in native builds, which CI's `native` leg measures).
 - **Rejected:** (b) tuned by default.
+
+<a id="DECISION-v1.1.0-TODO-17w"></a>
+### DECISION-v1.1.0-TODO-17w: How to guard the Brent CI inverter against warm-start-fooled bounds?
+
+- **TODO:** [v1.1.0-TODO-17w](release_v1_1_0.md): **Brent's method for the score / gradient / Bartlett-LR CI inverters**
+- **Question:** Brent's larger, non-local steps can feed a bad warm start to the null refit on fragile likelihoods.
+  On the ZINB gradient-CI fixture (`test-asymp-ci-and-pval-defined-for-every-supported-testing-type.R`) Brent returned
+  -0.7173, where a fresh refit gives p = 0.040. The true root, which bisection found, is -0.6967.
+- **Options on the table:** (a) accept it, since bisection is not immune either; (b) keep bisection for the
+  zero-inflated / hurdle classes; (c) re-check each final bound with one cold-start refit (about one extra refit per
+  bound) (the implementing agent's and Claude's recommendation).
+- **Ruling:** (c). 2026-12-14, owner ("Re-check the final bound with one cold-start refit").
+- **Why:** the owner's words; cheapest general fix.
+- **Rejected:** (a), (b).
+- **Raised:** 2026-12-14, by the v1.1.0-TODO-17w agent.
 
 <a id="DECISION-v1.1.0-TODO-15c"></a>
 ### DECISION-v1.1.0-TODO-15c: `dead` -> `uncensored` rename: R layer only, or R, C++ and Python, with or without a compat alias?

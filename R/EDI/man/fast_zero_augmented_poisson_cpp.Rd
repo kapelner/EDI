@@ -17,7 +17,8 @@ fast_zero_augmented_poisson_cpp(
   fixed_idx = NULL,
   fixed_values = NULL,
   optimization_alg = "lbfgs",
-  warm_start_fisher_info = NULL
+  warm_start_fisher_info = NULL,
+  weights = NULL
 )
 }
 \arguments{
@@ -53,6 +54,11 @@ and return only \code{params}, \code{converged}, \code{neg_ll}/\code{neg_loglik}
 \item{optimization_alg}{Optimization algorithm (default \code{"lbfgs"}).}
 
 \item{warm_start_fisher_info}{Optional initial curvature (Fisher/observed information) matrix.}
+
+\item{weights}{Optional nonnegative case weights, one per row (\code{NULL}, the
+default, is the unweighted fit). Each row's log-likelihood, score and
+information contribution is multiplied by its weight, so integer weights equal
+row replication; zero-weight rows drop out.}
 }
 \value{
 On optimizer failure (an internal exception, never an R error), and

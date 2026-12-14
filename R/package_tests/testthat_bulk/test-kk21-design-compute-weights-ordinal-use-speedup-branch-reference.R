@@ -7,10 +7,10 @@ library(EDI)
 # reference.R): `if (response_type == "ordinal" && ordinal_use_speedup) return(kk21_continuous_
 # weights_cpp(X, y))`, else `return(kk21_ordinal_weights_cpp(X, y))`. A codebase-wide grep confirmed
 # neither branch of this dispatcher, reached through the base (non-stepwise) DesignSeqOneByOneKK21's
-# own compute_weights() on a real ordinal design, had any test reference anywhere -- the existing
-# ordinal-response coverage for this class (test-kk21-design-survival-ordinal-count-per-covariate-
-# weight-reference.R) calls the per-covariate kernel compute_weight_KK21_ordinal() directly (a
-# different, fallback-loop-only code path unreachable for real response types), and the
+# own compute_weights() on a real ordinal design, had any test reference anywhere -- the only other
+# ordinal-response coverage for this class tested the per-covariate compute_weight_KK21_ordinal()
+# directly (a fallback-loop-only MASS::polr path unreachable for real response types, since deleted
+# with those tests), and the
 # ordinal_use_speedup argument itself is only ever exercised on the DIFFERENT (stepwise) sibling class
 # DesignSeqOneByOneKK21stepwise. Reached via a real DesignSeqOneByOneKK21 instance run past its
 # matching burn-in with real ordinal-response subjects, calling the private compute_weights()

@@ -31,7 +31,7 @@ inference classes use:
 
 | `missingness_method` | What happens |
 |---|---|
-| `"impute"` (default) | Missing values are filled in by chained random-forest imputation (the algorithm of [missRanger](https://cran.r-project.org/package=missRanger), run natively in EDI on a forest engine derived from [ranger](https://cran.r-project.org/package=ranger)), using **only the other covariates**. |
+| `"impute"` (default) | Missing values are filled in by chained random-forest imputation (the algorithm of [missRanger](https://cran.r-project.org/package=missRanger), run natively in EDI on a forest engine derived from [ranger](https://cran.r-project.org/package=ranger)), using **only the other covariates**. The same imputer is exported as `edi_missranger()` / `edi_missranger_predict()`. |
 | `"drop_column"` | Every covariate column with at least one `NA` is left out of the model. Nothing is invented. |
 | `"error"` | Inference stops with an error naming the incomplete columns, so nothing is changed without your knowledge. |
 
@@ -173,9 +173,8 @@ one_trial = function(n = 100, tau = 1) {
     inf$num_cores = 1L
     c(inf$compute_estimate(), inf$compute_ci(alpha = 0.05))
   }
-  # EDI's internal port of missRanger (500 trees, as the design's own imputation uses)
-  X_with_y = EDI:::edi_missranger(data.frame(X_obs, y = y), num_threads = 1L,
-                                  base_seed = 1L)[, c("x1", "x2")]
+  # the same random-forest imputation the design uses (500 trees)
+  X_with_y = edi_missranger(data.frame(X_obs, y = y), seed = 1)[, c("x1", "x2")]
   rbind(complete      = fit(data.frame(x1 = x1, x2 = x2)),
         impute        = fit(X_obs),
         drop_column   = fit(X_obs, "drop_column"),

@@ -18,7 +18,7 @@ compute_binary_match_structure = function(X, mahal_match = FALSE,
 		indicies_pairs = matrix(order(X[, 1L]), ncol = 2L, byrow = TRUE)
 	} else {
 		if (mahal_match) {
-			S = stats::var(X)
+			S = edi_var(X)
 			S_inv = tryCatch(solve(S), error = function(e) NULL)
 			if (is.null(S_inv)) {
 				ridge = 1e-8

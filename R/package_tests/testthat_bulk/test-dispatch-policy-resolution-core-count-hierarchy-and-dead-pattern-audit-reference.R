@@ -97,6 +97,8 @@ test_that("parallel policy: survival bootstrap blocklist and incidence response 
 		"InferenceSurvivalKKLWACoxPHIVWC",
 		"InferenceSurvivalKKLWACoxPHOneLik",
 		"InferenceSurvivalKKRankRegrIVWC",
+		# v1.2.0-TODO-281: native Gehan kernel, no R RNG; reviewed: not serial, like InferenceSurvivalKKWeibullMarginal.
+		"InferenceSurvivalKKRankRegrOneLik",
 		"InferenceSurvivalKKStratCoxPHIVWC",
 		"InferenceSurvivalKKStratCoxPHOneLik",
 		"InferenceSurvivalKKWeibullMarginal",

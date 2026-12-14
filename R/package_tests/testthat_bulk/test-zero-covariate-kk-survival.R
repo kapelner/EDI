@@ -38,11 +38,11 @@ test_that("KK and frailty survival classes run with zero covariates", {
 		"InferenceSurvivalKKLWACoxPHIVWC",
 		"InferenceSurvivalKKStratCoxPHIVWC",
 		"InferenceSurvivalKKRankRegrIVWC",
+		"InferenceSurvivalKKRankRegrOneLik",
 		"InferenceSurvivalKKWeibullMarginal",
 		"InferenceSurvivalCoxPHRegr")
-	# InferenceSurvivalKKRankRegrIVWC refuses to initialize without aftgee, and
-	# the sanitizer / valgrind jobs install no Suggests; the rest still run there.
-	if (!requireNamespace("aftgee", quietly = TRUE)) classes = setdiff(classes, "InferenceSurvivalKKRankRegrIVWC")
+	# The rank-regression classes need the native Gehan kernel (v1.2.0-TODO-281); an older build lacks it.
+	if (!gehan_aft_kernel_available()) classes = classes[!grepl("KKRankRegr", classes)]
 	for (cls in classes){
 		inf = get(cls)$new(des, verbose = FALSE)
 		est = tryCatch(inf$compute_estimate(), error = function(e) e)
@@ -147,10 +147,10 @@ test_that("every KK and frailty survival class gives a finite estimate with zero
 	classes = c(
 		"InferenceSurvivalKKStratCoxPHOneLik", "InferenceSurvivalKKLWACoxPHOneLik",
 		"InferenceSurvivalKKStratCoxPHIVWC", "InferenceSurvivalKKLWACoxPHIVWC",
-		"InferenceSurvivalKKRankRegrIVWC", "InferenceSurvivalKKWeibullMarginal",
+		"InferenceSurvivalKKRankRegrIVWC", "InferenceSurvivalKKRankRegrOneLik", "InferenceSurvivalKKWeibullMarginal",
 		"InferenceSurvivalGLMMWeibullFrailtyNormalOneLik", "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik",
 		"InferenceSurvivalGLMMWeibullFrailtyNormalIVWC", "InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC")
-	if (!requireNamespace("aftgee", quietly = TRUE)) classes = setdiff(classes, "InferenceSurvivalKKRankRegrIVWC")
+	if (!gehan_aft_kernel_available()) classes = classes[!grepl("KKRankRegr", classes)]
 	for (kind in c("match", "seq_kk14")) for (cc in c(FALSE, TRUE)) {
 		des = .zc_design(kind, cc)
 		expect_identical(dim(des$get_X()), c(40L, 0L), info = paste(kind, cc))

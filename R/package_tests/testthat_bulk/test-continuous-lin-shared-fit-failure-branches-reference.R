@@ -4,7 +4,8 @@ library(EDI)
 # InferenceContinLin's shared()/compute_estimate() (inference_continuous_lin.R) has three distinct
 # "give up and cache nonestimable" branches after the design matrix is already known usable, none of
 # which had a test reference anywhere:
-#   1) stats::lm.fit() itself returns a non-finite or wrong-length coefficient vector
+#   1) the native least-squares fit edi_lm_fit() (which replaced stats::lm.fit(), owner decision
+#      2026-12-14) returns a non-finite or wrong-length coefficient vector
 #      ("linear_model_coefficients_unavailable").
 #   2) ols_hc2_post_fit_cpp() (the HC2 sandwich post-fit step) errors
 #      ("linear_model_post_fit_unavailable").
@@ -24,9 +25,9 @@ mk_fixture <- function(seed = 1L, n = 30L) {
 	InferenceContinLin$new(des, verbose = FALSE)
 }
 
-test_that("a non-finite/wrong-length lm.fit() coefficient vector is nonestimable", {
+test_that("a non-finite/wrong-length least-squares coefficient vector is nonestimable", {
 	inf <- mk_fixture()
-	local_mocked_bindings(`lm.fit` = function(...) list(coefficients = c(1, NA_real_, 3)), .package = "stats")
+	local_mocked_bindings(edi_lm_fit = function(...) list(coefficients = c(1, NA_real_, 3)), .package = "EDI")
 	expect_true(is.na(inf$compute_estimate()))
 	expect_identical(inf$get_nonestimable_reason(), "linear_model_coefficients_unavailable")
 })

@@ -136,8 +136,8 @@ SimpleMeanDifferencePooledVarSource = list(
 				private$cached_values$simple_mean_diff_pooled_t_components = out
 				return(out)
 			}
-			s2_t = stats::var(y_t)
-			s2_c = stats::var(y_c)
+			s2_t = edi_var(y_t)
+			s2_c = edi_var(y_c)
 			df = n_t + n_c - 2L
 			s2_pooled = ((n_t - 1L) * s2_t + (n_c - 1L) * s2_c) / df
 			var_hat = s2_pooled * (1 / n_t + 1 / n_c)

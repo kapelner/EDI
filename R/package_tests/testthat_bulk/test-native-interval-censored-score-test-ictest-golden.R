@@ -58,9 +58,10 @@ test_that("group order follows first appearance, and the treatment-minus-control
 	expect_identical(names(a$U), c("0", "1")); expect_identical(names(b$U), c("1", "0"))
 	sa = E$ictest_treatment_minus_control_sign(a); sb = E$ictest_treatment_minus_control_sign(b)
 	expect_identical(c(sa, sb), c(-1, 1))
-	expect_equal(sa * a$estimate, sb * b$estimate, tolerance = 1e-12)
-	expect_equal(sa * a$statistic, sb * b$statistic, tolerance = 1e-10)
-	expect_equal(a$p.value, b$p.value, tolerance = 1e-12)
+	# row order only perturbs the (EMICM, Kuhn-Tucker gap 1e-10) NPMLE at rounding level
+	expect_equal(sa * a$estimate, sb * b$estimate, tolerance = 1e-8)
+	expect_equal(sa * a$statistic, sb * b$statistic, tolerance = 1e-8)
+	expect_equal(a$p.value, b$p.value, tolerance = 1e-8)
 })
 
 test_that("live: native score test matches interval::ictest() on fresh seeded fixtures", {

@@ -12,14 +12,15 @@ Abstract class for Survival Rank-based Regression (AFT) Compound Inference
 }
 \details{
 This class implements a robust compound estimator for KK matching-on-the-fly
-designs with survival responses using rank-based estimating equations via the
-\pkg{aftgee} package. For matched pairs, it fits a rank-based AFT model with
-clustering. For reservoir subjects, it fits a standard rank-based AFT model.
-The two estimates (both log-time ratios) are combined via a variance-weighted
-linear combination.
+designs with survival responses using induced-smoothed Gehan rank estimating
+equations (EDI's native kernel). For matched pairs, it fits a rank-based AFT
+model with the pairs as clusters. For reservoir subjects, it fits the same
+model with independent subjects. The two estimates (both log-time ratios) are
+combined via a variance-weighted linear combination, each weighted by its
+closed-form sandwich variance.
 
 
-This class requires the \pkg{aftgee} package. Under \code{harden = TRUE},
+Under \code{harden = TRUE},
 multivariate component fits preserve the treatment column and retry reduced
 covariate sets after QR-based rank reduction and correlation-based pruning.
 Extreme finite coefficients / standard errors are rejected and treated as

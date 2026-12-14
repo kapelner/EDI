@@ -17,6 +17,7 @@ make_rmst_design = function(seed, n = 120L){
 
 # Independent reference: area under the survfit step curve up to tau.
 ref_rmst = function(y, dead, tau){
+	skip_if_not_installed("survival")
 	fit = survival::survfit(survival::Surv(y, dead) ~ 1)
 	tt = c(0, fit$time); ss = c(1, fit$surv)
 	area = 0

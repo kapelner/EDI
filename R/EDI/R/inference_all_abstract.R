@@ -2334,17 +2334,17 @@ edi_perfect_predictor_is_exact = function(target, X, w, cols){
 	tss = sum((z - mean(z))^2)
 	if (!is.finite(tss)) return(NA)
 	A = cbind(1, w[rows], X[rows, cols, drop = FALSE])
-	q = qr(A)
-	if (length(rows) - q$rank < EDI_PERFECT_PREDICTOR_MIN_RESID_DF) return(NA)
+	fit = edi_lm_fit(A, z)
+	if (length(rows) - fit$rank < EDI_PERFECT_PREDICTOR_MIN_RESID_DF) return(NA)
 	if (!(tss > 0)) return(FALSE)
-	rss = sum(qr.resid(q, z)^2)
+	rss = sum(fit$residuals^2)
 	if (!is.finite(rss) || rss > EDI_PERFECT_PREDICTOR_REL_TOL * tss) return(FALSE)
 	cr = target$cens_rows
 	if (length(cr)) {
-		b = qr.coef(q, z)
+		b = fit$coefficients
 		b[is.na(b)] = 0
 		pred = as.numeric(cbind(1, w[cr], X[cr, cols, drop = FALSE]) %*% b)
-		atol = sqrt(EDI_PERFECT_PREDICTOR_REL_TOL) * max(1, stats::sd(z))
+		atol = sqrt(EDI_PERFECT_PREDICTOR_REL_TOL) * max(1, edi_sd(z))
 		if (any(!is.finite(pred)) || any(pred < target$lower - atol) || any(pred > target$upper + atol)) return(FALSE)
 	}
 	TRUE
@@ -2378,8 +2378,8 @@ edi_find_perfect_predictors = function(targets, X, w){
 		d = sv$d
 		keep = d > max(d) * 1e-9
 		b = sv$v[, keep, drop = FALSE] %*% (crossprod(sv$u[, keep, drop = FALSE], t$z) / d[keep])
-		scale_b = abs(b[-(1:2)]) * apply(A[, -(1:2), drop = FALSE], 2, stats::sd)
-		cand = union(cand, which(is.finite(scale_b) & scale_b > 1e-8 * max(stats::sd(t$z), .Machine$double.eps)))
+		scale_b = abs(b[-(1:2)]) * apply(A[, -(1:2), drop = FALSE], 2, edi_sd)
+		cand = union(cand, which(is.finite(scale_b) & scale_b > 1e-8 * max(edi_sd(t$z), .Machine$double.eps)))
 	}
 	cand = sort(cand)
 	if (!length(cand)) cand = all_cols

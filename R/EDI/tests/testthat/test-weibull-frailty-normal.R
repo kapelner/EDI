@@ -77,6 +77,7 @@ test_that("weibull frailty analytic score matches numerical gradient of its neg-
 })
 
 test_that("weibull frailty loglik collapses to survreg's weibull loglik as sigma_u -> 0", {
+	skip_if_not_installed("survival")
 	set.seed(11)
 	n_pairs <- 20
 	n <- 2 * n_pairs

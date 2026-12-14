@@ -218,6 +218,86 @@ public:
 	}
 };
 
+// DECISION-v1.1.0-TODO-321g: the shared optimizers declare convergence on the Newton-decrement rule
+// lambda^2 <= tol * (2 |f| + 0.1) (glm()'s relative deviance tolerance; _helper_functions_core.h). For beta
+// regression f is a large total (it grows with n and with phi), so with tol = 1e-6 that rule accepted points
+// whose squared Newton decrement was up to ~1e-4: gradient norms of 0.007-0.1 and coefficients up to ~3e-3
+// from the MLE, on both the L-BFGS and the Newton-Raphson paths. Every fit is therefore finished here with
+// damped Newton steps on the analytic observed Hessian (the expected information where the observed one
+// is not positive definite), and `converged` is decided on the absolute Newton decrement alone:
+// sqrt(g' H^{-1} g) <= kBetaPolishDecrementTol, i.e. the gradient measured in standard-error units (the
+// remaining distance to the MLE is about that many standard errors). A point where that cannot be judged
+// (no positive-definite curvature) is not converged.
+constexpr double kBetaPolishDecrementTol = 1e-6;
+constexpr int kBetaPolishMaxSteps = 50;
+
+struct BetaPolishOutcome {
+	bool converged = false;
+	int steps = 0;
+	double value = std::numeric_limits<double>::quiet_NaN();
+	double gradient_norm = std::numeric_limits<double>::quiet_NaN();
+};
+
+BetaPolishOutcome beta_regression_newton_polish(BetaRegression& fun, Eigen::VectorXd& params,
+                                                const FixedParamSpec& fixed_spec) {
+	BetaPolishOutcome out;
+	const Eigen::VectorXi& free_idx = fixed_spec.free_idx;
+	const int k = static_cast<int>(free_idx.size());
+	if (!params.allFinite()) return out;
+	Eigen::VectorXd grad(params.size());
+	double value = fun(params, grad);
+	if (!std::isfinite(value) || !grad.allFinite()) return out;
+	Eigen::VectorXd g_free = subset_vector(grad, free_idx);
+	out.value = value;
+	out.gradient_norm = g_free.norm();
+	if (k == 0) {
+		out.converged = true;
+		return out;
+	}
+	for (int it = 0; it <= kBetaPolishMaxSteps; ++it) {
+		edi_check_R_user_interrupt_every(it);
+		NewtonDecrementResult nd = newton_decrement(g_free, subset_matrix(fun.hessian(params), free_idx, free_idx));
+		// A point is judged only on the observed Hessian (a stationary point where it is not positive
+		// definite is no maximum); the expected information only supplies a Fisher-scoring step there.
+		const bool observed_ok = nd.ok;
+		if (!nd.ok) nd = newton_decrement(g_free, subset_matrix(fun.expected_hessian(params), free_idx, free_idx));
+		if (!nd.ok) break;  // curvature unusable: not judged converged
+		out.converged = observed_ok && std::sqrt(nd.lambda2) <= kBetaPolishDecrementTol;
+		// Stop once the next Newton step would move the parameters by less than ~1e-12 standard errors.
+		if (nd.lambda2 <= 1e-24 || it == kBetaPolishMaxSteps) break;
+		double t = 1.0;
+		bool accepted = false;
+		while (t > 1e-4) {
+			Eigen::VectorXd cand = params;
+			for (int j = 0; j < k; ++j) cand[free_idx[j]] -= t * nd.step[j];
+			Eigen::VectorXd g_c(cand.size());
+			const double v_c = fun(cand, g_c);
+			if (std::isfinite(v_c) && g_c.allFinite()) {
+				const Eigen::VectorXd g_c_free = subset_vector(g_c, free_idx);
+				// Near the optimum the objective change falls below rounding; a full step that does not raise
+				// the objective beyond rounding and shrinks the gradient is still progress.
+				const bool decreased = v_c < value;
+				const bool flat_but_better = t == 1.0 &&
+					v_c <= value + 1e-13 * std::max(1.0, std::abs(value)) && g_c_free.norm() < g_free.norm();
+				if (decreased || flat_but_better) {
+					params = cand;
+					value = v_c;
+					g_free = g_c_free;
+					accepted = true;
+					break;
+				}
+			}
+			t *= 0.5;
+		}
+		if (!accepted) break;  // out.converged keeps the verdict at the current point
+		out.converged = false;  // re-judged at the new point on the next pass
+		++out.steps;
+	}
+	out.value = value;
+	out.gradient_norm = g_free.norm();
+	return out;
+}
+
 } // namespace
 
 ModelResult fast_beta_regression_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,
@@ -267,6 +347,17 @@ ModelResult fast_beta_regression_internal(const Eigen::Ref<const Eigen::MatrixXd
 
     LikelihoodFitResult fit = optimize_fixed_likelihood(fun, params, fixed_spec, 1000, 1e-6, optimization_alg, "lbfgs", 0, h_ptr);
     params = fit.params;
+    // DECISION-v1.1.0-TODO-321g: finish with Newton steps; `converged` now means a small gradient in
+    // standard-error units (see beta_regression_newton_polish above), whatever the optimizer reported.
+    // When the polish cannot evaluate the start point, the optimizer's result stands but is not converged.
+    BetaPolishOutcome polish = beta_regression_newton_polish(fun, params, fixed_spec);
+    if (std::isfinite(polish.value)) {
+        fit.value = polish.value;
+        fit.gradient_norm = polish.gradient_norm;
+        fit.niter += polish.steps;
+    }
+    fit.converged = polish.converged;
+    if (fit.converged) fit.hit_iteration_cap = false;
 
     res.b = params.head(p);
     res.dispersion = std::exp(params[p]); // phi

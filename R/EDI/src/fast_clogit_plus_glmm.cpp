@@ -71,6 +71,12 @@ private:
 	const std::vector<int> m_grp_size_conc;
 	const int m_G_conc;
 	const int m_max_group_size_conc;
+	// Case weights on the GLMM part (DECISION-v1.1.0-TODO-321c): each concordant pair's / reservoir
+	// unit's integrated log-likelihood is multiplied by its group weight (outside the integral) =
+	// the mean of its rows' weights_conc (glmm::cluster_case_weights()); m_w_row_conc is that group
+	// weight expanded to the group's rows, used by the terms linear in the per-row derivatives.
+	const std::vector<double> m_grp_w_conc;
+	const Eigen::VectorXd m_w_row_conc;
 	const Eigen::VectorXd m_grp_y_sum_conc;
 	mutable Eigen::VectorXd m_eta_conc_all;
 	mutable Eigen::VectorXd m_grp_y_eta0_conc;
@@ -97,14 +103,20 @@ private:
 	}
 
 	static Eigen::VectorXd build_group_y_sum(const Eigen::Ref<const Eigen::VectorXd>& y_conc_,
-	                                         const Eigen::Ref<const Eigen::VectorXd>& weights_conc_,
 	                                         const std::vector<int>& grp_start,
 	                                         const std::vector<int>& grp_size) {
 		Eigen::VectorXd out(grp_start.size());
 		for (int gi = 0; gi < static_cast<int>(grp_start.size()); ++gi) {
-			out[gi] = (y_conc_.segment(grp_start[gi], grp_size[gi]).array() *
-				weights_conc_.segment(grp_start[gi], grp_size[gi]).array()).sum();
+			out[gi] = y_conc_.segment(grp_start[gi], grp_size[gi]).sum();
 		}
+		return out;
+	}
+
+	static Eigen::VectorXd expand_group_weights(const std::vector<double>& grp_w, const std::vector<int>& grp_start,
+	                                            const std::vector<int>& grp_size, Eigen::Index n) {
+		Eigen::VectorXd out = Eigen::VectorXd::Ones(n);
+		for (int gi = 0; gi < static_cast<int>(grp_start.size()); ++gi)
+			out.segment(grp_start[gi], grp_size[gi]).setConstant(grp_w[gi]);
 		return out;
 	}
 
@@ -131,7 +143,9 @@ public:
 		m_grp_size_conc(build_concordant_layout(group_conc_).size),
 		m_G_conc(static_cast<int>(m_grp_start_conc.size())),
 		m_max_group_size_conc(build_concordant_layout(group_conc_).max_size),
-		m_grp_y_sum_conc(build_group_y_sum(y_conc_, weights_conc_, m_grp_start_conc, m_grp_size_conc)),
+		m_grp_w_conc(glmm::cluster_case_weights(weights_conc_.data(), m_grp_start_conc, m_grp_size_conc)),
+		m_w_row_conc(expand_group_weights(m_grp_w_conc, m_grp_start_conc, m_grp_size_conc, X_conc_.rows())),
+		m_grp_y_sum_conc(build_group_y_sum(y_conc_, m_grp_start_conc, m_grp_size_conc)),
 		m_eta_conc_all(std::max(1, static_cast<int>(X_conc_.rows()))),
 		m_grp_y_eta0_conc(std::max(1, static_cast<int>(m_grp_start_conc.size()))),
 		m_ll_g_vec(std::max(1, static_cast<int>(m_grp_start_conc.size()))),
@@ -173,8 +187,7 @@ public:
 		for (int gi = 0; gi < m_G_conc; ++gi) {
 			const int warm_start_params = m_grp_start_conc[gi];
 			const int sz = m_grp_size_conc[gi];
-			m_grp_y_eta0_conc[gi] = (y_conc.segment(warm_start_params, sz).array() *
-				weights_conc.segment(warm_start_params, sz).array()).matrix().dot(m_eta_conc_all.segment(warm_start_params, sz));
+			m_grp_y_eta0_conc[gi] = y_conc.segment(warm_start_params, sz).dot(m_eta_conc_all.segment(warm_start_params, sz));
 		}
 		for (int k = 0; k < n_nodes; ++k) {
 			for (int gi = 0; gi < m_G_conc; ++gi) {
@@ -182,7 +195,7 @@ public:
 				const int sz = m_grp_size_conc[gi];
 				m_eta_k_g.head(sz) = m_eta_conc_all.segment(warm_start_params, sz).array() + b_vals[k];
 				double lse_sum = 0.0;
-				for (int j = 0; j < sz; ++j) lse_sum += weights_conc[warm_start_params + j] * log1pexp_safe(m_eta_k_g[j]);
+				for (int j = 0; j < sz; ++j) lse_sum += log1pexp_safe(m_eta_k_g[j]);
 				m_log_terms_mat(gi, k) = gh.log_norm_weights[k]
 				                         + m_grp_y_eta0_conc[gi]
 				                         + b_vals[k] * m_grp_y_sum_conc[gi]
@@ -193,7 +206,7 @@ public:
 		for (int gi = 0; gi < m_G_conc; ++gi) {
 			const double ll_g = log_sum_exp_cpp(m_log_terms_mat.row(gi));
 			if (!std::isfinite(ll_g)) return 1e100;
-			total_ll += ll_g;
+			total_ll += m_grp_w_conc[gi] * ll_g;
 		}
 		return -total_ll;
 	}
@@ -244,8 +257,7 @@ public:
 			for (int gi = 0; gi < m_G_conc; ++gi) {
 				const int warm_start_params = m_grp_start_conc[gi];
 				const int sz = m_grp_size_conc[gi];
-				m_grp_y_eta0_conc[gi] = (y_conc.segment(warm_start_params, sz).array() *
-					weights_conc.segment(warm_start_params, sz).array()).matrix().dot(m_eta_conc_all.segment(warm_start_params, sz));
+				m_grp_y_eta0_conc[gi] = y_conc.segment(warm_start_params, sz).dot(m_eta_conc_all.segment(warm_start_params, sz));
 			}
 
 			for (int k = 0; k < n_nodes; ++k) {
@@ -256,7 +268,7 @@ public:
 					m_mu_conc_all_k_mat.col(k).segment(warm_start_params, sz) =
 						(1.0 / (1.0 + (-m_eta_k_g.head(sz)).exp())).matrix();
 					double lse_sum = 0.0;
-					for (int j = 0; j < sz; ++j) lse_sum += weights_conc[warm_start_params + j] * log1pexp_safe(m_eta_k_g[j]);
+					for (int j = 0; j < sz; ++j) lse_sum += log1pexp_safe(m_eta_k_g[j]);
 					m_log_terms_mat(gi, k) = gh.log_norm_weights[k] +
 					                       m_grp_y_eta0_conc[gi] +
 					                       b_vals[k] * m_grp_y_sum_conc[gi] -
@@ -266,7 +278,7 @@ public:
 
 			for (int gi = 0; gi < m_G_conc; ++gi) {
 				m_ll_g_vec[gi] = log_sum_exp_cpp(m_log_terms_mat.row(gi));
-				total_nll -= m_ll_g_vec[gi];
+				total_nll -= m_grp_w_conc[gi] * m_ll_g_vec[gi];
 			}
 
 			m_grad_beta_conc.setZero();
@@ -281,13 +293,12 @@ public:
 				for (int k = 0; k < n_nodes; ++k) {
 					const double pk = std::exp(m_log_terms_mat(gi, k) - m_ll_g_vec[gi]);
 					if (pk < 1e-15) continue;
-					m_weighted_res.head(sz).array() += pk * weights_conc.segment(warm_start_params, sz).array() * (
+					m_weighted_res.head(sz).array() += pk * m_w_row_conc.segment(warm_start_params, sz).array() * (
 						y_conc.segment(warm_start_params, sz).array() -
 						m_mu_conc_all_k_mat.block(warm_start_params, k, sz, 1).array()
 					);
-					const double res_sum = m_grp_y_sum_conc[gi] -
-						(weights_conc.segment(warm_start_params, sz).array() *
-						 m_mu_conc_all_k_mat.block(warm_start_params, k, sz, 1).array()).sum();
+					const double res_sum = m_grp_w_conc[gi] * (m_grp_y_sum_conc[gi] -
+						m_mu_conc_all_k_mat.block(warm_start_params, k, sz, 1).array().sum());
 					grad_log_sigma_gi += pk * res_sum * b_vals[k];
 				}
 
@@ -339,8 +350,7 @@ public:
 			for (int gi = 0; gi < m_G_conc; ++gi) {
 				const int s = m_grp_start_conc[gi];
 				const int sz = m_grp_size_conc[gi];
-				m_grp_y_eta0_conc[gi] = (y_conc.segment(s, sz).array() *
-					weights_conc.segment(s, sz).array()).matrix().dot(m_eta_conc_all.segment(s, sz));
+				m_grp_y_eta0_conc[gi] = y_conc.segment(s, sz).dot(m_eta_conc_all.segment(s, sz));
 			}
 
 			for (int k = 0; k < n_nodes; ++k) {
@@ -348,16 +358,15 @@ public:
 				m_mu_conc_all_k_mat.col(k) =
 					(1.0 / (1.0 + (-(m_eta_conc_all.array() + b_vals[k])).exp())).matrix();
 				m_w_conc_all_k_mat.col(k) =
-					(weights_conc.array() * m_mu_conc_all_k_mat.col(k).array() *
+					(m_mu_conc_all_k_mat.col(k).array() *
 					 (1.0 - m_mu_conc_all_k_mat.col(k).array())).matrix();
 				for (int gi = 0; gi < m_G_conc; ++gi) {
 					const int s = m_grp_start_conc[gi];
 					const int sz = m_grp_size_conc[gi];
 					m_eta_k_g.head(sz) = m_eta_conc_all.segment(s, sz).array() + b_vals[k];
 					double lse_sum = 0.0;
-					for (int j = 0; j < sz; ++j) lse_sum += weights_conc[s + j] * log1pexp_safe(m_eta_k_g[j]);
-					const double mu_sum = (weights_conc.segment(s, sz).array() *
-						m_mu_conc_all_k_mat.col(k).segment(s, sz).array()).sum();
+					for (int j = 0; j < sz; ++j) lse_sum += log1pexp_safe(m_eta_k_g[j]);
+					const double mu_sum = m_mu_conc_all_k_mat.col(k).segment(s, sz).array().sum();
 					m_mu_group_sum_mat(gi, k) = mu_sum;
 					m_w_group_sum_mat(gi, k) = m_w_conc_all_k_mat.col(k).segment(s, sz).sum();
 					m_res_group_sum_mat(gi, k) = m_grp_y_sum_conc[gi] - mu_sum;
@@ -380,8 +389,9 @@ public:
 					m_hess_pk_vec[gi] = std::exp(m_log_terms_mat(gi, k) - m_ll_g_vec[gi]);
 
 				for (int gi = 0; gi < m_G_conc; gi++) {
-					const double pk = m_hess_pk_vec[gi];
-					if (pk < 1e-15) continue;
+					if (m_hess_pk_vec[gi] < 1e-15) continue;
+					// Unweighted per-node terms; the group weight scales the group's whole block.
+					const double pk = m_grp_w_conc[gi] * m_hess_pk_vec[gi];
 					const int s = m_grp_start_conc[gi];
 					const int sz = m_grp_size_conc[gi];
 					// X_conc.middleRows() is MatrixBase<Derived> — no copy needed
@@ -410,8 +420,7 @@ public:
 					if (pk < 1e-15) continue;
 					// g_beta: p-vector, computed directly into preallocated buffer
 					m_hess_g_beta.noalias() = X_conc.middleRows(s, sz).transpose() *
-						(weights_conc.segment(s, sz).array() *
-						 (y_conc.segment(s, sz).array() - m_mu_conc_all_k_mat.col(k).segment(s, sz).array())).matrix();
+						(y_conc.segment(s, sz).array() - m_mu_conc_all_k_mat.col(k).segment(s, sz).array()).matrix();
 					const double g_sigma = m_res_group_sum_mat(gi, k) * b_vals[k];
 
 					m_hess_beta_avg.noalias() += pk * m_hess_g_beta;
@@ -420,17 +429,18 @@ public:
 					m_hess_beta_sigma.noalias() += pk * (m_hess_g_beta * g_sigma);
 					sigma_sigma_gi += pk * g_sigma * g_sigma;
 				}
-				E_GiGiT_sum.topLeftCorner(n_beta, n_beta).noalias() += m_hess_beta_beta;
-				E_GiGiT_sum.block(0, p_full - 1, n_beta, 1).noalias() += m_hess_beta_sigma;
-				E_GiGiT_sum.block(p_full - 1, 0, 1, n_beta).noalias() += m_hess_beta_sigma.transpose();
-				E_GiGiT_sum(p_full - 1, p_full - 1) += sigma_sigma_gi;
+				const double wg = m_grp_w_conc[gi];
+				E_GiGiT_sum.topLeftCorner(n_beta, n_beta).noalias() += wg * m_hess_beta_beta;
+				E_GiGiT_sum.block(0, p_full - 1, n_beta, 1).noalias() += wg * m_hess_beta_sigma;
+				E_GiGiT_sum.block(p_full - 1, 0, 1, n_beta).noalias() += wg * m_hess_beta_sigma.transpose();
+				E_GiGiT_sum(p_full - 1, p_full - 1) += wg * sigma_sigma_gi;
 				G_avg_outer_sum.topLeftCorner(n_beta, n_beta).noalias() +=
-					m_hess_beta_avg * m_hess_beta_avg.transpose();
+					wg * (m_hess_beta_avg * m_hess_beta_avg.transpose());
 				G_avg_outer_sum.block(0, p_full - 1, n_beta, 1).noalias() +=
-					m_hess_beta_avg * sigma_avg_gi;
+					wg * (m_hess_beta_avg * sigma_avg_gi);
 				G_avg_outer_sum.block(p_full - 1, 0, 1, n_beta).noalias() +=
-					(m_hess_beta_avg * sigma_avg_gi).transpose();
-				G_avg_outer_sum(p_full - 1, p_full - 1) += sigma_avg_gi * sigma_avg_gi;
+					wg * (m_hess_beta_avg * sigma_avg_gi).transpose();
+				G_avg_outer_sum(p_full - 1, p_full - 1) += wg * (sigma_avg_gi * sigma_avg_gi);
 			}
 
 			for (int r = 0; r < n_beta; r++) for (int c = 0; c < r; c++) E_Hik_sum(r, c) = E_Hik_sum(c, r);

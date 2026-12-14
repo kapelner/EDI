@@ -3,7 +3,7 @@ library(EDI)
 
 # Design's private covariate_impute_if_necessary_and_then_create_model_matrix() (design_abstract.R,
 # missingness_method = "impute" path). The imputation used to be missRanger() with a missForest()
-# retry on failure; it is now EDI's native port of missRanger (edi_missranger(), on the forest core
+# retry on failure; it is now EDI's native port of missRanger (.edi_missranger_impl(), on the forest core
 # derived from ranger) with no fallback engine (owner direction: no silent fallback to another engine).
 #   1. On ordinary data the native imputation fills every missing value and preserves every observed
 #      value exactly, with and without recorded responses (the response is never used to impute, see
@@ -61,7 +61,7 @@ test_that("an imputation error propagates; no other engine is tried and the RNG 
 	priv <- des$.__enclos_env__$private
 	calls <- 0L
 	local_mocked_bindings(
-		edi_missranger = function(...) { calls <<- calls + 1L; stop("forced imputation failure") },
+		`.edi_missranger_impl` = function(...) { calls <<- calls + 1L; stop("forced imputation failure") },
 		.package = "EDI"
 	)
 	set.seed(99)

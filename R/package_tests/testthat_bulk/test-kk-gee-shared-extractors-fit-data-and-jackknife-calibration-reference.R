@@ -2,8 +2,8 @@ library(testthat)
 library(EDI)
 
 # The KKGEE mixin's private helpers on InferenceCountPoissonKKGEE: the
-# coefficient extractors (treatment index / usability / estimate / SE for both
-# rcpp-style list fits and real geepack::geeglm fits), build_gee_fit_data()
+# coefficient extractors (treatment index / usability / estimate / SE for the
+# Rcpp list fits; the geepack::geeglm branches went with that engine, DECISION-v1.1.0-TODO-321), build_gee_fit_data()
 # (reservoir id assignment, exclusion, weights, ordering), gee_warm_start_args(),
 # gee_family_str() and the count-specific jackknife-Wald calibration wrappers.
 
@@ -63,19 +63,6 @@ test_that("SE extraction: list fits use vcov[j, j]; invalid variances and shapes
 	expect_true(is.na(p$extract_gee_treatment_se(list(beta = c(0, 1), vcov = NULL), 2L)))
 	expect_true(is.na(p$extract_gee_treatment_se(list(beta = c(0, 1), vcov = diag(1)), 2L)))  # index beyond the matrix
 	expect_true(is.na(p$extract_gee_treatment_se(list(beta = c(0, 1), vcov = vc), 0L)))
-})
-
-test_that("SE extraction from a real geeglm uses the summary table's robust SE, falling back to vcov", {
-	f <- gee_fx()
-	fd <- f$p$build_gee_fit_data()
-	dat <- data.frame(y = fd$y_sorted, fd$dat, id = fd$id_sorted)
-	mod <- geepack::geeglm(y ~ w + x1, id = id, data = dat, family = poisson(), corstr = "exchangeable")
-	ct <- summary(mod)$coefficients
-	expect_equal(f$p$extract_gee_treatment_estimate(mod), unname(coef(mod)["w"]))
-	expect_equal(f$p$extract_gee_treatment_se(mod, coef_table = ct), ct["w", "Std.err"], tolerance = 1e-10)
-	expect_equal(f$p$extract_gee_treatment_se(mod), sqrt(vcov(mod)["w", "w"]), tolerance = 1e-10)
-	expect_equal(f$p$extract_gee_treatment_se(mod, j_treat = 2L, coef_table = ct[, "Estimate", drop = FALSE]),
-		sqrt(vcov(mod)["w", "w"]), tolerance = 1e-10)           # no SE column -> vcov
 })
 
 test_that("build_gee_fit_data: reservoir singletons get fresh ids after the largest pair id, sorted by group", {

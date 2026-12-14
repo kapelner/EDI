@@ -608,7 +608,7 @@ edi_binary_data_separated = function(X, y, tol = 1e-7) {
 		repeat {
 			it = it + 1L
 			z = numeric(m)
-			cf = qr.coef(qr(M[, passive, drop = FALSE]), target)
+			cf = edi_lm_fit(M[, passive, drop = FALSE], target)$coefficients
 			cf[is.na(cf)] = 0
 			z[passive] = cf
 			if (all(z[passive] > 0) || it >= maxit) break
@@ -1097,13 +1097,15 @@ edi_wald_unavailable_na = function(self, private, alpha = NULL, reason = "wald_s
 #'
 #' @keywords internal
 #' @noRd
-edi_rank_test_unavailable_na = function(self, private, reason = "rank_test_asymptotic_pvalue_unavailable") {
+edi_rank_test_unavailable_na = function(self, private, reason = "rank_test_asymptotic_pvalue_unavailable", why = NULL) {
 	private$cache_procedure_failure("rank_test", reason)
 	# DECISION-v1.0.7-TODO-234 (a): every call that returns this NA warns, once per call.
+	# `why` (optional): a data-specific sentence saying why the test is undefined on this fit.
 	edi_warn_procedure_na(self, private,
 		procedure = "the asymptotic rank-test p-value",
 		reason = reason,
 		detail = paste0(
+			if (length(why) && nzchar(why)) paste0(why, " ") else "",
 			"The null variance / p-value it needs is unavailable for this fit, and no other procedure is substituted. ",
 			"For a resampling result call compute_pval(procedure = edi_bootstrap()) or compute_pval(procedure = edi_randomization())."
 		),

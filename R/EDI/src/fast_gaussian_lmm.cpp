@@ -48,6 +48,13 @@ struct LMMData {
     int n;
     int p;
     int G;  // number of groups
+    // Case weights (DECISION-v1.1.0-TODO-321c): each group's marginal Gaussian log-density is
+    // multiplied by its group weight GroupInfo::w (the "outside the integral" convention; integer
+    // weights equal replicating whole groups). Rows of weight 0 are dropped and a group's weight is
+    // the mean of its remaining rows' weights (the common weight when weights are constant within a
+    // group, as every EDI caller passes). weighted_n = sum_g w_g m_g replaces n in the 2*pi constant.
+    bool weighted = false;
+    double weighted_n = 0.0;
 
     LMMData(const Eigen::Ref<const VectorXd>& y,
             const Eigen::Ref<const MatrixXd>& X,
@@ -60,6 +67,18 @@ struct LMMData {
         std::iota(ord.begin(), ord.end(), 0);
         std::stable_sort(ord.begin(), ord.end(),
                          [&](int a, int b){ return gid[a] < gid[b]; });
+        const bool have_weights = ((int)obs_weights.size() == n);
+        weighted = have_weights;
+        if (have_weights) {
+            for (double wi : obs_weights)
+                if (!std::isfinite(wi) || wi < 0.0)
+                    throw std::invalid_argument("fast_gaussian_lmm: weights must be finite and nonnegative");
+            ord.erase(std::remove_if(ord.begin(), ord.end(),
+                                     [&](int i){ return !(obs_weights[i] > 0.0); }), ord.end());
+            n = (int)ord.size();
+            if (n == 0)
+                throw std::invalid_argument("fast_gaussian_lmm: weights must have a positive sum");
+        }
 
         y_s.resize(n);
         X_s.resize(n, p);
@@ -68,8 +87,7 @@ struct LMMData {
             X_s.row(i) = X.row(ord[i]);
         }
 
-        // Build group list; all obs in a matched pair share the same case weight
-        const bool have_weights = ((int)obs_weights.size() == n);
+        // Build group list (group weights summed here, averaged below)
         int prev = -1;
         for (int i = 0; i < n; ++i) {
             int g = gid[ord[i]];
@@ -82,6 +100,7 @@ struct LMMData {
                 prev = g;
             } else {
                 grps.back().size++;
+                if (have_weights) grps.back().w += obs_weights[ord[i]];
                 // This model is a closed-form solution specific to KK-design
                 // groups (matched pairs / reservoir singletons -- see the
                 // file header comment); a group of size > 2 is out of scope
@@ -98,6 +117,12 @@ struct LMMData {
             }
         }
         G = (int)grps.size();
+        if (have_weights) {
+            for (GroupInfo& g : grps) {
+                g.w /= g.size;
+                weighted_n += g.w * g.size;
+            }
+        }
     }
 };
 
@@ -140,7 +165,7 @@ double neg_ll_and_grad(const LMMData& dat,
 
     grad_beta.setZero();
 
-    double neg_ll = (n * 0.5) * LOG2PI;
+    double neg_ll = (dat.weighted ? dat.weighted_n : n) * 0.5 * LOG2PI;
 
     for (int gi = 0; gi < dat.G; ++gi) {
         const GroupInfo& g = dat.grps[gi];

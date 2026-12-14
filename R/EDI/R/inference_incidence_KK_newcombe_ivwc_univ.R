@@ -62,8 +62,8 @@ KKNewcombeRiskDiffIVWCSource = list(
 			ok_t = is.finite(private$w) & private$w == 1 & is.finite(row_weights) & row_weights > 0
 			ok_c = is.finite(private$w) & private$w == 0 & is.finite(row_weights) & row_weights > 0
 			if (!any(ok_t) || !any(ok_c)) return(NA_real_)
-			p_t = stats::weighted.mean(as.numeric(private$y[ok_t]), as.numeric(row_weights[ok_t]))
-			p_c = stats::weighted.mean(as.numeric(private$y[ok_c]), as.numeric(row_weights[ok_c]))
+			p_t = edi_weighted_mean(as.numeric(private$y[ok_t]), as.numeric(row_weights[ok_t]))
+			p_c = edi_weighted_mean(as.numeric(private$y[ok_c]), as.numeric(row_weights[ok_c]))
 			if (!is.finite(p_t) || !is.finite(p_c)) return(NA_real_)
 			p_t - p_c
 		},
@@ -119,8 +119,8 @@ KKNewcombeRiskDiffIVWCSource = list(
 			}
 			if (nRT > 0 && nRC > 0) {
 				y_r = KKstats$y_reservoir; w_r = KKstats$w_reservoir; wt_r = w_info$reservoir_weights
-				cnt$xT = nRT * stats::weighted.mean(y_r[w_r == 1], wt_r[w_r == 1]); cnt$nT = nRT
-				cnt$xC = nRC * stats::weighted.mean(y_r[w_r == 0], wt_r[w_r == 0]); cnt$nC = nRC
+				cnt$xT = nRT * edi_weighted_mean(y_r[w_r == 1], wt_r[w_r == 1]); cnt$nT = nRT
+				cnt$xC = nRC * edi_weighted_mean(y_r[w_r == 0], wt_r[w_r == 0]); cnt$nC = nRC
 			}
 			res = private$newcombe_mover(cnt)
 			est = as.numeric(res$estimate)

@@ -346,10 +346,11 @@ intervals or p-values; only \eqn{\hat\beta_T} is returned.}
   weights are effectively constant, this collapses to the unweighted
   \code{compute_estimate()} call and returns the unweighted estimate
   without refitting (the cached \code{df} is set to \code{Inf} and the
-  cached summary table is cleared). A weighted Rcpp fast path is tried
-  first via \code{private$weighted_rcpp_estimate()}; if it fails,
-  \code{private$compute_weighted_glmm_bootstrap_estimate()} refits via
-  \pkg{glmmTMB}-based machinery.
+  cached summary table is cleared). The weighted fit is
+  \code{private$weighted_rcpp_estimate()} (EDI's native weighted
+  linear mixed model). If that fit fails, the draw is nonestimable
+  (\code{NA}, reason \code{"kk_lmm_weighted_fit_failed"}); no other
+  fitter is substituted.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceContinKKGLMM$compute_estimate_with_bootstrap_weights(

@@ -184,7 +184,12 @@ InferenceSurvivalKMDiff = define_inference_class(
 				v = sd$var[2L, 2L]
 				# E - O of the treatment arm: positive when the treated survive longer, the sign of the median difference.
 				out = edi_unified_score_pval(sd$exp[2L] - sd$obs[2L], v, alternative)
-				if (is.null(out)) return(list(value = NA_real_, statistic = NULL))
+				if (is.null(out)) {
+					# Owner decision 2026-12-14: an undefined log-rank test is NA with its reason.
+					und = survival_rank_test_undefined(private$y, private$dead, private$w, 0, "log_rank")
+					if (!is.null(und)) return(list(value = survival_rank_test_undefined_na(self, private, und), statistic = NULL))
+					return(list(value = NA_real_, statistic = NULL))
+				}
 				return(out)
 			}
 			n0 = private$km_median_warn_count()
@@ -714,15 +719,13 @@ InferenceSurvivalKMDiff = define_inference_class(
 					"an interval-censored score test (Fay and Shaw 2010) for this case."
 				)
 			}
-			# Native two-arm log-rank test with survdiff()'s conventions (p = 1 when only one arm
-			# has expected events). Where survdiff() stopped (zero variance with both arms
-			# expecting events) or gave NaN (no events at all) the p-value is NA with a reason.
-			surv_diff = edi_survdiff_two_group(private$y, private$dead, private$w, rho = 0)
-			if (!is.finite(surv_diff$pvalue)) {
-				return(edi_rank_test_unavailable_na(self, private,
-					reason = if (isTRUE(surv_diff$singular)) "log_rank_null_variance_zero" else "log_rank_no_events"))
-			}
-			surv_diff$pvalue
+			# Native two-arm log-rank test (survdiff()'s O, E, V and chi-square). Where the test is
+			# undefined -- no events, only one arm with expected events (survdiff() reports p = 1 on
+			# 0 df there; owner decision 2026-12-14: NA instead), or a zero null variance (survdiff()
+			# stops) -- the p-value is NA with the reason recorded and a warning.
+			und = survival_rank_test_undefined(private$y, private$dead, private$w, 0, "log_rank")
+			if (!is.null(und)) return(survival_rank_test_undefined_na(self, private, und))
+			edi_survdiff_two_group(private$y, private$dead, private$w, rho = 0)$pvalue
 		},
 		# @description Uses the shared randomization confidence-interval contract; see
 		#   \code{InferenceRandCI}.

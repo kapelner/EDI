@@ -2,7 +2,8 @@ library(testthat)
 library(EDI)
 
 # inference_incidence_risk_diff.R's compute_estimate_with_bootstrap_weights
-# (the hardened-QR weighted linear-probability refit via stats::lm.wfit()) is
+# (the hardened-QR weighted linear-probability refit via the native least-squares kernel edi_lm_fit(),
+# which replaced stats::lm.wfit(), owner decision 2026-12-14) is
 # only ever exercised in R/EDI/tests/testthat/test-incid-risk-diff-migration-golden.R
 # as a byte-for-byte legacy-body copy inside a generator -- never actually
 # called with genuinely varying weights and checked against an independent
@@ -29,13 +30,14 @@ test_that("weighted linear-probability refit matches an independent lm.wfit() re
 	f <- risk_diff_fixture(101)
 	weights <- runif(f$n, 0.5, 2)
 
-	fast_ols <- get("fast_ols_cpp", envir = asNamespace("EDI"))
+	native_lm <- get("edi_lm_fit", envir = asNamespace("EDI"))
 	native_calls <- 0L
-	local_mocked_bindings(fast_ols_cpp = function(X, y, ...) {
+	local_mocked_bindings(edi_lm_fit = function(x, y, w = NULL) {
 		native_calls <<- native_calls + 1L
-		expect_equal(X, f$X * sqrt(weights), tolerance = 0)
-		expect_equal(y, as.numeric(f$y) * sqrt(weights), tolerance = 0)
-		fast_ols(X, y, ...)
+		expect_equal(unname(x), unname(f$X), tolerance = 0)
+		expect_equal(y, as.numeric(f$y), tolerance = 0)
+		expect_equal(w, weights, tolerance = 0)
+		native_lm(x, y, w)
 	}, .package = "EDI")
 	est_pkg <- as.numeric(f$inf$compute_estimate_with_bootstrap_weights(weights))
 	ref <- stats::lm.wfit(f$X, f$y, w = weights)

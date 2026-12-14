@@ -26,6 +26,7 @@ test_that("fast_logistic_regression_with_var_cpp matches glm", {
 })
 
 test_that("fast_weibull_regression matches survreg", {
+	skip_if_not_installed("survival")
 	set.seed(1)
 	n <- 300 # increased for better convergence
 	p <- 2

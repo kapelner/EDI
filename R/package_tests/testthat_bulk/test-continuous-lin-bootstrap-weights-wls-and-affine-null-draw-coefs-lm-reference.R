@@ -30,13 +30,16 @@ test_that("weighted refit equals lm(y ~ w * Xc, weights) and caches beta, weight
 	f <- mk()
 	set.seed(1); wt <- rexp(n)
 	X_fit <- f$p$reduce_design_matrix_preserving_treatment(f$p$build_lin_design_matrix())$X
-	fast_ols <- get("fast_ols_cpp", envir = asNamespace("EDI"))
+	# The weighted refit goes through the native least-squares kernel edi_lm_fit() (owner decision 2026-12-14:
+	# no lm.wfit in package code), given the unscaled design and the row weights.
+	native_lm <- get("edi_lm_fit", envir = asNamespace("EDI"))
 	native_calls <- 0L
-	local_mocked_bindings(fast_ols_cpp = function(X, y, ...) {
+	local_mocked_bindings(edi_lm_fit = function(x, y, w = NULL) {
 		native_calls <<- native_calls + 1L
-		expect_equal(X, X_fit * sqrt(wt), tolerance = 0)
-		expect_equal(y, as.numeric(f$p$y) * sqrt(wt), tolerance = 0)
-		fast_ols(X, y, ...)
+		expect_equal(unname(x), unname(X_fit), tolerance = 0)
+		expect_equal(y, as.numeric(f$p$y), tolerance = 0)
+		expect_equal(w, wt, tolerance = 0)
+		native_lm(x, y, w)
 	}, .package = "EDI")
 	est <- f$inf$compute_estimate_with_bootstrap_weights(wt)
 	expect_equal(est, ref_wls(wt), tolerance = 1e-8)

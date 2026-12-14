@@ -168,7 +168,7 @@ ContinKKOLSIVWCSource = list(
 				X = X * sw
 				y = as.numeric(y) * sw
 			}
-			fit = tryCatch(stats::lm.fit(X, y), error = function(e) NULL)
+			fit = tryCatch(edi_lm_fit(X, y), error = function(e) NULL)
 			if (is.null(fit) || length(stats::coef(fit)) < j_treat || !is.finite(stats::coef(fit)[j_treat])){
 				return(NULL)
 			}
@@ -210,7 +210,7 @@ ContinKKOLSIVWCSource = list(
 				private$cached_values$df_beta_T_matched  = if (m >= 2) m - 1 else NA_real_
 			} else if (is.null(fit)) {
 				private$cached_values$beta_T_matched     = if (m >= 1) mean(yd) else NA_real_
-				private$cached_values$ssq_beta_T_matched = if (m >= 2) var(yd) / m else NA_real_
+				private$cached_values$ssq_beta_T_matched = if (m >= 2) edi_var(yd) / m else NA_real_
 				private$cached_values$df_beta_T_matched  = if (m >= 2) m - 1 else NA_real_
 			} else {
 				private$cached_values$beta_T_matched     = fit$beta

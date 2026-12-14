@@ -7321,24 +7321,31 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
   - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
   - Audit decision: `compiled-code-d8c56ea6d`, `compiled-code-d664613b8`.
   - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
+  - Local implementation (2026-12-15): GCC 15's portable `-O2` vectorizer dump requires runtime alias checks for all three original loops. `__restrict` locals did not remove those checks. `EDI_SIMD` vectorized all three loops, but several full-fit and narrow-design workloads became slower. Native GCC already vectorizes the original loops with runtime alias checks.
+  - The retained implementation uses mapped Eigen array updates for `S1`, the lower triangle of `S2`, and `sum_x_dk` at 16 or more covariates on SSE2 builds without AVX. The wider AVX build and narrow designs use the original updates because forcing mapped updates slowed those cases. The SSE2 harness disassembly shows packed multiply and add instructions at all three updates.
+  - In 20 ABBA blocks with the final SSE2 guard, full fits improved 5.68% at 16 covariates (95% interval 2.66% to 7.93%) and 21.46% at 32 (10.67% to 23.48%). The median improvement at 17 covariates was 3.16% (−1.85% to 5.61%). The final portable and native harness builds each matched bit-for-bit on 280 kernel comparisons and 80 optimizer fits, including weights, ties, strata, fixed coefficients and both optimizers. Two installed-package reference files passed. The weighted surrogate file hit a missing `edi_ave_mean_cpp` helper in the installed package. Integration and a follow-up compiled-code audit are pending.
 
 <a id="todo-264"></a>
 
-- [ ] TODO-264 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Beta regression likelihood: replace the per-observation `Rf_digamma` calls and the allocation in `BetaRegression::operator()`.**
+- [x] TODO-264 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Beta regression likelihood: replace the per-observation `Rf_digamma` calls and the allocation in `BetaRegression::operator()`.**
   - Where: `R/EDI/src/fast_beta_regression.cpp:50`, 5.21% of samples. Detectors: r_api_in_loop Rf_digamma x3, allocation_in_loop malloc x1; libm lgamma x2, log x15; missed vectorization (7).
   - What: `Rf_digamma` is a call into R's API on every observation and blocks inlining. Check whether the digamma arguments repeat across observations (e.g. phi-only terms) so they can be computed once per evaluation; otherwise a native digamma must match R's to the bit or the change is out. Move the allocation out of the loop.
   - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
   - Audit decision: `compiled-code-d4539cfec`, `compiled-code-d6716b264`.
   - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
+  - Closed 2026-12-14 by dismissal. `fast_digamma` already handles positive beta shapes natively, and `digamma_phi` is evaluated once before the observation loop. The two in-loop `Rf_digamma` call sites in the local `EDI.so` handle zero shapes from underflow. The third is the precision fallback before the loop.
+  - Disassembly of the retained `fast_beta_regression.o` reproduces the `malloc` finding. Following branch targets puts the call on the growth path of the post-loop `grad.resize`, outside any cycle in the function. The local `EDI.so` likewise calls Eigen's resize after the observation loop. The audit uses instruction address ranges between backward jumps and their targets, which include this out-of-line growth path. Both decision IDs are recorded in `R/package_metadata/audits/DISMISSED_DECISIONS.md`.
 
 <a id="todo-265"></a>
 
-- [ ] TODO-265 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Negative-binomial likelihood: remove the 2 allocations and per-observation `Rf_digamma` calls in `NBLogLik::operator()`.**
+- [x] TODO-265 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Negative-binomial likelihood: remove the 2 allocations and per-observation `Rf_digamma` calls in `NBLogLik::operator()`.**
   - Where: `R/EDI/src/fast_negbin_regression.cpp:92`, 3.2% of samples. Detectors: allocation_in_loop malloc x2, r_api_in_loop Rf_digamma x2; libm lgamma x2, log x4, exp x2; missed vectorization (13).
   - What: As v1.0.7-TODO-264 for beta regression: hoist digamma terms that depend only on theta out of the observation loop where possible, and preallocate the temporaries.
   - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
   - Audit decision: `compiled-code-dbe74f63a`, `compiled-code-de3a75efa`.
   - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
+  - Closed 2026-12-15 by dismissal. The retained per-file object allocates the coefficient copy and linear predictor before the observation loop. The current shared library also materializes the negated gradient product after that loop. Both `Rf_digamma` call sites are fallbacks for nonpositive arguments, in the theta setup and the distinct-count table fill. Positive arguments already use `fast_digamma` in those two places.
+  - A temporary `EDI_CORE_ONLY` harness reused Eigen storage for the coefficient copy, predictor and gradient product. It matched bit-for-bit on 72 objective/gradient comparisons and 64 optimizer fits, including weights, fixed dispersion, warm starts and both optimizers. In three single-core runs of 20 ABBA blocks per workload, the pooled median full-fit speedups at 40, 150, 224 and 1,000 rows were 3.01%, −1.77%, 0.76% and 0.84%. The lower ends of the 95% intervals were 0.14%, −5.12%, −1.21% and −2.42%. The 150-row isolated objective was 5.11% faster (95% interval 2.92% to 8.68%), but its full fit did not speed up. No full-fit workload met the 2% threshold, so the kernel change was dropped.
 
 <a id="todo-266"></a>
 
@@ -7351,12 +7358,15 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
 
 <a id="todo-267"></a>
 
-- [ ] TODO-267 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Adjacent-category logit likelihood: remove the 4 allocations inside the loop of `AdjacentCategoryLogitNegLogLik::operator()`.**
+- [x] TODO-267 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Adjacent-category logit likelihood: remove the 4 allocations inside the loop of `AdjacentCategoryLogitNegLogLik::operator()`.**
   - Where: `R/EDI/src/fast_adjacent_category_logit.cpp:35`, 2.92% of samples. Detectors: allocation_in_loop _Znwm x3, malloc x1; missed vectorization (18); libm exp, log.
   - What: The exp recomputation in this function was already fixed by compiled-code PR #29; what is left is the per-row `operator new` and malloc calls. Preallocate the per-row vectors in the functor.
   - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
   - Audit decision: `compiled-code-db80dbf90`, `compiled-code-d4c1a9d49`.
   - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
+  - Local disassembly (2026-12-14): the retained per-file object puts the three scratch-vector allocations before the observation loop. Its `malloc` belongs to `grad.setZero(params.size())` and is reached only when the output gradient changes size. The local shared library calls Eigen's resize helper from the same setup path. Following branch targets in both artifacts puts every allocation outside the function's cycles. The detector's backward-jump address ranges include these sites. Reusing the three vectors would save allocations per objective evaluation.
+  - Closed 2026-12-14 by dismissal. A temporary standalone binary compared the current objective with a functor-owned scratch-buffer candidate. Objectives, scores, Hessians, and fixed and unrestricted fits using L-BFGS and Newton matched bit-for-bit across six fixtures. Disassembly confirmed the candidate removes the scratch allocations from `operator()`.
+  - Three single-core runs of 20 ABBA blocks per fixture gave median full-fit time reductions of 3.91%, 2.34%, and 2.14% at 40, 150, and 1,000 rows. The lower ends of the pooled 95% speedup intervals were 1.90%, 1.27%, and 0.63%, respectively. The isolated objective took 4.48%, 5.49%, and 5.17% longer, respectively. Buffer reuse missed the fit-speed threshold in the pooled results, so the kernel change was dropped.
 
 <a id="todo-268"></a>
 
@@ -7378,9 +7388,12 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
 
 <a id="todo-270"></a>
 
-- [ ] TODO-270 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Constrained binomial IRLS: remove the allocation inside the loop of `fit_constrained_binomial_cpp_impl` (low priority).**
+- [x] TODO-270 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Constrained binomial IRLS: remove the allocation inside the loop of `fit_constrained_binomial_cpp_impl` (low priority).**
   - Where: `R/EDI/src/fast_log_binomial_regression.cpp:518`, 1.9% of samples. Detectors: allocation_in_loop malloc x1; libm exp x3, log1p x6, log x5. (Its R_ToplevelExec hits are the interrupt check and no longer count.)
   - What: Low priority: one allocation in a 1.9% function. Compiled-code PR #38 already removed the duplicated log terms here.
   - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
   - Audit decision: `compiled-code-d6e5ad019`.
   - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
+  - Local disassembly (2026-12-14): the retained per-file object allocates the factorization's matrix copy inside each IRLS iteration, immediately after `weighted_crossprod_rhs` and before `Eigen::LDLT::compute`. The local shared library also emits a trial-vector resize arm inside backtracking. That arm requires a length mismatch, while the trial vector, predictor, and step direction all have `nrow(X)` entries. The candidate for measurement reuses the LDLT object across iterations and calls the same `compute` routine.
+  - Closed 2026-12-14 by dismissal. In a temporary `EDI_CORE_ONLY` harness, all result fields matched bit-for-bit on 48 comparisons covering log and identity links, boundary and interior fixtures, fixed and unrestricted coefficients, weighted fits, warm starts, and iteration-capped estimate-only fits.
+  - Two single-core runs of 20 ABBA blocks each compared full fits on the log link. Pooled median times with LDLT reuse were 4.10% longer for the unrestricted boundary fit, 0.31% longer for the fixed boundary refit, 1.84% longer for the unrestricted interior fit, and 2.25% longer for the fixed interior refit. Every 95% interval included zero and missed the required 2% speedup at its lower bound. The kernel change was dropped.

@@ -65,15 +65,18 @@ ref_weighted_beta <- function(priv, weights, regime) {
 	unname(fit$coefficients[d$j])
 }
 
+# The weighted fit is the native least-squares kernel edi_lm_fit() (which replaced stats::lm.wfit(), owner
+# decision 2026-12-14), given the unscaled stacked design and the row weights.
 with_weighted_fast_ols_spy <- function(inputs, fit_call) {
-	fast_ols <- get("fast_ols_cpp", envir = asNamespace("EDI"))
+	native_lm <- get("edi_lm_fit", envir = asNamespace("EDI"))
 	state <- new.env(parent = emptyenv())
 	state$calls <- 0L
-	local_mocked_bindings(fast_ols_cpp = function(X, y, ...) {
+	local_mocked_bindings(edi_lm_fit = function(x, y, w = NULL) {
 		state$calls <- state$calls + 1L
-		expect_equal(unname(X), unname(inputs$X * sqrt(inputs$w)), tolerance = 0)
-		expect_equal(as.numeric(y), as.numeric(inputs$y * sqrt(inputs$w)), tolerance = 0)
-		fast_ols(X, y, ...)
+		expect_equal(unname(x), unname(inputs$X), tolerance = 0)
+		expect_equal(as.numeric(y), as.numeric(inputs$y), tolerance = 0)
+		expect_equal(as.numeric(w), as.numeric(inputs$w), tolerance = 0)
+		native_lm(x, y, w)
 	}, .package = "EDI")
 	value <- fit_call()
 	list(calls = state$calls, value = value)

@@ -21,7 +21,8 @@ fast_ordinal_glmm_cpp(
   optimization_alg = "lbfgs",
   fixed_idx = NULL,
   fixed_values = NULL,
-  warm_start_fisher_info = NULL
+  warm_start_fisher_info = NULL,
+  weights = NULL
 )
 }
 \arguments{
@@ -70,6 +71,11 @@ cutpoints zeroed and \code{log_sigma = -3}); ignored if \code{warm_start_params}
 \item{fixed_values}{Optional values, parallel to \code{fixed_idx}, of the fixed parameters.}
 
 \item{warm_start_fisher_info}{Optional initial curvature matrix for the first optimizer iteration.}
+
+\item{weights}{Optional nonnegative case weights, one per row of \code{X} (\code{NULL}, the default,
+is unweighted). Each weight multiplies its row's conditional log-likelihood term inside its
+group's integral, so an integer weight equals replicating the row within its group (the
+weighting of \code{ordinal::clmm(weights = )}). Used by the Bayesian-bootstrap refits.}
 }
 \value{
 A list with components \code{b} (\eqn{\hat\beta}), \code{alpha} (the \eqn{K-1}

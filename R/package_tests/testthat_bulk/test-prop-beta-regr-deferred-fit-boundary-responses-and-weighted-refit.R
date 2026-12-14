@@ -65,11 +65,13 @@ test_that("an unusable weighted refit returns NA and is reported nonestimable", 
 	inf = with_bb_context(InferencePropBetaRegr$new(f$des))
 	inf$compute_estimate()
 	# Kernel fit non-finite and the logit-scale least-squares fallback failing: every hardened attempt is unusable.
+	# (The fallback is the native least-squares kernel edi_lm_fit(), which replaced stats::lm.wfit(), owner
+	# decision 2026-12-14.)
 	est_w = with_mocked_bindings(
 		fast_beta_regression_weighted_cpp = function(...) list(coefficients = c(NaN, NaN, NaN), phi = NaN, fisher_information = NULL),
+		edi_lm_fit = function(...) stop("mocked least-squares failure"),
 		.package = "EDI",
-		code = with_mocked_bindings(lm.wfit = function(...) stop("mocked lm.wfit failure"), .package = "stats",
-			code = inf$compute_estimate_with_bootstrap_weights(rep(1, length(f$y))))
+		code = inf$compute_estimate_with_bootstrap_weights(rep(1, length(f$y)))
 	)
 	p = inf$.__enclos_env__$private
 	expect_true(is.na(est_w))

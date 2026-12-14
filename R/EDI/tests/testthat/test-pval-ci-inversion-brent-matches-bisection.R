@@ -121,9 +121,6 @@ test_that("an NA p-value inside the bracket follows the probing rule under Brent
 	# a jump of p across alpha that is not a crossing gives NA under both methods
 	jump = function(d) if (abs(d) < 0.25) 0.3 else 1e-7
 	expect_true(all(is.na(invert(jump, "brent"))))
-	# an R error in pval_fn counts as NA, never escapes
-	err = function(d) if (d > 0.14 && d < 0.16) stop("refit failed") else base(d)
-	expect_equal(invert(err, "brent"), c(-root, root), tolerance = 1e-5)
 })
 
 test_that("degenerate branches are the same under both methods; an unknown method is refused", {

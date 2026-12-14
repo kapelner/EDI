@@ -224,8 +224,8 @@ SimpleMeanDifferenceSource = list(
 				private$cached_values$df = NA_real_
 				return() 
 			}
-			s_1_sq = var(private$cached_values$yTs) / nT
-			s_2_sq = var(private$cached_values$yCs) / nC
+			s_1_sq = edi_var(private$cached_values$yTs) / nT
+			s_2_sq = edi_var(private$cached_values$yCs) / nC
 			private$cached_values$s_beta_hat_T = sqrt(s_1_sq + s_2_sq)
 			private$cached_values$df = (s_1_sq + s_2_sq)^2 / (s_1_sq^2 / (nT - 1) + s_2_sq^2 / (nC - 1))
 			
@@ -233,7 +233,7 @@ SimpleMeanDifferenceSource = list(
 				X = cbind(1, private$w),
 				j = 2L,
 				full_fit = list(b = c(mean(private$cached_values$yCs), private$cached_values$beta_hat_T), 
-								vt = var(private$cached_values$yTs), vc = var(private$cached_values$yCs))
+								vt = edi_var(private$cached_values$yTs), vc = edi_var(private$cached_values$yCs))
 			)
 		},
 		supports_lik_ratio_param_bootstrap = function() FALSE,
@@ -462,10 +462,10 @@ simulate_gaussian_two_arm_null = function(spec, null_fit, estimate_coefficients)
 	y_sim[w == 0] = b_null[1] + rnorm(sum(w == 0), 0, sqrt(vc))
 
 	list(
-		full_fit = list(b = estimate_coefficients(y_sim, w), vt = var(y_sim[w==1]), vc = var(y_sim[w==0])),
+		full_fit = list(b = estimate_coefficients(y_sim, w), vt = edi_var(y_sim[w==1]), vc = edi_var(y_sim[w==0])),
 		fit_null = function(d, start = NULL){
 			m_joint = mean(y_sim - w * d)
-			list(b = c(m_joint, d), vt = var(y_sim[w==1]), vc = var(y_sim[w==0]))
+			list(b = c(m_joint, d), vt = edi_var(y_sim[w==1]), vc = edi_var(y_sim[w==0]))
 		},
 		neg_loglik = function(fit){
 			mu = fit$b[1] + fit$b[2]*w

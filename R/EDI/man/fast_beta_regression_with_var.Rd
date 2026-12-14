@@ -42,14 +42,12 @@ first optimizer iteration, passed to the C++ fitter. It must be
 \value{
 A list containing the following components:
 \item{b}{A numeric vector of the estimated beta regression coefficients \eqn{\hat\beta}
-  (logit-of-mean scale).}
+  (logit-of-mean scale); all \code{NA} when the fit fails (see Details).}
 \item{phi}{The estimated precision parameter \eqn{\hat\phi} (natural scale);
-  \code{NA} when the final OLS-on-\code{logit(y)} fallback was used (see Details).}
+  \code{NA} when the fit fails.}
 \item{ssq_b_j}{The estimated variance (squared standard error) of the \code{j}-th
   coefficient, \eqn{\widehat{\mathrm{Var}}(\hat\beta_j)}, i.e. the \code{j}-th
-  diagonal entry of the fitted variance-covariance matrix. In the fallbacks (see
-  Details) it comes from \code{vcov()} of the \pkg{betareg} fit or from the OLS
-  variance of \code{\link{fast_ols_with_var_cpp}}, respectively.}
+  diagonal entry of the fitted variance-covariance matrix; \code{NA} when the fit fails.}
 \item{ssq_b_2}{The estimated variance of the second coefficient specifically
   (\eqn{\widehat{\mathrm{Var}}(\hat\beta_2)}), regardless of the \code{j} argument
   — provided as a convenience since column 2 is the package's usual
@@ -65,11 +63,9 @@ variance-covariance matrix (see
 and its plain-inverse numerical caveat on rank-deficient designs).
 }
 \details{
-The primary implementation uses a C++ backend. If that fails, the function falls back
-to \pkg{betareg}, which is listed in Suggests and is not installed automatically
-with \pkg{EDI}. If \pkg{betareg} is also unavailable, a final fallback of OLS on
-\code{logit(y)} is used. Install \pkg{betareg} manually to
-enable the intermediate fallback.
+The fit is EDI's own C++ backend only. If it errors, a warning naming the error is
+issued and every returned value is \code{NA}; no other fitter (such as
+\pkg{betareg} or least squares on \code{logit(y)}) is substituted.
 }
 \examples{
 set.seed(1)

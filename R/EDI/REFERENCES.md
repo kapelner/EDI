@@ -592,7 +592,22 @@ The `(1 + b) / (1 + B)` rule that counts the observed allocation as one draw
   `InferenceRandCI`, `InferenceSurvivalWeibullRegr`,
   `compute_coxph_rand_bootstrap_parallel_cpp` (modern estimation and
   inference machinery for the AFT model on the same residuals). Added
-  2026-09-04.
+  2026-09-04. Also `InferenceSurvivalKKRankRegrOneLik`,
+  `InferenceSurvivalKKRankRegrIVWC` and `fast_gehan_aft_regression_cpp`
+  (Gehan estimating function and its U-statistic sandwich variance; added
+  2026-12-14, v1.2.0-TODO-281).
+- **[BrownWang2007]** Brown, B. M., and Wang, Y.-G. (2007). "Induced Smoothing
+  for Rank Regression with Censored Survival Times." *Statistics in Medicine*,
+  26(4), 828-836. [doi:10.1002/sim.2576](https://doi.org/10.1002/sim.2576). — Used by:
+  `InferenceSurvivalKKRankRegrOneLik`, `InferenceSurvivalKKRankRegrIVWC`,
+  `fast_gehan_aft_regression_cpp` (the induced-smoothed Gehan estimating
+  equations). Added 2026-12-14 (v1.2.0-TODO-281).
+- **[ChiouKangYan2014]** Chiou, S. H., Kang, S., and Yan, J. (2014). "Fast
+  Accelerated Failure Time Modeling for Case-Cohort Data." *Statistics and
+  Computing*, 24(4), 559-568. [doi:10.1007/s11222-013-9388-2](https://doi.org/10.1007/s11222-013-9388-2). — Used by:
+  `fast_gehan_aft_regression_cpp` (the smoothing convention of
+  `aftgee::aftsrr()`, which the kernel reproduces). Added 2026-12-14
+  (v1.2.0-TODO-281).
 - **[LeeWeiAmato1992]** Lee, E. W., Wei, L. J., Amato, D. A., and Leurgans, S. (1992).
   "Cox-Type Regression Analysis for Large Numbers of Small Groups of
   Correlated Failure Time Observations." In J. P. Klein and P. K. Goel (eds.),

@@ -609,7 +609,7 @@ gcomp_incid_rr_private_methods = list(
 		if (private$bootstrap_ci_estimates_extreme(boot_distr, est = est)) {
 			return(private$missing_bootstrap_ci(alpha, "bootstrap_extreme_finite_estimates", stage = "estimate"))
 		}
-		q = stats::quantile(log(boot_distr), probs = c(1 - alpha / 2, alpha / 2), names = FALSE, type = 8)
+		q = edi_quantile(log(boot_distr), probs = c(1 - alpha / 2, alpha / 2), names = FALSE, type = 8)
 		ci[] = exp(2 * log(est) - q)
 		if (private$bootstrap_confidence_interval_extreme(ci, est = est, theta = boot_distr)) {
 			return(private$missing_bootstrap_ci(alpha, "bootstrap_extreme_confidence_interval", stage = "estimate"))
@@ -638,12 +638,12 @@ gcomp_incid_rr_private_methods = list(
 		}
 		log_boot = log(boot_distr)
 		if (identical(type, "wald")) {
-			se_log = stats::sd(log_boot)
+			se_log = edi_sd(log_boot)
 			if (!is.finite(se_log) || se_log <= 0) return(ci)
 			z = stats::qnorm(1 - alpha / 2)
 			ci[] = exp(log(est) + c(-1, 1) * z * se_log)
 		} else {
-			q = stats::quantile(log_boot, probs = c(1 - alpha / 2, alpha / 2), names = FALSE, type = 8)
+			q = edi_quantile(log_boot, probs = c(1 - alpha / 2, alpha / 2), names = FALSE, type = 8)
 			ci[] = exp(2 * log(est) - q)
 		}
 		if (private$bootstrap_confidence_interval_extreme(ci, est = est, theta = boot_distr)) {

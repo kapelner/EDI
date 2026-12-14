@@ -4,10 +4,11 @@ library(EDI)
 # v1.0.5 TODO-31 (bug_fix_plans/v1_0_5/clmm_sigma_collapse_false_convergence.md TODO-1, E2; owner
 # decision G6 #45 (i)/(ii)(a), 2026-10-22). ordinal::clmm fits the log-log model when asked for
 # link = "cloglog" and the cloglog model when asked for "loglog" (ordinal 2026.7.26; clm is
-# correct). EDI's ordinal_clmm_link_name() probes this once per session and returns the clmm name
-# that fits EDI's cloglog model. This file pins (1) the probe/helper contract and (2) that EDI's
-# native cloglog CLMM equals ordinal::clmm under the probed name, and is a better true-cloglog fit
-# (independent stats::integrate() oracle) than clmm's mislabelled "cloglog" fit.
+# correct). v1.1.0-TODO-321 removed EDI's runtime probe of this (EDI no longer calls ordinal); the
+# golden tests use the constant mapping edi_test_clmm_link_name() (helper-ordinal-clmm-link-names.R).
+# This file pins (1) that mapping against an independent stats::integrate() true-cloglog oracle and
+# (2) that EDI's native cloglog CLMM equals ordinal::clmm under the mapped name and is a better
+# true-cloglog fit than clmm's mislabelled "cloglog" fit.
 
 skip_if_not_installed("ordinal")
 
@@ -26,29 +27,29 @@ cloglog_oracle_nll <- function(y, eta, g, th, sig) {
 	-tot
 }
 
-test_that("ordinal_clmm_link_name is the identity except for cloglog, which follows the cached probe", {
-	for (lk in c("logit", "probit", "cauchit")) expect_identical(EDI:::ordinal_clmm_link_name(lk), lk)
-	seed_before <- if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv()) else NULL
-	probe <- EDI:::ordinal_clmm_cloglog_link_probe()
-	seed_after <- if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv()) else NULL
-	expect_identical(seed_after, seed_before)                     # the probe uses no RNG
-	expect_true(probe$name %in% c("cloglog", "loglog"))
-	# The matching name's -logLik equals the true-cloglog oracle; the other is far off.
-	matched <- probe$name; other <- setdiff(c("cloglog", "loglog"), matched)
-	expect_lt(abs(probe$neg_loglik[[matched]] - probe$oracle_nll[[matched]]), 1e-3)
-	expect_gt(abs(probe$neg_loglik[[other]] - probe$oracle_nll[[other]]), 1)
-	# Installed ordinal (2026.7.26) has the swap; a future upstream fix flips this automatically.
-	if (utils::packageVersion("ordinal") <= "2026.7.26") expect_identical(matched, "loglog")
-	expect_identical(EDI:::ordinal_clmm_link_name("cloglog"), matched)
-	cache <- EDI:::EDI_ORDINAL_CLMM_LINK_NAME_CACHE
-	key <- paste0("cloglog@", as.character(utils::packageVersion("ordinal")))
-	expect_identical(get(key, envir = cache), matched)
-	t0 <- proc.time()[[3L]]
-	expect_identical(EDI:::ordinal_clmm_link_name("cloglog"), matched)
-	expect_lt(proc.time()[[3L]] - t0, 0.1)                       # cached: no refit
+test_that("the mapped clmm name fits the true cloglog model (independent integrate() oracle); the other name does not", {
+	# Deterministic, RNG-free fixture (the old EDI probe's): normal-quantile random intercepts.
+	G <- 40L; m <- 5L; n <- G * m
+	g <- rep(seq_len(G), each = m)
+	b_g <- 1.5 * stats::qnorm((seq_len(G) - 0.5) / G)[order((seq_len(G) * 0.6180339887498949) %% 1)]
+	w <- rep(c(0, 1, 0, 1, 0), G)
+	x <- sin(seq_len(n) * 1.3)
+	u <- (seq_len(n) * 0.7548776662466927 + 0.1) %% 1
+	eta <- 0.6 * w + 0.4 * x + b_g[g]
+	y <- 1L + rowSums(u > vapply(c(-1, 0, 1), function(t) F_cloglog(t - eta), numeric(n)))
+	d <- data.frame(y = ordered(y), w = w, x = x, g = factor(g))
+	for (nm in c("cloglog", "loglog")) {
+		fit <- suppressWarnings(ordinal::clmm(y ~ w + x + (1 | g), data = d, link = nm, nAGQ = 10L))
+		cf <- coef(fit)
+		oracle <- cloglog_oracle_nll(y, drop(cbind(w, x) %*% unname(cf[c("w", "x")])), g, unname(cf[1:3]),
+			fit$ST[[1L]][1L])
+		gap <- abs(oracle + as.numeric(logLik(fit)))
+		if (nm == edi_test_clmm_link_name("cloglog")) expect_lt(gap, 1e-3) else expect_gt(gap, 1)
+	}
+	for (lk in c("logit", "probit", "cauchit")) expect_identical(edi_test_clmm_link_name(lk), lk)
 })
 
-test_that("EDI's cloglog CLMM equals ordinal::clmm under the probed name and beats clmm's mislabelled fit", {
+test_that("EDI's cloglog CLMM equals ordinal::clmm under the mapped name and beats clmm's mislabelled fit", {
 	set.seed(1)
 	G <- 400L; n <- 2L * G; g <- rep(seq_len(G), each = 2L)
 	w <- rbinom(n, 1, 0.5); b <- rnorm(G, 0, 1.2)[g]
@@ -59,13 +60,13 @@ test_that("EDI's cloglog CLMM equals ordinal::clmm under the probed name and bea
 		K = 4L, j_T = 0L, link = "cloglog", estimate_only = TRUE, eps_g = 1e-12)
 	expect_true(isTRUE(k$converged))
 	ref <- suppressWarnings(ordinal::clmm(y ~ w + (1 | g), data = d,
-		link = EDI:::ordinal_clmm_link_name("cloglog"), nAGQ = 10))
+		link = edi_test_clmm_link_name("cloglog"), nAGQ = 10))
 	expect_equal(k$b[1L], unname(coef(ref)["w"]), tolerance = 2e-3, scale = 1)
 	expect_equal(k$log_sigma, log(ref$ST[[1L]][1L]), tolerance = 2e-2, scale = 1)
 	expect_lt(abs(k$neg_loglik + as.numeric(logLik(ref))), 1e-2)
 	# Independent oracle: true-cloglog NLL at EDI's fit vs at clmm's "cloglog"-named fit.
 	wrong <- suppressWarnings(ordinal::clmm(y ~ w + (1 | g), data = d,
-		link = setdiff(c("cloglog", "loglog"), EDI:::ordinal_clmm_link_name("cloglog")), nAGQ = 10))
+		link = setdiff(c("cloglog", "loglog"), edi_test_clmm_link_name("cloglog")), nAGQ = 10))
 	th_edi <- cumsum(c(k$alpha[1L], exp(k$alpha[-1L])))
 	nll_edi <- cloglog_oracle_nll(y, k$b[1L] * w, g, th_edi, exp(k$log_sigma))
 	nll_wrong <- cloglog_oracle_nll(y, unname(coef(wrong)["w"]) * w, g,

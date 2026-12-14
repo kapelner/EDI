@@ -84,7 +84,7 @@ test_that("every Suggests package an inference guard checks is a required or an 
 	suggests = edi_desc_field_packages("Suggests")
 	found = intersect(found, suggests)
 	# the scan sees the guards it is meant to see
-	expect_true(all(c("quantreg", "multgee", "geepack", "aftgee", "glmmTMB") %in% found))
+	expect_true(all(c("quantreg", "multgee", "geepack", "glmmTMB") %in% found))
 	design_pkgs = unique(unlist(EDI:::EDI_DESIGN_REQUIRED_PACKAGES_BY_NAME))
 	# Checked outside inference classes: designs, InferenceSuite reporting and
 	# parallel setup, and user-compiled objectives. None gates an inference fit.

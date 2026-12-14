@@ -342,7 +342,7 @@ design's imputed covariates.}
 \if{latex}{\out{\hypertarget{method-InferenceContinLin-compute_estimate}{}}}
 \subsection{\code{InferenceContinLin$compute_estimate()}}{
   Fits Lin's covariate-adjusted OLS model
-  (\code{\link{stats}}'s \code{lm.fit} on the centered-covariate design
+  (EDI's native least-squares kernel on the centered-covariate design
   matrix) and returns \eqn{\hat\beta_T}, the estimated average treatment
   effect. A design matrix that is rank-deficient or has fewer usable rows
   than columns, or a fit with non-finite coefficients, is cached as
@@ -373,7 +373,7 @@ resampling paths.}
 \if{latex}{\out{\hypertarget{method-InferenceContinLin-compute_estimate_with_bootstrap_weights}{}}}
 \subsection{\code{InferenceContinLin$compute_estimate_with_bootstrap_weights()}}{
   Refits Lin's model with subject/block-level weights applied
-  to a weighted least-squares fit (\code{stats::lm.wfit}) — Bayesian-bootstrap
+  to a weighted least-squares fit (EDI's native kernel) — Bayesian-bootstrap
   or nonparametric-bootstrap draw weights, expanded to row level via
   \code{private$expand_subject_or_block_weights_to_row_weights()} — and
   returns the reweighted estimate \eqn{\hat\beta_T^{(w)}}. When

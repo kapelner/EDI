@@ -172,6 +172,15 @@ reference:
   contents:
   - Design
 
+- title: "Missing Covariate Imputation"
+  desc: >
+    The chained random-forest imputation designs use for
+    missingness_method = "impute", available on its own (see the
+    missing-covariates article).
+  contents:
+  - edi_missranger
+  - edi_missranger_predict
+
 - title: "Inference: Continuous Outcomes"
   contents:
   - matches("^InferenceContin")
@@ -390,6 +399,4 @@ reference:
   - check_package_installed
   - create_model_matrix_from_features
   - edi_build_info_cpp
-  - robust_survreg
-  - robust_survreg_with_surv_object
   - toggle_asserts

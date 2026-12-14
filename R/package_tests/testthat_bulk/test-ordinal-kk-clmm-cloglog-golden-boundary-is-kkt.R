@@ -52,7 +52,7 @@ test_that("golden cloglog KK CLMM fit is the boundary MLE (equals clm) with a po
 	expect_gt(tau_score, 0.5)
 	# clmm under the probed (correct) name lands on the same boundary fit.
 	mm <- suppressWarnings(ordinal::clmm(y ~ w + x1 + x2 + (1 | g), data = cbind(d, g = factor(gid)),
-		link = EDI:::ordinal_clmm_link_name("cloglog"), nAGQ = 20))
+		link = edi_test_clmm_link_name("cloglog"), nAGQ = 20))
 	expect_equal(est, unname(coef(mm)["w"]), tolerance = 1e-3, scale = 1)
 	expect_lt(mm$ST[[1L]][1L], 0.05)
 })

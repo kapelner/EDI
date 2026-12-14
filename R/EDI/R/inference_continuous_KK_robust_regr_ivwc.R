@@ -184,7 +184,7 @@ ContinKKRobustRegrIVWCSource = list(
 			start_coef = NULL
 			# For "MM" the kernel's S search takes this OLS start as one more candidate.
 			if (isTRUE(private$rlm_start_with_ols)) {
-				start_coef = tryCatch(as.numeric(stats::coef(stats::lm.fit(x = X, y = y))), error = function(e) NULL)
+				start_coef = tryCatch(as.numeric(stats::coef(edi_lm_fit(X, y))), error = function(e) NULL)
 				if (!is.null(start_coef) && (length(start_coef) != ncol(X) || any(!is.finite(start_coef)))) {
 					start_coef = NULL
 				}
@@ -232,7 +232,7 @@ ContinKKRobustRegrIVWCSource = list(
 			fit = private$fit_rlm_with_treatment(X, yd, 1L, estimate_only = estimate_only)
 			if (is.null(fit)) {
 				private$cached_values$beta_T_matched     = if (m >= 1) mean(yd) else NA_real_
-				private$cached_values$ssq_beta_T_matched = if (m >= 2) var(yd) / m else NA_real_
+				private$cached_values$ssq_beta_T_matched = if (m >= 2) edi_var(yd) / m else NA_real_
 			} else {
 				private$cached_values$beta_T_matched     = fit$beta
 				private$cached_values$ssq_beta_T_matched = fit$ssq

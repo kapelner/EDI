@@ -4,7 +4,9 @@
 # searches around the best grid points. Those searches used to be stats::optimize() on an R
 # closure; they now run in zhang_ci_inside_point_search_cpp() (the same combined p-value from the
 # same scalar kernels, and the same Brent local search), so the point found, and the CI started
-# from it, must be bit-identical. The reference below is the R implementation it replaced.
+# from it, must be bit-identical; the reported largest p-value of an empty acceptance set may
+# move in the last bits (EDI's own distribution functions; owner decision 2026-12-14).
+# The reference below is the R implementation it replaced.
 
 zhang_native_search_available = function() {
 	# Skips (rather than fails) until the package is rebuilt with the new native routine.
@@ -91,7 +93,11 @@ test_that("native inside-point search returns exactly the point stats::optimize 
 			testthat::local_mocked_bindings(optimize = function(...) stop("stats::optimize called"), .package = "stats")
 			got = EDI:::zhang_ci_inside_point(p_fn, es, lo, hi, alpha, method)
 			expect_identical(as.numeric(got), as.numeric(ref$point))
-			expect_identical(attr(got, "max_pval"), attr(ref$point, "max_pval"))
+			# Owner decision 2026-12-14: the native search combines the components with EDI's own
+			# pchisq/qnorm/pnorm, not R's, so the largest p-value of an empty acceptance set may differ
+			# from the R reference in the last bits (seen: <= 6.1e-16 absolute, Fisher only). The start
+			# point, and so the CI, was identical on all fixtures.
+			expect_equal(attr(got, "max_pval"), attr(ref$point, "max_pval"), tolerance = 1e-12)
 		})
 	}
 	# The fixtures do exercise the fallback, including empty acceptance sets.

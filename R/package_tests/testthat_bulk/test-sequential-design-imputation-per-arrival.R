@@ -19,12 +19,12 @@ seq_missing_X = function(n = 60, seed = 5) {
 	X
 }
 
-# Counts full imputation fits (EDI's native missRanger port, edi_missranger()) and the rows each one saw.
+# Counts full imputation fits (EDI's native missRanger port, .edi_missranger_impl()) and the rows each one saw.
 count_missranger_calls = function(expr) {
-	orig = getFromNamespace("edi_missranger", "EDI")
+	orig = getFromNamespace(".edi_missranger_impl", "EDI")
 	calls = list()
 	testthat::local_mocked_bindings(
-		edi_missranger = function(data, ...) { calls[[length(calls) + 1L]] <<- NROW(data); orig(data, ...) },
+		`.edi_missranger_impl` = function(data, ...) { calls[[length(calls) + 1L]] <<- NROW(data); orig(data, ...) },
 		.package = "EDI"
 	)
 	force(expr)

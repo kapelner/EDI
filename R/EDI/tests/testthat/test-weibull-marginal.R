@@ -1,4 +1,5 @@
 test_that("InferenceSurvivalKKWeibullMarginal matches survreg cluster-robust fit in R", {
+	skip_if_not_installed("survival")
 	n <- 60
 	des <- DesignSeqOneByOneKK14$new(n = n, response_type = "survival", verbose = FALSE)
 	set.seed(5)
@@ -37,6 +38,7 @@ test_that("InferenceSurvivalKKWeibullMarginal matches survreg cluster-robust fit
 })
 
 test_that("InferenceSurvivalKKWeibullMarginal matches survreg with no covariate adjustment", {
+	skip_if_not_installed("survival")
 	n <- 40
 	des <- DesignSeqOneByOneKK14$new(n = n, response_type = "survival", verbose = FALSE)
 	set.seed(6)

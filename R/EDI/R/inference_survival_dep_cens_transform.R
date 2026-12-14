@@ -84,7 +84,7 @@ SurvivalDepCensTransformSource = list(
 				edi_record_procedure_failure(self, private, "dep_cens_transform_bootstrap_ci_unstable", "estimate")
 				out = edi_na_ci(alpha)
 			} else {
-				out = as.numeric(stats::quantile(theta, probs = c(alpha / 2, 1 - alpha / 2), names = FALSE, type = 8))
+				out = as.numeric(edi_quantile(theta, probs = c(alpha / 2, 1 - alpha / 2), names = FALSE, type = 8))
 				if (length(out) < 2L || !all(is.finite(out))) {
 					edi_record_procedure_failure(self, private, "dep_cens_transform_bootstrap_ci_unstable", "estimate")
 					out = c(NA_real_, NA_real_)

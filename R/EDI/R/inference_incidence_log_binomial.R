@@ -1006,7 +1006,7 @@ edi_nnls_lawson_hanson = function(M, target, tol = 1e-10){
 		repeat {
 			it = it + 1L
 			z = numeric(m)
-			cf = qr.coef(qr(M[, passive, drop = FALSE]), target)
+			cf = edi_lm_fit(M[, passive, drop = FALSE], target)$coefficients
 			cf[is.na(cf)] = 0
 			z[passive] = cf
 			if (all(z[passive] > 0) || it >= maxit) break
@@ -1021,6 +1021,17 @@ edi_nnls_lawson_hanson = function(M, target, tol = 1e-10){
 		grad = drop(crossprod(M, target - M %*% x))
 	}
 	x
+}
+
+# Native replacement for MASS::Null(M) (v1.2.0 work): an orthonormal basis, n x (n - rank), of the orthogonal
+# complement of the column space of the n x p matrix M, from R's dqrdc2 QR (tol 1e-7) as MASS::Null computes it.
+# Rank-0 M gives the n x n identity (MASS::Null returns only ncol(M) of its columns). Non-finite M is an error.
+# Internal; the numerics are in edi_null_space_cpp() (src/fast_ols.cpp).
+edi_null_space = function(M){
+	if (!is.matrix(M)) M = as.matrix(M)
+	if (!is.numeric(M)) stop("edi_null_space: M must be a numeric matrix")
+	storage.mode(M) = "double"
+	edi_null_space_cpp(M)
 }
 
 # Shared by InferenceIncidLogBinomial and InferenceIncidBinomialIdentityRiskDiff
@@ -1053,7 +1064,11 @@ edi_binomial_bound_kkt_core = function(X, b, j, s, I, C, sgn, undefined){
 	if (sqrt(sum(resid^2)) > 1e-3 * (1 + sqrt(sum(s[nj]^2)))) return(c(undefined("it is not a Kuhn-Tucker point"), list(not_kkt = TRUE)))
 	g = s - as.numeric(crossprod(SA, lambda))
 	g[nj] = 0
-	B = tryCatch(MASS::Null(t(SA)), error = function(e) NULL)
+	# Orthonormal basis of the binding face Null(S_A) (complement of the column space of t(SA)); native port of
+	# MASS::Null in src/fast_ols.cpp (v1.2.0 work: no MASS::Null in package code). Only the subspace matters here:
+	# f = 1 / (cc' (B' I B)^{-1} cc) with cc = B[j, ] is unchanged by B -> B R for any invertible R. The native
+	# basis nonetheless reproduces MASS::Null's columns (same dqrdc2 QR), so results are unchanged to rounding.
+	B = tryCatch(edi_null_space(t(SA)), error = function(e) NULL)
 	if (is.null(B) || !ncol(B)) return(undefined("the binding constraints fix every coefficient"))
 	cc = B[j, ]
 	v = tryCatch(solve(crossprod(B, I %*% B), cc), error = function(e) NULL)

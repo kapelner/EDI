@@ -1,19 +1,21 @@
 # Internal fitters for dependent-censoring/Weibull-AFT and Cox-related simulation machinery.
-# `jitter_seed` (G6 #50, 2026-10-23): the calling object's seed (inference seed,
-# else design seed; NULL when unseeded), passed through to
-# robust_survreg_with_surv_object() so its restart jitter is seeded from it.
+# `jitter_seed` (G6 #50, 2026-10-23): the calling object's seed (inference seed, else design seed; NULL when
+# unseeded). Since v1.1.0-TODO-321 nothing here calls survival::survreg, so it is unused; the callers keep
+# passing it.
 
 # v1.1.0-TODO-321: the R Clayton / Weibull-margin likelihood pieces (.weibull_aft_margin_terms(),
 # .clayton_copula_logA()) and .extract_lognormal_start() were deleted with the R optim fallbacks that used them.
 
-.extract_survreg_start = function(y, dead, X, jitter_seed = NULL){
+# Start values for a Weibull AFT fit on [1 | X]: the native C++ Weibull fit (fast_weibull_regression), else the
+# zero start (beta = 0, log sigma = 0). v1.1.0-TODO-321 (owner 2026-12-14): replaces .extract_survreg_start(),
+# whose survival::survreg rung between the two is gone.
+.weibull_aft_native_start = function(y, dead, X){
 	full_names = c("(Intercept)", colnames(X))
 	warm_start_beta = stats::setNames(rep(0, length(full_names)), full_names)
 	start_log_sigma = 0
-	# With zero events the Weibull MLE does not exist; a (jittered) fit can still
-	# report convergence at a degenerate point, so return the zero start (TODO-129).
+	# With zero events the Weibull MLE does not exist; a fit can still report convergence at a degenerate
+	# point, so return the zero start (TODO-129).
 	if (sum(as.numeric(dead) > 0, na.rm = TRUE) == 0L) return(list(beta = warm_start_beta, log_sigma = start_log_sigma))
-
 	mod_fast = tryCatch(fast_weibull_regression(y, dead, X), error = function(e) NULL)
 	if (!is.null(mod_fast) && !is.null(mod_fast$coefficients)){
 		common = intersect(names(warm_start_beta), names(mod_fast$coefficients))
@@ -21,17 +23,6 @@
 		if (!is.null(mod_fast$log_sigma) && is.finite(mod_fast$log_sigma)){
 			start_log_sigma = mod_fast$log_sigma
 		}
-		return(list(beta = warm_start_beta, log_sigma = start_log_sigma))
-	}
-
-	mod = robust_survreg_with_surv_object(survival::Surv(y, dead), X, jitter_seed = jitter_seed)
-	if (is.null(mod)) return(list(beta = warm_start_beta, log_sigma = start_log_sigma))
-
-	mod_coef = c(mod$coefficients, "log(scale)" = log(mod$scale))
-	common = intersect(names(warm_start_beta), names(mod_coef))
-	warm_start_beta[common] = mod_coef[common]
-	if (is.finite(mod_coef["log(scale)"])){
-		start_log_sigma = mod_coef["log(scale)"]
 	}
 	list(beta = warm_start_beta, log_sigma = start_log_sigma)
 }
@@ -112,7 +103,7 @@
 
 	if (is.null(starts)){
 		X_no_int = X[rows_used, -1L, drop = FALSE]
-		start = .extract_survreg_start(y[rows_used], dead[rows_used], X_no_int, jitter_seed = jitter_seed)
+		start = .weibull_aft_native_start(y[rows_used], dead[rows_used], X_no_int)
 		start_par_base = c(unname(start$beta), start$log_sigma)
 		starts = list(
 			c(start_par_base, log(0.10)),

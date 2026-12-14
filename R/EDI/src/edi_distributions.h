@@ -321,40 +321,49 @@ inline double edi_dchisq_df1(double x) {
     return edi_dist_detail::k1Sqrt2Pi * std::exp(-0.5 * x) / std::sqrt(x);
 }
 
-// Binomial probability mass P(X = x), X ~ Bin(n, prob), or its log, at full precision for any n (Loader's
-// saddle-point form, no cancellation for large n or for prob near 0 or 1):
+namespace edi_dist_detail {
+
+// Loader's binomial density with p and q = 1 - p passed separately (q keeps its low bits when p is near 1) and no
+// argument checks: 0 <= x <= n assumed, x and n need not be integers (edi_stats_routines.h uses it for the beta
+// density x^(a-1) (1-x)^(b-1) / B(a, b) as dbinom_raw(a - 1, a + b - 2, x, 1 - x)). Loader (2000):
 //   log P = stirlerr(n) - stirlerr(x) - stirlerr(n-x) - bd0(x, n p) - bd0(n-x, n q) - log(2 pi x (n-x)/n) / 2.
+inline double dbinom_raw(double x, double n, double p, double q, bool log_p) {
+    const double zero = log_p ? -std::numeric_limits<double>::infinity() : 0.0;
+    const double one = log_p ? 0.0 : 1.0;
+    if (p == 0.0) return (x == 0.0) ? one : zero;
+    if (q == 0.0) return (x == n) ? one : zero;
+    double lc;
+    if (x == 0.0) {
+        if (n == 0.0) return one;
+        lc = (p < 0.1) ? -bd0(n, n * q) - n * p : n * std::log(q);
+        return log_p ? lc : std::exp(lc);
+    }
+    if (x == n) {
+        lc = (q < 0.1) ? -bd0(n, n * p) - n * q : n * std::log(p);
+        return log_p ? lc : std::exp(lc);
+    }
+    if (x < 0.0 || x > n) return zero;
+    lc = stirlerr(n) - stirlerr(x) - stirlerr(n - x) - bd0(x, n * p) - bd0(n - x, n * q);
+    // log(2 pi x (n - x) / n), written to avoid overflow of x (n - x).
+    const double lf = kLn2Pi + std::log(x) + std::log1p(-x / n);
+    return log_p ? lc - 0.5 * lf : std::exp(lc - 0.5 * lf);
+}
+
+}  // namespace edi_dist_detail
+
+// Binomial probability mass P(X = x), X ~ Bin(n, prob), or its log, at full precision for any n (Loader's
+// saddle-point form, no cancellation for large n or for prob near 0 or 1; see edi_dist_detail::dbinom_raw).
 // C. Loader (2000), "Fast and Accurate Computation of Binomial Probabilities" (technical report; the algorithm
 // R's dbinom uses). x and n are whole numbers (x outside 0..n gives probability 0); prob outside [0, 1] or a
 // non-integer / negative n gives NaN. q = 1 - prob is formed here.
 inline double edi_dbinom(double x, double n, double prob, bool log_p = false) {
-    using namespace edi_dist_detail;
     const double nan = std::numeric_limits<double>::quiet_NaN();
-    const double neg_inf = -std::numeric_limits<double>::infinity();
     if (std::isnan(x) || std::isnan(n) || std::isnan(prob)) return nan;
     if (prob < 0.0 || prob > 1.0 || n < 0.0 || std::nearbyint(n) != n || !std::isfinite(n)) return nan;
-    const double zero = log_p ? neg_inf : 0.0;
-    const double one = log_p ? 0.0 : 1.0;
-    if (std::nearbyint(x) != x || x < 0.0 || x > n || !std::isfinite(x)) return zero;
-    const double q = 1.0 - prob;
-
-    if (prob == 0.0) return (x == 0.0) ? one : zero;
-    if (q == 0.0) return (x == n) ? one : zero;
-
-    double lc;
-    if (x == 0.0) {
-        if (n == 0.0) return one;
-        lc = (prob < 0.1) ? -bd0(n, n * q) - n * prob : n * std::log(q);
-        return log_p ? lc : std::exp(lc);
+    if (std::nearbyint(x) != x || x < 0.0 || x > n || !std::isfinite(x)) {
+        return log_p ? -std::numeric_limits<double>::infinity() : 0.0;
     }
-    if (x == n) {
-        lc = (q < 0.1) ? -bd0(n, n * prob) - n * q : n * std::log(prob);
-        return log_p ? lc : std::exp(lc);
-    }
-    lc = stirlerr(n) - stirlerr(x) - stirlerr(n - x) - bd0(x, n * prob) - bd0(n - x, n * q);
-    // log(2 pi x (n - x) / n), written to avoid overflow of x (n - x).
-    const double lf = kLn2Pi + std::log(x) + std::log1p(-x / n);
-    return log_p ? lc - 0.5 * lf : std::exp(lc - 0.5 * lf);
+    return edi_dist_detail::dbinom_raw(x, n, prob, 1.0 - prob, log_p);
 }
 
 #endif  // EDI_DISTRIBUTIONS_H

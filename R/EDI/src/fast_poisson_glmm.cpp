@@ -58,7 +58,12 @@ struct PoissonGLMMData {
 	Eigen::MatrixXd X_s;
 	Eigen::VectorXd y_s;
 	Eigen::VectorXd log_fact_y;  // precomputed log(y!) = lgamma(y+1)
-	Eigen::VectorXd w_s;         // per-row weights (1.0 if unweighted)
+	// Case weights (DECISION-v1.1.0-TODO-321c): each group's integrated log-likelihood is multiplied by
+	// its group weight grp_w[g] (outside the integral; glmm::cluster_case_weights(): the mean of the
+	// group's row weights, the caller having dropped zero-weight rows). w_s is grp_w expanded to the
+	// group's rows, used only by terms linear in the per-row derivatives. All 1.0 when unweighted.
+	Eigen::VectorXd w_s;
+	std::vector<double> grp_w;
 	std::vector<int> grp_start;
 	std::vector<int> grp_size;
 	int n, p, G;
@@ -85,7 +90,6 @@ struct PoissonGLMMData {
 			X_s.row(i) = X.row(ord[i]);
 			y_s[i] = y[ord[i]];
 			log_fact_y[i] = std::lgamma(y_s[i] + 1.0);
-			w_s[i] = row_weights ? (*row_weights)[ord[i]] : 1.0;
 		}
 
 		int prev = -1;
@@ -100,6 +104,14 @@ struct PoissonGLMMData {
 			}
 		}
 		G = (int)grp_start.size();
+		if (row_weights) {
+			std::vector<double> w_sorted(n);
+			for (int i = 0; i < n; ++i) w_sorted[i] = (*row_weights)[ord[i]];
+			grp_w = glmm::cluster_case_weights(w_sorted.data(), grp_start, grp_size);
+		} else {
+			grp_w.assign(G, 1.0);
+		}
+		for (int g = 0; g < G; ++g) w_s.segment(grp_start[g], grp_size[g]).setConstant(grp_w[g]);
 	}
 };
 
@@ -165,8 +177,8 @@ public:
 
 		for (int k = 0; k < m_n_nodes; ++k) {
 			m_mu_all_k_mat.col(k) = (m_eta_all.array() + b_vals[k]).min(700.0).exp().matrix();
-			m_term_all_k = dat.w_s.array() * (y_all * (m_eta_all.array() + b_vals[k])
-			               - m_mu_all_k_mat.col(k).array() - dat.log_fact_y.array());
+			m_term_all_k = y_all * (m_eta_all.array() + b_vals[k])
+			               - m_mu_all_k_mat.col(k).array() - dat.log_fact_y.array();
 			for (int gi = 0; gi < dat.G; ++gi) {
 				m_log_terms_mat(gi, k) = dat.gh.log_norm_weights[k] +
 				    m_term_all_k.segment(dat.grp_start[gi], dat.grp_size[gi]).sum();
@@ -177,7 +189,7 @@ public:
 		for (int gi = 0; gi < dat.G; ++gi) {
 			m_ll_g_vec[gi] = log_sum_exp_p(m_log_terms_mat.row(gi));
 			if (!std::isfinite(m_ll_g_vec[gi])) { grad.setZero(m_total); return 1e100; }
-			total_nll -= m_ll_g_vec[gi];
+			total_nll -= dat.grp_w[gi] * m_ll_g_vec[gi];
 		}
 
 		grad.setZero(m_total);
@@ -224,8 +236,8 @@ public:
 
 		for (int k = 0; k < m_n_nodes; ++k) {
 			m_mu_all_k_mat.col(k) = (m_eta_all.array() + b_vals[k]).min(700.0).exp().matrix();
-			m_term_all_k = dat.w_s.array() * (y_all * (m_eta_all.array() + b_vals[k])
-			               - m_mu_all_k_mat.col(k).array() - dat.log_fact_y.array());
+			m_term_all_k = y_all * (m_eta_all.array() + b_vals[k])
+			               - m_mu_all_k_mat.col(k).array() - dat.log_fact_y.array();
 			for (int gi = 0; gi < dat.G; ++gi) {
 				m_log_terms_mat(gi, k) = dat.gh.log_norm_weights[k] +
 				    m_term_all_k.segment(dat.grp_start[gi], dat.grp_size[gi]).sum();
@@ -275,8 +287,8 @@ public:
 			for (int k = 0; k < m_n_nodes; k++) {
 				const double pk = std::exp(m_log_terms_mat(gi, k) - m_ll_g_vec[gi]);
 				if (pk < 1e-15) continue;
-				m_wres_k_gi.head(sz) = (dat.w_s.array().segment(s, sz) *
-				    (y_all.segment(s, sz) - m_mu_all_k_mat.col(k).array().segment(s, sz))).matrix();
+				// Unweighted per-node score: the group weight scales the whole group block below.
+				m_wres_k_gi.head(sz) = (y_all.segment(s, sz) - m_mu_all_k_mat.col(k).array().segment(s, sz)).matrix();
 				m_G_ik.setZero();
 				m_G_ik.head(dat.p).noalias() = dat.X_s.middleRows(s, sz).transpose() * m_wres_k_gi.head(sz);
 				const double node_factor = std::sqrt(2.0) * dat.gh.nodes[k];
@@ -284,8 +296,8 @@ public:
 				m_G_avg_gi.noalias() += pk * m_G_ik;
 				m_E_GiGiT_gi.noalias() += pk * (m_G_ik * m_G_ik.transpose());
 			}
-			m_E_GiGiT_sum.noalias() += m_E_GiGiT_gi;
-			m_G_avg_outer.noalias()  += m_G_avg_gi * m_G_avg_gi.transpose();
+			m_E_GiGiT_sum.noalias() += dat.grp_w[gi] * m_E_GiGiT_gi;
+			m_G_avg_outer.noalias()  += dat.grp_w[gi] * (m_G_avg_gi * m_G_avg_gi.transpose());
 		}
 
 		for (int r = 0; r < dat.p; r++) for (int c = 0; c < r; c++) m_E_Hik_sum(r, c) = m_E_Hik_sum(c, r);
@@ -361,6 +373,29 @@ edi::ResultMap fast_poisson_glmm_internal(
 	if (X.rows() != y.size() || X.rows() != group_id.size()) {
 		throw std::invalid_argument("Dimension mismatch between X, y, and group_id in fast_poisson_glmm_internal");
 	}
+	// Case weights (DECISION-v1.1.0-TODO-321c): rows of weight 0 leave the fit; each group's integrated
+	// log-likelihood is then multiplied by the mean weight of its rows (PoissonGLMMData::grp_w), so integer
+	// group weights equal replicating whole groups. Unweighted calls take the original path unchanged.
+	if (row_weights.has_value()) {
+		if (row_weights->size() != X.rows())
+			throw std::invalid_argument("row_weights length must equal nrow(X) in fast_poisson_glmm_internal");
+		if (!row_weights->allFinite() || (row_weights->array() < 0.0).any() || !(row_weights->sum() > 0.0))
+			throw std::invalid_argument("row_weights must be finite, nonnegative and have a positive sum");
+		if ((row_weights->array() <= 0.0).any()) {
+			std::vector<int> keep;
+			for (Eigen::Index i = 0; i < X.rows(); ++i) if ((*row_weights)[i] > 0.0) keep.push_back((int)i);
+			const Eigen::Index nk = (Eigen::Index)keep.size();
+			Eigen::MatrixXd Xk(nk, X.cols());
+			Eigen::VectorXd yk(nk), wk(nk);
+			Eigen::VectorXi gk(nk);
+			for (Eigen::Index k = 0; k < nk; ++k) {
+				Xk.row(k) = X.row(keep[k]); yk[k] = y[keep[k]]; gk[k] = group_id[keep[k]]; wk[k] = (*row_weights)[keep[k]];
+			}
+			return fast_poisson_glmm_internal(Xk, yk, gk, j_T, std::move(warm_start_params), smart_cold_start,
+				estimate_only, n_gh, maxit, eps_g, std::move(fixed_idx), std::move(fixed_values), optimization_alg,
+				std::move(warm_start_fisher_info), std::optional<Eigen::VectorXd>(wk));
+		}
+	}
 
 	const int n = X.rows();
 	const int p = X.cols();
@@ -372,8 +407,6 @@ edi::ResultMap fast_poisson_glmm_internal(
 	Eigen::VectorXd rw_vec;
 	const Eigen::VectorXd* rw_ptr = nullptr;
 	if (row_weights.has_value()) {
-		if (row_weights->size() != n)
-			throw std::invalid_argument("row_weights length must equal nrow(X) in fast_poisson_glmm_internal");
 		rw_vec = *row_weights;
 		rw_ptr = &rw_vec;
 	}

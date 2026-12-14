@@ -5,7 +5,7 @@ library(EDI)
 #   1. The forest core in src/ranger/ (pruned from ranger 0.18.0) against the ranger R package:
 #      same data, seed and settings give bit-identical forests (split values), out-of-bag
 #      predictions, OOB prediction error and predictions on new data, with 1 and 2 threads.
-#   2. edi_missranger(rng = "r_compat") / edi_missranger_predict(rng = "r_compat") against
+#   2. .edi_missranger_impl(rng = "r_compat") / .edi_missranger_predict_impl(rng = "r_compat") against
 #      missRanger 2.6.1 (+ ranger 0.18.0): after the same set.seed() the imputations are
 #      bit-identical, for numeric, factor, logical and mixed data, MCAR and MAR patterns, 5-50%
 #      missing, n 20-1000, p 2-20, and for the incremental predict step across several arrivals.
@@ -92,7 +92,7 @@ test_that("rng = 'r_compat' imputations are bit-identical to missRanger", {
 		set.seed(100 + k)
 		ref = suppressWarnings(missRanger::missRanger(X, verbose = 0, num.threads = nt))
 		set.seed(100 + k)
-		got = EDI:::edi_missranger(X, num_threads = nt, rng = "r_compat")
+		got = EDI:::.edi_missranger_impl(X, num_threads = nt, rng = "r_compat")
 		expect_identical(got, ref, label = paste(unlist(cs), collapse = " "))
 	}
 })
@@ -108,12 +108,12 @@ test_that("rng = 'r_compat' incremental predict is bit-identical to predict.miss
 		ref_fit = suppressWarnings(missRanger::missRanger(old, verbose = 0, num.threads = 2L, keep_forests = TRUE,
 			data_only = FALSE))
 		set.seed(7 + k)
-		got_fit = EDI:::edi_missranger(old, num_threads = 2L, keep_forests = TRUE, rng = "r_compat")
+		got_fit = EDI:::.edi_missranger_impl(old, num_threads = 2L, keep_forests = TRUE, rng = "r_compat")
 		expect_identical(got_fit$data, ref_fit$data)
 		for (a in seq(101L, 160L, by = 15L)) {
 			new_rows = X[a:min(a + 14L, 160L), ]
 			ref = suppressWarnings(stats::predict(ref_fit, newdata = new_rows, seed = 13L, verbose = 0L, num.threads = 2L))
-			got = EDI:::edi_missranger_predict(got_fit, new_rows, seed = 13L, num_threads = 2L, rng = "r_compat")
+			got = EDI:::.edi_missranger_predict_impl(got_fit, new_rows, seed = 13L, num_threads = 2L, rng = "r_compat")
 			expect_identical(got, ref, label = paste("case", k, "arrival", a))
 		}
 	}
@@ -134,7 +134,7 @@ test_that("default rng = 'edi' imputes about as well as missRanger on masked val
 		for (v in names(X)) X[[v]][runif(n) < 0.2] = NA
 		set.seed(1000 + r)
 		m = suppressWarnings(missRanger::missRanger(X, verbose = 0, num.threads = 1L))
-		e = EDI:::edi_missranger(X, num_threads = 1L, base_seed = r)
+		e = edi_missranger(X, num_threads = 1L, seed = r)
 		c(m_x2 = rmse(m$x2[is.na(X$x2)], full$x2[is.na(X$x2)]), e_x2 = rmse(e$x2[is.na(X$x2)], full$x2[is.na(X$x2)]),
 			m_f = mean(m$f[is.na(X$f)] != full$f[is.na(X$f)]), e_f = mean(e$f[is.na(X$f)] != full$f[is.na(X$f)]))
 	})
@@ -158,7 +158,7 @@ test_that("seeded designs with missing covariates are identical under r_compat a
 		if (use_old_engine) {
 			# What design_abstract.R called before the native port
 			testthat::local_mocked_bindings(
-				edi_missranger = function(data, num_threads = 1L, keep_forests = FALSE, rng = "edi", base_seed = 1L) {
+				`.edi_missranger_impl` = function(data, num_threads = 1L, keep_forests = FALSE, rng = "edi", base_seed = 1L) {
 					if (keep_forests) {
 						suppressWarnings(missRanger::missRanger(data, verbose = FALSE, num.threads = num_threads,
 							keep_forests = TRUE, data_only = FALSE))
@@ -166,7 +166,7 @@ test_that("seeded designs with missing covariates are identical under r_compat a
 						suppressWarnings(missRanger::missRanger(data, verbose = FALSE, num.threads = num_threads))
 					}
 				},
-				edi_missranger_predict = function(object, newdata, seed, num_threads = 1L, rng = "edi") {
+				`.edi_missranger_predict_impl` = function(object, newdata, seed, num_threads = 1L, iter = 4L, rng = "edi") {
 					suppressWarnings(stats::predict(object, newdata = newdata, seed = seed, verbose = 0L,
 						num.threads = num_threads))
 				},

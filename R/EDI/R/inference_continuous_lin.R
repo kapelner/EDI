@@ -140,7 +140,7 @@ InferenceContinLin = define_inference_class(
 			}
 		},
 		#' @description Fits Lin's covariate-adjusted OLS model
-		#'   (\code{\link{stats}}'s \code{lm.fit} on the centered-covariate design
+		#'   (EDI's native least-squares kernel on the centered-covariate design
 		#'   matrix) and returns \eqn{\hat\beta_T}, the estimated average treatment
 		#'   effect. A design matrix that is rank-deficient or has fewer usable rows
 		#'   than columns, or a fit with non-finite coefficients, is cached as
@@ -159,7 +159,7 @@ InferenceContinLin = define_inference_class(
 			est
 		},
 		#' @description Refits Lin's model with subject/block-level weights applied
-		#'   to a weighted least-squares fit (\code{stats::lm.wfit}) — Bayesian-bootstrap
+		#'   to a weighted least-squares fit (EDI's native kernel) — Bayesian-bootstrap
 		#'   or nonparametric-bootstrap draw weights, expanded to row level via
 		#'   \code{private$expand_subject_or_block_weights_to_row_weights()} — and
 		#'   returns the reweighted estimate \eqn{\hat\beta_T^{(w)}}. When
@@ -240,7 +240,7 @@ InferenceContinLin = define_inference_class(
 					cbind(1, w_f, Xc_b, w_f * Xc_b)
 				}
 				coefs = tryCatch(
-					qr.coef(qr(M_b), cbind(y_raw[draw$i_b], w_obs[draw$i_b])),
+					edi_lm_fit(M_b, cbind(y_raw[draw$i_b], w_obs[draw$i_b]))$coefficients,
 					error = function(e) NULL
 				)
 				if (is.null(coefs) || anyNA(coefs[2L, ])) next
@@ -311,7 +311,7 @@ InferenceContinLin = define_inference_class(
 				private$cached_values$lin_full_complete = TRUE
 				return(invisible(NULL))
 			}
-			mod = stats::lm.fit(X_fit, private$y)
+			mod = edi_lm_fit(X_fit, private$y)
 			coef_hat = as.numeric(mod$coefficients)
 			if (length(coef_hat) != ncol(X_fit) || any(!is.finite(coef_hat))){
 				private$cache_nonestimable_estimate("linear_model_coefficients_unavailable")
@@ -406,7 +406,7 @@ InferenceContinLin = define_inference_class(
 			j = spec$j
 
 			# full fit for simulated data
-			mod_boot = stats::lm.fit(X_fit, y_sim)
+			mod_boot = edi_lm_fit(X_fit, y_sim)
 			full_fit_boot = list(b = as.numeric(mod_boot$coefficients))
 
 			linear_bootstrap_likelihood_spec(X_fit, y_sim, j, full_fit_boot, sig2,

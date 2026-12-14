@@ -26,6 +26,12 @@ private:
     int m_n;
     int m_p;
     int m_K;
+    // Optional per-row weights (v1.1.0-TODO-320). Unweighted: m_weighted = false and every
+    // weight factor below is exactly 1.0, so the objective, gradient and Hessians are
+    // bit-identical to the pre-weights kernel. Weighted: the log-likelihood is
+    // sum_i w_i l_i; zero-weight rows are skipped and do not enter the category levels.
+    bool m_weighted;
+    VectorXd m_w;
     mutable VectorXd m_eta;
     mutable VectorXd m_beta_score_weight;
     mutable VectorXd m_logits;
@@ -48,9 +54,20 @@ private:
     mutable std::vector<double> m_exp_probs;
 
 public:
-    StereotypeLogitRegression(const Eigen::Ref<const Eigen::MatrixXd>& X, const Eigen::Ref<const Eigen::VectorXd>& y) :
-        m_X(X), m_n(X.rows()), m_p(X.cols()), m_K(0) {
-        std::vector<double> levels = init_levels(y);
+    StereotypeLogitRegression(const Eigen::Ref<const Eigen::MatrixXd>& X, const Eigen::Ref<const Eigen::VectorXd>& y,
+                              const std::optional<Eigen::VectorXd>& weights = std::nullopt) :
+        m_X(X), m_n(X.rows()), m_p(X.cols()), m_K(0), m_weighted(weights.has_value()) {
+        if (m_weighted) {
+            m_w = *weights;
+            if (m_w.size() != m_n) throw std::invalid_argument("weights must have one entry per row of X");
+            bool any_positive = false;
+            for (int i = 0; i < m_n; ++i) {
+                if (!std::isfinite(m_w[i]) || m_w[i] < 0.0) throw std::invalid_argument("weights must be finite and nonnegative");
+                if (m_w[i] > 0.0) any_positive = true;
+            }
+            if (!any_positive) throw std::invalid_argument("weights must include at least one positive entry");
+        }
+        std::vector<double> levels = m_weighted ? init_levels_weighted(y, m_w) : init_levels(y);
         m_K = static_cast<int>(levels.size());
         m_y.resize(m_n);
         for (int i = 0; i < m_n; ++i) {
@@ -97,6 +114,18 @@ public:
         return levels;
     }
 
+    static std::vector<double> init_levels_weighted(const Eigen::Ref<const Eigen::VectorXd>& y, const VectorXd& w) {
+        std::vector<double> levels;
+        levels.reserve(y.size());
+        for (Eigen::Index i = 0; i < y.size(); ++i) if (w[i] > 0.0) levels.push_back(y[i]);
+        std::sort(levels.begin(), levels.end());
+        levels.erase(std::unique(levels.begin(), levels.end()), levels.end());
+        return levels;
+    }
+
+    // Row i's weight (1.0 when unweighted).
+    double row_weight(int i) const { return m_weighted ? m_w[i] : 1.0; }
+
     int num_categories() const { return m_K; }
     int num_alpha() const { return m_K - 1; }
     int num_gamma() const { return std::max(0, m_K - 2); }
@@ -108,7 +137,9 @@ public:
 
         std::vector<double> counts(m_K, 0.5);
         for (int i = 0; i < m_n; ++i) {
-            counts[m_y[i] - 1] += 1.0;
+            const double wi = row_weight(i);
+            if (wi == 0.0) continue;
+            counts[m_y[i] - 1] += wi;
         }
         for (int j = 1; j < m_K; ++j) {
             params[j - 1] = std::log(counts[j] / counts[0]);
@@ -229,6 +260,11 @@ public:
         double ll = 0.0;
 
         for (int i = 0; i < m_n; ++i) {
+            const double wi = row_weight(i);
+            if (wi == 0.0) {
+                if (grad != NULL && m_p > 0) m_beta_score_weight[i] = 0.0;
+                continue;
+            }
             const double eta = (m_p > 0) ? m_eta[i] : 0.0;
             logits.setZero();
             for (int j = 2; j <= m_K; ++j) {
@@ -241,17 +277,17 @@ public:
             probs /= denom;
 
             const int yi = m_y[i] - 1;
-            ll += logits[yi] - max_logit - std::log(denom);
+            ll += wi * (logits[yi] - max_logit - std::log(denom));
 
             if (grad != NULL) {
                 for (int j = 2; j <= m_K; ++j) {
-                    (*grad)[j - 2] += ((yi == (j - 1)) ? 1.0 : 0.0) - probs[j - 1];
+                    (*grad)[j - 2] += wi * (((yi == (j - 1)) ? 1.0 : 0.0) - probs[j - 1]);
                 }
 
                 if (m_p > 0) {
                     const double observed_score = score_vec[yi];
                     const double expected_score = probs.dot(score_vec);
-                    m_beta_score_weight[i] = observed_score - expected_score;
+                    m_beta_score_weight[i] = wi * (observed_score - expected_score);
                 }
 
                 if (n_gamma > 0) {
@@ -260,7 +296,7 @@ public:
                         for (int j = 0; j < m_K; ++j) {
                             expected_dscore += probs[j] * dscore_dgamma(j, r);
                         }
-                        (*grad)[n_alpha + m_p + r] += eta * (dscore_dgamma(yi, r) - expected_dscore);
+                        (*grad)[n_alpha + m_p + r] += wi * (eta * (dscore_dgamma(yi, r) - expected_dscore));
                     }
                 }
             }
@@ -301,6 +337,8 @@ public:
         MatrixXd& delta = m_hess_delta;
 
         for (int i = 0; i < m_n; ++i) {
+            const double wi = row_weight(i);
+            if (wi == 0.0) continue;
             const double eta = (m_p > 0) ? m_eta[i] : 0.0;
             logits.setZero();
             logit_grad[0].setZero();
@@ -378,7 +416,8 @@ public:
             for (int c = 0; c < d; ++c)
                 for (int r = 0; r < c; ++r)
                     d_data[c + r * d] = d_data[r + c * d];
-            H.noalias() += delta;
+            if (m_weighted) H.noalias() += wi * delta;
+            else H.noalias() += delta;
         }
 
         return 0.5 * (H + H.transpose());
@@ -409,6 +448,8 @@ public:
         std::vector<double>& probs = m_exp_probs;
 
         for (int i = 0; i < m_n; ++i) {
+            const double wi = row_weight(i);
+            if (wi == 0.0) continue;
             const double eta = (m_p > 0) ? m_eta[i] : 0.0;
             const double* xi = m_X.data() + i; // column-major: xi[j*m_n] = X(i,j)
 
@@ -443,7 +484,7 @@ public:
                 for (int r = 0; r < n_gamma; ++r) z[n_alpha + m_p + r] = eta * dscore_dgamma(cat, r);
                 for (int c = 0; c < d; ++c) {
                     if (z[c] == 0.0) continue;
-                    const double pz = pj * z[c];
+                    const double pz = wi * pj * z[c];
                     for (int r = 0; r <= c; ++r)
                         I_data[r + c * d] += pz * z[r];
                 }
@@ -452,7 +493,7 @@ public:
             // Subtract mean_grad * mean_grad^T (upper triangle)
             for (int c = 0; c < d; ++c) {
                 if (mean_grad[c] == 0.0) continue;
-                const double mg = mean_grad[c];
+                const double mg = wi * mean_grad[c];
                 for (int r = 0; r <= c; ++r)
                     I_data[r + c * d] -= mg * mean_grad[r];
             }
@@ -777,11 +818,13 @@ edi::ResultMap fast_stereotype_logit_full_internal(
     std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt,
     std::optional<Eigen::VectorXd> warm_start_params = std::nullopt,
     std::optional<Eigen::VectorXd> warm_start_beta = std::nullopt,
-    bool estimate_only = false
+    bool estimate_only = false,
+    std::optional<Eigen::VectorXd> weights = std::nullopt
 ) {
     (void)smart_cold_start; // matches original: only warm starts alter initialize_params()'s default
 
-    StereotypeLogitRegression model(X, y);
+    // weights (v1.1.0-TODO-320): optional per-row weights; std::nullopt is the unweighted fit.
+    StereotypeLogitRegression model(X, y, weights);
     if (model.num_categories() < 2) {
         throw std::invalid_argument("Stereotype logistic regression requires at least two observed outcome categories.");
     }
@@ -854,20 +897,24 @@ edi::ResultMap fast_stereotype_logit_full_internal(
 //' @param X A numeric matrix of predictors.
 //' @param y A numeric vector of responses.
 //' @param params A numeric vector of parameters.
+//' @param weights Optional nonnegative row weights (\code{NULL}, the default, is
+//'   unweighted); the log-likelihood is then \eqn{\sum_i w_i \ell_i}, and rows with
+//'   weight zero are dropped. See \code{\link{fast_stereotype_logit_cpp}}.
 //' @return A numeric vector representing the score.
 //' @export
 //' @keywords internal
 // [[Rcpp::export]]
 Eigen::VectorXd get_stereotype_logit_score_cpp(const Rcpp::NumericMatrix& X,
 											   const Rcpp::NumericVector& y,
-											   const Rcpp::NumericVector& params) {
+											   const Rcpp::NumericVector& params,
+											   Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
     if (X.rows() != y.size()) Rcpp::stop("y length must equal nrow(X)");
     if (y.size() == 0) Rcpp::stop("y must contain at least one category");
     Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
     Eigen::Map<const Eigen::VectorXd> map_y(y.begin(), y.size());
     Eigen::Map<const Eigen::VectorXd> map_params(params.begin(), params.size());
 
-	StereotypeLogitRegression model(map_X, map_y);
+	StereotypeLogitRegression model(map_X, map_y, nullable_to_optional<Eigen::VectorXd>(weights));
 	if (map_params.size() != model.num_params()) {
 		Rcpp::stop("params length does not match the stereotype logit parameter layout");
 	}
@@ -891,6 +938,9 @@ Eigen::VectorXd get_stereotype_logit_score_cpp(const Rcpp::NumericMatrix& X,
 //'   the set of distinct values matters, not their numeric coding or order.
 //' @param params A numeric vector of the full joint parameter vector \eqn{[\alpha,
 //'   \beta, \gamma]}, at which to evaluate the Hessian.
+//' @param weights Optional nonnegative row weights (\code{NULL}, the default, is
+//'   unweighted); the log-likelihood is then \eqn{\sum_i w_i \ell_i}, and rows with
+//'   weight zero are dropped. See \code{\link{fast_stereotype_logit_cpp}}.
 //' @return The Hessian matrix of the log-likelihood at \code{params}.
 //' @seealso \code{\link{get_stereotype_logit_score_cpp}} for the corresponding
 //'   gradient at the same point; \code{\link{fast_stereotype_logit_cpp}} for the
@@ -900,14 +950,15 @@ Eigen::VectorXd get_stereotype_logit_score_cpp(const Rcpp::NumericMatrix& X,
 // [[Rcpp::export]]
 Eigen::MatrixXd get_stereotype_logit_hessian_cpp(const Rcpp::NumericMatrix& X,
 												 const Rcpp::NumericVector& y,
-												 const Rcpp::NumericVector& params) {
+												 const Rcpp::NumericVector& params,
+												 Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
     if (X.rows() != y.size()) Rcpp::stop("y length must equal nrow(X)");
     if (y.size() == 0) Rcpp::stop("y must contain at least one category");
     Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
     Eigen::Map<const Eigen::VectorXd> map_y(y.begin(), y.size());
     Eigen::Map<const Eigen::VectorXd> map_params(params.begin(), params.size());
 
-	StereotypeLogitRegression model(map_X, map_y);
+	StereotypeLogitRegression model(map_X, map_y, nullable_to_optional<Eigen::VectorXd>(weights));
 	if (map_params.size() != model.num_params()) {
 		Rcpp::stop("params length does not match the stereotype logit parameter layout");
 	}
@@ -965,6 +1016,12 @@ Eigen::MatrixXd get_stereotype_logit_hessian_cpp(const Rcpp::NumericMatrix& X,
 //'   \code{warm_start_params} is supplied).
 //' @param estimate_only If \code{TRUE}, skip computing the observed-information matrix
 //'   and return only point estimates.
+//' @param weights Optional nonnegative row weights, one per row of \code{X}. The fit then
+//'   maximizes the weighted log-likelihood \eqn{\sum_i w_i \ell_i}, with the score and
+//'   information weighted the same way, so integer weights give the fit on the
+//'   correspondingly replicated rows. Rows with weight zero contribute nothing and are
+//'   equivalent to dropping them (the categories are those observed on positive-weight
+//'   rows). \code{NULL} (default) is the unweighted fit.
 //'
 //' @return A list with components \code{b} (\eqn{\hat\beta}), \code{alpha} (the \eqn{K-1}
 //'   free intercepts), \code{scores_raw} (the raw \eqn{\hat\gamma} reparameterization
@@ -987,11 +1044,14 @@ List fast_stereotype_logit_cpp(const Rcpp::NumericMatrix& X, const Rcpp::Numeric
                                 Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
                                 Rcpp::Nullable<Rcpp::NumericVector> warm_start_params = R_NilValue,
                                 Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,
-                                bool estimate_only = false) {
+                                bool estimate_only = false,
+                                Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
     Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
     Eigen::Map<const Eigen::VectorXd> map_y(y.begin(), y.size());
+    if (map_y.size() != map_X.rows()) stop("y length must equal nrow(X)");
 
-    StereotypeLogitRegression model(map_X, map_y);
+    // weights (v1.1.0-TODO-320): optional nonnegative row weights; NULL = unweighted.
+    StereotypeLogitRegression model(map_X, map_y, nullable_to_optional<Eigen::VectorXd>(weights));
     if (model.num_categories() < 2) {
         stop("Stereotype logistic regression requires at least two observed outcome categories.");
     }
@@ -1076,6 +1136,9 @@ List fast_stereotype_logit_cpp(const Rcpp::NumericMatrix& X, const Rcpp::Numeric
 //' @param estimate_only Accepted for interface parity but \strong{ignored}: this function
 //'   always computes the observed information and \code{ssq_b_1}/\code{ssq_b_j} regardless
 //'   of its value.
+//' @param weights Optional nonnegative row weights (\code{NULL}, the default, is
+//'   unweighted); the log-likelihood is then \eqn{\sum_i w_i \ell_i}, and rows with
+//'   weight zero are dropped. See \code{\link{fast_stereotype_logit_cpp}}.
 //'
 //' @return A list with components \code{b} (\eqn{\hat\beta}), \code{alpha} (the \eqn{K-1}
 //'   free intercepts), \code{params} (the full fitted joint parameter vector),
@@ -1097,12 +1160,15 @@ List fast_stereotype_logit_with_var_cpp(const Rcpp::NumericMatrix& X, const Rcpp
                                          Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
                                          Rcpp::Nullable<Rcpp::NumericVector> warm_start_params = R_NilValue,
                                          Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,
-                                         bool estimate_only = false) {
+                                         bool estimate_only = false,
+                                         Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
 
     Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
     Eigen::Map<const Eigen::VectorXd> map_y(y.begin(), y.size());
+    if (map_y.size() != map_X.rows()) stop("y length must equal nrow(X)");
 
-    StereotypeLogitRegression model(map_X, map_y);
+    // weights (v1.1.0-TODO-320): optional nonnegative row weights; NULL = unweighted.
+    StereotypeLogitRegression model(map_X, map_y, nullable_to_optional<Eigen::VectorXd>(weights));
     if (model.num_categories() < 2) {
         stop("Stereotype logistic regression requires at least two observed outcome categories.");
     }

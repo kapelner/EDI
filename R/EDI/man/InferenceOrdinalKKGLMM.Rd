@@ -341,10 +341,12 @@ replicate.}
   marginal likelihood (Bayesian-bootstrap or nonparametric-bootstrap
   draw weights, expanded from subject/block level to individual rows via
   \code{private$expand_subject_or_block_weights_to_row_weights()}). The
-  weighted refit uses \pkg{ordinal}'s cumulative-logit CLMM with 20-point
-  adaptive Gauss-Hermite quadrature,
-  preserving the conditional treatment-coefficient estimand reported by
-  the unweighted fit. When weights are effectively constant, this
+  weighted refit is the same native cumulative-logit random-intercept fit
+  (20-point Gauss-Hermite quadrature) as the unweighted one, with each row's
+  conditional log-likelihood term multiplied by its weight, so it keeps the
+  conditional treatment-coefficient estimand reported by the unweighted fit.
+  A failed weighted fit is nonestimable (\code{NA}, reason
+  \code{"kk_glmm_weighted_fit_failed"}); no other fitter is substituted. When weights are effectively constant, this
   collapses to the unweighted \code{compute_estimate()} call (returns
   \code{df = Inf} to signal a degenerate/skipped bootstrap replicate
   rather than refitting). Rows with non-finite or non-positive weight, or

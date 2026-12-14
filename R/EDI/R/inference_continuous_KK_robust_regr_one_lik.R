@@ -156,7 +156,7 @@ ContinKKRobustRegrOneLikSource = list(
 			start_coef = NULL
 			# For "MM" the kernel's S search takes this OLS start as one more candidate.
 			if (isTRUE(private$rlm_start_with_ols)) {
-				start_coef = tryCatch(as.numeric(stats::coef(stats::lm.fit(x = X, y = y))), error = function(e) NULL)
+				start_coef = tryCatch(as.numeric(stats::coef(edi_lm_fit(X, y))), error = function(e) NULL)
 				if (!is.null(start_coef) && (length(start_coef) != ncol(X) || any(!is.finite(start_coef)))) {
 					start_coef = NULL
 				}
@@ -271,6 +271,7 @@ ContinKKRobustRegrOneLikSource = list(
 			if (!is.null(fit_cpp)) {
 				coef_vec_cpp = as.numeric(fit_cpp$coefficients)
 				if (length(coef_vec_cpp) >= j_treat && is.finite(coef_vec_cpp[j_treat])) {
+					private$clear_nonestimable_state()
 					beta = coef_vec_cpp[j_treat]
 					if (estimate_only) return(beta)
 					se = NA_real_
@@ -285,44 +286,10 @@ ContinKKRobustRegrOneLikSource = list(
 					return(list(beta = beta, se = se))
 				}
 			}
-			fit = tryCatch(
-				suppressWarnings(MASS::rlm(x = X_comb, y = y_comb, weights = w_comb, method = private$rlm_method, maxit = 20L, acc = 1e-4)),
-				error = function(e) NULL
-			)
-			coef_vec = tryCatch(as.numeric(stats::coef(fit)), error = function(e) NULL)
-			if (!is.null(coef_vec) && length(coef_vec) >= j_treat && is.finite(coef_vec[j_treat])) {
-				beta = coef_vec[j_treat]
-				if (estimate_only) return(beta)
-				se = tryCatch({
-					ct = summary(fit)$coefficients
-					if (!is.null(ct) && nrow(ct) >= j_treat) {
-						se_val = as.numeric(ct[j_treat, "Std. Error"])
-						if (is.finite(se_val) && se_val > 0) se_val else NA_real_
-					} else NA_real_
-				}, error = function(e) NA_real_)
-				return(list(beta = beta, se = se))
-			}
-			lm_fit = tryCatch(stats::lm.wfit(x = X_comb, y = y_comb, w = w_comb), error = function(e) NULL)
-			coef_lm = if (is.null(lm_fit)) NULL else as.numeric(lm_fit$coefficients)
-			if (is.null(coef_lm) || length(coef_lm) < j_treat || !is.finite(coef_lm[j_treat])) {
-				return(if (estimate_only) NA_real_ else list(beta = NA_real_, se = NA_real_))
-			}
-			beta = coef_lm[j_treat]
-			if (estimate_only) return(beta)
-			df = nrow(X_comb) - ncol(X_comb)
-			se = NA_real_
-			if (df > 0) {
-				sw = sqrt(w_comb)
-				post_fit = tryCatch(
-					ols_hc2_post_fit_cpp(X_comb * sw, as.numeric(y_comb * sw), coef_lm, j_treat),
-					error = function(e) NULL
-				)
-				if (!is.null(post_fit)) {
-					se_val = as.numeric(post_fit$std_err[j_treat])
-					if (is.finite(se_val) && se_val > 0) se = se_val
-				}
-			}
-			list(beta = beta, se = se)
+			# v1.1.0-TODO-321: a failed native weighted fit is nonestimable; neither MASS::rlm nor weighted
+			# least squares is run in its place.
+			private$cache_nonestimable_estimate("kk_robust_weighted_fit_failed")
+			if (estimate_only) NA_real_ else list(beta = NA_real_, se = NA_real_)
 		},
 		# @description Wald confidence interval for the treatment coefficient:
 		#   \eqn{\hat\beta_T \pm t_{1-\alpha/2,\,df}\cdot \hat{se}(\hat\beta_T)} from the combined

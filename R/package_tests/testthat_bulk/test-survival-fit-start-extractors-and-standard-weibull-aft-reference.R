@@ -2,7 +2,8 @@ library(testthat)
 library(EDI)
 library(survival)
 
-# helper_survival_fits.R: .extract_survreg_start() (Weibull warm start) and
+# helper_survival_fits.R: .weibull_aft_native_start() (Weibull warm start; replaced .extract_survreg_start()
+# in v1.1.0-TODO-321, no survreg rung) and
 # .fit_standard_weibull_aft_from_matrix() (treatment coefficient and variance; C++ only since
 # v1.1.0-TODO-321, which also deleted .extract_lognormal_start()), against survival::survreg references,
 # plus their guard branches.
@@ -18,7 +19,7 @@ surv_data <- function(seed = 3L, n = 120L) {
 
 test_that("Weibull start values equal the survreg coefficients and log scale, named with an intercept", {
 	s <- surv_data()
-	st <- Z(".extract_survreg_start")(s$y, s$d, s$X)
+	st <- Z(".weibull_aft_native_start")(s$y, s$d, s$X)
 	ref <- survreg(Surv(s$y, s$d) ~ s$w + s$x, dist = "weibull")
 	expect_equal(names(st$beta), c("(Intercept)", "w", "x"))
 	expect_equal(unname(st$beta), unname(coef(ref)), tolerance = 1e-3)
@@ -26,7 +27,7 @@ test_that("Weibull start values equal the survreg coefficients and log scale, na
 })
 
 test_that("start extractors return zero starts when no model can be fit", {
-	zero_w <- Z(".extract_survreg_start")(c(1, 2, 3), c(0L, 0L, 0L), cbind(w = c(0, 1, 0)))
+	zero_w <- Z(".weibull_aft_native_start")(c(1, 2, 3), c(0L, 0L, 0L), cbind(w = c(0, 1, 0)))
 	expect_equal(names(zero_w$beta), c("(Intercept)", "w"))
 	expect_true(all(is.finite(zero_w$beta)))
 	expect_true(is.finite(zero_w$log_sigma))
@@ -58,7 +59,7 @@ test_that("standard Weibull AFT accepts a warm start without changing the answer
 	s <- surv_data()
 	f <- Z(".fit_standard_weibull_aft_from_matrix")
 	base <- f(s$y, s$d, s$X)
-	st <- Z(".extract_survreg_start")(s$y, s$d, s$X)
+	st <- Z(".weibull_aft_native_start")(s$y, s$d, s$X)
 	warm <- f(s$y, s$d, s$X, starts = list(c(unname(st$beta), st$log_sigma)))
 	expect_equal(warm$beta, base$beta, tolerance = 1e-4)
 	expect_equal(warm$ssq, base$ssq, tolerance = 1e-3)

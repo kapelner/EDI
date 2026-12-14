@@ -176,7 +176,7 @@ transform_cont_y_based_on_response_type = function(
     survival   = pmax(survival_min_time, y_sh - min(y_sh) + survival_min_time),
     ordinal    = as.integer(cut(
       y_cont,
-      breaks = unique(stats::quantile(y_cont, probs = seq(0, 1, length.out = n_ordinal_levels + 1L))),
+      breaks = unique(edi_quantile(y_cont, probs = seq(0, 1, length.out = n_ordinal_levels + 1L))),
       include.lowest = TRUE, labels = FALSE
     )),
     stop("Unknown response_type: ", response_type)

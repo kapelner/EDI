@@ -102,7 +102,7 @@ inference_migration_complete_design = function(response_type, n = 12L, seed = 20
 				stats::rnorm(n, sd = 0.1)
 			add_all_subject_responses_seq(des, y)
 		} else if (identical(response_type, "incidence")) {
-			y = as.integer(stats::plogis(linpred) > stats::quantile(stats::plogis(linpred), 0.45))
+			y = as.integer(stats::plogis(linpred) > edi_quantile(stats::plogis(linpred), 0.45, names = TRUE))
 			add_all_subject_responses_seq(des, y)
 		} else if (identical(response_type, "count")) {
 			y = as.integer(pmax(0L, round(exp(0.6 + 0.35 * w01 + 0.2 * x$x))))

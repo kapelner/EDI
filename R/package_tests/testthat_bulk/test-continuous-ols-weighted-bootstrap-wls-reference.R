@@ -17,15 +17,16 @@ test_that("continuous OLS weighted refit and SE match lm.wfit reference", {
 	priv$current_bayesian_bootstrap_context <- priv$build_bayesian_bootstrap_context()
 	weights <- rexp(n)
 	X <- priv$create_design_matrix()
-	y_weighted_ref <- as.numeric(y) * sqrt(weights)
-	X_weighted_ref <- X * sqrt(weights)
-	fast_ols <- get("fast_ols_cpp", envir = asNamespace("EDI"))
+	# The weighted refit is the native least-squares kernel edi_lm_fit() (which replaced stats::lm.wfit(),
+	# owner decision 2026-12-14), given the unscaled design and the row weights.
+	native_lm <- get("edi_lm_fit", envir = asNamespace("EDI"))
 	native_calls <- 0L
-	local_mocked_bindings(fast_ols_cpp = function(X, y, ...) {
+	local_mocked_bindings(edi_lm_fit = function(x, y, w = NULL) {
 		native_calls <<- native_calls + 1L
-		expect_equal(X, X_weighted_ref, tolerance = 0)
-		expect_equal(y, y_weighted_ref, tolerance = 0)
-		fast_ols(X, y, ...)
+		expect_equal(unname(x), unname(X), tolerance = 0)
+		expect_equal(y, as.numeric(des$get_y()), tolerance = 0)
+		expect_equal(w, weights, tolerance = 0)
+		native_lm(x, y, w)
 	}, .package = "EDI")
 
 	got <- inf$compute_estimate_with_bootstrap_weights(weights, estimate_only = FALSE)
@@ -42,7 +43,7 @@ test_that("continuous OLS weighted refit and SE match lm.wfit reference", {
 	expect_equal(native_calls, 1L)
 })
 
-test_that("rank-deficient weighted OLS retains the lm.wfit alias fallback", {
+test_that("rank-deficient weighted OLS keeps lm.wfit's alias behaviour (native kernel, no fast_ols_cpp)", {
 	set.seed(20261010L)
 	n <- 48L
 	x1 <- rnorm(n)

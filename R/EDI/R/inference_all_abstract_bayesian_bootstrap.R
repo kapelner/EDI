@@ -828,7 +828,7 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 				}
 				return(p_value)
 			}
-			se_boot = stats::sd(boot_distr)
+			se_boot = edi_sd(boot_distr)
 			if (!is.finite(se_boot) || se_boot <= 0) {
 				if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "bayesian_bootstrap_standard_error_unavailable", "se")
 				# v1.0.6-TODO-131: warn instead of a silent NA (silent inside resampling).
@@ -952,7 +952,7 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 				return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_extreme_finite_estimates", stage = "estimate"))
 			}
 			if (type == "wald") {
-				se_boot = stats::sd(boot_distr)
+				se_boot = edi_sd(boot_distr)
 				if (!is.finite(se_boot) || se_boot <= 0) {
 					return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_standard_error_unavailable", stage = "se"))
 				}

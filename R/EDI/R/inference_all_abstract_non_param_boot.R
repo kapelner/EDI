@@ -484,7 +484,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			}
 			y = y[is.finite(y)]
 			if (length(y) < 2L) return(1)
-			s = stats::sd(y)
+			s = edi_sd(y)
 			if (!is.finite(s)) return(1)
 			max(1, s)
 		},
@@ -605,7 +605,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			if (!isTRUE(on_link_scale)) return(FALSE)
 			max_abs = as.numeric(private$bootstrap_extreme_link_scale_max_abs)[1L]
 			if (!is.finite(max_abs) || any(abs(ci[1:2]) > max_abs)) return(FALSE)
-			spread = stats::mad(theta)
+			spread = edi_mad(theta)
 			if (!is.finite(spread) || spread <= 0) return(FALSE)
 			width <= as.numeric(private$bootstrap_extreme_ci_width_spread_multiple)[1L] * spread
 		},
@@ -1249,7 +1249,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			# on the subset (e.g. Lin centered covariates, which are cached as an n-row Xc).
 			sub_des_priv$lin_centered_covariates = NULL
 			if (smooth && !is.null(sub_des_priv$y) && private$des_obj_priv_int$response_type == "continuous") {
-				sd_y = stats::sd(as.numeric(sub_des_priv$y), na.rm = TRUE)
+				sd_y = edi_sd(as.numeric(sub_des_priv$y), na.rm = TRUE)
 				if (is.finite(sd_y) && sd_y > 0) {
 					sub_des_priv$y = as.numeric(sub_des_priv$y) + stats::rnorm(length(sub_des_priv$y), 0, sd_y / sqrt(max(1, length(indices))))
 				}

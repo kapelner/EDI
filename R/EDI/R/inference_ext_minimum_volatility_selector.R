@@ -91,7 +91,7 @@ InferenceExtMinimumVolatilitySelector = list(
 			eligible_idx = (half_window + 1L):(K - half_window)
 			for (k in eligible_idx) {
 				win = grid_table$objective_value[(k - half_window):(k + half_window)]
-				if (all(is.finite(win))) volatility[k] = stats::sd(win)
+				if (all(is.finite(win))) volatility[k] = edi_sd(win)
 			}
 			grid_table$volatility = volatility
 			grid_table$eligible = is.finite(grid_table$volatility) &

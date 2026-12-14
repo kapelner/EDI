@@ -406,12 +406,25 @@ edi::ResultMap fast_ordinal_clmm_internal_vm(
     std::optional<Eigen::VectorXi> fixed_idx = std::nullopt,
     std::optional<Eigen::VectorXd> fixed_values = std::nullopt,
     std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt,
-    bool variance_multistart = true
+    bool variance_multistart = true,
+    std::optional<Eigen::VectorXd> weights = std::nullopt
 ) {
     int n = (int)X.rows();
     int p = (int)X.cols();
     int na = K - 1;
     int total = na + p + 1;
+    // v1.1.0-TODO-321: optional case weights (the Bayesian-bootstrap refits). DECISION-v1.1.0-TODO-321c:
+    // each cluster's integrated log-likelihood is multiplied by its cluster weight (outside the integral;
+    // zero-weight rows dropped, cluster weight = mean of its rows' weights; glmm::cluster_case_weights()),
+    // so integer weights equal replicating whole clusters. ordinal::clmm(weights = ) differs: it weights
+    // each row's term inside the integral.
+    if (weights.has_value()) {
+        if (weights->size() != n)
+            throw std::invalid_argument("weights must have length nrow(X)");
+        if (!weights->allFinite() || (weights->array() < 0.0).any() || weights->sum() <= 0.0)
+            throw std::invalid_argument("weights must be finite, nonnegative and have a positive sum");
+    }
+    const Eigen::VectorXd* weights_ptr = weights.has_value() ? &(*weights) : nullptr;
 
     require_length(warm_start_params, total, "warm_start_params");
     require_square_matrix(warm_start_fisher_info, total, "warm_start_fisher_info");
@@ -423,10 +436,10 @@ edi::ResultMap fast_ordinal_clmm_internal_vm(
         gid_v[i] = group_id[i];
     }
 
-    GLMMData dat(X, y_v, gid_v, n_gh, max_abs_log_sigma);
+    GLMMData dat(X, y_v, gid_v, n_gh, max_abs_log_sigma, weights_ptr);
     std::unique_ptr<GLMMData> coarse_dat;
     if (n_gh > kClmmCoarseNGH)
-        coarse_dat = std::make_unique<GLMMData>(X, y_v, gid_v, kClmmCoarseNGH, max_abs_log_sigma);
+        coarse_dat = std::make_unique<GLMMData>(X, y_v, gid_v, kClmmCoarseNGH, max_abs_log_sigma, weights_ptr);
     FixedParamSpec fixed_spec = make_fixed_param_spec(total, fixed_idx, fixed_values);
 
     Eigen::VectorXd start_full(total);
@@ -630,7 +643,8 @@ List fast_ordinal_clmm_cpp(
     Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,
     Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,
     Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
-    bool variance_multistart = true
+    bool variance_multistart = true,
+    Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue
 ) {
     if (X.nrow() != y.size() || X.nrow() != group_id.size()) {
         Rcpp::stop("Dimension mismatch: X has %d rows, y has %d elements, group_id has %d elements",
@@ -648,7 +662,8 @@ List fast_ordinal_clmm_cpp(
         nullable_to_optional<Eigen::VectorXi>(fixed_idx),
         nullable_to_optional<Eigen::VectorXd>(fixed_values),
         nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
-        variance_multistart);
+        variance_multistart,
+        nullable_to_optional<Eigen::VectorXd>(weights));
 
     return edi::to_rcpp_list(res);
 }

@@ -274,7 +274,7 @@ ordinal_center_scale_plan = function(X, force = FALSE){
 	if (p < 2L) return(NULL)
 	Xc = X[, -1L, drop = FALSE]
 	m = colMeans(Xc)
-	sc = apply(Xc, 2L, stats::sd)
+	sc = apply(Xc, 2L, edi_sd)
 	bad = !is.finite(sc) | sc < 1e-12
 	if (!force && all(is.finite(m)) && all(bad | (abs(m) <= sc & sc >= 0.25 & sc <= 4))) return(NULL)
 	m[!is.finite(m)] = 0

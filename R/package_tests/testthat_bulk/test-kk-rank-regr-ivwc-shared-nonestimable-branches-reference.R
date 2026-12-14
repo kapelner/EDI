@@ -2,8 +2,8 @@ library(testthat)
 library(EDI)
 
 # InferenceSurvivalKKRankRegrIVWC's private shared() (inference_survival_KK_rank_regr_ivwc_
-# abstract.R) combines an AFT-rank-regression (aftsrr) fit on the matched pairs (aftsrr_for_matched_
-# pairs()) and an aftsrr fit on the reservoir (aftsrr_for_reservoir()) via inverse-variance weighting,
+# abstract.R) combines a smoothed-Gehan AFT rank-regression fit on the matched pairs (rank_fit_for_matched_
+# pairs()) and one on the reservoir (rank_fit_for_reservoir()) via inverse-variance weighting,
 # with the identical 3-guard nonestimable structure already closed this stretch for its sibling
 # InferenceSurvivalKKLWACoxPHIVWC:
 #   1. `cache_nonestimable_estimate("kk_rank_regr_ivwc_no_usable_component")` when neither piece
@@ -16,8 +16,8 @@ library(EDI)
 # existing references (test-kk-rank-regr-ivwc-weighted-passthrough-reference.R, test-survival-kk-
 # rank-regr-ivwc-migration-golden.R, test-survival-kk-leaf-and-transform-contracts.R) exercise
 # compute_estimate_with_bootstrap_weights() and migration parity, never these guard branches.
-# Reached by unlockBinding-replacing aftsrr_for_matched_pairs()/aftsrr_for_reservoir() with stubs
-# that set exact beta/ssq cache values, independent of the real aftsrr-fitting machinery (already
+# Reached by unlockBinding-replacing rank_fit_for_matched_pairs()/rank_fit_for_reservoir() with stubs
+# that set exact beta/ssq cache values, independent of the real rank-fitting machinery (already
 # tested elsewhere).
 
 mk_fixture <- function(seed, n = 20L) {
@@ -33,13 +33,13 @@ mk_fixture <- function(seed, n = 20L) {
 }
 
 set_mocks <- function(priv, beta_m, ssq_m, beta_r, ssq_r) {
-	unlockBinding("aftsrr_for_matched_pairs", priv)
-	priv$aftsrr_for_matched_pairs <- function(estimate_only = FALSE) {
+	unlockBinding("rank_fit_for_matched_pairs", priv)
+	priv$rank_fit_for_matched_pairs <- function(estimate_only = FALSE) {
 		priv$cached_values$beta_T_matched <- beta_m
 		priv$cached_values$ssq_beta_T_matched <- ssq_m
 	}
-	unlockBinding("aftsrr_for_reservoir", priv)
-	priv$aftsrr_for_reservoir <- function(estimate_only = FALSE) {
+	unlockBinding("rank_fit_for_reservoir", priv)
+	priv$rank_fit_for_reservoir <- function(estimate_only = FALSE) {
 		priv$cached_values$beta_T_reservoir <- beta_r
 		priv$cached_values$ssq_beta_T_reservoir <- ssq_r
 	}
@@ -80,10 +80,11 @@ test_that("both pieces succeed within reasonable bounds: the IVWC combination ma
 	expect_false(f$inf$is_nonestimable("estimate"))
 })
 
-test_that("rank-regression IVWC extracts the unrounded ISMB covariance SE", {
+test_that("rank-regression IVWC extracts the native fit's treatment estimate and sandwich SE", {
+	skip_if_no_gehan_aft_kernel()
 	f <- mk_fixture(5L)
-	ismb <- matrix(c(0.04, 0.01, 0.01, 0.09), 2L,
-			dimnames = list(c("(Intercept)", "w"), c("(Intercept)", "w")))
-	mod <- list(covmat = list(ISMB = ismb))
+	mod <- list(beta_T = 0.7, se_T = 0.3, b = c(0.7, 0.1))
+	expect_equal(f$priv$extract_term_estimate(mod, "w"), 0.7)
 	expect_equal(f$priv$extract_term_se(mod, "w"), 0.3)
+	expect_true(is.na(f$priv$extract_term_se(NULL, "w")))
 })

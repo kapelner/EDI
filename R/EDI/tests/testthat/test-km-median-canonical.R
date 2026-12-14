@@ -14,6 +14,7 @@ canonical_median = function(y, dead, w = NULL) {
 }
 
 test_that("get_survival_stat_for_group matches canonical survfit median on a strict crossing (no interpolation)", {
+	skip_if_not_installed("survival")
 	y = c(1, 2, 3, 4, 5)
 	dead = c(1, 1, 1, 1, 1)
 	expect_equal(EDI:::get_survival_stat_for_group(y, dead, "median"), canonical_median(y, dead))
@@ -21,6 +22,7 @@ test_that("get_survival_stat_for_group matches canonical survfit median on a str
 })
 
 test_that("get_survival_stat_for_group matches canonical survfit median when S(t) lands exactly on 0.5", {
+	skip_if_not_installed("survival")
 	y = as.numeric(1:10)
 	dead = rep(1, 10)
 	expect_equal(EDI:::get_survival_stat_for_group(y, dead, "median"), canonical_median(y, dead))
@@ -28,6 +30,7 @@ test_that("get_survival_stat_for_group matches canonical survfit median when S(t
 })
 
 test_that("get_survival_stat_for_group matches canonical survfit median with tied event times", {
+	skip_if_not_installed("survival")
 	y = c(1, 1, 2, 3, 4, 5)
 	dead = rep(1, 6)
 	expect_equal(EDI:::get_survival_stat_for_group(y, dead, "median"), canonical_median(y, dead))
@@ -35,6 +38,7 @@ test_that("get_survival_stat_for_group matches canonical survfit median with tie
 })
 
 test_that("get_survival_stat_for_group returns NA (not Inf) when the KM curve never reaches 0.5", {
+	skip_if_not_installed("survival")
 	y = c(1, 2, 3, 4, 5)
 	dead = c(1, 0, 0, 0, 0)
 	expect_true(is.na(canonical_median(y, dead)))
@@ -43,6 +47,7 @@ test_that("get_survival_stat_for_group returns NA (not Inf) when the KM curve ne
 })
 
 test_that("get_survival_stat_diff matches the difference of canonical per-group medians", {
+	skip_if_not_installed("survival")
 	y_t = c(1, 2, 3, 4)
 	dead_t = c(1, 1, 1, 1)
 	y_c = c(1, 2, 10, 20)
@@ -71,6 +76,7 @@ test_that("get_survival_stat_diff returns NA when either group's median is non-e
 })
 
 test_that("compute_survival_stat_diff_rand_bootstrap_parallel_cpp's inline KM kernel matches canonical medians", {
+	skip_if_not_installed("survival")
 	y_t = c(1, 2, 3, 4)
 	dead_t = c(1, 1, 1, 1)
 	y_c = c(1, 2, 10, 20)
@@ -90,6 +96,7 @@ test_that("compute_survival_stat_diff_rand_bootstrap_parallel_cpp's inline KM ke
 })
 
 test_that("weighted_km_median (R fallback) matches canonical survfit median, unweighted", {
+	skip_if_not_installed("survival")
 	des = DesignSeqOneByOneBernoulli$new(n = 4, response_type = "survival")
 	for (i in 1:4) des$add_one_subject_to_experiment_and_assign(data.frame(x = rnorm(1)))
 	des$add_all_subject_responses(ys = c(1, 2, 3, 4))
@@ -103,6 +110,7 @@ test_that("weighted_km_median (R fallback) matches canonical survfit median, unw
 })
 
 test_that("weighted_km_median (R fallback) matches canonical weighted survfit median", {
+	skip_if_not_installed("survival")
 	des = DesignSeqOneByOneBernoulli$new(n = 4, response_type = "survival")
 	for (i in 1:4) des$add_one_subject_to_experiment_and_assign(data.frame(x = rnorm(1)))
 	des$add_all_subject_responses(ys = c(1, 2, 3, 4))

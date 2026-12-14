@@ -83,7 +83,7 @@ test_that("likelihood tests are always available (native fit only)", {
 	expect_true(g$p$supports_likelihood_tests()); expect_true(g$p$supports_lik_ratio_param_bootstrap())
 	expect_equal(g$p$get_complexity_tier(), "heavy")
 	expect_equal(g$p$glmm_response_type(), "continuous")
-	expect_equal(g$p$glmm_family()$family, "gaussian")
+	expect_false(exists("glmm_family", envir = g$p, inherits = FALSE))  # glmmTMB hook removed (v1.1.0-TODO-321)
 })
 
 test_that("simulate_under_lik_null: NULL for a short parameter vector, otherwise a usable seed-reproducible replicate spec", {

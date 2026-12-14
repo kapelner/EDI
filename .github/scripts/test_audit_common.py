@@ -484,6 +484,14 @@ class Decisions(unittest.TestCase):
         kept, _, _ = self.track([ac.decision("one", "u1", "k"), ac.decision("two", "u1", "k")], {})
         self.assertEqual(len(kept), 2)
 
+    def test_a_suffixed_twin_is_not_carried_once_its_unit_and_key_are_reported(self):
+        # run 49245051280: "compiled-code-d40dbbb90-2" (a lambda that had shared its parent's unit)
+        # stayed "not re-checked" forever, though the parent's (unit, key) was reported that run
+        first, _, _ = self.track([ac.decision("one", "u1", "k"), ac.decision("two", "u1", "k")], {})
+        base, twin = list(first)
+        kept, _, _ = self.track([ac.decision("one", "u1", "k")], first)
+        self.assertEqual(list(kept), [base])
+
     def test_multiline_item_tag_on_first_line(self):
         _, lines, _ = self.track([ac.decision("head\n  - detail", "u1", "k")], {})
         self.assertTrue(lines[0].startswith("head <sub>`rd-d"))

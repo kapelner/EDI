@@ -16,7 +16,8 @@ fast_zinb_cpp(
   optimization_alg = "lbfgs",
   smart_cold_start = TRUE,
   warm_start_fisher_info = NULL,
-  estimate_only = FALSE
+  estimate_only = FALSE,
+  weights = NULL
 )
 }
 \arguments{
@@ -43,6 +44,10 @@ fast_zinb_cpp(
 \item{warm_start_fisher_info}{Optional initial Fisher Information matrix.}
 
 \item{estimate_only}{Logical. If TRUE, skip variance computation and return only coefficients.}
+
+\item{weights}{Optional nonnegative case weights, one per observation (\code{NULL}, the
+default, is the unweighted fit). Each observation's log-likelihood and score is
+multiplied by its weight, so integer weights equal row replication.}
 }
 \value{
 A list containing coefficients, convergence status, and, when

@@ -168,10 +168,11 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		#'   weights are effectively constant, this collapses to the unweighted
 		#'   \code{compute_estimate()} call and returns the unweighted estimate
 		#'   without refitting (the cached \code{df} is set to \code{Inf} and the
-		#'   cached summary table is cleared). A weighted Rcpp fast path is tried
-		#'   first via \code{private$weighted_rcpp_estimate()}; if it fails,
-		#'   \code{private$compute_weighted_glmm_bootstrap_estimate()} refits via
-		#'   \pkg{glmmTMB}-based machinery.
+		#'   cached summary table is cleared). The weighted fit is
+		#'   \code{private$weighted_rcpp_estimate()} (EDI's native weighted
+		#'   linear mixed model). If that fit fails, the draw is nonestimable
+		#'   (\code{NA}, reason \code{"kk_lmm_weighted_fit_failed"}); no other
+		#'   fitter is substituted.
 		#' @param subject_or_block_weights Numeric vector of nonnegative weights,
 		#'   one per matched-pair group or reservoir subject (bootstrap draw
 		#'   weights), expanded to per-row weights before fitting.
@@ -190,6 +191,7 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 			}
 			rcpp_result = private$weighted_rcpp_estimate(row_weights, estimate_only = estimate_only)
 			if (!is.null(rcpp_result)) {
+				private$clear_nonestimable_state()
 				if (is.list(rcpp_result)) {
 					private$cached_values$beta_hat_T = rcpp_result$beta
 					private$cached_values$s_beta_hat_T = rcpp_result$se
@@ -201,14 +203,8 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 				private$cached_values$summary_table = NULL
 				return(private$cached_values$beta_hat_T)
 			}
-			result = private$compute_weighted_glmm_bootstrap_estimate(row_weights, estimate_only = estimate_only)
-			if (is.list(result)) {
-				private$cached_values$beta_hat_T = result$beta
-				private$cached_values$s_beta_hat_T = result$se
-			} else {
-				private$cached_values$beta_hat_T = as.numeric(result)[1L]
-				private$cached_values$s_beta_hat_T = NA_real_
-			}
+			# v1.1.0-TODO-321: a failed native weighted fit is nonestimable; glmmTMB is never run in its place.
+			private$cache_nonestimable_estimate("kk_lmm_weighted_fit_failed")
 			private$cached_values$df = Inf
 			private$cached_values$summary_table = NULL
 			private$cached_values$beta_hat_T
@@ -264,7 +260,6 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 			self$compute_estimate(estimate_only = estimate_only)
 		},
 		glmm_response_type = function() "continuous",
-		glmm_family        = function() stats::gaussian(link = "identity"),
 		get_complexity_tier = function() "heavy",
 		supports_likelihood_tests = function() TRUE,
 		# ── Dispatch ─────────────────────────────────────────────────────────
@@ -449,7 +444,7 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 				}
 			)
 		},
-		# Fast weighted LMM fit for bootstrap iterations — avoids glmmTMB entirely.
+		# Weighted LMM fit for bootstrap iterations (native only; v1.1.0-TODO-321). NULL when it fails.
 		weighted_rcpp_estimate = function(row_weights, estimate_only = TRUE){
 			m_vec = private$m
 			if (is.null(m_vec)) m_vec = rep(NA_integer_, private$n)

@@ -145,9 +145,11 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 			if (!is.null(out)) return(out)
 			if (isTRUE(private$has_general_censoring)) return(list(value = edi_rank_test_unavailable_na(self, private), statistic = NULL))
 			# The kernel's variance is the G(1) hypergeometric variance itself, so it is NA only when
-			# that variance is 0 (no event with both arms at risk): no signed test exists. (A survdiff()
-			# fallback used to sit here; with a zero variance it returned NA too, or stopped.)
-			list(value = edi_rank_test_unavailable_na(self, private, reason = gehan_wilcox_zero_variance_reason(private)), statistic = NULL)
+			# that variance is 0: the test is undefined (see survival_rank_test_undefined()). (A
+			# survdiff() fallback used to sit here; with a zero variance it returned NA too, or stopped.)
+			und = survival_rank_test_undefined(private$y, private$dead, private$w, 1, "gehan_wilcox")
+			if (is.null(und)) und = list(reason = "gehan_wilcox_null_variance_zero", why = NULL)
+			list(value = survival_rank_test_undefined_na(self, private, und), statistic = NULL)
 		},
 		supports_interval_or_left_censored_data = function() TRUE,
 		weighted_peto_prentice_mean_difference = function(row_weights){
@@ -271,15 +273,14 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 			}
 			if (!is.finite(private$cached_values$gw_var) || private$cached_values$gw_var <= 0){
 				# The fused kernel's variance is NA exactly when the G(1) hypergeometric variance is 0:
-				# no event time has both arms at risk with a surviving subject (no events at all, every
-				# event in one arm's sole risk set, or every at-risk subject dying together). The native
-				# G(rho = 1) test keeps survdiff()'s convention p = 1 when only one arm has expected
-				# events (chi-square 0 on 0 df); otherwise there is no test, and the p-value is NA with
-				# the reason recorded. (This replaced a survival::survdiff(rho = 1) fallback, which
-				# gave the same p = 1, NaN, or stopped.)
-				surv_diff = edi_survdiff_two_group(private$y, private$dead, private$w, rho = 1)
-				if (is.finite(surv_diff$pvalue)) return(surv_diff$pvalue)
-				return(edi_rank_test_unavailable_na(self, private, reason = gehan_wilcox_zero_variance_reason(private)))
+				# no events at all, only one arm with expected events, or every at-risk subject dying
+				# together. The test is undefined in each case, so the p-value is NA with the reason
+				# recorded and a warning (owner decision 2026-12-14: also when only one arm has expected
+				# events, where survdiff() reports p = 1 on 0 df). This replaced a
+				# survival::survdiff(rho = 1) fallback, which gave p = 1, NaN, or stopped.
+				und = survival_rank_test_undefined(private$y, private$dead, private$w, 1, "gehan_wilcox")
+				if (is.null(und)) und = list(reason = "gehan_wilcox_null_variance_zero", why = NULL)
+				return(survival_rank_test_undefined_na(self, private, und))
 			}
 			chisq_stat = private$cached_values$gw_score ^ 2 / private$cached_values$gw_var
 			stats::pchisq(chisq_stat, df = 1, lower.tail = FALSE)
@@ -318,11 +319,3 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 	metadata = list(likelihood_tier = "none")
 )
 
-# Why the Gehan-Wilcoxon (G(1)) null variance is 0 on right-censored data: no events at all, or
-# no event time at which both arms are at risk with someone surviving it.
-#' @keywords internal
-#' @noRd
-gehan_wilcox_zero_variance_reason = function(private) {
-	if (!any(private$dead == 1, na.rm = TRUE)) return("gehan_wilcox_no_events")
-	"gehan_wilcox_null_variance_zero"
-}

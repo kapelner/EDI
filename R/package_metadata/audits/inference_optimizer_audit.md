@@ -71,7 +71,7 @@ Abbreviations:
 |---|---|---|---|---|
 | CountHurdleNegBin | yes | L-BFGS count part + L-BFGS logistic hurdle, `fast_hurdle_negbin_cpp` | not a constructor arg; setter reaches only the LR/score null refits | chain L-BFGS → NR → extra starts; Bayesian bootstrap via glmmTMB |
 | CountHurdlePoisson | yes | NR→LBFGS, `fast_zero_augmented_poisson_cpp` | **honoured**; R fallback glmmTMB | falls back to fitting the two parts separately |
-| CountKKCondPoissonOneLik | yes | Newton / Fisher scoring, `fast_cpoisson_combined_with_var_cpp` (no algorithm arg) | ignored (its policy entry `lbfgs` is dead) | Bayesian bootstrap uses `stats::optim` BFGS |
+| CountKKCondPoissonOneLik | yes | Newton / Fisher scoring, `fast_cpoisson_combined_with_var_cpp` (no algorithm arg) | ignored (its policy entry `lbfgs` is dead) | Bayesian bootstrap used `stats::optim` BFGS; **fixed 2026-12-15**: native weighted refit (see Addendum) |
 | CountKKGLMM | yes | NR→LBFGS, `fast_poisson_glmm_cpp` GH60 (policy) | **honoured**; R fallback glmmTMB | multistart over log σ; **accepts `"irls"` but the kernel rejects it** ✔ (finding 3) |
 | CountKKHurdlePoissonOneLik | yes | **`stats::optim(method="BFGS")`** in R | ignored ✔: `if (alg == "newton_raphson") "BFGS" else "BFGS"` (`inference_count_KK_cond_poisson.R:1276`) | `use_rcpp` only checks that glmmTMB is installed |
 | CountNegBin | yes | L-BFGS, `fast_neg_bin_cpp` (policy) | **honoured** | weighted-bootstrap refit always L-BFGS |
@@ -191,7 +191,7 @@ The Cox kernel `cox_fit` (`src/fast_coxph_regression.cpp:564`) has its own Newto
      - LoggammaOneLik: BFGS → Nelder–Mead.
      - DepCens: BFGS, for the feasibility check only.
    - **In Bayesian-bootstrap refits:**
-     - CountKKCondPoissonOneLik: BFGS.
+     - CountKKCondPoissonOneLik: BFGS. **Fixed 2026-12-15** (see Addendum).
      - The ordinal `polr` surrogates (see 8).
      - The four zero-augmented count classes: glmmTMB, used even when `use_rcpp = TRUE`.
    - **Dead code:** `.fit_dep_cens_transform_model` (`helper_survival_fits.R:118`) has no callers.
@@ -223,3 +223,23 @@ The Cox kernel `cox_fit` (`src/fast_coxph_regression.cpp:564`) has its own Newto
 - Whether the GEE kernel step-halves.
 - Whether the parallel stereotype distribution kernel (hard-codes `"lbfgs"`) is called from R.
 - Runtime confirmation of finding 3.
+
+## Addendum 2026-12-15: CountKKCondPoissonOneLik weighted refit
+
+The table row and finding 6 named this site but gave no location, so it was not picked up as a work item.
+
+- **Where.** `compute_weighted_combined_estimate()` in `R/EDI/R/inference_count_KK_cond_poisson.R` (the Bayesian-bootstrap
+  refit, reached from `compute_estimate_with_bootstrap_weights()` when the weights are not constant). It ran
+  `stats::optim(method = "BFGS", maxit = 300, reltol = 1e-8)` over the R closures `private$weighted_cpoisson_neg_loglik` /
+  `private$weighted_cpoisson_score`, and ignored optim's convergence code.
+- **Objective.** Each matched pair's conditional-binomial term is weighted by the mean of its two rows' (max-normalised)
+  bootstrap weights; each reservoir row's Poisson term by its own weight.
+- **Fix.** `fast_cpoisson_combined_with_var_cpp()` (`src/fast_cpoisson_combined.cpp`) takes a trailing optional `weights`
+  (pair weights then reservoir weights; `NULL` = unweighted, bit-identical to before). A weighted fit runs
+  `fast_cpoisson_combined_weighted_internal()`, which minimises the weighted objective with the shared
+  `optimize_fixed_likelihood()` (damped Newton on the weighted Fisher information, then L-BFGS). The class keeps the
+  `get_fit_warm_start_for_length()` / `set_fit_warm_start()` warm start. A failed or non-converged native fit is NA with
+  reason `kk_cpoisson_weighted_fit_failed`; no other engine is tried. The R closures were deleted.
+- **Test.** `R/package_tests/testthat_bulk/test-kk-cond-poisson-onelik-weighted-bootstrap-refit-native.R` (golden against
+  optim on a verbatim copy of the old objective, integer-weight replication, unweighted identity).
+

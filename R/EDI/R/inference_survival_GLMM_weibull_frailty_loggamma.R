@@ -52,7 +52,7 @@
 	warm = as.numeric(warm_start_params)
 	if (length(warm) != n_par || !all(is.finite(warm))) warm = NULL
 	cold = tryCatch({
-		st = .extract_survreg_start(y, dead, X[, -1L, drop = FALSE], jitter_seed = jitter_seed)
+		st = .weibull_aft_native_start(y, dead, X[, -1L, drop = FALSE])
 		c(unname(st$beta), st$log_sigma, log(0.5))
 	}, error = function(e) NULL)
 	if (!is.null(cold) && (length(cold) != n_par || !all(is.finite(cold)))) cold = NULL

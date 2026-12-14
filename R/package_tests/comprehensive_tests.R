@@ -4044,6 +4044,7 @@ COVERAGE_MC_SPEC = list(
 	InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik  = list(rt = "survival", design = quote(DesignFixedBinaryMatch), gen = quote(InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik),  mc_n = 3000L),
 	InferenceSurvivalGLMMWeibullFrailtyNormalOneLik = list(rt = "survival", design = quote(DesignFixedBinaryMatch), gen = quote(InferenceSurvivalGLMMWeibullFrailtyNormalOneLik), mc_n = 3000L),
 	InferenceSurvivalKKWeibullMarginal   = list(rt = "survival",   design = quote(DesignFixedBinaryMatch), gen = quote(InferenceSurvivalKKWeibullMarginal),  mc_n = 3000L),
+	InferenceSurvivalKKRankRegrOneLik    = list(rt = "survival",   design = quote(DesignFixedBinaryMatch), gen = quote(InferenceSurvivalKKRankRegrOneLik),   mc_n = 3000L),
 	# Ridit estimates a bounded [-0.5, 0.5] probability-scale quantity (mean
 	# ridit score minus 0.5, Bross 1958), not the cumulative-logit log-odds
 	# beta_T used to generate ordinal data -- without an MC-fitted truth,
@@ -4495,6 +4496,7 @@ get_estimate_logging_theta = function(inference_class, dataset_name, beta_T_val,
 select_kk_survival_class_generators = function(should_run = function(class_name) TRUE){
 	Filter(function(class_gen) should_run(class_gen$classname), list(
 		InferenceSurvivalKKWeibullMarginal,
+		InferenceSurvivalKKRankRegrOneLik,
 		# IVWC classes are intentionally excluded from the exhaustive namespace
 		# sweep; include this fixed KK survival path explicitly so its repaired
 		# randomization-family rows are emitted by comprehensive_tests.

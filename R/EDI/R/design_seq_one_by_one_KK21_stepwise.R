@@ -357,44 +357,35 @@ DesignSeqOneByOneKK21stepwise = R6::R6Class("DesignSeqOneByOneKK21stepwise",
 			private$compute_weights_KK21stepwise_continuous(xs, kk21_speedup_proportion_logit(ys), ws, ...)
 		},
 		compute_weights_KK21stepwise_survival = function(xs, ys, ws, deaths){
-			private$compute_weights_KK21stepwise(xs, survival::Surv(ys, deaths), ws, function(response_obj, covariate_data_matrix){
+			private$compute_weights_KK21stepwise(xs, ys, ws, function(response_obj, covariate_data_matrix){
 				#sometimes the weibull is unstable... so try other distributions... this doesn't matter since we are just trying to get weights
-				#and we are not relying on the model assumptions
+				#and we are not relying on the model assumptions. Each fit is EDI's native AFT kernel (NULL = failed fit,
+				#which ends the distribution loop, as before).
 				for (dist in c("weibull", "lognormal", "loglogistic")){
-					surv_regr_mod = robust_survreg_with_surv_object(response_obj, covariate_data_matrix, dist = dist, jitter_seed = private$seed)
-					if (is.null(surv_regr_mod)){
+					weight = kk21_aft_first_covariate_abs_z(response_obj, deaths, covariate_data_matrix, dist = dist)
+					if (is.null(weight)){
 						break
 					}
-					summary_surv_regr_mod = suppressWarnings(summary(surv_regr_mod)$table)
-					if (any(is.nan(summary_surv_regr_mod))){
-						break
-					}
-					weight = ifelse(nrow(summary_surv_regr_mod) >= 2, abs(summary_surv_regr_mod[2, 3]), NA)
-					#1 - summary(weibull_regr_mod)$table[2, 4]
 					if (!is.na(weight)){
 						return(weight)
 					}
 				}
 				#if that didn't work, default to OLS and log the survival times... again... this doesn't matter since we are just trying to get weights
 				#and we are not relying on the model assumptions
-				ols_mod = lm(log(as.numeric(response_obj)[1 : length(response_obj)]) ~ covariate_data_matrix)
-				abs(stats::coef(suppressWarnings(summary(ols_mod)))[2, 3])
+				#(native least squares, owner decision 2026-12-14: |t| of the first non-aliased covariate, as
+				#coef(summary(lm(log(y) ~ X)))[2, 3] gave; rows with a missing value are dropped as lm's na.omit did)
+				y_log = log(response_obj)
+				X_ols = cbind(1, as.matrix(covariate_data_matrix))
+				ok = !is.na(y_log) & !apply(is.na(X_ols), 1L, any)
+				y_log = y_log[ok]
+				X_ols = X_ols[ok, , drop = FALSE]
+				ols_fit = edi_lm_fit(X_ols, y_log)
+				kept = sort(ols_fit$pivot[seq_len(ols_fit$rank)])
+				if (length(kept) < 2L || ols_fit$df.residual <= 0L) return(NA_real_)
+				ols_var = fast_ols_with_var_cpp(X_ols[, kept, drop = FALSE], y_log, j = 2L)
+				abs_t = abs(as.numeric(ols_var$b[2L]) / sqrt(as.numeric(ols_var$ssq_b_j)))
+				if (length(abs_t) == 1L && is.finite(abs_t)) abs_t else NA_real_
 			})
-		},
-		compute_weights_KK21stepwise_ordinal = function(xs, ys, ws, ...){
-			if (!private$ordinal_use_speedup){
-				tryCatch({
-					weight = private$compute_weights_KK21stepwise(xs, ys, ws, function(response_obj, covariate_data_matrix){
-						ordinal_mod = suppressWarnings(MASS::polr(factor(response_obj) ~ ., data = data.frame(response_obj = response_obj, covariate_data_matrix), Hess = TRUE))
-						summary_ordinal_mod = stats::coef(summary(ordinal_mod))
-						abs(summary_ordinal_mod[1, 3])
-					})
-					if (!anyNA(weight)){
-						return(weight)
-					}
-				}, error = function(e){})
-			}
-			private$compute_weights_KK21stepwise_continuous(xs, ys, ws, ...)
 		}
 	)
 )

@@ -280,8 +280,9 @@ double combine_zhang_pvals(double p_M, bool present_M, double p_R, bool present_
       case 0:
         return edi_pchisq_upper_df4(-2.0 * (std::log(p_M) + std::log(p_R)));
       case 1: {
-        const double z_M = edi_qnorm(1.0 - p_M / 2.0);
-        const double z_R = edi_qnorm(1.0 - p_R / 2.0);
+        // Upper-tail form: exact for tiny p, where 1 - p/2 would round to 1 (owner decision 2026-12-14).
+        const double z_M = edi_qnorm(p_M / 2.0, /*lower_tail=*/false);
+        const double z_R = edi_qnorm(p_R / 2.0, /*lower_tail=*/false);
         const double z_combined = (z_M + z_R) / std::sqrt(2.0);
         return 2.0 * edi_pnorm(-std::fabs(z_combined));
       }
@@ -701,7 +702,8 @@ struct ZhangInsidePointObjective {
           p = edi_pchisq_upper_df4(-2.0 * (std::log(p_M) + std::log(p_R)));
           break;
         case 1: {
-          const double z = (edi_qnorm(1.0 - p_M / 2.0) + edi_qnorm(1.0 - p_R / 2.0)) / std::sqrt(2.0);
+          const double z = (edi_qnorm(p_M / 2.0, /*lower_tail=*/false) + edi_qnorm(p_R / 2.0, /*lower_tail=*/false)) /
+                           std::sqrt(2.0);
           p = 2.0 * edi_pnorm(-std::fabs(z));
           break;
         }

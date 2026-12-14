@@ -153,7 +153,12 @@ InferenceSurvivalLogRank = define_inference_class(
 				# O - E for the treatment arm over its null variance: same sign as the martingale-residual
 				# difference (interval censoring: ictest()'s Z, oriented treatment minus control, variance 1).
 				out = edi_unified_score_pval(private$cached_values$logrank_score, private$cached_values$logrank_var, alternative)
-				if (is.null(out)) return(list(value = edi_rank_test_unavailable_na(self, private), statistic = NULL))
+				if (is.null(out)) {
+					und = if (isTRUE(private$has_general_censoring)) NULL else
+						survival_rank_test_undefined(private$y, private$dead, private$w, 0, "log_rank")
+					if (!is.null(und)) return(list(value = survival_rank_test_undefined_na(self, private, und), statistic = NULL))
+					return(list(value = edi_rank_test_unavailable_na(self, private), statistic = NULL))
+				}
 				return(out)
 			}
 			# Wald: the z / t of compute_z_or_t_ci_from_s_and_df(), which compute_asymp_two_sided_pval() inverts.
@@ -284,6 +289,8 @@ InferenceSurvivalLogRank = define_inference_class(
 				return(pv)
 			}
 			if (!is.finite(private$cached_values$logrank_var) || private$cached_values$logrank_var <= 0){
+				und = survival_rank_test_undefined(private$y, private$dead, private$w, 0, "log_rank")
+				if (!is.null(und)) return(survival_rank_test_undefined_na(self, private, und))
 				return(edi_rank_test_unavailable_na(self, private))
 			}
 			chisq_stat = private$cached_values$logrank_score ^ 2 / private$cached_values$logrank_var
@@ -379,6 +386,41 @@ edi_survdiff_two_group = function(y, dead, w, rho = 0) {
 	survdiff_two_group_cpp(as.numeric(y[keep]), as.integer(dead[keep]), as.integer(w[keep]), as.numeric(rho))
 }
 
+# Why a right-censored two-arm G(rho) rank test (prefix "log_rank" for rho = 0, "gehan_wilcox" for
+# rho = 1) has no p-value on these data, or NULL when it has one. Owner decision 2026-12-14: the
+# case where only one arm has expected events (survdiff()'s chi-square 0 on 0 df, p = 1) is NA with
+# a reason too, not p = 1. Cases, from the native survdiff quantities: no events at all; only one
+# arm ever at risk at an event time (one arm has expected events); both arms expect events but
+# every event time takes everyone at risk (zero hypergeometric variance).
+#' @keywords internal
+#' @noRd
+survival_rank_test_undefined = function(y, dead, w, rho, prefix) {
+	sd = edi_survdiff_two_group(y, dead, w, rho = rho)
+	n_pos = sum(sd$exp > 0)
+	if (n_pos == 0L) {
+		return(list(reason = paste0(prefix, "_no_events"),
+			why = "There are no events, so the test is undefined."))
+	}
+	if (n_pos == 1L) {
+		return(list(reason = paste0(prefix, "_one_arm_expected_events"),
+			why = paste0("Only one arm had expected events (the other arm was never at risk at an event time), ",
+				"so the test is undefined.")))
+	}
+	if (isTRUE(sd$singular) || !(sd$var[2L, 2L] > 0)) {
+		return(list(reason = paste0(prefix, "_null_variance_zero"),
+			why = paste0("Every event time removed everyone at risk, so the null variance is 0 and the ",
+				"test is undefined.")))
+	}
+	NULL
+}
+
+# The NA (with the reason recorded and the rank-test warning) for an undefined right-censored rank test.
+#' @keywords internal
+#' @noRd
+survival_rank_test_undefined_na = function(self, private, undefined) {
+	edi_rank_test_unavailable_na(self, private, reason = undefined$reason, why = undefined$why)
+}
+
 # Native interval-censored two-sample score test (survival_turnbull_npmle.h,
 # v1.2.0-TODO-282): a port of interval::ictest(L, R, group, scores) at its defaults (Fay
 # and Shaw 2010), golden-tested in test-native-interval-censored-score-test-ictest-golden.R.
@@ -435,13 +477,18 @@ survival_ictest_compute_shared = function(private, class_name, estimate_only, sc
 	# first group is whichever arm appears first in the data, not a fixed arm
 	# (v1.0.6-TODO-71, v1.0.6-TODO-75). Orient both as treatment minus control.
 	arm_sign = ictest_treatment_minus_control_sign(fit)
-	beta_hat = arm_sign * as.numeric(fit$estimate)
+	# DECISION-v1.2.0-TODO-282e: ictest() reports no estimate when every score is 0 (one support
+	# interval: no information to separate the arms; the mean score difference is 0) and no statistic
+	# on its exact n <= 20 path. Both used to crash here ("missing value where TRUE/FALSE needed").
+	# Now: estimate as usual (0 in the all-zero case), NA standard error and score (so the Wald CI is
+	# NA with the class's standard reason and warning), and the exact permutation p-value is kept.
+	beta_hat = if (is.null(fit$estimate)) 0 else arm_sign * as.numeric(fit$estimate)
 	private$cached_values$beta_hat_T = beta_hat
 	if (estimate_only) return(invisible(NULL))
-	z_stat = arm_sign * as.numeric(fit$statistic)
+	z_stat = if (is.null(fit$statistic)) NA_real_ else arm_sign * as.numeric(fit$statistic)
 	private$cached_values$s_beta_hat_T = if (is.finite(z_stat) && z_stat != 0) abs(beta_hat / z_stat) else NA_real_
 	private$cached_values[[score_key]] = z_stat
-	private$cached_values[[var_key]] = 1
+	private$cached_values[[var_key]] = if (is.finite(z_stat)) 1 else NA_real_
 	private$cached_values$icen_pval = as.numeric(fit$p.value)
 }
 

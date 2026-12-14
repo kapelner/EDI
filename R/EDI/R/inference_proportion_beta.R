@@ -305,7 +305,7 @@ InferencePropBetaRegr = define_inference_class(
 						}
 					}
 					lm_fit = tryCatch(
-						stats::lm.wfit(x = X_fit, y = logit(y_fit), w = row_weights),
+						edi_lm_fit(X_fit, logit(y_fit), row_weights),
 						error = function(e) NULL
 					)
 					if (is.null(lm_fit) || length(lm_fit$coefficients) < 2L) return(NULL)

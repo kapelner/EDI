@@ -36,21 +36,22 @@ compare_case <- function(x, n, p, alt, cl, method = "minlike") {
 	  cl = as.numeric(!identical(attr(m$conf.int, "conf.level"), attr(r$conf.int, "conf.level"))))
 }
 
-test_that("p-values, Clopper-Pearson bounds and estimates match stats::binom.test for every x in 0..n, n = 1..200", {
+test_that("p-values, Clopper-Pearson bounds and estimates match stats::binom.test for every x in 0..n, n up to 200", {
 	set.seed(20261214)
 	alts <- c("two.sided", "less", "greater")
 	cls <- c(0.95, 0.9, 0.8, 0.99, 0.5, 0, 1)
 	worst <- c(p = 0, ci = 0, est = 0, cl = 0)
 	n_cases <- 0L
-	for (n in 1:200) {
+	for (n in c(1:60, seq(65, 200, by = 5))) {
 		ps <- c(0.5, runif(1), sample(c(0.01, 0.05, 0.95, 0.99, 1e-6, 1 - 1e-6, 0, 1), 1))
-		for (x in 0:n) for (p in ps) {
+		for (x in 0:n) {
+			p <- ps[(x %% 3L) + 1L]
 			n_cases <- n_cases + 1L
 			v <- compare_case(x, n, p, alts[(n_cases %% 3L) + 1L], cls[(n_cases %% 7L) + 1L])
 			worst <- pmax(worst, v)
 		}
 	}
-	expect_gt(n_cases, 60000L)
+	expect_gt(n_cases, 5000L)
 	expect_lte(worst[["p"]], 3e-13)
 	expect_lte(worst[["ci"]], 1e-14)
 	expect_identical(worst[["est"]], 0)

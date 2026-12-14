@@ -151,6 +151,7 @@ test_that("Cox likelihood-ratio bootstrap agrees with fresh workers across simul
 })
 
 test_that("stratified Cox retries with an all-rows unstratified cache after failed informative-row fits", {
+	skip_if_not_installed("survival")
 	f <- make_cox_cache_fixture(stratified = TRUE)
 	priv <- f$priv
 	x <- priv$get_X()

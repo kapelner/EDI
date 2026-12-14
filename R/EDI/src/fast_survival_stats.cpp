@@ -13,6 +13,7 @@ inline bool R_IsNA(double x) { return std::isnan(x); }
 // not include.
 #include "omp_policy.h"
 #include "survival_km.h"
+#include "edi_distributions.h"
 #include <algorithm> // for std::sort
 #include <cmath>
 #include <limits>
@@ -739,7 +740,7 @@ void km_fit_from_r(const NumericVector& y, const IntegerVector& dead,
 
 double normal_quantile_for_level(double conf_level) {
   if (!(conf_level > 0.0 && conf_level < 1.0)) Rcpp::stop("conf_level must lie strictly between 0 and 1.");
-  return R::qnorm(1.0 - (1.0 - conf_level) / 2.0, 0.0, 1.0, 1, 0);
+  return edi_qnorm(1.0 - (1.0 - conf_level) / 2.0);
 }
 
 } // namespace

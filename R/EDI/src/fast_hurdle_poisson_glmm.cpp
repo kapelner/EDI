@@ -434,28 +434,40 @@ static HurdlePoissonPositiveData subset_hurdle_poisson_rows(
     return positive;
 }
 
-edi::ResultMap fast_hurdle_poisson_glmm_internal(
+// v1.1.0-TODO-321: the case-weighted fit (row_weights may be null = unit weights). Each matched pair's
+// marginal (integrated) log-likelihood is multiplied by the mean weight of its positive-weight rows
+// (HurdlePoissonGLMMData::grp_weight; the same weighting as the get_hurdle_poisson_glmm_weighted_*
+// evaluators), so integer pair weights equal replicating whole pairs. Rows with weight 0 are dropped.
+static edi::ResultMap fast_hurdle_poisson_glmm_weighted_internal(
     const Eigen::Ref<const Eigen::MatrixXd>& X,
     const Eigen::Ref<const Eigen::VectorXd>& y,
     const Eigen::Ref<const Eigen::VectorXi>& group_id,
     int j_T,
-    std::optional<Eigen::VectorXd> warm_start_params = std::nullopt,
-    bool smart_cold_start = true,
-    bool estimate_only = false,
-    int n_gh = 7,
-    int maxit = 300,
-    double eps_g = 1e-6,
-    std::string optimization_alg = "lbfgs",
-    std::optional<Eigen::VectorXi> fixed_idx = std::nullopt,
-    std::optional<Eigen::VectorXd> fixed_values = std::nullopt,
-    std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt
+    std::optional<Eigen::VectorXd> warm_start_params,
+    bool smart_cold_start,
+    bool estimate_only,
+    int n_gh,
+    int maxit,
+    double eps_g,
+    std::string optimization_alg,
+    std::optional<Eigen::VectorXi> fixed_idx,
+    std::optional<Eigen::VectorXd> fixed_values,
+    std::optional<Eigen::MatrixXd> warm_start_fisher_info,
+    const Eigen::VectorXd* row_weights
 ) {
     const int n_all = (int)X.rows();
     const int p     = (int)X.cols();
     const int total = p + 1;
+    if (row_weights != nullptr) {
+        if (row_weights->size() != n_all)
+            throw std::invalid_argument("row_weights length must equal nrow(X)");
+        if (!row_weights->allFinite() || (row_weights->array() < 0.0).any())
+            throw std::invalid_argument("row_weights must be finite and nonnegative");
+    }
+    const double* w_ptr = row_weights ? row_weights->data() : nullptr;
 
-    // Filter to positive-count observations (truncated Poisson component)
-    const auto pos_idx = hurdle_poisson_positive_rows(y, n_all, nullptr);
+    // Filter to positive-count (positive-weight) observations (truncated Poisson component)
+    const auto pos_idx = hurdle_poisson_positive_rows(y, n_all, w_ptr);
     const int n_pos = (int)pos_idx.size();
 
     if (n_pos <= p) {
@@ -471,8 +483,9 @@ edi::ResultMap fast_hurdle_poisson_glmm_internal(
             .set("variance_boundary_hit", std::monostate{});
     }
 
-    const auto positive = subset_hurdle_poisson_rows(X, y, group_id, pos_idx, nullptr);
-    HurdlePoissonGLMMData dat(positive.X, positive.y, positive.group_id, n_gh);
+    const auto positive = subset_hurdle_poisson_rows(X, y, group_id, pos_idx, w_ptr);
+    HurdlePoissonGLMMData dat(positive.X, positive.y, positive.group_id, n_gh,
+        row_weights ? &positive.weights : nullptr);
 
     Eigen::VectorXd par(total);
     if (warm_start_params.has_value()) {
@@ -597,6 +610,28 @@ edi::ResultMap fast_hurdle_poisson_glmm_internal(
         .set("fisher_information", information)
         .set("gradient_norm", gradient_norm)
         .set("variance_boundary_hit", variance_boundary_hit);
+}
+
+// Unweighted entry point; its signature is declared by prototype in python/cpp/bindings_glmm.cpp.
+edi::ResultMap fast_hurdle_poisson_glmm_internal(
+    const Eigen::Ref<const Eigen::MatrixXd>& X,
+    const Eigen::Ref<const Eigen::VectorXd>& y,
+    const Eigen::Ref<const Eigen::VectorXi>& group_id,
+    int j_T,
+    std::optional<Eigen::VectorXd> warm_start_params = std::nullopt,
+    bool smart_cold_start = true,
+    bool estimate_only = false,
+    int n_gh = 7,
+    int maxit = 300,
+    double eps_g = 1e-6,
+    std::string optimization_alg = "lbfgs",
+    std::optional<Eigen::VectorXi> fixed_idx = std::nullopt,
+    std::optional<Eigen::VectorXd> fixed_values = std::nullopt,
+    std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt
+) {
+    return fast_hurdle_poisson_glmm_weighted_internal(X, y, group_id, j_T, std::move(warm_start_params),
+        smart_cold_start, estimate_only, n_gh, maxit, eps_g, std::move(optimization_alg),
+        std::move(fixed_idx), std::move(fixed_values), std::move(warm_start_fisher_info), nullptr);
 }
 
 // KK combined hurdle-Poisson likelihood (InferenceCountKKHurdlePoissonOneLik).
@@ -1093,20 +1128,32 @@ List fast_hurdle_poisson_glmm_cpp( const Eigen::Map<Eigen::MatrixXd>& X_r,
 		std::string optimization_alg = "lbfgs",
 		Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,
 		Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,
-		Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue) {
+		Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
+		Rcpp::Nullable<Rcpp::NumericVector> row_weights = R_NilValue) {
 
 	hpg_check_kernel_inputs(y_r, X_r.rows(), X_r.cols(), group_id_r.size(), j_T);
 	// See fast_logistic_regression_with_var_cpp for why y_r is coerced here
 	// rather than taken as a direct Eigen::Map.
 	NumericVector y_vec(y_r);
 	Eigen::Map<const Eigen::VectorXd> y(y_vec.begin(), y_vec.size());
-	edi::ResultMap res = fast_hurdle_poisson_glmm_internal(
-		X_r, y, group_id_r, j_T,
-		nullable_to_optional<Eigen::VectorXd>(warm_start_params),
-		smart_cold_start, estimate_only, n_gh, maxit, eps_g, optimization_alg,
-		nullable_to_optional<Eigen::VectorXi>(fixed_idx),
-		nullable_to_optional<Eigen::VectorXd>(fixed_values),
-		nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info));
+	// v1.1.0-TODO-321: optional case weights (see fast_hurdle_poisson_glmm_weighted_internal).
+	std::optional<Eigen::VectorXd> row_weights_opt = nullable_to_optional<Eigen::VectorXd>(row_weights);
+	if (row_weights_opt.has_value() && row_weights_opt->size() != X_r.rows()) {
+		Rcpp::stop("row_weights length (%d) must equal nrow(X) (%d)", (int)row_weights_opt->size(), (int)X_r.rows());
+	}
+	edi::ResultMap res;
+	try {
+		res = fast_hurdle_poisson_glmm_weighted_internal(
+			X_r, y, group_id_r, j_T,
+			nullable_to_optional<Eigen::VectorXd>(warm_start_params),
+			smart_cold_start, estimate_only, n_gh, maxit, eps_g, optimization_alg,
+			nullable_to_optional<Eigen::VectorXi>(fixed_idx),
+			nullable_to_optional<Eigen::VectorXd>(fixed_values),
+			nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
+			row_weights_opt.has_value() ? &(*row_weights_opt) : nullptr);
+	} catch (const std::invalid_argument& e) {
+		Rcpp::stop(e.what());
+	}
 
 	List out = edi::to_rcpp_list(res);
 	if (res.get_if<std::monostate>("variance_boundary_hit") != nullptr) {

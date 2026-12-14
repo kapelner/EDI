@@ -187,8 +187,8 @@ InferenceRandCustom = define_inference_class(
 			y0 = y[w == 0]
 			if (length(y1) < 1L || length(y0) < 1L) return(NULL)
 			est = mean(y1) - mean(y0)
-			v1 = if (length(y1) > 1L) stats::var(y1) / length(y1) else NA_real_
-			v0 = if (length(y0) > 1L) stats::var(y0) / length(y0) else NA_real_
+			v1 = if (length(y1) > 1L) edi_var(y1) / length(y1) else NA_real_
+			v0 = if (length(y0) > 1L) edi_var(y0) / length(y0) else NA_real_
 			se = sqrt(sum(c(v1, v0), na.rm = TRUE))
 			list(est = est, se = se)
 		},

@@ -230,7 +230,7 @@ DesignFixedRerandomization = define_design_class(
 		# or prob_T != 0.5. Same rule as rerandomization_search_cpp: SD over all n rows
 		# (n - 1 denominator), and a zero-variance column is left unscaled (it adds ~0).
 		abs_sum_diff_scaled_X = function(X){
-			v = apply(X, 2L, stats::var)
+			v = apply(X, 2L, edi_var)
 			inv_sd = ifelse(is.finite(v) & v >= 1e-24, 1 / sqrt(v), 1)
 			sweep(X, 2L, inv_sd, "*")
 		},
@@ -343,7 +343,7 @@ DesignFixedRerandomization = define_design_class(
 			# cutoff path (whose Cholesky failed on a constant or collinear column and
 			# fell back to abs_sum_diff) and these R paths (which ridged S) agree.
 			keep = rerand_mahal_columns(X)
-			S = var(X[, keep, drop = FALSE])
+			S = edi_var(X[, keep, drop = FALSE])
 			if (abs(det(S)) < 1e-10){
 				S = S + diag(1e-6, ncol(S))
 			}

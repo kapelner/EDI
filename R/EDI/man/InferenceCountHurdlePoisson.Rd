@@ -466,15 +466,18 @@ resampling paths.}
   zero-inflated negative binomial, or hurdle Poisson, according to the
   class) with subject/block-level weights (Bayesian-bootstrap or
   nonparametric-bootstrap draw weights, expanded to row level via
-  \code{private$expand_subject_or_block_weights_to_row_weights()}) via
-  \pkg{glmmTMB}, and returns the reweighted count-part treatment
-  coefficient (the log rate ratio). Requires the \pkg{glmmTMB} package;
-  errors if unavailable. Unless \code{estimate_only} is \code{TRUE}, the
-  model-based standard error of the weighted treatment coefficient is
-  cached for the studentized Bayesian-bootstrap variants. A weighted
-  design that is unusable, has an unidentified or non-finite count-part
-  treatment effect, or whose fit fails or lacks a treatment coefficient
-  is cached as nonestimable and returns \code{NA}.
+  \code{private$expand_subject_or_block_weights_to_row_weights()}) with
+  EDI's native kernels (each row's log-likelihood, score and information
+  contribution multiplied by its weight; zero-weight rows drop out), and
+  returns the reweighted count-part treatment coefficient (the log rate
+  ratio). Unless \code{estimate_only} is \code{TRUE}, the model-based
+  (observed-information) standard error of the weighted treatment
+  coefficient is cached for the studentized Bayesian-bootstrap variants. A
+  weighted design that is unusable, has an unidentified or non-finite
+  count-part treatment effect, or whose native fit fails or does not
+  converge is cached as nonestimable (reason
+  \code{"zero_augmented_poisson_weighted_fit_failed"} for a failed fit) and
+  returns \code{NA}; no other fitter is substituted.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceCountHurdlePoisson$compute_estimate_with_bootstrap_weights(

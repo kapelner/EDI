@@ -1,6 +1,5 @@
 library(testthat)
 library(EDI)
-library(survival)
 
 context("Additional tests for optimized functions and argument permutations")
 
@@ -30,32 +29,6 @@ test_that("fast_weibull_regression robustness", {
 
 	# Check it runs without error on small sample
 	expect_error(EDI:::fast_weibull_regression(y, dead, X), NA)
-})
-
-test_that("robust_survreg_with_surv_object fallback and optimization", {
-	set.seed(1)
-	n <- 100
-	X <- matrix(rnorm(n), n, 1)
-	y <- rexp(n)
-	dead <- rbinom(n, 1, 0.9)
-	surv_obj <- Surv(y, dead)
-
-	# Test normal case (should use optimization)
-	mod1 <- robust_survreg_with_surv_object(surv_obj, X, dist = "weibull")
-	expect_s3_class(mod1, "survreg")
-
-	# Test with non-weibull (should use original logic)
-	mod2 <- robust_survreg_with_surv_object(surv_obj, X, dist = "lognormal")
-	expect_s3_class(mod2, "survreg")
-
-	# Test with collinearity (should trigger feature elimination)
-	X_coll <- cbind(X, X) # Perfectly collinear
-	# robust_survreg_with_surv_object uses cor() and eliminates columns
-	# If it works, it should drop one X column.
-	# Intercept + 1 feature = 2 coefficients.
-	mod3 <- robust_survreg_with_surv_object(surv_obj, X_coll, dist = "weibull")
-	expect_s3_class(mod3, "survreg")
-	expect_equal(length(coef(mod3)), 2)
 })
 
 test_that("create_design_matrix consistency", {

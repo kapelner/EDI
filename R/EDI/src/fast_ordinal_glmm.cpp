@@ -33,6 +33,11 @@ struct OrdinalGLMMData {
 	Eigen::MatrixXd X;
 	std::vector<int> y;
 	std::vector<int> group_id;
+	// v1.1.0-TODO-321: optional case weights. DECISION-v1.1.0-TODO-321c: each group's integrated
+	// log-likelihood is multiplied by its group weight m_group_w[g] (outside the integral), so integer
+	// weights equal replicating whole groups. Zero-weight rows are dropped and a group's weight is the
+	// mean of its remaining rows' weights (glmm::cluster_case_weights()). Empty = unweighted.
+	std::vector<double> m_group_w;
 	int K;
 	int n_gh;
 	double max_abs_log_sigma;
@@ -45,7 +50,8 @@ struct OrdinalGLMMData {
 	glmm::GHRule m_gh;
 
 	OrdinalGLMMData(const Eigen::Ref<const Eigen::MatrixXd>& X_in, const std::vector<int>& y_in, 
-	                const std::vector<int>& gid_in, int K_in, int n_gh_in, double max_als)
+	                const std::vector<int>& gid_in, int K_in, int n_gh_in, double max_als,
+	                const std::vector<double>* w_in = nullptr)
 		: K(K_in), n_gh(n_gh_in), max_abs_log_sigma(max_als), m_gh(glmm::gauss_hermite_rule(n_gh_in)) {
 		n = (int)y_in.size();
 		p = (int)X_in.cols();
@@ -59,6 +65,12 @@ struct OrdinalGLMMData {
 		std::iota(ord.begin(), ord.end(), 0);
 		std::stable_sort(ord.begin(), ord.end(),
 			[&](int a, int b){ return gid_in[a] < gid_in[b]; });
+		const bool weighted = w_in != nullptr && (int)w_in->size() == n;
+		if (weighted) {
+			ord.erase(std::remove_if(ord.begin(), ord.end(),
+				[&](int i){ return !((*w_in)[i] > 0.0); }), ord.end());
+			n = (int)ord.size();
+		}
 		X.resize(n, p);
 		y.resize(n);
 		group_id.resize(n);
@@ -81,6 +93,13 @@ struct OrdinalGLMMData {
 				}
 			}
 			m_group_end.push_back(n);
+		}
+		if (weighted) {
+			std::vector<double> w_sorted(n);
+			for (int i = 0; i < n; ++i) w_sorted[i] = (*w_in)[ord[i]];
+			std::vector<int> group_size(m_n_groups);
+			for (int g = 0; g < m_n_groups; ++g) group_size[g] = m_group_end[g] - m_group_start[g];
+			m_group_w = glmm::cluster_case_weights(w_sorted.data(), m_group_start, group_size);
 		}
 	}
 };
@@ -207,11 +226,20 @@ public:
 			double sum_exp = 0.0;
 			for (int k = 0; k < m_dat.n_gh; ++k) sum_exp += std::exp(m_log_lik_k[k] - max_ll);
 			double ll_gi = max_ll + std::log(sum_exp);
-			total_neg_ll -= ll_gi;
-
-			for (int k = 0; k < m_dat.n_gh; ++k) {
-				double pk = std::exp(m_log_lik_k[k] - ll_gi);
-				grad += pk * m_grad_k.col(k);
+			if (m_dat.m_group_w.empty()) {
+				total_neg_ll -= ll_gi;
+				for (int k = 0; k < m_dat.n_gh; ++k) {
+					double pk = std::exp(m_log_lik_k[k] - ll_gi);
+					grad += pk * m_grad_k.col(k);
+				}
+			} else {
+				// The group weight scales the group's whole log-likelihood, hence its score.
+				const double wg = m_dat.m_group_w[gi];
+				total_neg_ll -= wg * ll_gi;
+				for (int k = 0; k < m_dat.n_gh; ++k) {
+					double pk = std::exp(m_log_lik_k[k] - ll_gi);
+					grad += (wg * pk) * m_grad_k.col(k);
+				}
 			}
 		}
 		return total_neg_ll;
@@ -244,24 +272,28 @@ VectorXd ols_start_beta(const Eigen::Ref<const MatrixXd>& X, const Eigen::Ref<co
 // branch uses std::monostate{} instead; the (still-guarded) R wrapper below
 // detects it and patches in NA_LOGICAL to preserve the exact original
 // contract.
-edi::ResultMap fast_ordinal_glmm_internal(
+// v1.1.0-TODO-321: the weighted core (`weights` empty = unweighted). The 17-argument
+// fast_ordinal_glmm_internal() below, which python/cpp/bindings_ordinal.cpp declares by prototype,
+// is a thin unweighted wrapper of it.
+edi::ResultMap fast_ordinal_glmm_internal_weighted(
 	const Eigen::Ref<const Eigen::MatrixXd>& X,     // n x p, NO intercept column; treatment at column j_T (0-based)
 	const Eigen::Ref<const Eigen::VectorXi>& y,     // 1-indexed ordinal outcomes, length n
 	const Eigen::Ref<const Eigen::VectorXi>& group_id, // group IDs, length n (sorted internally)
 	int K,                        // number of ordinal levels
 	int j_T,                      // 0-based treatment column index in X
-	bool smart_cold_start = true,
-	bool estimate_only = false,
-	int n_gh = 20,
-	double max_abs_log_sigma = 8.0,
-	int maxit = 300,
-	double eps_g = 1e-6,
-	std::optional<Eigen::VectorXd> warm_start_params = std::nullopt,
-	std::optional<Eigen::VectorXd> warm_start_beta = std::nullopt,
-	std::string optimization_alg = "lbfgs",
-	std::optional<Eigen::VectorXi> fixed_idx = std::nullopt,
-	std::optional<Eigen::VectorXd> fixed_values = std::nullopt,
-	std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt
+	bool smart_cold_start,
+	bool estimate_only,
+	int n_gh,
+	double max_abs_log_sigma,
+	int maxit,
+	double eps_g,
+	std::optional<Eigen::VectorXd> warm_start_params,
+	std::optional<Eigen::VectorXd> warm_start_beta,
+	std::string optimization_alg,
+	std::optional<Eigen::VectorXi> fixed_idx,
+	std::optional<Eigen::VectorXd> fixed_values,
+	std::optional<Eigen::MatrixXd> warm_start_fisher_info,
+	std::optional<Eigen::VectorXd> weights
 ) {
 	const int n = (int)X.rows();
 	const int p = (int)X.cols();
@@ -287,7 +319,16 @@ edi::ResultMap fast_ordinal_glmm_internal(
 		gid_v[i] = group_id[i];
 	}
 
-	OrdinalGLMMData dat(X, y_v, gid_v, K, n_gh, max_abs_log_sigma);
+	std::vector<double> w_v;
+	if (weights.has_value()) {
+		if (weights->size() != n)
+			throw std::invalid_argument("ordinal GLMM weights must have length nrow(X)");
+		if (!weights->allFinite() || (weights->array() < 0.0).any() || weights->sum() <= 0.0)
+			throw std::invalid_argument("ordinal GLMM weights must be finite, nonnegative and have a positive sum");
+		w_v.assign(weights->data(), weights->data() + n);
+	}
+
+	OrdinalGLMMData dat(X, y_v, gid_v, K, n_gh, max_abs_log_sigma, weights.has_value() ? &w_v : nullptr);
 
 	// Initialize parameters
 	Eigen::VectorXd par(total);
@@ -314,9 +355,15 @@ edi::ResultMap fast_ordinal_glmm_internal(
 	} else if (smart_cold_start) {
 		// Cutpoints: alpha_1 = 0, log_diffs = 0 (evenly spaced by 1)
 		par.head(n_alpha).setZero();
-		// Betas: OLS on y (rough)
+		// Betas: OLS on y (rough); weighted least squares when weighted, so integer weights start
+		// where the replicated rows would.
 		Eigen::VectorXd y_double = y.cast<double>();
-		par.segment(n_alpha, p) = ols_start_beta(X, y_double);
+		if (weights.has_value()) {
+			const Eigen::VectorXd sw = weights->array().sqrt();
+			par.segment(n_alpha, p) = ols_start_beta(sw.asDiagonal() * X, sw.cwiseProduct(y_double));
+		} else {
+			par.segment(n_alpha, p) = ols_start_beta(X, y_double);
+		}
 		par[total - 1] = -3.0;
 	} else {
 		par.head(n_alpha).setZero();
@@ -554,6 +601,30 @@ edi::ResultMap fast_ordinal_glmm_internal(
 		.set("variance_boundary_hit", variance_boundary_hit);
 }
 
+edi::ResultMap fast_ordinal_glmm_internal(
+	const Eigen::Ref<const Eigen::MatrixXd>& X,
+	const Eigen::Ref<const Eigen::VectorXi>& y,
+	const Eigen::Ref<const Eigen::VectorXi>& group_id,
+	int K,
+	int j_T,
+	bool smart_cold_start = true,
+	bool estimate_only = false,
+	int n_gh = 20,
+	double max_abs_log_sigma = 8.0,
+	int maxit = 300,
+	double eps_g = 1e-6,
+	std::optional<Eigen::VectorXd> warm_start_params = std::nullopt,
+	std::optional<Eigen::VectorXd> warm_start_beta = std::nullopt,
+	std::string optimization_alg = "lbfgs",
+	std::optional<Eigen::VectorXi> fixed_idx = std::nullopt,
+	std::optional<Eigen::VectorXd> fixed_values = std::nullopt,
+	std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt
+) {
+	return fast_ordinal_glmm_internal_weighted(X, y, group_id, K, j_T, smart_cold_start, estimate_only, n_gh,
+		max_abs_log_sigma, maxit, eps_g, warm_start_params, warm_start_beta, optimization_alg, fixed_idx,
+		fixed_values, warm_start_fisher_info, std::nullopt);
+}
+
 namespace {
 
 struct OrdinalGLMMEvaluation {
@@ -732,6 +803,12 @@ double get_ordinal_glmm_neg_loglik_cpp(
 //' @param fixed_idx Optional 1-indexed positions (into the reparameterized parameter vector) to hold fixed.
 //' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 //' @param warm_start_fisher_info Optional initial curvature matrix for the first optimizer iteration.
+//' @param weights Optional nonnegative case weights, one per row of \code{X} (\code{NULL}, the default,
+//'   is unweighted). Each group's integrated log-likelihood is multiplied by its group weight, so an
+//'   integer weight equals replicating the whole group and a zero weight equals dropping it. Rows of
+//'   weight 0 are removed and a group's weight is the mean of its remaining rows' weights (the common
+//'   weight when, as in the Bayesian-bootstrap refits, weights are constant within each group). This
+//'   differs from \code{ordinal::clmm(weights = )}, which weights each row's term inside the integral.
 //'
 //' @return A list with components \code{b} (\eqn{\hat\beta}), \code{alpha} (the \eqn{K-1}
 //'   cutpoints, recovered from the reparameterization), \code{params} (the full fitted
@@ -765,13 +842,14 @@ List fast_ordinal_glmm_cpp(
 	std::string optimization_alg = "lbfgs",
 	Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,
 	Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,
-	Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue
+	Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
+	Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue
 ) {
     Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
     Eigen::Map<const Eigen::VectorXi> map_y(y.begin(), y.size());
     Eigen::Map<const Eigen::VectorXi> map_group_id(group_id.begin(), group_id.size());
 
-	edi::ResultMap res = fast_ordinal_glmm_internal(
+	edi::ResultMap res = fast_ordinal_glmm_internal_weighted(
 		map_X, map_y, map_group_id, K, j_T, smart_cold_start, estimate_only, n_gh,
 		max_abs_log_sigma, maxit, eps_g,
 		nullable_to_optional<Eigen::VectorXd>(warm_start_params),
@@ -779,7 +857,8 @@ List fast_ordinal_glmm_cpp(
 		optimization_alg,
 		nullable_to_optional<Eigen::VectorXi>(fixed_idx),
 		nullable_to_optional<Eigen::VectorXd>(fixed_values),
-		nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info));
+		nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
+		nullable_to_optional<Eigen::VectorXd>(weights));
 
 	List out = edi::to_rcpp_list(res);
 	if (res.get_if<std::monostate>("variance_boundary_hit")) {

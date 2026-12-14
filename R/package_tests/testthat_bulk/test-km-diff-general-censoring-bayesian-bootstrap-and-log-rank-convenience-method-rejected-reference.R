@@ -28,6 +28,8 @@ test_that("under general censoring, compute_estimate_with_bootstrap_weights() wi
 	inf <- InferenceSurvivalKMDiff$new(des, verbose = FALSE)
 	expect_true(inf$.__enclos_env__$private$has_general_censoring)
 	est <- InferenceSurvivalKMDiff$new(des, verbose = FALSE)$compute_estimate()
+	p <- inf$.__enclos_env__$private
+	p$current_bayesian_bootstrap_context <- p$build_bayesian_bootstrap_context()
 	expect_identical(inf$compute_estimate_with_bootstrap_weights(rep(1, des$get_n())), est)
 	set.seed(1)
 	wb <- inf$compute_estimate_with_bootstrap_weights(rexp(des$get_n()))

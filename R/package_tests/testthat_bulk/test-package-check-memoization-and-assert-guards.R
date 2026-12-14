@@ -51,9 +51,9 @@ test_that("check_package_installed() correctly reports a genuinely installed pac
 	expect_true(requireNamespace(real_pkg, quietly = TRUE))
 })
 
-test_that("assert_blocktools_installed/assert_interval_installed succeed silently when their package is installed", {
+test_that("assert_blocktools_installed succeeds silently when blockTools is installed", {
+	# assert_interval_installed was removed with the interval package (native Turnbull NPMLE, v1.2.0-TODO-282).
 	expect_silent(EDI:::assert_blocktools_installed("test caller"))
-	expect_silent(EDI:::assert_interval_installed("test caller"))
 })
 
 test_that("assert_blocktools_installed stops with the caller name when the cache reports the package missing", {

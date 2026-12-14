@@ -151,7 +151,7 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 		#'   \strong{all} of those fail, tries a weighted proportional-odds
 		#'   surrogate (\code{MASS::polr} with a logistic link). If that fails,
 		#'   it fits weighted least squares on the numeric category codes
-		#'   (\code{stats::lm.wfit}). All weighted paths return \code{NA} for
+		#'   (EDI's native kernel). All weighted paths return \code{NA} for
 		#'   the standard error (\code{s_beta_hat_T}), regardless of \code{estimate_only}.
 		#' @param subject_or_block_weights Subject-, block-, cluster-, or matched-set
 		#'   bootstrap weights.
@@ -524,7 +524,7 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 			for (j in cols){
 				v = X_fit[, j]
 				m = mean(v)
-				s = stats::sd(v)
+				s = edi_sd(v)
 				if (!is.finite(s) || s < 1e-12) s = 1
 				X_fit[, j] = (v - m) / s
 			}

@@ -43,19 +43,18 @@ Imports:
     checkmate,
     Rcpp,
     data.table,
-    survival,
     digest,
     methods,
     MASS,
     RhpcBLASctl
 Suggests:
+    survival,
     randomizr,
     blockTools,
     clinfun,
     coin,
     dplyr,
     mirai,
-    aftgee,
     betareg (>= 3.2-6),
     copula,
     doParallel,
@@ -280,6 +279,7 @@ Collate:
     'inference_survival_KK_lwa_cox.R'
     'inference_survival_KK_rank_regr_ivwc_abstract.R'
     'inference_survival_KK_rank_regr.R'
+    'inference_survival_KK_rank_regr_one_lik.R'
     'inference_survival_KK_strat_cox.R'
     'inference_survival_GLMM_weibull_frailty_normal.R'
     'inference_survival_KK_weibull_marginal.R'

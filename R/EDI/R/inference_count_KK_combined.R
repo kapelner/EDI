@@ -202,7 +202,10 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 			group_id = kk_glmm_group_ids(private$m, private$n)
 			# drop rows with zero or non-finite weight
 			ok = is.finite(row_weights) & row_weights > 0 & is.finite(as.numeric(private$y))
-			if (!any(ok)) return(NA_real_)
+			if (!any(ok)) {
+				private$cache_nonestimable_estimate("kk_poisson_glmm_weighted_no_rows")
+				return(NA_real_)
+			}
 			if (ncol(as.matrix(private$get_X())) > 0) {
 				X_fit = private$create_design_matrix()
 			} else {
@@ -230,20 +233,15 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 			)
 			if (!is.null(fit) && isTRUE(fit$converged)) {
 				beta_hat_T = as.numeric(fit$b[j_T + 1L])
-				if (is.finite(beta_hat_T) && abs(beta_hat_T) <= private$max_abs_reasonable_coef)
+				if (is.finite(beta_hat_T) && abs(beta_hat_T) <= private$max_abs_reasonable_coef) {
+					private$clear_nonestimable_state()
 					return(beta_hat_T)
+				}
 			}
-			# fall back to glmmTMB weighted path
-			for (predictors_df in private$glmm_predictors_df_candidates()) {
-				mod = private$fit_weighted_glmm_on_data(predictors_df, row_weights = row_weights, se = FALSE)
-				if (!private$.is_usable_glmm_fit(mod, se = FALSE)) next
-				beta = tryCatch(glmmTMB::fixef(mod)$cond, error = function(e) NULL)
-				if (!is.null(beta) && "w" %in% names(beta) && is.finite(beta["w"]))
-					return(as.numeric(beta["w"]))
-			}
+			# v1.1.0-TODO-321: a failed native weighted fit is nonestimable; glmmTMB is never run in its place.
+			private$cache_nonestimable_estimate("kk_poisson_glmm_weighted_fit_failed")
 			NA_real_
 		},
-		glmm_family        = function() stats::poisson(link = "log"),
 		supports_likelihood_tests = function() TRUE,
 		get_supported_testing_types_impl = function(){
 			c("wald", "score", "lik_ratio", "gradient")

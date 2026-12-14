@@ -1044,7 +1044,7 @@ sanitize_beta_response = function(y){
 #' via the logit link and a single (constant) precision parameter \eqn{\phi}. See
 #' \code{\link{fast_beta_regression_cpp}} for the full model equation, parameter
 #' layout, and optimizer contract implemented by the C++ backend this function
-#' wraps; this page documents only the R-level fallback chain and response-scale
+#' wraps; this page documents only the failure behaviour and response-scale
 #' conventions.
 #'
 #' @param  X A numeric matrix of predictor variables. It is assumed that an intercept column
@@ -1063,28 +1063,17 @@ sanitize_beta_response = function(y){
 #' @return  A list containing the following components:
 #' \item{b}{A numeric vector of the estimated beta regression coefficients \eqn{\hat\beta}
 #'   (on the logit-of-mean scale: \code{plogis(X \%*\% b)} gives the fitted mean
-#'   \eqn{\hat\mu}), from whichever stage of the fallback chain (see Details)
-#'   ultimately succeeded.}
-#' \item{phi}{The estimated precision parameter \eqn{\hat\phi} (only present when the
-#'   C++ backend or the \pkg{betareg} fallback succeeds; absent from the final
-#'   OLS-on-\code{logit(y)} fallback, which has no precision parameter).}
+#'   \eqn{\hat\mu}); all \code{NA} when the fit fails (see Details).}
+#' \item{phi}{The estimated precision parameter \eqn{\hat\phi}; \code{NA} when the fit fails.}
 #' \item{fisher_information}{The working-weights Fisher information matrix from the
-#'   C++ backend (see \code{\link{fast_beta_regression_cpp}}); only present when that
-#'   backend succeeds.}
+#'   C++ backend (see \code{\link{fast_beta_regression_cpp}}); \code{NULL} when the fit fails.}
 #'
 #' @details
-#' \strong{Fallback chain.} The primary implementation uses the C++ backend
-#' (\code{\link{fast_beta_regression_cpp}}). If that errors, the
-#' function falls back to \pkg{betareg}, which is listed in Suggests and is not
-#' installed automatically with \pkg{EDI}. If \pkg{betareg} is also unavailable (or
-#' itself fails), a final fallback of OLS on \code{logit(y)} is used — this last
-#' resort is always available (no external dependency) but does not respect the beta
-#' distribution's mean-variance relationship or estimate \eqn{\phi} at all, so its
-#' coefficients should be treated as an approximate, non-model-based summary rather
-#' than a true beta-regression fit. Install \pkg{betareg} manually to
-#' enable the intermediate fallback. A \code{warning()} is issued whenever a fallback
-#' stage is used, naming which stage and the triggering error, so callers can detect
-#' when the primary fit failed even though a result was still returned.
+#' \strong{Failure.} The fit is EDI's own C++ backend
+#' (\code{\link{fast_beta_regression_cpp}}) only. If it errors, a warning naming the
+#' error is issued and the coefficients and precision are returned as \code{NA}; no
+#' other fitter (such as \pkg{betareg} or least squares on \code{logit(y)}) is
+#' substituted, so callers can detect the failure with \code{anyNA(fit$b)}.
 #'
 #' @examples
 #' X = cbind(1, matrix(rnorm(400), 100, 4)) # first column is the intercept
@@ -1096,32 +1085,15 @@ sanitize_beta_response = function(y){
 fast_beta_regression = function(X, y, start_phi = 10, optimization_alg = "lbfgs", warm_start_beta = NULL, warm_start_fisher_info = NULL){
 	optimization_alg = .normalize_optimizer_algorithm(optimization_alg, allow_irls = FALSE, default = "lbfgs")
 	y = sanitize_beta_response(y)
+	# v1.1.0-TODO-321: a failed native fit is reported (warning + NA), never refit by betareg or by
+	# least squares on logit(y).
 	tryCatch({
-	res = fast_beta_regression_cpp(X, y, start_phi = start_phi, optimization_alg = optimization_alg, warm_start_beta = warm_start_beta, warm_start_fisher_info = warm_start_fisher_info)
-	list(b = res$coefficients, phi = res$phi, fisher_information = res$fisher_information)
+		res = fast_beta_regression_cpp(X, y, start_phi = start_phi, optimization_alg = optimization_alg, warm_start_beta = warm_start_beta, warm_start_fisher_info = warm_start_fisher_info)
+		list(b = res$coefficients, phi = res$phi, fisher_information = res$fisher_information)
 	}, error = function(e) {
-	warning("fast_beta_regression_cpp failed, falling back to betareg. Error: ", e$message)
-	if (!check_package_installed("betareg")) {
-		warning("Package 'betareg' is not installed; skipping betareg fallback and using OLS on logit(y). Install it with install.packages(\"betareg\") for a better fallback.")
-		return(list(b = fast_ols_cpp(X, logit(y))$b))
-	}
-	# create a data frame for betareg, removing the intercept from X
-	data_df <- as.data.frame(cbind(y, X[, -1, drop = FALSE]))
-	# rename columns for formula
-	colnames(data_df) <- c("y", paste0("x", 1:(ncol(X)-1)))
-	# fit model with control to suppress precision parameter warning
-	tryCatch({
-		suppressWarnings({
-		# No `start`: betareg >= 3.2-6 needs the full parameter vector there, and a bare
-		# list(phi = ...) made every fallback fail (v1.0.7-TODO-55).
-		fit <- betareg::betareg(y ~ ., data = data_df)
-		})
-		cf <- coef(fit)
-		list(b = unname(cf[names(cf) != "(phi)"]), phi = as.numeric(cf["(phi)"]))
-	}, error = function(e2) {
-		warning("betareg fallback failed, using OLS on logit(y). Error: ", e2$message)
-		list(b = fast_ols_cpp(X, logit(y))$b)
-	})
+		warning("fast_beta_regression_cpp failed; the beta regression is not estimable (coefficients are NA). Error: ",
+			conditionMessage(e), call. = FALSE)
+		list(b = rep(NA_real_, ncol(as.matrix(X))), phi = NA_real_, fisher_information = NULL)
 	})
 }
 
@@ -1155,27 +1127,22 @@ fast_beta_regression = function(X, y, start_phi = 10, optimization_alg = "lbfgs"
 #'
 #' @return  A list containing the following components:
 #' \item{b}{A numeric vector of the estimated beta regression coefficients \eqn{\hat\beta}
-#'   (logit-of-mean scale).}
+#'   (logit-of-mean scale); all \code{NA} when the fit fails (see Details).}
 #' \item{phi}{The estimated precision parameter \eqn{\hat\phi} (natural scale);
-#'   \code{NA} when the final OLS-on-\code{logit(y)} fallback was used (see Details).}
+#'   \code{NA} when the fit fails.}
 #' \item{ssq_b_j}{The estimated variance (squared standard error) of the \code{j}-th
 #'   coefficient, \eqn{\widehat{\mathrm{Var}}(\hat\beta_j)}, i.e. the \code{j}-th
-#'   diagonal entry of the fitted variance-covariance matrix. In the fallbacks (see
-#'   Details) it comes from \code{vcov()} of the \pkg{betareg} fit or from the OLS
-#'   variance of \code{\link{fast_ols_with_var_cpp}}, respectively.}
+#'   diagonal entry of the fitted variance-covariance matrix; \code{NA} when the fit fails.}
 #' \item{ssq_b_2}{The estimated variance of the second coefficient specifically
 #'   (\eqn{\widehat{\mathrm{Var}}(\hat\beta_2)}), regardless of the \code{j} argument
 #'   — provided as a convenience since column 2 is the package's usual
 #'   treatment-effect position. Identical to \code{ssq_b_j} when \code{j = 2}.}
 #'
 #' @details
-#' The primary implementation uses a C++ backend. If that fails, the function falls back
-#' to \pkg{betareg}, which is listed in Suggests and is not installed automatically
-#' with \pkg{EDI}. If \pkg{betareg} is also unavailable, a final fallback of OLS on
-#' \code{logit(y)} is used. Install \pkg{betareg} manually to
-#' enable the intermediate fallback.
+#' The fit is EDI's own C++ backend only. If it errors, a warning naming the error is
+#' issued and every returned value is \code{NA}; no other fitter (such as
+#' \pkg{betareg} or least squares on \code{logit(y)}) is substituted.
 #'
-#' @importFrom	stats vcov
 #' @examples
 #' set.seed(1)
 #' X = cbind(1, matrix(rnorm(200), 100, 2))
@@ -1185,40 +1152,20 @@ fast_beta_regression = function(X, y, start_phi = 10, optimization_alg = "lbfgs"
 fast_beta_regression_with_var = function(X, y, start_phi = 10, j = 2, optimization_alg = "lbfgs", warm_start_beta = NULL, warm_start_fisher_info = NULL){
 	optimization_alg = .normalize_optimizer_algorithm(optimization_alg, allow_irls = FALSE, default = "lbfgs")
 	y = sanitize_beta_response(y)
+	# v1.1.0-TODO-321: a failed native fit is reported (warning + NA), never refit by betareg or by
+	# least squares on logit(y).
 	tryCatch({
-	mod = fast_beta_regression_with_var_cpp(X, y, start_phi = start_phi, optimization_alg = optimization_alg, warm_start_beta = warm_start_beta, warm_start_fisher_info = warm_start_fisher_info)
-	list(
-		b = mod$coefficients,
-		phi = mod$phi,
-		ssq_b_j = mod$vcov[j, j],
-		ssq_b_2 = if (nrow(mod$vcov) >= 2) mod$vcov[2, 2] else NA_real_
-	)
+		mod = fast_beta_regression_with_var_cpp(X, y, start_phi = start_phi, optimization_alg = optimization_alg, warm_start_beta = warm_start_beta, warm_start_fisher_info = warm_start_fisher_info)
+		list(
+			b = mod$coefficients,
+			phi = mod$phi,
+			ssq_b_j = mod$vcov[j, j],
+			ssq_b_2 = if (nrow(mod$vcov) >= 2) mod$vcov[2, 2] else NA_real_
+		)
 	}, error = function(e) {
-	warning("fast_beta_regression_with_var_cpp failed, falling back to betareg. Error: ", e$message)
-	if (!check_package_installed("betareg")) {
-		warning("Package 'betareg' is not installed; skipping betareg fallback and using OLS on logit(y). Install it with install.packages(\"betareg\") for a better fallback.")
-		mod = fast_ols_with_var_cpp(X, logit(y), j = as.integer(j))
-		return(list(b = mod$b, phi = NA_real_, ssq_b_j = mod$ssq_b_j, ssq_b_2 = if (length(mod$b) >= 2) fast_ols_with_var_cpp(X, logit(y), j = 2L)$ssq_b_j else NA_real_))
-	}
-	# create a data frame for betareg, removing the intercept from X
-	data_df <- as.data.frame(cbind(y, X[, -1, drop = FALSE]))
-	# rename columns for formula
-	colnames(data_df) <- c("y", paste0("x", 1:(ncol(X)-1)))
-	# fit model with control to suppress precision parameter warning
-	tryCatch({
-		suppressWarnings({
-		# No `start` (v1.0.7-TODO-55; see fast_beta_regression()).
-		fit <- betareg::betareg(y ~ ., data = data_df)
-		})
-		# Get the variance of the j-th coefficient
-		vcov_matrix <- vcov(fit)
-		cf <- coef(fit)
-		list(b = unname(cf[names(cf) != "(phi)"]), phi = as.numeric(cf["(phi)"]), ssq_b_j = vcov_matrix[j, j], ssq_b_2 = if (nrow(vcov_matrix) >= 2) vcov_matrix[2, 2] else NA_real_)
-	}, error = function(e2) {
-		warning("betareg fallback failed, using OLS on logit(y). Error: ", e2$message)
-		mod = fast_ols_with_var_cpp(X, logit(y), j = as.integer(j))
-		list(b = mod$b, phi = NA_real_, ssq_b_j = mod$ssq_b_j, ssq_b_2 = if (length(mod$b) >= 2) fast_ols_with_var_cpp(X, logit(y), j = 2L)$ssq_b_j else NA_real_)
-	})
+		warning("fast_beta_regression_with_var_cpp failed; the beta regression is not estimable (coefficients are NA). Error: ",
+			conditionMessage(e), call. = FALSE)
+		list(b = rep(NA_real_, ncol(as.matrix(X))), phi = NA_real_, ssq_b_j = NA_real_, ssq_b_2 = NA_real_)
 	})
 }
 
@@ -1336,8 +1283,6 @@ fast_coxph_regression = function(X, y, dead, estimate_only = FALSE, optimization
 #'   similarly retry-hardened wrapper; \code{\link{fast_neg_bin_cpp}} for the underlying
 #'   backend and full model documentation.
 #'
-#' @importFrom	stats glm.fit
-#' @importFrom	MASS negative.binomial
 #' @examples
 #' set.seed(1)
 #' n = 100

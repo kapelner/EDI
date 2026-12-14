@@ -992,6 +992,19 @@ ticked in their **owning plans**; this list is the release index.
   a step function after TODO-17o; see that plan's interaction section.)
   - See also (research triage, 2026-11-19): Chandrupatla / ITP / modAB root-finders instead of textbook Brent for pval_invert_ci_cpp (`likelihood-ci-inversion#43925959437.1`).
   - See also (research triage, 2026-11-19): Log-binomial gradient CI is bisection, not Brent: fix inventory row, add to Brent plan (`likelihood-ci-inversion#43925959437.2`).
+  - Progress 2026-12-14: `pval_invert_ci_cpp` refines each bracket with `edi_root_1d` (Brent; `method = "itp"` and a verbatim
+    `"bisection"` are also available) and follows DECISION-v1.1.0-TODO-311h on NaN. Refits per bound went from 21.7 to 7.5
+    (score) and from 23.2 to 9.0 (gradient), over 7 classes at n = 50 / 200 / 1000. Bounds agree with the old kernel within
+    1e-6 in 626 of 682 calls. The rest differ by up to 1e-4 through warm-started refits, so the plan's "same bound within
+    tol" gate holds only for deterministic p-curves.
+  - Decided 2026-12-14 (owner): re-check each final bound with one cold-start refit; see [DECISION-v1.1.0-TODO-17w](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-17w).
+  - Done 2026-12-14: the cold-refit recheck per bound (`edi_ci_inversion_cold_check()` / `edi_cold_lik_test_pval()` in
+    `inference_ext_ci_inversion.R`; test `test-ci-inversion-cold-refit-check.R`). It normally costs 1 extra refit per bound
+    (2 per CI); a bound that fails the check is searched again with cold refits (about 6 more). On the ZINB gradient
+    fixture the lower bound is now -0.69642, the cold-refit root (Brent alone had given -0.7173). Over 42 benchmark CIs no
+    re-search was triggered. Refits per bound: 8.5 (score) and 10.0 (gradient), against 21.7 / 23.2 with bisection.
+    Median CI time roughly halved. Judgment calls for the owner to confirm: a failed cold refit keeps the warm bound;
+    the Monte Carlo Bartlett types are skipped.
 - [x] ~~TODO-17x~~ **→ moved 2026-09-23 to `release_v1_0_5.md → TODO-5`** *(pointer ticked 2026-11-19: its target v1.0.5-TODO-5 is ticked; from the TODO audit's pointer check)*
   (2026-09-23 bug-fix/feature split, user decision): **Randomization CI
   construction audit** — `randomization_ci_construction_audit.md →
@@ -3124,6 +3137,8 @@ classical solver with a warning, never silently.
     {3, 5}, p in {1, 5}.
   - Done when: >= 1.5x per-draw speedup with coefficients equal to polr within 1e-6 relative (polr reltol), or closed
     with the numbers.
+  - 2026-12-15 (owner request): superseded by v1.2.0-TODO-289, which removes polr entirely, cauchit and the failure
+    fallback included. Close this when v1.2.0-TODO-289 is done.
 - [ ] TODO-203 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding
   `cumulative-link-ordinal-mle#43925959437.5`, see `audits/research_triage_drafts.md`): **Cloglog ordinal: run the
   full-data multistart only when the primary fit fails a convergence certificate**
@@ -4402,7 +4417,14 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     `survival::coxph` / `survreg` (`weighted_cox_bootstrap_surrogate_fit` / `weighted_weibull_bootstrap_surrogate_fit`,
     `globals.R`). Moving them to EDI's own weighted Cox / Weibull kernels is in progress; this is the same model, so no
     owner decision is needed for that part.
-  - Owner decision pending: [DECISION-v1.1.0-TODO-320](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-320) (fix (own model, native kernel), document the working model, or refuse the Bayesian bootstrap there?).
+  - Progress 2026-12-15:
+    - Done (same model, uncommitted): Cox / Weibull weighted refits on EDI's weighted kernels. The zero-augmented count
+      classes and `InferenceCountHurdleNegBin` have native weighted kernels; glmmTMB is gone from package code.
+    - In progress: `InferenceCountKKCondPoissonOneLik`'s weighted refit, from `stats::optim` to the native kernel.
+    - Moved: probit / cloglog / cauchit (same-model polr surrogate) to v1.2.0-TODO-289.
+    - Left (agent started 2026-12-15, option (a)): AdjCat, stereotype and KK conditional adjacent-category, which refit a
+      proportional-odds surrogate, not their own model.
+  - Decided 2026-12-15 (owner): (a) each class refits its own model under weights with its own native kernel; see [DECISION-v1.1.0-TODO-320](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-320).
   - Done when: each listed class's weighted refit is its own model in its own kernel, or the decision's alternative
     is applied and documented.
 
@@ -4450,6 +4472,12 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     Test `test-native-fit-failure-is-nonestimable-without-r-fallback.R`. About 180 other test files mentioning these
     classes were not run.
   - Decided 2026-12-14 (owner): StratCox reports nonestimable instead of falling back to an unstratified model; see [DECISION-v1.1.0-TODO-321b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321b).
+  - Decided 2026-12-15 (owner): GLMM case weights multiply each cluster's integrated log-likelihood (outside the integral) in every mixed-model kernel; see [DECISION-v1.1.0-TODO-321c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321c).
+  - Decided 2026-12-15 (owner): keep the sigma^2 = 0 boundary refit for KK hurdle-Poisson IVWC, weighted and unweighted (rerun its stress after the rebuild); see [DECISION-v1.1.0-TODO-321d](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321d).
+  - Decided 2026-12-15 (owner): `InferenceCountHurdleNegBin`'s unweighted fit rejects unconverged kernel fits too; see [DECISION-v1.1.0-TODO-321e](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321e).
+  - Decided 2026-12-15 (owner): ZINB kernel also fits from a full-ZINB start and keeps the higher likelihood instead of accepting the ZIP limit outright; see [DECISION-v1.1.0-TODO-321f](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321f).
+  - Decided 2026-12-15 (owner): tighten the weighted beta kernel's convergence test and delete PropBetaRegr's logit-OLS fallback; see [DECISION-v1.1.0-TODO-321g](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321g).
+  - Decided 2026-12-15 (owner): re-pin references to native values, with a separate package golden at a realistic tolerance; see [DECISION-v1.1.0-TODO-321h](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321h).
   - Done when: none of the listed fallbacks remain; each removal is backed by a stress run (at least 1,000 seeded
     fits per class over the comprehensive-test datasets and the v1.1.0-TODO-288 stress cells) showing the native
     failure rate is no higher than the old native-plus-fallback rate, or the remaining failures are reported

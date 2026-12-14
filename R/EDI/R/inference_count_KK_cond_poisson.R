@@ -418,11 +418,13 @@ CountKKHurdlePoissonIVWCSource = list(
 		},
 		#' @description Recomputes the class-specific treatment estimate for a bootstrap sample; see
 		#'   \code{\link[EDI:InferenceNonParamBootstrap]{InferenceNonParamBootstrap}}.
-		#'   Combines a weighted matched-pair fit (\pkg{glmmTMB}, which natively
-		#'   supports observation weights -- no unweighted-Rcpp shortcut is
-		#'   available for the weighted matched-pair case) and a weighted
-		#'   reservoir fit (\code{fast_poisson_regression_weighted_cpp()}) the
-		#'   same inverse-variance way as \code{$compute_estimate()}.
+		#'   Combines a weighted matched-pair hurdle-Poisson GLMM fit (EDI's native
+		#'   kernel \code{fast_hurdle_poisson_glmm_cpp()} with case weights: each
+		#'   pair's integrated log-likelihood is multiplied by its weight) and a
+		#'   weighted reservoir fit (\code{fast_poisson_regression_weighted_cpp()})
+		#'   the same inverse-variance way as \code{$compute_estimate()}. When
+		#'   neither component can be fit the draw is nonestimable (\code{NA}, with
+		#'   a recorded reason); no other fitter is substituted.
 		#' @param subject_or_block_weights Row weights for the bootstrap sample.
 		#' @param estimate_only If TRUE, return only the combined estimate. Component
 		#'   variances are nevertheless computed to retain IVWC weighting.
@@ -466,6 +468,13 @@ CountKKHurdlePoissonIVWCSource = list(
 				beta_r
 			} else {
 				NA_real_
+			}
+			if (is.finite(beta_hat_T)) {
+				private$clear_nonestimable_state()
+			} else {
+				# v1.1.0-TODO-321: nonestimable with a reason (no glmmTMB refit of the matched pairs).
+				reason = if (length(matched_idx) > 0L && !is.null(res_m$reason)) res_m$reason else "kk_hurdle_poisson_ivwc_no_usable_component"
+				private$cache_nonestimable_estimate(reason)
 			}
 			private$cached_values$beta_hat_T = beta_hat_T
 			beta_hat_T
@@ -593,11 +602,6 @@ CountKKHurdlePoissonIVWCSource = list(
 			}
 			invisible(NULL)
 		},
-		build_glmm_formula = function(dat){
-			fixed_terms = setdiff(colnames(dat), c("y", "pair_group"))
-			rhs = paste(c(fixed_terms, "(1 | pair_group)"), collapse = " + ")
-			stats::as.formula(paste("y ~", rhs))
-		},
 		fit_hurdle_for_matched_pairs = function(X, matched_idx, m_vec, weights = NULL){
 			X_matched = X[matched_idx, , drop = FALSE]
 			if (is.null(dim(X_matched)) || ncol(X_matched) < 2L) {
@@ -622,45 +626,51 @@ CountKKHurdlePoissonIVWCSource = list(
 			if (!is.null(guard$reason)) {
 				return(list(beta_hat = NA_real_, se = NA_real_, reason = guard$reason, arms = guard$arms))
 			}
-			# No weighted variant of the Rcpp matched-pair hurdle-GLMM optimizer
-			# exists, so a caller-supplied weights vector always routes through
-			# glmmTMB (which natively accepts prior weights).
-			if (is.null(weights)) {
-				res = private$fit_hurdle_for_matched_pairs_rcpp(
-					X_fit = X_fit,
-					y_fit = private$y[matched_idx],
-					group_id = m_vec[matched_idx],
-					j_treat = reduced$j_treat
-				)
-				if (is.finite(res$beta_hat) && is.finite(res$se) && res$se > 0) {
-					return(res)
-				}
-				# v1.1.0-TODO-304 (owner ruling 2026-12-06, DECISION-v1.1.0-TODO-304): no glmmTMB fallback when the
-				# C++ fit fails; the result stays NA. Weighted fits still use glmmTMB (no C++ variant;
-				# DECISION-v1.1.0-TODO-302b).
-				return(list(beta_hat = NA_real_, se = NA_real_, reason = "kk_glmm_fit_failed"))
-			}
-			private$fit_hurdle_for_matched_pairs_glmm_tmb(
+			# v1.1.0-TODO-321: weighted (bootstrap) and unweighted fits both use the C++ hurdle-GLMM kernel
+			# (case weights multiply each pair's integrated log-likelihood); a failed fit makes the matched
+			# component unusable, never refit by glmmTMB (DECISION-v1.1.0-TODO-304 for the unweighted fit).
+			res = private$fit_hurdle_for_matched_pairs_rcpp(
 				X_fit = X_fit,
 				y_fit = private$y[matched_idx],
 				group_id = m_vec[matched_idx],
+				j_treat = reduced$j_treat,
 				weights = weights
 			)
+			if (is.finite(res$beta_hat) && is.finite(res$se) && res$se > 0) {
+				return(res)
+			}
+			list(beta_hat = NA_real_, se = NA_real_, reason = "kk_glmm_fit_failed")
 		},
-		fit_hurdle_for_matched_pairs_rcpp = function(X_fit, y_fit, group_id, j_treat){
+		fit_hurdle_for_matched_pairs_rcpp = function(X_fit, y_fit, group_id, j_treat, weights = NULL){
 			fit = tryCatch({
 				# v1.0.6-TODO-140 (4): see edi_check_count_kernel_inputs().
 				edi_check_count_kernel_inputs("fast_hurdle_poisson_glmm_cpp", X_fit, y_fit, group_id = group_id)
-				fast_hurdle_poisson_glmm_cpp(
+				args = list(
 					X = as.matrix(X_fit),
 					y = as.numeric(y_fit),
 					group_id = as.integer(group_id),
 					j_T = as.integer(j_treat - 1L),
 					estimate_only = FALSE,
 					optimization_alg = private$optimization_alg
-				)},
+				)
+				# Only pass row_weights when weighted, so the unweighted call is unchanged.
+				if (!is.null(weights)) args$row_weights = as.numeric(weights)
+				do.call(fast_hurdle_poisson_glmm_cpp, args)},
 				error = function(e) NULL
 			)
+			# v1.1.0-TODO-321: when the pair variance runs into its lower boundary (log sigma at the soft barrier,
+			# i.e. the variance MLE is 0), the L-BFGS fit stalls just above the gradient tolerance (|grad| ~1e-5..1e-3)
+			# although the coefficients have settled (they agree with glmmTMB's sigma ~ 0 fit to ~1e-3). Refit once
+			# with log sigma held at that boundary value: the fixed-variance fit converges and gives the
+			# coefficient SE at the boundary. A fit that did converge is never refit.
+			if (!is.null(fit) && !isTRUE(fit$converged) && isTRUE(fit$variance_boundary_hit) &&
+					isTRUE(fit$log_sigma < 0) && length(fit$params) == ncol(as.matrix(X_fit)) + 1L && all(is.finite(fit$params))) {
+				args$warm_start_params = as.numeric(fit$params)
+				args$fixed_idx = length(fit$params)
+				args$fixed_values = as.numeric(fit$params)[length(fit$params)]
+				fit_boundary = tryCatch(do.call(fast_hurdle_poisson_glmm_cpp, args), error = function(e) NULL)
+				if (!is.null(fit_boundary) && isTRUE(fit_boundary$converged)) fit = fit_boundary
+			}
 			if (is.null(fit) || !isTRUE(fit$converged)) return(list(beta_hat = NA_real_, se = NA_real_))
 			beta_hat = as.numeric(fit$b[j_treat])
 			if (!is.finite(beta_hat) || abs(beta_hat) > private$max_abs_reasonable_coef) {
@@ -672,56 +682,6 @@ CountKKHurdlePoissonIVWCSource = list(
 			if (!is.finite(se_val) || se_val <= 0 || se_val > private$max_abs_reasonable_coef) {
 				return(list(beta_hat = NA_real_, se = NA_real_))
 			}
-			list(beta_hat = beta_hat, se = se_val)
-		},
-		fit_hurdle_for_matched_pairs_glmm_tmb = function(X_fit, y_fit, group_id, weights = NULL){
-			if (!check_package_installed("glmmTMB")) return(list(beta_hat = NA_real_, se = NA_real_))
-			pred_df = as.data.frame(X_fit[, -1, drop = FALSE])
-			colnames(pred_df)[1] = "w"
-			dat = data.frame(
-				y = y_fit,
-				pred_df,
-				pair_group = factor(group_id)
-			)
-			glmm_control = glmmTMB::glmmTMBControl(parallel = 1L) # one TMB thread: core-count invariance (v1.0.6-TODO-26)
-			formula_cond = private$build_glmm_formula(dat)
-			mod = tryCatch(
-				suppressWarnings(suppressMessages(
-					glmmTMB::glmmTMB(
-						formula_cond,
-						ziformula = stats::as.formula(sub("^y ~ ", "~ ", deparse(formula_cond))),
-						family = glmmTMB::truncated_poisson(link = "log"),
-						data = dat,
-						weights = weights,
-						control = glmm_control,
-						se = TRUE
-					)
-				)),
-				error = function(e) NULL
-			)
-			if (is.null(mod) && ncol(dat) > 3L){
-				dat = dat[, c("y", "w", "pair_group"), drop = FALSE]
-				mod = tryCatch(
-					suppressWarnings(suppressMessages(
-						glmmTMB::glmmTMB(
-							y ~ w + (1 | pair_group),
-							ziformula = ~ w + (1 | pair_group),
-							family = glmmTMB::truncated_poisson(link = "log"),
-							data = dat,
-							weights = weights,
-							control = glmm_control,
-							se = TRUE
-						)
-					)),
-					error = function(e) NULL
-				)
-			}
-			if (is.null(mod)) return(list(beta_hat = NA_real_, se = NA_real_))
-			coef_table = tryCatch(summary(mod)$coefficients$cond, error = function(e) NULL)
-			if (is.null(coef_table) || !("w" %in% rownames(coef_table))) return(list(beta_hat = NA_real_, se = NA_real_))
-			beta_hat = as.numeric(coef_table["w", "Estimate"])
-			se_val = as.numeric(coef_table["w", "Std. Error"])
-			if (!is.finite(beta_hat) || !is.finite(se_val) || se_val <= 0) return(list(beta_hat = NA_real_, se = NA_real_))
 			list(beta_hat = beta_hat, se = se_val)
 		},
 		fit_poisson_for_reservoir = function(X, reservoir_idx, weights = NULL){
@@ -2194,79 +2154,64 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 			)
 			TRUE
 		},
-		weighted_cpoisson_neg_loglik = function(params, dat){
-			p = ncol(dat$X_diff_v)
-			beta_0 = params[1]
-			beta_T = params[2]
-			beta_x = if (p > 0L) params[seq.int(3L, p + 2L)] else numeric(0)
-			ll = 0
-			if (length(dat$pair_weights) > 0L) {
-				eta_p = beta_T + if (p > 0L) as.numeric(dat$X_diff_v %*% beta_x) else 0
-				ll = ll + sum(dat$pair_weights * (dat$yT_v * eta_p - dat$n_k_v * ifelse(eta_p > 0, eta_p + log1p(exp(-eta_p)), log1p(exp(eta_p)))))
-			}
-			if (length(dat$reservoir_weights) > 0L) {
-				eta_r = beta_0 + beta_T * dat$w_r + if (p > 0L) as.numeric(dat$X_r %*% beta_x) else 0
-				ll = ll + sum(dat$reservoir_weights * (dat$y_r * eta_r - exp(pmin(eta_r, 20)) - lgamma(dat$y_r + 1)))
-			}
-			-as.numeric(ll)
-		},
-		weighted_cpoisson_score = function(params, dat){
-			p = ncol(dat$X_diff_v)
-			score = numeric(p + 2L)
-			beta_0 = params[1]
-			beta_T = params[2]
-			beta_x = if (p > 0L) params[seq.int(3L, p + 2L)] else numeric(0)
-			if (length(dat$pair_weights) > 0L) {
-				eta_p = beta_T + if (p > 0L) as.numeric(dat$X_diff_v %*% beta_x) else 0
-				prob = plogis(eta_p)
-				resid = dat$pair_weights * (dat$yT_v - dat$n_k_v * prob)
-				score[2] = score[2] + sum(resid)
-				if (p > 0L) score[seq.int(3L, p + 2L)] = score[seq.int(3L, p + 2L)] + as.numeric(crossprod(dat$X_diff_v, resid))
-			}
-			if (length(dat$reservoir_weights) > 0L) {
-				eta_r = beta_0 + beta_T * dat$w_r + if (p > 0L) as.numeric(dat$X_r %*% beta_x) else 0
-				mu_r = exp(pmin(eta_r, 20))
-				resid = dat$reservoir_weights * (dat$y_r - mu_r)
-				score[1] = score[1] + sum(resid)
-				score[2] = score[2] + sum(resid * dat$w_r)
-				if (p > 0L) score[seq.int(3L, p + 2L)] = score[seq.int(3L, p + 2L)] + as.numeric(crossprod(dat$X_r, resid))
-			}
-			score
-		},
+		# Bayesian-bootstrap refit of the combined likelihood. Each pair record is weighted by the mean of
+		# its two rows' weights and each reservoir row by its own weight; the weighted objective is minimised
+		# natively (fast_cpoisson_combined_with_var_cpp(weights = ...): EDI's shared optimizer, damped Newton
+		# on the weighted Fisher information then L-BFGS) instead of stats::optim(BFGS) over R-level
+		# likelihood and score closures. A failed or non-converged native fit is nonestimable; no other
+		# engine is tried.
 		compute_weighted_combined_estimate = function(row_weights){
 			row_weights = as.numeric(row_weights)
 			row_weights[!is.finite(row_weights) | row_weights < 0] = 0
-			if (!any(row_weights > 0)) return(NA_real_)
-			# The estimate depends on relative weights; normalize before BFGS so
-			# tiny bootstrap scales cannot satisfy its absolute stopping threshold.
+			if (!any(row_weights > 0)) {
+				private$cache_nonestimable_estimate("kk_cpoisson_weighted_no_positive_weights")
+				return(NA_real_)
+			}
+			# The estimate depends only on relative weights; normalising keeps the
+			# absolute gradient tolerance on the same scale for every draw.
 			row_weights = row_weights / max(row_weights)
 			X_full = private$build_model_matrix()
 			reduced = private$reduce_design_matrix_preserving_treatment(X_full)
 			X_fit = reduced$X
 			if (!is.null(X_fit)) colnames(X_fit) = colnames(X_full)[reduced$keep]
-			if (is.null(X_fit) || !is.finite(reduced$j_treat)) return(NA_real_)
+			if (is.null(X_fit) || !is.finite(reduced$j_treat)) {
+				private$cache_nonestimable_estimate("kk_cpoisson_weighted_design_unusable")
+				return(NA_real_)
+			}
 			dat = private$build_combined_cpoisson_data(X_fit, reduced$j_treat)
-			dat$pair_weights = if (length(dat$pair_rows) > 0L) vapply(dat$pair_rows, function(rows) mean(row_weights[rows]), numeric(1)) else numeric(0)
-			dat$reservoir_weights = as.numeric(row_weights[dat$reservoir_idx])
+			pair_weights = if (length(dat$pair_rows) > 0L) vapply(dat$pair_rows, function(rows) mean(row_weights[rows]), numeric(1)) else numeric(0)
+			reservoir_weights = as.numeric(row_weights[dat$reservoir_idx])
 			n_params = ncol(dat$X_diff_v) + 2L
 			start = private$get_fit_warm_start_for_length("params", n_params)
 			if (length(start) != n_params) {
 				full_fit = private$fit_combined_cpoisson(dat, estimate_only = TRUE)
-				start = if (!is.null(full_fit) && length(full_fit$params) == n_params) as.numeric(full_fit$params) else rep(0, n_params)
+				start = if (!is.null(full_fit) && length(full_fit$params) == n_params && all(is.finite(full_fit$params))) as.numeric(full_fit$params) else NULL
 			}
-			opt = tryCatch(
-				stats::optim(
-					par = start,
-					fn = function(par) private$weighted_cpoisson_neg_loglik(par, dat),
-					gr = function(par) -private$weighted_cpoisson_score(par, dat),
-					method = "BFGS",
-					control = list(maxit = 300, reltol = 1e-8)
+			fit = tryCatch(
+				fast_cpoisson_combined_with_var_cpp(
+					yT_v_r = as.numeric(dat$yT_v),
+					n_k_v_r = as.numeric(dat$n_k_v),
+					X_diff_v_r = as.matrix(dat$X_diff_v),
+					y_r_r = as.numeric(dat$y_r),
+					w_r_r = as.numeric(dat$w_r),
+					X_r_r = as.matrix(dat$X_r),
+					maxit = 300L,
+					warm_start_params = start,
+					estimate_only = TRUE,
+					weights = c(pair_weights, reservoir_weights)
 				),
-				error = function(e) NULL
+				error = function(e) {
+					if (is_edi_control_condition(e)) stop(e)
+					NULL
+				}
 			)
-			if (is.null(opt) || length(opt$par) < 2L || !is.finite(opt$par[2L])) return(NA_real_)
-			private$set_fit_warm_start(as.numeric(opt$par), "params")
-			as.numeric(opt$par[2L])
+			if (is.null(fit) || !isTRUE(fit$converged) || length(fit$params) != n_params || !is.finite(fit$params[2L])) {
+				private$cache_nonestimable_estimate("kk_cpoisson_weighted_fit_failed")
+				return(NA_real_)
+			}
+			private$set_fit_warm_start(as.numeric(fit$params), "params")
+			private$clear_nonestimable_state()
+			as.numeric(fit$params[2L])
 		},
 		supports_likelihood_tests = function(){
 			TRUE

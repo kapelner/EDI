@@ -4,7 +4,7 @@ library(EDI)
 # v1.0.5 TODO-31 (bug_fix_plans/v1_0_5/clmm_sigma_collapse_false_convergence.md, tests-to-add item 4;
 # G6 #45, 2026-10-22). Reference test for all four KK CLMM links against an independently
 # implemented fit: ordinal::clmm(nAGQ = 20) asked for the link name that really fits EDI's model
-# (ordinal_clmm_link_name(): clmm's cloglog/loglog names are swapped upstream). EDI uses a fixed
+# (edi_test_clmm_link_name(), helper-ordinal-clmm-link-names.R: clmm's cloglog/loglog names are swapped upstream). EDI uses a fixed
 # 20-node non-adaptive Gauss-Hermite rule while clmm's nAGQ = 20 is adaptive, so the tolerances
 # absorb that quadrature gap (plan E5; adaptive quadrature is TODO-153). Cauchit is skipped where
 # clmm itself errors or stops at a clearly worse likelihood.
@@ -52,7 +52,7 @@ test_that("KK CLMM classes match ordinal::clmm (correctly named link) on all fou
 		info <- sprintf("%s n=%d sb=%.1f seed=%d", link, n, sb, s)
 		f <- gen(1000L * s + n, link, n, sb)
 		mm <- tryCatch(suppressWarnings(ordinal::clmm(y ~ w + x + (1 | g), data = f$d,
-			link = EDI:::ordinal_clmm_link_name(link), nAGQ = 20)), error = function(e) NULL)
+			link = edi_test_clmm_link_name(link), nAGQ = 20)), error = function(e) NULL)
 		if (is.null(mm)) {
 			if (identical(link, "cauchit")) next
 			fail(paste("ordinal::clmm errored:", info))

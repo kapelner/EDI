@@ -75,8 +75,6 @@
 "public_workflow_coverage","smoke","ObservationalDesign","exempted","This operation is not supported. Observational designs are not controlled designs based on randomized allocations.",NA
 "public_workflow_coverage","smoke","ObservationalDesignBlocks","exempted","unused argument (n = 8)",NA
 "public_workflow_coverage","smoke","ObservationalDesignMatching","exempted","This operation is not supported. Observational designs are not controlled designs based on randomized allocations.",NA
-"public_workflow_coverage","smoke","robust_survreg","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
-"public_workflow_coverage","smoke","robust_survreg_with_surv_object","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
 "public_workflow_coverage","smoke","sample_mode","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
 "public_workflow_coverage","smoke","set_cold_start_dispatch_policy","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
 "public_workflow_coverage","smoke","set_num_cores","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA

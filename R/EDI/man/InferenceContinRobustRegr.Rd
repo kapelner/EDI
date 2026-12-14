@@ -310,8 +310,9 @@ Default \code{"MM"}.}
   \code{wt.method = "inv.var"} weighting exactly by pre-multiplying
   \code{X} and \code{y} by \eqn{\sqrt{\text{weight}}} and running
   unweighted M-estimation on the transformed data via the C++ backend
-  (rather than adding native weight support to that backend); if that
-  fit fails, \code{MASS::rlm} is run with the \code{weights}. This variant never populates a standard error or
+  (rather than adding native weight support to that backend). If that
+  fit fails, the draw is nonestimable (\code{NA}, reason
+  \code{"robust_weighted_fit_failed"}); no other fitter is substituted. This variant never populates a standard error or
   degrees of freedom (both left \code{NA}) — it is estimate-only by
   construction, matching the \code{estimate_only} default of the fast
   path it always uses internally.

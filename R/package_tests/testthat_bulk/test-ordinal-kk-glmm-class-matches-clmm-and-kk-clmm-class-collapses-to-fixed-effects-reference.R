@@ -84,7 +84,7 @@ test_that("nonlogit KK CLMM classes recover the ordinal::clmm random-effect fit 
 		# ordinal::clmm fits log-log when asked for "cloglog" (and vice versa); the
 		# 2026-10-22 TODO-31 diagnosis (G6 #45). Use the probed clmm name for EDI's link.
 		mm <- suppressWarnings(ordinal::clmm(y ~ w + x + (1 | g), data = f$d,
-			link = EDI:::ordinal_clmm_link_name(link), nAGQ = 25))
+			link = edi_test_clmm_link_name(link), nAGQ = 25))
 		inf <- new_inf(unname(class_by_link[[link]]), f$des)
 		beta <- unname(inf$compute_estimate())
 		priv <- inf$.__enclos_env__$private

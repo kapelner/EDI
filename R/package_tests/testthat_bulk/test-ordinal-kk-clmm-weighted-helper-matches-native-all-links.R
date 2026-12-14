@@ -2,12 +2,12 @@ library(testthat)
 library(EDI)
 
 # v1.0.5 TODO-31 (bug_fix_plans/v1_0_5/clmm_sigma_collapse_false_convergence.md TODO-2, E3; G6 #45
-# (ii)(a), 2026-10-22). The Bayesian-bootstrap weighted refit (weighted_ordinal_random_intercept_fit
-# via compute_weighted_clmm_estimate) calls ordinal::clmm, whose
-# cloglog/loglog names are swapped upstream. Before the fix the cloglog BB refit fitted log-log
-# (golden design: 0.2076 vs native 0.0869). With unit weights the refit must reproduce the native
-# point estimate on all four links (20-node adaptive vs non-adaptive GH: within 2e-3), and the
-# native cloglog fit must agree with clmm's correctly named model (golden).
+# (ii)(a), 2026-10-22). The Bayesian-bootstrap weighted refit (compute_weighted_clmm_estimate) used to
+# call ordinal::clmm, whose cloglog/loglog names are swapped upstream; before that fix the cloglog BB
+# refit fitted log-log (golden design: 0.2076 vs native 0.0869). Since v1.1.0-TODO-321 the refit is the
+# native kernel with case weights. With unit weights it must reproduce the native point estimate on all
+# four links (within 2e-3), and the native cloglog fit must agree with clmm's correctly named model
+# (golden; edi_test_clmm_link_name() in helper-ordinal-clmm-link-names.R).
 
 skip_if_not_installed("ordinal")
 
@@ -64,9 +64,9 @@ test_that("native cloglog fit matches clmm's correctly named model (golden), not
 	p <- inf$.__enclos_env__$private
 	d <- data.frame(y = factor(p$y, ordered = TRUE), p$clmm_predictors_df(), group_id = factor(p$clmm_group_id()))
 	right <- suppressWarnings(ordinal::clmm(y ~ w + x1 + x2 + (1 | group_id), data = d,
-		link = EDI:::ordinal_clmm_link_name("cloglog"), nAGQ = 20))
+		link = edi_test_clmm_link_name("cloglog"), nAGQ = 20))
 	wrong <- suppressWarnings(ordinal::clmm(y ~ w + x1 + x2 + (1 | group_id), data = d,
-		link = setdiff(c("cloglog", "loglog"), EDI:::ordinal_clmm_link_name("cloglog")), nAGQ = 20))
+		link = setdiff(c("cloglog", "loglog"), edi_test_clmm_link_name("cloglog")), nAGQ = 20))
 	expect_equal(est_native, unname(coef(right)["w"]), tolerance = 5e-3, scale = 1)
 	expect_gt(abs(est_native - unname(coef(wrong)["w"])), 0.02)
 })

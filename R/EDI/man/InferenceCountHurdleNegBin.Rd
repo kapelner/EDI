@@ -396,15 +396,16 @@ The treatment is always included, so \code{~ 1} fits the hurdle
   Refits the hurdle negative-binomial model with subject/
   block-level weights (Bayesian-bootstrap or nonparametric-bootstrap draw
   weights, expanded to row level via
-  \code{private$expand_subject_or_block_weights_to_row_weights()}) via
-  \pkg{glmmTMB}'s \code{glmmTMB(family = truncated_nbinom2())} (not the
-  package's internal C++ solver, which has no weighted variant for this
-  model), and returns the reweighted conditional-count log-rate-ratio
-  estimate \eqn{\hat\beta_T^{(w)}}. Requires the \pkg{glmmTMB} package;
-  errors if unavailable. No standard error is computed
-  (\code{s_beta_hat_T} is always \code{NA}). A fit that fails, or whose
-  fitted treatment coefficient is missing or non-finite, is cached as
-  nonestimable and returns \code{NA}.
+  \code{private$expand_subject_or_block_weights_to_row_weights()}) with
+  EDI's native case-weighted hurdle negative-binomial kernel
+  (\code{fast_hurdle_negbin_cpp(weights = )}: each row's log-likelihood,
+  score and information contribution multiplied by its weight; zero-weight
+  rows drop out), and returns the reweighted conditional-count
+  log-rate-ratio estimate \eqn{\hat\beta_T^{(w)}}. No standard error is
+  computed (\code{s_beta_hat_T} is always \code{NA}). A fit that fails,
+  does not converge, or whose treatment coefficient is non-finite is cached
+  as nonestimable (reason \code{"hurdle_negbin_weighted_fit_failed"}) and
+  returns \code{NA}; no other fitter is substituted.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceCountHurdleNegBin$compute_estimate_with_bootstrap_weights(
@@ -424,9 +425,8 @@ The treatment is always included, so \code{~ 1} fits the hurdle
   \subsection{Returns}{
     The reweighted treatment log-rate-ratio estimate from the count submodel, a numeric
   scalar, or \code{NA_real_} when the weighted design is unusable, the count treatment effect is not
-  identified or has no finite maximum-likelihood value, or the weighted \pkg{glmmTMB} fit fails (the
-  reason is cached as nonestimable). Errors if \pkg{glmmTMB} is not installed. No standard error is
-  computed.
+  identified or has no finite maximum-likelihood value, or the weighted native fit fails (the
+  reason is cached as nonestimable). No standard error is computed.
   }
 }
 

@@ -46,7 +46,8 @@ LikelihoodFitResult fast_adjacent_category_logit_internal(
     std::string optimization_alg,
     std::optional<Eigen::MatrixXd> warm_start_fisher_info,
     std::optional<Eigen::VectorXd> warm_start_params,
-    std::optional<Eigen::VectorXd> warm_start_beta
+    std::optional<Eigen::VectorXd> warm_start_beta,
+    std::optional<Eigen::VectorXd> weights  // v1.1.0-TODO-320: optional row weights; not yet exposed here
 );
 
 struct ContinuationRatioFit {
@@ -180,7 +181,8 @@ edi::ResultMap fast_stereotype_logit_full_internal(
     std::optional<Eigen::MatrixXd> warm_start_fisher_info,
     std::optional<Eigen::VectorXd> warm_start_params,
     std::optional<Eigen::VectorXd> warm_start_beta,
-    bool estimate_only
+    bool estimate_only,
+    std::optional<Eigen::VectorXd> weights  // v1.1.0-TODO-320: optional row weights; not yet exposed here
 );
 
 void bind_ordinal(py::module_& m) {
@@ -204,7 +206,8 @@ void bind_ordinal(py::module_& m) {
 
         LikelihoodFitResult fit = fast_adjacent_category_logit_internal(
             X, y_mapped, K, maxit, tol, smart_cold_start,
-            fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, warm_start_params, warm_start_beta);
+            fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, warm_start_params, warm_start_beta,
+            std::nullopt);
 
         py::dict out;
         out["b"] = Eigen::VectorXd(fit.params.tail(X.cols()));
@@ -675,7 +678,7 @@ void bind_ordinal(py::module_& m) {
                                        bool estimate_only) {
         edi::ResultMap res = fast_stereotype_logit_full_internal(
             X, y, maxit, tol, smart_cold_start, fixed_idx, fixed_values, optimization_alg,
-            warm_start_fisher_info, warm_start_params, warm_start_beta, estimate_only);
+            warm_start_fisher_info, warm_start_params, warm_start_beta, estimate_only, std::nullopt);
         return edi::to_py_dict(res);
     },
     py::arg("X"), py::arg("y"),

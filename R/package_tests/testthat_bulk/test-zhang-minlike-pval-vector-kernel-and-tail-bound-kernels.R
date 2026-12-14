@@ -117,8 +117,11 @@ test_that("the tail bound and the scan cut give the replaced R values bit for bi
 		for (cm in c("Fisher", "Stouffer", "min_p")) {
 			p_bound <- EDI:::zhang_pval_exact_tail_bound_fn(st, cm, comps)
 			for (dd in runif(4, -6, 6)) for (dir in c(-1, 1)) {
-				expect_identical(p_bound(dd, dir), ref_combined_bound(comps, dd, dir, st, cm))
-				expect_identical(EDI:::zhang_pval_exact_tail_bound(comps, dd, dir, st, cm), ref_combined_bound(comps, dd, dir, st, cm))
+				# The C++ combines with EDI's own full-precision pchisq/qnorm/pnorm (edi_distributions.h), the R
+				# reference with R's nmath: they agree to the last few bits, not bit for bit.
+				expect_equal(p_bound(dd, dir), ref_combined_bound(comps, dd, dir, st, cm), tolerance = 1e-14)
+				expect_equal(EDI:::zhang_pval_exact_tail_bound(comps, dd, dir, st, cm), ref_combined_bound(comps, dd, dir, st, cm),
+					tolerance = 1e-14)
 			}
 			for (dir in c(-1, 1)) {
 				r <- runif(1, -1, 1)

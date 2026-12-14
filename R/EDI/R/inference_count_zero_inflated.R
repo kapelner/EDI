@@ -288,7 +288,6 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 		# direction of the current estimand, plan rule 4).
 		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, paste0("zero_augmented|", edi_effective_estimand(private)),
 			function() count_rand_score_zero_augmented(self, private), delta),
-		za_family = function() stats::poisson(link = "log"),
 		za_description = function() "Zero-Inflated Poisson",
 		# 2026-08-23 (marginal_estimand_report.md TODO-5): every class
 		# composing MarginalEstimand supports only "conditional" by default
@@ -550,7 +549,6 @@ InferenceCountZeroInflatedNegBin = R6::R6Class("InferenceCountZeroInflatedNegBin
 		# direction of the current estimand, plan rule 4).
 		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, paste0("zero_augmented|", edi_effective_estimand(private)),
 			function() count_rand_score_zero_augmented(self, private), delta),
-		za_family = function() glmmTMB::nbinom2(link = "log"),
 		za_description = function() "Zero-Inflated Negative Binomial",
 		get_supported_testing_types_impl = function(){
 			c("wald", "score", "lik_ratio", "gradient")
