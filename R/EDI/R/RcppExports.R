@@ -2001,6 +2001,38 @@ survdiff_two_group_cpp <- function(y, dead, w, rho = 0.0) {
     .Call(`_EDI_survdiff_two_group_cpp`, y, dead, w, rho)
 }
 
+#' Turnbull NPMLE for interval-censored data (interval::icfit() defaults)
+#'
+#' @param L,R interval endpoints (R may be Inf; L == R is an exact time).
+#' @param w optional case weights (length 0 = unweighted, exactly interval::icfit()).
+#' @param epsilon,maxit interval_compat convergence tolerance (icfitControl() default) and the
+#'   iteration cap of either engine.
+#' @param engine "emicm" (default: EMICM to the true NPMLE) or "interval_compat" (interval::icfit()'s
+#'   own EM, bit for bit; internal, for golden tests).
+#' @param kkt_tol emicm stopping rule: relative Kuhn-Tucker gap.
+#' @return list(intmap = 2 x k matrix, Lin, Rin, pf, numit, error, converge, message,
+#'   anypzero, rows (1-based rows used), row_lo, row_hi (1-based kept-column range per used row)).
+#' @keywords internal
+#' @noRd
+turnbull_npmle_cpp <- function(L, R, w, epsilon = 1e-6, maxit = 10000L, engine = "emicm", kkt_tol = 1e-10) {
+    .Call(`_EDI_turnbull_npmle_cpp`, L, R, w, epsilon, maxit, engine, kkt_tol)
+}
+
+#' Two-sample interval-censored score test (interval::ictest(L, R, group, scores) defaults)
+#'
+#' @param group integer labels with exactly two distinct values.
+#' @param scores "logrank1" (Sun's scores) or "wmw".
+#' @param engine NPMLE engine under the pooled null, as in turnbull_npmle_cpp().
+#' @return list(estimate, statistic, p.value, first_group, second_group, U, N, exact,
+#'   all_scores_zero, scores). estimate / statistic are for the group that appears first,
+#'   as ictest() reports them; statistic is NA on the exact (n <= 20) path and both are NA
+#'   when every score is 0 (p.value 1).
+#' @keywords internal
+#' @noRd
+ictest_two_sample_cpp <- function(L, R, group, scores, engine = "emicm") {
+    .Call(`_EDI_ictest_two_sample_cpp`, L, R, group, scores, engine)
+}
+
 #' Fast Digamma Function, Vectorized (C++ Backend)
 #'
 #' Computes the digamma function \eqn{\psi(x) = d/dx \log \Gamma(x)} elementwise
@@ -2300,6 +2332,10 @@ edi_qbeta_cpp <- function(p, a, b) {
 
 edi_quantile_cpp <- function(x, probs, type, na_rm) {
     .Call(`_EDI_edi_quantile_cpp`, x, probs, type, na_rm)
+}
+
+kk_quantile_weighted_iqr_cpp <- function(x, weights) {
+    .Call(`_EDI_kk_quantile_weighted_iqr_cpp`, x, weights)
 }
 
 matrix_rank_cpp <- function(A_r, tol = 1e-7) {
@@ -4925,6 +4961,22 @@ create_missingness_indicators_cpp <- function(df, col_indices) {
 
 count_unique_values_cpp <- function(df) {
     .Call(`_EDI_count_unique_values_cpp`, df)
+}
+
+edi_ranger_train_cpp <- function(x, y, treetype, num_trees, mtry, min_node_size, max_depth, replace, sample_fraction, num_threads, seed) {
+    .Call(`_EDI_edi_ranger_train_cpp`, x, y, treetype, num_trees, mtry, min_node_size, max_depth, replace, sample_fraction, num_threads, seed)
+}
+
+edi_ranger_predict_cpp <- function(forest, x, seed, num_threads) {
+    .Call(`_EDI_edi_ranger_predict_cpp`, forest, x, seed, num_threads)
+}
+
+edi_imputation_seed_cpp <- function(base_seed, counter) {
+    .Call(`_EDI_edi_imputation_seed_cpp`, base_seed, counter)
+}
+
+edi_sample_with_replacement_cpp <- function(pool_size, k, seed) {
+    .Call(`_EDI_edi_sample_with_replacement_cpp`, pool_size, k, seed)
 }
 
 kk21_replay_draws_cpp <- function(plan, draw_seeds, y_state, yL_state, y_control, y_treated, n_completed, prob_T, lambda, num_boot, stepwise, response_type, count_use_speedup, proportion_use_speedup, survival_use_speedup_for_no_censoring, ordinal_use_speedup) {

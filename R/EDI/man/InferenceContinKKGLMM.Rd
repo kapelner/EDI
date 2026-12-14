@@ -8,24 +8,22 @@ Fits a linear mixed model for continuous responses under a KK
 matching-on-the-fly design. The matched-pair strata enter as a subject-level
 random intercept \code{(1 | group_id)}, accounting for within-pair correlation.
 
-When \code{use_rcpp = TRUE} (default) the likelihood is maximised by an
-internal Rcpp/L-BFGS routine that requires no external packages. Set
-\code{use_rcpp = FALSE} to fall back to \pkg{glmmTMB}.
+The likelihood is maximised by an internal Rcpp/L-BFGS routine that
+requires no external packages.
 
 The treatment coefficient \eqn{\beta_T} is on the response's natural
 (untransformed) scale — a mean difference, not a ratio or log-scale
-effect. \code{likelihood_tier = "full"}: with \code{use_rcpp = TRUE},
+effect. \code{likelihood_tier = "full"}:
 likelihood-ratio, score, and Wald tests are all available when the model
 converges (this class overrides \code{$get_likelihood_test_spec()} to
-supply the Rcpp likelihood); with \pkg{glmmTMB}
-(\code{use_rcpp = FALSE}) only the Wald test is available. When the Rcpp
+supply the Rcpp likelihood). When the Rcpp
 fit does not converge the estimate is \code{NA} (reason
-\code{"kk_glmm_fit_failed"}); \pkg{glmmTMB} is not tried as a fallback. Validity requires the random-intercept-per-pair
+\code{"kk_glmm_fit_failed"}). Validity requires the random-intercept-per-pair
 structure to correctly capture the design's matching dependence and the
 usual linear mixed model assumptions (conditional normality of responses
 and pair effects, correctly specified fixed-effects formula).
 
-\strong{Wald standard error.} With \code{use_rcpp = TRUE} the Wald standard
+\strong{Wald standard error.} The Wald standard
 error is from the inverse of the full observed information (the analytic
 negative Hessian of the marginal log-likelihood in \eqn{(\beta, \log\sigma_e,
 \log\sigma_b)} at the MLE), including the \eqn{\beta}-by-variance-parameter
@@ -33,8 +31,7 @@ terms. It can be larger than the \code{lme4::lmer(REML = FALSE)} value, which
 conditions on the variance parameters (\eqn{(X^\top V^{-1} X)^{-1}}); the two
 agree when \eqn{\hat\sigma_b} is away from 0 and differed by about 5\% in a
 fit with \eqn{\hat\sigma_b} near 0. The score test uses the
-block-diagonal (expected) information instead. With \pkg{glmmTMB}
-(\code{use_rcpp = FALSE}) the standard error is \pkg{glmmTMB}'s. The same standard error is
+block-diagonal (expected) information instead. The same standard error is
 used by every Wald interval and p-value (\code{compute_ci()}/\code{compute_pval()} with
 \code{edi_wald()}) and by \code{InferenceSuite}'s \code{se} column.
 
@@ -266,7 +263,6 @@ Comparable Python API: \href{https://www.statsmodels.org/stable/mixed_linear.htm
     \preformatted{InferenceContinKKGLMM$new(
   des_obj,
   model_formula = NULL,
-  use_rcpp = TRUE,
   use_gls_fast_path = TRUE,
   use_gls_fast_path_bootstrap = FALSE,
   verbose = FALSE,
@@ -283,9 +279,6 @@ Comparable Python API: \href{https://www.statsmodels.org/stable/mixed_linear.htm
 the formula from the design object is used and its pre-computed design matrix is
 reused. If a formula is provided, a new design matrix is constructed from the
 design's imputed covariates.}
-      \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), use the optimized Rcpp
-Gaussian LMM implementation (no external package required). If \code{FALSE},
-use \pkg{glmmTMB}.}
       \item{\code{use_gls_fast_path}}{Logical. If \code{TRUE} (default), use a fast GLS
 estimator for randomization inference. Variance components are fitted
 without treatment and reused when outcomes, nuisance covariates and
@@ -312,11 +305,10 @@ but not exact in finite samples.  Default \code{FALSE}.}
 \if{latex}{\out{\hypertarget{method-InferenceContinKKGLMM-compute_estimate}{}}}
 \subsection{\code{InferenceContinKKGLMM$compute_estimate()}}{
   Fits the linear mixed model by maximum likelihood and
-  returns \eqn{\hat\beta_T}. When \code{use_rcpp = TRUE} (the
-  default), the log-likelihood
+  returns \eqn{\hat\beta_T}. The log-likelihood
   \eqn{\ell(\beta, \sigma_b^2, \sigma_e^2)} is maximized directly by an
   internal Rcpp/L-BFGS routine over \eqn{\beta} and the log-variance
-  components; otherwise \pkg{glmmTMB} performs the fit. If
+  components. If
   \code{use_gls_fast_path = TRUE} and variance components are already
   cached from a prior full fit, \code{estimate_only = TRUE} can solve
   the generalized least-squares problem at those components. The
@@ -354,9 +346,8 @@ intervals or p-values; only \eqn{\hat\beta_T} is returned.}
   weights are effectively constant, this collapses to the unweighted
   \code{compute_estimate()} call and returns the unweighted estimate
   without refitting (the cached \code{df} is set to \code{Inf} and the
-  cached summary table is cleared). When
-  \code{use_rcpp = TRUE}, a weighted Rcpp fast path is tried first via
-  \code{private$weighted_rcpp_estimate()}; otherwise
+  cached summary table is cleared). A weighted Rcpp fast path is tried
+  first via \code{private$weighted_rcpp_estimate()}; if it fails,
   \code{private$compute_weighted_glmm_bootstrap_estimate()} refits via
   \pkg{glmmTMB}-based machinery.
   \subsection{Usage}{

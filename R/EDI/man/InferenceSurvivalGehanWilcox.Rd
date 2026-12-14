@@ -256,8 +256,9 @@ design's imputed covariates.}
   Returns the mean difference in Peto-Prentice weighted martingale residuals
 between the treatment and control groups. Positive values indicate that treatment
 subjects experienced more early events than expected (worse early survival).
-For left- or interval-censored data, dispatches instead to \code{interval::ictest(...,
-scores = "wmw")} (the Wilcoxon-Mann-Whitney interval-censored
+For left- or interval-censored data, dispatches instead to the interval-censored score test with
+Wilcoxon-Mann-Whitney scores (Fay and Shaw 2010; EDI's native port of \code{interval::ictest(...,
+scores = "wmw")}; the Wilcoxon-Mann-Whitney interval-censored
 generalization of the Peto-Prentice test) and returns its estimate.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}

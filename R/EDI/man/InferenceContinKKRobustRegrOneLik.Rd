@@ -12,8 +12,7 @@ observations for KK matching-on-the-fly designs with continuous responses.
 \code{\link[EDI:InferenceContinKKOLSOneLik]{InferenceContinKKOLSOneLik}}'s single
 stacked design (matched-pair difference rows plus reservoir rows fit in one
 regression, treatment coefficient \eqn{\beta_T}), but fit with a robust
-M/MM-estimator (\code{MASS::rlm}, or an internal Rcpp IRLS kernel when
-\code{use_rcpp = TRUE}) instead of ordinary least squares. \code{"MM"} (the
+M/MM-estimator (an internal Rcpp IRLS kernel) instead of ordinary least squares. \code{"MM"} (the
 default \code{method}) starts from an LQS-based high-breakdown fit; \code{"M"}
 can warm-start from OLS (\code{start_with_ols = TRUE}).
 
@@ -266,7 +265,6 @@ allocation with higher power and efficiency. \emph{Biometrics}, 70(2),
   maxit = NULL,
   acc = NULL,
   start_with_ols = TRUE,
-  use_rcpp = TRUE,
   verbose = FALSE
 )}
     \if{html}{\out{</div>}}
@@ -279,19 +277,15 @@ allocation with higher power and efficiency. \emph{Biometrics}, 70(2),
 the formula from the design object is used and its pre-computed design matrix is
 reused. If a formula is provided, a new design matrix is constructed from the
 design's imputed covariates.}
-      \item{\code{method}}{Robust-regression fitting method for `MASS::rlm`; one of `"M"` or `"MM"`.}
+      \item{\code{method}}{Robust-regression fitting method; one of `"M"` or `"MM"`.}
       \item{\code{maxit}}{Maximum number of robust-regression iterations. If `NULL`, 100
 (a safety cap: fits stop as soon as the `acc` convergence test passes).}
-      \item{\code{acc}}{Convergence tolerance for `MASS::rlm`. If `NULL`, a
+      \item{\code{acc}}{Convergence tolerance (relative residual change). If `NULL`, a
 data-adaptive default is chosen at fit time.}
       \item{\code{start_with_ols}}{Whether to compute an OLS warm start for the robust fit.
 For `M` it is the start; `MM` uses its own high-breakdown S-estimator
-start (`MASS::lqs` in the MASS path, an internal fast-S search in the Rcpp
-kernel, where the OLS fit is one more candidate start). Default `TRUE`.}
-      \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), use the internal Rcpp IRLS
-robust-regression kernel. Set \code{FALSE} to fall back to \pkg{MASS}. Both
-compute the same `M` and `MM` estimators; for `MM` they draw the S-estimator's
-random starts differently, so they agree up to that search, not to rounding.}
+start (an internal fast-S search, where the OLS fit is one more candidate
+start). Default `TRUE`.}
       \item{\code{verbose}}{Whether to print progress messages.}
     }
     \if{html}{\out{</div>}}
@@ -306,7 +300,7 @@ random starts differently, so they agree up to that search, not to rounding.}
 \if{latex}{\out{\hypertarget{method-InferenceContinKKRobustRegrOneLik-compute_estimate}{}}}
 \subsection{\code{InferenceContinKKRobustRegrOneLik$compute_estimate()}}{
   Point estimate of the treatment coefficient from a single stacked robust
-  regression (\code{MASS::rlm} or the internal Rcpp IRLS kernel) run over matched-pair
+  regression (the internal Rcpp IRLS kernel) run over matched-pair
   difference rows stacked with reservoir rows, analogous to
   \code{\link[EDI:InferenceContinKKOLSOneLik]{InferenceContinKKOLSOneLik}}'s stacked OLS
   design but with a robust M/MM objective in place of least squares.

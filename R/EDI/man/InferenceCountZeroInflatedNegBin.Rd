@@ -381,7 +381,6 @@ Lambert, D. (1992). "Zero-Inflated Poisson Regression, with an
   des_obj,
   model_formula = NULL,
   model_formula_zero = NULL,
-  use_rcpp = TRUE,
   verbose = FALSE,
   smart_cold_start_default = NULL,
   optimization_alg = NULL
@@ -397,8 +396,6 @@ Lambert, D. (1992). "Zero-Inflated Poisson Regression, with an
 \code{NULL} (default), it uses the same formula as \code{model_formula}.
 The treatment is always included, so \code{~ 1} fits the zero-inflation
 probability on the treatment only.}
-      \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), use our internal Rcpp
-implementation. If \code{FALSE}, use \pkg{glmmTMB}.}
       \item{\code{verbose}}{Whether to print progress messages.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
       \item{\code{optimization_alg}}{Optimization algorithm. Default is dispatched via policy.}

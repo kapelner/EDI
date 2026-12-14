@@ -1935,6 +1935,38 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// turnbull_npmle_cpp
+List turnbull_npmle_cpp(const NumericVector& L, const NumericVector& R, const NumericVector& w, double epsilon, int maxit, std::string engine, double kkt_tol);
+RcppExport SEXP _EDI_turnbull_npmle_cpp(SEXP LSEXP, SEXP RSEXP, SEXP wSEXP, SEXP epsilonSEXP, SEXP maxitSEXP, SEXP engineSEXP, SEXP kkt_tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const NumericVector& >::type L(LSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type R(RSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type w(wSEXP);
+    Rcpp::traits::input_parameter< double >::type epsilon(epsilonSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< std::string >::type engine(engineSEXP);
+    Rcpp::traits::input_parameter< double >::type kkt_tol(kkt_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(turnbull_npmle_cpp(L, R, w, epsilon, maxit, engine, kkt_tol));
+    return rcpp_result_gen;
+END_RCPP
+}
+// ictest_two_sample_cpp
+List ictest_two_sample_cpp(const NumericVector& L, const NumericVector& R, const IntegerVector& group, const std::string& scores, std::string engine);
+RcppExport SEXP _EDI_ictest_two_sample_cpp(SEXP LSEXP, SEXP RSEXP, SEXP groupSEXP, SEXP scoresSEXP, SEXP engineSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const NumericVector& >::type L(LSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type R(RSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type group(groupSEXP);
+    Rcpp::traits::input_parameter< const std::string& >::type scores(scoresSEXP);
+    Rcpp::traits::input_parameter< std::string >::type engine(engineSEXP);
+    rcpp_result_gen = Rcpp::wrap(ictest_two_sample_cpp(L, R, group, scores, engine));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fast_digamma_vec_cpp
 NumericVector fast_digamma_vec_cpp(NumericVector x);
 RcppExport SEXP _EDI_fast_digamma_vec_cpp(SEXP xSEXP) {
@@ -2081,6 +2113,18 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type type(typeSEXP);
     Rcpp::traits::input_parameter< bool >::type na_rm(na_rmSEXP);
     rcpp_result_gen = Rcpp::wrap(edi_quantile_cpp(x, probs, type, na_rm));
+    return rcpp_result_gen;
+END_RCPP
+}
+// kk_quantile_weighted_iqr_cpp
+double kk_quantile_weighted_iqr_cpp(NumericVector x, NumericVector weights);
+RcppExport SEXP _EDI_kk_quantile_weighted_iqr_cpp(SEXP xSEXP, SEXP weightsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk_quantile_weighted_iqr_cpp(x, weights));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -4249,6 +4293,66 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// edi_ranger_train_cpp
+Rcpp::List edi_ranger_train_cpp(Rcpp::NumericMatrix x, Rcpp::NumericVector y, int treetype, int num_trees, int mtry, int min_node_size, int max_depth, bool replace, double sample_fraction, int num_threads, double seed);
+RcppExport SEXP _EDI_edi_ranger_train_cpp(SEXP xSEXP, SEXP ySEXP, SEXP treetypeSEXP, SEXP num_treesSEXP, SEXP mtrySEXP, SEXP min_node_sizeSEXP, SEXP max_depthSEXP, SEXP replaceSEXP, SEXP sample_fractionSEXP, SEXP num_threadsSEXP, SEXP seedSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< int >::type treetype(treetypeSEXP);
+    Rcpp::traits::input_parameter< int >::type num_trees(num_treesSEXP);
+    Rcpp::traits::input_parameter< int >::type mtry(mtrySEXP);
+    Rcpp::traits::input_parameter< int >::type min_node_size(min_node_sizeSEXP);
+    Rcpp::traits::input_parameter< int >::type max_depth(max_depthSEXP);
+    Rcpp::traits::input_parameter< bool >::type replace(replaceSEXP);
+    Rcpp::traits::input_parameter< double >::type sample_fraction(sample_fractionSEXP);
+    Rcpp::traits::input_parameter< int >::type num_threads(num_threadsSEXP);
+    Rcpp::traits::input_parameter< double >::type seed(seedSEXP);
+    rcpp_result_gen = Rcpp::wrap(edi_ranger_train_cpp(x, y, treetype, num_trees, mtry, min_node_size, max_depth, replace, sample_fraction, num_threads, seed));
+    return rcpp_result_gen;
+END_RCPP
+}
+// edi_ranger_predict_cpp
+Rcpp::NumericVector edi_ranger_predict_cpp(Rcpp::List forest, Rcpp::NumericMatrix x, double seed, int num_threads);
+RcppExport SEXP _EDI_edi_ranger_predict_cpp(SEXP forestSEXP, SEXP xSEXP, SEXP seedSEXP, SEXP num_threadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::List >::type forest(forestSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type x(xSEXP);
+    Rcpp::traits::input_parameter< double >::type seed(seedSEXP);
+    Rcpp::traits::input_parameter< int >::type num_threads(num_threadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(edi_ranger_predict_cpp(forest, x, seed, num_threads));
+    return rcpp_result_gen;
+END_RCPP
+}
+// edi_imputation_seed_cpp
+double edi_imputation_seed_cpp(double base_seed, double counter);
+RcppExport SEXP _EDI_edi_imputation_seed_cpp(SEXP base_seedSEXP, SEXP counterSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< double >::type base_seed(base_seedSEXP);
+    Rcpp::traits::input_parameter< double >::type counter(counterSEXP);
+    rcpp_result_gen = Rcpp::wrap(edi_imputation_seed_cpp(base_seed, counter));
+    return rcpp_result_gen;
+END_RCPP
+}
+// edi_sample_with_replacement_cpp
+Rcpp::IntegerVector edi_sample_with_replacement_cpp(int pool_size, int k, double seed);
+RcppExport SEXP _EDI_edi_sample_with_replacement_cpp(SEXP pool_sizeSEXP, SEXP kSEXP, SEXP seedSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type pool_size(pool_sizeSEXP);
+    Rcpp::traits::input_parameter< int >::type k(kSEXP);
+    Rcpp::traits::input_parameter< double >::type seed(seedSEXP);
+    rcpp_result_gen = Rcpp::wrap(edi_sample_with_replacement_cpp(pool_size, k, seed));
+    return rcpp_result_gen;
+END_RCPP
+}
 // kk21_replay_draws_cpp
 List kk21_replay_draws_cpp(const List& plan, const IntegerVector& draw_seeds, const NumericVector& y_state, const NumericVector& yL_state, const NumericVector& y_control, const NumericVector& y_treated, int n_completed, double prob_T, double lambda, int num_boot, bool stepwise, std::string response_type, bool count_use_speedup, bool proportion_use_speedup, bool survival_use_speedup_for_no_censoring, bool ordinal_use_speedup);
 RcppExport SEXP _EDI_kk21_replay_draws_cpp(SEXP planSEXP, SEXP draw_seedsSEXP, SEXP y_stateSEXP, SEXP yL_stateSEXP, SEXP y_controlSEXP, SEXP y_treatedSEXP, SEXP n_completedSEXP, SEXP prob_TSEXP, SEXP lambdaSEXP, SEXP num_bootSEXP, SEXP stepwiseSEXP, SEXP response_typeSEXP, SEXP count_use_speedupSEXP, SEXP proportion_use_speedupSEXP, SEXP survival_use_speedup_for_no_censoringSEXP, SEXP ordinal_use_speedupSEXP) {
@@ -6309,6 +6413,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_fast_logrank_stats_cpp", (DL_FUNC) &_EDI_fast_logrank_stats_cpp, 3},
     {"_EDI_compute_logrank_rand_bootstrap_parallel_cpp", (DL_FUNC) &_EDI_compute_logrank_rand_bootstrap_parallel_cpp, 7},
     {"_EDI_survdiff_two_group_cpp", (DL_FUNC) &_EDI_survdiff_two_group_cpp, 4},
+    {"_EDI_turnbull_npmle_cpp", (DL_FUNC) &_EDI_turnbull_npmle_cpp, 7},
+    {"_EDI_ictest_two_sample_cpp", (DL_FUNC) &_EDI_ictest_two_sample_cpp, 5},
     {"_EDI_fast_digamma_vec_cpp", (DL_FUNC) &_EDI_fast_digamma_vec_cpp, 1},
     {"_EDI_fast_trigamma_vec_cpp", (DL_FUNC) &_EDI_fast_trigamma_vec_cpp, 1},
     {"_EDI_fast_lgamma_vec_cpp", (DL_FUNC) &_EDI_fast_lgamma_vec_cpp, 1},
@@ -6321,6 +6427,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_edi_pbeta_cpp", (DL_FUNC) &_EDI_edi_pbeta_cpp, 4},
     {"_EDI_edi_qbeta_cpp", (DL_FUNC) &_EDI_edi_qbeta_cpp, 3},
     {"_EDI_edi_quantile_cpp", (DL_FUNC) &_EDI_edi_quantile_cpp, 4},
+    {"_EDI_kk_quantile_weighted_iqr_cpp", (DL_FUNC) &_EDI_kk_quantile_weighted_iqr_cpp, 2},
     {"_EDI_matrix_rank_cpp", (DL_FUNC) &_EDI_matrix_rank_cpp, 2},
     {"_EDI_get_negbin_regression_score_cpp", (DL_FUNC) &_EDI_get_negbin_regression_score_cpp, 3},
     {"_EDI_get_negbin_regression_hessian_cpp", (DL_FUNC) &_EDI_get_negbin_regression_hessian_cpp, 3},
@@ -6455,6 +6562,10 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_columns_have_missingness_cpp", (DL_FUNC) &_EDI_columns_have_missingness_cpp, 1},
     {"_EDI_create_missingness_indicators_cpp", (DL_FUNC) &_EDI_create_missingness_indicators_cpp, 2},
     {"_EDI_count_unique_values_cpp", (DL_FUNC) &_EDI_count_unique_values_cpp, 1},
+    {"_EDI_edi_ranger_train_cpp", (DL_FUNC) &_EDI_edi_ranger_train_cpp, 11},
+    {"_EDI_edi_ranger_predict_cpp", (DL_FUNC) &_EDI_edi_ranger_predict_cpp, 4},
+    {"_EDI_edi_imputation_seed_cpp", (DL_FUNC) &_EDI_edi_imputation_seed_cpp, 2},
+    {"_EDI_edi_sample_with_replacement_cpp", (DL_FUNC) &_EDI_edi_sample_with_replacement_cpp, 3},
     {"_EDI_kk21_replay_draws_cpp", (DL_FUNC) &_EDI_kk21_replay_draws_cpp, 16},
     {"_EDI_kk21_stepwise_survival_weights_cpp", (DL_FUNC) &_EDI_kk21_stepwise_survival_weights_cpp, 4},
     {"_EDI_kk21_continuous_weights_cpp", (DL_FUNC) &_EDI_kk21_continuous_weights_cpp, 2},

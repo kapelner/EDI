@@ -12,7 +12,7 @@ inference object. Passing an object additionally refines the static
 answer with that object's own live-checkable capability gates (see
 EDI_INFERENCE_LIVE_CAPABILITY_GATES) -- some supports_*() private
 methods are conditional on constructor arguments (e.g.
-InferenceSurvivalCoxPHRegr's use_rcpp), which a class-name-only,
+InferenceSurvivalCoxPHRegr's response censoring), which a class-name-only,
 cached lookup can never reflect. The name-only path's cost and cached
 result are unaffected by this -- a live object is never written into
 EDI_INFERENCE_EFFECTIVE_CAPABILITIES_CACHE, since the answer for one

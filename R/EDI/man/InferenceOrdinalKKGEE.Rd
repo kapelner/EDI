@@ -14,9 +14,8 @@ across matched-pair and reservoir subjects while accounting for the
 within-pair correlation the matching induces, not as a
 longitudinal/repeated-measures tool. Unlike the other \verb{Inference*KKGEE}
 classes in this family (continuous/count/incidence/proportion, which use an
-internal Rcpp solver or \code{geepack::geeglm} with an exchangeable working
-correlation), this ordinal class always requires the \pkg{multgee} package
-and has no \code{use_rcpp} option. The raw \pkg{multgee} treatment coefficient
+internal Rcpp solver with an exchangeable working correlation), this ordinal
+class always requires the \pkg{multgee} package. The raw \pkg{multgee} treatment coefficient
 is negated when reported so that, consistently with EDI's other ordinal
 estimators, a positive estimate means movement toward higher response
 categories. Inference is quasi-likelihood/

@@ -13,7 +13,7 @@ extended to jointly account for matched-pair and reservoir clustering via GEE.
 Each GEE cluster is either a matched pair (2 members) or a reservoir singleton
 (1 member), with an \strong{exchangeable} working correlation structure — see
 \code{$compute_estimate()}'s method-level documentation for the full fitting
-contract (internal Rcpp solver vs. \pkg{geepack} fallback, hardening/retry
+contract (internal Rcpp solver, hardening/retry
 behavior). Inference is quasi-likelihood/estimating-equation based
 (\code{likelihood_tier = "quasi"}): standard errors are GEE sandwich (robust)
 standard errors, not model-likelihood-based.
@@ -42,8 +42,7 @@ responses are refused.
 Here \eqn{r_i = \mu_i(1 - \mu_i) [V_g^{-1}(y_g - \mu_g)]_i}, the treatment
 component of the quasi-binomial GEE estimating function at the null GEE fit,
 with the exchangeable working correlation estimated at that fit.
-The null fit is computed in C++ (the package's own kernels, never
-glmmTMB / geepack) and polished to a stationary point; when it is not
+The null fit is computed in C++ (the package's own kernels) and polished to a stationary point; when it is not
 available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
 Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
 KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
@@ -229,7 +228,6 @@ Liang, K.-Y., and Zeger, S. L. (1986). "Longitudinal Data
     \preformatted{InferencePropKKGEE$new(
   des_obj,
   model_formula = NULL,
-  use_rcpp = TRUE,
   verbose = FALSE,
   smart_cold_start_default = NULL
 )}
@@ -240,11 +238,6 @@ Liang, K.-Y., and Zeger, S. L. (1986). "Longitudinal Data
     \describe{
       \item{\code{des_obj}}{A completed \code{Design} object with a proportion response.}
       \item{\code{model_formula}}{Optional formula for covariate adjustment.}
-      \item{\code{use_rcpp}}{Whether to use the internal Rcpp GEE solver (\code{TRUE},
-default) or \code{geepack::geeglm} (\code{FALSE}, requires
-\pkg{geepack} to be installed). When the Rcpp solver does not
-converge the estimate is \code{NA} (reason \code{"kk_gee_fit_failed"});
-there is no \pkg{geepack} fallback.}
       \item{\code{verbose}}{Whether to print progress messages.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
     }

@@ -63,7 +63,7 @@ resulting objective can give different estimates from weighting the
 pair's integrated log-likelihood.
 
 The \pkg{ordinal} package's \code{clmm()} (used by the weighted
-Bayesian-bootstrap refits and by \code{use_rcpp = FALSE}) fits the log-log
+Bayesian-bootstrap refits) fits the log-log
 model when asked for \code{link = "cloglog"} and vice versa (observed in
 \pkg{ordinal} 2026.7.26; \code{clm()} is correct). EDI detects this once per
 session with a small probe and passes \code{clmm()} the link name that fits
@@ -144,7 +144,6 @@ the complementary log-log model.
     \preformatted{InferenceAbstractKKOrdinalCLMM$new(
   des_obj,
   model_formula = NULL,
-  use_rcpp = TRUE,
   verbose = FALSE,
   harden = TRUE,
   smart_cold_start_default = NULL
@@ -156,9 +155,6 @@ the complementary log-log model.
     \describe{
       \item{\code{des_obj}}{A completed \code{Design} object.}
       \item{\code{model_formula}}{Optional formula for covariate adjustment.}
-      \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), use the internal Rcpp
-implementation (no external packages required). Set \code{FALSE} to fall
-back to \pkg{ordinal::clmm}.}
       \item{\code{verbose}}{A flag indicating whether messages should be displayed.}
       \item{\code{harden}}{Whether to apply robustness measures.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}

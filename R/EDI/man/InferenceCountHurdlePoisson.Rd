@@ -397,7 +397,6 @@ Mullahy, J. (1986). "Specification and Testing of Some
   des_obj,
   model_formula = NULL,
   model_formula_hurdle = NULL,
-  use_rcpp = TRUE,
   verbose = FALSE,
   smart_cold_start_default = NULL,
   optimization_alg = NULL
@@ -413,8 +412,6 @@ Mullahy, J. (1986). "Specification and Testing of Some
 \code{NULL} (default), it uses the same formula as \code{model_formula}.
 The treatment is always included, so \code{~ 1} fits the hurdle
 (zero vs. positive) probability on the treatment only.}
-      \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), use the internal Rcpp
-implementation. If \code{FALSE}, use \pkg{glmmTMB}.}
       \item{\code{verbose}}{Whether to print progress messages.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
       \item{\code{optimization_alg}}{Optimization algorithm. Default is dispatched via policy.}

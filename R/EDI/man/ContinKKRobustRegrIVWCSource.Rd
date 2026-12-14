@@ -11,7 +11,7 @@ Robust-Regression IVWC Compound Inference for KK Designs
 }
 \details{
 Fits a variance-weighted compound estimator for KK matching-on-the-fly designs
-with continuous responses using robust linear regression (`MASS::rlm`) for the
+with continuous responses using robust linear regression (an internal Rcpp IRLS kernel) for the
 matched-pair and reservoir components separately.
 
 
@@ -26,11 +26,10 @@ combination rule used by \code{\link[EDI:InferenceContinKKOLSIVWC]{InferenceCont
 but with robust rather than OLS component fits. A component missing enough
 data (e.g. no matched pairs) is dropped from the combination.
 
-\strong{Robust fitting.} Uses \code{MASS::rlm} (or an internal Rcpp IRLS
-kernel when \code{use_rcpp = TRUE}, the default) with \code{method = "M"} or
-\code{"MM"}; \code{"MM"} (the default) is the MM-estimator, with a
-high-breakdown S-estimator start and scale (\code{MASS::lqs} in the MASS path,
-an internal fast-S search in the Rcpp kernel), while \code{"M"} can optionally warm-start from OLS
+\strong{Robust fitting.} Uses an internal Rcpp IRLS kernel with
+\code{method = "M"} or \code{"MM"}; \code{"MM"} (the default) is the
+MM-estimator, with a high-breakdown S-estimator start and scale (an internal
+fast-S search), while \code{"M"} can optionally warm-start from OLS
 (\code{start_with_ols = TRUE}). \code{likelihood_tier = "quasi"}: the
 M/MM objective is not a normalized likelihood, so only Wald-type asymptotic
 inference is available (no score/gradient/likelihood-ratio testing types).

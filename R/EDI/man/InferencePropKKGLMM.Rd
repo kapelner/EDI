@@ -42,8 +42,7 @@ orientation, its units get \eqn{\pm(y_a - \hat p)}), every other unit a
 logistic quasi-likelihood row with its group's random intercept; \eqn{r_i} is
 the posterior mean of \eqn{y_i - \mathrm{expit}(\eta_i + b)} over that
 intercept.
-The null fit is computed in C++ (the package's own kernels, never
-glmmTMB / geepack) and polished to a stationary point; when it is not
+The null fit is computed in C++ (the package's own kernels) and polished to a stationary point; when it is not
 available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
 Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
 KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is

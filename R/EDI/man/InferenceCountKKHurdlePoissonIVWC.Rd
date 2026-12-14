@@ -129,7 +129,6 @@ component, and \code{NA} only when there is no usable reservoir.
     \preformatted{InferenceCountKKHurdlePoissonIVWC$new(
   des_obj,
   model_formula = NULL,
-  use_rcpp = TRUE,
   optimization_alg = NULL,
   verbose = FALSE,
   smart_cold_start_default = NULL
@@ -144,9 +143,6 @@ component, and \code{NA} only when there is no usable reservoir.
 the formula from the design object is used and its pre-computed design matrix is
 reused. If a formula is provided, a new design matrix is constructed from the
 design's imputed covariates.}
-      \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), use our internal Rcpp
-implementations where available. If \code{FALSE}, use \pkg{glmmTMB} for
-the matched-pair component.}
       \item{\code{optimization_alg}}{Optimization algorithm. Default is dispatched via policy.}
       \item{\code{verbose}}{A flag indicating whether messages should be displayed.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}

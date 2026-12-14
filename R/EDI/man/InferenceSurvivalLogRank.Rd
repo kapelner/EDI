@@ -9,14 +9,15 @@ censoring, based on the standard two-sample log-rank test. The treatment effect
 estimate is the difference in mean martingale residuals between the treatment and
 control groups under the pooled null hazard. The p-value uses the classic
 log-rank score statistic with its hypergeometric tie-adjusted variance. For
-left- or interval-censored data, this class dispatches instead to
-\code{interval::ictest(..., scores = "logrank1")} (Sun's-scores interval-censored
+left- or interval-censored data, this class dispatches instead to the
+interval-censored score test with Sun's log-rank scores (Fay and Shaw 2010; EDI's
+native port of \code{interval::ictest(..., scores = "logrank1")}, the interval-censored
 generalization of the log-rank test) for both the point estimate and testing.
 The Bayesian bootstrap
 (\code{procedure = edi_bootstrap(weights = "bayesian")} in
 \code{$compute_ci()}, \code{$compute_pval()} and
 \code{$compute_se()}) stops
-with an error on left- or interval-censored data, because \code{interval::ictest()} takes no case weights; use the
+with an error on left- or interval-censored data, because the interval-censored score test takes no case weights; use the
 nonparametric bootstrap there instead. On right-censored data it is
 unaffected.
 
@@ -118,11 +119,8 @@ infer <- InferenceSurvivalLogRank$
   verbose = FALSE
 )
 infer
-# the interval-censored path uses the interval package (Suggests)
-if (requireNamespace("interval", quietly = TRUE)) {
-  infer$compute_estimate()
-  infer$compute_pval(procedure = edi_asymp(test = "log_rank"))
-}
+infer$compute_estimate()
+infer$compute_pval(procedure = edi_asymp(test = "log_rank"))
 
 }
 \references{
@@ -256,7 +254,7 @@ design's imputed covariates.}
 \subsection{\code{InferenceSurvivalLogRank$compute_estimate()}}{
   Computes the treatment-effect estimate on the martingale-residual mean-difference scale.
   Under left-/interval-censored data, dispatched instead through
-  \code{interval::ictest()}'s Sun's-scores log-rank test; its \code{estimate} field
+  the interval-censored Sun's-scores log-rank score test (Fay and Shaw 2010); its \code{estimate} field
   (mean score difference between groups) is on the same "difference of
   group-mean scores" scale as the right-censored martingale-residual
   difference this method otherwise returns.

@@ -134,7 +134,6 @@ inf$compute_estimate()
   maxit = NULL,
   acc = NULL,
   start_with_ols = TRUE,
-  use_rcpp = TRUE,
   verbose = FALSE,
   smart_cold_start_default = NULL
 )}
@@ -148,19 +147,15 @@ inf$compute_estimate()
 the formula from the design object is used and its pre-computed design matrix is
 reused. If a formula is provided, a new design matrix is constructed from the
 design's imputed covariates.}
-      \item{\code{method}}{Robust-regression fitting method for `MASS::rlm`; one of `"M"` or `"MM"`.}
+      \item{\code{method}}{Robust-regression fitting method; one of `"M"` or `"MM"`.}
       \item{\code{maxit}}{Maximum number of robust-regression iterations. If `NULL`, 100
 (a safety cap: fits stop as soon as the `acc` convergence test passes).}
-      \item{\code{acc}}{Convergence tolerance for `MASS::rlm`. If `NULL`, a
+      \item{\code{acc}}{Convergence tolerance (relative residual change). If `NULL`, a
 data-adaptive default is chosen at fit time.}
       \item{\code{start_with_ols}}{Whether to compute an OLS warm start for the robust fit.
 For `M` it is the start; `MM` uses its own high-breakdown S-estimator
-start (`MASS::lqs` in the MASS path, an internal fast-S search in the Rcpp
-kernel, where the OLS fit is one more candidate start). Default `TRUE`.}
-      \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), use the internal Rcpp IRLS
-robust-regression kernel. Set \code{FALSE} to fall back to \pkg{MASS}. Both
-compute the same `M` and `MM` estimators; for `MM` they draw the S-estimator's
-random starts differently, so they agree up to that search, not to rounding.}
+start (an internal fast-S search, where the OLS fit is one more candidate
+start). Default `TRUE`.}
       \item{\code{verbose}}{Whether to print progress messages.}
       \item{\code{smart_cold_start_default}}{Whether to use smart starting values for the optimizer.}
     }
@@ -176,7 +171,7 @@ random starts differently, so they agree up to that search, not to rounding.}
 \if{latex}{\out{\hypertarget{method-InferenceContinKKRobustRegrIVWC-compute_estimate}{}}}
 \subsection{\code{InferenceContinKKRobustRegrIVWC$compute_estimate()}}{
   Point estimate of the treatment effect combining a matched-pair robust
-  regression (\code{MASS::rlm} on within-pair differences) and a reservoir robust
+  regression (on within-pair differences) and a reservoir robust
   regression (treatment vs. control), combined by inverse-variance weighting: the two
   component estimates \eqn{\hat\beta_{T,\text{matched}}} and
   \eqn{\hat\beta_{T,\text{reservoir}}} (each with its own estimated variance) are

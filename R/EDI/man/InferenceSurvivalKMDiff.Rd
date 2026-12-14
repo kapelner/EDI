@@ -41,7 +41,7 @@ arms (Brookmeyer-Crowley limits are step functions of the level); use
 \code{edi_wald()} for a p-value dual to its interval at every level
 For
 \strong{left- or interval-censored} data, the point estimate instead comes
-from a Turnbull NPMLE median contrast (\code{interval::icfit()}, via
+from a Turnbull NPMLE median contrast (EDI's native port of \code{interval::icfit()}, via
 \code{turnbull_npmle_stat_diff()}; exact events are folded in as degenerate
 intervals \eqn{[y, y]} rather than dropped, and unusable rows are excluded
 with a warning), which has no closed-form standard error —
@@ -51,10 +51,8 @@ inference on that path relies entirely on the nonparametric bootstrap:
 p-value there. The Bayesian bootstrap
 (\code{procedure = edi_bootstrap(weights = "bayesian")} in
 \code{$compute_ci()}, \code{$compute_pval()} and
-\code{$compute_se()}) stops
-with an error on left- or interval-censored data, because \code{interval::icfit()} has no weights argument; use the
-nonparametric bootstrap there instead. On right-censored data it is
-unaffected.
+\code{$compute_se()}) refits the case-weighted Turnbull NPMLE on each
+Dirichlet draw for left- or interval-censored data.
 Randomization confidence intervals are not supported (the median
 difference's units are not commensurate with the randomization CI bisection
 algorithm's transformed-scale null search).
@@ -361,8 +359,8 @@ seq_des_inf$compute_estimate()
     The difference in weighted Kaplan-Meier medians (treated minus control) refit under
   \code{subject_or_block_weights}, a numeric scalar on the same scale as
   \code{compute_estimate()}, or \code{NA_real_} when a weighted curve never reaches 0.5. The
-  cached standard error is reset to \code{NA}. Raises an error for left- or interval-censored
-  data, which the weighted fit does not support.
+  cached standard error is reset to \code{NA}. For left- or interval-censored data the
+  medians come from the weighted Turnbull NPMLE.
   }
 }
 

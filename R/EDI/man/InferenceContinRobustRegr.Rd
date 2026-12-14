@@ -4,32 +4,27 @@
 \alias{InferenceContinRobustRegr}
 \title{Robust (M/MM-Estimator) Regression Inference for Continuous Responses}
 \description{
-Fits a robust linear regression — by default via this package's
-\code{\link{fast_robust_regression_cpp}} C++ backend (\code{use_rcpp = TRUE};
-see that page for the full M/MM-estimator model, weight functions, and
-asymptotic variance formula), or via \code{MASS::rlm} when \code{use_rcpp =
-FALSE} — for a continuous response using the treatment indicator and,
+Fits a robust linear regression — via this package's
+\code{\link{fast_robust_regression_cpp}} C++ backend (see that page for the
+full M/MM-estimator model, weight functions, and asymptotic variance
+formula) — for a continuous response using the treatment indicator and,
 optionally, all recorded covariates as predictors. This provides a
 Huber/MM-style robustness upgrade over ordinary least squares when outcomes
 are heavy-tailed or outlier-prone, down-weighting large residuals rather
 than letting them dominate the fit the way squared-error loss does.
 
 
-The \code{method} argument is passed through to either backend and may be
-either \code{"M"} (Huber's psi function with a MAD scale) or \code{"MM"}
+The \code{method} argument may be either \code{"M"} (Huber's psi function with a MAD scale) or \code{"MM"}
 (the default): Yohai's MM-estimator, an S-estimate with breakdown point 0.5
 followed by Tukey bisquare IRLS at 95\% normal efficiency with the S scale
 held fixed. \code{"M"} resists outlying responses but not outlying
 covariate rows (leverage points); \code{"MM"} resists both, for up to half
-the data. Both backends compute the same \code{"MM"} estimator; they draw
-the S-estimator's random starts differently (\code{MASS::lqs} from R's
-random number stream, the C++ backend from a fixed internal stream, so its
-result is reproducible), so they agree up to that search, not to rounding.
-When \code{use_rcpp = TRUE}
-(the default), coefficient standard errors come from the C++ backend's own
-M-estimator asymptotic variance (\code{ssq_b_j}); when \code{FALSE}, they
-come from the coefficient table returned by \code{summary.rlm()}. Either
-way, confidence intervals and p-values use that standard error with
+the data. The S-estimator's random starts come from a fixed internal
+stream, so the result is reproducible. It computes the same \code{"MM"}
+estimator as \code{MASS::rlm}, which draws its starts (\code{MASS::lqs})
+from R's random number stream, so the two agree up to that search, not to
+rounding. Coefficient standard errors come from the C++ backend's own
+M-estimator asymptotic variance (\code{ssq_b_j}); confidence intervals and p-values use that standard error with
 residual degrees of freedom \eqn{n - p} in a normal-theory Wald
 approximation (not an exact finite-sample distribution).
 }
@@ -249,7 +244,6 @@ inf$compute_estimate()
   des_obj,
   model_formula = NULL,
   method = "MM",
-  use_rcpp = TRUE,
   verbose = FALSE,
   smart_cold_start_default = NULL
 )}
@@ -266,8 +260,6 @@ design's imputed covariates.}
       \item{\code{method}}{Robust estimation method, \code{"M"} (Huber) or \code{"MM"}
 (S-estimate start and scale, then Tukey bisquare; breakdown point 0.5).
 Default \code{"MM"}.}
-      \item{\code{use_rcpp}}{Whether to use the \code{\link{fast_robust_regression_cpp}}
-C++ backend (\code{TRUE}, default) instead of \code{MASS::rlm} (\code{FALSE}).}
       \item{\code{verbose}}{Whether to print progress messages. Default \code{FALSE}.}
       \item{\code{smart_cold_start_default}}{Whether to use smart starting values for the optimizer.}
     }
@@ -284,7 +276,7 @@ C++ backend (\code{TRUE}, default) instead of \code{MASS::rlm} (\code{FALSE}).}
 \subsection{\code{InferenceContinRobustRegr$compute_estimate()}}{
   Computes the robust-regression treatment coefficient
   \eqn{\hat\beta_T} from an M/MM-estimator fit (see class documentation
-  for the full model and \code{use_rcpp} backend choice). Rank-deficient
+  for the full model). Rank-deficient
   covariate columns are dropped before fitting via
   \code{private$fit_with_hardened_qr_column_dropping()}.
   \subsection{Usage}{
@@ -314,13 +306,12 @@ C++ backend (\code{TRUE}, default) instead of \code{MASS::rlm} (\code{FALSE}).}
   subject/block bootstrap weights, used by the Bayesian bootstrap and
   related weighted-resampling machinery; see
   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
-  When \code{use_rcpp = TRUE}, reproduces \code{MASS::rlm}'s default
+  Reproduces \code{MASS::rlm}'s default
   \code{wt.method = "inv.var"} weighting exactly by pre-multiplying
   \code{X} and \code{y} by \eqn{\sqrt{\text{weight}}} and running
   unweighted M-estimation on the transformed data via the C++ backend
-  (rather than adding native weight support to that backend); when
-  \code{use_rcpp = FALSE}, passes \code{weights} directly to
-  \code{MASS::rlm}. This variant never populates a standard error or
+  (rather than adding native weight support to that backend); if that
+  fit fails, \code{MASS::rlm} is run with the \code{weights}. This variant never populates a standard error or
   degrees of freedom (both left \code{NA}) — it is estimate-only by
   construction, matching the \code{estimate_only} default of the fast
   path it always uses internally.

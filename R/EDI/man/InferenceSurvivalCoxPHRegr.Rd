@@ -9,8 +9,7 @@ Fits a Cox proportional hazards model, \eqn{\lambda(t \mid x_i) = \lambda_0(t)
 and, optionally, all recorded covariates as predictors, by maximizing the
 \strong{Breslow-tie-corrected partial likelihood}. For exact/right-censored
 data, fitting uses this package's internal Newton-Raphson C++ solver
-(\code{fast_coxph_regression_prebuilt_cpp}) by default (\code{use_rcpp =
-TRUE}), or \code{survival::coxph()} when \code{use_rcpp = FALSE}. There is no
+(\code{fast_coxph_regression_prebuilt_cpp}). There is no
 fallback to another fitter: if the native fit does not converge (also after a
 restart from zero), the estimate is reported as not estimable (\code{NA},
 reason \code{coxph_fit_failed}) with a warning. For \strong{left- or
@@ -296,7 +295,6 @@ Cox, D. R. (1972). "Regression Models and Life-Tables."
     \preformatted{InferenceSurvivalCoxPHRegr$new(
   des_obj,
   model_formula = NULL,
-  use_rcpp = TRUE,
   verbose = FALSE,
   smart_cold_start_default = NULL
 )}
@@ -310,7 +308,6 @@ Cox, D. R. (1972). "Regression Models and Life-Tables."
 the formula from the design object is used and its pre-computed design matrix is
 reused. If a formula is provided, a new design matrix is constructed from the
 design's imputed covariates.}
-      \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), enable internal Rcpp score/information helpers for likelihood inference.}
       \item{\code{verbose}}{Whether to print progress messages.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by default.}
     }

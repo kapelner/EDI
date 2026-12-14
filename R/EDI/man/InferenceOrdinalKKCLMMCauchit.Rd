@@ -178,7 +178,6 @@ inf$compute_estimate()
     \preformatted{InferenceOrdinalKKCLMMCauchit$new(
   des_obj,
   model_formula = NULL,
-  use_rcpp = TRUE,
   verbose = FALSE,
   smart_cold_start_default = NULL
 )}
@@ -189,7 +188,6 @@ inf$compute_estimate()
     \describe{
       \item{\code{des_obj}}{A completed \code{Design} object.}
       \item{\code{model_formula}}{Optional formula for covariate adjustment.}
-      \item{\code{use_rcpp}}{Use internal Rcpp implementation (default \code{TRUE}).}
       \item{\code{verbose}}{Print messages?}
       \item{\code{smart_cold_start_default}}{Use smart cold start values?}
     }

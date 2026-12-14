@@ -432,7 +432,6 @@ Lambert, D. (1992). "Zero-Inflated Poisson Regression, with an
   des_obj,
   model_formula = NULL,
   model_formula_zero = NULL,
-  use_rcpp = TRUE,
   verbose = FALSE,
   smart_cold_start_default = NULL,
   optimization_alg = NULL
@@ -451,8 +450,6 @@ covariates here the maximum-likelihood estimate often does not exist,
 and a fit can stop at an interior local maximum without a warning;
 prefer \code{~ 1} (treatment only) there (see "Small samples with
 covariates in the zero-inflation formula" in the class Details).}
-      \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), use our internal Rcpp
-implementation. If \code{FALSE}, use \pkg{glmmTMB}.}
       \item{\code{verbose}}{Whether to print progress messages.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
       \item{\code{optimization_alg}}{Optimization algorithm. Default is dispatched via policy.}

@@ -63,7 +63,8 @@ method. There is no support for left- or interval-censored data at this
 layer; classes with more general censoring (see
 \code{supports_interval_or_left_censored_data()} in
 \code{InferenceEngine}) bypass this cache and dispatch to
-\pkg{icenReg} instead. \code{NA}/non-finite values in \code{X}, \code{y},
+a semiparametric interval-censored fit (EDI's port of \pkg{icenReg}'s
+\code{ic_sp()}) instead. \code{NA}/non-finite values in \code{X}, \code{y},
 or \code{dead} and negative values of \code{y} are not checked or handled
 at this layer; callers are responsible for filtering or imputing upstream.
 

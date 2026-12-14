@@ -94,8 +94,7 @@ Here the null fit is the class's count likelihood with \eqn{\beta_T = 0}
 reservoir rows; the hurdle part does not enter the reported estimand):
 \eqn{r_i} is a positive matched count's posterior-mean truncated-Poisson
 score, a reservoir unit's Poisson residual, and 0 for a matched zero.
-The null fit is computed in C++ (the package's own kernels, never
-glmmTMB / geepack) and polished to a stationary point; when it is not
+The null fit is computed in C++ (the package's own kernels) and polished to a stationary point; when it is not
 available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
 Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
 KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
@@ -355,7 +354,6 @@ Analogous Python API for hurdle/zero-truncated count models:
     \preformatted{InferenceCountKKHurdlePoissonOneLik$new(
   des_obj,
   model_formula = NULL,
-  use_rcpp = TRUE,
   optimization_alg = NULL,
   verbose = FALSE,
   smart_cold_start_default = NULL
@@ -367,8 +365,6 @@ Analogous Python API for hurdle/zero-truncated count models:
     \describe{
       \item{\code{des_obj}}{A completed \code{Design} object with count responses.}
       \item{\code{model_formula}}{Optional formula for covariate adjustment.}
-      \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), use our internal Rcpp
-implementations where available. If \code{FALSE}, use \pkg{glmmTMB}.}
       \item{\code{optimization_alg}}{Optimizer for the native combined-likelihood fit:
 \code{"lbfgs"} (L-BFGS with a strong-Wolfe line search; the default via
 policy) or \code{"newton_raphson"} (damped Newton on the analytic Hessian,

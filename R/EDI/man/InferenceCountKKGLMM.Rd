@@ -7,8 +7,7 @@
 Fits a Poisson GLMM for count responses under a KK matching-on-the-fly design.
 The random intercept per matched pair is integrated out via Gauss-Hermite quadrature.
 
-When \code{use_rcpp = TRUE} (default) the likelihood is maximised by an internal
-Rcpp routine. Set \code{use_rcpp = FALSE} to fall back to \pkg{glmmTMB}.
+The likelihood is maximised by an internal Rcpp routine.
 
 
 \strong{Model.} \eqn{Y_{ij} \mid b_i \sim \mathrm{Poisson}(\mu_{ij})} with
@@ -31,8 +30,7 @@ p-value / wider interval of the model test and the Wald test).
 
 \strong{Wald standard error.} The model standard error is from the inverse
 of the observed information (the negative Hessian of the quadrature
-marginal log-likelihood in \eqn{(\beta, \log\sigma_b)} at the MLE; with
-\code{use_rcpp = FALSE}, \pkg{glmmTMB}'s). Outside resampling it is then
+marginal log-likelihood in \eqn{(\beta, \log\sigma_b)} at the MLE). Outside resampling it is then
 replaced by the delete-one jackknife standard error (automatic unit) when
 that is larger, so the Wald standard error is the larger of the two (on
 three simulated n = 60 KK14 fits 9\% to 26\% above the model value). The same
@@ -276,7 +274,6 @@ Analogous Python API for Poisson/count GLMs:
     \preformatted{InferenceCountKKGLMM$new(
   des_obj,
   model_formula = NULL,
-  use_rcpp = TRUE,
   optimization_alg = NULL,
   verbose = FALSE,
   smart_cold_start_default = NULL
@@ -291,9 +288,6 @@ Analogous Python API for Poisson/count GLMs:
 count response.}
       \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL}
 (default), the formula from the design object is used.}
-      \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), maximize the Gauss-Hermite-quadrature
-marginal likelihood with the internal Rcpp Poisson-GLMM routine; if \code{FALSE},
-fall back to \pkg{glmmTMB}.}
       \item{\code{optimization_alg}}{Optimization algorithm passed to the likelihood maximizer:
 \code{"newton_raphson"} or \code{"lbfgs"} (\code{"irls"} is not available for this
 model). If \code{NULL} (default), an algorithm is dispatched via the package's
@@ -314,8 +308,7 @@ optimizer policy (Newton-Raphson for this class).}
 \subsection{\code{InferenceCountKKGLMM$compute_estimate()}}{
   Point estimate of the treatment log-rate coefficient \eqn{\beta_T} from a
   Poisson GLMM with a matched-pair random intercept, fit by maximizing the
-  Gauss-Hermite-quadrature-integrated marginal likelihood (internal Rcpp routine when
-  \code{use_rcpp = TRUE}, else \pkg{glmmTMB}). See the class topic for the model form.
+  Gauss-Hermite-quadrature-integrated marginal likelihood (internal Rcpp routine). See the class topic for the model form.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceCountKKGLMM$compute_estimate(estimate_only = FALSE)}

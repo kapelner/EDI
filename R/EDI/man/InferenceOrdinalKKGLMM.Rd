@@ -12,16 +12,14 @@ w_i + x_i^\top \gamma) - b_{g(i)}}, for cutpoints \eqn{\alpha_1 < \cdots <
 matched-pair random intercept \eqn{b_g \sim N(0, \sigma_b^2)} that is
 integrated out of the marginal likelihood by adaptive Gauss-Hermite
 quadrature. The default native implementation is documented in
-\code{\link{fast_ordinal_glmm_cpp}}. Setting \code{use_rcpp = FALSE}
-uses \code{ordinal::clmm()} with 20 quadrature points. \eqn{g(i)} is
+\code{\link{fast_ordinal_glmm_cpp}}. \eqn{g(i)} is
 subject \eqn{i}'s matched-pair group id; reservoir
 (unmatched) subjects each get their own singleton group, contributing no
 within-group correlation but still entering the joint likelihood. The
 treatment coefficient \eqn{\beta_T} is a log-odds-ratio: \eqn{\exp(\beta_T)}
 is the (conditional-on-\eqn{b_g}) odds ratio of being at or above any given
 response category. \code{likelihood_tier = "full"}: likelihood-ratio, score,
-Wald, and gradient tests are available when \code{use_rcpp = TRUE} and the
-fit converges. The R backend supports Wald inference.
+Wald, and gradient tests are available when the fit converges.
 Validity requires the random-intercept
 structure to correctly capture the design's matching dependence, proportional
 odds (the treatment/covariate effect is constant across cutpoints), and
@@ -51,8 +49,7 @@ responses are refused.
 Here \eqn{r_i} is the posterior mean, over unit \eqn{i}'s pair random
 intercept, of \eqn{\partial \log P(Y_i = y_i \mid \eta_i + b) / \partial \eta_i}
 at the null cumulative-logit GLMM fit, as for the KK CLMM logit class.
-The null fit is computed in C++ (the package's own kernels, never
-glmmTMB / geepack) and polished to a stationary point; when it is not
+The null fit is computed in C++ (the package's own kernels) and polished to a stationary point; when it is not
 available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
 Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
 KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
@@ -269,7 +266,6 @@ Comparable Python API:
     \preformatted{InferenceOrdinalKKGLMM$new(
   des_obj,
   model_formula = NULL,
-  use_rcpp = TRUE,
   verbose = FALSE,
   smart_cold_start_default = NULL
 )}
@@ -283,8 +279,6 @@ Comparable Python API:
 the formula from the design object is used and its pre-computed design matrix is
 reused. If a formula is provided, a new design matrix is constructed from the
 design's imputed covariates.}
-      \item{\code{use_rcpp}}{Logical. Use the native fit by default. If \code{FALSE},
-use \code{ordinal::clmm()}.}
       \item{\code{verbose}}{Whether to print progress messages.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
     }
@@ -302,9 +296,9 @@ use \code{ordinal::clmm()}.}
   Fits the cumulative-logit random-intercept mixed model by
   adaptive Gauss-Hermite quadrature and
   returns \eqn{\hat\beta_T}, the estimated treatment log-odds-ratio,
-  conditional on the matched-pair random intercept. Both backends cache
-  the estimate and, when requested, the Wald standard error. The native
-  backend also caches the fitted model and full parameter vector for
+  conditional on the matched-pair random intercept. The fit caches
+  the estimate and, when requested, the Wald standard error, and also
+  caches the fitted model and full parameter vector for
   likelihood tests. A native fit that fails the projected-gradient convergence check,
   produces non-finite parameters, reaches the upper random-effect variance
   boundary, exceeds \code{private$max_abs_reasonable_coef}, or lacks a

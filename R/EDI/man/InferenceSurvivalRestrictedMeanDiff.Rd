@@ -51,7 +51,7 @@ bootstrap intervals that resample according to the design do not share this
 issue. Design-aware variances are planned.
 
 \strong{Left- or interval-censored data.} The survival curve then comes from
-a Turnbull NPMLE (\code{interval::icfit()}) rather than Kaplan-Meier. Exact
+a Turnbull NPMLE (EDI's native port of \code{interval::icfit()}) rather than Kaplan-Meier. Exact
 events are folded in as degenerate intervals \eqn{[y, y]} (they are not
 dropped), right-censored subjects are \eqn{[y_L, \infty)}, and any row that
 cannot be used is excluded with a warning. Both arms are integrated to one
@@ -62,10 +62,9 @@ interval's left endpoint. An arm with no events before \eqn{\tau} has RMST
 equal to \eqn{\tau}. The Bayesian bootstrap
 (\code{procedure = edi_bootstrap(weights = "bayesian")} in
 \code{$compute_ci()}, \code{$compute_pval()} and
-\code{$compute_se()}) stops
-with an error on left- or interval-censored data, because \code{icfit()} has no weights argument; use the
-nonparametric bootstrap there instead. On right-censored data it is
-unaffected.
+\code{$compute_se()}) refits the case-weighted Turnbull NPMLE on each
+Dirichlet draw for left- or interval-censored data (no standard error on
+that path, so its studentized types are unavailable there).
 }
 \section{Small-sample behaviour}{
 
@@ -333,8 +332,8 @@ to \eqn{\tau}.}
     The restricted-mean-survival-time difference (treatment minus control) under the
   supplied weights, a numeric scalar on the response-time scale; it is cached together with its
   weighted Greenwood-type standard error (the standard error is skipped when
-  \code{estimate_only = TRUE}). Does not return for left- or interval-censored data: it raises an
-  error.
+  \code{estimate_only = TRUE}). For left- or interval-censored data the restricted means come
+  from the weighted Turnbull NPMLE and the standard error is \code{NA}.
   }
 }
 
