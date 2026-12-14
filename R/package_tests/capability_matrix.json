@@ -48,7 +48,7 @@
       "randomization_family": "blocked_cluster",
       "seed_reproducible_draw": "TRUE",
       "seed_reproducible_single_thread_only": "FALSE",
-      "required_packages": "randomizr"
+      "required_packages": ""
     },
     {
       "design_class": "DesignFixedBlocking",
@@ -56,7 +56,7 @@
       "randomization_family": "blocked",
       "seed_reproducible_draw": "TRUE",
       "seed_reproducible_single_thread_only": "FALSE",
-      "required_packages": "randomizr"
+      "required_packages": ""
     },
     {
       "design_class": "DesignFixedCluster",
@@ -64,7 +64,7 @@
       "randomization_family": "clustered",
       "seed_reproducible_draw": "TRUE",
       "seed_reproducible_single_thread_only": "FALSE",
-      "required_packages": "randomizr"
+      "required_packages": ""
     },
     {
       "design_class": "DesignFixedFactorial",
@@ -120,7 +120,7 @@
       "randomization_family": "optimal_blocks",
       "seed_reproducible_draw": "TRUE",
       "seed_reproducible_single_thread_only": "FALSE",
-      "required_packages": "blockTools|ompr|ompr.roi|randomizr|ROI.plugin.glpk"
+      "required_packages": "blockTools|ompr|ompr.roi|ROI.plugin.glpk"
     },
     {
       "design_class": "DesignFixedRerandomization",
@@ -1262,7 +1262,7 @@
       "capabilities": "asymptotic_inference|jackknife|kk_gee|nonparametric_bootstrap|randomization_bootstrap|randomization_test|wald",
       "public_methods": "approximate_bootstrap_distribution_beta_hat_T_private|approximate_rand_bootstrap_distribution_beta_hat_T_private|approximate_randomization_distribution_beta_hat_T_private|compute_asymp_confidence_interval_private|compute_asymp_two_sided_pval_private|compute_bootstrap_confidence_interval_private|compute_bootstrap_two_sided_pval_private|compute_jackknife_std_error_private|compute_jackknife_wald_confidence_interval_private|compute_jackknife_wald_two_sided_pval_private|compute_m_out_of_n_bootstrap_confidence_interval_private|compute_m_out_of_n_bootstrap_two_sided_pval_private|compute_rand_bootstrap_two_sided_pval_private|compute_rand_two_sided_pval_private|compute_subsampling_confidence_interval_private|compute_subsampling_two_sided_pval_private|compute_wald_confidence_interval_private|compute_wald_two_sided_pval_private|estimate_type_jackknife_bc|estimate_type_jackknife_bias|get_supported_bootstrap_ci_types_private|get_supported_bootstrap_pval_types_private|get_supported_rand_bootstrap_pval_types_private|jackknife_replicates_private",
       "capabilities_refused_by_response_type": "",
-      "required_packages": "geepack|multgee"
+      "required_packages": "multgee"
     },
     {
       "inference_class": "InferenceOrdinalKKGLMM",
