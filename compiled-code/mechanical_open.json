@@ -48,6 +48,13 @@
   "text": "`void score_weighted_crossprod_colwise_assign<Eigen::Matrix<double, -1, 1, 0, -1, 1>, Eigen::Matrix<double, -1, 1, 0, -1, 1> >` is newly hot: 7.57% of the EDI.so samples.",
   "unit": "void score_weighted_crossprod_colwise_assign<Eigen::Matrix<double, -1, 1, 0, -1, 1>, Eigen::Matrix<double, -1, 1, 0, -1, 1> >(Eigen::Matrix<double, -1, -1, 0, -1, -1> const&, Eigen::MatrixBase<Eigen::Matrix<double, -1, 1, 0, -1, 1> > const&, Eigen::MatrixBase<Eigen::Matrix<double, -1, 1, 0, -1, 1> > const&, Eigen::Matrix<double, -1, 1, 0, -1, 1>&, Eigen::Matrix<double, -1, -1, 0, -1, -1>&)"
  },
+ "compiled-code-m793abfe7": {
+  "first_seen": "2026-12-14T09:42:04+00:00",
+  "key": "became_hot:`edi_fast_s::mad_of` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-14T09:42:04+00:00",
+  "text": "`edi_fast_s::mad_of` is newly hot: 0.62% of the EDI.so samples.",
+  "unit": "edi_fast_s::mad_of(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&)"
+ },
  "compiled-code-m86b29d16": {
   "first_seen": "2026-12-14T08:08:31+00:00",
   "key": "became_hot:`(anonymous namespace)::project_increment_off_active_bounds` is newly hot: #% of the EDI.so samples.",
