@@ -59,7 +59,16 @@ on:
       power_reps:
         description: 'Replicates per power cell (new campaign only)'
         default: '500'
+      force_new:
+        description: 'Start a new campaign even if the newest one is still running (it is then abandoned: nightly resumes only the newest)'
+        type: boolean
+        default: false
 
+# One run at a time. This alone does not stop two CAMPAIGNS from overlapping: a campaign is a chain of runs, and a
+# scheduled (or blank-campaign) run queued here would start between two waves of a running campaign. The plan job's
+# one-campaign guard covers that: a new campaign is not started while the newest one on the results branch is still
+# `running` (status.txt), unless force_new is set. GitHub keeps one pending run per group, and a newer pending run
+# cancels an older one, so a queued cron run is usually cancelled by the running campaign's next-wave dispatch.
 concurrency:
   group: calibration-study
   cancel-in-progress: false
@@ -88,6 +97,7 @@ jobs:
       campaign: ${{ steps.campaign.outputs.campaign }}
       sha: ${{ steps.campaign.outputs.sha }}
       new: ${{ steps.campaign.outputs.new }}
+      skip: ${{ steps.campaign.outputs.skip }}
     steps:
       # apt retries (2026-11-30): on 2026-11-29 08:28-08:57 UTC security.ubuntu.com timed out ("Could not wait for
       # server fd") and failed 8 shards inside setup-r / pak sysreqs, which run apt with no retries. This config file
@@ -106,6 +116,17 @@ jobs:
         id: campaign
         run: |
           c="${{ inputs.campaign }}"
+          # One-campaign guard (owner request 2026-12-15): never start a second campaign while the newest one is
+          # still running (same "newest" rule as nightly.yml's resume-calibration job). Skips the whole run, green.
+          if [ -z "$c" ] && [ "${{ inputs.force_new }}" != "true" ]; then
+            newest="$(ls -d results/campaigns/*/ 2>/dev/null | sort | tail -1)" || newest=""
+            if [ -n "$newest" ] && [ "$(cat "$newest/status.txt" 2>/dev/null)" = running ]; then
+              echo "::notice title=Calibration campaign already running::Campaign $(basename "$newest") is still running, so no new campaign was started. Dispatch with force_new to start one anyway."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
           if [ -z "$c" ]; then
             sha="$GITHUB_SHA"
             c="$(date -u +%Y-%m-%d)-${sha::8}"
@@ -133,6 +154,7 @@ jobs:
           echo "new=$new" >> "$GITHUB_OUTPUT"
           cp "results/campaigns/$c/campaign.env" campaign.env
       - uses: actions/upload-artifact@v7
+        if: steps.campaign.outputs.skip != 'true'
         with:
           name: study-campaign
           path: campaign.env
@@ -147,6 +169,7 @@ jobs:
   # test-bulk-non-cran.yml's build job).
   build:
     needs: plan
+    if: needs.plan.outputs.skip != 'true'
     runs-on: ubuntu-latest
     env:
       EDI_PORTABLE: 1

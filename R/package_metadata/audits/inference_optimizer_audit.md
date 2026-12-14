@@ -243,3 +243,24 @@ The table row and finding 6 named this site but gave no location, so it was not 
 - **Test.** `R/package_tests/testthat_bulk/test-kk-cond-poisson-onelik-weighted-bootstrap-refit-native.R` (golden against
   optim on a verbatim copy of the old objective, integer-weight replication, unweighted identity).
 
+
+## Addendum 2026-12-15: IncidKKCondLogitIVWC Bayesian-bootstrap refit (last `stats::glm.fit` in package code)
+
+Not in the table above: IncidKKCondLogitIVWC is one of the 14 legacy IVWC classes.
+
+- **Where.** `compute_weighted_estimate_ivwc()` in `R/EDI/R/inference_incidence_KK_cond_logit.R`. Its local
+  `weighted_logit()` fitted the discordant-pair conditional logit (pair weights) and the reservoir logistic fit (subject
+  weights) with `stats::glm.fit(weights =, family = quasibinomial())`. It took the variance as `chol2inv()` of the QR R
+  factor (no dispersion) and pooled the two parts by inverse variance.
+- **Fix.** `fast_logistic_regression_weighted_cpp(tol = 1e-10)` on the positive-weight rows. `edi_classify_fit(require_variance =
+  TRUE)` decides convergence and conditioning and gives the inverse-information variance. A part whose positive-weight rows
+  are separated (`edi_binary_data_separated()`) is rejected before the fit. A failed part is `NULL`, so
+  `kk_ivwc_pool_halves()` pools what is left. No other engine is tried, and no kernel changed.
+- **Behaviour change.** glm.fit reported `converged = TRUE` on separated parts, at coefficients of 10-40 or more with
+  variances up to 1e15, and the old code pooled them. Once in a while it also "converged" to |coef| ~ 1e14 on a part that
+  was not separated (IRLS divergence). The native path rejects both. In a 2 x 500-draw stress test (KK14, n = 40 and 100),
+  that changed 300 of the 500 n = 40 draws (100 became NA) and 62 of the 500 n = 100 draws. On draws where both engines
+  accept both parts, the pooled estimates differ by at most 7e-4 (n = 40) and 3e-4 (n = 100). That gap is glm.fit's
+  variance, which it takes at the next-to-last iterate (up to 1.6e-3 relative off the exact inverse information); the
+  native coefficients agree with an exact Newton reference to about 2e-8.
+- **Test.** `R/package_tests/testthat_bulk/test-kk-cond-logit-ivwc-bayesian-bootstrap-native-weighted-logit-matches-glm-fit.R`.

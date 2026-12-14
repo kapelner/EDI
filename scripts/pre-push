@@ -43,6 +43,7 @@ prepush_report_elapsed() {
 trap prepush_report_elapsed EXIT
 roxygen_touched=0
 todo_duplicates_found=0
+pushed_shas=""
 
 # git feeds "<local ref> <local sha> <remote ref> <remote sha>" lines on stdin,
 # one per ref being pushed. Collect the union of files changed by each.
@@ -74,6 +75,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 		exit 1
 	fi
 
+	pushed_shas="$pushed_shas $local_sha"
 	git diff --name-only "$base" "$local_sha" >> "$changed_files_raw"
 	# Release files are appended to by concurrent agents, which can pick the same
 	# next TODO number (v1.0.6-TODO-99 collided on 2026-11-18). Refuse a push that
@@ -130,6 +132,34 @@ fi
 if ! python3 scripts/sync_version.py --check; then
 	echo "pre-push: version copies disagree with R/EDI/DESCRIPTION. Push aborted." >&2
 	exit 1
+fi
+# Generated Rcpp glue must match the pushed C++ (2026-12-15). The roxygen gate above runs
+# compileAttributes() only on a `#'` or `[[Rcpp::export]]` line change, so adding a parameter
+# to an exported function slipped through twice: RcppExports.cpp kept the old signature and
+# EDI.so failed to load ("undefined symbol"), on every install, CI's included (CI never runs
+# compileAttributes). Regenerate from a snapshot of each pushed commit and compare; a few
+# seconds, and only when R/EDI/src changed.
+if grep -qE '^R/EDI/src/.*\.(cpp|h|hpp)$' "$changed_files_raw"; then
+	for pushed_sha in $pushed_shas; do
+		rcpp_root="$(mktemp -d)"
+		git archive "$pushed_sha" R/EDI/DESCRIPTION R/EDI/NAMESPACE R/EDI/src R/EDI/R/RcppExports.R | tar -x -C "$rcpp_root"
+		cp "$rcpp_root/R/EDI/src/RcppExports.cpp" "$rcpp_root/committed_RcppExports.cpp"
+		cp "$rcpp_root/R/EDI/R/RcppExports.R" "$rcpp_root/committed_RcppExports.R"
+		if ! Rscript -e 'invisible(Rcpp::compileAttributes(commandArgs(TRUE)[1]))' "$rcpp_root/R/EDI" > /dev/null 2>&1; then
+			echo "pre-push: Rcpp::compileAttributes() failed on ${pushed_sha:0:8}; cannot check RcppExports." >&2
+			rm -rf "$rcpp_root"
+			exit 1
+		fi
+		if ! cmp -s "$rcpp_root/R/EDI/src/RcppExports.cpp" "$rcpp_root/committed_RcppExports.cpp" \
+			|| ! cmp -s "$rcpp_root/R/EDI/R/RcppExports.R" "$rcpp_root/committed_RcppExports.R"; then
+			echo "pre-push: ${pushed_sha:0:8} has stale RcppExports.cpp / RcppExports.R (an exported C++ signature" >&2
+			echo "pre-push: changed without Rcpp::compileAttributes()). Run Rscript -e 'Rcpp::compileAttributes(\"R/EDI\")'," >&2
+			echo "pre-push: commit both files and push again. Push aborted." >&2
+			rm -rf "$rcpp_root"
+			exit 1
+		fi
+		rm -rf "$rcpp_root"
+	done
 fi
 
 sort -u "$changed_files_file" -o "$changed_files_file"

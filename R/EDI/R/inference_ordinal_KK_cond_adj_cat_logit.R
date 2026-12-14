@@ -129,51 +129,45 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 		},
 		#' @description Recomputes the treatment estimate under subject/block-level
 		#'   bootstrap weights (Bayesian-bootstrap or nonparametric-bootstrap draw
-		#'   weights, expanded to row level via
+		#'   weights, expanded to subject level via
 		#'   \code{private$expand_subject_or_block_weights_to_row_weights()}). When
 		#'   weights are effectively constant, this collapses to the unweighted
-		#'   \code{compute_estimate()} call. Otherwise, rather than refitting the
-		#'   full expanded conditional-logit model under weights, it calls
-		#'   \code{weighted_ordinal_bootstrap_surrogate_fit()} — a fast weighted
-		#'   ordinal-logistic surrogate fit on the raw (unexpanded) design matrix —
-		#'   as an approximation to the weighted adjacent-category likelihood; this
-		#'   trades exact reweighted refitting for speed across many bootstrap
-		#'   replicates. No standard error is computed (\code{s_beta_hat_T} is
-		#'   always \code{NA}); the surrogate returns \code{NA} if the fit fails.
+		#'   \code{compute_estimate()} call. Otherwise it refits this class's own
+		#'   conditional adjacent-category model under the weights: the same
+		#'   stacked-binary expansion and matched-pair strata as
+		#'   \code{compute_estimate()}, on the design columns the full fit kept, with
+		#'   each pair's conditional-likelihood term multiplied by the pair's weight
+		#'   (the mean of its two subjects' weights, which are equal under pair-level
+		#'   resampling), fitted by weighted maximum likelihood
+		#'   (\code{fast_logistic_regression_weighted_cpp()} on the within-pair
+		#'   differences) from the full fit's coefficients. Integer weights therefore
+		#'   give the estimate on the correspondingly replicated pairs. No standard
+		#'   error is computed (\code{s_beta_hat_T} is always \code{NA}). A weighted
+		#'   fit that fails, does not converge, or has an implausibly large treatment
+		#'   coefficient gives \code{NA}, recorded as non-estimable; no other model is
+		#'   substituted.
 		#' @param subject_or_block_weights Subject-, block-, cluster-, or matched-set
 		#'   bootstrap weights.
 		#' @param estimate_only If \code{TRUE}, compute only the weighted point
 		#'   estimate.
-		#' @return The treatment estimate under \code{subject_or_block_weights}, a numeric scalar on the log-odds-ratio scale, or \code{NA_real_} when the weighted surrogate fit fails.
-		#'   With non-constant weights it comes from the weighted ordinal-logistic surrogate fit, and the cached standard error is set to \code{NA}.
+		#' @return The treatment estimate under \code{subject_or_block_weights}, a numeric scalar on the log-odds-ratio scale, or \code{NA_real_} when the weighted fit fails.
+		#'   The cached standard error is set to \code{NA}.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
-			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
-			if (weights_are_effectively_constant(row_weights)) {
-				beta_hat_T = as.numeric(self$compute_estimate(estimate_only = TRUE))[1L]
-				if (is.finite(beta_hat_T)) {
-					private$cached_values$beta_hat_T = beta_hat_T
-					private$cached_values$s_beta_hat_T = NA_real_
-					return(private$cached_values$beta_hat_T)
-				}
-			}
-			X = private$create_design_matrix()[, -1, drop = FALSE]
-			fit = weighted_ordinal_bootstrap_surrogate_fit(X, private$y, row_weights, method = "logistic")
-			private$cached_values$beta_hat_T = if (is.null(fit)) NA_real_ else as.numeric(fit$beta_hat)
-			private$cached_values$s_beta_hat_T = NA_real_
-			private$cached_values$beta_hat_T
+			kk_cond_adj_cat_weighted_bootstrap_estimate(self, private, subject_or_block_weights)
 		}
 	),
 	private = list(
 		compute_basic_match_data = function() private$compute_basic_kk_match_data_impl(),
-		# The weighted hook above is an ordinary ordinal-logistic surrogate,
-		# not a weighted refit of this class's expanded, pair-stratified
-		# conditional adjacent-category likelihood. A Bayesian-bootstrap
-		# distribution built from it targets a different estimator and produced
-		# the severe coverage failures recorded in the v1.0.5 ordinal audit.
-		# Keep the internal hook for diagnostics, but do not advertise public
-		# Bayesian-bootstrap inference until a native weighted conditional fit
-		# exists.
-		supports_bayesian_bootstrap = function() FALSE,
+		# v1.1.0-TODO-320 (DECISION-v1.1.0-TODO-320 (a)): the weighted hook refits this
+		# class's own expanded, pair-stratified conditional adjacent-category likelihood
+		# under the weights (DECISION-v1.1.0-TODO-320b: with the weighted logistic kernel on
+		# the within-pair differences, which is that likelihood). It was disabled while the
+		# hook fitted an ordinary ordinal-logistic surrogate on the unexpanded design (a
+		# different estimator; the severe coverage failures in the v1.0.5 ordinal audit).
+		# Offered again, confirmation pending: DECISION-v1.1.0-TODO-320c.
+		supports_bayesian_bootstrap = function() TRUE,
+		# The full fit's kept columns and coefficients (set by ordinal_cond_clogit_shared_multi()).
+		weighted_refit_anchor = NULL,
 		supports_likelihood_tests = function() FALSE,
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-6): the score randomization hook read by
 		# the shared compute_score_rand_pval(). The class's conditional adjacent-category likelihood with beta_T = 0 on
@@ -183,12 +177,7 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 		rand_score_residuals = function() ordinal_rand_score_cached(private, "kk_cond_adjcat",
 			function() kk_cond_adjcat_rand_score_residuals(private)),
 		shared = function(estimate_only = FALSE){
-			ordinal_cond_clogit_shared_multi(private, expand_adjacent_category_data_cpp, function(y_i, n_alpha) {
-				trials = integer(0)
-				if (y_i <= n_alpha) trials = c(trials, y_i)
-				if (y_i > 1) trials = c(trials, y_i - 1L)
-				sort(unique(trials))
-			})
+			ordinal_cond_clogit_shared_multi(private, expand_adjacent_category_data_cpp, kk_cond_adj_cat_trials)
 		},
 		# Pinned from InferenceRandCI (confirmed via the pre-migration R6
 		# ancestor walk, same verification step as the KKCondLogitGLMM
@@ -248,3 +237,93 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 	),
 	metadata = list(likelihood_tier = "partial")
 )
+
+# The adjacent cuts subject i's category borders (the rows expand_adjacent_category_data_cpp() gives it), in the
+# expansion's ascending order.
+kk_cond_adj_cat_trials = function(y_i, n_alpha) {
+	trials = integer(0)
+	if (y_i <= n_alpha) trials = c(trials, y_i)
+	if (y_i > 1) trials = c(trials, y_i - 1L)
+	sort(unique(trials))
+}
+
+# Discordant two-member strata of the expanded data, in collect_discordant_pairs_cpp()'s order: a stratum's
+# pair is emitted at its second member's row (ascending), with i1 the first member; third and later members
+# are ignored, as there. Returns list(i1, i2) of expanded-row indices.
+kk_cond_clogit_discordant_pairs = function(y, strata) {
+	dup = which(duplicated(strata))
+	i2 = dup[!duplicated(strata[dup])]
+	i1 = match(strata[i2], strata)
+	disc = y[i1] != y[i2]
+	list(i1 = i1[disc], i2 = i2[disc])
+}
+
+# v1.1.0-TODO-320 (DECISION-v1.1.0-TODO-320 (a), DECISION-v1.1.0-TODO-320b): the weighted (Bayesian- /
+# nonparametric-bootstrap) replicate refits the class's own estimator under the weights. compute_estimate() is
+# a conditional logit on the stacked-binary adjacent-category expansion with (pair, cut) strata; its likelihood
+# is a logistic regression without intercept on the discordant pairs' within-pair differences (clogit_helper()).
+# Here: the same expansion and kept columns, each expanded row carrying its subject's weight
+# (row_subject), each discordant pair's term weighted by the mean of its two rows' weights (equal under the KK
+# pair-level weights, so a pair's weight multiplies its conditional term and integer weights equal replicating
+# pairs), fitted by fast_logistic_regression_weighted_cpp() from the full fit's coefficients. Reservoir units are
+# singleton strata and carry no information, as in the full fit. Before, this hook fitted a proportional-odds
+# MASS::polr surrogate on the unexpanded design (weighted_ordinal_bootstrap_surrogate_fit()). No fallback
+# (DECISION-v1.1.0-TODO-321): failure is non-estimable, reason "kk_cond_adj_cat_weighted_fit_failed".
+#' @keywords internal
+#' @noRd
+kk_cond_adj_cat_weighted_bootstrap_estimate = function(self, private, subject_or_block_weights){
+	row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
+	fail = function(){
+		private$cache_nonestimable_estimate("kk_cond_adj_cat_weighted_fit_failed")
+		private$cached_values$df = NA_real_
+		NA_real_
+	}
+	if (weights_are_effectively_constant(row_weights)) {
+		beta_hat_T = as.numeric(self$compute_estimate(estimate_only = TRUE))[1L]
+		if (is.finite(beta_hat_T)) {
+			private$cached_values$beta_hat_T = beta_hat_T
+			private$cached_values$s_beta_hat_T = NA_real_
+			return(private$cached_values$beta_hat_T)
+		}
+		return(fail())
+	}
+	if (is.null(private$weighted_refit_anchor)) self$compute_estimate(estimate_only = TRUE)
+	anchor = private$weighted_refit_anchor
+	if (is.null(anchor)) return(fail())
+	setup = ordinal_cond_clogit_compute_setup(private)
+	if (setup$K < 2L) return(fail())
+	design = ordinal_cond_clogit_expanded_design(private, expand_adjacent_category_data_cpp, kk_cond_adj_cat_trials, setup)
+	if (any(anchor$keep > ncol(design$X_full))) return(fail())
+	X_fit = design$X_full[, anchor$keep, drop = FALSE]
+	pairs = kk_cond_clogit_discordant_pairs(design$expanded$y, design$expanded$strata)
+	row_w = row_weights[design$row_subject]
+	pair_w = (row_w[pairs$i1] + row_w[pairs$i2]) / 2
+	pos = is.finite(pair_w) & pair_w > 0
+	# clogit_helper()'s minimum: at least p + 5 discordant pairs (p covariates), here counted among the pairs
+	# with positive weight.
+	if (sum(pos) < (ncol(X_fit) - 1L) + 5L) return(fail())
+	i1 = pairs$i1[pos]
+	i2 = pairs$i2[pos]
+	X_d = X_fit[i1, , drop = FALSE] - X_fit[i2, , drop = FALSE]
+	storage.mode(X_d) = "double"
+	y_d = as.numeric(design$expanded$y[i1] > design$expanded$y[i2])
+	start = if (length(anchor$b) == ncol(X_d) && all(is.finite(anchor$b))) anchor$b else NULL
+	mod = tryCatch(
+		fast_logistic_regression_weighted_cpp(X_d, y_d, weights = pair_w[pos],
+			warm_start_beta = start, optimization_alg = "lbfgs"),
+		error = function(e) NULL
+	)
+	# The full fit's acceptance rule (|beta_T| <= 10, converged short of the iteration cap, finite
+	# gradient), without its variance requirement.
+	classification = edi_classify_fit(mod, j_treat = 1L,
+		policy = edi_fit_usability_policy(max_abs_treatment_coef = 10, variance_from_information = FALSE,
+			information_required = FALSE, check_information_dimension = FALSE),
+		require_variance = FALSE, require_information_pd = FALSE,
+		optimizer = "logistic_regression_weighted")
+	if (!isTRUE(classification$usable) || is_separated_coefficient_magnitude(as.numeric(mod$b))) return(fail())
+	private$cached_values$beta_hat_T = as.numeric(mod$b[1L])
+	private$cached_values$s_beta_hat_T = NA_real_
+	private$cached_values$df = NA_real_
+	private$clear_nonestimable_state()
+	private$cached_values$beta_hat_T
+}

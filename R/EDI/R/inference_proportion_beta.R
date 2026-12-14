@@ -250,8 +250,10 @@ InferencePropBetaRegr = define_inference_class(
 		#'   \code{private$expand_subject_or_block_weights_to_row_weights()}) via
 		#'   \code{\link{fast_beta_regression_weighted_cpp}}, and returns the
 		#'   reweighted estimate \eqn{\hat\beta_T^{(w)}}. Uses the same QR
-		#'   column-dropping hardening as \code{compute_estimate()}; a
-		#'   hardened-but-still-unreasonable fit is cached as nonestimable.
+		#'   column-dropping hardening as \code{compute_estimate()}. Only a converged
+		#'   weighted beta fit is used: when the fit fails or does not converge, the
+		#'   estimate is \code{NA} and the draw is recorded as nonestimable (reason
+		#'   \code{"beta_weighted_fit_failed"}); no other model is fitted in its place.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
 		#' @template return-estimate-with-bootstrap-weights
@@ -285,9 +287,13 @@ InferencePropBetaRegr = define_inference_class(
 							optimization_alg = private$optimization_alg
 						)
 					}, error = function(e) NULL)
-					if (!is.null(res)) {
+					# DECISION-v1.1.0-TODO-321g: only a converged native weighted beta fit is used (the kernel's
+					# `converged` now means a small gradient in standard-error units). A failed fit returns NULL and
+					# the draw is nonestimable; no weighted least-squares fit of logit(y) (a different model) is
+					# substituted.
+					if (!is.null(res) && isTRUE(res$converged)) {
 						coef_vec = as.numeric(res$coefficients)
-						if (all(is.finite(coef_vec))) {
+						if (all(is.finite(coef_vec)) && is.finite(as.numeric(res$phi)[1L])) {
 							ssq_b_2 = NA_real_
 							if (!estimate_only && !is.null(res$fisher_information) &&
 							    is.matrix(res$fisher_information) && nrow(res$fisher_information) >= 2L) {
@@ -304,17 +310,7 @@ InferencePropBetaRegr = define_inference_class(
 							))
 						}
 					}
-					lm_fit = tryCatch(
-						edi_lm_fit(X_fit, logit(y_fit), row_weights),
-						error = function(e) NULL
-					)
-					if (is.null(lm_fit) || length(lm_fit$coefficients) < 2L) return(NULL)
-					list(
-						b = as.numeric(lm_fit$coefficients),
-						phi = NA_real_,
-						fisher_information = NULL,
-						ssq_b_2 = NA_real_
-					)
+					NULL
 				},
 				fit_ok = function(mod, X_fit, keep){
 					!is.null(mod) && length(mod$b) >= 2L && is.finite(mod$b[2L])
@@ -322,11 +318,11 @@ InferencePropBetaRegr = define_inference_class(
 			)
 			private$cached_mod = attempt$fit
 			if (is.null(attempt$fit) || is.null(attempt$fit$b) || length(attempt$fit$b) < 2L || !is.finite(attempt$fit$b[2L])) {
-				private$cached_values$beta_hat_T = NA_real_
-				private$cached_values$s_beta_hat_T = NA_real_
+				private$cache_nonestimable_estimate("beta_weighted_fit_failed")
 				private$cached_values$df = NA_real_
 				return(NA_real_)
 			}
+			private$clear_nonestimable_state()
 			private$cached_values$beta_hat_T = as.numeric(attempt$fit$b[2L])
 			private$cached_values$s_beta_hat_T = NA_real_
 			private$cached_values$df = NA_real_

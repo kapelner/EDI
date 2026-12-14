@@ -3388,34 +3388,36 @@ BEGIN_RCPP
 END_RCPP
 }
 // get_stereotype_logit_score_cpp
-Eigen::VectorXd get_stereotype_logit_score_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, const Rcpp::NumericVector& params);
-RcppExport SEXP _EDI_get_stereotype_logit_score_cpp(SEXP XSEXP, SEXP ySEXP, SEXP paramsSEXP) {
+Eigen::VectorXd get_stereotype_logit_score_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, const Rcpp::NumericVector& params, Rcpp::Nullable<Rcpp::NumericVector> weights);
+RcppExport SEXP _EDI_get_stereotype_logit_score_cpp(SEXP XSEXP, SEXP ySEXP, SEXP paramsSEXP, SEXP weightsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
     Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
     Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type params(paramsSEXP);
-    rcpp_result_gen = Rcpp::wrap(get_stereotype_logit_score_cpp(X, y, params));
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_stereotype_logit_score_cpp(X, y, params, weights));
     return rcpp_result_gen;
 END_RCPP
 }
 // get_stereotype_logit_hessian_cpp
-Eigen::MatrixXd get_stereotype_logit_hessian_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, const Rcpp::NumericVector& params);
-RcppExport SEXP _EDI_get_stereotype_logit_hessian_cpp(SEXP XSEXP, SEXP ySEXP, SEXP paramsSEXP) {
+Eigen::MatrixXd get_stereotype_logit_hessian_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, const Rcpp::NumericVector& params, Rcpp::Nullable<Rcpp::NumericVector> weights);
+RcppExport SEXP _EDI_get_stereotype_logit_hessian_cpp(SEXP XSEXP, SEXP ySEXP, SEXP paramsSEXP, SEXP weightsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
     Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
     Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type params(paramsSEXP);
-    rcpp_result_gen = Rcpp::wrap(get_stereotype_logit_hessian_cpp(X, y, params));
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_stereotype_logit_hessian_cpp(X, y, params, weights));
     return rcpp_result_gen;
 END_RCPP
 }
 // fast_stereotype_logit_cpp
-List fast_stereotype_logit_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, int maxit, double tol, bool smart_cold_start, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values, std::string optimization_alg, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, Rcpp::Nullable<Rcpp::NumericVector> warm_start_params, Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta, bool estimate_only);
-RcppExport SEXP _EDI_fast_stereotype_logit_cpp(SEXP XSEXP, SEXP ySEXP, SEXP maxitSEXP, SEXP tolSEXP, SEXP smart_cold_startSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP optimization_algSEXP, SEXP warm_start_fisher_infoSEXP, SEXP warm_start_paramsSEXP, SEXP warm_start_betaSEXP, SEXP estimate_onlySEXP) {
+List fast_stereotype_logit_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, int maxit, double tol, bool smart_cold_start, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values, std::string optimization_alg, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, Rcpp::Nullable<Rcpp::NumericVector> warm_start_params, Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta, bool estimate_only, Rcpp::Nullable<Rcpp::NumericVector> weights);
+RcppExport SEXP _EDI_fast_stereotype_logit_cpp(SEXP XSEXP, SEXP ySEXP, SEXP maxitSEXP, SEXP tolSEXP, SEXP smart_cold_startSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP optimization_algSEXP, SEXP warm_start_fisher_infoSEXP, SEXP warm_start_paramsSEXP, SEXP warm_start_betaSEXP, SEXP estimate_onlySEXP, SEXP weightsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -3431,13 +3433,14 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type warm_start_params(warm_start_paramsSEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type warm_start_beta(warm_start_betaSEXP);
     Rcpp::traits::input_parameter< bool >::type estimate_only(estimate_onlySEXP);
-    rcpp_result_gen = Rcpp::wrap(fast_stereotype_logit_cpp(X, y, maxit, tol, smart_cold_start, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, warm_start_params, warm_start_beta, estimate_only));
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(fast_stereotype_logit_cpp(X, y, maxit, tol, smart_cold_start, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, warm_start_params, warm_start_beta, estimate_only, weights));
     return rcpp_result_gen;
 END_RCPP
 }
 // fast_stereotype_logit_with_var_cpp
-List fast_stereotype_logit_with_var_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, int maxit, double tol, bool smart_cold_start, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values, std::string optimization_alg, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, Rcpp::Nullable<Rcpp::NumericVector> warm_start_params, Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta, bool estimate_only);
-RcppExport SEXP _EDI_fast_stereotype_logit_with_var_cpp(SEXP XSEXP, SEXP ySEXP, SEXP maxitSEXP, SEXP tolSEXP, SEXP smart_cold_startSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP optimization_algSEXP, SEXP warm_start_fisher_infoSEXP, SEXP warm_start_paramsSEXP, SEXP warm_start_betaSEXP, SEXP estimate_onlySEXP) {
+List fast_stereotype_logit_with_var_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, int maxit, double tol, bool smart_cold_start, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values, std::string optimization_alg, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, Rcpp::Nullable<Rcpp::NumericVector> warm_start_params, Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta, bool estimate_only, Rcpp::Nullable<Rcpp::NumericVector> weights);
+RcppExport SEXP _EDI_fast_stereotype_logit_with_var_cpp(SEXP XSEXP, SEXP ySEXP, SEXP maxitSEXP, SEXP tolSEXP, SEXP smart_cold_startSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP optimization_algSEXP, SEXP warm_start_fisher_infoSEXP, SEXP warm_start_paramsSEXP, SEXP warm_start_betaSEXP, SEXP estimate_onlySEXP, SEXP weightsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -3453,7 +3456,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type warm_start_params(warm_start_paramsSEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type warm_start_beta(warm_start_betaSEXP);
     Rcpp::traits::input_parameter< bool >::type estimate_only(estimate_onlySEXP);
-    rcpp_result_gen = Rcpp::wrap(fast_stereotype_logit_with_var_cpp(X, y, maxit, tol, smart_cold_start, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, warm_start_params, warm_start_beta, estimate_only));
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(fast_stereotype_logit_with_var_cpp(X, y, maxit, tol, smart_cold_start, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, warm_start_params, warm_start_beta, estimate_only, weights));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -6695,10 +6699,10 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_resample_group_rows_cpp", (DL_FUNC) &_EDI_resample_group_rows_cpp, 2},
     {"_EDI_scale_columns_cpp", (DL_FUNC) &_EDI_scale_columns_cpp, 1},
     {"_EDI_shuffle_cpp", (DL_FUNC) &_EDI_shuffle_cpp, 1},
-    {"_EDI_get_stereotype_logit_score_cpp", (DL_FUNC) &_EDI_get_stereotype_logit_score_cpp, 3},
-    {"_EDI_get_stereotype_logit_hessian_cpp", (DL_FUNC) &_EDI_get_stereotype_logit_hessian_cpp, 3},
-    {"_EDI_fast_stereotype_logit_cpp", (DL_FUNC) &_EDI_fast_stereotype_logit_cpp, 12},
-    {"_EDI_fast_stereotype_logit_with_var_cpp", (DL_FUNC) &_EDI_fast_stereotype_logit_with_var_cpp, 12},
+    {"_EDI_get_stereotype_logit_score_cpp", (DL_FUNC) &_EDI_get_stereotype_logit_score_cpp, 4},
+    {"_EDI_get_stereotype_logit_hessian_cpp", (DL_FUNC) &_EDI_get_stereotype_logit_hessian_cpp, 4},
+    {"_EDI_fast_stereotype_logit_cpp", (DL_FUNC) &_EDI_fast_stereotype_logit_cpp, 13},
+    {"_EDI_fast_stereotype_logit_with_var_cpp", (DL_FUNC) &_EDI_fast_stereotype_logit_with_var_cpp, 13},
     {"_EDI_fast_stereotype_profile_loglik_cpp", (DL_FUNC) &_EDI_fast_stereotype_profile_loglik_cpp, 7},
     {"_EDI_compute_stereotype_logit_distr_parallel_cpp", (DL_FUNC) &_EDI_compute_stereotype_logit_distr_parallel_cpp, 5},
     {"_EDI_get_clayton_weibull_aft_score_cpp", (DL_FUNC) &_EDI_get_clayton_weibull_aft_score_cpp, 6},

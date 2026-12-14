@@ -24,15 +24,11 @@ ordinal_cond_clogit_compute_setup = function(private_env){
 
 
 
-ordinal_cond_clogit_shared_multi = function(private_env, expand_fun, trials_fun){
-	if (!is.null(private_env$cached_values$beta_hat_T)) return(invisible(NULL))
-
-	setup = ordinal_cond_clogit_compute_setup(private_env)
-	if (setup$K < 2L){
-		private_env$cache_nonestimable_estimate("ordinal_cond_clogit_too_few_categories")
-		return(invisible(NULL))
-	}
-
+# The expanded (stacked-binary) conditional data the full fit and the weighted
+# bootstrap refit both use: expand_fun()'s rows (subject i's trials in ascending
+# cut order, subjects in order) with each subject's covariates repeated on its
+# rows; row_subject maps every expanded row to its subject (v1.1.0-TODO-320).
+ordinal_cond_clogit_expanded_design = function(private_env, expand_fun, trials_fun, setup){
 	expanded = expand_fun(
 		as.integer(setup$y_ord),
 		as.integer(private_env$w),
@@ -42,14 +38,35 @@ ordinal_cond_clogit_shared_multi = function(private_env, expand_fun, trials_fun)
 
 	X = private_env$get_X()
 	X_stack_list = list()
+	n_trials = integer(private_env$n)
 	for (i in seq_len(private_env$n)) {
 		trials_i = trials_fun(setup$y_ord[i], setup$n_alpha)
+		n_trials[i] = length(trials_i)
 		if (length(trials_i) > 0L) {
 			X_stack_list[[i]] = matrix(rep(X[i, ], each = length(trials_i)), nrow = length(trials_i))
 		}
 	}
 	X_stack = do.call(rbind, X_stack_list)
-	X_full = cbind(treatment = expanded$w, X_stack)
+	list(
+		expanded = expanded,
+		X_full = cbind(treatment = expanded$w, X_stack),
+		row_subject = rep(seq_len(private_env$n), n_trials)
+	)
+}
+
+ordinal_cond_clogit_shared_multi = function(private_env, expand_fun, trials_fun){
+	if (!is.null(private_env$cached_values$beta_hat_T)) return(invisible(NULL))
+	private_env$weighted_refit_anchor = NULL
+
+	setup = ordinal_cond_clogit_compute_setup(private_env)
+	if (setup$K < 2L){
+		private_env$cache_nonestimable_estimate("ordinal_cond_clogit_too_few_categories")
+		return(invisible(NULL))
+	}
+
+	design = ordinal_cond_clogit_expanded_design(private_env, expand_fun, trials_fun, setup)
+	expanded = design$expanded
+	X_full = design$X_full
 	# The kernel's own variance only (no fallback through the information), as the |beta| /
 	# positive-variance guard this replaced required.
 	classify = function(mod) edi_classify_fit(mod, j_treat = 1L,
@@ -101,6 +118,13 @@ ordinal_cond_clogit_shared_multi = function(private_env, expand_fun, trials_fun)
 
 	private_env$cached_values$beta_hat_T   = as.numeric(mod$b[1])
 	private_env$cached_values$s_beta_hat_T = sqrt(as.numeric(mod$ssq_b_j))
+	# v1.1.0-TODO-320: the kept columns and coefficients, for the weighted bootstrap
+	# refit's design and start. A private field, not cached_values: the weighted-refit
+	# isolation wrapper rolls cached_values back after each draw.
+	# keep: column indices into the expanded design's X_full. clogit_helper() can drop
+	# covariates itself on separation, so b may be shorter than keep; the refit then
+	# starts cold on the kept columns.
+	private_env$weighted_refit_anchor = list(keep = as.integer(attempt$keep), b = as.numeric(mod$b))
 }
 
 OrdinalConditionalLogitPartialLikelihoodSource = list(

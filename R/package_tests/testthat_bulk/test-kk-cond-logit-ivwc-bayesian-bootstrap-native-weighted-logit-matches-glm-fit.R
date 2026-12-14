@@ -12,7 +12,7 @@
 # rows are separated is now rejected: glm.fit reported such fits as converged at huge coefficients,
 # and the old code pooled them.
 
-kk_clogit_bb_design = function(seed, n = 80L) {
+kk_clogit_bb_design = function(seed, n = 120L) {
 	set.seed(seed)
 	X = data.frame(x1 = stats::rnorm(n), x2 = stats::rnorm(n))
 	des = DesignSeqOneByOneKK14$new(n = n, response_type = "incidence", verbose = FALSE)
@@ -25,12 +25,17 @@ kk_clogit_bb_design = function(seed, n = 80L) {
 }
 
 # Reference part: glm.fit(quasibinomial) on the positive-weight rows; variance = chol2inv of its QR R
-# factor (no dispersion), exactly the removed code but with a tight convergence tolerance.
+# factor (no dispersion), exactly the removed code but with a tight convergence tolerance. glm.fit's QR
+# comes from the working weights of its last iteration's start, so a second call started at the first
+# call's coefficients puts that QR at the MLE (the removed code's variance was up to ~1e-3 relative off).
 kk_clogit_bb_glm_part = function(X, y, wts, j) {
 	ok = is.finite(wts) & wts > 0
 	if (sum(ok) <= ncol(X)) return(list(beta = NA_real_, ssq = NA_real_))
-	fit = suppressWarnings(stats::glm.fit(X[ok, , drop = FALSE], y[ok], weights = wts[ok],
-		family = stats::quasibinomial(), control = list(epsilon = 1e-14, maxit = 100L)))
+	glm_tight = function(start = NULL) suppressWarnings(stats::glm.fit(X[ok, , drop = FALSE], y[ok], weights = wts[ok],
+		start = start, family = stats::quasibinomial(), control = list(epsilon = 1e-14, maxit = 100L)))
+	fit = glm_tight()
+	stopifnot(isTRUE(fit$converged), fit$rank == ncol(X))
+	fit = glm_tight(fit$coefficients)
 	stopifnot(isTRUE(fit$converged), fit$rank == ncol(X))
 	V = chol2inv(fit$qr$qr[seq_len(fit$rank), seq_len(fit$rank), drop = FALSE])
 	jj = match(j, fit$qr$pivot)
@@ -62,7 +67,7 @@ kk_clogit_bb_replicate = function(priv, w_info) {
 }
 
 test_that("KK cond-logit IVWC Bayesian-bootstrap replicate matches glm.fit(quasibinomial) on both parts", {
-	inf = kk_clogit_bb_design(20261239L)
+	inf = kk_clogit_bb_design(6L)
 	priv = inf$.__enclos_env__$private
 	p = kk_clogit_bb_parts(priv)
 	n = length(priv$y)
@@ -75,9 +80,12 @@ test_that("KK cond-logit IVWC Bayesian-bootstrap replicate matches glm.fit(quasi
 		if (b >= 4) rw[sample.int(n, 8L)] = 0 # zero weights drop rows from both parts
 		rw = rw / sum(rw) * n
 		w_info = kk_clogit_bb_w_info(priv, rw)
+		if (b >= 4) { # and a zero-weight discordant pair and reservoir subject in every such draw
+			w_info$pair_weights[p$i_disc[b]] = 0
+			w_info$reservoir_weights[b] = 0
+		}
 		pos_m = w_info$pair_weights[p$i_disc] > 0
 		pos_r = w_info$reservoir_weights > 0
-		if (b >= 4) expect_lt(sum(pos_m) + sum(pos_r), length(pos_m) + length(pos_r)) # some row really dropped
 		expect_false(EDI:::edi_binary_data_separated(p$X_m[pos_m, , drop = FALSE], p$y_m[pos_m]))
 		expect_false(EDI:::edi_binary_data_separated(p$X_r[pos_r, , drop = FALSE], p$y_r[pos_r]))
 		ref_m = kk_clogit_bb_glm_part(p$X_m, p$y_m, w_info$pair_weights[p$i_disc], 1L)
@@ -104,7 +112,7 @@ test_that("KK cond-logit IVWC Bayesian-bootstrap replicate matches glm.fit(quasi
 })
 
 test_that("KK cond-logit IVWC Bayesian-bootstrap replicate rejects a separated part instead of pooling it", {
-	inf = kk_clogit_bb_design(20261239L)
+	inf = kk_clogit_bb_design(6L)
 	priv = inf$.__enclos_env__$private
 	p = kk_clogit_bb_parts(priv)
 	n = length(priv$y)

@@ -66,9 +66,10 @@ test_that("an unconverged unweighted fit gives NA estimate and SE with reason hu
 	expect_warning(est <- inf$compute_estimate(), class = "edi_nonestimable_estimate_warning")
 	expect_true(is.na(est))
 	expect_identical(inf$get_nonestimable_reason(), "hurdle_negbin_not_converged")
-	expect_true(is.na(suppressWarnings(inf$compute_se())))
 	# The full model's failure is final: the treatment-only model is not tried in its place.
 	expect_identical(calls, 1L)
+	expect_true(is.na(suppressWarnings(inf$compute_se())))
+	expect_identical(inf$get_nonestimable_reason(), "hurdle_negbin_not_converged")
 	# No likelihood context is left for the likelihood tests.
 	expect_null(p$cached_values$count_likelihood_context)
 })
@@ -82,13 +83,25 @@ test_that("the treatment-only formula: an unconverged fit is nonestimable with t
 	expect_identical(inf$get_nonestimable_reason(), "hurdle_negbin_not_converged")
 })
 
-test_that("an unconverged randomization-redraw fit gives no statistic; a converged one does", {
+test_that("a randomization-redraw estimate follows the same rule", {
+	des = hnb_unconv_design(seed = 13L)
+	inf_ok = InferenceCountHurdleNegBin$new(des, model_formula = ~ x1, verbose = FALSE)
+	expect_true(is.finite(inf_ok$.__enclos_env__$private$compute_treatment_estimate_during_randomization_inference(estimate_only = TRUE)))
+
+	# The redraw statistic is the class's own fit (generate_mod()).
+	inf = InferenceCountHurdleNegBin$new(des, model_formula = ~ x1, verbose = FALSE)
+	hnb_mock_one_iteration()
+	expect_true(is.na(suppressWarnings(inf$.__enclos_env__$private$compute_treatment_estimate_during_randomization_inference(estimate_only = TRUE))))
+})
+
+test_that("the warm-started redraw fit (used once the covariate set is cached) rejects an unconverged fit", {
 	des = hnb_unconv_design(seed = 13L)
 	inf = InferenceCountHurdleNegBin$new(des, model_formula = ~ x1, verbose = FALSE)
 	expect_true(is.finite(inf$compute_estimate()))
 	p = inf$.__enclos_env__$private
+	p$best_X_colnames = "x1"
+	p$best_hurdle_X_colnames = "x1"
 	expect_true(is.finite(p$compute_treatment_estimate_during_randomization_inference(estimate_only = TRUE)))
-	# From the warm start one iteration can already converge, so the redraw fit is flagged unconverged directly.
 	local_mocked_bindings(
 		fast_hurdle_negbin_cpp = function(...) { r = hnb_real_kernels$plain(...); r$converged = FALSE; r },
 		.package = "EDI"

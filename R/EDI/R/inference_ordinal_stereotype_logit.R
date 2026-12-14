@@ -127,9 +127,13 @@
 # log-likelihood Hessian, as the C++ *_with_var fit reports it); ssq_b_j from
 # its inverse, with flat loading directions held at the boundary (TODO-176);
 # NA when that is not positive definite / well conditioned.
-.stereotype_attach_information = function(fit, X, y, n_alpha, with_se = TRUE){
+.stereotype_attach_information = function(fit, X, y, n_alpha, with_se = TRUE, weights = NULL){
 	if (is.null(fit) || is.null(fit$params) || any(!is.finite(fit$params))) return(fit)
-	information = tryCatch(-get_stereotype_logit_hessian_cpp(X, as.numeric(y), as.numeric(fit$params)), error = function(e) NULL)
+	# weights (v1.1.0-TODO-320): the weighted information of a weighted (bootstrap) refit.
+	information = tryCatch(
+		if (is.null(weights)) -get_stereotype_logit_hessian_cpp(X, as.numeric(y), as.numeric(fit$params))
+		else -get_stereotype_logit_hessian_cpp(X, as.numeric(y), as.numeric(fit$params), weights = as.numeric(weights)),
+		error = function(e) NULL)
 	if (is.null(information)) return(fit)
 	fit$fisher_information = information
 	fit$ssq_b_j = NA_real_
@@ -340,31 +344,33 @@ OrdinalStereotypeLikelihoodSource = list(
 		},
 		# @description Recomputes the treatment estimate under subject/block-level
 		#   bootstrap weights (Bayesian-bootstrap or nonparametric-bootstrap draw
-		#   weights). Rather than refitting the full reduced-rank stereotype model
-		#   under weights, calls \code{weighted_ordinal_bootstrap_surrogate_fit()}
-		#   — a fast weighted ordinal-logistic surrogate fit on the raw design
-		#   matrix — as an approximation to the weighted stereotype likelihood; the
-		#   surrogate does not re-estimate the \eqn{\phi_k} category scores. No
+		#   weights). Refits the full stereotype model, the \eqn{\phi_k} category
+		#   scores included, by weighted maximum likelihood
+		#   (\code{fast_stereotype_logit_cpp(weights = )}) on the design columns
+		#   the full fit kept, started from the full fit's parameters, with the
+		#   same deterministic multistart and usability rule as the full fit. No
 		#   standard error is computed (\code{s_beta_hat_T} is always \code{NA});
-		#   the surrogate returns \code{NA} if the fit fails.
+		#   a weighted fit that fails or is unusable gives \code{NA}.
 		# @param subject_or_block_weights Subject-, block-, cluster-, or matched-set
 		#   bootstrap weights.
 		# @param estimate_only If \code{TRUE}, compute only the weighted point
 		#   estimate.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
-			ordinal_surrogate_estimate_with_bootstrap_weights(private, subject_or_block_weights,
-				method = "logistic", colnames_field = "best_Xmm_colnames",
-				fit_is_usable = private$stereotype_treatment_estimate_is_usable,
-				failure_reason = "stereotype_logit_weighted_fit_unusable")
+			stereotype_weighted_bootstrap_estimate(self, private, subject_or_block_weights)
 		}
 	),
 	private = list(
 		supports_likelihood_tests = function(){ TRUE },
-		# The weighted hook above is not estimator-preserving. Keep every public
-		# Bayesian-bootstrap entry point disabled until the native weighted
-		# stereotype-logit backend plan is complete.
-		supports_bayesian_bootstrap = function() FALSE,
+		# v1.1.0-TODO-320 (DECISION-v1.1.0-TODO-320 (a)): the weighted hook refits this
+		# class's own stereotype model (phi re-estimated) with the native weighted kernel,
+		# so the Bayesian bootstrap is offered again (it was disabled while the hook fitted
+		# a cumulative-logit surrogate; confirmation pending, DECISION-v1.1.0-TODO-320c).
+		supports_bayesian_bootstrap = function() TRUE,
 		best_Xmm_colnames = NULL,
+		# The full fit's parameters (on the centred/scaled design) and kept design
+		# columns, for the weighted (bootstrap) refit. Not in cached_values: the
+		# weighted-refit isolation wrapper rolls cached_values back after each draw.
+		weighted_refit_anchor = NULL,
 		get_complexity_tier = function() "heavy",
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-6; DECISION-v1.1.0-TODO-300g): the score
 		# randomization hook read by the shared compute_score_rand_pval(). With covariates that determine phi in the
@@ -374,8 +380,9 @@ OrdinalStereotypeLikelihoodSource = list(
 		# chi-square of w by y). stereotype_null_rand_scores_cpp(); see ordinal_rand_score_stereotype().
 		rand_score_residuals = function() ordinal_rand_score_cached(private, "stereotype",
 			function() ordinal_rand_score_stereotype(private)),
-		# The weighted ordinal surrogate reports no convergence or information, so only the
-		# |beta_T| <= 10 ceiling applies to it. The full fits use stereotype_classify_fit() below.
+		# The |beta_T| <= 10 ceiling on a bare estimate. Every fit, the weighted bootstrap refit
+		# included (v1.1.0-TODO-320), is classified by stereotype_classify_fit() below; this
+		# predicate is kept for callers that hold only an estimate.
 		stereotype_treatment_estimate_is_usable = function(beta){
 			beta = suppressWarnings(as.numeric(beta)[1L])
 			is.finite(beta) && abs(beta) <= 10
@@ -495,6 +502,7 @@ OrdinalStereotypeLikelihoodSource = list(
 			# (15-21% Type-I error even at n = 1000).
 			K_levels = length(unique(private$y))
 			treatment_only_not_identified = function(){
+				private$weighted_refit_anchor = NULL
 				private$cached_values$likelihood_test_context = NULL
 				private$cached_values$generate_mod_nonestimable_reason = "stereotype_treatment_only_fit_not_identified"
 				NULL
@@ -556,8 +564,11 @@ OrdinalStereotypeLikelihoodSource = list(
 			}
 			if (!is.null(attempt[["fit"]])){
 				# No "params" warm start is written: nothing in this class reads one
-				# (every fit starts from data-only starts, TODO-175/178).
+				# (every fit starts from data-only starts, TODO-175/178). The weighted
+				# bootstrap refit starts from this fit (v1.1.0-TODO-320): it is a function of
+				# the data only.
 				private$best_Xmm_colnames = setdiff(colnames(attempt$X), "treatment")
+				private$weighted_refit_anchor = list(params = as.numeric(attempt[["fit"]]$params), X_colnames = colnames(attempt$X))
 				if (!estimate_only) {
 					n_alpha = length(sort(unique(private$y))) - 1L
 					private$cached_values$likelihood_test_context = list(
@@ -578,6 +589,7 @@ OrdinalStereotypeLikelihoodSource = list(
 					multistart_improvement = attempt[["fit"]]$multistart_improvement
 				)
 			} else {
+				private$weighted_refit_anchor = NULL
 				private$cached_values$likelihood_test_context = NULL
 				NULL
 			}
@@ -975,20 +987,91 @@ NULL
 #' @description Recomputes the treatment estimate under subject/block resampling
 #'   weights, used by the nonparametric- and Bayesian-bootstrap machinery; see
 #'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
-#'   Rather than refitting the reduced-rank stereotype model with weights, this
-#'   calls \code{weighted_ordinal_bootstrap_surrogate_fit()}, a fast weighted
-#'   ordinal-logistic surrogate fit on the design columns kept by the full fit, as
-#'   an approximation to the weighted stereotype likelihood; the surrogate does not
-#'   re-estimate the category scores. No standard error is computed (the standard
-#'   error is always \code{NA}). A failed or implausibly large (absolute value
-#'   above 10) surrogate coefficient is recorded as a non-estimable replicate and
-#'   returns \code{NA}.
+#'   Refits this class's own stereotype model, the category scores
+#'   \eqn{\phi_k} included, by weighted maximum likelihood
+#'   (\code{\link{fast_stereotype_logit_cpp}} with \code{weights}: each row's
+#'   log-likelihood, score and information multiplied by its weight; rows with
+#'   weight zero drop out) on the design columns the full fit kept. The refit
+#'   starts from the full fit's parameters and runs the same deterministic
+#'   multistart as the full fit, keeping the lowest weighted negative
+#'   log-likelihood; the estimate is the same treatment coefficient as
+#'   \code{compute_estimate()}. No standard error is computed (the standard error
+#'   is always \code{NA}). A weighted fit that fails, does not converge, has an
+#'   implausibly large treatment coefficient (absolute value above 10) or an
+#'   information matrix that is not positive definite (loadings at their boundary
+#'   excepted) is recorded as a non-estimable replicate and returns \code{NA}; no
+#'   other model is substituted.
 #' @param subject_or_block_weights Numeric vector of resampling weights, one per
 #'   subject or resampling block.
 #' @param estimate_only Accepted for interface compatibility; no standard error is
 #'   computed.
-#' @return The weighted treatment coefficient, or \code{NA_real_} on failure.
+#' @return The weighted treatment coefficient, or \code{NA_real_} when the weighted
+#'   fit fails or is unusable.
 NULL
+
+# v1.1.0-TODO-320 (DECISION-v1.1.0-TODO-320 (a)): the weighted (Bayesian- / nonparametric-bootstrap)
+# replicate refits the class's own stereotype model, phi re-estimated, by weighted maximum likelihood
+# (fast_stereotype_logit_cpp(weights = )) on the full fit's centred/scaled design and kept columns. Primary
+# start: the full fit's parameters (a function of the data only, so TODO-175/178's data-only-start rule
+# holds; a cold start when a category has no positive-weight row). Then the full fit's deterministic
+# multistart (.stereotype_full_data_multistart(), every candidate fitted under the same weights; lowest
+# weighted neg-loglik wins) and the weighted information at the selected parameters, classified by
+# stereotype_classify_fit() as the estimate-only full fit is. Before, this hook fitted a proportional-odds
+# MASS::polr surrogate (weighted_ordinal_bootstrap_surrogate_fit()) that did not re-estimate phi. No
+# fallback (DECISION-v1.1.0-TODO-321): failure is non-estimable, reason "stereotype_logit_weighted_fit_failed".
+#' @keywords internal
+#' @noRd
+stereotype_weighted_bootstrap_estimate = function(self, private, subject_or_block_weights){
+	row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
+	fail = function(){
+		private$cache_nonestimable_estimate("stereotype_logit_weighted_fit_failed")
+		private$cached_values$df = NA_real_
+		NA_real_
+	}
+	if (is.null(private$weighted_refit_anchor)) self$compute_estimate(estimate_only = TRUE)
+	anchor = private$weighted_refit_anchor
+	if (is.null(anchor)) return(fail())
+	X_full = .stereotype_center_scale_design(private$build_design_matrix())
+	if (!all(anchor$X_colnames %in% colnames(X_full))) return(fail())
+	X_fit = X_full[, anchor$X_colnames, drop = FALSE]
+	y = as.numeric(private$y)
+	positive = is.finite(row_weights) & row_weights > 0
+	K_pos = length(unique(y[positive]))
+	if (!any(positive) || K_pos < 2L) return(fail())
+	# The full fit's treatment-only refusal applies to the weighted refit too.
+	if (K_pos >= 3L && ncol(X_fit) <= 1L) return(fail())
+	same_levels = K_pos == length(unique(y))
+	fit_weighted = function(X, y, ...) fast_stereotype_logit_cpp(X, y, ..., weights = row_weights)
+	primary = tryCatch(
+		fit_weighted(X_fit, y,
+			smart_cold_start = FALSE,
+			warm_start_params = if (same_levels) anchor$params else NULL,
+			warm_start_fisher_info = NULL,
+			estimate_only = TRUE
+		),
+		error = function(e) NULL
+	)
+	if (is.null(primary) || is.null(primary$params) || any(!is.finite(primary$params))) return(fail())
+	sel = tryCatch(
+		.stereotype_full_data_multistart(
+			X = X_fit, y = y, primary_fit = primary,
+			estimate_only = TRUE, fit_is_usable = private$stereotype_fit_is_usable,
+			fit_cpp = fit_weighted
+		),
+		error = function(e) NULL
+	)
+	if (is.null(sel)) return(fail())
+	K = length(unique(y[positive]))
+	sel = .stereotype_attach_information(sel, X_fit, y, K - 1L, with_se = FALSE, weights = row_weights)
+	classification = private$stereotype_classify_fit(sel, require_standard_error = FALSE)
+	if (!isTRUE(classification$usable)) return(fail())
+	private$cached_values$beta_hat_T = as.numeric(sel$b[1L])
+	private$cached_values$s_beta_hat_T = NA_real_
+	private$cached_values$df = NA_real_
+	private$cached_values$summary_table = NULL
+	private$clear_nonestimable_state()
+	private$cached_values$beta_hat_T
+}
 
 OrdinalContinuationRatioLikelihoodSource = list(
 	public = list(

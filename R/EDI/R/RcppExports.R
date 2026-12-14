@@ -3014,9 +3014,11 @@ get_ordinal_glmm_neg_loglik_cpp <- function(X, y, group_id, params, K, n_gh = 20
 #' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 #' @param warm_start_fisher_info Optional initial curvature matrix for the first optimizer iteration.
 #' @param weights Optional nonnegative case weights, one per row of \code{X} (\code{NULL}, the default,
-#'   is unweighted). Each weight multiplies its row's conditional log-likelihood term inside its
-#'   group's integral, so an integer weight equals replicating the row within its group (the
-#'   weighting of \code{ordinal::clmm(weights = )}). Used by the Bayesian-bootstrap refits.
+#'   is unweighted). Each group's integrated log-likelihood is multiplied by its group weight, so an
+#'   integer weight equals replicating the whole group and a zero weight equals dropping it. Rows of
+#'   weight 0 are removed and a group's weight is the mean of its remaining rows' weights (the common
+#'   weight when, as in the Bayesian-bootstrap refits, weights are constant within each group). This
+#'   differs from \code{ordinal::clmm(weights = )}, which weights each row's term inside the integral.
 #'
 #' @return A list with components \code{b} (\eqn{\hat\beta}), \code{alpha} (the \eqn{K-1}
 #'   cutpoints, recovered from the reparameterization), \code{params} (the full fitted
@@ -3934,11 +3936,14 @@ shuffle_cpp <- function(w) {
 #' @param X A numeric matrix of predictors.
 #' @param y A numeric vector of responses.
 #' @param params A numeric vector of parameters.
+#' @param weights Optional nonnegative row weights (\code{NULL}, the default, is
+#'   unweighted); the log-likelihood is then \eqn{\sum_i w_i \ell_i}, and rows with
+#'   weight zero are dropped. See \code{\link{fast_stereotype_logit_cpp}}.
 #' @return A numeric vector representing the score.
 #' @export
 #' @keywords internal
-get_stereotype_logit_score_cpp <- function(X, y, params) {
-    .Call(`_EDI_get_stereotype_logit_score_cpp`, X, y, params)
+get_stereotype_logit_score_cpp <- function(X, y, params, weights = NULL) {
+    .Call(`_EDI_get_stereotype_logit_score_cpp`, X, y, params, weights)
 }
 
 #' Stereotype Logit Regression Hessian, Standalone (C++)
@@ -3956,14 +3961,17 @@ get_stereotype_logit_score_cpp <- function(X, y, params) {
 #'   the set of distinct values matters, not their numeric coding or order.
 #' @param params A numeric vector of the full joint parameter vector \eqn{[\alpha,
 #'   \beta, \gamma]}, at which to evaluate the Hessian.
+#' @param weights Optional nonnegative row weights (\code{NULL}, the default, is
+#'   unweighted); the log-likelihood is then \eqn{\sum_i w_i \ell_i}, and rows with
+#'   weight zero are dropped. See \code{\link{fast_stereotype_logit_cpp}}.
 #' @return The Hessian matrix of the log-likelihood at \code{params}.
 #' @seealso \code{\link{get_stereotype_logit_score_cpp}} for the corresponding
 #'   gradient at the same point; \code{\link{fast_stereotype_logit_cpp}} for the
 #'   full model documentation.
 #' @export
 #' @keywords internal
-get_stereotype_logit_hessian_cpp <- function(X, y, params) {
-    .Call(`_EDI_get_stereotype_logit_hessian_cpp`, X, y, params)
+get_stereotype_logit_hessian_cpp <- function(X, y, params, weights = NULL) {
+    .Call(`_EDI_get_stereotype_logit_hessian_cpp`, X, y, params, weights)
 }
 
 #' Fast Stereotype (Reduced-Rank Multinomial) Logistic Regression (C++)
@@ -4017,6 +4025,12 @@ get_stereotype_logit_hessian_cpp <- function(X, y, params) {
 #'   \code{warm_start_params} is supplied).
 #' @param estimate_only If \code{TRUE}, skip computing the observed-information matrix
 #'   and return only point estimates.
+#' @param weights Optional nonnegative row weights, one per row of \code{X}. The fit then
+#'   maximizes the weighted log-likelihood \eqn{\sum_i w_i \ell_i}, with the score and
+#'   information weighted the same way, so integer weights give the fit on the
+#'   correspondingly replicated rows. Rows with weight zero contribute nothing and are
+#'   equivalent to dropping them (the categories are those observed on positive-weight
+#'   rows). \code{NULL} (default) is the unweighted fit.
 #'
 #' @return A list with components \code{b} (\eqn{\hat\beta}), \code{alpha} (the \eqn{K-1}
 #'   free intercepts), \code{scores_raw} (the raw \eqn{\hat\gamma} reparameterization
@@ -4030,8 +4044,8 @@ get_stereotype_logit_hessian_cpp <- function(X, y, params) {
 #'   variant.
 #' @export
 #' @keywords internal
-fast_stereotype_logit_cpp <- function(X, y, maxit = 100L, tol = 1e-8, smart_cold_start = TRUE, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "newton_raphson", warm_start_fisher_info = NULL, warm_start_params = NULL, warm_start_beta = NULL, estimate_only = FALSE) {
-    .Call(`_EDI_fast_stereotype_logit_cpp`, X, y, maxit, tol, smart_cold_start, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, warm_start_params, warm_start_beta, estimate_only)
+fast_stereotype_logit_cpp <- function(X, y, maxit = 100L, tol = 1e-8, smart_cold_start = TRUE, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "newton_raphson", warm_start_fisher_info = NULL, warm_start_params = NULL, warm_start_beta = NULL, estimate_only = FALSE, weights = NULL) {
+    .Call(`_EDI_fast_stereotype_logit_cpp`, X, y, maxit, tol, smart_cold_start, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, warm_start_params, warm_start_beta, estimate_only, weights)
 }
 
 #' Fast Stereotype (Reduced-Rank Multinomial) Logistic Regression with Variance (C++)
@@ -4073,6 +4087,9 @@ fast_stereotype_logit_cpp <- function(X, y, maxit = 100L, tol = 1e-8, smart_cold
 #' @param estimate_only Accepted for interface parity but \strong{ignored}: this function
 #'   always computes the observed information and \code{ssq_b_1}/\code{ssq_b_j} regardless
 #'   of its value.
+#' @param weights Optional nonnegative row weights (\code{NULL}, the default, is
+#'   unweighted); the log-likelihood is then \eqn{\sum_i w_i \ell_i}, and rows with
+#'   weight zero are dropped. See \code{\link{fast_stereotype_logit_cpp}}.
 #'
 #' @return A list with components \code{b} (\eqn{\hat\beta}), \code{alpha} (the \eqn{K-1}
 #'   free intercepts), \code{params} (the full fitted joint parameter vector),
@@ -4085,8 +4102,8 @@ fast_stereotype_logit_cpp <- function(X, y, maxit = 100L, tol = 1e-8, smart_cold
 #'   and the full model documentation.
 #' @export
 #' @keywords internal
-fast_stereotype_logit_with_var_cpp <- function(X, y, maxit = 100L, tol = 1e-8, smart_cold_start = TRUE, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "newton_raphson", warm_start_fisher_info = NULL, warm_start_params = NULL, warm_start_beta = NULL, estimate_only = FALSE) {
-    .Call(`_EDI_fast_stereotype_logit_with_var_cpp`, X, y, maxit, tol, smart_cold_start, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, warm_start_params, warm_start_beta, estimate_only)
+fast_stereotype_logit_with_var_cpp <- function(X, y, maxit = 100L, tol = 1e-8, smart_cold_start = TRUE, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "newton_raphson", warm_start_fisher_info = NULL, warm_start_params = NULL, warm_start_beta = NULL, estimate_only = FALSE, weights = NULL) {
+    .Call(`_EDI_fast_stereotype_logit_with_var_cpp`, X, y, maxit, tol, smart_cold_start, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, warm_start_params, warm_start_beta, estimate_only, weights)
 }
 
 #' Stereotype Logit Profile Log-Likelihood for a Fixed Treatment Coefficient (C++)

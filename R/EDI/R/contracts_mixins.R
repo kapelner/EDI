@@ -1673,7 +1673,9 @@ EDI_COMPONENT_SPECS = list(
 				# `private$cached_mod = model_output` in generate_mod() threw
 				# "cannot add bindings to a locked environment". Same fix pattern
 				# as every other migrated *Likelihood component this session.
-				owns_state = c("best_Xmm_colnames", "cached_mod", "max_abs_reasonable_coef"),
+				# `weighted_refit_anchor` (v1.1.0-TODO-320): the full fit's parameters and kept
+				# columns for the weighted bootstrap refit.
+				owns_state = c("best_Xmm_colnames", "cached_mod", "max_abs_reasonable_coef", "weighted_refit_anchor"),
 				provides_public_methods = c("initialize", "compute_estimate_with_bootstrap_weights"),
 				provides_private_methods = c(
 					"rand_score_residuals",
@@ -1689,7 +1691,8 @@ EDI_COMPONENT_SPECS = list(
 					"build_design_matrix",
 					"best_Xmm_colnames",
 					"cached_mod",
-					"max_abs_reasonable_coef"
+					"max_abs_reasonable_coef",
+					"weighted_refit_anchor"
 				),
 				provides_capabilities = character(),
 				allowed_likelihood_tiers = "full",
@@ -1751,7 +1754,7 @@ EDI_COMPONENT_SPECS = list(
 				source_name = "OrdinalStereotypeLikelihoodSource",
 				file = "inference_ordinal_stereotype_logit.R",
 				dependencies = "StandardModelCache",
-				owns_state = "best_Xmm_colnames",
+				owns_state = c("best_Xmm_colnames", "weighted_refit_anchor"),
 				provides_public_methods = c("initialize", "compute_estimate_with_bootstrap_weights"),
 				provides_private_methods = c(
 					"rand_score_residuals",
@@ -1769,7 +1772,8 @@ EDI_COMPONENT_SPECS = list(
 					"supports_lik_ratio_param_bootstrap",
 					"simulate_under_lik_null",
 					"build_design_matrix",
-					"best_Xmm_colnames"
+					"best_Xmm_colnames",
+					"weighted_refit_anchor"
 				),
 				provides_capabilities = character(),
 				allowed_likelihood_tiers = "full",
